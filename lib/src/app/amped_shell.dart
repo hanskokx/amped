@@ -63,6 +63,7 @@ import "playlist_persistence.dart";
 import "shell_classic_host.dart";
 import "shell_menu_bar.dart";
 import "skin_installer.dart";
+import "startup_guard.dart";
 import "tag_actions.dart";
 import "vis_controller.dart";
 import "window_state.dart";
@@ -1749,6 +1750,8 @@ class AmpedShell extends ChangeNotifier {
 
   /// Saves the window layout and the playlist, and quits.
   Future<void> quit() async {
+    // A quit is not a crash, however soon after the start.
+    await startupGuard?.finish();
     _scripts?.quitting();
     _saveTimer?.cancel();
     await dialogManager.rememberAll();
@@ -1757,6 +1760,27 @@ class AmpedShell extends ChangeNotifier {
     // Scripts save their settings as they unload.
     _stopScripts();
     exit(0);
+  }
+
+  // --- Starting ----------------------------------------------------------------
+
+  /// Watches over the start, and over a skin that is tried again.
+  StartupGuard? startupGuard;
+
+  /// After a safe start: puts the skin that was left off on again with
+  /// [retry], else goes on with the one that is on.
+  Future<void> answerStartupRecovery({required bool retry}) async {
+    final skipped = skins.skippedSkin;
+    dialogManager.close(AmpedDialog.startupRecovery);
+    if (skipped == null) return;
+    skins.skippedSkin = null;
+    if (!retry) {
+      await PlayerState.saveActiveSkin(skins.active.name);
+      return;
+    }
+    await startupGuard?.begin();
+    await skins.apply(skipped);
+    startupGuard?.settle();
   }
 
   // --- Visualization ----------------------------------------------------------

@@ -169,6 +169,9 @@ class DialogRequests {
     _dialogs.open(AmpedDialog.update);
   }
 
+  /// Opens a web address from the release notes in the browser.
+  void openLink(Uri url) => unawaited(launchUrl(url));
+
   /// The update dialog was answered: [download] opens the downloads, else
   /// it is ignored.
   void answerUpdate({required bool download}) {

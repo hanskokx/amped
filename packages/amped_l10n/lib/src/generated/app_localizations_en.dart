@@ -2388,6 +2388,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourceUser => 'Username';
 
   @override
+  String get startupRecoveryTitle => 'Amped didn\'t finish starting';
+
+  @override
+  String startupRecoveryMessage(String skin) {
+    return 'The last start didn\'t finish, so Amped started with the Amped Classic skin. Your skin, $skin, and your settings haven\'t been changed.';
+  }
+
+  @override
+  String get startupRecoveryRetry => 'Try my skin again';
+
+  @override
+  String get startupRecoveryKeep => 'Keep Amped Classic';
+
+  @override
   String get librarySourceFeedUrl => 'RSS feed URL';
 
   @override

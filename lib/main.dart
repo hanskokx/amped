@@ -10,12 +10,14 @@ import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
 
 import "src/app/album_art_view.dart";
+import "src/app/amped_dialog.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
 import "src/app/skinned_window.dart";
+import "src/app/startup_guard.dart";
 import "src/app/video_view.dart";
 import "src/dialogs/dialog_windows.dart";
 import "src/library/track_drag_out.dart";
@@ -80,7 +82,12 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   await player.loadCrossfade();
 
   unawaited(player.engine.init());
-  final SkinManager skins = await SkinManager.load();
+  // After a start that didn't finish, the saved skin is left off: some skins
+  // can crash the app.
+  final startupGuard = StartupGuard();
+  final SkinManager skins = await SkinManager.load(
+    safeStart: await startupGuard.begin(),
+  );
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
@@ -88,9 +95,14 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     launch: launch,
     instance: instance,
   );
+  shell.startupGuard = startupGuard;
   runWidget(AmpedApp(shell: shell, locale: locale));
+  startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     shell.initializeSystemTrayMenu();
+    if (skins.skippedSkin != null) {
+      shell.dialogManager.open(AmpedDialog.startupRecovery);
+    }
   });
   unawaited(registerFileTypes());
 }

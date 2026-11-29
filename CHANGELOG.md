@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4
+
+- If Amped doesn't finish starting, for example because it crashed, the next
+  start uses the Amped Classic skin and asks whether to try your skin again.
+  Your saved skin and settings are left as they were.
+- The window that announces an update now shows the notes of every version
+  since yours, not only the newest.
+- Web addresses in those notes, such as the one that compares the changes on
+  GitHub, can now be clicked.
+- That window now has a fixed size, wide enough for the notes' lines.
+
 ## 0.1.3
 
 - Tracks can be dragged from the Media Library onto the playlist when they're

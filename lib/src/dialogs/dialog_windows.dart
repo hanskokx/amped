@@ -25,6 +25,7 @@ import "file_info_page.dart";
 import "playlist_search_page.dart";
 import "remote_login_page.dart";
 import "resume_page.dart";
+import "startup_recovery_page.dart";
 import "update_page.dart";
 
 /// The contents of a native-framed dialog window.
@@ -82,10 +83,16 @@ class DialogWindowContent extends StatelessWidget {
         position: shell.requests.resumeRequest?.position ?? Duration.zero,
         onAnswer: (resume) => shell.requests.answerResume(resume: resume),
       ),
+      AmpedDialog.startupRecovery => StartupRecoveryPage(
+        skin: shell.skins.skippedSkin?.name ?? "",
+        onAnswer: (retry) =>
+            unawaited(shell.answerStartupRecovery(retry: retry)),
+      ),
       AmpedDialog.update => UpdatePage(
         key: ObjectKey(shell.requests.update),
         release: shell.requests.update,
         onAnswer: (download) => shell.requests.answerUpdate(download: download),
+        onOpenLink: shell.requests.openLink,
       ),
       AmpedDialog.fileInfo => FileInfoPage(
         key: ValueKey(shell.requests.fileInfoPath),
