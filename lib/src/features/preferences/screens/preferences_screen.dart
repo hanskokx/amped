@@ -10,6 +10,7 @@ import "pages/skins_pages.dart";
 import "pages/video_page.dart";
 import "pages/vis_page.dart";
 import "pages/watch_folders_page.dart";
+import "preferences_layout.dart";
 import "preferences_sidebar.dart";
 
 /// The Preferences dialog with the original's page tree.
@@ -25,53 +26,49 @@ class PreferencesScreen extends StatelessWidget {
       listenable: navigation,
       builder: (context, _) {
         final page = navigation.page;
-        return Row(
-          children: [
-            PreferencesSidebar(navigation: navigation),
-            const VerticalDivider(width: 1),
-            Expanded(
-              // Pages are mounted on their first visit, then kept alive by
-              // the IndexedStack, so switching back doesn't rebuild them.
-              child: IndexedStack(
-                index: PreferencesPage.values.indexOf(page),
-                children: [
-                  for (final candidate in PreferencesPage.values)
-                    if (navigation.hasVisited(candidate))
-                      KeyedSubtree(
-                        key: ValueKey(candidate),
-                        child: switch (candidate) {
-                          PreferencesPage.skins => SkinsOverviewPage(
-                            shell: shell,
-                          ),
-                          PreferencesPage.skinsInstalled => SkinsBrowserPage(
-                            shell: shell,
-                            onAddSkin: shell.skinInstaller.addSkins,
-                          ),
-                          PreferencesPage.skinsOnline => SkinBrowserPage(
-                            library: WebampSkinLibrary(),
-                            install: shell.skins.importArchive,
-                          ),
-                          PreferencesPage.visualization => VisPage(
-                            shell: shell,
-                          ),
-                          PreferencesPage.video => VideoPage(
-                            player: shell.player,
-                          ),
-                          PreferencesPage.mediaLibrary => WatchFoldersPage(
-                            shell: shell,
-                          ),
-                          PreferencesPage.remoteSources =>
-                            LibraryPreferencesPage(shell: shell),
-                          PreferencesPage.notifications =>
-                            NotificationPreferencesPage(shell: shell),
-                        },
-                      )
-                    else
-                      const SizedBox.shrink(),
-                ],
-              ),
-            ),
-          ],
+        return PreferencesLayout(
+          sidebar: PreferencesSidebar(navigation: navigation),
+          // Pages are mounted on their first visit, then kept alive by
+          // the IndexedStack, so switching back doesn't rebuild them.
+          page: IndexedStack(
+            index: PreferencesPage.values.indexOf(page),
+            children: [
+              for (final candidate in PreferencesPage.values)
+                if (navigation.hasVisited(candidate))
+                  KeyedSubtree(
+                    key: ValueKey(candidate),
+                    child: switch (candidate) {
+                      PreferencesPage.skins => SkinsOverviewPage(
+                        shell: shell,
+                      ),
+                      PreferencesPage.skinsInstalled => SkinsBrowserPage(
+                        shell: shell,
+                        onAddSkin: shell.skinInstaller.addSkins,
+                      ),
+                      PreferencesPage.skinsOnline => SkinBrowserPage(
+                        library: WebampSkinLibrary(),
+                        install: shell.skins.importArchive,
+                      ),
+                      PreferencesPage.visualization => VisPage(
+                        shell: shell,
+                      ),
+                      PreferencesPage.video => VideoPage(
+                        player: shell.player,
+                      ),
+                      PreferencesPage.mediaLibrary => WatchFoldersPage(
+                        shell: shell,
+                      ),
+                      PreferencesPage.remoteSources => LibraryPreferencesPage(
+                        shell: shell,
+                      ),
+                      PreferencesPage.notifications =>
+                        NotificationPreferencesPage(shell: shell),
+                    },
+                  )
+                else
+                  const SizedBox.shrink(),
+            ],
+          ),
         );
       },
     );

@@ -6,6 +6,8 @@
   colors, now installs every skin in it and switches to the first. This works
   with the Add skins dialog and by dropping the file onto Amped, also when the
   archive holds further archives of skins.
+- In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
+  adding a remote source. It no longer jumps to the page list in between.
 
 ## 0.1.3
 
