@@ -3,7 +3,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "subsonic_client.dart";
 
 /// The Navidrome/Subsonic server of a [RemoteLibrarySource].
-class SubsonicRemote implements RemoteLibrarySource {
+class SubsonicRemote implements RemoteLibrarySource, StoresRatings {
   SubsonicRemote(SourceConnection config, String password)
     : _client = SubsonicClient(
         server: config.server,
@@ -33,6 +33,10 @@ class SubsonicRemote implements RemoteLibrarySource {
     void Function(List<TrackTags> videos) add,
     bool Function() isCancelled,
   ) async {}
+
+  @override
+  Future<void> setRating(String id, int stars, {String? ratingId}) =>
+      _client.setRating(id, stars);
 
   @override
   String streamUrl(String id) => _client.streamUrl(id);

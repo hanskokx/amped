@@ -51,6 +51,25 @@ abstract class RemoteLibrarySource {
   void close();
 }
 
+/// The most stars an item can be rated with.
+const maxRating = 5;
+
+/// A server's rating on a scale of 0 to [outOf] as 1 to [maxRating] stars,
+/// or null when [value] says the item isn't rated.
+int? ratingStars(Object? value, {num outOf = maxRating}) {
+  if (value is! num || value <= 0) return null;
+  return (value * maxRating / outOf).round().clamp(1, maxRating);
+}
+
+/// A [RemoteLibrarySource] whose server keeps the user's ratings. They are
+/// read with the items, as [TrackTags.rating].
+abstract interface class StoresRatings {
+  /// Rates the item [id] with [stars] (1 to [maxRating]; 0 removes the
+  /// rating). [ratingId] is the item's [TrackTags.ratingId]. Throws when it
+  /// can't.
+  Future<void> setRating(String id, int stars, {String? ratingId});
+}
+
 /// A [RemoteLibrarySource] whose server has playlists of videos.
 abstract interface class HasVideoPlaylists {
   /// The playlists, each with the paths of its items, by name.

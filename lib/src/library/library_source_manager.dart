@@ -19,6 +19,7 @@ import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
 import "library_sources.dart";
 import "media_library.dart";
+import "ratings.dart";
 import "source_settings.dart";
 
 /// A remote source the user added, as it is saved: everything but the
@@ -146,19 +147,29 @@ class _Remote {
   TrackTags? tagsOf(String location) =>
       library.tagsOf(location) ?? books.tagsOf(location);
 
-  /// Takes [tags] in place of what is known of that track.
+  /// What is known of the item at [location], videos included.
+  TrackTags? itemAt(String location) =>
+      tagsOf(location) ?? videos.tagsOf(location);
+
+  /// Takes [tags] in place of what is known of that item.
   void update(TrackTags tags) {
-    if (library.tagsOf(tags.path) != null) {
-      library.update(tags);
-    } else {
-      books.update(tags);
-    }
+    // Each takes only what it has.
+    library.update(tags);
+    books.update(tags);
+    videos.update(tags);
   }
+
+  /// The loads of [library] and [videos] that are running.
+  Future<void>? opening;
+  Future<void>? openingVideos;
+
+  /// The writes of ratings to the server, one after the other.
+  Future<void> rated = Future.value();
 }
 
 /// The remote sources of the Media Library, kept in the preferences. Remote sources load their
 /// tracks when they are first picked in the tree.
-class LibrarySourceManager extends ChangeNotifier {
+class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
   LibrarySourceManager({
     required this.local,
     required this.credentials,
@@ -688,9 +699,17 @@ class LibrarySourceManager extends ChangeNotifier {
 
   /// Loads the tracks of the source with [id], unless that was done
   /// already. A failure is kept for [errorOf] and shown in the tree's pane.
-  Future<void> open(String id) async {
+  Future<void> open(String id) {
     final remote = _find(id);
-    if (remote == null || remote.loaded || remote.library.scanning) return;
+    if (remote == null) return Future.value();
+    return remote.opening ??= _open(
+      remote,
+    ).whenComplete(() => remote.opening = null);
+  }
+
+  Future<void> _open(_Remote remote) async {
+    final id = remote.config.id;
+    if (remote.loaded || remote.library.scanning) return;
     remote.error = null;
     final login = await credentials.read(_credentialKey(id));
     if (login == null) {
@@ -741,10 +760,17 @@ class LibrarySourceManager extends ChangeNotifier {
   /// was done already. Kept apart from [open] so that browsing a server's
   /// music never waits for its movies. A failure is only logged: the music
   /// of the source is not affected.
-  Future<void> openVideos(String id) async {
+  Future<void> openVideos(String id) {
     final remote = _find(id);
-    if (remote == null ||
-        remote.videosLoaded ||
+    if (remote == null) return Future.value();
+    return remote.openingVideos ??= _openVideos(
+      remote,
+    ).whenComplete(() => remote.openingVideos = null);
+  }
+
+  Future<void> _openVideos(_Remote remote) async {
+    final id = remote.config.id;
+    if (remote.videosLoaded ||
         remote.videos.scanning ||
         _isPodcast(remote.config.type)) {
       return;
@@ -984,6 +1010,133 @@ class LibrarySourceManager extends ChangeNotifier {
         finished: played,
       );
     }
+  }
+
+  /// The types of source whose server keeps ratings.
+  static const _ratingTypes = {
+    RemoteSourceType.navidrome,
+    RemoteSourceType.plex,
+    RemoteSourceType.jellyfin,
+  };
+
+  _Remote? _remoteOf(String location) {
+    final parsed = SourceLocation.parse(location);
+    return parsed == null ? null : _find(parsed.sourceId);
+  }
+
+  @override
+  bool keepsRatings(String location) =>
+      _ratingTypes.contains(_remoteOf(location)?.config.type);
+
+  @override
+  int ratingOf(String location) =>
+      _remoteOf(location)?.itemAt(location)?.rating ?? 0;
+
+  @override
+  Future<void> setRatings(Iterable<String> locations, int stars) {
+    final bySource = <_Remote, List<String>>{};
+    for (final location in locations) {
+      if (_remoteOf(location) case final remote? when keepsRatings(location)) {
+        (bySource[remote] ??= []).add(location);
+      }
+    }
+    return Future.wait([
+      for (final MapEntry(key: remote, value: items) in bySource.entries)
+        remote.rated = remote.rated.then(
+          (_) => _writeRatings(remote, items, stars),
+        ),
+    ]);
+  }
+
+  /// Loads the source of [location], when its server keeps ratings and
+  /// the item isn't known yet, so that its rating can be shown. For an
+  /// item that plays from a playlist before its source was looked at.
+  Future<void> loadRating(String location) async {
+    final remote = _remoteOf(location);
+    if (remote != null &&
+        keepsRatings(location) &&
+        remote.itemAt(location) == null) {
+      await _know(remote, [location]);
+    }
+  }
+
+  /// Loads what is needed to know the items at [locations].
+  Future<void> _know(_Remote remote, List<String> locations) async {
+    bool unknown() =>
+        !_disposed &&
+        locations.any((location) => remote.itemAt(location) == null);
+    if (unknown()) await open(remote.config.id);
+    if (unknown()) await openVideos(remote.config.id);
+    if (!_disposed) notifyListeners();
+  }
+
+  void _showRating(_Remote remote, String location, int? stars) {
+    if (_disposed) return;
+    if (remote.itemAt(location) case final tags?) {
+      remote.update(tags.withRating(stars));
+    }
+  }
+
+  /// Rates [locations] of [remote] with [stars], showing it at once and
+  /// taking it back for those the server doesn't take. Never throws.
+  Future<void> _writeRatings(
+    _Remote remote,
+    List<String> locations,
+    int stars,
+  ) async {
+    final id = remote.config.id;
+    void failed(Object error) => Arcane.log(
+      "Could not save the rating on the server",
+      metadata: {"source": remote.config.name, "error": "$error"},
+      level: Level.warning,
+      module: "LibrarySourceManager",
+    );
+    // What each had, to put back; taken out once the server has the new one.
+    final before = <String, int?>{};
+    try {
+      // Some servers rate by an id only the loaded item has.
+      await _know(remote, locations);
+      if (_disposed || !_remotes.contains(remote)) return;
+      for (final location in locations) {
+        before[location] = remote.itemAt(location)?.rating;
+        _showRating(remote, location, stars > 0 ? stars : null);
+      }
+      notifyListeners();
+      final login = await credentials.read(_credentialKey(id));
+      if (login == null) {
+        throw RemoteAuthException(
+          "No saved password for ${remote.config.name}.",
+        );
+      }
+      final connection = remoteFactory(remote.config, login.password);
+      try {
+        if (connection is! StoresRatings) {
+          throw StateError("The source keeps no ratings.");
+        }
+        for (final location in locations) {
+          try {
+            await (connection as StoresRatings).setRating(
+              SourceLocation.parse(location)!.itemId,
+              stars,
+              ratingId: remote.itemAt(location)?.ratingId,
+            );
+            before.remove(location);
+          } on Object catch (error) {
+            failed(error);
+          }
+        }
+      } finally {
+        await _keepRefreshed(id, connection);
+        connection.close();
+      }
+    } on Object catch (error) {
+      failed(error);
+    }
+    if (before.isEmpty || _disposed) return;
+    for (final MapEntry(key: location, value: was) in before.entries) {
+      _showRating(remote, location, was);
+    }
+    notifyListeners();
   }
 
   /// The ids of the sources the tracks at [locations] belong to.

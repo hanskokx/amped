@@ -784,6 +784,8 @@
   "@mlColumnAdded": {"description": "Heading of the column with when an item was added to its server, in the Media Library."},
   "mlColumnLastWatched": "Last watched",
   "@mlColumnLastWatched": {"description": "Heading of the column with when a movie or episode was last watched, in the Media Library."},
+  "mlColumnRating": "Rating",
+  "@mlColumnRating": {"description": "Heading of the column with the stars the user gave a song, video or episode, in the Media Library."},
   "mlVideoSortName": "Name",
   "@mlVideoSortName": {"description": "Choice of how movies and shows are ordered: by name."},
   "mlVideoSortWatched": "Recently watched",

@@ -2325,8 +2325,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "getlanguageid":
         return Platform.localeName.split(".").first.replaceAll("_", "-");
       case "getcurrenttrackrating":
-        return 0;
+        return host.currentTrackRating;
       case "setcurrenttrackrating":
+        host.rateCurrentTrack(n(0));
         return null;
       case "getwinampversion":
         return "5.666";
@@ -4520,10 +4521,10 @@ class _MakiPlEdit extends MakiObject {
       case "playtrack":
         if (valid(n(0))) _host.playPlaylistItem(n(0));
         return null;
-      // Ratings are not kept.
       case "getrating":
-        return 0;
+        return valid(n(0)) ? _host.playlistItemRating(n(0)) : 0;
       case "setrating":
+        if (valid(n(0))) _host.ratePlaylistItem(n(0), n(1));
         return null;
       case "gettitle":
         return valid(n(0)) ? _host.playlistTitle(n(0)) : "";

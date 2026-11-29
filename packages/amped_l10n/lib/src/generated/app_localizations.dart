@@ -1252,6 +1252,12 @@ abstract class AppLocalizations {
   /// **'Last watched'**
   String get mlColumnLastWatched;
 
+  /// Heading of the column with the stars the user gave a song, video or episode, in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get mlColumnRating;
+
   /// Choice of how movies and shows are ordered: by name.
   ///
   /// In en, this message translates to:
