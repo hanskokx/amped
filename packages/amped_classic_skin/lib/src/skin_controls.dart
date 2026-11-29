@@ -1,5 +1,6 @@
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
@@ -262,7 +263,8 @@ class _CropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       src,
       Offset.zero & size,

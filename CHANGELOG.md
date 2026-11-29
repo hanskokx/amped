@@ -1,19 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Closing the drawer that shows the visualization now stops it, also when it was
-  already running before the drawer opened. It no longer moves to a window of
-  its own.
-- Amped Modern: closing a detached visualizer's window now attaches it to the
-  drawer again, as does starting with it detached and not running. Before, the
-  visualizer could be left detached with no window, so it never showed in the
-  drawer. A drawer left on the video with none playing switches back to the
-  visualizer.
-- Amped Modern: the **Animate Video/Vis Drawer** check box in the config drawer
-  now works. It had no effect, so the drawer opened without sliding. If you
-  ticked it before, tick it again.
-
 ## 0.1.4
 
 - Adding an archive full of skins, such as a download of one skin in several
@@ -39,6 +25,28 @@
 - Web addresses in those notes, such as the one that compares the changes on
   GitHub, can now be clicked.
 - That window now has a fixed size, wide enough for the notes' lines.
+- Linux: in a Wayland session, such as Ubuntu's, windows can be moved and
+  docked again, and skins should be drawn at the right size on scaled
+  displays. Amped now runs through XWayland.
+- Linux: Amped now follows fractional display scaling, such as KDE's 150%, so
+  skins and its other windows are no longer tiny.
+- Double-size skins are no longer unevenly pixelated at in-between display
+  scaling, such as 150%.
+- Classic and modern skins no longer show thin lines between their pieces, such
+  as around the playlist's frame, when drawn at in-between sizes like 150%.
+- Linux: Amped keeps its icon in the launcher and dock after its first start.
+  The AppImage's launcher entry now keeps working after you quit.
+- Closing the drawer that shows the visualization now stops it, also when it was
+  already running before the drawer opened. It no longer moves to a window of
+  its own.
+- Amped Modern: closing a detached visualizer's window now attaches it to the
+  drawer again, as does starting with it detached and not running. Before, the
+  visualizer could be left detached with no window, so it never showed in the
+  drawer. A drawer left on the video with none playing switches back to the
+  visualizer.
+- Amped Modern: the **Animate Video/Vis Drawer** check box in the config drawer
+  now works. It had no effect, so the drawer opened without sliding. If you
+  ticked it before, tick it again.
 
 ## 0.1.3
 

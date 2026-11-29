@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math" as math;
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart" show listEquals;
 import "package:flutter/gestures.dart";
@@ -1085,8 +1086,11 @@ class _GroupStack extends StatelessWidget {
       // A group is a window of its own, so what its objects draw outside it
       // is cut off (BaseWnd children clip to their parent). Amped Modern's
       // video/vis frame relies on it: its bottom edge sits above its top
-      // while the drawer is still opening.
-      clipBehavior: group.tag == "layout" ? Clip.none : Clip.hardEdge,
+      // while the drawer is still opening. Smoothed: at a fractional scale a
+      // group's edge can fall inside a screen pixel, and a hard cut then
+      // drops its share of that pixel, leaving a see-through line between it
+      // and the group beside it.
+      clipBehavior: group.tag == "layout" ? Clip.none : Clip.antiAlias,
       children: [
         if (background != null)
           Positioned.fill(
@@ -2239,7 +2243,7 @@ class _BitmapPainter extends CustomPainter {
       ..color = Color.fromARGB(alpha, 255, 255, 255)
       ..filterQuality = FilterQuality.none;
     if (!tile) {
-      canvas.drawImageRect(image, bitmap.src, Offset.zero & size, paint);
+      drawSkinSprite(canvas, image, bitmap.src, Offset.zero & size, paint);
       return;
     }
     canvas
@@ -2247,7 +2251,8 @@ class _BitmapPainter extends CustomPainter {
       ..clipRect(Offset.zero & size);
     for (var y = 0.0; y < size.height; y += bitmap.height) {
       for (var x = 0.0; x < size.width; x += bitmap.width) {
-        canvas.drawImageRect(
+        drawSkinSprite(
+          canvas,
           image,
           bitmap.src,
           Offset(x, y) & bitmap.size,
@@ -3501,7 +3506,8 @@ class _ProgressGridPainter extends CustomPainter {
     final image = middle?.image;
     final capImage = right?.image;
     if (middle != null && image != null && filled > capWidth) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         middle!.src,
         Rect.fromLTRB(0, 0, filled - capWidth, size.height),
@@ -3509,7 +3515,8 @@ class _ProgressGridPainter extends CustomPainter {
       );
     }
     if (right != null && capImage != null && capWidth > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         capImage,
         right!.src,
         Rect.fromLTRB(filled - capWidth, 0, filled, size.height),
@@ -3588,7 +3595,7 @@ class _GridPainter extends CustomPainter {
       ..color = Color.fromARGB(alpha, 255, 255, 255);
     void draw(WasabiBitmap? bitmap, Rect cell) {
       if (bitmap == null || cell.width <= 0 || cell.height <= 0) return;
-      canvas.drawImageRect(bitmap.image, bitmap.src, cell, paint);
+      drawSkinSprite(canvas, bitmap.image, bitmap.src, cell, paint);
     }
 
     double w(WasabiBitmap? bitmap) => bitmap?.width ?? 0;
@@ -4414,7 +4421,8 @@ class _BitmapRun extends _TextRun {
       // A table too small for a character draws nothing for it.
       if (glyph.dx + size.width <= table.width &&
           glyph.dy + size.height <= table.height) {
-        canvas.drawImageRect(
+        drawSkinSprite(
+          canvas,
           image,
           (table.src.topLeft + glyph) & size,
           Offset(left, origin.dy) & size,

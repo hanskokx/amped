@@ -1,5 +1,6 @@
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
 import "skin_controls.dart";
@@ -143,9 +144,9 @@ class _SkinSliderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..filterQuality = FilterQuality.none;
-    canvas.drawImageRect(image, trackSrc, Offset.zero & size, paint);
+    drawSkinSprite(canvas, image, trackSrc, Offset.zero & size, paint);
     final thumb = thumbRect;
-    if (thumb != null) canvas.drawImageRect(image, thumbSrc, thumb, paint);
+    if (thumb != null) drawSkinSprite(canvas, image, thumbSrc, thumb, paint);
   }
 
   @override

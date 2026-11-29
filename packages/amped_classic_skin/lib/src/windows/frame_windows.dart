@@ -821,7 +821,7 @@ class _ResizeGripState extends State<_ResizeGrip> {
 final Paint _blit = Paint()..filterQuality = FilterQuality.none;
 
 void _draw(Canvas canvas, ui.Image image, Rect src, Rect dst) =>
-    canvas.drawImageRect(image, src, dst, _blit);
+    drawSkinSprite(canvas, image, src, dst, _blit);
 
 /// Draws the left/right border columns from y = 20 down to [bottom], tiling
 /// 29 px pieces and stretching the remainder (`draw_vw`/`draw_embed`).

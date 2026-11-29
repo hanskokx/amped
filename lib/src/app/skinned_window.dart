@@ -8,6 +8,7 @@ import "../skin/skin_views.dart";
 import "amped_shell.dart";
 import "amped_shortcuts.dart";
 import "main_window_scale.dart";
+import "skin_scaling.dart";
 
 /// The chrome shared by every skinned the classic player window.
 ///
@@ -102,7 +103,9 @@ class SkinnedWindow extends StatelessWidget {
                                 child: Transform.scale(
                                   scale: scale,
                                   alignment: Alignment.topLeft,
-                                  filterQuality: FilterQuality.none,
+                                  filterQuality: skinFilterQuality(
+                                    MediaQuery.devicePixelRatioOf(context),
+                                  ),
                                   child: OverflowBox(
                                     alignment: Alignment.topLeft,
                                     minWidth: size.width,

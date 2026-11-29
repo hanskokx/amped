@@ -1,5 +1,6 @@
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
 /// Glyph mapping for the skin's small text font (text.bmp, 5×6 per character).
@@ -140,7 +141,7 @@ class _SkinTextPainter extends CustomPainter {
         TextFont.charWidth,
         TextFont.charHeight,
       );
-      canvas.drawImageRect(font.image, src, dst, paint);
+      drawSkinSprite(canvas, font.image, src, dst, paint);
       x += TextFont.charWidth;
     }
     canvas.restore();

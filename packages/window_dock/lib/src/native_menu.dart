@@ -6,6 +6,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:ffi/ffi.dart";
 import "package:flutter/foundation.dart";
 
+import "desktop_scale.dart";
 import "native/gtk_menu.dart" as gtk;
 import "native/macos_bindings.dart" as mac;
 import "native/win32_menu.dart" as win32;
@@ -88,7 +89,8 @@ abstract final class NativeMenu {
     } else if (Platform.isWindows) {
       chosen = win32.popupMenu(spec, position);
     } else if (Platform.isLinux) {
-      chosen = gtk.popupMenu(spec, position);
+      // GTK scales the menu itself; only the position is in its pixels.
+      chosen = gtk.popupMenu(spec, position * DesktopScale.factor);
     } else {
       Arcane.log(
         "NativeMenu is not supported on this platform",
