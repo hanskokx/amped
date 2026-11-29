@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Closing the drawer that shows the visualization now stops it, also when it was
+  already running before the drawer opened. It no longer moves to a window of
+  its own.
+- Amped Modern: closing a detached visualizer's window now attaches it to the
+  drawer again, as does starting with it detached and not running. Before, the
+  visualizer could be left detached with no window, so it never showed in the
+  drawer. A drawer left on the video with none playing switches back to the
+  visualizer.
+- Amped Modern: the **Animate Video/Vis Drawer** check box in the config drawer
+  now works. It had no effect, so the drawer opened without sliding. If you
+  ticked it before, tick it again.
+
 ## 0.1.4
 
 - Adding an archive full of skins, such as a download of one skin in several

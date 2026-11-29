@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:window_dock/window_dock.dart";
@@ -16,6 +18,10 @@ class VisController {
     required this._scripts,
     required this._slotsOnly,
     required this.playerChanged,
+    required this._detached,
+    required this._reattach,
+    required this._idleVideoSlot,
+    required this._showOverVideo,
   });
 
   final VisHost vis;
@@ -27,6 +33,26 @@ class VisController {
   /// its other windows (ClassicPro's VIS tab).
   final bool Function() _slotsOnly;
 
+  /// Whether the skin's option gives the visualization a window of its own
+  /// (Amped Modern's Detach Vis Window), and how to turn that off.
+  final bool Function() _detached;
+  final void Function() _reattach;
+
+  /// How long a detached visualization may show nowhere before it is
+  /// attached again: the skin stops it in its slot a moment before it asks
+  /// for the window.
+  static const Duration reattachDelay = Duration(milliseconds: 500);
+
+  Timer? _reattachTimer;
+
+  /// Whether a skin's slot shows the video with none to play, and how to
+  /// ask the skin for the visualization there instead.
+  final bool Function() _idleVideoSlot;
+  final void Function() _showOverVideo;
+
+  /// Whether it was attached again and has yet to be back in a slot.
+  bool _wantsSlot = false;
+
   /// The player changed in a way that needs the windows brought up to date.
   final void Function() playerChanged;
 
@@ -34,9 +60,9 @@ class VisController {
   /// their own (a `guid:avs` windowholder outside the vis container).
   int _slots = 0;
 
-  /// Whether the plug-in was started for those slots, and so stops with
-  /// the last of them.
-  bool _startedForSlot = false;
+  /// Whether the plug-in runs on once the last slot is gone, because the
+  /// skin is taking it elsewhere. Otherwise closing the slot closes it.
+  bool _outlivesSlot = false;
 
   /// Whether the visualization's own skinned window is the one showing it. A
   /// skin showing it in another window (Amped Modern's drawer) has it
@@ -53,6 +79,7 @@ class VisController {
   /// Shows a running visualization in its skinned window, or fills the
   /// screen with it in fullscreen mode, and closes both when it stops.
   void changed() {
+    followDetached();
     // The skinned window follows `isOpen(SkinWindow.vis)`.
     playerChanged();
     final open = dialogs.windows.containsKey(AmpedDialog.vis);
@@ -74,27 +101,59 @@ class VisController {
     }
   }
 
+  /// Attaches a detached visualization again once it has stayed closed:
+  /// left detached, the skin keeps it out of its drawer, with nothing on
+  /// screen to attach it from. Called when it or the skin's options change.
+  void followDetached() {
+    if (vis.isRunning || !_detached()) {
+      _reattachTimer?.cancel();
+      _reattachTimer = null;
+      return;
+    }
+    _reattachTimer ??= Timer(reattachDelay, () {
+      _reattachTimer = null;
+      if (vis.isRunning || !_detached()) return;
+      _reattach();
+      _wantsSlot = true;
+      takeVideoSlot();
+    });
+  }
+
+  /// After reattaching, the skin still remembers showing the video (all it
+  /// could show while detached): with no video to play, asks it for the
+  /// visualization instead, now or when it next shows the video. The skin
+  /// does this itself only when its Reattach button moves a window that is
+  /// still open.
+  void takeVideoSlot() {
+    if (!_wantsSlot || !_idleVideoSlot()) return;
+    _wantsSlot = false;
+    _showOverVideo();
+  }
+
+  /// Drops a pending reattaching.
+  void dispose() => _reattachTimer?.cancel();
+
   /// A skin window put the visualization in its slot (Amped Modern's
   /// drawer, opened for vis): the plug-in runs there, starting if needed,
   /// and its own window closes.
   void attachSlot() {
     _slots++;
-    if (_slots == 1 && !vis.isRunning) {
-      _startedForSlot = true;
-      vis.start();
-    }
+    _outlivesSlot = false;
+    _wantsSlot = false;
+    if (_slots == 1 && !vis.isRunning) vis.start();
     changed();
   }
 
-  /// The slot went away (the drawer closed): a plug-in started for it
-  /// stops; one the user started goes back to its own window, or stops too
-  /// when the skin has none.
+  /// The slot went away (the drawer closed): the plug-in stops, however it
+  /// was started, as the original closes the window a holder hides. It runs
+  /// on only when the skin is taking it elsewhere and has somewhere to.
   void detachSlot() {
     if (_slots == 0) return;
     _slots--;
-    if (_slots == 0 && (_startedForSlot || _slotsOnly())) {
-      _startedForSlot = false;
-      vis.stop();
+    if (_slots == 0) {
+      final keep = _outlivesSlot && !_slotsOnly();
+      _outlivesSlot = false;
+      if (!keep) vis.stop();
     }
     changed();
   }
@@ -119,7 +178,8 @@ class VisController {
   /// Amped Modern does when it detaches it from its drawer: it runs on,
   /// and gets its own window once no slot holds it.
   void showComponent() {
-    _startedForSlot = false;
+    // A slot still holding it may go only after this.
+    _outlivesSlot = _slots > 0;
     if (vis.isRunning) {
       changed();
     } else {
@@ -127,7 +187,10 @@ class VisController {
     }
   }
 
-  /// A new skin is about to take over: the plug-in it was started for is
-  /// the user's now.
-  void skinChanging() => _startedForSlot = false;
+  /// A new skin is about to take over: a plug-in in the old one's slot runs
+  /// on, for the new skin to show.
+  void skinChanging() {
+    _outlivesSlot = _slots > 0;
+    _wantsSlot = false;
+  }
 }

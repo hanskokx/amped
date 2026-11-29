@@ -9,6 +9,7 @@ class ModernVideo {
     required this.player,
     required this._scripts,
     required this._changed,
+    required this._slotShown,
   });
 
   final PlayerState player;
@@ -16,6 +17,9 @@ class ModernVideo {
 
   /// The player changed in a way that needs the windows brought up to date.
   final void Function() _changed;
+
+  /// A skin window has just put the video in a slot.
+  final void Function() _slotShown;
 
   /// How many modern skin windows other than the Video window show the
   /// video in a slot of their own.
@@ -31,6 +35,9 @@ class ModernVideo {
 
   late bool _wasOpen = player.videoOpen;
   bool _asking = false;
+
+  /// Whether a skin window shows the video in a slot of its own.
+  bool get inSlot => _slots > 0;
 
   /// Whether the video shows anywhere: in its window or in a skin's slot.
   bool get shown => player.videoOpen || _slots > 0;
@@ -68,6 +75,7 @@ class ModernVideo {
     // A new skin's slot took the video over from the old skin's.
     _keepWindow = false;
     _changed();
+    _slotShown();
   }
 
   /// The slot went away (the drawer closed): the video is no longer shown,

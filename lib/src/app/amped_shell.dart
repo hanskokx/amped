@@ -251,6 +251,11 @@ class AmpedShell extends ChangeNotifier {
     scripts: () => _scripts,
     slotsOnly: () => _visInSlotsOnly,
     playerChanged: _onPlayerChanged,
+    detached: () => _scripts?.configAttribute(_skinVisDetachOption) == "1",
+    reattach: () => _scripts?.setConfigAttribute(_skinVisDetachOption, "0"),
+    idleVideoSlot: () => modernVideo.inSlot && !player.videoPlaying,
+    showOverVideo: () =>
+        _scripts?.cancelsComponent(wasabiVisGuid, goingVisible: true),
   );
 
   /// Where the video is shown when a modern skin takes it from its window.
@@ -258,6 +263,7 @@ class AmpedShell extends ChangeNotifier {
     player: player,
     scripts: () => _scripts,
     changed: _onPlayerChanged,
+    slotShown: () => visualization.takeVideoSlot(),
   );
 
   /// Plays the video on a Chromecast.
@@ -755,6 +761,7 @@ class AmpedShell extends ChangeNotifier {
     }
     _saveTimer?.cancel();
     notifications.dispose();
+    visualization.dispose();
     _systemTrayMenu?.dispose();
     player.removeListener(_onPlayerChanged);
     player.video?.removeListener(_fitVideoWindow);
@@ -886,6 +893,10 @@ class AmpedShell extends ChangeNotifier {
     return scripts == null || scripts.hasConfigAttribute(_skinEqOption);
   }
 
+  /// The skin option Amped Modern gives the visualization a window of its
+  /// own with (`attribs.m`), in place of its drawer.
+  static const _skinVisDetachOption = "Detach Vis Window";
+
   /// [isOpen] for the equalizer as of the last scripts change, while the
   /// skin shows it itself.
   bool? _skinEqOpen;
@@ -970,6 +981,8 @@ class AmpedShell extends ChangeNotifier {
     // The scripts decide whether the skin shows the equalizer itself.
     _followSkinEq();
     _showComponentsAfterSkinChange(video: video, visualization: visualization);
+    // The skin may have been left detached by an earlier run.
+    this.visualization.followDetached();
     _onPlayerChanged();
     notifyListeners();
   }
@@ -1097,6 +1110,7 @@ class AmpedShell extends ChangeNotifier {
   void _onScriptsChanged() {
     _keepClosedWindowsHidden();
     _followSkinEq();
+    visualization.followDetached();
     // A script made the main window a frame over another one: that window
     // is shown instead, and the main window goes.
     if (mainIsCompanion != _wasCompanion) {
