@@ -56,7 +56,8 @@ class _SkinFont {
     }
     var xp = x;
     for (final ch in text.characters) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         font.image,
         font.glyphRect(ch),
         Rect.fromLTWH(xp, y, TextFont.charWidth, TextFont.charHeight),
@@ -703,7 +704,8 @@ class _PlTitlebarPainter extends CustomPainter {
     final state = active ? 0.0 : 21.0;
     final w = size.width;
     var xp = 0.0;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(0, state, 25, 20),
       Rect.fromLTWH(xp, 0, 25, 20),
@@ -712,7 +714,8 @@ class _PlTitlebarPainter extends CustomPainter {
     xp += 25;
     var nt = ((w - 150) / 25).floor();
     if ((nt & 1) != 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 12, 20),
         Rect.fromLTWH(xp, 0, 12, 20),
@@ -722,7 +725,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     nt ~/= 2;
     while (nt > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, 25, 20),
@@ -731,7 +735,8 @@ class _PlTitlebarPainter extends CustomPainter {
       xp += 25;
       nt--;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(26, state, 100, 20),
       Rect.fromLTWH(xp, 0, 100, 20),
@@ -740,7 +745,8 @@ class _PlTitlebarPainter extends CustomPainter {
     xp += 100;
     nt = ((w - 150) / 25).floor();
     if ((nt & 1) != 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 13, 20),
         Rect.fromLTWH(xp, 0, 13, 20),
@@ -750,7 +756,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     nt ~/= 2;
     while (nt > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, 25, 20),
@@ -761,7 +768,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     final rem = (w - 150) % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, rem, 20),
@@ -769,7 +777,8 @@ class _PlTitlebarPainter extends CustomPainter {
       );
       xp += rem;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(153, state, 25, 20),
       Rect.fromLTWH(xp, 0, 25, 20),
@@ -796,7 +805,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     final state = active ? 57.0 : 42.0;
     final w = size.width;
     var xp = 0.0;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(72, 42, 25, 14),
       Rect.fromLTWH(xp, 0, 25, 14),
@@ -805,7 +815,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     xp += 25;
     var n = ((w - 50) / 25).floor() - 1;
     while (n > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(72, 57, 25, 14),
         Rect.fromLTWH(xp, 0, 25, 14),
@@ -816,7 +827,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     }
     final rem = (w - 50) % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(72, 57, 24, 14),
         Rect.fromLTWH(xp, 0, rem, 14),
@@ -824,7 +836,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
       );
       xp += rem;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(99, state, 50, 14),
       Rect.fromLTWH(xp, 0, 50, 14),
@@ -851,19 +864,22 @@ class _PlBodyPainter extends CustomPainter {
     var yp = 0.0;
     var count = (size.height / 29).floor();
     while (count > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(0, 42, 12, 29),
         Rect.fromLTWH(0, yp, 12, 29),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(31, 42, 5, 29),
         Rect.fromLTWH(w - 20, yp, 5, 29),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(44, 42, 7, 29),
         Rect.fromLTWH(w - 7, yp, 7, 29),
@@ -874,19 +890,22 @@ class _PlBodyPainter extends CustomPainter {
     }
     final rem = size.height % 29;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(0, 42, 12, 29),
         Rect.fromLTWH(0, yp, 12, rem),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(31, 42, 5, 29),
         Rect.fromLTWH(w - 20, yp, 5, rem),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(44, 42, 7, 29),
         Rect.fromLTWH(w - 7, yp, 7, rem),
@@ -911,7 +930,8 @@ class _PlBottomPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..filterQuality = FilterQuality.none;
     final w = size.width;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(0, 72, 125, 38),
       const Rect.fromLTWH(0, 0, 125, 38),
@@ -926,7 +946,8 @@ class _PlBottomPainter extends CustomPainter {
       wide = true;
     }
     while (count > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(179, 0, 25, 38),
         Rect.fromLTWH(xp, 0, 25, 38),
@@ -937,7 +958,8 @@ class _PlBottomPainter extends CustomPainter {
     }
     final rem = stretch % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(179, 0, 25, 38),
         Rect.fromLTWH(xp, 0, rem, 38),
@@ -946,7 +968,8 @@ class _PlBottomPainter extends CustomPainter {
       xp += rem;
     }
     if (wide) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(205, 0, 75, 38),
         Rect.fromLTWH(xp, 0, 75, 38),
@@ -954,7 +977,8 @@ class _PlBottomPainter extends CustomPainter {
       );
       xp += 75;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(126, 72, 150, 38),
       Rect.fromLTWH(xp, 0, 150, 38),
@@ -982,7 +1006,8 @@ void _drawScrollbar(
   final paint = Paint()..filterQuality = FilterQuality.none;
   var y = 0;
   for (; y < yp - 28; y += 29) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       const Rect.fromLTWH(36, 42, 8, 29),
       Rect.fromLTWH(x, y.toDouble(), 8, 29),
@@ -992,14 +1017,16 @@ void _drawScrollbar(
   var oy = y + 29;
   if (slidH + yp > oy) oy += 29;
   if (y < yp) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       Rect.fromLTWH(36, 42, 8, (yp - y).toDouble()),
       Rect.fromLTWH(x, y.toDouble(), 8, (yp - y).toDouble()),
       paint,
     );
   }
-  canvas.drawImageRect(
+  drawSkinSprite(
+    canvas,
     pledit,
     Rect.fromLTWH(dragging ? 61.0 : 52.0, 53, 8, 18),
     Rect.fromLTWH(x, yp.toDouble(), 8, 18),
@@ -1008,7 +1035,8 @@ void _drawScrollbar(
   y = yp + 18;
   if (y < oy && y < trackH) {
     final h = y < trackH - 29 ? oy - y : trackH - y;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       Rect.fromLTWH(36, (42 + 29 - (oy - y)).toDouble(), 8, h.toDouble()),
       Rect.fromLTWH(x, y.toDouble(), 8, h.toDouble()),
@@ -1018,7 +1046,8 @@ void _drawScrollbar(
   y = oy;
   for (; y < trackH; y += 29) {
     final h = y < trackH - 29 ? 29.0 : (trackH - y).toDouble();
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       const Rect.fromLTWH(36, 42, 8, 29),
       Rect.fromLTWH(x, y.toDouble(), 8, h),

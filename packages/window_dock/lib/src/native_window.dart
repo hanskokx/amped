@@ -7,6 +7,7 @@ import "dart:ui";
 import "package:ffi/ffi.dart";
 import "package:flutter/foundation.dart";
 
+import "desktop_scale.dart";
 import "flutter_windowing.dart";
 import "native/linux_bindings.dart" as gtk;
 import "native/macos_bindings.dart" as mac;
@@ -127,7 +128,12 @@ abstract final class NativeScreen {
   static List<Rect> workAreas() {
     if (Platform.isMacOS) return _macWorkAreas();
     if (Platform.isWindows) return win32.workAreas();
-    if (Platform.isLinux) return gtk.workAreas();
+    if (Platform.isLinux) {
+      return [
+        for (final area in gtk.workAreas())
+          DesktopScale.scaleRect(area, 1 / DesktopScale.factor),
+      ];
+    }
     return const [];
   }
 
@@ -144,7 +150,7 @@ abstract final class NativeScreen {
       });
     }
     if (Platform.isWindows) return win32.cursorPosition();
-    if (Platform.isLinux) return gtk.cursorPosition();
+    if (Platform.isLinux) return gtk.cursorPosition() / DesktopScale.factor;
     return Offset.zero;
   }
 
@@ -377,17 +383,27 @@ class _LinuxWindow implements NativeWindow {
   }
 
   @override
-  Rect get frame => gtk.windowRect(_window);
+  Rect get frame => DesktopScale.scaleRect(
+    gtk.windowRect(_window),
+    1 / DesktopScale.factor,
+  );
 
   @override
   void setFrame(Rect rect) {
-    gtk.gtkWindowMove(_window, rect.left.round(), rect.top.round());
-    gtk.gtkWindowResize(_window, rect.width.round(), rect.height.round());
+    setPosition(rect.topLeft);
+    final size = rect.size * DesktopScale.factor;
+    gtk.gtkWindowResize(_window, size.width.round(), size.height.round());
   }
 
   @override
-  void setPosition(Offset topLeft) =>
-      gtk.gtkWindowMove(_window, topLeft.dx.round(), topLeft.dy.round());
+  void setPosition(Offset topLeft) {
+    final at = topLeft * DesktopScale.factor;
+    gtk.gtkWindowMove(
+      _window,
+      DesktopScale.pixel(at.dx),
+      DesktopScale.pixel(at.dy),
+    );
+  }
 
   @override
   void setAlwaysOnTop(bool alwaysOnTop) =>
@@ -427,8 +443,15 @@ class _LinuxWindow implements NativeWindow {
   double get safeAreaTop => 0;
 
   @override
-  void setShape(List<List<Offset>>? polygons) =>
-      gtk.setShape(_window, polygons);
+  void setShape(List<List<Offset>>? polygons) => gtk.setShape(
+    _window,
+    polygons == null
+        ? null
+        : [
+            for (final polygon in polygons)
+              [for (final point in polygon) point * DesktopScale.factor],
+          ],
+  );
 
   @override
   void setBlurMask(Uint8List? alpha, int width, int height) {}

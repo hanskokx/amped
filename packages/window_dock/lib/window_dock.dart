@@ -10,8 +10,10 @@
 ///   windowing API, with its delegate and view widgets.
 /// * [NativeMenu] — blocking native popup menus.
 /// * [DockGeometry] — the pure snapping geometry.
+/// * [DesktopScale] — the fractional desktop scale Linux leaves to the app.
 library;
 
+export "src/desktop_scale.dart";
 export "src/dock_geometry.dart";
 export "src/dock_manager.dart";
 export "src/flutter_windowing.dart";

@@ -1,6 +1,7 @@
 import "dart:math" as math;
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/foundation.dart" show listEquals;
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
@@ -468,7 +469,7 @@ class _ThemesPainter extends CustomPainter {
       final bitmap = bitmaps[index];
       final image = images[index];
       if (bitmap == null || image == null) return;
-      canvas.drawImageRect(image, bitmap.src, dest, paint);
+      drawSkinSprite(canvas, image, bitmap.src, dest, paint);
     }
 
     if (images.every((image) => image == null)) {
