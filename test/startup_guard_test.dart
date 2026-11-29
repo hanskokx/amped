@@ -1,3 +1,4 @@
+import "package:amped/src/app/amped_dialog.dart";
 import "package:amped/src/app/startup_guard.dart";
 import "package:amped/src/dialogs/startup_recovery_page.dart";
 import "package:amped/src/skin/skin_manager.dart";
@@ -53,21 +54,37 @@ void main() {
   });
 
   testWidgets("asks whether to try the skin again", (tester) async {
-    final answers = <bool>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: StartupRecoveryPage(skin: "Mine", onAnswer: answers.add),
+    final answers = <StartupRecoveryChoice>[];
+    Widget page({required bool canReset}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: StartupRecoveryPage(
+          skin: "Mine",
+          canReset: canReset,
+          onAnswer: answers.add,
         ),
       ),
     );
+    // The window's size.
+    tester.view.physicalSize = AmpedDialog.startupRecovery.size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(page(canReset: false));
+    expect(find.text("Reset skin and try"), findsNothing);
+
+    await tester.pumpWidget(page(canReset: true));
     expect(find.textContaining("Your skin, Mine,"), findsOneWidget);
 
     await tester.tap(find.text("Try my skin again"));
+    await tester.tap(find.text("Reset skin and try"));
     await tester.tap(find.text("Keep Amped Classic"));
 
-    expect(answers, [true, false]);
+    expect(answers, [
+      StartupRecoveryChoice.retry,
+      StartupRecoveryChoice.resetAndRetry,
+      StartupRecoveryChoice.keep,
+    ]);
   });
 }

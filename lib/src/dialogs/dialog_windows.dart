@@ -85,8 +85,8 @@ class DialogWindowContent extends StatelessWidget {
       ),
       AmpedDialog.startupRecovery => StartupRecoveryPage(
         skin: shell.skins.skippedSkin?.name ?? "",
-        onAnswer: (retry) =>
-            unawaited(shell.answerStartupRecovery(retry: retry)),
+        canReset: shell.skippedSkinHasSettings,
+        onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
       ),
       AmpedDialog.update => UpdatePage(
         key: ObjectKey(shell.requests.update),

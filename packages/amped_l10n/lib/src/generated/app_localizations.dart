@@ -4059,6 +4059,18 @@ abstract class AppLocalizations {
   /// **'The last start didn\'t finish, so Amped started with the Amped Classic skin. Your skin, {skin}, and your settings haven\'t been changed.'**
   String startupRecoveryMessage(String skin);
 
+  /// Explains what resetting a skin's settings does.
+  ///
+  /// In en, this message translates to:
+  /// **'If it keeps failing, you can reset the skin\'s settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can\'t be undone.'**
+  String get startupRecoveryResetHint;
+
+  /// Button that clears the saved settings of the user's skin and puts it on again.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset skin and try'**
+  String get startupRecoveryReset;
+
   /// Button that puts the user's skin back on after a failed start.
   ///
   /// In en, this message translates to:

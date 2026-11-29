@@ -4,7 +4,8 @@
 
 - If Amped doesn't finish starting, for example because it crashed, the next
   start uses the Amped Classic skin and asks whether to try your skin again.
-  Your saved skin and settings are left as they were.
+  Your saved skin and settings are left as they were. If something is saved for
+  that skin, you can also reset its settings before trying it again.
 - The window that announces an update now shows the notes of every version
   since yours, not only the newest.
 - Web addresses in those notes, such as the one that compares the changes on

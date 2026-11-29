@@ -31,7 +31,7 @@ enum AmpedDialog {
   resume(Size(420, 170)),
 
   /// What to do after a start that didn't finish.
-  startupRecovery(Size(440, 220)),
+  startupRecovery(Size(600, 260)),
 
   /// A new release of Amped, with its release notes. Its width fits the
   /// notes as the changelog wraps them, at 80 columns (up to 568 pixels in

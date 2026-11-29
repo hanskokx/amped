@@ -2919,6 +2919,14 @@
       "skin": {"type": "String", "example": "My skin"}
     }
   },
+  "startupRecoveryResetHint": "If it keeps failing, you can reset the skin's settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can't be undone.",
+  "@startupRecoveryResetHint": {
+    "description": "Explains what resetting a skin's settings does."
+  },
+  "startupRecoveryReset": "Reset skin and try",
+  "@startupRecoveryReset": {
+    "description": "Button that clears the saved settings of the user's skin and puts it on again."
+  },
   "startupRecoveryRetry": "Try my skin again",
   "@startupRecoveryRetry": {
     "description": "Button that puts the user's skin back on after a failed start."

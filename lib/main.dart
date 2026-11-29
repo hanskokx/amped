@@ -10,7 +10,6 @@ import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
 
 import "src/app/album_art_view.dart";
-import "src/app/amped_dialog.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
 import "src/app/library_content.dart";
@@ -100,9 +99,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     shell.initializeSystemTrayMenu();
-    if (skins.skippedSkin != null) {
-      shell.dialogManager.open(AmpedDialog.startupRecovery);
-    }
+    unawaited(shell.offerStartupRecovery());
   });
   unawaited(registerFileTypes());
 }

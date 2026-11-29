@@ -18,6 +18,7 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
@@ -41,6 +42,7 @@ import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
+import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
 import "../vis/classic_vis_clicks.dart";
 import "../vis/vis_host.dart";
@@ -1767,16 +1769,41 @@ class AmpedShell extends ChangeNotifier {
   /// Watches over the start, and over a skin that is tried again.
   StartupGuard? startupGuard;
 
-  /// After a safe start: puts the skin that was left off on again with
-  /// [retry], else goes on with the one that is on.
-  Future<void> answerStartupRecovery({required bool retry}) async {
+  /// Whether anything is saved for the skin a safe start left off.
+  bool skippedSkinHasSettings = false;
+
+  /// The skins other than [skin], whose settings a reset must leave alone.
+  Iterable<String> _skinsBeside(String skin) => [
+    for (final info in skins.skins)
+      if (info.name != skin) info.name,
+  ];
+
+  /// Asks what to go on with after a safe start.
+  Future<void> offerStartupRecovery() async {
+    final skipped = skins.skippedSkin;
+    if (skipped == null) return;
+    skippedSkinHasSettings = await SkinSettings.any(
+      skipped.name,
+      others: _skinsBeside(skipped.name),
+    );
+    dialogManager.open(AmpedDialog.startupRecovery);
+  }
+
+  /// After a safe start: goes on as [choice] says.
+  Future<void> answerStartupRecovery(StartupRecoveryChoice choice) async {
     final skipped = skins.skippedSkin;
     dialogManager.close(AmpedDialog.startupRecovery);
     if (skipped == null) return;
     skins.skippedSkin = null;
-    if (!retry) {
+    if (choice == StartupRecoveryChoice.keep) {
       await PlayerState.saveActiveSkin(skins.active.name);
       return;
+    }
+    if (choice == StartupRecoveryChoice.resetAndRetry) {
+      await SkinSettings.reset(
+        skipped.name,
+        others: _skinsBeside(skipped.name),
+      );
     }
     await startupGuard?.begin();
     await skins.apply(skipped);

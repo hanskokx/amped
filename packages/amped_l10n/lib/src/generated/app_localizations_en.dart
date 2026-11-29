@@ -2396,6 +2396,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get startupRecoveryResetHint =>
+      'If it keeps failing, you can reset the skin\'s settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can\'t be undone.';
+
+  @override
+  String get startupRecoveryReset => 'Reset skin and try';
+
+  @override
   String get startupRecoveryRetry => 'Try my skin again';
 
   @override
