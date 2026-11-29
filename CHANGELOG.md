@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
+  adding a remote source. It no longer jumps to the page list in between.
+
 ## 0.1.3
 
 - Tracks can be dragged from the Media Library onto the playlist when they're
