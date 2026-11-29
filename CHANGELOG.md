@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Adding an archive full of skins, such as a download of one skin in several
+  colors, now installs every skin in it and switches to the first. This works
+  with the Add skins dialog and by dropping the file onto Amped, also when the
+  archive holds further archives of skins.
+
 ## 0.1.3
 
 - Tracks can be dragged from the Media Library onto the playlist when they're
