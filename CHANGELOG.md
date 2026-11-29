@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Linux: in a Wayland session, such as Ubuntu's, windows can be moved and
+  docked again, and skins should be drawn at the right size on scaled
+  displays. Amped now runs through XWayland.
+- Linux: Amped now follows fractional display scaling, such as KDE's 150%, so
+  skins and its other windows are no longer tiny.
+- Double-size skins are no longer unevenly pixelated at in-between display
+  scaling, such as 150%.
+- Classic and modern skins no longer show thin lines between their pieces, such
+  as around the playlist's frame, when drawn at in-between sizes like 150%.
+- Linux: Amped keeps its icon in the launcher and dock after its first start.
+  The AppImage's launcher entry now keeps working after you quit.
+
 ## 0.1.4
 
 - Adding an archive full of skins, such as a download of one skin in several

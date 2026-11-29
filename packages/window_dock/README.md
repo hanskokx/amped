@@ -29,6 +29,8 @@ It depends on other Amped packages:
   windowing API, with its delegate and view widgets.
 - `NativeMenu`: blocking native popup menus.
 - `DockGeometry`: the pure snapping geometry.
+- `DesktopScale`: the fractional desktop scale Linux leaves to the app,
+  applied as part of the pixel ratio (`DesktopScaledBinding`).
 
 Windows and Linux bind to `user32` and GTK from Dart through `dart:ffi`; macOS
 uses a small Objective-C helper compiled by a native-assets hook.

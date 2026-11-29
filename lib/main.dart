@@ -35,7 +35,7 @@ Future<void> main(List<String> arguments) => runAmped(arguments);
 /// window a native window created through Flutter's windowing API.
 Future<void> runAmped([List<String> arguments = const []]) async {
   enableFlutterWindowing();
-  WidgetsFlutterBinding.ensureInitialized();
+  DesktopScaledBinding.ensureInitialized();
   await AppLogging.init();
 
   // Skin previews unpacked by an earlier run that didn't get to clean up.

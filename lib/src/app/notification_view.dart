@@ -7,6 +7,7 @@ import "../player/tag_cache.dart";
 import "../skin/skin_views.dart";
 import "amped_shell.dart";
 import "notifications.dart";
+import "skin_scaling.dart";
 import "skinned_window.dart";
 
 /// The playback notification of skins without a notifier of their own: a
@@ -50,7 +51,9 @@ class NotificationView extends StatelessWidget {
                     child: Transform.scale(
                       scale: scale,
                       alignment: Alignment.topLeft,
-                      filterQuality: FilterQuality.none,
+                      filterQuality: skinFilterQuality(
+                        MediaQuery.devicePixelRatioOf(context),
+                      ),
                       child: OverflowBox(
                         alignment: Alignment.topLeft,
                         minWidth: size.width,

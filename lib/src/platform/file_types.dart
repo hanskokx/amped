@@ -12,7 +12,7 @@ import "package:shared_preferences/shared_preferences.dart";
 // (`config_setup_filetypes`).
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 9;
+const int _registrationVersion = 10;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
@@ -20,7 +20,9 @@ const List<String> _skinExtensions = ["wsz", "wal"];
 /// Registers the file types once per executable location.
 Future<void> registerFileTypes() async {
   if (!Platform.isWindows && !Platform.isLinux) return;
-  final executable = Platform.resolvedExecutable;
+  final executable = Platform.isLinux
+      ? linuxLaunchPath(Platform.resolvedExecutable, Platform.environment)
+      : Platform.resolvedExecutable;
   final marker = "$_registrationVersion $executable";
   final prefs = await SharedPreferences.getInstance();
   if (prefs.getString("amped.file_types") == marker) return;
@@ -324,6 +326,44 @@ const List<String> _videoTypes = [
   "video/ogg",
 ];
 
+/// The path that starts Amped again. An AppImage runs from a mount that is
+/// gone once it quits, and a desktop entry naming a missing program is hidden
+/// from the launcher, so it is the AppImage file itself. `APPIMAGE` is only
+/// ours when [executable] is inside its mount: it is also inherited by what
+/// another AppImage starts.
+String linuxLaunchPath(String executable, Map<String, String> environment) {
+  final appImage = environment["APPIMAGE"];
+  final mount = environment["APPDIR"];
+  if (appImage == null || appImage.isEmpty) return executable;
+  if (mount == null || mount.isEmpty) return executable;
+  return executable.startsWith("$mount/") ? appImage : executable;
+}
+
+/// The user's desktop entry, which takes the place of a package's
+/// `linux/org.hadak.amped.desktop`: whatever that one needs to be shown with
+/// its icon, this one needs too.
+String linuxDesktopEntry(String executable) {
+  final quoted = '"${executable.replaceAll('"', r'\"')}"';
+  return """
+[Desktop Entry]
+Type=Application
+Name=Amped
+GenericName=Media Player
+Comment=Crank it up.
+Exec=$quoted %F
+Icon=$_desktopId
+StartupWMClass=$_desktopId
+Terminal=false
+Categories=AudioVideo;Audio;Video;Player;
+MimeType=${[..._playlistTypes, _skinType, ..._audioTypes, ..._videoTypes].join(";")};
+Actions=Enqueue;
+
+[Desktop Action Enqueue]
+Name=Enqueue in Amped
+Exec=$quoted /ADD %F
+""";
+}
+
 Future<void> _registerLinux(String executable) async {
   final data =
       Platform.environment["XDG_DATA_HOME"] ??
@@ -344,25 +384,22 @@ Future<void> _registerLinux(String executable) async {
   await mime.create(recursive: true);
   await File("${mime.path}/amped.xml").writeAsString(_mimeInfo);
 
+  // The app's icon, for a copy no package installed one for (an AppImage, or
+  // the bundle run where it was unpacked).
+  final bundle = File(Platform.resolvedExecutable).parent.path;
+  const iconPath = "icons/hicolor/512x512/apps/$_desktopId.png";
+  final icon = File("$bundle/share/$iconPath");
+  if (await icon.exists()) {
+    final target = File("$data/$iconPath");
+    await target.parent.create(recursive: true);
+    await icon.copy(target.path);
+  }
+
   final applications = Directory("$data/applications");
   await applications.create(recursive: true);
-  final quoted = '"${executable.replaceAll('"', r'\"')}"';
-  await File("${applications.path}/$_desktopId.desktop").writeAsString("""
-[Desktop Entry]
-Type=Application
-Name=Amped
-GenericName=Media Player
-Comment=Crank it up.
-Exec=$quoted %F
-Terminal=false
-Categories=AudioVideo;Audio;Video;Player;
-MimeType=${[..._playlistTypes, _skinType, ..._audioTypes, ..._videoTypes].join(";")};
-Actions=Enqueue;
-
-[Desktop Action Enqueue]
-Name=Enqueue in Amped
-Exec=$quoted /ADD %F
-""");
+  await File(
+    "${applications.path}/$_desktopId.desktop",
+  ).writeAsString(linuxDesktopEntry(executable));
 
   Future<String> run(String command, List<String> arguments) async {
     try {
@@ -375,10 +412,9 @@ Exec=$quoted /ADD %F
 
   // Skin thumbnails, from the thumbnailer next to the executable
   // (native/skin_preview/skin_thumbnailer.c).
-  final thumbnailer = File(
-    "${File(executable).parent.path}/amped-skin-thumbnailer",
-  );
-  if (await thumbnailer.exists()) {
+  // Not from an AppImage: it would be gone with the mount.
+  final thumbnailer = File("$bundle/amped-skin-thumbnailer");
+  if (executable == Platform.resolvedExecutable && await thumbnailer.exists()) {
     final thumbnailers = Directory("$data/thumbnailers");
     await thumbnailers.create(recursive: true);
     final command = '"${thumbnailer.path.replaceAll('"', r'\"')}"';

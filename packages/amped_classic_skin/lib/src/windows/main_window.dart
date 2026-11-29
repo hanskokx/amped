@@ -1250,14 +1250,16 @@ class _TimeDigitsPainter extends CustomPainter {
     final minutes = seconds ~/ 60 % 100;
     final secs = seconds % 60;
     final paint = Paint()..filterQuality = ui.FilterQuality.none;
-    void digit(double x, int d) => canvas.drawImageRect(
+    void digit(double x, int d) => drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(d * 9.0, 0, 9, 13),
       Rect.fromLTWH(x, 0, 9, 13),
       paint,
     );
     if (negative && extended) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(99, 0, 9, 13),
         Rect.fromLTWH(xs[0], 0, 9, 13),
@@ -1265,7 +1267,8 @@ class _TimeDigitsPainter extends CustomPainter {
       );
     } else if (negative) {
       // The minus sign is a 5×1 strip of numbers.bmp (20,6).
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(20, 6, 5, 1),
         Rect.fromLTWH(xs[0] + 2, 6, 5, 1),
@@ -1320,7 +1323,8 @@ class _WsDigitsPainter extends CustomPainter {
     final minutes = seconds ~/ 60 % 100;
     final secs = seconds % 60;
     final paint = Paint()..filterQuality = ui.FilterQuality.none;
-    void glyph(double x, Rect src) => canvas.drawImageRect(
+    void glyph(double x, Rect src) => drawSkinSprite(
+      canvas,
       image,
       src,
       Rect.fromLTWH(x, 0, src.width, 6),

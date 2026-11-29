@@ -7,6 +7,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
+import "package:window_dock/window_dock.dart";
 
 import "../player/tag_cache.dart";
 import "cover_grid.dart";
@@ -6838,8 +6839,11 @@ class _TrackItem extends StatelessWidget {
           );
     // For dragging the row to another window: the playlist's.
     final dragOut = TrackDragOutScope.of(context);
+    // The window itself, in the logical pixels drag positions come in.
     final view = View.of(context);
-    final viewArea = Offset.zero & view.physicalSize / view.devicePixelRatio;
+    final viewArea =
+        Offset.zero &
+        view.physicalSize / (view.devicePixelRatio * DesktopScale.factor);
     final data = drag();
     return DragTarget<_TrackDrag>(
       onWillAcceptWithDetails: (details) => onDropped != null,
