@@ -789,14 +789,9 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,
-        children: [
-          const NativeMenuItem(label: "*****"),
-          const NativeMenuItem(label: "****"),
-          const NativeMenuItem(label: "***"),
-          const NativeMenuItem(label: "**"),
-          const NativeMenuItem(label: "*"),
-          NativeMenuItem(label: shell.localizations.noRating),
-        ],
+        children: _ratingItems(shell, [
+          for (final index in selected) playlist.entries[index].location,
+        ]),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
@@ -804,6 +799,30 @@ abstract final class AmpedMenus {
         shortcut: "Ctrl+F",
         onSelected: hasSelection ? shell.files.exploreSelection : null,
       ),
+    ];
+  }
+
+  /// The choices of a "Rate" menu for the items at [locations]: five stars
+  /// down to none, with the rating they all have checked, or each of theirs
+  /// marked when they differ.
+  static List<NativeMenuItem> _ratingItems(
+    AmpedShell shell,
+    List<String> locations,
+  ) {
+    final current = {
+      for (final location in locations) shell.ratings.ratingOf(location),
+    };
+    return [
+      for (var stars = maxRating; stars >= 0; stars--)
+        NativeMenuItem(
+          label: stars == 0 ? shell.localizations.noRating : "*" * stars,
+          checkable: true,
+          checked: current.length == 1 && current.contains(stars),
+          mixed: current.length > 1 && current.contains(stars),
+          onSelected: locations.isEmpty
+              ? null
+              : () => unawaited(shell.ratings.rate(locations, stars)),
+        ),
     ];
   }
 
@@ -819,8 +838,8 @@ abstract final class AmpedMenus {
     final count = paths.length;
     final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
     // Tracks of a server are no files here: there is nothing to remove from
-    // the library, tag, rate or reveal, and the playlists are generated from
-    // the local library.
+    // the library, tag or reveal, and the playlists are generated from the
+    // local library.
     final fromServer = paths.any(SourceLocation.isSource);
     return [
       NativeMenuItem(
@@ -908,6 +927,11 @@ abstract final class AmpedMenus {
           },
         ),
       ],
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.mlMenuRate(count),
+        children: _ratingItems(shell, paths),
+      ),
       if (!fromServer) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
@@ -924,18 +948,6 @@ abstract final class AmpedMenus {
           onSelected: () => shell.requests.showFileInfo(paths),
         ),
         NativeMenuItem(label: localizations.mlMenuBookmark(count)),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuRate(count),
-          children: [
-            const NativeMenuItem(label: "*****"),
-            const NativeMenuItem(label: "****"),
-            const NativeMenuItem(label: "***"),
-            const NativeMenuItem(label: "**"),
-            const NativeMenuItem(label: "*"),
-            NativeMenuItem(label: localizations.noRating),
-          ],
-        ),
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: localizations.mlMenuExplore(count),

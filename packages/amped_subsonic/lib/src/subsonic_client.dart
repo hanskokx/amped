@@ -137,6 +137,10 @@ class SubsonicClient {
   /// Throws when the server can't be reached or the sign-in is refused.
   Future<void> ping() => _get("ping");
 
+  /// Rates the song [id] with [stars] (1 to 5); 0 removes the rating.
+  Future<void> setRating(String id, int stars) =>
+      _get("setRating", {"id": id, "rating": "$stars"});
+
   /// Where [id]'s audio is streamed from, as it came (no transcoding).
   String streamUrl(String id) => _uri("stream", {
     "id": id,
@@ -204,6 +208,7 @@ class SubsonicClient {
       sampleRate: number("samplingRate"),
       channels: number("channelCount"),
       genres: [if (genre is String && genre.isNotEmpty) genre],
+      rating: ratingStars(number("userRating")),
     );
   }
 

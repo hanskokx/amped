@@ -228,6 +228,20 @@ class FakeHost extends ChangeNotifier implements WasabiHost {
   String playlistTitle(int index) => playlist[index].$1;
 
   @override
+  int currentTrackRating = 0;
+
+  @override
+  void rateCurrentTrack(int stars) => currentTrackRating = stars;
+
+  final Map<int, int> itemRatings = {};
+
+  @override
+  int playlistItemRating(int index) => itemRatings[index] ?? 0;
+
+  @override
+  void ratePlaylistItem(int index, int stars) => itemRatings[index] = stars;
+
+  @override
   int playlistItemLengthMs(int index) => playlist[index].$2;
 
   /// The playing item's index.

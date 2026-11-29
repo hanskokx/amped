@@ -15,6 +15,7 @@ import "library_sources.dart";
 import "library_view_settings.dart";
 import "media_library.dart";
 import "play_stats.dart";
+import "ratings.dart";
 import "saved_playlists.dart";
 import "source_settings.dart";
 import "track_drag_out.dart";
@@ -44,6 +45,7 @@ class LibraryView extends StatefulWidget {
     this.skin,
     this.playlists,
     this.playStats,
+    this.ratings,
     this.onSavePlaylist,
     this.onNewPlaylist,
     this.onRemoveFromPlaylist,
@@ -89,6 +91,10 @@ class LibraryView extends StatefulWidget {
   /// How often things were played, listed in the tree's "Statistics"
   /// section; null for no such section.
   final PlayStats? playStats;
+
+  /// The user's star ratings; without them the Rating column shows what
+  /// the servers said.
+  final Ratings? ratings;
 
   /// Saves the player's playlist as a saved playlist.
   final VoidCallback? onSavePlaylist;
@@ -765,6 +771,9 @@ class _LibraryViewState extends State<LibraryView> {
     _source?.onOpen?.call();
   }
 
+  int _ratingOf(TrackTags track) =>
+      widget.ratings?.ratingOf(track.path) ?? track.rating ?? 0;
+
   /// Sorts by [column]; again on the same column reverses the order.
   void _sortBy(LibraryColumn column) => setState(() {
     if (_sortColumn == column) {
@@ -776,7 +785,9 @@ class _LibraryViewState extends State<LibraryView> {
           column == LibraryColumn.title ||
           column == LibraryColumn.album ||
           column == LibraryColumn.length;
-      if (column == LibraryColumn.progress) _sortAscending = false;
+      if (column == LibraryColumn.progress || column == LibraryColumn.rating) {
+        _sortAscending = false;
+      }
     }
     _remember();
   });
@@ -804,7 +815,8 @@ class _LibraryViewState extends State<LibraryView> {
       _musicSortAscending = !_musicSortAscending;
     } else {
       _musicSortColumn = column;
-      _musicSortAscending = true;
+      // The best rated first.
+      _musicSortAscending = column != LibraryColumn.rating;
     }
     _remember();
   });
@@ -816,7 +828,7 @@ class _LibraryViewState extends State<LibraryView> {
       _bookSortAscending = !_bookSortAscending;
     } else {
       _bookSortColumn = column;
-      _bookSortAscending = true;
+      _bookSortAscending = column != LibraryColumn.rating;
     }
     _remember();
   });
@@ -1477,7 +1489,12 @@ class _LibraryViewState extends State<LibraryView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _RatingScope(
+    notifier: widget.ratings,
+    child: _view(context),
+  );
+
+  Widget _view(BuildContext context) {
     final colors = widget.colors;
     final style = TextStyle(
       color: colors.normal,
@@ -1497,6 +1514,7 @@ class _LibraryViewState extends State<LibraryView> {
               listenable: Listenable.merge([
                 ?widget.playlists,
                 ?widget.playStats,
+                ?widget.ratings,
               ]),
               builder: (context, _) => LayoutBuilder(
                 builder: (context, outer) {
@@ -1801,6 +1819,7 @@ class _LibraryViewState extends State<LibraryView> {
                                       listed,
                                       _sortColumn,
                                       _sortAscending,
+                                      ratingOf: _ratingOf,
                                     )
                                   : bookSort == null
                                   ? LibraryColumn.sortedByBook(listed)
@@ -1808,6 +1827,7 @@ class _LibraryViewState extends State<LibraryView> {
                                       listed,
                                       bookSort,
                                       _bookSortAscending,
+                                      ratingOf: _ratingOf,
                                     );
                               final bookPanels =
                                   books && _bookLayout == MusicLayout.split
@@ -2157,6 +2177,7 @@ class _LibraryViewState extends State<LibraryView> {
                                     unsorted,
                                     sortedBy,
                                     _musicSortAscending,
+                                    ratingOf: _ratingOf,
                                   );
                             // Movies the most recent first when asked; a
                             // show's episodes stay in their order, the shows
@@ -2212,6 +2233,7 @@ class _LibraryViewState extends State<LibraryView> {
                                     LibraryColumn.title => l.mlColumnTitle,
                                     LibraryColumn.length => l.mlColumnLength,
                                     LibraryColumn.genre => l.mlColumnGenre,
+                                    LibraryColumn.rating => l.mlColumnRating,
                                     _ => null,
                                   };
                               _panes = const ["tracks"];
@@ -5279,16 +5301,25 @@ enum LibraryColumn {
   year,
   aired,
   added,
-  lastWatched;
+  lastWatched,
+  rating;
 
   /// The columns of the episodes of a podcast, in their usual order.
-  static const podcast = [number, album, title, published, length, progress];
+  static const podcast = [
+    number,
+    album,
+    title,
+    published,
+    length,
+    progress,
+    rating,
+  ];
 
   /// The columns of music, in their usual order.
-  static const music = [artist, album, number, title, length, genre];
+  static const music = [artist, album, number, title, length, genre, rating];
 
   /// The columns of movies.
-  static const movies = [title, year, length, progress, added, genre];
+  static const movies = [title, year, length, progress, added, genre, rating];
 
   /// The columns of the episodes of TV shows.
   static const shows = [
@@ -5299,11 +5330,12 @@ enum LibraryColumn {
     aired,
     length,
     progress,
+    rating,
   ];
 
   /// The columns of the parts of audiobooks: the book first, so that the
   /// parts of a book are listed together.
-  static const book = [album, number, title, length, progress];
+  static const book = [album, number, title, length, progress, rating];
 
   /// How wide the column is; the title takes what the others leave.
   double? get width => switch (this) {
@@ -5322,6 +5354,7 @@ enum LibraryColumn {
     aired => _publishedWidth,
     added => _publishedWidth,
     lastWatched => _publishedWidth,
+    rating => _ratingWidth,
   };
 
   /// [tracks] grouped by book (by title) and in the order of the parts of
@@ -5337,12 +5370,14 @@ enum LibraryColumn {
       });
 
   /// [tracks] ordered by this column; ties and missing values keep the
-  /// order of the podcast's episodes, and missing values go last.
+  /// order of the podcast's episodes, and missing values go last. The
+  /// stars of a track are [ratingOf] it, or what its server said.
   static List<TrackTags> sorted(
     List<TrackTags> tracks,
     LibraryColumn column,
-    bool ascending,
-  ) {
+    bool ascending, {
+    int Function(TrackTags track)? ratingOf,
+  }) {
     int compare(TrackTags a, TrackTags b) {
       Comparable<Object>? key(TrackTags t) => switch (column) {
         number => t.trackNumber,
@@ -5360,6 +5395,11 @@ enum LibraryColumn {
         aired => t.published,
         added => t.added,
         lastWatched => t.lastWatched,
+        // Not rated is a missing value.
+        rating => switch (ratingOf?.call(t) ?? t.rating) {
+          final int stars when stars > 0 => stars,
+          _ => null,
+        },
       };
       final x = key(a);
       final y = key(b);
@@ -6249,6 +6289,7 @@ const double _podcastWidth = 120;
 const double _publishedWidth = 84;
 const double _lengthWidth = 60;
 const double _progressWidth = 72;
+const double _ratingWidth = 58;
 const double _genreWidth = 90;
 
 /// The headings above the episodes: click one to sort by it, drag one onto
@@ -6313,6 +6354,7 @@ class _EpisodeHeader extends StatelessWidget {
     LibraryColumn.aired => localizations.mlColumnAired,
     LibraryColumn.added => localizations.mlColumnAdded,
     LibraryColumn.lastWatched => localizations.mlColumnLastWatched,
+    LibraryColumn.rating => localizations.mlColumnRating,
   };
 
   @override
@@ -6753,6 +6795,16 @@ class _TrackItem extends StatelessWidget {
           progress: track.progress,
           colors: colors,
           color: color,
+        ),
+        LibraryColumn.rating => Text(
+          "\u2605" *
+              (_RatingScope.of(context)?.ratingOf(track.path) ??
+                  track.rating ??
+                  0),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: style,
         ),
       };
       final padded = Padding(
@@ -7403,4 +7455,12 @@ class _ThemedScrollbarPainter extends CustomPainter {
       thumb != oldDelegate.thumb ||
       track != oldDelegate.track ||
       color != oldDelegate.color;
+}
+
+/// Hands the rows of the track lists the ratings, which they show.
+class _RatingScope extends InheritedNotifier<Ratings> {
+  const _RatingScope({required super.notifier, required super.child});
+
+  static Ratings? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RatingScope>()?.notifier;
 }

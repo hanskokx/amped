@@ -4,7 +4,8 @@ import "jellyfin_client.dart";
 
 /// A Jellyfin server. Its login is the user name and password; items are
 /// named by their id and file extension, which [streamUrl] signs.
-class JellyfinRemote implements RemoteLibrarySource, HasVideoPlaylists {
+class JellyfinRemote
+    implements RemoteLibrarySource, HasVideoPlaylists, StoresRatings {
   JellyfinRemote(SourceConnection config, String password)
     : _client = JellyfinClient(
         server: config.server,
@@ -42,6 +43,10 @@ class JellyfinRemote implements RemoteLibrarySource, HasVideoPlaylists {
   @override
   Future<Map<String, List<String>>> loadVideoPlaylists() =>
       _client.videoPlaylists(pathOf: (id) => SourceLocation.build(_id, id));
+
+  @override
+  Future<void> setRating(String id, int stars, {String? ratingId}) =>
+      _client.setRating(id, stars);
 
   @override
   String? coverUrl(String id) => null;

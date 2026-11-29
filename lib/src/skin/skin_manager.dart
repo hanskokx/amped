@@ -14,6 +14,7 @@ import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
 import "prefs_skin_storage.dart";
+import "skin_bundle.dart";
 import "skin_color_themes.dart";
 import "skin_views.dart";
 
@@ -354,39 +355,91 @@ class SkinManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Imports a skin archive and applies it immediately. Throws a
-  /// [FormatException] when the archive is not a skin that can be loaded;
-  /// nothing is installed then.
+  /// Imports a skin archive and applies it immediately. An archive that is
+  /// a bundle of skin archives has all its skins installed, and the first
+  /// one applied.
+  ///
+  /// Throws a [FormatException] when the archive is not a skin that can be
+  /// loaded, nor a bundle with one in it; nothing is installed then.
   Future<SkinInfo> importArchive(
     Uint8List bytes, {
     String? name,
     String? fileName,
   }) async {
-    final wal = WasabiArchive.tryOpen(bytes);
-    final info = wal == null
-        ? await _registry.importArchive(
-            bytes,
-            name: name,
-            fileName: fileName,
-            formats: _formats,
-          )
-        : await _registry.installFolder(
-            _notBuiltIn(name ?? wal.displayName ?? _labelFrom(fileName)),
-            wal.extractTo,
-            format: SkinFormat.wasabi,
-          );
-    if (wal != null) {
-      // A zip with a skin.xml that is no skin must not stay installed.
-      final directory = info.directory;
-      try {
-        if (directory == null) throw const FormatException("No skin folder");
-        await WasabiSkinData.load(directory, name: info.name);
-      } on Object {
-        await _registry.remove(info);
-        throw const FormatException("Not a skin");
-      }
+    SkinInfo info;
+    try {
+      info = await _install(bytes, name: name, fileName: fileName);
+    } on FormatException {
+      info = await _installBundle(bytes);
     }
     await apply(info);
+    return info;
+  }
+
+  /// Installs the skins in the bundle [bytes] and returns the first. A skin
+  /// that cannot be installed is skipped; a [FormatException] is thrown when
+  /// none can.
+  Future<SkinInfo> _installBundle(Uint8List bytes) async {
+    final installed = <SkinInfo>[];
+    for (final skin in skinsInBundle(bytes, formats: _formats)) {
+      try {
+        installed.add(
+          await _install(
+            skin.bytes,
+            fileName: skin.fileName,
+            taken: {for (final info in installed) info.name},
+          ),
+        );
+      } on Object catch (error) {
+        Arcane.log(
+          "Could not install a skin from the bundle",
+          metadata: {"file": skin.fileName, "error": "$error"},
+          level: Level.warning,
+          module: "SkinManager",
+        );
+      }
+    }
+    if (installed.isEmpty) throw const FormatException("Not a skin");
+    // Applying the first does not announce the others when it is already on.
+    notifyListeners();
+    return installed.first;
+  }
+
+  /// Installs one skin archive. A modern skin whose own name is [taken] by
+  /// another skin of the same bundle is named after its file instead.
+  Future<SkinInfo> _install(
+    Uint8List bytes, {
+    String? name,
+    String? fileName,
+    Set<String> taken = const {},
+  }) async {
+    final wal = WasabiArchive.tryOpen(bytes);
+    if (wal == null) {
+      return _registry.importArchive(
+        bytes,
+        name: name,
+        fileName: fileName,
+        formats: _formats,
+      );
+    }
+    var resolved = _notBuiltIn(
+      name ?? wal.displayName ?? _labelFrom(fileName),
+    );
+    if (taken.contains(resolved)) resolved = _notBuiltIn(_labelFrom(fileName));
+    final info = await _registry.installFolder(
+      resolved,
+      wal.extractTo,
+      format: SkinFormat.wasabi,
+    );
+    // A zip with a skin.xml that is no skin must not stay installed.
+    final directory = info.directory;
+    try {
+      if (directory == null) throw const FormatException("No skin folder");
+      await WasabiSkinData.load(directory, name: info.name);
+    } on Object {
+      await _registry.remove(info);
+      throw const FormatException("Not a skin");
+    }
     return info;
   }
 
@@ -400,18 +453,8 @@ class SkinManager extends ChangeNotifier {
     return candidate;
   }
 
-  /// [fileName] without its skin archive suffix, using the one list of
-  /// suffixes every skin loader matches against.
-  static String _labelFrom(String? fileName) {
-    if (fileName == null) return "Imported Skin";
-    final file = fileName.split(RegExp(r"[\\/]")).last;
-    for (final type in SkinFileType.values) {
-      for (final suffix in type.suffixes) {
-        if (file.toLowerCase().endsWith(suffix)) {
-          return file.substring(0, file.length - suffix.length);
-        }
-      }
-    }
-    return file;
-  }
+  /// [fileName] without its folders and skin archive suffix.
+  static String _labelFrom(String? fileName) => fileName == null
+      ? "Imported Skin"
+      : skinLabel(fileName.split(RegExp(r"[\\/]")).last);
 }

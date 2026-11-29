@@ -25,6 +25,7 @@ import "../library/library_source_manager.dart";
 import "../library/library_view_settings.dart";
 import "../library/media_library.dart";
 import "../library/play_stats.dart";
+import "../library/ratings.dart";
 import "../library/saved_playlists.dart";
 import "../library/track_drag_out.dart";
 import "../library/watch_folders.dart";
@@ -375,6 +376,16 @@ class AmpedShell extends ChangeNotifier {
       final PlayStatsStore store => store,
       _ => null,
     },
+  );
+
+  /// The star ratings: those of a server that keeps them are on it, the
+  /// rest beside the tags.
+  late final Ratings ratings = Ratings(
+    () => switch (player.playlist.tagCache) {
+      final RatingStore store => store,
+      _ => null,
+    },
+    servers: sources,
   );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
@@ -1943,7 +1954,22 @@ class AmpedShell extends ChangeNotifier {
     songTitleOverride.value = text;
   }
 
+  /// The item whose rating was last asked for.
+  String? _ratingAskedFor;
+
+  /// When an item starts to play, loads its source if that is needed to know
+  /// its rating.
+  void _loadPlayingRating() {
+    final location = player.playing
+        ? player.playlist.currentEntry?.location
+        : null;
+    if (location == null || location == _ratingAskedFor) return;
+    _ratingAskedFor = location;
+    unawaited(sources.loadRating(location));
+  }
+
   void _onPlayerChanged() {
+    _loadPlayingRating();
     _keepClosedWindowsHidden();
     modernVideo.follow();
     _fitVideoWindow();
@@ -2012,6 +2038,7 @@ class AmpedShell extends ChangeNotifier {
     // Files opened with the app replace the restored playlist.
     await persistence.restorePlaylist();
     unawaited(playStats.load());
+    unawaited(ratings.load());
     unawaited(persistence.restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;
