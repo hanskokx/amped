@@ -162,6 +162,7 @@ class LibraryContent extends StatelessWidget {
               onSettingsChanged: shell.saveLibraryViewSettings,
               playlists: shell.savedPlaylists,
               playStats: shell.playStats,
+              ratings: shell.ratings,
               onSavePlaylist: () => unawaited(
                 shell.libraryActions.saveCurrentPlaylistToLibrary(),
               ),

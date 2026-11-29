@@ -221,6 +221,18 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   String playlistTitle(int index) => _playlist[index].$1;
 
   @override
+  int get currentTrackRating => 0;
+
+  @override
+  void rateCurrentTrack(int stars) {}
+
+  @override
+  int playlistItemRating(int index) => 0;
+
+  @override
+  void ratePlaylistItem(int index, int stars) {}
+
+  @override
   int playlistItemLengthMs(int index) => _playlist[index].$2;
 
   @override

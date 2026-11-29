@@ -272,6 +272,19 @@ abstract class WasabiHost implements Listenable {
   /// Entry [index]'s length in milliseconds, or -1 when unknown.
   int playlistItemLengthMs(int index);
 
+  /// The stars (1 to 5) of the playing item, 0 when it isn't rated or
+  /// nothing plays (`System.getCurrentTrackRating`).
+  int get currentTrackRating;
+
+  /// Rates the playing item with [stars]; 0 removes its rating.
+  void rateCurrentTrack(int stars);
+
+  /// Entry [index]'s stars, 0 when it isn't rated (`PlEdit.getRating`).
+  int playlistItemRating(int index);
+
+  /// Rates entry [index] with [stars]; 0 removes its rating.
+  void ratePlaylistItem(int index, int stars);
+
   /// The playing entry's index, or -1.
   int get playlistCurrent;
 

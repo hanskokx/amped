@@ -185,6 +185,17 @@ abstract interface class PlayStatsStore {
   Future<List<PlayStat>> playStats();
 }
 
+/// Where the ratings of items whose source keeps none are kept. A
+/// [TagCache] that also implements this keeps them beside the tags (never
+/// trimmed away: they are the user's own).
+abstract interface class RatingStore {
+  /// The stars (1 to 5) of every rated location.
+  Future<Map<String, int>> ratings();
+
+  /// Rates [locations] with [stars]; 0 removes their ratings.
+  Future<void> saveRatings(List<String> locations, int stars);
+}
+
 /// A [TagCache] in a map, for tests.
 class MemoryTagCache
     implements
@@ -193,7 +204,21 @@ class MemoryTagCache
         ArtworkStore,
         PlaylistStore,
         ProgressStore,
-        PlayStatsStore {
+        PlayStatsStore,
+        RatingStore {
+  /// The ratings, by location.
+  final Map<String, int> stars = {};
+
+  @override
+  Future<Map<String, int>> ratings() async => Map.of(stars);
+
+  @override
+  Future<void> saveRatings(List<String> locations, int value) async {
+    for (final location in locations) {
+      value > 0 ? stars[location] = value : stars.remove(location);
+    }
+  }
+
   /// The play counts, by location.
   final Map<String, PlayStat> plays = {};
 
@@ -330,7 +355,8 @@ class SqliteTagCache
         ArtworkStore,
         PlaylistStore,
         ProgressStore,
-        PlayStatsStore {
+        PlayStatsStore,
+        RatingStore {
   SqliteTagCache._(this._isolate, this._requests, this._replies);
 
   /// The most the rows may take up before the oldest read are removed:
@@ -501,6 +527,16 @@ class SqliteTagCache
       await _send(const _PlayList()) as List<PlayStat>;
 
   @override
+  Future<Map<String, int>> ratings() async =>
+      await _send(const _RatingList()) as Map<String, int>;
+
+  @override
+  Future<void> saveRatings(List<String> locations, int stars) async {
+    if (locations.isEmpty) return;
+    await _send(_RatingSet(locations, stars));
+  }
+
+  @override
   Future<List<SavedPlaylist>> savedPlaylists() async =>
       await _send(const _PlaylistList()) as List<SavedPlaylist>;
 
@@ -654,6 +690,17 @@ class _PlayRecord extends _Request {
 
 class _PlayList extends _Request {
   const _PlayList();
+}
+
+class _RatingList extends _Request {
+  const _RatingList();
+}
+
+class _RatingSet extends _Request {
+  const _RatingSet(this.locations, this.stars);
+
+  final List<String> locations;
+  final int stars;
 }
 
 class _Close extends _Request {
@@ -839,6 +886,14 @@ void _serve((SendPort, String, int) args) {
                 ),
             ],
           ));
+        case _RatingList():
+          replies.send((
+            requestId,
+            _selectRatings(db),
+          ));
+        case _RatingSet(:final locations, :final stars):
+          _setRatings(db, locations, stars);
+          replies.send((requestId, null));
         case _LibraryList():
           replies.send((
             requestId,
@@ -962,6 +1017,45 @@ void _insert(Database db, List<TrackTags> tags) {
     rethrow;
   } finally {
     insert.close();
+  }
+}
+
+Map<String, int> _selectRatings(Database db) {
+  final made = db.select(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ratings'",
+  );
+  if (made.isEmpty) return {};
+  return {
+    for (final row in db.select("SELECT location, rating FROM ratings"))
+      row["location"] as String: row["rating"] as int,
+  };
+}
+
+/// Saves or removes ratings. The table (the user's own, so kept when the tag
+/// schema changes) is made when something is first rated, so a database
+/// without ratings takes no room for them.
+void _setRatings(Database db, List<String> locations, int stars) {
+  db.execute("""
+        CREATE TABLE IF NOT EXISTS ratings (
+          location TEXT NOT NULL PRIMARY KEY,
+          rating INTEGER NOT NULL
+        )""");
+  final statement = db.prepare(
+    stars > 0
+        ? "INSERT OR REPLACE INTO ratings (location, rating) VALUES (?, ?)"
+        : "DELETE FROM ratings WHERE location = ?",
+  );
+  db.execute("BEGIN");
+  try {
+    for (final location in locations) {
+      statement.execute(stars > 0 ? [location, stars] : [location]);
+    }
+    db.execute("COMMIT");
+  } on Object {
+    db.execute("ROLLBACK");
+    rethrow;
+  } finally {
+    statement.close();
   }
 }
 

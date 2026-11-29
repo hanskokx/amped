@@ -8,6 +8,14 @@
   archive holds further archives of skins.
 - In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
   adding a remote source. It no longer jumps to the page list in between.
+- You can now rate songs, videos and episodes from one to five stars, with
+  **Rate** in the right-click menu of the playlist and the Media Library. The
+  Media Library has a new **Rating** column that you can sort by.
+- Ratings of items on Navidrome (and other Subsonic servers), Plex and Jellyfin
+  are read from the server and saved there. Jellyfin needs version 10.9 or
+  newer to save them. Amped keeps the ratings of everything else, such as local
+  files and podcasts, in its own database; they aren't written into the files.
+- Modern skins that show or set ratings from their scripts now work with them.
 
 ## 0.1.3
 

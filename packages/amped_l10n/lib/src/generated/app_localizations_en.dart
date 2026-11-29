@@ -646,6 +646,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnLastWatched => 'Last watched';
 
   @override
+  String get mlColumnRating => 'Rating';
+
+  @override
   String get mlVideoSortName => 'Name';
 
   @override

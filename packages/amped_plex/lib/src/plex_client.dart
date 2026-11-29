@@ -58,13 +58,15 @@ class PlexClient {
     );
   }
 
-  Future<Map<String, dynamic>> _get(
+  /// Sends a request and returns the body of the answer.
+  Future<String> _send(
+    String method,
     String path, [
     Map<String, String> parameters = const {},
   ]) async {
     try {
       final request = await _client
-          .getUrl(_uri(path, parameters))
+          .openUrl(method, _uri(path, parameters))
           .timeout(const Duration(seconds: 20));
       request.headers
         ..set("Accept", "application/json")
@@ -81,13 +83,7 @@ class PlexClient {
         await response.drain<void>();
         throw PlexException("HTTP ${response.statusCode}");
       }
-      final text = await response.transform(utf8.decoder).join();
-      final decoded = await decodeJson(text);
-      if (decoded is! Map<String, dynamic> ||
-          decoded["MediaContainer"] is! Map<String, dynamic>) {
-        throw const PlexException("Not a Plex server.");
-      }
-      return decoded["MediaContainer"] as Map<String, dynamic>;
+      return await response.transform(utf8.decoder).join();
     } on FormatException {
       throw const PlexException("Not a Plex server.");
     } on SocketException catch (error) {
@@ -98,6 +94,33 @@ class PlexClient {
       throw PlexException(error.message);
     }
   }
+
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, String> parameters = const {},
+  ]) async {
+    final text = await _send("GET", path, parameters);
+    try {
+      final decoded = await decodeJson(text);
+      if (decoded is! Map<String, dynamic> ||
+          decoded["MediaContainer"] is! Map<String, dynamic>) {
+        throw const PlexException("Not a Plex server.");
+      }
+      return decoded["MediaContainer"] as Map<String, dynamic>;
+    } on FormatException {
+      throw const PlexException("Not a Plex server.");
+    }
+  }
+
+  /// Rates the item [ratingKey] with [stars] (1 to 5; Plex counts to 10);
+  /// 0 removes the rating.
+  Future<void> setRating(String ratingKey, int stars) =>
+      _send("PUT", "/:/rate", {
+        "identifier": "com.plexapp.plugins.library",
+        "key": ratingKey,
+        // -1 takes the rating away.
+        "rating": "${stars <= 0 ? -1 : stars * 2}",
+      });
 
   static List<Map<String, dynamic>> _list(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
@@ -237,6 +260,8 @@ class PlexClient {
       seasonImageUrl: show == null ? null : _url(item["parentThumb"]),
       added: _epoch(item["addedAt"]),
       lastWatched: _epoch(item["lastViewedAt"]),
+      rating: track.rating,
+      ratingId: track.ratingId,
     );
   }
 
@@ -328,6 +353,8 @@ class PlexClient {
       ],
       imageUrl: _thumbUrl(item),
       artistImageUrl: _url(item["grandparentThumb"]),
+      rating: ratingStars(item["userRating"], outOf: 10),
+      ratingId: item["ratingKey"]?.toString(),
     );
   }
 

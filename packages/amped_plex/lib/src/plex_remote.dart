@@ -5,7 +5,8 @@ import "plex_client.dart";
 /// A Plex Media Server. The "password" of its login is the server's
 /// `X-Plex-Token`; items are named by their part key (`/library/parts/...`),
 /// which is what [streamUrl] signs.
-class PlexRemote implements RemoteLibrarySource, HasVideoPlaylists {
+class PlexRemote
+    implements RemoteLibrarySource, HasVideoPlaylists, StoresRatings {
   PlexRemote(SourceConnection config, String token)
     : _client = PlexClient(server: config.server, token: token),
       _id = config.id;
@@ -39,6 +40,15 @@ class PlexRemote implements RemoteLibrarySource, HasVideoPlaylists {
   @override
   Future<Map<String, List<String>>> loadVideoPlaylists() =>
       _client.videoPlaylists(pathOf: (key) => SourceLocation.build(_id, key));
+
+  /// Plex rates items by their rating key, not by the part that is played.
+  @override
+  Future<void> setRating(String id, int stars, {String? ratingId}) {
+    if (ratingId == null) {
+      throw const PlexException("The item is not in the Plex library.");
+    }
+    return _client.setRating(ratingId, stars);
+  }
 
   @override
   String? coverUrl(String id) => null;
