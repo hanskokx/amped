@@ -1,4 +1,7 @@
+import "package:amped/src/features/preferences/preferences_navigation.dart";
 import "package:amped/src/features/preferences/screens/pages/library_preferences_page.dart";
+import "package:amped/src/features/preferences/screens/preferences_layout.dart";
+import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
@@ -112,6 +115,51 @@ void main() {
     }
     expect(find.text("Add source"), findsNothing);
   });
+
+  for (final height in [800.0, 360.0]) {
+    testWidgets("Tab goes from field to field beside the sidebar at $height", (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(800, height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: PreferencesLayout(
+              sidebar: PreferencesSidebar(navigation: PreferencesNavigation()),
+              page: RemoteSourcesView(sources: sources),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey(RemoteSourceType.jellyfin)));
+      await tester.pumpAndSettle();
+
+      String focused() {
+        final context = FocusManager.instance.primaryFocus!.context!;
+        final field = context.findAncestorWidgetOfExactType<TextField>();
+        if (field != null) return field.decoration!.labelText!;
+        final tile = context.findAncestorWidgetOfExactType<ListTile>();
+        return "other: ${(tile?.title as Text?)?.data ?? context.widget}";
+      }
+
+      final order = [focused()];
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        order.add(focused());
+      }
+
+      expect(order, [
+        "Server address",
+        "Username",
+        "Password",
+        "Name (optional)",
+      ]);
+    });
+  }
 
   testWidgets("a source is picked, filled in and added", (tester) async {
     await addServer();

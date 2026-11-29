@@ -93,44 +93,46 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-# media_kit at the head of upstream pull request #1481 (Windows video rendered
-# straight to D3D11 textures, libmpv 0.42; #1436 was folded into it). Switch
-# back to the released packages once it is released.
+# media_kit from upstream pull request #1481 (Windows video rendered straight
+# to D3D11 textures, libmpv 0.42; #1436 was folded into it). The pull request is
+# force-pushed, which drops its old commits, so this one is kept in a fork under
+# the tag amped-pin-7d27e41. Switch back to the released packages once it is
+# released.
 dependency_overrides:
   media_kit:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: media_kit
   media_kit_libs_android_video:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/android/media_kit_libs_android_video
   media_kit_libs_ios_video:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/ios/media_kit_libs_ios_video
   media_kit_libs_linux:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/linux/media_kit_libs_linux
   media_kit_libs_macos_video:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/macos/media_kit_libs_macos_video
   media_kit_libs_windows_video:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/windows/media_kit_libs_windows_video
   media_kit_video:
     git:
-      url: https://github.com/media-kit/media-kit
-      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
+      url: https://github.com/hanskokx/media-kit
+      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: media_kit_video
 
 flutter:

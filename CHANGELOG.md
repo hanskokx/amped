@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
+  adding a remote source. It no longer jumps to the page list in between.
 - You can now rate songs, videos and episodes from one to five stars, with
   **Rate** in the right-click menu of the playlist and the Media Library. The
   Media Library has a new **Rating** column that you can sort by.
