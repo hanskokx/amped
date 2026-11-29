@@ -1,3 +1,5 @@
+import "dart:convert";
+
 import "package:amped_update_checker/amped_update_checker.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -86,6 +88,43 @@ void main() {
       expect(info?.downloadUrl.toString(), endsWith("/tag/v1.2.0"));
     },
   );
+
+  test("gives the notes of every release that was missed", () async {
+    final c = checker(
+      jsonEncode({
+        "version": "0.1.3",
+        "body": "Three",
+        "releases": [
+          {"version": "0.1.1", "body": "One\r\n"},
+          {"version": "0.1.3", "body": "Three"},
+          {"version": "0.1.0", "body": "Zero"},
+          {"version": "0.1.4", "body": "Not out"},
+          {"version": "0.1.2", "body": "Two"},
+          {"version": "0.0.9"},
+        ],
+      }),
+    );
+    final seen = <UpdateInfo>[];
+    c.updates.listen(seen.add);
+    await c.check();
+    await pumpEventQueue();
+    expect(seen.single.releases, [
+      (version: "0.1.3", notes: "Three"),
+      (version: "0.1.2", notes: "Two"),
+      (version: "0.1.1", notes: "One"),
+    ]);
+    c.dispose();
+  });
+
+  test("without a history, gives the latest notes alone", () {
+    final info = UpdateInfo.parse({
+      "version": "0.2.0",
+      "body": "Fixes.",
+    }, platform: "macos");
+    expect(info?.since("0.1.0").releases, [
+      (version: "0.2.0", notes: "Fixes."),
+    ]);
+  });
 
   test("reads desktop_updater release notes", () {
     final info = UpdateInfo.parse({

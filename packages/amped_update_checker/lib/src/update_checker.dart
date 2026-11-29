@@ -72,7 +72,7 @@ class UpdateChecker {
       final key = "${info.version}+${info.buildNumber}";
       if (_announced == key || _updates.isClosed) return;
       _announced = key;
-      _updates.add(info);
+      _updates.add(info.since(version));
     } on Object catch (error) {
       Arcane.log(
         "Could not check for an update",

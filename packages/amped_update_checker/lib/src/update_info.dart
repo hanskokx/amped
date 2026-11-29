@@ -1,3 +1,6 @@
+/// The notes of one release: its version and their text.
+typedef ReleaseNotes = ({String version, String notes});
+
 /// A release published in a release.json.
 class UpdateInfo {
   const UpdateInfo({
@@ -5,6 +8,7 @@ class UpdateInfo {
     this.buildNumber,
     this.notes = "",
     this.downloadUrl,
+    this.history = const [],
   });
 
   /// `1.2.3`, without any `+build` part.
@@ -18,6 +22,34 @@ class UpdateInfo {
 
   /// Where the release can be downloaded, when the file says.
   final Uri? downloadUrl;
+
+  /// The notes of releases published before this one (the file's
+  /// `releases`), in the order it lists them. [since] narrows them to those a
+  /// running app has missed.
+  final List<ReleaseNotes> history;
+
+  /// What there is to read about this release: its own notes, then those of
+  /// [history], newest first.
+  List<ReleaseNotes> get releases => [
+    (version: version, notes: notes),
+    ...[
+      for (final release in history)
+        if (compareVersions(release.version, version) < 0) release,
+    ]..sort((a, b) => compareVersions(b.version, a.version)),
+  ];
+
+  /// This release with only the history newer than [running], the version an
+  /// app has now.
+  UpdateInfo since(String running) => UpdateInfo(
+    version: version,
+    buildNumber: buildNumber,
+    notes: notes,
+    downloadUrl: downloadUrl,
+    history: [
+      for (final release in history)
+        if (compareVersions(release.version, running) > 0) release,
+    ],
+  );
 
   /// The release in [json] for [platform] (`macos`, `windows` or `linux`).
   ///
@@ -66,8 +98,20 @@ class UpdateInfo {
       buildNumber: build is int ? build : int.tryParse("${build ?? ""}"),
       notes: _notes(json),
       downloadUrl: url is String ? Uri.tryParse(url) : null,
+      history: _history(json["releases"]),
     );
   }
+
+  /// The `{version, body}` maps of [releases]; anything else is left out.
+  static List<ReleaseNotes> _history(Object? releases) => [
+    if (releases is List)
+      for (final release in releases)
+        if (release case {
+          "version": final String version,
+          "body": final String body,
+        })
+          (version: version, notes: body.replaceAll("\r\n", "\n").trim()),
+  ];
 
   static String _notes(Map json) {
     for (final key in const ["body", "notes", "releaseNotes", "changes"]) {

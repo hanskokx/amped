@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - Adding an archive full of skins, such as a download of one skin in several
   colors, now installs every skin in it and switches to the first. This works
@@ -16,6 +16,15 @@
   newer to save them. Amped keeps the ratings of everything else, such as local
   files and podcasts, in its own database; they aren't written into the files.
 - Modern skins that show or set ratings from their scripts now work with them.
+- If Amped doesn't finish starting, for example because it crashed, the next
+  start uses the Amped Classic skin and asks whether to try your skin again.
+  Your saved skin and settings are left as they were. If something is saved for
+  that skin, you can also reset its settings before trying it again.
+- The window that announces an update now shows the notes of every version
+  since yours, not only the newest.
+- Web addresses in those notes, such as the one that compares the changes on
+  GitHub, can now be clicked.
+- That window now has a fixed size, wide enough for the notes' lines.
 
 ## 0.1.3
 

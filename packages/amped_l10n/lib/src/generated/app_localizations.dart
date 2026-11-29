@@ -4053,6 +4053,42 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get librarySourceUser;
 
+  /// Title of the window shown after the app crashed while starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped didn\'t finish starting'**
+  String get startupRecoveryTitle;
+
+  /// Explains what happened after the app crashed while starting.
+  ///
+  /// In en, this message translates to:
+  /// **'The last start didn\'t finish, so Amped started with the Amped Classic skin. Your skin, {skin}, and your settings haven\'t been changed.'**
+  String startupRecoveryMessage(String skin);
+
+  /// Explains what resetting a skin's settings does.
+  ///
+  /// In en, this message translates to:
+  /// **'If it keeps failing, you can reset the skin\'s settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can\'t be undone.'**
+  String get startupRecoveryResetHint;
+
+  /// Button that clears the saved settings of the user's skin and puts it on again.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset skin and try'**
+  String get startupRecoveryReset;
+
+  /// Button that puts the user's skin back on after a failed start.
+  ///
+  /// In en, this message translates to:
+  /// **'Try my skin again'**
+  String get startupRecoveryRetry;
+
+  /// Button that goes on with the built-in skin after a failed start.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Amped Classic'**
+  String get startupRecoveryKeep;
+
   /// Preferences > Library: label of the field for a podcast's RSS feed address.
   ///
   /// In en, this message translates to:

@@ -2910,6 +2910,33 @@
   "@librarySourceUser": {
     "description": "Preferences > Remote sources: label of the field for the name to sign in with."
   },
+  "startupRecoveryTitle": "Amped didn't finish starting",
+  "@startupRecoveryTitle": {
+    "description": "Title of the window shown after the app crashed while starting."
+  },
+  "startupRecoveryMessage": "The last start didn't finish, so Amped started with the Amped Classic skin. Your skin, {skin}, and your settings haven't been changed.",
+  "@startupRecoveryMessage": {
+    "description": "Explains what happened after the app crashed while starting.",
+    "placeholders": {
+      "skin": {"type": "String", "example": "My skin"}
+    }
+  },
+  "startupRecoveryResetHint": "If it keeps failing, you can reset the skin's settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can't be undone.",
+  "@startupRecoveryResetHint": {
+    "description": "Explains what resetting a skin's settings does."
+  },
+  "startupRecoveryReset": "Reset skin and try",
+  "@startupRecoveryReset": {
+    "description": "Button that clears the saved settings of the user's skin and puts it on again."
+  },
+  "startupRecoveryRetry": "Try my skin again",
+  "@startupRecoveryRetry": {
+    "description": "Button that puts the user's skin back on after a failed start."
+  },
+  "startupRecoveryKeep": "Keep Amped Classic",
+  "@startupRecoveryKeep": {
+    "description": "Button that goes on with the built-in skin after a failed start."
+  },
   "librarySourceFeedUrl": "RSS feed URL",
   "@librarySourceFeedUrl": {
     "description": "Preferences > Library: label of the field for a podcast's RSS feed address."

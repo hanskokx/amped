@@ -82,6 +82,10 @@ final class SkinColorThemes {
     }
   }
 
+  /// The preference that keeps the color theme chosen for [skinName].
+  static String themeKey(String skinName) =>
+      ShellWasabiHost.privateKey(wasabiColorThemesSection, skinName);
+
   static String _customThemesKey(String skinName) =>
       "amped.custom_color_themes.$skinName";
 }

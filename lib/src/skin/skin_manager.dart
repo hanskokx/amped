@@ -74,9 +74,22 @@ class SkinManager extends ChangeNotifier {
     _current.followShades(isShaded);
   }
 
+  /// The saved skin a safe start left off, or null.
+  SkinInfo? skippedSkin;
+
+  /// The skin to put on at start: the [saved] one, else the [usual] one. A
+  /// [safeStart] takes the [base] skin instead, which draws on its own.
+  static SkinInfo startingSkin({
+    required SkinInfo? saved,
+    required SkinInfo usual,
+    required SkinInfo base,
+    required bool safeStart,
+  }) => safeStart ? base : saved ?? usual;
+
   /// Scans the skins directory and activates the saved skin (defaults to the
-  /// first built-in skin).
-  static Future<SkinManager> load() async {
+  /// first built-in skin). With [safeStart] the base skin is put on instead,
+  /// and the saved choice is kept.
+  static Future<SkinManager> load({bool safeStart = false}) async {
     final skinsDir = await skinsDirectory();
     await _mountClassicPro();
     LicenseRegistry.addLicense(() async* {
@@ -117,14 +130,21 @@ class SkinManager extends ChangeNotifier {
       defaultSkin = registry.byName(name);
       if (defaultSkin != null) break;
     }
-    final active = savedInfo ?? defaultSkin ?? registry.skins.first;
+    final wanted = savedInfo ?? defaultSkin ?? registry.skins.first;
+    final active = startingSkin(
+      saved: savedInfo,
+      usual: wanted,
+      base: registry.skins.first,
+      safeStart: safeStart,
+    );
     final current = await _resolveSkin(
       registry: registry,
       formats: defaultFormats,
       active: active,
     );
 
-    final manager = SkinManager._(registry, defaultFormats, current);
+    final manager = SkinManager._(registry, defaultFormats, current)
+      ..skippedSkin = active.name == wanted.name ? null : wanted;
     manager._current.followShades(manager._isShaded);
     return manager;
   }

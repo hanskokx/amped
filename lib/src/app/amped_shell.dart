@@ -18,6 +18,7 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
@@ -42,6 +43,7 @@ import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
+import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
 import "../vis/classic_vis_clicks.dart";
 import "../vis/vis_host.dart";
@@ -64,6 +66,7 @@ import "playlist_persistence.dart";
 import "shell_classic_host.dart";
 import "shell_menu_bar.dart";
 import "skin_installer.dart";
+import "startup_guard.dart";
 import "tag_actions.dart";
 import "vis_controller.dart";
 import "window_state.dart";
@@ -1760,6 +1763,8 @@ class AmpedShell extends ChangeNotifier {
 
   /// Saves the window layout and the playlist, and quits.
   Future<void> quit() async {
+    // A quit is not a crash, however soon after the start.
+    await startupGuard?.finish();
     _scripts?.quitting();
     _saveTimer?.cancel();
     await dialogManager.rememberAll();
@@ -1768,6 +1773,52 @@ class AmpedShell extends ChangeNotifier {
     // Scripts save their settings as they unload.
     _stopScripts();
     exit(0);
+  }
+
+  // --- Starting ----------------------------------------------------------------
+
+  /// Watches over the start, and over a skin that is tried again.
+  StartupGuard? startupGuard;
+
+  /// Whether anything is saved for the skin a safe start left off.
+  bool skippedSkinHasSettings = false;
+
+  /// The skins other than [skin], whose settings a reset must leave alone.
+  Iterable<String> _skinsBeside(String skin) => [
+    for (final info in skins.skins)
+      if (info.name != skin) info.name,
+  ];
+
+  /// Asks what to go on with after a safe start.
+  Future<void> offerStartupRecovery() async {
+    final skipped = skins.skippedSkin;
+    if (skipped == null) return;
+    skippedSkinHasSettings = await SkinSettings.any(
+      skipped.name,
+      others: _skinsBeside(skipped.name),
+    );
+    dialogManager.open(AmpedDialog.startupRecovery);
+  }
+
+  /// After a safe start: goes on as [choice] says.
+  Future<void> answerStartupRecovery(StartupRecoveryChoice choice) async {
+    final skipped = skins.skippedSkin;
+    dialogManager.close(AmpedDialog.startupRecovery);
+    if (skipped == null) return;
+    skins.skippedSkin = null;
+    if (choice == StartupRecoveryChoice.keep) {
+      await PlayerState.saveActiveSkin(skins.active.name);
+      return;
+    }
+    if (choice == StartupRecoveryChoice.resetAndRetry) {
+      await SkinSettings.reset(
+        skipped.name,
+        others: _skinsBeside(skipped.name),
+      );
+    }
+    await startupGuard?.begin();
+    await skins.apply(skipped);
+    startupGuard?.settle();
   }
 
   // --- Visualization ----------------------------------------------------------
