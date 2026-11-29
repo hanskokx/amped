@@ -100,37 +100,37 @@ dependency_overrides:
   media_kit:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: media_kit
   media_kit_libs_android_video:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: libs/android/media_kit_libs_android_video
   media_kit_libs_ios_video:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: libs/ios/media_kit_libs_ios_video
   media_kit_libs_linux:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: libs/linux/media_kit_libs_linux
   media_kit_libs_macos_video:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: libs/macos/media_kit_libs_macos_video
   media_kit_libs_windows_video:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: libs/windows/media_kit_libs_windows_video
   media_kit_video:
     git:
       url: https://github.com/media-kit/media-kit
-      ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
+      ref: 0e27eda9752e107528faa4c2c0e51ed6bc2239ab
       path: media_kit_video
 
 flutter:
