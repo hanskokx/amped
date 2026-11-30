@@ -557,7 +557,7 @@ class _PlMainLayoutState extends State<_PlMainLayout>
                   player.pause,
                   player.stop,
                   player.next,
-                  null,
+                  () => unawaited(host.openFiles()),
                 ][i],
                 builder: (context, pressed) => const SizedBox.shrink(),
               ),

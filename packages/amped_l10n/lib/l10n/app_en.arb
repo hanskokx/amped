@@ -1984,6 +1984,8 @@
       }
     }
   },
+  "fileInfoAddress": "Address",
+  "@fileInfoAddress": {"description": "Label of a stream's address in the File Info box of phones and tablets."},
   "formatInfoLength": "Length: {seconds} seconds",
   "@formatInfoLength": {
     "description": "Format details line with the track length. {seconds} is the length in seconds.",

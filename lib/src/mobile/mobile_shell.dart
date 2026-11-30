@@ -36,6 +36,7 @@ import "../vis/vis_host.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
+import "mobile_file_info.dart";
 import "mobile_files.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
@@ -801,8 +802,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       unawaited(_showEqPresets());
       return;
     }
-    final isMain = menu == ClassicMenu.main || menu == ClassicMenu.options;
-    unawaited(showItems(menuItems(menu), icons: isMain ? menuIcons : const {}));
+    final icons = switch (menu) {
+      ClassicMenu.main || ClassicMenu.options => menuIcons,
+      // MISC's own menu leads to the sort list.
+      ClassicMenu.playlistSort || ClassicMenu.playlistMisc => sortIcons,
+      _ => const <String, IconData>{},
+    };
+    unawaited(showItems(menuItems(menu), icons: icons));
   }
 
   Future<void> showItems(
@@ -847,12 +853,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         text,
       ),
       ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(playlist, text),
-      ClassicMenu.playlistMisc => AmpedMenus.playlistMisc(playlist, text),
-      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(text),
+      ClassicMenu.playlistMisc => AmpedMenus.playlistMisc(
+        playlist,
+        text,
+        onFileInfo: () => unawaited(showSelectedFileInfo()),
+        onRebuildTitles: _rebuildTitles,
+      ),
+      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
+        text,
+        onFileInfo: () => unawaited(showSelectedFileInfo()),
+      ),
       ClassicMenu.playlistSort => AmpedMenus.playlistSort(playlist, text),
       ClassicMenu.playlistMiscOptions => AmpedMenus.playlistMiscOptions(
         playlist,
         text,
+        onRebuildTitles: _rebuildTitles,
       ),
       ClassicMenu.playlistList => [
         NativeMenuItem(label: text.newPlaylist, onSelected: playlist.clear),
@@ -955,6 +970,64 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     ]);
   }
 
+  /// Reads anew the titles of the picked tracks, or of all with none picked:
+  /// a finger rarely has some picked, and the entry must do something.
+  void _rebuildTitles() {
+    final playlist = player.playlist;
+    if (playlist.isEmpty) {
+      showMessage(localizations.mobilePlaylistEmpty);
+    } else if (playlist.selected.isEmpty) {
+      unawaited(
+        playlist.rebuildTitles({
+          for (var i = 0; i < playlist.length; i++) i,
+        }),
+      );
+    } else {
+      unawaited(playlist.rebuildSelectedTitles());
+    }
+  }
+
+  /// File info of the picked tracks, or of the current one with none picked.
+  Future<void> showSelectedFileInfo() {
+    final playlist = player.playlist;
+    final picked = [
+      for (final index in playlist.selected.toList()..sort())
+        playlist.entries[index],
+    ];
+    return _showFileInfoOf(
+      picked.isEmpty ? [?playlist.currentEntry] : picked,
+    );
+  }
+
+  /// One entry after another, until one is cancelled.
+  Future<void> _showFileInfoOf(List<PlaylistEntry> entries) async {
+    if (entries.isEmpty) {
+      showMessage(localizations.mobilePlaylistEmpty);
+      return;
+    }
+    for (final entry in entries) {
+      final navigator = navigatorKey.currentState;
+      if (navigator == null) return;
+      if (entry.isUrl) {
+        await showDialog<void>(
+          context: navigator.context,
+          builder: (_) => MobileTrackDetails(
+            entry: entry,
+            localizations: localizations,
+          ),
+        );
+      } else {
+        final ok = await navigator.push(
+          MaterialPageRoute<bool>(
+            builder: (_) =>
+                MobileFileInfoPage(shell: this, path: entry.location),
+          ),
+        );
+        if (ok != true) return;
+      }
+    }
+  }
+
   Future<void> _showEqPresets() async {
     final presets = await EqPresets.load();
     await showItems([
@@ -989,6 +1062,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     localizations.skins: Icons.palette,
     localizations.preferences: Icons.settings,
     localizations.aboutAmpedTitle: Icons.info_outline,
+  };
+
+  /// The sort list's icons, by label.
+  Map<String, IconData> get sortIcons => {
+    localizations.sortByTitle: Icons.title,
+    localizations.sortByFilename: Icons.description,
+    localizations.sortByPath: Icons.folder,
+    localizations.sortByArtist: Icons.person,
+    localizations.sortByAlbum: Icons.album,
+    localizations.sortByArtistAlbum: Icons.recent_actors,
+    localizations.reverseList: Icons.swap_vert,
+    localizations.randomizeList: Icons.shuffle,
   };
 
   void showSkins() => _push((_) => MobileSkinsPage(shell: this));
@@ -1143,7 +1228,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   void clickClassicVis() => player.cycleClassicVis();
 
   @override
-  void showFileInfo() {}
+  void showFileInfo() {
+    final entry = player.playlist.currentEntry;
+    if (entry != null) unawaited(_showFileInfoOf([entry]));
+  }
 
   @override
   void showAbout() => _push((_) => MobileAboutPage(shell: this));
