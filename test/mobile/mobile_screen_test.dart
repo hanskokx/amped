@@ -369,6 +369,18 @@ void main() {
     expect(find.byIcon(Icons.check), findsNWidgets(2));
   });
 
+  testWidgets("the main menu's pages end in a chevron", (tester) async {
+    await pump(tester);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    final chevrons = [
+      for (final entry in tester.widgetList<ListTile>(find.byType(ListTile)))
+        if (entry.trailing case Icon(icon: Icons.chevron_right))
+          (entry.title! as Text).data,
+    ];
+    expect(chevrons, [text.skins, text.preferences]);
+  });
+
   testWidgets("windows are cut to the shape the skin gives them", (
     tester,
   ) async {

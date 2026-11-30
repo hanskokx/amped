@@ -814,12 +814,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       return;
     }
     final isMain = menu == ClassicMenu.main || menu == ClassicMenu.options;
-    unawaited(showItems(menuItems(menu), icons: isMain ? menuIcons : const {}));
+    unawaited(
+      showItems(
+        menuItems(menu),
+        icons: isMain ? menuIcons : const {},
+        pages: isMain
+            ? {localizations.skins, localizations.preferences}
+            : const {},
+      ),
+    );
   }
 
   Future<void> showItems(
     List<NativeMenuItem> items, {
     Map<String, IconData> icons = const {},
+    Set<String> pages = const {},
     ({Color background, Color text})? colors,
   }) async {
     final context = _context;
@@ -828,7 +837,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _notAvailable();
       return;
     }
-    await showTouchMenu(context, items, icons: icons, colors: colors);
+    await showTouchMenu(
+      context,
+      items,
+      icons: icons,
+      pages: pages,
+      colors: colors,
+    );
   }
 
   /// What [menu] holds on a phone.
