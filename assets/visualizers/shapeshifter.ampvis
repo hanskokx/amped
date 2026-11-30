@@ -1,0 +1,131 @@
+amped-preset 1
+name: Shapeshifter
+author: Amped
+description: A wave that keeps turning into another, on currents that do too.
+title: on
+
+choice colors "Colors" "Drifting" | "Reef" | "Furnace" | "Northern" = "Drifting"
+slider hold "Seconds per scene" 6..60 = 18
+toggle on_beat "Change on a beat" = on
+slider flow "Current strength" 0..200 = 100
+slider trails "Trail length" 0..100 = 65
+toggle sparks "Sparks" = on
+
+// The currents and the wave each have a scene and a clock of their own, so
+// their pairings keep changing. A new scene takes three seconds to move in:
+// "from" is the old one, "to" the new one and "mixed" how far it has come.
+
+[init]
+current_to = floor(rand() * 6)
+current_from = current_to
+current_mixed = 1
+current_clock = 0
+form_to = floor(rand() * 6)
+form_from = form_to
+form_mixed = 1
+// Out of step with the currents from the start.
+form_clock = hold * 0.35
+// How many petals, loops, turns or sides a form has.
+folds_to = 2 + floor(rand() * 5)
+folds_from = folds_to
+hue = rand()
+pulse = 0
+
+[frame]
+current_clock += dt
+due = current_clock > hold or (on_beat and beat and current_clock > max(5, hold * 0.6))
+current_from = if(due, current_to, current_from)
+current_to = if(due, (current_to + 1 + floor(rand() * 5)) % 6, current_to)
+current_mixed = if(due, 0, min(1, current_mixed + dt / 3))
+current_clock = if(due, 0, current_clock)
+
+form_clock += dt
+turn_form = form_clock > hold * 0.7 or (on_beat and beat and form_clock > max(4, hold * 0.4))
+form_from = if(turn_form, form_to, form_from)
+form_to = if(turn_form, (form_to + 1 + floor(rand() * 5)) % 6, form_to)
+folds_from = if(turn_form, folds_to, folds_from)
+folds_to = if(turn_form, 2 + floor(rand() * 5), folds_to)
+form_mixed = if(turn_form, 0, min(1, form_mixed + dt / 3))
+form_clock = if(turn_form, 0, form_clock)
+
+current_blend = smoothstep(0, 1, current_mixed)
+form_blend = smoothstep(0, 1, form_mixed)
+hue += dt * (0.015 + 0.05 * mid)
+pulse = max(beat, pulse * exp(-dt * 5))
+push = flow / 100 * min(dt * 60, 3) * (0.8 + 0.5 * bass)
+
+fade = 0.86 + trails * 0.0012
+dim = 0.004
+
+[warp]
+grid: 32x24
+// Each current is an offset to where a point takes its color from:
+// 0 bloom, 1 whirlpool, 2 weave, 3 twin eddies, 4 fountain, 5 ripples.
+petal = 0.016 * (1 + 0.9 * sin(5 * ang + time * 0.7))
+swirl = 0.034 * exp(-rad * 1.1) + 0.006
+east = exp(-3 * ((x - 0.7) ^ 2 + y * y))
+west = exp(-3 * ((x + 0.7) ^ 2 + y * y))
+ring = 0.017 * sin(rad * 9 - time * 2.5) - 0.007
+
+from_x = select(current_from, -x * petal, y * swirl - x * 0.006, 0.014 * sin(y * 4.2 + time * 0.9) - x * 0.005, 0.07 * y * (east - west) - x * 0.007, -x * 0.014 * smoothstep(-1, 1, y) + 0.006 * sin(y * 5 + time * 2), ring * cos(ang))
+from_y = select(current_from, -y * petal, -x * swirl - y * 0.006, 0.014 * sin(x * 3.6 - time * 0.7) - y * 0.005, 0.07 * ((x + 0.7) * west - (x - 0.7) * east) - y * 0.007, -0.013, ring * sin(ang))
+to_x = select(current_to, -x * petal, y * swirl - x * 0.006, 0.014 * sin(y * 4.2 + time * 0.9) - x * 0.005, 0.07 * y * (east - west) - x * 0.007, -x * 0.014 * smoothstep(-1, 1, y) + 0.006 * sin(y * 5 + time * 2), ring * cos(ang))
+to_y = select(current_to, -y * petal, -x * swirl - y * 0.006, 0.014 * sin(x * 3.6 - time * 0.7) - y * 0.005, 0.07 * ((x + 0.7) * west - (x - 0.7) * east) - y * 0.007, -0.013, ring * sin(ang))
+
+sx = x + mix(from_x, to_x, current_blend) * push
+sy = y + mix(from_y, to_y, current_blend) * push
+
+[shape form]
+points: 720
+blend: add
+// The forms: 0 flower, 1 knot, 2 three strings, 3 spiral, 4 polygon,
+// 5 starburst. Their points slide from one form's places to the next's.
+loop = i * tau
+// The wave there and back, so that a closed form meets itself.
+sound = wave(1 - abs(2 * i - 1))
+lane = min(floor(i * 3), 2)
+along = i * 3 - lane
+string_x = mix(-xmax, xmax, along)
+string_y = (lane - 1) * (0.45 + 0.12 * sin(time * 0.5)) + wave(along) * 0.45 * sin(pi * along)
+// A new lane starts a new string.
+new_lane = n > 0 and lane != min(floor((n - 1) / (count - 1) * 3), 2)
+
+from_r = select(form_from, 0.5 + 0.24 * sin(folds_from * loop + time) + sound * 0.28, 0, 0, 0.08 + i * 0.8 + sound * 0.22 * i, 0.64 * cos(pi / (folds_from + 1)) / cos((loop % (tau / (folds_from + 1))) - pi / (folds_from + 1)) + sound * 0.26, 0.3 + sqrt(spec((1 - abs(fract(i * folds_from) * 2 - 1)) ^ 2 * 0.6)) * 0.5 + sound * 0.1)
+from_a = select(form_from, loop + time * 0.2, 0, 0, loop * (1 + folds_from * 0.5) - time * 0.6, loop + time * 0.25, loop - time * 0.15)
+from_x = select(form_from, from_r * cos(from_a), 0.8 * sin(folds_from * loop + time * 0.4) + sound * 0.16, string_x, from_r * cos(from_a), from_r * cos(from_a), from_r * cos(from_a))
+from_y = select(form_from, from_r * sin(from_a), 0.72 * sin((folds_from + 1) * loop) + sound * 0.16, string_y, from_r * sin(from_a), from_r * sin(from_a), from_r * sin(from_a))
+
+to_r = select(form_to, 0.5 + 0.24 * sin(folds_to * loop + time) + sound * 0.28, 0, 0, 0.08 + i * 0.8 + sound * 0.22 * i, 0.64 * cos(pi / (folds_to + 1)) / cos((loop % (tau / (folds_to + 1))) - pi / (folds_to + 1)) + sound * 0.26, 0.3 + sqrt(spec((1 - abs(fract(i * folds_to) * 2 - 1)) ^ 2 * 0.6)) * 0.5 + sound * 0.1)
+to_a = select(form_to, loop + time * 0.2, 0, 0, loop * (1 + folds_to * 0.5) - time * 0.6, loop + time * 0.25, loop - time * 0.15)
+to_x = select(form_to, to_r * cos(to_a), 0.8 * sin(folds_to * loop + time * 0.4) + sound * 0.16, string_x, to_r * cos(to_a), to_r * cos(to_a), to_r * cos(to_a))
+to_y = select(form_to, to_r * sin(to_a), 0.72 * sin((folds_to + 1) * loop) + sound * 0.16, string_y, to_r * sin(to_a), to_r * sin(to_a), to_r * sin(to_a))
+
+x = mix(from_x, to_x, form_blend)
+y = mix(from_y, to_y, form_blend)
+move = new_lane and if(form_blend < 0.5, form_from, form_to) == 2
+
+shimmer = 0.5 + 0.5 * sin(tau * (i + hue * 3))
+color = select(colors, hsv(hue + 0.3 * shimmer, 0.8, 1), mix(rgb(0.1, 0.9, 0.75), rgb(1, 0.4, 0.55), shimmer), mix(rgb(1, 0.2, 0.05), rgb(1, 0.8, 0.2), shimmer), mix(rgb(0.15, 1, 0.45), rgb(0.5, 0.25, 1), shimmer))
+alpha = 0.55 + 0.3 * pulse
+size = 0.006 + 0.008 * pulse
+
+[shape sparks]
+points: 120
+draw: dots
+blend: add
+keep: px, py, vx, vy, life
+// Some of the idle ones set off from the middle on each beat.
+born = beat and life <= 0 and rand() < 0.35
+heading = rand() * tau
+speed = 0.35 + rand() * 0.9
+px = if(born, cos(heading) * 0.2, px + vx * dt)
+py = if(born, sin(heading) * 0.2, py + vy * dt)
+vx = if(born, cos(heading) * speed, vx * exp(-dt * 0.6))
+vy = if(born, sin(heading) * speed, vy * exp(-dt * 0.6))
+life = if(born, 1, max(0, life - dt * 0.7))
+visible = sparks and life > 0
+x = px
+y = py
+color = select(colors, hsv(hue + 0.5, 0.35, 1), rgb(0.8, 1, 0.95), rgb(1, 0.95, 0.65), rgb(0.75, 0.85, 1))
+alpha = life
+size = 0.006 + 0.014 * life

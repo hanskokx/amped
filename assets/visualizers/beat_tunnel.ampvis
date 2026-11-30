@@ -1,0 +1,28 @@
+amped-preset 1
+name: Beat Tunnel
+
+toggle swirl "Swirl" = on
+
+[init]
+hue = 0
+turn = 0
+
+[frame]
+hue += dt * 0.05 + beat * 0.13
+turn = swirl * (0.3 + mid) * dt
+fade = 0.94
+
+[warp]
+zoom = 1 - 1.5 * dt * (0.3 + bass)
+a = ang + turn
+sx = rad * zoom * cos(a)
+sy = rad * zoom * sin(a)
+
+[shape scope]
+points: 512
+blend: add
+r = 0.35 + bass * 0.2 + wave(abs(i * 2 - 1)) * 0.25
+x = r * cos(i * tau)
+y = r * sin(i * tau)
+color = hsv(hue + i * 0.2, 0.8, 1)
+size = 0.008

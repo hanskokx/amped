@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- You can now make and share visualizations as **presets**: short text files
+  that run on every system Amped does. **Preferences > Visualization** has
+  **Import preset...**, **Export preset...** and **Remove preset...**, and you
+  can drop a `.ampvis` file onto Amped. A preset with a mistake isn't added,
+  and Amped shows the line to fix.
+- Amped's visualizations are now all presets, with four new ones:
+  **Shapeshifter**, a wave that keeps changing shape on moving currents;
+  **Harbor Lights**, a spectrum analyzer as a waterfront at night, under an
+  oscilloscope; **Sediment**, an analyzer whose past sinks beneath it; and
+  **Long Exposure**, a rolling voiceprint in one or two channels. Each has its
+  own settings, and these four show the song title. **Waveform**, a port of
+  MilkDrop's classic warp motion and waves, and a few simpler ones come too.
+- The Tiny Fullscreen visualizations have been removed. If you had one
+  selected, Amped shows **Shapeshifter** instead. If you had **Waveform**
+  selected, it stays selected.
+- Visualizations now draw at 1080p at most. On a larger window or screen, the
+  picture is scaled up, which keeps the heavier ones running smoothly.
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else.

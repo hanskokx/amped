@@ -61,10 +61,13 @@ class DialogWindowContent extends StatelessWidget {
         host: shell.wasabiHost,
       ),
       AmpedDialog.vis || AmpedDialog.video => const SizedBox(),
-      AmpedDialog.visConfig => VisConfigPage(
-        module: shell.vis.module,
-        onClose: () => shell.dialogManager.close(AmpedDialog.visConfig),
-      ),
+      AmpedDialog.visConfig => switch (shell.vis.module) {
+        final module? => VisConfigPage(
+          module: module,
+          onClose: () => shell.dialogManager.close(AmpedDialog.visConfig),
+        ),
+        null => const SizedBox(),
+      },
       AmpedDialog.editMetadata => EditMetadataPage(
         key: ObjectKey(shell.requests.editMetadataPaths),
         paths: shell.requests.editMetadataPaths,

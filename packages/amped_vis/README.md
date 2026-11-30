@@ -1,6 +1,6 @@
 # amped_vis
 
-Visualizations for Amped: the classic spectrum analyzer and oscilloscope, the visualization plug-in API, and ports of plug-ins.
+Visualizations for Amped: the classic spectrum analyzer and oscilloscope, the visualization plug-in API, and the preset language.
 
 ## Use
 
@@ -25,14 +25,20 @@ It depends on other Amped packages:
   (`ClassicVisOptions` and `AnalyzerStyle` / `ScopeStyle` choose how).
 - The visualization plug-in API (`VisPlugin`, `VisModule`, `VisFrame`,
   `VisContext`) is in [amped_vis_api](https://git.hadak.org/Amped/amped_vis_api)
-  and re-exported here. Plug-ins are separate packages, such as
-  [tiny_fullscreen_vis](https://git.hadak.org/Amped/tiny_fullscreen_vis).
-- `WaveformVis` is a plug-in of one module that draws the waveform as a line,
-  so the app has a visualization even when built without a bigger plug-in.
+  and re-exported here.
 - `VisWorker` runs a plug-in in an isolate of its own and hands back the
   pictures it drew (`VisWorkerFrame`). It is given a top-level function that
   makes the plug-ins (`VisPluginFactory`), as plug-ins can't be sent between
   isolates.
+
+- Presets are visualizations users write in a small language, described in
+  [doc/preset-language.md](doc/preset-language.md). `Preset.parse` compiles
+  one (or throws a `PresetError` with the line and column), and
+  `PresetVisPlugin` runs it as a plug-in. Its `factory` builds it again in a
+  `VisWorker`'s isolate. The app's own visualizations are all presets, in
+  [`assets/visualizers`](../../assets/visualizers).
+- `limitVisSize` keeps a picture within 1080p, which the app does for every
+  visualization plug-in.
 
 ```sh
 flutter test

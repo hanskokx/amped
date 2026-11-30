@@ -1,8 +1,8 @@
 name: amped_vis
 description: >-
   Visualizations for the amped desktop app: the classic
-  spectrum analyzer and oscilloscope, the original visualization plug-in API,
-  and ports of the original plug-ins.
+  spectrum analyzer and oscilloscope, the visualization plug-in API, and the
+  preset language.
 version: 0.1.0
 publish_to: "none"
 
