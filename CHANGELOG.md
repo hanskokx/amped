@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Amped's app ID is now `com.ampedplayer.amped`. On macOS and Linux, your
+  settings, skins and presets are copied over the first time you start this
+  version. On Linux, sign in to your network shares and servers again. The
+  Linux Flatpak installs as a new app, so remove the old one once you've started
+  the new one.
 - On phones and tablets, the playlist editor's **MISC > FILE INF** button and
   a double tap on the song title now open File Info for files on the device,
   and show what is known of streams and library tracks. The File Info box fits
@@ -20,8 +25,7 @@
   Amped. A preset with a mistake isn't added, and Amped shows the line to fix.
   Export saves `.ampvis` unless you give the file one of the other two names.
 - On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files each have
-  their own file type, with the same icon as skin files for now, and open in
-  Amped.
+  their own file type, with a waveform icon, and open in Amped.
 - When a song starts, visualizations show its name near the bottom for a couple
   of seconds, without the playlist number or time, then melt the letters into
   the picture. A preset chooses the title's place, size and color.
@@ -41,6 +45,9 @@
   selected, it stays selected.
 - Visualizations now draw at 1080p at most. On a larger window or screen, the
   picture is scaled up, which keeps the heavier ones running smoothly.
+- Each release now includes its full source code as a `.tar.gz` file.
+- Releases now include an Android APK, and an unsigned IPA to sideload on
+  iPhone and iPad. The website shows how to install each.
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else. Files, folders, URLs and playlist files
