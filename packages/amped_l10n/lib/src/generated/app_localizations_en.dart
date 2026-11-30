@@ -2673,4 +2673,28 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mlTouchSelect => 'Select';
+
+  @override
+  String get mlTouchAll => 'All';
+
+  @override
+  String get mlTouchClearSearch => 'Clear search';
+
+  @override
+  String get mlTouchClose => 'Close';
+
+  @override
+  String get mlTouchRefresh => 'Refresh';
+
+  @override
+  String get mobileRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get mobileMoveUp => 'Move up';
+
+  @override
+  String get mobileMoveDown => 'Move down';
 }

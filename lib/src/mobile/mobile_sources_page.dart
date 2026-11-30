@@ -5,7 +5,7 @@ import "package:material_ui/material_ui.dart";
 import "../features/preferences/screens/pages/library_preferences_page.dart";
 import "../features/remote_source/widgets/source_panel.dart";
 import "device_music.dart";
-import "mobile_library_page.dart" show folderName;
+import "mobile_library_view.dart" show folderName;
 import "mobile_shell.dart";
 
 /// The Media Library's sources: music on the phone and the remote sources

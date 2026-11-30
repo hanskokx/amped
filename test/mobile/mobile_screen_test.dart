@@ -274,6 +274,16 @@ void main() {
     // In the stack, not over the player.
     expect(find.byType(MainWindowView), findsOneWidget);
 
+    // The skin's frame closes it.
+    await tester.ensureVisible(find.byType(LibraryWindow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("library-close")));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryWindow), findsNothing);
+
+    await choose();
+    expect(find.byType(MainWindowView), findsOneWidget);
+
     await choose();
     expect(find.byType(LibraryWindow), findsNothing);
     expect(find.text(text.mobileAddMediaSource), findsNothing);

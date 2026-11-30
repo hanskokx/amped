@@ -1,6 +1,5 @@
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
-import "package:amped/src/mobile/mobile_library_window.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
@@ -719,23 +718,6 @@ void main() {
       );
       await letGo(tester, gesture);
       expect(order(tester).first, _library);
-    });
-
-    testWidgets("Back leaves the library window's pages", (tester) async {
-      shell.setOpen(_library, true);
-      await pump(tester, screen: tablet);
-      expect(find.byType(MobileLibraryContent), findsOneWidget);
-      shell.libraryNavigatorKey.currentState!.push(
-        MaterialPageRoute<void>(builder: (_) => const Text("deeper")),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text("deeper"), findsOneWidget);
-      // In the window, with the player still around it.
-      expect(window(_main), findsOneWidget);
-      expect(await tester.binding.handlePopRoute(), isTrue);
-      await tester.pumpAndSettle();
-      expect(find.text("deeper"), findsNothing);
-      expect(window(_library), findsOneWidget);
     });
 
     testWidgets("order, columns, sizes and open windows are kept", (

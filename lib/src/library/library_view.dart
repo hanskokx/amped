@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
+import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
@@ -21,6 +22,8 @@ import "saved_playlists.dart";
 import "source_settings.dart";
 import "track_drag_out.dart";
 import "watch_folders.dart";
+
+part "library_view_touch.dart";
 
 ImageProvider _networkImage(String url) => NetworkImage(url);
 
@@ -60,8 +63,33 @@ class LibraryView extends StatefulWidget {
     this.coverLoader,
     this.onOpenArtwork,
     this.onPlayAt,
+    this.touch = false,
+    this.sourcesOnTop = false,
+    this.onShowChoices,
+    this.onRefresh,
+    this.onPlaylistTrackMenu,
     super.key,
   });
+
+  /// Whether the library is used by touch: rows and buttons are bigger,
+  /// lists are swiped, a long press opens the menu a right-click does, and a
+  /// button makes taps select several.
+  final bool touch;
+
+  /// Whether the sources are in a line above the library, in place of the
+  /// tree beside it (by touch, on a narrow screen).
+  final bool sourcesOnTop;
+
+  /// By touch: shows choices to pick from, such as what to sort by.
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
+  /// By touch: reads the source with this id anew.
+  final void Function(String sourceId)? onRefresh;
+
+  /// By touch: the menu of tracks of the saved playlist with this id, the
+  /// entries at [indices] (a mouse has Delete and Alt+arrows for these).
+  final void Function(int id, List<int> indices, List<String> paths)?
+  onPlaylistTrackMenu;
 
   /// Opens a picture (the cover of the details) in a window of its own, with
   /// the title it has there.
@@ -191,6 +219,32 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// Where a shift-click on the tracks starts its range.
   String? _trackAnchor;
+
+  /// By touch: whether taps select several, and whether the one being
+  /// handled selects the range from the anchor, as a Shift-click does.
+  bool _selecting = false;
+  bool _rangeNext = false;
+
+  /// By touch: the source that was left open and isn't there yet (its
+  /// server or the phone's music is still being read), with what was picked
+  /// in it, to go back to when it appears.
+  ({String id, Set<String> artists, Set<String> albums})? _awaited;
+
+  /// Keeps what is shown when the sources move from beside it to above it.
+  final GlobalKey _contentKey = GlobalKey();
+
+  /// By touch: whether there is little height.
+  bool _short = false;
+
+  double get _rowHeight => !widget.touch
+      ? _SkinList.rowHeight
+      : _short
+      ? _shortRowHeight
+      : _touchRowHeight;
+
+  Map<LibraryColumn, double> get _widths => widget.touch
+      ? {LibraryColumn.rating: _touchRatingWidth, ..._columnWidths}
+      : _columnWidths;
 
   /// The track the arrow keys moved to last, and the paths of the tracks
   /// listed, in order, which they move through.
@@ -463,7 +517,7 @@ class _LibraryViewState extends State<LibraryView> {
         _playlistScroll;
     final positions = scroll.positions;
     final viewport = positions.isEmpty ? 0.0 : positions.last.viewportDimension;
-    final page = max(1, (viewport / _SkinList.rowHeight).floor() - 1);
+    final page = max(1, (viewport / _rowHeight).floor() - 1);
     final to = target(at, paths.length, page).clamp(0, paths.length - 1);
     setState(() {
       final anchor = _trackAnchor == null ? -1 : paths.indexOf(_trackAnchor!);
@@ -480,8 +534,8 @@ class _LibraryViewState extends State<LibraryView> {
     // Scrolled the least that shows it.
     if (positions.isNotEmpty) {
       final position = positions.last;
-      final top = to * _SkinList.rowHeight;
-      final bottom = top + _SkinList.rowHeight;
+      final top = to * _rowHeight;
+      final bottom = top + _rowHeight;
       if (top < position.pixels) {
         scroll.jumpTo(top);
       } else if (bottom > position.pixels + position.viewportDimension) {
@@ -508,13 +562,13 @@ class _LibraryViewState extends State<LibraryView> {
     final at = rows.lastIndexWhere((row) => row.selected);
     final positions = _scrollOf(pane).positions;
     final viewport = positions.isEmpty ? 0.0 : positions.last.viewportDimension;
-    final page = max(1, (viewport / _SkinList.rowHeight).floor() - 1);
+    final page = max(1, (viewport / _rowHeight).floor() - 1);
     final to = target(at, rows.length, page).clamp(0, rows.length - 1);
     if (to != at) rows[to].pick();
     if (positions.isNotEmpty) {
       final position = positions.last;
-      final top = to * _SkinList.rowHeight;
-      final bottom = top + _SkinList.rowHeight;
+      final top = to * _rowHeight;
+      final bottom = top + _rowHeight;
       if (top < position.pixels) {
         _scrollOf(pane).jumpTo(top);
       } else if (bottom > position.pixels + position.viewportDimension) {
@@ -644,11 +698,12 @@ class _LibraryViewState extends State<LibraryView> {
     return KeyEventResult.handled;
   }
 
-  static bool get _additive =>
+  bool get _additive =>
+      _selecting ||
       HardwareKeyboard.instance.isControlPressed ||
       HardwareKeyboard.instance.isMetaPressed;
 
-  static bool get _ranged => HardwareKeyboard.instance.isShiftPressed;
+  bool get _ranged => _rangeNext || HardwareKeyboard.instance.isShiftPressed;
 
   /// The picks of [anchor] to [name] in [names] when shift is held, the
   /// picks of [current] with [name] toggled with ctrl/cmd, else just [name].
@@ -719,7 +774,9 @@ class _LibraryViewState extends State<LibraryView> {
             for (final (list, label) in [
               (PlayList.mostPlayed, texts.mlStatsMostPlayed),
               (PlayList.recentlyPlayed, texts.mlStatsRecentlyPlayed),
-              (PlayList.videos, texts.mlStatsMostPlayedVideos),
+              // Phones and tablets play no videos.
+              if (!widget.touch)
+                (PlayList.videos, texts.mlStatsMostPlayedVideos),
               (PlayList.podcasts, texts.mlStatsMostPlayedPodcasts),
             ])
               LibrarySource(
@@ -754,8 +811,10 @@ class _LibraryViewState extends State<LibraryView> {
   }
 
   void _pickSource(String id) {
+    _awaited = null;
     if (id == _sourceId) return;
     setState(() {
+      _selecting = false;
       _sourceId = id;
       _artists = {};
       _albums = {};
@@ -771,6 +830,92 @@ class _LibraryViewState extends State<LibraryView> {
     // listeners.
     _source?.onOpen?.call();
   }
+
+  /// Makes the source shown one that there is: a deleted playlist falls back
+  /// to the local library, or, by touch, where there may be none (a phone),
+  /// to the first source.
+  void _resolveSource() {
+    if (_awaited case final awaited?) {
+      if (_sections.any((s) => s.sources.any((x) => x.id == awaited.id))) {
+        _awaited = null;
+        _sourceId = awaited.id;
+        _artists = awaited.artists;
+        _albums = awaited.albums;
+        _selected = {};
+        _openSoon();
+      }
+    }
+    if (_source != null) return;
+    if (!widget.touch) {
+      _sourceId = localSourceId;
+      return;
+    }
+    final all = [for (final section in _sections) ...section.sources];
+    final fallback =
+        all.any((source) => source.id == localSourceId) || all.isEmpty
+        ? localSourceId
+        : all.first.id;
+    if (fallback == _sourceId) return;
+    _awaited ??= (id: _sourceId, artists: _artists, albums: _albums);
+    _artists = {};
+    _albums = {};
+    _selected = {};
+    _sourceId = fallback;
+    _openSoon();
+  }
+
+  /// Loads the source shown after this frame: loading notifies listeners.
+  void _openSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _source?.onOpen?.call();
+  });
+
+  void _toggleSelecting() => setState(() => _selecting = !_selecting);
+
+  void _selectAll() => setState(() => _selected = _navPaths.toSet());
+
+  /// What to sort by, as the headings do, for where they are swiped out of
+  /// sight.
+  Widget _sortButton(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  }) => _TouchButton(
+    key: const ValueKey("library-sort"),
+    colors: widget.colors,
+    label: widget.localizations.sort,
+    onTap: () => widget.onShowChoices?.call([
+      for (final column in columns)
+        NativeMenuItem(
+          label: [
+            _columnLabel(
+              widget.localizations,
+              column,
+              music: music,
+              audiobooks: audiobooks,
+            ),
+            if (column == sorted) ascending ? "▲" : "▼",
+          ].join(" "),
+          checked: column == sorted,
+          onSelected: () => onSort(column),
+        ),
+    ]),
+  );
+
+  /// By touch: the buttons beside the layout buttons of the source shown.
+  List<Widget> _tools(Widget sort) => [
+    if (widget.onShowChoices != null) sort,
+    if (widget.onRefresh case final refresh?)
+      _TouchButton(
+        key: const ValueKey("library-refresh"),
+        colors: widget.colors,
+        label: "↻",
+        semanticLabel: widget.localizations.mlTouchRefresh,
+        onTap: () => refresh(_sourceId),
+      ),
+  ];
 
   int _ratingOf(TrackTags track) =>
       widget.ratings?.ratingOf(track.path) ?? track.rating ?? 0;
@@ -1149,7 +1294,7 @@ class _LibraryViewState extends State<LibraryView> {
       for (final (i, pane) in panes.indexed) ...[
         if (i > 0)
           SizedBox(
-            width: _PaneDivider.width,
+            width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
             child: Center(
               child: SizedBox(
                 width: _dividerLine,
@@ -1179,6 +1324,7 @@ class _LibraryViewState extends State<LibraryView> {
       onFocus: _focusOn,
       colors: colors,
       child: CoverGrid(
+        longPressMenu: widget.touch,
         items: items,
         colors: colors,
         controller: _scrollOf(id),
@@ -1301,14 +1447,14 @@ class _LibraryViewState extends State<LibraryView> {
       final controller = _paneScrolls[entry.key];
       if (index < 0 || controller == null || !controller.hasClients) continue;
       final position = controller.position;
-      final top = index * _SkinList.rowHeight;
-      final bottom = top + _SkinList.rowHeight;
+      final top = index * _rowHeight;
+      final bottom = top + _rowHeight;
       if (top >= position.pixels &&
           bottom <= position.pixels + position.viewportDimension) {
         continue;
       }
       controller.jumpTo(
-        (top - position.viewportDimension / 2 + _SkinList.rowHeight / 2).clamp(
+        (top - position.viewportDimension / 2 + _rowHeight / 2).clamp(
           0.0,
           position.maxScrollExtent,
         ),
@@ -1400,7 +1546,21 @@ class _LibraryViewState extends State<LibraryView> {
     _cursor = path;
   });
 
-  void _trackMenu(String path, List<String> paths) {
+  void _trackMenu(
+    String path,
+    List<String> paths, [
+    void Function(List<String> picked)? show,
+  ]) {
+    // While selecting by touch, a long press on a track that isn't selected
+    // selects everything from the last one tapped to it.
+    if (_selecting &&
+        !_selected.contains(path) &&
+        paths.contains(_trackAnchor)) {
+      _rangeNext = true;
+      _selectTrack(path, paths);
+      _rangeNext = false;
+      return;
+    }
     if (!_selected.contains(path)) {
       setState(() {
         _selected = {path};
@@ -1408,7 +1568,7 @@ class _LibraryViewState extends State<LibraryView> {
         _cursor = path;
       });
     }
-    widget.onContextMenu([
+    (show ?? widget.onContextMenu)([
       for (final p in paths)
         if (_selected.contains(p)) p,
     ]);
@@ -1503,7 +1663,7 @@ class _LibraryViewState extends State<LibraryView> {
       fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,
       height: 1.2,
     );
-    return _WithOverlay(
+    final view = _WithOverlay(
       child: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
@@ -1520,18 +1680,22 @@ class _LibraryViewState extends State<LibraryView> {
               builder: (context, _) => LayoutBuilder(
                 builder: (context, outer) {
                   // A deleted playlist was the one shown: back to the local library.
-                  if (_source == null) _sourceId = localSourceId;
+                  _resolveSource();
                   final source = _source;
                   final browsed = source?.library;
                   final playlist = switch (source?.playlistId) {
                     final id? => widget.playlists?.byId(id),
                     null => null,
                   };
+                  final minTree = widget.touch
+                      ? _touchMinTreeWidth
+                      : _minTreeWidth;
                   final double treeWidth = _treeWidth.clamp(
-                    _minTreeWidth,
-                    max(_minTreeWidth, outer.maxWidth / 3).toDouble(),
+                    minTree,
+                    max(minTree, outer.maxWidth / 3).toDouble(),
                   );
-                  final compact = outer.maxWidth < _compactBelow;
+                  final compact =
+                      !widget.touch && outer.maxWidth < _compactBelow;
                   // Too narrow for the sources: the library one is shown.
                   final Widget tree = compact
                       ? const SizedBox.shrink()
@@ -1563,12 +1727,45 @@ class _LibraryViewState extends State<LibraryView> {
                           color: colors.normal.withAlpha(90),
                           onDrag: (dx) => setState(() {
                             _treeWidth = (treeWidth + dx).clamp(
-                              _minTreeWidth,
-                              max(_minTreeWidth, outer.maxWidth / 3).toDouble(),
+                              minTree,
+                              max(minTree, outer.maxWidth / 3).toDouble(),
                             );
                             _remember();
                           }),
                         );
+                  void sourceMenu(LibrarySource source) {
+                    _pickSource(source.id);
+                    widget.onPlaylistMenu?.call(source.playlistId!);
+                  }
+
+                  Widget frame(Widget content) {
+                    final body = Expanded(
+                      child: KeyedSubtree(key: _contentKey, child: content),
+                    );
+                    if (!widget.sourcesOnTop) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [tree, treeDivider, body],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SourceBar(
+                          colors: colors,
+                          localizations: widget.localizations,
+                          sections: _sections,
+                          collapsed: _collapsed,
+                          selectedId: _sourceId,
+                          onSection: _toggleSection,
+                          onSource: _pickSource,
+                          onSourceMenu: sourceMenu,
+                        ),
+                        body,
+                      ],
+                    );
+                  }
+
                   if (playlist != null) {
                     final tracks = [
                       for (final item in playlist.items)
@@ -1595,60 +1792,65 @@ class _LibraryViewState extends State<LibraryView> {
                             for (final path in paths)
                               if (_selected.contains(path)) path,
                           ];
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        tree,
-                        treeDivider,
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: _TrackList(
-                                  controller: _playlistScroll,
-                                  skin: widget.skin,
-                                  tracks: tracks,
-                                  colors: colors,
-                                  selected: _selected,
-                                  onSelect: (path) => _selectTrack(path, paths),
-                                  onPlay: (path) => widget.onPlay([path]),
-                                  onContextMenu: (path) =>
-                                      widget.onPlaylistMenu?.call(playlist.id),
-                                  playlistId: playlist.id,
-                                  onMove: (indices, to) => widget
-                                      .onMoveInPlaylist
-                                      ?.call(playlist.id, indices, to),
-                                ),
-                              ),
-                              _StatusRow(
-                                buttonBuilder: widget.buttonBuilder,
-                                colors: colors,
-                                status: Text(
-                                  _selected.isEmpty
-                                      ? widget.localizations.mlTrackCount(
-                                          tracks.length,
-                                        )
-                                      : widget.localizations
-                                            .mlSelectedTrackCount(
-                                              _selected.length,
-                                            ),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                playLabel: widget.localizations.play,
-                                addLabel:
-                                    widget.localizations.mlSavePlaylistButton,
-                                onAdd: widget.onSavePlaylist ?? () {},
-                                enqueueLabel: widget.localizations.mlEnqueue,
-                                enabled: target.isNotEmpty,
-                                onPlay: () => widget.onPlay(target),
-                                onEnqueue: () => widget.onEnqueue(target),
-                              ),
-                            ],
+                    return frame(
+                      Column(
+                        children: [
+                          Expanded(
+                            child: _TrackList(
+                              controller: _playlistScroll,
+                              skin: widget.skin,
+                              tracks: tracks,
+                              colors: colors,
+                              selected: _selected,
+                              onSelect: (path) => _selectTrack(path, paths),
+                              onPlay: (path) => widget.onPlay([path]),
+                              onContextMenu: (path) {
+                                final show = widget.onPlaylistTrackMenu;
+                                if (!widget.touch || show == null) {
+                                  widget.onPlaylistMenu?.call(playlist.id);
+                                  return;
+                                }
+                                _trackMenu(
+                                  path,
+                                  paths,
+                                  (picked) => show(playlist.id, [
+                                    for (final (i, item)
+                                        in playlist.items.indexed)
+                                      if (_selected.contains(item.location)) i,
+                                  ], picked),
+                                );
+                              },
+                              playlistId: playlist.id,
+                              onMove: (indices, to) => widget.onMoveInPlaylist
+                                  ?.call(playlist.id, indices, to),
+                            ),
                           ),
-                        ),
-                      ],
+                          _StatusRow(
+                            localizations: widget.localizations,
+                            buttonBuilder: widget.buttonBuilder,
+                            colors: colors,
+                            status: Text(
+                              _selected.isEmpty
+                                  ? widget.localizations.mlTrackCount(
+                                      tracks.length,
+                                    )
+                                  : widget.localizations.mlSelectedTrackCount(
+                                      _selected.length,
+                                    ),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            playLabel: widget.localizations.play,
+                            addLabel: widget.localizations.mlSavePlaylistButton,
+                            onAdd: widget.onSavePlaylist ?? () {},
+                            enqueueLabel: widget.localizations.mlEnqueue,
+                            enabled: target.isNotEmpty,
+                            onPlay: () => widget.onPlay(target),
+                            onEnqueue: () => widget.onEnqueue(target),
+                          ),
+                        ],
+                      ),
                     );
                   }
                   if (source?.playList case final list?) {
@@ -1671,1247 +1873,1240 @@ class _LibraryViewState extends State<LibraryView> {
                               if (_selected.contains(path)) path,
                           ];
                     final texts = widget.localizations;
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        tree,
-                        treeDivider,
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: rows.isEmpty
-                                    ? Padding(
-                                        padding: const EdgeInsets.all(6),
-                                        child: Text(texts.mlStatsNothingPlayed),
-                                      )
-                                    : _SkinList(
-                                        skin: widget.skin,
+                    return frame(
+                      Column(
+                        children: [
+                          Expanded(
+                            child: rows.isEmpty
+                                ? Padding(
+                                    padding: const EdgeInsets.all(6),
+                                    child: Text(texts.mlStatsNothingPlayed),
+                                  )
+                                : _SkinList(
+                                    skin: widget.skin,
+                                    colors: colors,
+                                    itemCount: rows.length,
+                                    itemBuilder: (context, i) {
+                                      final row = rows[i];
+                                      final location = row.location;
+                                      return _BrowserItem(
                                         colors: colors,
-                                        itemCount: rows.length,
-                                        itemBuilder: (context, i) {
-                                          final row = rows[i];
-                                          final location = row.location;
-                                          return _BrowserItem(
-                                            colors: colors,
-                                            row: _BrowserRow(
-                                              "${i + 1}. ${row.label}",
-                                              0,
-                                              location != null &&
-                                                  _selected.contains(location),
-                                              () => setState(
-                                                () =>
-                                                    _selected = location == null
-                                                    ? {}
-                                                    : {location},
-                                              ),
-                                              trailing: (
-                                                strong: "",
-                                                rest: texts.mlStatsPlays(
-                                                  row.plays,
-                                                ),
-                                              ),
+                                        row: _BrowserRow(
+                                          "${i + 1}. ${row.label}",
+                                          0,
+                                          location != null &&
+                                              _selected.contains(location),
+                                          () => setState(
+                                            () => _selected = location == null
+                                                ? {}
+                                                : {location},
+                                          ),
+                                          trailing: (
+                                            strong: "",
+                                            rest: texts.mlStatsPlays(
+                                              row.plays,
                                             ),
-                                          );
-                                        },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                          ),
+                          _StatusRow(
+                            localizations: widget.localizations,
+                            buttonBuilder: widget.buttonBuilder,
+                            colors: colors,
+                            status: Text(
+                              texts.mlTrackCount(rows.length),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            playLabel: texts.play,
+                            addLabel: texts.mlAddMediaButton,
+                            onAdd: widget.onAddMedia,
+                            enqueueLabel: texts.mlEnqueue,
+                            enabled: target.isNotEmpty,
+                            onPlay: () => widget.onPlay(target),
+                            onEnqueue: () => widget.onEnqueue(target),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  if (browsed == null) {
+                    return frame(
+                      Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                source?.error ??
+                                    widget.localizations.mlSourceUnavailable,
+                              ),
+                            ),
+                            if (widget.touch && source?.error != null)
+                              if (widget.onRefresh case final refresh?) ...[
+                                const SizedBox(height: 8),
+                                _TouchButton(
+                                  colors: colors,
+                                  label: widget.localizations.skinBrowserRetry,
+                                  onTap: () => refresh(_sourceId),
+                                ),
+                              ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  if (source?.podcast ?? false) {
+                    return frame(
+                      ListenableBuilder(
+                        listenable: browsed,
+                        builder: (context, _) {
+                          final books = source?.audiobooks ?? false;
+                          final completion =
+                              source?.completion ?? const PodcastCompletion();
+                          final everything = [
+                            for (final t in browsed.search(
+                              query: _query.text,
+                            ))
+                              if (!_hideListened ||
+                                  !completion.isCompletedAt(
+                                    t.progress ?? 0,
+                                    t.duration,
+                                  ))
+                                t,
+                          ];
+                          // Audiobooks are also narrowed by author and
+                          // series.
+                          bool inBooks(TrackTags track) =>
+                              !books ||
+                              ((_artists.isEmpty ||
+                                      _artists.contains(track.artist)) &&
+                                  (_series.isEmpty ||
+                                      _series.contains(track.series)));
+                          final titles = books
+                              ? {
+                                  for (final track in everything)
+                                    if (inBooks(track) && track.album != null)
+                                      track.album!,
+                                }.toList()
+                              : browsed.albums();
+                          final known = titles.toSet();
+                          if (!known.containsAll(_albums)) {
+                            _albums = _albums.intersection(known);
+                            _selected = {};
+                          }
+                          final listed = [
+                            for (final track in everything)
+                              if (inBooks(track) &&
+                                  (_albums.isEmpty ||
+                                      _albums.contains(track.album)))
+                                track,
+                          ];
+                          // Several books: the Book column first and the
+                          // parts grouped by it, unless sorted otherwise.
+                          final severalBooks =
+                              titles.length > 1 && _albums.length != 1;
+                          final bookSort = _bookSortColumn;
+                          final tracks = !books
+                              ? LibraryColumn.sorted(
+                                  listed,
+                                  _sortColumn,
+                                  _sortAscending,
+                                  ratingOf: _ratingOf,
+                                )
+                              : bookSort == null
+                              ? LibraryColumn.sortedByBook(listed)
+                              : LibraryColumn.sorted(
+                                  listed,
+                                  bookSort,
+                                  _bookSortAscending,
+                                  ratingOf: _ratingOf,
+                                );
+                          final bookPanels =
+                              books && _bookLayout == MusicLayout.split
+                              ? _bookPanels(
+                                  widget.localizations,
+                                  _BookStats.of(
+                                    everything,
+                                    _artists,
+                                    _series,
+                                  ),
+                                  onMenu: (panel, name) =>
+                                      _panelMenu(panel, name, everything),
+                                  sorts: _panelSorts,
+                                  onSort: _sortPanel,
+                                  authors: _artists,
+                                  series: _series,
+                                  books: _albums,
+                                  onAll: _pickAll,
+                                  onAuthor: _pickArtist,
+                                  onAllSeries: _pickNoSeries,
+                                  onSeries: _pickSeries,
+                                  onAllBooks: _pickNoAlbums,
+                                  onBook: _pickAlbumOnly,
+                                )
+                              : null;
+                          // The panels the arrow keys move between, and
+                          // what each lists.
+                          _panes = bookPanels != null
+                              ? const [
+                                  "authors",
+                                  "series",
+                                  "books",
+                                  "tracks",
+                                ]
+                              : titles.length > 1
+                              ? const ["list", "tracks"]
+                              : const ["tracks"];
+                          _paneRows = {
+                            for (final panel
+                                in bookPanels ?? const <_PanelSpec>[])
+                              panel.id: [
+                                for (final row in panel.rows)
+                                  (selected: row.selected, pick: row.onTap),
+                              ],
+                          };
+                          if (!_panes.contains(_focusPane)) {
+                            _focusPane = "tracks";
+                          }
+                          final paths = [for (final t in tracks) t.path];
+                          _navPaths = paths;
+                          final shown = paths.toSet();
+                          if (!shown.containsAll(_selected)) {
+                            _selected = _selected.intersection(shown);
+                          }
+                          final target = _selected.isEmpty
+                              ? paths
+                              : [
+                                  for (final path in paths)
+                                    if (_selected.contains(path)) path,
+                                ];
+                          return Column(
+                            children: [
+                              _SearchRow(
+                                controller: _query,
+                                focusNode: _queryFocus,
+                                colors: colors,
+                                label: widget.localizations.mlSearch,
+                                clearLabel:
+                                    widget.localizations.mlTouchClearSearch,
+                                short: outer.maxHeight < _touchShortBelow,
+                                tools: _tools(
+                                  _sortButton(
+                                    books ? _bookColumns : _columns,
+                                    books ? _bookSortColumn : _sortColumn,
+                                    books ? _bookSortAscending : _sortAscending,
+                                    books ? _sortBooksBy : _sortBy,
+                                    audiobooks: books,
+                                  ),
+                                ),
+                                trailing: _VideoControls(
+                                  colors: colors,
+                                  localizations: widget.localizations,
+                                  sort: _videoSort,
+                                  filter: _videoFilter,
+                                  shows: false,
+                                  onSort: (_) {},
+                                  onFilter: (_) {},
+                                  onlyHide: true,
+                                  hide: _hideListened,
+                                  hideLabel:
+                                      widget.localizations.mlHideListened,
+                                  hideTip:
+                                      widget.localizations.mlHideListenedTip,
+                                  onHide: (hide) => setState(() {
+                                    _hideListened = hide;
+                                    _selected = {};
+                                    _remember();
+                                  }),
+                                ),
+                                leading: _LayoutButtons(
+                                  colors: colors,
+                                  localizations: widget.localizations,
+                                  layout: books ? _bookLayout : _podcastLayout,
+                                  layouts: books
+                                      ? const [
+                                          MusicLayout.browser,
+                                          MusicLayout.split,
+                                          MusicLayout.covers,
+                                        ]
+                                      : const [
+                                          MusicLayout.browser,
+                                          MusicLayout.covers,
+                                        ],
+                                  kind: books
+                                      ? _LayoutKind.books
+                                      : _LayoutKind.podcasts,
+                                  coverSize: _coverSize(
+                                    books ? "books" : "podcasts",
+                                    CoverGrid.defaultTileWidth,
+                                  ),
+                                  onCoverSize: (size) => _setCoverSize(
+                                    books ? "books" : "podcasts",
+                                    size,
+                                  ),
+                                  onLayout: _setBookLayout,
+                                ),
+                              ),
+                              Expanded(
+                                child: _PodcastBrowser(
+                                  panels: bookPanels,
+                                  cover:
+                                      (books ? _bookLayout : _podcastLayout) ==
+                                          MusicLayout.covers
+                                      ? _coverGrid(
+                                          _coverItems(
+                                            [
+                                              for (final t in everything)
+                                                if (inBooks(t)) t,
+                                            ],
+                                            paths,
+                                            books: books,
+                                            podcasts: true,
+                                            movies: false,
+                                            shows: false,
+                                          ),
+                                          colors,
+                                          tileWidth: _coverSize(
+                                            books ? "books" : "podcasts",
+                                            CoverGrid.defaultTileWidth,
+                                          ),
+                                        )
+                                      : null,
+                                  focus: _focusPane,
+                                  onFocus: _focusOn,
+                                  scrollOf: _scrollOf,
+                                  keyOf: _keyOf,
+                                  onListRows: (rows) => _paneRows["list"] = [
+                                    for (final row in rows)
+                                      (
+                                        selected: row.selected,
+                                        pick: row.onTap,
                                       ),
+                                  ],
+                                  onGroupMenu: (podcast) =>
+                                      widget.onContextMenu([
+                                        for (final t in everything)
+                                          if (inBooks(t) &&
+                                              (podcast == null ||
+                                                  t.album == podcast))
+                                            t.path,
+                                      ]),
+                                  splitFraction: _splitFraction,
+                                  onSplitMoved: _moveSplit,
+                                  splitWeights: _splitShares["books"],
+                                  onSplitWeights:
+                                      (divider, moved, width, leasts) =>
+                                          _resizePanels(
+                                            "books",
+                                            3,
+                                            divider,
+                                            moved,
+                                            width,
+                                            leasts,
+                                          ),
+                                  skin: widget.skin,
+                                  colors: colors,
+                                  localizations: widget.localizations,
+                                  audiobooks: source?.audiobooks ?? false,
+                                  podcasts: titles,
+                                  counts: _episodeCounts(
+                                    browsed.tracks,
+                                    source?.completion ??
+                                        const PodcastCompletion(),
+                                  ),
+                                  picked: _albums,
+                                  onAll: _pickAll,
+                                  onPodcast: (title) =>
+                                      _pickAlbum(null, title, titles),
+                                  tracks: tracks,
+                                  selected: _selected,
+                                  onSelect: (path) => _selectTrack(path, paths),
+                                  onPlay: (path) => widget.onPlay([path]),
+                                  onContextMenu: (path) =>
+                                      _trackMenu(path, paths),
+                                  sortColumn: !books
+                                      ? _sortColumn
+                                      : _bookSortColumn ??
+                                            (severalBooks
+                                                ? LibraryColumn.album
+                                                : null),
+                                  sortAscending: books
+                                      ? _bookSortAscending
+                                      : _sortAscending,
+                                  onSort: books ? _sortBooksBy : _sortBy,
+                                  columns: books ? _bookColumns : _columns,
+                                  onMoveColumn: (moved, target) => _moveColumn(
+                                    moved,
+                                    target,
+                                    books: books,
+                                  ),
+                                  widths: _widths,
+                                  onResizeColumn: _resizeColumn,
+                                  onResetColumn: _resetColumn,
+                                  coverCollapsed: _coverCollapsed,
+                                  onToggleCover: _toggleCover,
+                                  detailsExtra: _detailsExtra,
+                                  onGrowDetails: _growDetails,
+                                  tableKey: _podcastTable,
+                                  onOpenArtwork: widget.onOpenArtwork,
+                                  onPlayAt: widget.onPlayAt,
+                                  coverProvider: widget.coverProvider,
+                                  scanning: browsed.scanning,
+                                  empty: browsed.isEmpty,
+                                ),
                               ),
                               _StatusRow(
+                                localizations: widget.localizations,
                                 buttonBuilder: widget.buttonBuilder,
                                 colors: colors,
-                                status: Text(
-                                  texts.mlTrackCount(rows.length),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                playLabel: texts.play,
-                                addLabel: texts.mlAddMediaButton,
+                                status: browsed.scanning
+                                    ? ScanningText(
+                                        localizations: widget.localizations,
+                                        count: browsed.scanned,
+                                      )
+                                    : Text(
+                                        _selected.isEmpty
+                                            ? widget.localizations.mlTrackCount(
+                                                tracks.length,
+                                              )
+                                            : widget.localizations
+                                                  .mlSelectedTrackCount(
+                                                    _selected.length,
+                                                  ),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                playLabel: widget.localizations.play,
+                                addLabel: widget.localizations.mlAddMediaButton,
                                 onAdd: widget.onAddMedia,
-                                enqueueLabel: texts.mlEnqueue,
+                                enqueueLabel: widget.localizations.mlEnqueue,
                                 enabled: target.isNotEmpty,
                                 onPlay: () => widget.onPlay(target),
                                 onEnqueue: () => widget.onEnqueue(target),
                               ),
                             ],
-                          ),
-                        ),
-                      ],
+                          );
+                        },
+                      ),
                     );
                   }
-                  if (browsed == null) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        tree,
-                        treeDivider,
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Text(
-                              source?.error ??
-                                  widget.localizations.mlSourceUnavailable,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  if (source?.podcast ?? false) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        tree,
-                        treeDivider,
-                        Expanded(
-                          child: ListenableBuilder(
-                            listenable: browsed,
-                            builder: (context, _) {
-                              final books = source?.audiobooks ?? false;
-                              final completion =
-                                  source?.completion ??
-                                  const PodcastCompletion();
-                              final everything = [
-                                for (final t in browsed.search(
-                                  query: _query.text,
-                                ))
-                                  if (!_hideListened ||
-                                      !completion.isCompletedAt(
-                                        t.progress ?? 0,
-                                        t.duration,
-                                      ))
-                                    t,
+                  return frame(
+                    ListenableBuilder(
+                      listenable: browsed,
+                      builder: (context, _) {
+                        final library = browsed;
+                        // Movies are a plain list; the rest, as chosen.
+                        final layout = (source?.movies ?? false)
+                            ? _movieLayout
+                            : _musicLayout;
+                        final video = source?.shows ?? false;
+                        final isMovies = source?.movies ?? false;
+                        // Tags edited since may have renamed what is picked away: back
+                        // to everything, rather than an empty list.
+                        final known = library.artists.toSet();
+                        if (!known.containsAll(_artists)) {
+                          _artists = _artists.intersection(known);
+                          _selected = {};
+                        }
+                        final albumsHere = <String>{
+                          for (final artist
+                              in _artists.isEmpty
+                                  ? <String?>[null]
+                                  : _artists.toList())
+                            ...library.albums(artist: artist),
+                        };
+                        if (!albumsHere.containsAll(_albums)) {
+                          _albums = _albums.intersection(albumsHere);
+                          _selected = {};
+                        }
+                        final everything = isMovies || video
+                            ? _filterVideos(
+                                [
+                                  for (final t in library.search(
+                                    query: _query.text,
+                                  ))
+                                    if (!_hideWatched || (t.progress ?? 0) < 1)
+                                      t,
+                                ],
+                                _videoFilter,
+                                shows: video,
+                              )
+                            : library.search(query: _query.text);
+                        final inLists = {
+                          for (final name in _lists) ...?source?.lists[name],
+                        };
+                        final unsorted = [
+                          for (final track in everything)
+                            if ((_artists.isEmpty ||
+                                    _artists.contains(track.artist)) &&
+                                (_albums.isEmpty ||
+                                    _albums.contains(track.album)) &&
+                                (!isMovies ||
+                                    ((_categories.isEmpty ||
+                                            track.genres.any(
+                                              _categories.contains,
+                                            )) &&
+                                        (_lists.isEmpty ||
+                                            inLists.contains(track.path)))))
+                              track,
+                        ];
+                        // Sorted as the headings say, else as the library has them.
+                        final sortedBy = _musicSortColumn;
+                        final byDate =
+                            (isMovies || video) && _videoSort != VideoSort.name;
+                        final sortedTracks = sortedBy == null
+                            ? unsorted
+                            : LibraryColumn.sorted(
+                                unsorted,
+                                sortedBy,
+                                _musicSortAscending,
+                                ratingOf: _ratingOf,
+                              );
+                        // Movies the most recent first when asked; a
+                        // show's episodes stay in their order, the shows
+                        // follow the date of their latest episode.
+                        final dates = video
+                            ? _showDates(unsorted, _videoSort)
+                            : const <String, DateTime?>{};
+                        DateTime? dateOf(TrackTags t) =>
+                            video ? dates[t.artist] : _videoDate(t, _videoSort);
+                        final tracks = !byDate
+                            ? sortedTracks
+                            : ([...sortedTracks]..sort((a, b) {
+                                final x = dateOf(a);
+                                final y = dateOf(b);
+                                if (x == null && y == null) return 0;
+                                if (x == null) return 1;
+                                if (y == null) return -1;
+                                return y.compareTo(x);
+                              }));
+                        // While scanning: the progress, or the question after Escape.
+                        final Widget scanStatus = _cancelPrompt != null
+                            ? Text(
+                                widget.localizations.mlCancelPrompt,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                              )
+                            : ScanningText(
+                                localizations: widget.localizations,
+                                count: library.scanned,
+                              );
+                        final paths = [for (final t in tracks) t.path];
+                        _navPaths = paths;
+                        // Selected tracks that a new search hid are not selected.
+                        final shown = paths.toSet();
+                        if (!shown.containsAll(_selected)) {
+                          _selected = _selected.intersection(shown);
+                        }
+                        final target = _selected.isEmpty
+                            ? paths
+                            : [
+                                for (final path in paths)
+                                  if (_selected.contains(path)) path,
                               ];
-                              // Audiobooks are also narrowed by author and
-                              // series.
-                              bool inBooks(TrackTags track) =>
-                                  !books ||
-                                  ((_artists.isEmpty ||
-                                          _artists.contains(track.artist)) &&
-                                      (_series.isEmpty ||
-                                          _series.contains(track.series)));
-                              final titles = books
-                                  ? {
-                                      for (final track in everything)
-                                        if (inBooks(track) &&
-                                            track.album != null)
-                                          track.album!,
-                                    }.toList()
-                                  : browsed.albums();
-                              final known = titles.toSet();
-                              if (!known.containsAll(_albums)) {
-                                _albums = _albums.intersection(known);
-                                _selected = {};
-                              }
-                              final listed = [
-                                for (final track in everything)
-                                  if (inBooks(track) &&
-                                      (_albums.isEmpty ||
-                                          _albums.contains(track.album)))
-                                    track,
-                              ];
-                              // Several books: the Book column first and the
-                              // parts grouped by it, unless sorted otherwise.
-                              final severalBooks =
-                                  titles.length > 1 && _albums.length != 1;
-                              final bookSort = _bookSortColumn;
-                              final tracks = !books
-                                  ? LibraryColumn.sorted(
-                                      listed,
-                                      _sortColumn,
-                                      _sortAscending,
-                                      ratingOf: _ratingOf,
-                                    )
-                                  : bookSort == null
-                                  ? LibraryColumn.sortedByBook(listed)
-                                  : LibraryColumn.sorted(
-                                      listed,
-                                      bookSort,
-                                      _bookSortAscending,
-                                      ratingOf: _ratingOf,
-                                    );
-                              final bookPanels =
-                                  books && _bookLayout == MusicLayout.split
-                                  ? _bookPanels(
-                                      widget.localizations,
-                                      _BookStats.of(
-                                        everything,
-                                        _artists,
-                                        _series,
+                        if (compact) {
+                          final l = widget.localizations;
+                          String? musicLabel(LibraryColumn c) => switch (c) {
+                            LibraryColumn.artist => l.mlColumnArtist,
+                            LibraryColumn.album => l.mlColumnAlbum,
+                            LibraryColumn.number => l.mlColumnNumber,
+                            LibraryColumn.title => l.mlColumnTitle,
+                            LibraryColumn.length => l.mlColumnLength,
+                            LibraryColumn.genre => l.mlColumnGenre,
+                            LibraryColumn.rating => l.mlColumnRating,
+                            _ => null,
+                          };
+                          _panes = const ["tracks"];
+                          _paneRows = {};
+                          _focusPane = "tracks";
+                          final entries = isMovies || video
+                              ? <_MenuEntry>[
+                                  for (final sort in VideoSort.values)
+                                    _MenuEntry(
+                                      label: switch (sort) {
+                                        VideoSort.name => l.mlVideoSortName,
+                                        VideoSort.watched =>
+                                          l.mlVideoSortWatched,
+                                        VideoSort.aired => l.mlVideoSortAired,
+                                        VideoSort.added => l.mlVideoSortAdded,
+                                      },
+                                      active: _videoSort == sort,
+                                      onTap: () => _setVideoSort(sort),
+                                    ),
+                                  const _MenuEntry(
+                                    label: "",
+                                    active: false,
+                                  ),
+                                  for (final filter in VideoFilter.values)
+                                    _MenuEntry(
+                                      label: switch (filter) {
+                                        VideoFilter.all => l.mlVideoFilterAll,
+                                        VideoFilter.watching =>
+                                          video
+                                              ? l.mlVideoFilterWatching
+                                              : l.mlVideoFilterInProgress,
+                                        VideoFilter.unwatched =>
+                                          l.mlVideoFilterUnwatched,
+                                      },
+                                      active: _videoFilter == filter,
+                                      onTap: () => _setVideoFilter(filter),
+                                    ),
+                                  const _MenuEntry(
+                                    label: "",
+                                    active: false,
+                                  ),
+                                  _MenuEntry(
+                                    label: l.mlHideWatched,
+                                    active: _hideWatched,
+                                    onTap: () => _setHideWatched(!_hideWatched),
+                                  ),
+                                ]
+                              : <_MenuEntry>[
+                                  for (final column in LibraryColumn.music)
+                                    if (musicLabel(column) case final name?)
+                                      _MenuEntry(
+                                        label: name,
+                                        active: _musicSortColumn == column,
+                                        // The arrow says which way the
+                                        // column is sorted; choosing it
+                                        // again reverses it.
+                                        arrow: _musicSortAscending ? "▲" : "▼",
+                                        onTap: () => _sortMusicBy(column),
                                       ),
-                                      onMenu: (panel, name) =>
-                                          _panelMenu(panel, name, everything),
-                                      sorts: _panelSorts,
-                                      onSort: _sortPanel,
-                                      authors: _artists,
-                                      series: _series,
-                                      books: _albums,
-                                      onAll: _pickAll,
-                                      onAuthor: _pickArtist,
-                                      onAllSeries: _pickNoSeries,
-                                      onSeries: _pickSeries,
-                                      onAllBooks: _pickNoAlbums,
-                                      onBook: _pickAlbumOnly,
-                                    )
-                                  : null;
-                              // The panels the arrow keys move between, and
-                              // what each lists.
-                              _panes = bookPanels != null
-                                  ? const [
-                                      "authors",
-                                      "series",
-                                      "books",
-                                      "tracks",
-                                    ]
-                                  : titles.length > 1
-                                  ? const ["list", "tracks"]
-                                  : const ["tracks"];
-                              _paneRows = {
-                                for (final panel
-                                    in bookPanels ?? const <_PanelSpec>[])
-                                  panel.id: [
-                                    for (final row in panel.rows)
-                                      (selected: row.selected, pick: row.onTap),
-                                  ],
-                              };
-                              if (!_panes.contains(_focusPane)) {
-                                _focusPane = "tracks";
-                              }
-                              final paths = [for (final t in tracks) t.path];
-                              _navPaths = paths;
-                              final shown = paths.toSet();
-                              if (!shown.containsAll(_selected)) {
-                                _selected = _selected.intersection(shown);
-                              }
-                              final target = _selected.isEmpty
-                                  ? paths
-                                  : [
-                                      for (final path in paths)
-                                        if (_selected.contains(path)) path,
-                                    ];
-                              return Column(
-                                children: [
-                                  _SearchRow(
-                                    controller: _query,
-                                    focusNode: _queryFocus,
-                                    colors: colors,
-                                    label: widget.localizations.mlSearch,
-                                    trailing: _VideoControls(
+                                ];
+                          return Column(
+                            children: [
+                              _CompactBar(
+                                controller: _query,
+                                focusNode: _queryFocus,
+                                colors: colors,
+                                entries: entries,
+                              ),
+                              Expanded(
+                                child: library.isEmpty
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(6),
+                                        child: Text(
+                                          library.scanning
+                                              ? l.mlTrackCount(0)
+                                              : l.mlEmpty,
+                                        ),
+                                      )
+                                    : _TrackList(
+                                        controller: _compactScroll,
+                                        skin: widget.skin,
+                                        tracks: tracks,
+                                        colors: colors,
+                                        selected: _selected,
+                                        onSelect: (path) =>
+                                            _selectTrack(path, paths),
+                                        onPlay: (path) => widget.onPlay([path]),
+                                        onContextMenu: (path) =>
+                                            _trackMenu(path, paths),
+                                      ),
+                              ),
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            _SearchRow(
+                              controller: _query,
+                              focusNode: _queryFocus,
+                              colors: colors,
+                              label: widget.localizations.mlSearch,
+                              clearLabel:
+                                  widget.localizations.mlTouchClearSearch,
+                              short: outer.maxHeight < _touchShortBelow,
+                              tools: _tools(
+                                _sortButton(
+                                  isMovies
+                                      ? _movieColumns
+                                      : video
+                                      ? _showColumns
+                                      : _musicColumns,
+                                  _musicSortColumn,
+                                  _musicSortAscending,
+                                  _sortMusicBy,
+                                  music: true,
+                                ),
+                              ),
+                              trailing: isMovies || video
+                                  ? _VideoControls(
                                       colors: colors,
                                       localizations: widget.localizations,
                                       sort: _videoSort,
                                       filter: _videoFilter,
-                                      shows: false,
-                                      onSort: (_) {},
-                                      onFilter: (_) {},
-                                      onlyHide: true,
-                                      hide: _hideListened,
+                                      shows: video,
+                                      hide: _hideWatched,
                                       hideLabel:
-                                          widget.localizations.mlHideListened,
-                                      hideTip: widget
-                                          .localizations
-                                          .mlHideListenedTip,
-                                      onHide: (hide) => setState(() {
-                                        _hideListened = hide;
-                                        _selected = {};
-                                        _remember();
-                                      }),
-                                    ),
-                                    leading: _LayoutButtons(
-                                      colors: colors,
-                                      localizations: widget.localizations,
-                                      layout: books
-                                          ? _bookLayout
-                                          : _podcastLayout,
-                                      layouts: books
+                                          widget.localizations.mlHideWatched,
+                                      hideTip:
+                                          widget.localizations.mlHideWatchedTip,
+                                      onHide: _setHideWatched,
+                                      onSort: _setVideoSort,
+                                      onFilter: _setVideoFilter,
+                                    )
+                                  : null,
+                              leading: _LayoutButtons(
+                                colors: colors,
+                                localizations: widget.localizations,
+                                layout: layout,
+                                layouts: isMovies
+                                    ? const [
+                                        MusicLayout.tracks,
+                                        MusicLayout.split,
+                                        MusicLayout.covers,
+                                      ]
+                                    : MusicLayout.values,
+                                kind: isMovies
+                                    ? _LayoutKind.movies
+                                    : video
+                                    ? _LayoutKind.shows
+                                    : _LayoutKind.music,
+                                coverSize: _coverSize(
+                                  isMovies
+                                      ? "movies"
+                                      : video
+                                      ? "shows"
+                                      : "music",
+                                  isMovies ? CoverGrid.defaultTileWidth : 92,
+                                ),
+                                onCoverSize: (size) => _setCoverSize(
+                                  isMovies
+                                      ? "movies"
+                                      : video
+                                      ? "shows"
+                                      : "music",
+                                  size,
+                                ),
+                                onLayout: _setLayout,
+                              ),
+                            ),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  // Neither side gets narrower than the artists
+                                  // pane starts out.
+                                  final widest = max(
+                                    _minPaneWidth,
+                                    constraints.maxWidth -
+                                        (widget.touch
+                                            ? _touchDividerWidth
+                                            : _PaneDivider.width) -
+                                        _minPaneWidth,
+                                  );
+                                  final browserWidth = _browserWidth.clamp(
+                                    _minPaneWidth,
+                                    widest,
+                                  );
+                                  final Widget plainContent = library.isEmpty
+                                      ? Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          // The progress is in the status row.
+                                          child: Text(
+                                            library.scanning
+                                                ? widget.localizations
+                                                      .mlTrackCount(0)
+                                                : widget.localizations.mlEmpty,
+                                          ),
+                                        )
+                                      : _TrackTable(
+                                          key: _musicTable,
+                                          music: true,
+                                          skin: widget.skin,
+                                          colors: colors,
+                                          localizations: widget.localizations,
+                                          tracks: tracks,
+                                          selected: _selected,
+                                          onSelect: (path) =>
+                                              _selectTrack(path, paths),
+                                          onPlay: (path) =>
+                                              widget.onPlay([path]),
+                                          onContextMenu: (path) =>
+                                              _trackMenu(path, paths),
+                                          sortColumn: _musicSortColumn,
+                                          sortAscending: _musicSortAscending,
+                                          onSort: _sortMusicBy,
+                                          columns: isMovies
+                                              ? _movieColumns
+                                              : video
+                                              ? [
+                                                  // One show or season
+                                                  // needs no column
+                                                  // to say which.
+                                                  for (final c in _showColumns)
+                                                    if (!(c ==
+                                                                LibraryColumn
+                                                                    .showName &&
+                                                            _artists.length ==
+                                                                1) &&
+                                                        !(c ==
+                                                                LibraryColumn
+                                                                    .season &&
+                                                            _albums.length ==
+                                                                1))
+                                                      c,
+                                                ]
+                                              : _musicColumns,
+                                          widths: _widths,
+                                          onMoveColumn: (moved, target) =>
+                                              _moveColumn(
+                                                moved,
+                                                target,
+                                                music: true,
+                                                movies: isMovies,
+                                                shows: video,
+                                              ),
+                                          onResizeColumn: _resizeColumn,
+                                          onResetColumn: _resetColumn,
+                                        );
+                                  final Widget content = _PaneFocus(
+                                    id: "tracks",
+                                    focus: _focusPane,
+                                    onFocus: _focusOn,
+                                    colors: colors,
+                                    child: plainContent,
+                                  );
+                                  final splitPanels =
+                                      (layout == MusicLayout.split ||
+                                              layout == MusicLayout.covers) &&
+                                          isMovies
+                                      ? _moviePanels(
+                                          widget.localizations,
+                                          everything,
+                                          source?.lists ?? const {},
+                                          sorts: _panelSorts,
+                                          onSort: _sortPanel,
+                                          categories: _categories,
+                                          lists: _lists,
+                                          onCategory: _pickCategory,
+                                          onAllCategories: _pickNoCategories,
+                                          onList: _pickList,
+                                          onAllLists: _pickNoLists,
+                                          onMenu: widget.onContextMenu,
+                                        )
+                                      : layout == MusicLayout.split
+                                      ? _musicPanels(
+                                          widget.localizations,
+                                          _MusicStats.of(
+                                            everything,
+                                            _artists,
+                                          ),
+                                          onMenu: (panel, name) => _panelMenu(
+                                            panel,
+                                            name,
+                                            everything,
+                                          ),
+                                          sorts: _panelSorts,
+                                          onSort: _sortPanel,
+                                          artists: _artists,
+                                          albums: _albums,
+                                          onAll: _pickAll,
+                                          onArtist: _pickArtist,
+                                          onAlbum: _pickAlbumOnly,
+                                          onAllAlbums: _pickNoAlbums,
+                                          shows: video,
+                                          unwatchedShows: video
+                                              ? _unwatched(
+                                                  everything,
+                                                  (t) => t.artist,
+                                                )
+                                              : null,
+                                          unwatchedSeasons: video
+                                              ? _unwatched(
+                                                  everything,
+                                                  (t) => t.album,
+                                                  only: (t) =>
+                                                      _artists.isEmpty ||
+                                                      _artists.contains(
+                                                        t.artist,
+                                                      ),
+                                                )
+                                              : null,
+                                          showDates:
+                                              video &&
+                                                  _videoSort != VideoSort.name
+                                              ? dates
+                                              : null,
+                                        )
+                                      : null;
+                                  // The panels the arrow keys move between.
+                                  _panes = switch (layout) {
+                                    MusicLayout.tracks => const ["tracks"],
+                                    MusicLayout.browser => const [
+                                      "browser",
+                                      "tracks",
+                                    ],
+                                    MusicLayout.split =>
+                                      isMovies
                                           ? const [
-                                              MusicLayout.browser,
-                                              MusicLayout.split,
-                                              MusicLayout.covers,
+                                              "categories",
+                                              "lists",
+                                              "tracks",
                                             ]
                                           : const [
-                                              MusicLayout.browser,
-                                              MusicLayout.covers,
+                                              "artists",
+                                              "albums",
+                                              "tracks",
                                             ],
-                                      kind: books
-                                          ? _LayoutKind.books
-                                          : _LayoutKind.podcasts,
-                                      coverSize: _coverSize(
-                                        books ? "books" : "podcasts",
-                                        CoverGrid.defaultTileWidth,
+                                    MusicLayout.covers =>
+                                      isMovies
+                                          ? const [
+                                              "categories",
+                                              "lists",
+                                              "covers",
+                                            ]
+                                          : video
+                                          ? const [
+                                              "showCovers",
+                                              "seasonCovers",
+                                              "episodeCovers",
+                                            ]
+                                          : const [
+                                              "artistCovers",
+                                              "albumCovers",
+                                              "tracks",
+                                            ],
+                                  };
+                                  _paneRows = {
+                                    for (final panel
+                                        in splitPanels ?? const <_PanelSpec>[])
+                                      panel.id: [
+                                        for (final row in panel.rows)
+                                          (
+                                            selected: row.selected,
+                                            pick: row.onTap,
+                                          ),
+                                      ],
+                                  };
+                                  if (!_panes.contains(_focusPane)) {
+                                    _focusPane = _panes.contains("tracks")
+                                        ? "tracks"
+                                        : _panes.last;
+                                  }
+                                  final Widget row = switch (layout) {
+                                    MusicLayout.tracks => content,
+                                    MusicLayout.covers when isMovies =>
+                                      _SplitPanels(
+                                        skin: widget.skin,
+                                        colors: colors,
+                                        panels: splitPanels!,
+                                        weights: _splitShares["movies"],
+                                        onWeights:
+                                            (
+                                              divider,
+                                              moved,
+                                              width,
+                                              leasts,
+                                            ) => _resizePanels(
+                                              "movies",
+                                              2,
+                                              divider,
+                                              moved,
+                                              width,
+                                              leasts,
+                                            ),
+                                        fraction: _splitFraction,
+                                        onMoved: _moveSplit,
+                                        focus: _focusPane,
+                                        onFocus: _focusOn,
+                                        scrollOf: _scrollOf,
+                                        keyOf: _keyOf,
+                                        bottom: _coverGrid(
+                                          _coverItems(
+                                            tracks,
+                                            paths,
+                                            books: false,
+                                            podcasts: false,
+                                            movies: true,
+                                            shows: false,
+                                          ),
+                                          colors,
+                                          tileWidth: _coverSize(
+                                            "movies",
+                                            CoverGrid.defaultTileWidth,
+                                          ),
+                                        ),
                                       ),
-                                      onCoverSize: (size) => _setCoverSize(
-                                        books ? "books" : "podcasts",
-                                        size,
-                                      ),
-                                      onLayout: _setBookLayout,
+                                    MusicLayout.covers when video =>
+                                      _coverColumns([
+                                        _coverGrid(
+                                          _artistTiles(
+                                            everything,
+                                            shows: true,
+                                          ),
+                                          colors,
+                                          id: "showCovers",
+                                          tileWidth: _coverSize(
+                                            "shows",
+                                            92,
+                                          ),
+                                        ),
+                                        _coverGrid(
+                                          _albumTiles(
+                                            everything,
+                                            shows: true,
+                                          ),
+                                          colors,
+                                          id: "seasonCovers",
+                                          tileWidth: _coverSize(
+                                            "shows",
+                                            92,
+                                          ),
+                                        ),
+                                        _coverGrid(
+                                          _episodeTiles(tracks, paths),
+                                          colors,
+                                          id: "episodeCovers",
+                                          tileWidth: _coverSize(
+                                            "shows",
+                                            92,
+                                          ),
+                                        ),
+                                      ], colors),
+                                    MusicLayout.covers => _coverColumns(
+                                      [
+                                        _coverGrid(
+                                          _artistTiles(
+                                            everything,
+                                            shows: false,
+                                          ),
+                                          colors,
+                                          id: "artistCovers",
+                                          tileWidth: _coverSize(
+                                            "music",
+                                            92,
+                                          ),
+                                        ),
+                                        _coverGrid(
+                                          _albumTiles(
+                                            everything,
+                                            shows: false,
+                                          ),
+                                          colors,
+                                          id: "albumCovers",
+                                          tileWidth: _coverSize(
+                                            "music",
+                                            92,
+                                          ),
+                                        ),
+                                        content,
+                                      ],
+                                      colors,
+                                      flex: const [2, 2, 3],
                                     ),
-                                  ),
-                                  Expanded(
-                                    child: _PodcastBrowser(
-                                      panels: bookPanels,
-                                      cover:
-                                          (books
-                                                  ? _bookLayout
-                                                  : _podcastLayout) ==
-                                              MusicLayout.covers
-                                          ? _coverGrid(
-                                              _coverItems(
-                                                [
-                                                  for (final t in everything)
-                                                    if (inBooks(t)) t,
-                                                ],
-                                                paths,
-                                                books: books,
-                                                podcasts: true,
-                                                movies: false,
-                                                shows: false,
+                                    MusicLayout.browser => Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        SizedBox(
+                                          width: browserWidth,
+                                          child: _PaneFocus(
+                                            key: _keyOf("browser"),
+                                            id: "browser",
+                                            focus: _focusPane,
+                                            onFocus: _focusOn,
+                                            colors: colors,
+                                            child: _BrowserList(
+                                              controller: _scrollOf(
+                                                "browser",
                                               ),
-                                              colors,
-                                              tileWidth: _coverSize(
-                                                books ? "books" : "podcasts",
-                                                CoverGrid.defaultTileWidth,
-                                              ),
-                                            )
-                                          : null,
-                                      focus: _focusPane,
-                                      onFocus: _focusOn,
-                                      scrollOf: _scrollOf,
-                                      keyOf: _keyOf,
-                                      onListRows: (rows) =>
-                                          _paneRows["list"] = [
-                                            for (final row in rows)
-                                              (
-                                                selected: row.selected,
-                                                pick: row.onTap,
-                                              ),
-                                          ],
-                                      onGroupMenu: (podcast) =>
-                                          widget.onContextMenu([
-                                            for (final t in everything)
-                                              if (inBooks(t) &&
-                                                  (podcast == null ||
-                                                      t.album == podcast))
-                                                t.path,
-                                          ]),
-                                      splitFraction: _splitFraction,
-                                      onSplitMoved: _moveSplit,
-                                      splitWeights: _splitShares["books"],
-                                      onSplitWeights:
+                                              onRows: (rows) =>
+                                                  _paneRows["browser"] = [
+                                                    for (final row in rows)
+                                                      (
+                                                        selected: row.selected,
+                                                        pick: row.onTap,
+                                                      ),
+                                                  ],
+                                              skin: widget.skin,
+                                              colors: colors,
+                                              allArtists: widget
+                                                  .localizations
+                                                  .mlAllArtists,
+                                              allAlbums: widget
+                                                  .localizations
+                                                  .mlAllAlbums,
+                                              library: library,
+                                              query: _query.text,
+                                              artists: _artists,
+                                              albums: _albums,
+                                              onAll: _pickAll,
+                                              onArtist: _pickArtist,
+                                              onAlbum: _pickAlbum,
+                                              onArtistMenu: (artist) =>
+                                                  widget.onContextMenu([
+                                                    for (final t in everything)
+                                                      if (t.artist == artist)
+                                                        t.path,
+                                                  ]),
+                                              onAlbumMenu:
+                                                  (
+                                                    artist,
+                                                    album,
+                                                  ) => widget.onContextMenu(
+                                                    [
+                                                      for (final t
+                                                          in everything)
+                                                        if (t.album == album &&
+                                                            (artist == null ||
+                                                                t.artist ==
+                                                                    artist))
+                                                          t.path,
+                                                    ],
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                        _PaneDivider(
+                                          color: colors.normal.withAlpha(
+                                            90,
+                                          ),
+                                          onDrag: (dx) => setState(() {
+                                            // From the width as it is now: several moves
+                                            // can arrive before the next build.
+                                            _browserWidth =
+                                                (_browserWidth.clamp(
+                                                          _minPaneWidth,
+                                                          widest,
+                                                        ) +
+                                                        dx)
+                                                    .clamp(
+                                                      _minPaneWidth,
+                                                      widest,
+                                                    );
+                                            _remember();
+                                          }),
+                                        ),
+                                        Expanded(child: content),
+                                      ],
+                                    ),
+                                    MusicLayout.split => _SplitPanels(
+                                      skin: widget.skin,
+                                      colors: colors,
+                                      panels: splitPanels!,
+                                      weights:
+                                          _splitShares[isMovies
+                                              ? "movies"
+                                              : "music"],
+                                      onWeights:
                                           (divider, moved, width, leasts) =>
                                               _resizePanels(
-                                                "books",
-                                                3,
+                                                isMovies ? "movies" : "music",
+                                                2,
                                                 divider,
                                                 moved,
                                                 width,
                                                 leasts,
                                               ),
-                                      skin: widget.skin,
-                                      colors: colors,
-                                      localizations: widget.localizations,
-                                      audiobooks: source?.audiobooks ?? false,
-                                      podcasts: titles,
-                                      counts: _episodeCounts(
-                                        browsed.tracks,
-                                        source?.completion ??
-                                            const PodcastCompletion(),
-                                      ),
-                                      picked: _albums,
-                                      onAll: _pickAll,
-                                      onPodcast: (title) =>
-                                          _pickAlbum(null, title, titles),
-                                      tracks: tracks,
-                                      selected: _selected,
-                                      onSelect: (path) =>
-                                          _selectTrack(path, paths),
-                                      onPlay: (path) => widget.onPlay([path]),
-                                      onContextMenu: (path) =>
-                                          _trackMenu(path, paths),
-                                      sortColumn: !books
-                                          ? _sortColumn
-                                          : _bookSortColumn ??
-                                                (severalBooks
-                                                    ? LibraryColumn.album
-                                                    : null),
-                                      sortAscending: books
-                                          ? _bookSortAscending
-                                          : _sortAscending,
-                                      onSort: books ? _sortBooksBy : _sortBy,
-                                      columns: books ? _bookColumns : _columns,
-                                      onMoveColumn: (moved, target) =>
-                                          _moveColumn(
-                                            moved,
-                                            target,
-                                            books: books,
-                                          ),
-                                      widths: _columnWidths,
-                                      onResizeColumn: _resizeColumn,
-                                      onResetColumn: _resetColumn,
-                                      coverCollapsed: _coverCollapsed,
-                                      onToggleCover: _toggleCover,
-                                      detailsExtra: _detailsExtra,
-                                      onGrowDetails: _growDetails,
-                                      tableKey: _podcastTable,
-                                      onOpenArtwork: widget.onOpenArtwork,
-                                      onPlayAt: widget.onPlayAt,
-                                      coverProvider: widget.coverProvider,
-                                      scanning: browsed.scanning,
-                                      empty: browsed.isEmpty,
+                                      fraction: _splitFraction,
+                                      onMoved: _moveSplit,
+                                      focus: _focusPane,
+                                      onFocus: _focusOn,
+                                      scrollOf: _scrollOf,
+                                      keyOf: _keyOf,
+                                      bottom: content,
                                     ),
-                                  ),
-                                  _StatusRow(
-                                    buttonBuilder: widget.buttonBuilder,
-                                    colors: colors,
-                                    status: browsed.scanning
-                                        ? ScanningText(
-                                            localizations: widget.localizations,
-                                            count: browsed.scanned,
-                                          )
-                                        : Text(
-                                            _selected.isEmpty
-                                                ? widget.localizations
-                                                      .mlTrackCount(
-                                                        tracks.length,
-                                                      )
-                                                : widget.localizations
-                                                      .mlSelectedTrackCount(
-                                                        _selected.length,
-                                                      ),
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                    playLabel: widget.localizations.play,
-                                    addLabel:
-                                        widget.localizations.mlAddMediaButton,
-                                    onAdd: widget.onAddMedia,
-                                    enqueueLabel:
-                                        widget.localizations.mlEnqueue,
-                                    enabled: target.isNotEmpty,
-                                    onPlay: () => widget.onPlay(target),
-                                    onEnqueue: () => widget.onEnqueue(target),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      tree,
-                      treeDivider,
-                      Expanded(
-                        child: ListenableBuilder(
-                          listenable: browsed,
-                          builder: (context, _) {
-                            final library = browsed;
-                            // Movies are a plain list; the rest, as chosen.
-                            final layout = (source?.movies ?? false)
-                                ? _movieLayout
-                                : _musicLayout;
-                            final video = source?.shows ?? false;
-                            final isMovies = source?.movies ?? false;
-                            // Tags edited since may have renamed what is picked away: back
-                            // to everything, rather than an empty list.
-                            final known = library.artists.toSet();
-                            if (!known.containsAll(_artists)) {
-                              _artists = _artists.intersection(known);
-                              _selected = {};
-                            }
-                            final albumsHere = <String>{
-                              for (final artist
-                                  in _artists.isEmpty
-                                      ? <String?>[null]
-                                      : _artists.toList())
-                                ...library.albums(artist: artist),
-                            };
-                            if (!albumsHere.containsAll(_albums)) {
-                              _albums = _albums.intersection(albumsHere);
-                              _selected = {};
-                            }
-                            final everything = isMovies || video
-                                ? _filterVideos(
-                                    [
-                                      for (final t in library.search(
-                                        query: _query.text,
-                                      ))
-                                        if (!_hideWatched ||
-                                            (t.progress ?? 0) < 1)
-                                          t,
-                                    ],
-                                    _videoFilter,
-                                    shows: video,
-                                  )
-                                : library.search(query: _query.text);
-                            final inLists = {
-                              for (final name in _lists)
-                                ...?source?.lists[name],
-                            };
-                            final unsorted = [
-                              for (final track in everything)
-                                if ((_artists.isEmpty ||
-                                        _artists.contains(track.artist)) &&
-                                    (_albums.isEmpty ||
-                                        _albums.contains(track.album)) &&
-                                    (!isMovies ||
-                                        ((_categories.isEmpty ||
-                                                track.genres.any(
-                                                  _categories.contains,
-                                                )) &&
-                                            (_lists.isEmpty ||
-                                                inLists.contains(track.path)))))
-                                  track,
-                            ];
-                            // Sorted as the headings say, else as the library has them.
-                            final sortedBy = _musicSortColumn;
-                            final byDate =
-                                (isMovies || video) &&
-                                _videoSort != VideoSort.name;
-                            final sortedTracks = sortedBy == null
-                                ? unsorted
-                                : LibraryColumn.sorted(
-                                    unsorted,
-                                    sortedBy,
-                                    _musicSortAscending,
-                                    ratingOf: _ratingOf,
-                                  );
-                            // Movies the most recent first when asked; a
-                            // show's episodes stay in their order, the shows
-                            // follow the date of their latest episode.
-                            final dates = video
-                                ? _showDates(unsorted, _videoSort)
-                                : const <String, DateTime?>{};
-                            DateTime? dateOf(TrackTags t) => video
-                                ? dates[t.artist]
-                                : _videoDate(t, _videoSort);
-                            final tracks = !byDate
-                                ? sortedTracks
-                                : ([...sortedTracks]..sort((a, b) {
-                                    final x = dateOf(a);
-                                    final y = dateOf(b);
-                                    if (x == null && y == null) return 0;
-                                    if (x == null) return 1;
-                                    if (y == null) return -1;
-                                    return y.compareTo(x);
-                                  }));
-                            // While scanning: the progress, or the question after Escape.
-                            final Widget scanStatus = _cancelPrompt != null
-                                ? Text(
-                                    widget.localizations.mlCancelPrompt,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
-                                  )
-                                : ScanningText(
-                                    localizations: widget.localizations,
-                                    count: library.scanned,
-                                  );
-                            final paths = [for (final t in tracks) t.path];
-                            _navPaths = paths;
-                            // Selected tracks that a new search hid are not selected.
-                            final shown = paths.toSet();
-                            if (!shown.containsAll(_selected)) {
-                              _selected = _selected.intersection(shown);
-                            }
-                            final target = _selected.isEmpty
-                                ? paths
-                                : [
-                                    for (final path in paths)
-                                      if (_selected.contains(path)) path,
-                                  ];
-                            if (compact) {
-                              final l = widget.localizations;
-                              String? musicLabel(LibraryColumn c) =>
-                                  switch (c) {
-                                    LibraryColumn.artist => l.mlColumnArtist,
-                                    LibraryColumn.album => l.mlColumnAlbum,
-                                    LibraryColumn.number => l.mlColumnNumber,
-                                    LibraryColumn.title => l.mlColumnTitle,
-                                    LibraryColumn.length => l.mlColumnLength,
-                                    LibraryColumn.genre => l.mlColumnGenre,
-                                    LibraryColumn.rating => l.mlColumnRating,
-                                    _ => null,
                                   };
-                              _panes = const ["tracks"];
-                              _paneRows = {};
-                              _focusPane = "tracks";
-                              final entries = isMovies || video
-                                  ? <_MenuEntry>[
-                                      for (final sort in VideoSort.values)
-                                        _MenuEntry(
-                                          label: switch (sort) {
-                                            VideoSort.name => l.mlVideoSortName,
-                                            VideoSort.watched =>
-                                              l.mlVideoSortWatched,
-                                            VideoSort.aired =>
-                                              l.mlVideoSortAired,
-                                            VideoSort.added =>
-                                              l.mlVideoSortAdded,
-                                          },
-                                          active: _videoSort == sort,
-                                          onTap: () => _setVideoSort(sort),
-                                        ),
-                                      const _MenuEntry(
-                                        label: "",
-                                        active: false,
-                                      ),
-                                      for (final filter in VideoFilter.values)
-                                        _MenuEntry(
-                                          label: switch (filter) {
-                                            VideoFilter.all =>
-                                              l.mlVideoFilterAll,
-                                            VideoFilter.watching =>
-                                              video
-                                                  ? l.mlVideoFilterWatching
-                                                  : l.mlVideoFilterInProgress,
-                                            VideoFilter.unwatched =>
-                                              l.mlVideoFilterUnwatched,
-                                          },
-                                          active: _videoFilter == filter,
-                                          onTap: () => _setVideoFilter(filter),
-                                        ),
-                                      const _MenuEntry(
-                                        label: "",
-                                        active: false,
-                                      ),
-                                      _MenuEntry(
-                                        label: l.mlHideWatched,
-                                        active: _hideWatched,
-                                        onTap: () =>
-                                            _setHideWatched(!_hideWatched),
-                                      ),
-                                    ]
-                                  : <_MenuEntry>[
-                                      for (final column in LibraryColumn.music)
-                                        if (musicLabel(column) case final name?)
-                                          _MenuEntry(
-                                            label: name,
-                                            active: _musicSortColumn == column,
-                                            // The arrow says which way the
-                                            // column is sorted; choosing it
-                                            // again reverses it.
-                                            arrow: _musicSortAscending
-                                                ? "▲"
-                                                : "▼",
-                                            onTap: () => _sortMusicBy(column),
-                                          ),
-                                    ];
-                              return Column(
-                                children: [
-                                  _CompactBar(
-                                    controller: _query,
-                                    focusNode: _queryFocus,
-                                    colors: colors,
-                                    entries: entries,
-                                  ),
-                                  Expanded(
-                                    child: library.isEmpty
-                                        ? Padding(
-                                            padding: const EdgeInsets.all(6),
-                                            child: Text(
-                                              library.scanning
-                                                  ? l.mlTrackCount(0)
-                                                  : l.mlEmpty,
-                                            ),
-                                          )
-                                        : _TrackList(
-                                            controller: _compactScroll,
-                                            skin: widget.skin,
-                                            tracks: tracks,
-                                            colors: colors,
-                                            selected: _selected,
-                                            onSelect: (path) =>
-                                                _selectTrack(path, paths),
-                                            onPlay: (path) =>
-                                                widget.onPlay([path]),
-                                            onContextMenu: (path) =>
-                                                _trackMenu(path, paths),
-                                          ),
-                                  ),
-                                ],
-                              );
-                            }
-                            return Column(
-                              children: [
-                                _SearchRow(
-                                  controller: _query,
-                                  focusNode: _queryFocus,
-                                  colors: colors,
-                                  label: widget.localizations.mlSearch,
-                                  trailing: isMovies || video
-                                      ? _VideoControls(
-                                          colors: colors,
-                                          localizations: widget.localizations,
-                                          sort: _videoSort,
-                                          filter: _videoFilter,
-                                          shows: video,
-                                          hide: _hideWatched,
-                                          hideLabel: widget
-                                              .localizations
-                                              .mlHideWatched,
-                                          hideTip: widget
-                                              .localizations
-                                              .mlHideWatchedTip,
-                                          onHide: _setHideWatched,
-                                          onSort: _setVideoSort,
-                                          onFilter: _setVideoFilter,
-                                        )
-                                      : null,
-                                  leading: _LayoutButtons(
-                                    colors: colors,
-                                    localizations: widget.localizations,
-                                    layout: layout,
-                                    layouts: isMovies
-                                        ? const [
-                                            MusicLayout.tracks,
-                                            MusicLayout.split,
-                                            MusicLayout.covers,
-                                          ]
-                                        : MusicLayout.values,
-                                    kind: isMovies
-                                        ? _LayoutKind.movies
-                                        : video
-                                        ? _LayoutKind.shows
-                                        : _LayoutKind.music,
-                                    coverSize: _coverSize(
-                                      isMovies
-                                          ? "movies"
-                                          : video
-                                          ? "shows"
-                                          : "music",
-                                      isMovies
-                                          ? CoverGrid.defaultTileWidth
-                                          : 92,
-                                    ),
-                                    onCoverSize: (size) => _setCoverSize(
-                                      isMovies
-                                          ? "movies"
-                                          : video
-                                          ? "shows"
-                                          : "music",
-                                      size,
-                                    ),
-                                    onLayout: _setLayout,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      // Neither side gets narrower than the artists
-                                      // pane starts out.
-                                      final widest = max(
-                                        _minPaneWidth,
-                                        constraints.maxWidth -
-                                            _PaneDivider.width -
-                                            _minPaneWidth,
-                                      );
-                                      final browserWidth = _browserWidth.clamp(
-                                        _minPaneWidth,
-                                        widest,
-                                      );
-                                      final Widget plainContent =
-                                          library.isEmpty
-                                          ? Padding(
-                                              padding: const EdgeInsets.all(6),
-                                              // The progress is in the status row.
-                                              child: Text(
-                                                library.scanning
-                                                    ? widget.localizations
-                                                          .mlTrackCount(0)
-                                                    : widget
-                                                          .localizations
-                                                          .mlEmpty,
-                                              ),
-                                            )
-                                          : _TrackTable(
-                                              key: _musicTable,
-                                              music: true,
-                                              skin: widget.skin,
-                                              colors: colors,
-                                              localizations:
-                                                  widget.localizations,
-                                              tracks: tracks,
-                                              selected: _selected,
-                                              onSelect: (path) =>
-                                                  _selectTrack(path, paths),
-                                              onPlay: (path) =>
-                                                  widget.onPlay([path]),
-                                              onContextMenu: (path) =>
-                                                  _trackMenu(path, paths),
-                                              sortColumn: _musicSortColumn,
-                                              sortAscending:
-                                                  _musicSortAscending,
-                                              onSort: _sortMusicBy,
-                                              columns: isMovies
-                                                  ? _movieColumns
-                                                  : video
-                                                  ? [
-                                                      // One show or season
-                                                      // needs no column
-                                                      // to say which.
-                                                      for (final c
-                                                          in _showColumns)
-                                                        if (!(c ==
-                                                                    LibraryColumn
-                                                                        .showName &&
-                                                                _artists.length ==
-                                                                    1) &&
-                                                            !(c ==
-                                                                    LibraryColumn
-                                                                        .season &&
-                                                                _albums.length ==
-                                                                    1))
-                                                          c,
-                                                    ]
-                                                  : _musicColumns,
-                                              widths: _columnWidths,
-                                              onMoveColumn: (moved, target) =>
-                                                  _moveColumn(
-                                                    moved,
-                                                    target,
-                                                    music: true,
-                                                    movies: isMovies,
-                                                    shows: video,
-                                                  ),
-                                              onResizeColumn: _resizeColumn,
-                                              onResetColumn: _resetColumn,
-                                            );
-                                      final Widget content = _PaneFocus(
-                                        id: "tracks",
-                                        focus: _focusPane,
-                                        onFocus: _focusOn,
+                                  final details =
+                                      library.isEmpty ||
+                                          (widget.touch &&
+                                              constraints.maxHeight <
+                                                  _touchDetailsBelow)
+                                      ? null
+                                      : _musicDetails(tracks);
+                                  if (details == null) return row;
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: row),
+                                      _DetailsPanel(
+                                        key: ValueKey(details.cover?.key),
+                                        details: details,
+                                        onSeek: null,
                                         colors: colors,
-                                        child: plainContent,
-                                      );
-                                      final splitPanels =
-                                          (layout == MusicLayout.split ||
-                                                  layout ==
-                                                      MusicLayout.covers) &&
-                                              isMovies
-                                          ? _moviePanels(
-                                              widget.localizations,
-                                              everything,
-                                              source?.lists ?? const {},
-                                              sorts: _panelSorts,
-                                              onSort: _sortPanel,
-                                              categories: _categories,
-                                              lists: _lists,
-                                              onCategory: _pickCategory,
-                                              onAllCategories:
-                                                  _pickNoCategories,
-                                              onList: _pickList,
-                                              onAllLists: _pickNoLists,
-                                              onMenu: widget.onContextMenu,
-                                            )
-                                          : layout == MusicLayout.split
-                                          ? _musicPanels(
-                                              widget.localizations,
-                                              _MusicStats.of(
-                                                everything,
-                                                _artists,
-                                              ),
-                                              onMenu: (panel, name) =>
-                                                  _panelMenu(
-                                                    panel,
-                                                    name,
-                                                    everything,
-                                                  ),
-                                              sorts: _panelSorts,
-                                              onSort: _sortPanel,
-                                              artists: _artists,
-                                              albums: _albums,
-                                              onAll: _pickAll,
-                                              onArtist: _pickArtist,
-                                              onAlbum: _pickAlbumOnly,
-                                              onAllAlbums: _pickNoAlbums,
-                                              shows: video,
-                                              unwatchedShows: video
-                                                  ? _unwatched(
-                                                      everything,
-                                                      (t) => t.artist,
-                                                    )
-                                                  : null,
-                                              unwatchedSeasons: video
-                                                  ? _unwatched(
-                                                      everything,
-                                                      (t) => t.album,
-                                                      only: (t) =>
-                                                          _artists.isEmpty ||
-                                                          _artists.contains(
-                                                            t.artist,
-                                                          ),
-                                                    )
-                                                  : null,
-                                              showDates:
-                                                  video &&
-                                                      _videoSort !=
-                                                          VideoSort.name
-                                                  ? dates
-                                                  : null,
-                                            )
-                                          : null;
-                                      // The panels the arrow keys move between.
-                                      _panes = switch (layout) {
-                                        MusicLayout.tracks => const ["tracks"],
-                                        MusicLayout.browser => const [
-                                          "browser",
-                                          "tracks",
-                                        ],
-                                        MusicLayout.split =>
-                                          isMovies
-                                              ? const [
-                                                  "categories",
-                                                  "lists",
-                                                  "tracks",
-                                                ]
-                                              : const [
-                                                  "artists",
-                                                  "albums",
-                                                  "tracks",
-                                                ],
-                                        MusicLayout.covers =>
-                                          isMovies
-                                              ? const [
-                                                  "categories",
-                                                  "lists",
-                                                  "covers",
-                                                ]
-                                              : video
-                                              ? const [
-                                                  "showCovers",
-                                                  "seasonCovers",
-                                                  "episodeCovers",
-                                                ]
-                                              : const [
-                                                  "artistCovers",
-                                                  "albumCovers",
-                                                  "tracks",
-                                                ],
-                                      };
-                                      _paneRows = {
-                                        for (final panel
-                                            in splitPanels ??
-                                                const <_PanelSpec>[])
-                                          panel.id: [
-                                            for (final row in panel.rows)
-                                              (
-                                                selected: row.selected,
-                                                pick: row.onTap,
-                                              ),
-                                          ],
-                                      };
-                                      if (!_panes.contains(_focusPane)) {
-                                        _focusPane = _panes.contains("tracks")
-                                            ? "tracks"
-                                            : _panes.last;
-                                      }
-                                      final Widget row = switch (layout) {
-                                        MusicLayout.tracks => content,
-                                        MusicLayout.covers when isMovies =>
-                                          _SplitPanels(
-                                            skin: widget.skin,
-                                            colors: colors,
-                                            panels: splitPanels!,
-                                            weights: _splitShares["movies"],
-                                            onWeights:
-                                                (
-                                                  divider,
-                                                  moved,
-                                                  width,
-                                                  leasts,
-                                                ) => _resizePanels(
-                                                  "movies",
-                                                  2,
-                                                  divider,
-                                                  moved,
-                                                  width,
-                                                  leasts,
-                                                ),
-                                            fraction: _splitFraction,
-                                            onMoved: _moveSplit,
-                                            focus: _focusPane,
-                                            onFocus: _focusOn,
-                                            scrollOf: _scrollOf,
-                                            keyOf: _keyOf,
-                                            bottom: _coverGrid(
-                                              _coverItems(
-                                                tracks,
-                                                paths,
-                                                books: false,
-                                                podcasts: false,
-                                                movies: true,
-                                                shows: false,
-                                              ),
-                                              colors,
-                                              tileWidth: _coverSize(
-                                                "movies",
-                                                CoverGrid.defaultTileWidth,
-                                              ),
-                                            ),
-                                          ),
-                                        MusicLayout.covers when video =>
-                                          _coverColumns([
-                                            _coverGrid(
-                                              _artistTiles(
-                                                everything,
-                                                shows: true,
-                                              ),
-                                              colors,
-                                              id: "showCovers",
-                                              tileWidth: _coverSize(
-                                                "shows",
-                                                92,
-                                              ),
-                                            ),
-                                            _coverGrid(
-                                              _albumTiles(
-                                                everything,
-                                                shows: true,
-                                              ),
-                                              colors,
-                                              id: "seasonCovers",
-                                              tileWidth: _coverSize(
-                                                "shows",
-                                                92,
-                                              ),
-                                            ),
-                                            _coverGrid(
-                                              _episodeTiles(tracks, paths),
-                                              colors,
-                                              id: "episodeCovers",
-                                              tileWidth: _coverSize(
-                                                "shows",
-                                                92,
-                                              ),
-                                            ),
-                                          ], colors),
-                                        MusicLayout.covers => _coverColumns(
-                                          [
-                                            _coverGrid(
-                                              _artistTiles(
-                                                everything,
-                                                shows: false,
-                                              ),
-                                              colors,
-                                              id: "artistCovers",
-                                              tileWidth: _coverSize(
-                                                "music",
-                                                92,
-                                              ),
-                                            ),
-                                            _coverGrid(
-                                              _albumTiles(
-                                                everything,
-                                                shows: false,
-                                              ),
-                                              colors,
-                                              id: "albumCovers",
-                                              tileWidth: _coverSize(
-                                                "music",
-                                                92,
-                                              ),
-                                            ),
-                                            content,
-                                          ],
-                                          colors,
-                                          flex: const [2, 2, 3],
+                                        label: widget.localizations.mlDetails,
+                                        maxHeight: constraints.maxHeight / 2,
+                                        totalMax: max(
+                                          0,
+                                          constraints.maxHeight * 0.6 - 21,
                                         ),
-                                        MusicLayout.browser => Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            SizedBox(
-                                              width: browserWidth,
-                                              child: _PaneFocus(
-                                                key: _keyOf("browser"),
-                                                id: "browser",
-                                                focus: _focusPane,
-                                                onFocus: _focusOn,
-                                                colors: colors,
-                                                child: _BrowserList(
-                                                  controller: _scrollOf(
-                                                    "browser",
-                                                  ),
-                                                  onRows: (rows) =>
-                                                      _paneRows["browser"] = [
-                                                        for (final row in rows)
-                                                          (
-                                                            selected:
-                                                                row.selected,
-                                                            pick: row.onTap,
-                                                          ),
-                                                      ],
-                                                  skin: widget.skin,
-                                                  colors: colors,
-                                                  allArtists: widget
-                                                      .localizations
-                                                      .mlAllArtists,
-                                                  allAlbums: widget
-                                                      .localizations
-                                                      .mlAllAlbums,
-                                                  library: library,
-                                                  query: _query.text,
-                                                  artists: _artists,
-                                                  albums: _albums,
-                                                  onAll: _pickAll,
-                                                  onArtist: _pickArtist,
-                                                  onAlbum: _pickAlbum,
-                                                  onArtistMenu: (artist) =>
-                                                      widget.onContextMenu([
-                                                        for (final t
-                                                            in everything)
-                                                          if (t.artist ==
-                                                              artist)
-                                                            t.path,
-                                                      ]),
-                                                  onAlbumMenu:
-                                                      (
-                                                        artist,
-                                                        album,
-                                                      ) => widget.onContextMenu(
-                                                        [
-                                                          for (final t
-                                                              in everything)
-                                                            if (t.album ==
-                                                                    album &&
-                                                                (artist ==
-                                                                        null ||
-                                                                    t.artist ==
-                                                                        artist))
-                                                              t.path,
-                                                        ],
-                                                      ),
-                                                ),
+                                        collapsed: _coverCollapsed,
+                                        extra: _detailsExtra,
+                                        onGrow: _growDetails,
+                                        onOpenArtwork:
+                                            widget.onOpenArtwork == null
+                                            ? null
+                                            : (image) => widget.onOpenArtwork!(
+                                                details.title,
+                                                image,
                                               ),
-                                            ),
-                                            _PaneDivider(
-                                              color: colors.normal.withAlpha(
-                                                90,
-                                              ),
-                                              onDrag: (dx) => setState(() {
-                                                // From the width as it is now: several moves
-                                                // can arrive before the next build.
-                                                _browserWidth =
-                                                    (_browserWidth.clamp(
-                                                              _minPaneWidth,
-                                                              widest,
-                                                            ) +
-                                                            dx)
-                                                        .clamp(
-                                                          _minPaneWidth,
-                                                          widest,
-                                                        );
-                                                _remember();
-                                              }),
-                                            ),
-                                            Expanded(child: content),
-                                          ],
-                                        ),
-                                        MusicLayout.split => _SplitPanels(
-                                          skin: widget.skin,
-                                          colors: colors,
-                                          panels: splitPanels!,
-                                          weights:
-                                              _splitShares[isMovies
-                                                  ? "movies"
-                                                  : "music"],
-                                          onWeights:
-                                              (divider, moved, width, leasts) =>
-                                                  _resizePanels(
-                                                    isMovies
-                                                        ? "movies"
-                                                        : "music",
-                                                    2,
-                                                    divider,
-                                                    moved,
-                                                    width,
-                                                    leasts,
-                                                  ),
-                                          fraction: _splitFraction,
-                                          onMoved: _moveSplit,
-                                          focus: _focusPane,
-                                          onFocus: _focusOn,
-                                          scrollOf: _scrollOf,
-                                          keyOf: _keyOf,
-                                          bottom: content,
-                                        ),
-                                      };
-                                      final details = library.isEmpty
-                                          ? null
-                                          : _musicDetails(tracks);
-                                      if (details == null) return row;
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          Expanded(child: row),
-                                          _DetailsPanel(
-                                            key: ValueKey(details.cover?.key),
-                                            details: details,
-                                            onSeek: null,
-                                            colors: colors,
-                                            label:
-                                                widget.localizations.mlDetails,
-                                            maxHeight:
-                                                constraints.maxHeight / 2,
-                                            totalMax: max(
-                                              0,
-                                              constraints.maxHeight * 0.6 - 21,
-                                            ),
-                                            collapsed: _coverCollapsed,
-                                            extra: _detailsExtra,
-                                            onGrow: _growDetails,
-                                            onOpenArtwork:
-                                                widget.onOpenArtwork == null
-                                                ? null
-                                                : (image) =>
-                                                      widget.onOpenArtwork!(
-                                                        details.title,
-                                                        image,
-                                                      ),
-                                            onToggle: _toggleCover,
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ),
-                                _StatusRow(
-                                  buttonBuilder: widget.buttonBuilder,
-                                  colors: colors,
-                                  status: library.scanning
-                                      ? scanStatus
-                                      : Text(
-                                          _status(tracks),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                  playLabel: widget.localizations.play,
-                                  addLabel:
-                                      widget.localizations.mlAddMediaButton,
-                                  onAdd: widget.onAddMedia,
-                                  enqueueLabel: widget.localizations.mlEnqueue,
-                                  enabled: target.isNotEmpty,
-                                  onPlay: () => widget.onPlay(target),
-                                  onEnqueue: () => widget.onEnqueue(target),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                                        onToggle: _toggleCover,
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            _StatusRow(
+                              localizations: widget.localizations,
+                              buttonBuilder: widget.buttonBuilder,
+                              colors: colors,
+                              status: library.scanning
+                                  ? scanStatus
+                                  : Text(
+                                      _status(tracks),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                              playLabel: widget.localizations.play,
+                              addLabel: widget.localizations.mlAddMediaButton,
+                              onAdd: widget.onAddMedia,
+                              enqueueLabel: widget.localizations.mlEnqueue,
+                              enabled: target.isNotEmpty,
+                              onPlay: () => widget.onPlay(target),
+                              onEnqueue: () => widget.onEnqueue(target),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   );
                 },
               ),
             ),
           ),
+        ),
+      ),
+    );
+    if (!widget.touch) return view;
+    final media = MediaQuery.of(context);
+    final system = (media.textScaler.scale(11) / 11).clamp(
+      1.0,
+      _touchMaxSystemScale,
+    );
+    return MediaQuery(
+      data: media.copyWith(
+        textScaler: TextScaler.linear(_touchTextScale * system),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => _Touch(
+          short: _short = box.maxHeight < _touchShortBelow,
+          selecting: _selecting,
+          onSelecting: _toggleSelecting,
+          onSelectAll: _selectAll,
+          child: view,
         ),
       ),
     );
@@ -3234,6 +3429,8 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final on = widget.on;
+    final touch = _Touch.of(context);
+    final height = touch ? _touchButtonHeight - 2 : 14.0;
     Widget part(Widget child, VoidCallback onTap, String tip, double width) =>
         _HoverTip(
           message: tip,
@@ -3242,8 +3439,8 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: SizedBox(
-              width: width,
-              height: 14,
+              width: touch ? width * 2 : width,
+              height: height,
               child: Center(child: child),
             ),
           ),
@@ -3277,8 +3474,8 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                   child: Padding(
                     padding: const EdgeInsets.all(5),
                     child: SizedBox(
-                      width: 140,
-                      height: 14,
+                      width: touch ? 200 : 140,
+                      height: touch ? _touchButtonHeight : 14,
                       child: _SizeSlider(
                         colors: colors,
                         value: widget.size,
@@ -3307,7 +3504,7 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                   18,
                 ),
                 SizedBox(
-                  height: 14,
+                  height: height,
                   child: ColoredBox(
                     color: colors.normal.withAlpha(90),
                     child: const SizedBox(width: 1),
@@ -3414,6 +3611,7 @@ class _LayoutButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final touch = _Touch.of(context);
     Widget button(MusicLayout own, String glyph, String label) {
       final on = layout == own;
       return Semantics(
@@ -3433,8 +3631,8 @@ class _LayoutButtons extends StatelessWidget {
                 ),
               ),
               child: SizedBox(
-                width: 18,
-                height: 14,
+                width: touch ? 38 : 18,
+                height: touch ? _touchButtonHeight - 2 : 14,
                 child: Center(
                   child: Text(
                     glyph,
@@ -3676,19 +3874,22 @@ class _SplitPanels extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => _build(box.maxHeight),
-  );
+  Widget build(BuildContext context) {
+    final dividerWidth = _dividerWidthOf(context);
+    return LayoutBuilder(
+      builder: (context, box) => _build(box.maxHeight, dividerWidth),
+    );
+  }
 
-  Widget _build(double height) {
+  Widget _build(double height, double dividerWidth) {
     // Neither side keeps less than its least: in a window too small for
     // both, the tracks have a little more than half.
     final tracksLeast = min(leastTracks, height * 0.55);
     final panelsLeast = min(
       leastPanels,
-      max(0.0, height - tracksLeast - _PaneDivider.width),
+      max(0.0, height - tracksLeast - dividerWidth),
     );
-    final room = max(panelsLeast, height - _PaneDivider.width - tracksLeast);
+    final room = max(panelsLeast, height - dividerWidth - tracksLeast);
     final top = (fraction * height).clamp(panelsLeast, room);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3701,7 +3902,7 @@ class _SplitPanels extends StatelessWidget {
                 builder: (context, row) {
                   final available = max(
                     0.0,
-                    row.maxWidth - _PaneDivider.width * (panels.length - 1),
+                    row.maxWidth - dividerWidth * (panels.length - 1),
                   );
                   final shares = sharesOf(weights, panels.length);
                   final leasts = [
@@ -4279,7 +4480,14 @@ class _SplitPane extends StatelessWidget {
       final tappable = _Tap(
         behavior: HitTestBehavior.opaque,
         onTap: () => panel.onSort(column),
-        child: text,
+        child: _Touch.of(context)
+            ? Align(
+                alignment: column == 0
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: text,
+              )
+            : text,
       );
       return width == null
           ? Expanded(child: tappable)
@@ -4287,11 +4495,12 @@ class _SplitPane extends StatelessWidget {
     }
 
     final needed = _SplitPanels.leastWidthOf(panel);
+    final headerHeight = _headerHeightOf(context);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: _headerHeight,
+          height: headerHeight,
           child: DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
@@ -4301,6 +4510,9 @@ class _SplitPane extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: _cellGap),
               child: Row(
+                crossAxisAlignment: _Touch.of(context)
+                    ? CrossAxisAlignment.stretch
+                    : CrossAxisAlignment.center,
                 children: [
                   heading(0, panel.heading),
                   for (final (i, count) in panel.counts.indexed)
@@ -4365,7 +4577,7 @@ class _SplitPane extends StatelessWidget {
       builder: (context, box) {
         // Squeezed under its header's height too (a pane dragged shut).
         final width = max(box.maxWidth, needed);
-        final height = max(box.maxHeight, _headerHeight + 1);
+        final height = max(box.maxHeight, headerHeight + 1);
         if (width == box.maxWidth && height == box.maxHeight) return content;
         return ClipRect(
           child: OverflowBox(
@@ -4393,22 +4605,32 @@ class _HorizontalDivider extends StatelessWidget {
   final ValueChanged<double> onDrag;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.resizeRow,
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerMove: (event) => onDrag(event.delta.dy),
-      child: SizedBox(
-        height: _PaneDivider.width,
-        child: Center(
-          child: SizedBox(
-            height: _dividerLine,
-            child: ColoredBox(color: color.withAlpha(215)),
-          ),
+  Widget build(BuildContext context) {
+    final bar = SizedBox(
+      height: _dividerWidthOf(context),
+      child: Center(
+        child: SizedBox(
+          height: _dividerLine,
+          child: ColoredBox(color: color.withAlpha(215)),
         ),
       ),
-    ),
-  );
+    );
+    if (_Touch.of(context)) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (details) => onDrag(details.delta.dy),
+        child: bar,
+      );
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeRow,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerMove: (event) => onDrag(event.delta.dy),
+        child: bar,
+      ),
+    );
+  }
 }
 
 /// Gives [child] an [Overlay] of its own: dragging a track needs one, and
@@ -4451,8 +4673,11 @@ class _SearchRow extends StatelessWidget {
     required this.focusNode,
     required this.colors,
     required this.label,
+    this.clearLabel,
     this.leading,
     this.trailing,
+    this.tools = const [],
+    this.short = false,
   });
 
   final TextEditingController controller;
@@ -4460,11 +4685,20 @@ class _SearchRow extends StatelessWidget {
   final PlEditConfig colors;
   final String label;
 
+  /// By touch: what the button that empties the field does.
+  final String? clearLabel;
+
   /// What comes before the label, such as the layout buttons.
   final Widget? leading;
 
   /// What comes after the search field, such as the sort and filter.
   final Widget? trailing;
+
+  /// By touch: whether the field and the buttons have to share a line.
+  final bool short;
+
+  /// By touch: buttons after the leading ones.
+  final List<Widget> tools;
 
   /// Narrower than this, the trailing controls go on a line of their own.
   static const double _narrow = 560;
@@ -4472,8 +4706,110 @@ class _SearchRow extends StatelessWidget {
   /// Narrower than this, the leading buttons go on a line of their own.
   static const double _stackBelow = 240;
 
+  Widget _touched(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final field = DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.normal.withAlpha(140)),
+          color: colors.normalBg,
+        ),
+        child: SizedBox(
+          height: _touchButtonHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: focusNode.requestFocus,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Stack(
+                        children: [
+                          if (controller.text.isEmpty)
+                            IgnorePointer(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: colors.normal.withAlpha(120),
+                                ),
+                              ),
+                            ),
+                          SizedBox(
+                            height: 18,
+                            child: _SearchField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              colors: colors,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (controller.text.isNotEmpty)
+                _TouchButton(
+                  key: const ValueKey("library-search-clear"),
+                  colors: colors,
+                  label: "×",
+                  semanticLabel: clearLabel,
+                  onTap: controller.clear,
+                ),
+            ],
+          ),
+        ),
+      );
+      final buttons = [
+        ?leading,
+        ...tools,
+        ?trailing,
+      ];
+      final line = SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (i, button) in buttons.indexed) ...[
+              if (i > 0) const SizedBox(width: 4),
+              button,
+            ],
+          ],
+        ),
+      );
+      // Side by side where both fit (a tablet), or where there is no
+      // height for two lines.
+      final wide = box.maxWidth >= _narrow + _stackBelow;
+      return Padding(
+        padding: const EdgeInsets.all(3),
+        child: wide || short
+            ? Row(
+                children: [
+                  Expanded(child: field),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * (wide ? 0.6 : 0.55),
+                    ),
+                    child: line,
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [field, const SizedBox(height: 3), line],
+              ),
+      );
+    },
+  );
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) =>
+      _Touch.of(context) ? _touched(context) : _desktop(context);
+
+  Widget _desktop(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final below = trailing != null && box.maxWidth < _narrow;
       // Too narrow for the layout buttons and the field in a line: the
@@ -4801,7 +5137,7 @@ class _VideoControls extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: SizedBox(
-                  height: 14,
+                  height: _Touch.of(context) ? _touchButtonHeight - 2 : 14,
                   child: Center(
                     widthFactor: 1,
                     child: Text(
@@ -4863,7 +5199,11 @@ class _VideoControls extends StatelessWidget {
 }
 
 /// A [GestureDetector] that shows the pointing hand over what it covers.
-class _Tap extends StatelessWidget {
+///
+/// By touch a long press does what a right-click does, and a second tap soon
+/// after the first is a double tap: the first acts at once, rather than after
+/// the wait for a second one. While selecting, every tap is a single one.
+class _Tap extends StatefulWidget {
   const _Tap({
     required this.child,
     this.onTap,
@@ -4879,17 +5219,60 @@ class _Tap extends StatelessWidget {
   final HitTestBehavior? behavior;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
-    child: GestureDetector(
-      behavior: behavior,
-      onTap: onTap,
-      onDoubleTap: onDoubleTap,
-      onSecondaryTap: onSecondaryTap,
-      child: child,
-    ),
-  );
+  State<_Tap> createState() => _TapState();
 }
+
+class _TapState extends State<_Tap> {
+  /// Runs while a second tap counts as a double tap.
+  Timer? _again;
+
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
+  }
+
+  void _touched() {
+    if (_again?.isActive ?? false) {
+      _again?.cancel();
+      widget.onDoubleTap?.call();
+      return;
+    }
+    _again = Timer(kDoubleTapTimeout, () {});
+    widget.onTap?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final touch = _Touch.maybeOf(context);
+    final doubles =
+        touch != null && !touch.selecting && widget.onDoubleTap != null;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: widget.behavior,
+        onTap: doubles ? _touched : widget.onTap,
+        onDoubleTap: touch == null ? widget.onDoubleTap : null,
+        onSecondaryTap: widget.onSecondaryTap,
+        onLongPress: touch == null ? null : widget.onSecondaryTap,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A section's heading in the tree of sources.
+String _sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
+    section.label ??
+    switch (section.kind) {
+      LibrarySourceKind.local => l.mlSectionLocal,
+      LibrarySourceKind.videos => l.mlSectionVideos,
+      LibrarySourceKind.remote => l.mlSectionRemote,
+      LibrarySourceKind.playlists => l.mlSectionPlaylists,
+      LibrarySourceKind.podcasts => l.mlSectionPodcasts,
+      LibrarySourceKind.audiobooks => l.mlSectionAudiobooks,
+      LibrarySourceKind.statistics => l.mlSectionStatistics,
+    };
 
 /// The tree of sources: each section's heading, with its sources under it.
 class _SourceTree extends StatelessWidget {
@@ -4919,24 +5302,13 @@ class _SourceTree extends StatelessWidget {
   /// Tracks dropped on a playlist's row.
   final void Function(LibrarySource source, _TrackDrag drag) onDrop;
 
-  String _heading(LibrarySourceSection section) =>
-      section.label ??
-      switch (section.kind) {
-        LibrarySourceKind.local => localizations.mlSectionLocal,
-        LibrarySourceKind.videos => localizations.mlSectionVideos,
-        LibrarySourceKind.remote => localizations.mlSectionRemote,
-        LibrarySourceKind.playlists => localizations.mlSectionPlaylists,
-        LibrarySourceKind.podcasts => localizations.mlSectionPodcasts,
-        LibrarySourceKind.audiobooks => localizations.mlSectionAudiobooks,
-        LibrarySourceKind.statistics => localizations.mlSectionStatistics,
-      };
-
   @override
   Widget build(BuildContext context) {
     final rows = <_BrowserRow>[
       for (final section in sections) ...[
         _BrowserRow(
-          "${collapsed.contains(section.id) ? "▸" : "▾"} ${_heading(section)}",
+          "${collapsed.contains(section.id) ? "▸" : "▾"} "
+          "${_sectionHeading(localizations, section)}",
           0,
           false,
           () => onSection(section.id),
@@ -5962,7 +6334,10 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                   : null,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              padding: EdgeInsets.symmetric(
+                horizontal: 3,
+                vertical: _Touch.of(context) ? 6 : 1,
+              ),
               child: Text(
                 "${widget.collapsed ? "▸" : "▾"} ${widget.label}",
                 maxLines: 1,
@@ -6187,9 +6562,10 @@ class _TrackTableState extends State<_TrackTable> {
       final viewport = constraints.maxWidth - SkinScrollbar.width;
       final scrolls = viewport < minWidth;
       final bar = scrolls ? SkinScrollbar.width : 0.0;
+      final header = _headerHeightOf(context);
       // Squeezed under its headings and a row there is nothing to show (and
       // no room to lay out).
-      if (constraints.maxHeight - bar < _headerHeight + _SkinList.rowHeight) {
+      if (constraints.maxHeight - bar < header + _rowHeightOf(context)) {
         return const SizedBox.shrink();
       }
       return Row(
@@ -6266,7 +6642,7 @@ class _TrackTableState extends State<_TrackTable> {
             width: SkinScrollbar.width,
             child: Column(
               children: [
-                const SizedBox(height: _headerHeight),
+                SizedBox(height: header),
                 Expanded(
                   child: _ListScrollbar(
                     skin: widget.skin,
@@ -6292,6 +6668,39 @@ const double _lengthWidth = 60;
 const double _progressWidth = 72;
 const double _ratingWidth = 58;
 const double _genreWidth = 90;
+
+/// What the heading of [column] says.
+String _columnLabel(
+  AppLocalizations localizations,
+  LibraryColumn column, {
+  bool music = false,
+  bool audiobooks = false,
+}) => switch (column) {
+  LibraryColumn.number => localizations.mlColumnNumber,
+  LibraryColumn.album =>
+    music
+        ? localizations.mlColumnAlbum
+        : audiobooks
+        ? localizations.mlColumnBook
+        : localizations.mlColumnPodcast,
+  LibraryColumn.title =>
+    music || audiobooks
+        ? localizations.mlColumnTitle
+        : localizations.mlColumnEpisode,
+  LibraryColumn.published => localizations.mlColumnPublished,
+  LibraryColumn.length => localizations.mlColumnLength,
+  LibraryColumn.progress => localizations.mlColumnProgress,
+  LibraryColumn.artist => localizations.mlColumnArtist,
+  LibraryColumn.genre => localizations.mlColumnGenre,
+  LibraryColumn.showName => localizations.mlColumnShow,
+  LibraryColumn.season => localizations.mlColumnSeason,
+  LibraryColumn.episode => localizations.mlColumnEpisode,
+  LibraryColumn.year => localizations.mlColumnYear,
+  LibraryColumn.aired => localizations.mlColumnAired,
+  LibraryColumn.added => localizations.mlColumnAdded,
+  LibraryColumn.lastWatched => localizations.mlColumnLastWatched,
+  LibraryColumn.rating => localizations.mlColumnRating,
+};
 
 /// The headings above the episodes: click one to sort by it, drag one onto
 /// another to move it there, drag the edge between two to resize a column
@@ -6331,35 +6740,37 @@ class _EpisodeHeader extends StatelessWidget {
   final void Function(LibraryColumn column, double width) onResizeColumn;
   final ValueChanged<LibraryColumn> onResetColumn;
 
-  String _label(LibraryColumn column) => switch (column) {
-    LibraryColumn.number => localizations.mlColumnNumber,
-    LibraryColumn.album =>
-      music
-          ? localizations.mlColumnAlbum
-          : audiobooks
-          ? localizations.mlColumnBook
-          : localizations.mlColumnPodcast,
-    LibraryColumn.title =>
-      music || audiobooks
-          ? localizations.mlColumnTitle
-          : localizations.mlColumnEpisode,
-    LibraryColumn.published => localizations.mlColumnPublished,
-    LibraryColumn.length => localizations.mlColumnLength,
-    LibraryColumn.progress => localizations.mlColumnProgress,
-    LibraryColumn.artist => localizations.mlColumnArtist,
-    LibraryColumn.genre => localizations.mlColumnGenre,
-    LibraryColumn.showName => localizations.mlColumnShow,
-    LibraryColumn.season => localizations.mlColumnSeason,
-    LibraryColumn.episode => localizations.mlColumnEpisode,
-    LibraryColumn.year => localizations.mlColumnYear,
-    LibraryColumn.aired => localizations.mlColumnAired,
-    LibraryColumn.added => localizations.mlColumnAdded,
-    LibraryColumn.lastWatched => localizations.mlColumnLastWatched,
-    LibraryColumn.rating => localizations.mlColumnRating,
-  };
+  String _label(LibraryColumn column) => _columnLabel(
+    localizations,
+    column,
+    music: music,
+    audiobooks: audiobooks,
+  );
+
+  /// A heading that is dragged to move its column: at once by mouse, after
+  /// a long press by touch, where a swipe scrolls the table.
+  Widget _draggable({
+    required bool touch,
+    required LibraryColumn data,
+    required Widget feedback,
+    required Widget child,
+  }) => touch
+      ? LongPressDraggable<LibraryColumn>(
+          data: data,
+          maxSimultaneousDrags: 1,
+          feedback: feedback,
+          child: child,
+        )
+      : Draggable<LibraryColumn>(
+          data: data,
+          maxSimultaneousDrags: 1,
+          feedback: feedback,
+          child: child,
+        );
 
   @override
   Widget build(BuildContext context) {
+    final touch = _Touch.of(context);
     // The title takes what the other columns leave, so a column after it is
     // resized from its left edge (the one that moves), the others from their
     // right.
@@ -6393,9 +6804,9 @@ class _EpisodeHeader extends StatelessWidget {
                 onWillAcceptWithDetails: (details) => details.data != own,
                 onAcceptWithDetails: (details) =>
                     onMoveColumn(details.data, own),
-                builder: (context, candidates, _) => Draggable<LibraryColumn>(
+                builder: (context, candidates, _) => _draggable(
+                  touch: touch,
                   data: own,
-                  maxSimultaneousDrags: 1,
                   feedback: SizedBox(
                     width: width ?? _titleMinWidth,
                     child: text(label, background: colors.selectedBg),
@@ -6431,7 +6842,7 @@ class _EpisodeHeader extends StatelessWidget {
               right: fromLeft ? null : 0,
               top: 0,
               bottom: 0,
-              width: _ColumnResizeHandle.width,
+              width: touch ? _touchDividerWidth : _ColumnResizeHandle.width,
               child: _ColumnResizeHandle(
                 fromLeft: fromLeft,
                 color: colors.normal.withAlpha(90),
@@ -6452,7 +6863,7 @@ class _EpisodeHeader extends StatelessWidget {
     }
 
     return SizedBox(
-      height: _headerHeight,
+      height: _headerHeightOf(context),
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
@@ -6501,35 +6912,54 @@ class _ColumnResizeHandleState extends State<_ColumnResizeHandle> {
   double _start = 0;
   double _moved = 0;
 
+  void _moveBy(double dx) {
+    _moved += widget.fromLeft ? -dx : dx;
+    widget.onResize(_start + _moved);
+  }
+
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: widget.cursor,
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (_) {
-        _start = widget.currentWidth();
-        _moved = 0;
-      },
-      // Moves while a button is down; hovering is a different event.
-      onPointerMove: (event) {
-        _moved += widget.fromLeft ? -event.delta.dx : event.delta.dx;
-        widget.onResize(_start + _moved);
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onDoubleTap: widget.onReset,
-        child: Align(
-          alignment: widget.fromLeft
-              ? Alignment.centerLeft
-              : Alignment.centerRight,
-          child: SizedBox(
-            width: 1,
-            child: ColoredBox(color: widget.color),
+  Widget build(BuildContext context) => _Touch.of(context)
+      // By touch the grip takes the drag from the table, which would
+      // otherwise scroll with it.
+      ? GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) {
+            _start = widget.currentWidth();
+            _moved = 0;
+          },
+          onHorizontalDragUpdate: (details) => _moveBy(details.delta.dx),
+          child: Align(
+            alignment: widget.fromLeft
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            child: SizedBox(width: 1, child: ColoredBox(color: widget.color)),
           ),
-        ),
-      ),
-    ),
-  );
+        )
+      : MouseRegion(
+          cursor: widget.cursor,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) {
+              _start = widget.currentWidth();
+              _moved = 0;
+            },
+            // Moves while a button is down; hovering is a different event.
+            onPointerMove: (event) => _moveBy(event.delta.dx),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: widget.onReset,
+              child: Align(
+                alignment: widget.fromLeft
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: SizedBox(
+                  width: 1,
+                  child: ColoredBox(color: widget.color),
+                ),
+              ),
+            ),
+          ),
+        );
 }
 
 class _TrackList extends StatelessWidget {
@@ -6837,6 +7267,22 @@ class _TrackItem extends StatelessWidget {
               ),
             ],
           );
+    final tap = _Tap(
+      behavior: HitTestBehavior.opaque,
+      onTap: onSelect,
+      onDoubleTap: onPlay,
+      onSecondaryTap: onContextMenu,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? colors.selectedBg : colors.normalBg,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: row,
+        ),
+      ),
+    );
+    if (_Touch.of(context)) return tap;
     // For dragging the row to another window: the playlist's.
     final dragOut = TrackDragOutScope.of(context);
     // The window itself, in the logical pixels drag positions come in.
@@ -6953,6 +7399,7 @@ class _ProgressBar extends StatelessWidget {
 
 class _StatusRow extends StatelessWidget {
   const _StatusRow({
+    required this.localizations,
     required this.buttonBuilder,
     required this.colors,
     required this.status,
@@ -6965,6 +7412,7 @@ class _StatusRow extends StatelessWidget {
     required this.onEnqueue,
   });
 
+  final AppLocalizations localizations;
   final Widget Function(String label, bool enabled, VoidCallback onPressed)?
   buttonBuilder;
   final PlEditConfig colors;
@@ -6982,6 +7430,9 @@ class _StatusRow extends StatelessWidget {
     // A skin's component holder with `noshowcmdbar="1"` has its own.
     if (WasabiComponentOptions.maybeOf(context)?.noCommandBar ?? false) {
       return const SizedBox.shrink();
+    }
+    if (_Touch.maybeOf(context) case final touch?) {
+      return _TouchStatusRow(row: this, touch: touch);
     }
     final skinned = buttonBuilder;
     if (skinned != null) {
@@ -7146,6 +7597,22 @@ class _SkinListState extends State<_SkinList> {
 
   @override
   Widget build(BuildContext context) {
+    if (_Touch.of(context)) {
+      final swiped = ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(scrollbars: false, overscroll: false),
+        child: ListView.builder(
+          controller: _controller,
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: widget.itemCount,
+          itemExtent: _rowHeightOf(context),
+          itemBuilder: widget.itemBuilder,
+        ),
+      );
+      return _beside(swiped);
+    }
     final rows = SkinWheelScroll(
       rowsPerNotch: 1,
       onScroll: _scrollRows,
@@ -7164,6 +7631,11 @@ class _SkinListState extends State<_SkinList> {
         ),
       ),
     );
+    return _beside(rows);
+  }
+
+  /// [rows] with their scrollbar, when it is shown.
+  Widget _beside(Widget rows) {
     if (!widget.showScrollbar) return rows;
     // No bar in a list too narrow to hold it (a pane dragged nearly shut).
     // The list stays at one place in the tree either way: two lists on the
@@ -7288,24 +7760,34 @@ class _PaneDivider extends StatelessWidget {
   final ValueChanged<double> onDrag;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.resizeColumn,
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      // Moves while a button is down; hovering is a different event.
-      onPointerMove: (event) => onDrag(event.delta.dx),
-      child: SizedBox(
-        width: width,
-        child: Center(
-          // A clear line, not a hint of one.
-          child: SizedBox(
-            width: _dividerLine,
-            child: ColoredBox(color: color.withAlpha(215)),
-          ),
+  Widget build(BuildContext context) {
+    final bar = SizedBox(
+      width: _dividerWidthOf(context),
+      child: Center(
+        // A clear line, not a hint of one.
+        child: SizedBox(
+          width: _dividerLine,
+          child: ColoredBox(color: color.withAlpha(215)),
         ),
       ),
-    ),
-  );
+    );
+    if (_Touch.of(context)) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
+        child: bar,
+      );
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        // Moves while a button is down; hovering is a different event.
+        onPointerMove: (event) => onDrag(event.delta.dx),
+        child: bar,
+      ),
+    );
+  }
 }
 
 /// A scrollbar in the skin's list colours, for skins that have no scrollbar

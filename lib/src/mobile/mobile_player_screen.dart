@@ -1,4 +1,3 @@
-import "dart:async";
 import "dart:math";
 
 import "package:amped_skin/amped_skin.dart";
@@ -115,23 +114,12 @@ class MobilePlayerScreen extends StatelessWidget {
     final large =
         MediaQuery.sizeOf(context).shortestSide >= PlayerLayout.largeSide;
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        shell.player.playlist,
-        shell.libraryCanGoBack,
-      ]),
-      // Back first unpicks what is picked in the playlist, then leaves the
-      // Media Library's pages.
+      listenable: shell.player.playlist,
+      // Back first unpicks what is picked in the playlist.
       builder: (context, child) => PopScope(
-        canPop:
-            shell.player.playlist.selected.isEmpty &&
-            !shell.libraryCanGoBack.value,
+        canPop: shell.player.playlist.selected.isEmpty,
         onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          if (shell.player.playlist.selected.isNotEmpty) {
-            shell.player.playlist.selectNone();
-          } else {
-            unawaited(shell.libraryNavigatorKey.currentState?.maybePop());
-          }
+          if (!didPop) shell.player.playlist.selectNone();
         },
         child: child!,
       ),

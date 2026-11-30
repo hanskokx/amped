@@ -154,6 +154,9 @@ class LibraryViewSettings {
 
   static const _key = "amped.library_view";
 
+  /// Whether any settings were saved.
+  static bool saved(SharedPreferences prefs) => prefs.containsKey(_key);
+
   /// The saved settings, or the defaults when there are none or they can't
   /// be read.
   // ignore: prefer_constructors_over_static_methods

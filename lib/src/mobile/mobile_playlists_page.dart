@@ -106,7 +106,6 @@ class MobilePlaylistsPage extends StatelessWidget {
 
 /// Lets any file be picked as a playlist: the systems don't agree on what
 /// type a playlist file is.
-@visibleForTesting
 const anyPlaylistFile = XTypeGroup(
   label: "playlist",
   mimeTypes: ["*/*"],

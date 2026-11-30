@@ -7,6 +7,7 @@ import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "mobile_library_frame.dart";
 import "mobile_library_window.dart";
 import "mobile_player_screen.dart";
 import "mobile_scaled_window.dart";
@@ -17,10 +18,6 @@ import "mobile_window_stack.dart";
 /// The height of the title bar of a window in the `gen.bmp` or playlist
 /// frame, in skin pixels.
 const double _frameTitleHeight = 20;
-
-/// How much of the right end of the Media Library's title bar is its close
-/// button's, in the screen's pixels: more than the skin draws, for a finger.
-const double _libraryCloseWidth = 40;
 
 /// A window being moved or resized.
 class _Gesture {
@@ -617,11 +614,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     final resizable = library || window == SkinWindow.pl && !shaded;
     // The Media Library draws its own frame, which stops growing before the
     // player's windows do.
-    final libraryScale =
-        (size.width * scale / SkinWindow.main.defaultSize.width).clamp(
-          1.0,
-          1.5,
-        );
+    final libraryScale = MobileLibraryFrame.scaleFor(size.width * scale);
     void pickUp(Offset at) => _begin(window, at, resize: false);
     void move(Offset at) => _update(window, at);
     void drop() => _end(window);
@@ -657,7 +650,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               key: const ValueKey("title-library"),
               left: 4 * libraryScale,
               top: 0,
-              right: _libraryCloseWidth,
+              right: MobileLibraryFrame.closeTarget,
               height: _frameTitleHeight * libraryScale,
               child: _TitleGestures(
                 onPickUp: pickUp,
@@ -686,7 +679,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               left: library ? 0 : null,
               width: library ? null : 22 * scale,
               height: library
-                  ? (embedWindowInsets.bottom + 4) * libraryScale
+                  ? embedWindowInsets.bottom * libraryScale
                   : 24 * scale,
               child: _ResizeHandle(
                 key: ValueKey("resize-${window.name}"),

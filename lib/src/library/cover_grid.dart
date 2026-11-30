@@ -54,6 +54,7 @@ class CoverGrid extends StatefulWidget {
     required this.loader,
     this.provider,
     this.tileWidth = defaultTileWidth,
+    this.longPressMenu = false,
     super.key,
   });
 
@@ -69,6 +70,9 @@ class CoverGrid extends StatefulWidget {
 
   /// Gives the picture at an address.
   final ImageProvider Function(String url)? provider;
+
+  /// Whether a long press opens a tile's menu, as a right-click does.
+  final bool longPressMenu;
 
   /// How wide a tile is at most; the grid fits as many as it can.
   final double tileWidth;
@@ -139,6 +143,7 @@ class _CoverGridState extends State<CoverGrid> {
                   colors: colors,
                   picture: _picture(item),
                   size: widget.tileWidth - 8,
+                  longPressMenu: widget.longPressMenu,
                 );
               },
             ),
@@ -159,6 +164,7 @@ class _Tile extends StatelessWidget {
     required this.colors,
     required this.picture,
     required this.size,
+    required this.longPressMenu,
     super.key,
   });
 
@@ -166,6 +172,7 @@ class _Tile extends StatelessWidget {
   final PlEditConfig colors;
   final Future<ImageProvider?> picture;
   final double size;
+  final bool longPressMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +193,7 @@ class _Tile extends StatelessWidget {
         onTap: item.onTap,
         onDoubleTap: item.onPlay,
         onSecondaryTap: item.onMenu,
+        onLongPress: longPressMenu ? item.onMenu : null,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: picked ? colors.selectedBg : null,
