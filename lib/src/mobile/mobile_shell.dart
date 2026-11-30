@@ -880,28 +880,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     };
   }
 
+  /// The main menu. Adding to the playlist, and saving and opening one, are
+  /// in the playlist window's own menus and the Media Library.
   List<NativeMenuItem> _mainMenu() {
     final text = localizations;
     return [
-      NativeMenuItem(
-        label: text.addFiles,
-        onSelected: () => unawaited(openFiles()),
-      ),
-      NativeMenuItem(
-        label: text.addFolder,
-        onSelected: () => unawaited(addFolder()),
-      ),
-      NativeMenuItem(label: text.addUrl, onSelected: () => unawaited(addUrl())),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: text.savePlaylist,
-        onSelected: () => unawaited(saveList()),
-      ),
-      NativeMenuItem(
-        label: text.openPlaylist,
-        onSelected: () => unawaited(loadList()),
-      ),
-      const NativeMenuItem.separator(),
       NativeMenuItem(
         label: text.equalizer,
         checked: player.eqOpen,
@@ -988,11 +971,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The main menu's icons, by label.
   Map<String, IconData> get menuIcons => {
-    localizations.addFiles: Icons.library_add,
-    localizations.addFolder: Icons.create_new_folder,
-    localizations.addUrl: Icons.add_link,
-    localizations.savePlaylist: Icons.save,
-    localizations.openPlaylist: Icons.folder_open,
     localizations.equalizer: Icons.equalizer,
     localizations.playlistEditor: Icons.queue_music,
     localizations.albumArt: Icons.album,

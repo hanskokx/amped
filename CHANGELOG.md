@@ -21,7 +21,8 @@
   picture is scaled up, which keeps the heavier ones running smoothly.
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
-  menu button leads to everything else.
+  menu button leads to everything else. Files, folders, URLs and playlist files
+  are added, saved and opened from the playlist's own buttons.
 - On phones and tablets, a short guide on the first start points out that menu
   button, then shows how to move windows, resize the playlist and shade
   windows. It waits for any open dialog, can be skipped, and once finished or

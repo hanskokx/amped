@@ -4434,7 +4434,7 @@ abstract class AppLocalizations {
   /// Phone and tablet app: shown when no playlist is saved.
   ///
   /// In en, this message translates to:
-  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.'**
+  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.'**
   String get mobileNoSavedPlaylists;
 
   /// Phone and tablet app: button that imports a playlist file.

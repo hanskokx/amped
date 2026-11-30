@@ -2622,7 +2622,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileNoSavedPlaylists =>
-      'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.';
+      'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.';
 
   @override
   String get mobileImportPlaylist => 'Import file';
