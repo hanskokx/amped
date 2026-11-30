@@ -701,6 +701,26 @@ void main() {
       }
     });
 
+    testWidgets("the library moves by its title, clear of its close button", (
+      tester,
+    ) async {
+      shell.setOpen(_library, true);
+      await pump(tester, screen: const Size(1900, 820));
+      final frame = rect(tester, _library);
+      final title = tester.getRect(
+        find.byKey(const ValueKey("title-library")),
+      );
+      expect(title.right, frame.right - 40);
+      expect(title.top, frame.top);
+      final gesture = await pickUp(
+        tester,
+        _library,
+        Offset(rect(tester, _main).center.dx, 60),
+      );
+      await letGo(tester, gesture);
+      expect(order(tester).first, _library);
+    });
+
     testWidgets("Back leaves the library window's pages", (tester) async {
       shell.setOpen(_library, true);
       await pump(tester, screen: tablet);

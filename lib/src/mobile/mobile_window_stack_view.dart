@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 
 import "mobile_library_window.dart";
 import "mobile_player_screen.dart";
+import "mobile_scaled_window.dart";
 import "mobile_shell.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
@@ -16,6 +17,10 @@ import "mobile_window_stack.dart";
 /// The height of the title bar of a window in the `gen.bmp` or playlist
 /// frame, in skin pixels.
 const double _frameTitleHeight = 20;
+
+/// How much of the right end of the Media Library's title bar is its close
+/// button's, in the screen's pixels: more than the skin draws, for a finger.
+const double _libraryCloseWidth = 40;
 
 /// A window being moved or resized.
 class _Gesture {
@@ -608,46 +613,69 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
   Widget _window(SkinWindow window, Size size) {
     final scale = _layout.scale;
     final shaded = window == SkinWindow.pl && _shell.player.plShade;
-    final skinned = switch (window) {
-      SkinWindow.main => MainWindowView(host: _shell),
-      SkinWindow.eq => EqWindow(host: _shell),
-      SkinWindow.pl => PlWindow(host: _shell),
-      SkinWindow.vis => MobileVisWindow(shell: _shell),
-      SkinWindow.library => mobileEmbedFrame(_shell, library: true),
-      _ => mobileEmbedFrame(_shell, library: false),
-    };
-    final inside = switch (window) {
-      SkinWindow.library => MobileLibraryContent(shell: _shell),
-      SkinWindow.albumArt => MobileAlbumArtContent(shell: _shell),
-      _ => null,
-    };
-    final resizable =
-        window == SkinWindow.library || window == SkinWindow.pl && !shaded;
+    final library = window == SkinWindow.library;
+    final resizable = library || window == SkinWindow.pl && !shaded;
+    // The Media Library draws its own frame, which stops growing before the
+    // player's windows do.
+    final libraryScale =
+        (size.width * scale / SkinWindow.main.defaultSize.width).clamp(
+          1.0,
+          1.5,
+        );
+    void pickUp(Offset at) => _begin(window, at, resize: false);
+    void move(Offset at) => _update(window, at);
+    void drop() => _end(window);
+    void cancel() => _end(window, cancelled: true);
+
+    Widget scaled() => ScaledSkinWindow(
+      size: size,
+      scale: scale,
+      child: _TitleBar(
+        shell: _shell,
+        window: window,
+        onPickUp: pickUp,
+        onMove: move,
+        onDrop: drop,
+        onCancel: cancel,
+        child: switch (window) {
+          SkinWindow.main => MainWindowView(host: _shell),
+          SkinWindow.eq => EqWindow(host: _shell),
+          SkinWindow.pl => PlWindow(host: _shell),
+          SkinWindow.vis => MobileVisWindow(shell: _shell),
+          _ => mobileAlbumArtFrame(_shell),
+        },
+      ),
+    );
+
     return SizedBox.fromSize(
       size: size * scale,
       child: Stack(
         children: [
-          _ScaledWindow(
-            size: size,
-            scale: scale,
-            child: _TitleBar(
-              shell: _shell,
-              window: window,
-              onPickUp: (at) => _begin(window, at, resize: false),
-              onMove: (at) => _update(window, at),
-              onDrop: () => _end(window),
-              onCancel: () => _end(window, cancelled: true),
-              child: skinned,
+          if (library) ...[
+            Positioned.fill(child: mobileLibraryWindow(_shell)),
+            Positioned(
+              key: const ValueKey("title-library"),
+              left: 4 * libraryScale,
+              top: 0,
+              right: _libraryCloseWidth,
+              height: _frameTitleHeight * libraryScale,
+              child: _TitleGestures(
+                onPickUp: pickUp,
+                onMove: move,
+                onDrop: drop,
+                onCancel: cancel,
+              ),
             ),
-          ),
-          // Over the frame and not scaled with it, so text stays sharp.
-          if (inside != null)
+          ] else
+            scaled(),
+          // Over the frame and not scaled with it, so it stays sharp.
+          if (window == SkinWindow.albumArt)
             Positioned(
               left: embedWindowInsets.left * scale,
               top: embedWindowInsets.top * scale,
               right: embedWindowInsets.right * scale,
               bottom: embedWindowInsets.bottom * scale,
-              child: ClipRect(child: inside),
+              child: ClipRect(child: MobileAlbumArtContent(shell: _shell)),
             ),
           if (resizable)
             Positioned(
@@ -655,18 +683,16 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               bottom: 0,
               // The corner the skins draw their grip in. The Media Library's
               // bottom edge has nothing else, so all of it takes a drag.
-              left: window == SkinWindow.library ? 0 : null,
-              width: window == SkinWindow.library ? null : 22 * scale,
-              height:
-                  (window == SkinWindow.library
-                      ? embedWindowInsets.bottom + 4
-                      : 24) *
-                  scale,
+              left: library ? 0 : null,
+              width: library ? null : 22 * scale,
+              height: library
+                  ? (embedWindowInsets.bottom + 4) * libraryScale
+                  : 24 * scale,
               child: _ResizeHandle(
                 key: ValueKey("resize-${window.name}"),
                 onStart: (at) => _begin(window, at, resize: true),
-                onUpdate: (at) => _update(window, at),
-                onEnd: () => _end(window),
+                onUpdate: move,
+                onEnd: drop,
               ),
             ),
         ],
@@ -750,21 +776,44 @@ class _TitleBar extends StatelessWidget {
           top: 0,
           width: right - left,
           height: height,
-          child: Listener(
-            onPointerCancel: (_) => onCancel(),
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onDoubleTap: shades ? () => shell.toggleShade(window) : null,
-              onLongPressStart: (details) => onPickUp(details.globalPosition),
-              onLongPressMoveUpdate: (details) =>
-                  onMove(details.globalPosition),
-              onLongPressEnd: (_) => onDrop(),
-            ),
+          child: _TitleGestures(
+            onDoubleTap: shades ? () => shell.toggleShade(window) : null,
+            onPickUp: onPickUp,
+            onMove: onMove,
+            onDrop: onDrop,
+            onCancel: onCancel,
           ),
         ),
       ],
     );
   }
+}
+
+/// What a title bar does under a finger.
+class _TitleGestures extends StatelessWidget {
+  const _TitleGestures({
+    required this.onPickUp,
+    required this.onMove,
+    required this.onDrop,
+    required this.onCancel,
+    this.onDoubleTap,
+  });
+
+  final ValueChanged<Offset> onPickUp, onMove;
+  final VoidCallback onDrop, onCancel;
+  final VoidCallback? onDoubleTap;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerCancel: (_) => onCancel(),
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onDoubleTap: onDoubleTap,
+      onLongPressStart: (details) => onPickUp(details.globalPosition),
+      onLongPressMoveUpdate: (details) => onMove(details.globalPosition),
+      onLongPressEnd: (_) => onDrop(),
+    ),
+  );
 }
 
 /// The grip a resizable window is stretched by. It takes the finger as soon
@@ -829,39 +878,4 @@ class _ResizeHandleState extends State<_ResizeHandle> {
       onPointerCancel: _release,
     ),
   );
-}
-
-/// A classic window drawn at its skin size and scaled up to the screen.
-class _ScaledWindow extends StatelessWidget {
-  const _ScaledWindow({
-    required this.size,
-    required this.scale,
-    required this.child,
-  });
-
-  final Size size;
-  final double scale;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      size: size * scale,
-      // The sprites are scaled as they are drawn, not as a picture of the
-      // window: one scrolled partly off the screen loses pieces of such a
-      // picture.
-      child: Transform.scale(
-        scale: scale,
-        alignment: Alignment.topLeft,
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: size.width,
-          maxWidth: size.width,
-          minHeight: size.height,
-          maxHeight: size.height,
-          child: ClipRect(child: SkinButtonScope(child: child)),
-        ),
-      ),
-    );
-  }
 }

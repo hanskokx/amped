@@ -2,15 +2,53 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:material_ui/material_ui.dart";
 
 import "mobile_library_page.dart";
+import "mobile_scaled_window.dart";
 import "mobile_shell.dart";
 
-/// What the Media Library's window shows.
-Widget mobileLibraryContent(MobileShell shell) =>
-    MobileLibraryPage(shell: shell);
+/// The whole of the Media Library's window, its frame included, in the box
+/// the player gives it. A view that draws a frame of its own goes here.
+Widget mobileLibraryWindow(MobileShell shell) =>
+    FramedLibraryPage(shell: shell);
 
-/// The Media Library inside its window's frame, with pages of its own: what
-/// is browsed opens in the window, not over the player. It is drawn at the
-/// screen's size, not the skin's.
+/// The Media Library's page in the skin's frame.
+class FramedLibraryPage extends StatelessWidget {
+  const FramedLibraryPage({required this.shell, super.key});
+
+  final MobileShell shell;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final size = shell.librarySize;
+      final scale = box.maxWidth / size.width;
+      return Stack(
+        children: [
+          ScaledSkinWindow(
+            size: size,
+            scale: scale,
+            child: LibraryWindow(
+              host: shell,
+              title: shell.localizations.mediaLibrary,
+              content: const SizedBox.shrink(),
+            ),
+          ),
+          // Over the frame and not scaled with it, so text stays sharp.
+          Positioned(
+            left: embedWindowInsets.left * scale,
+            top: embedWindowInsets.top * scale,
+            right: embedWindowInsets.right * scale,
+            bottom: embedWindowInsets.bottom * scale,
+            child: ClipRect(child: MobileLibraryContent(shell: shell)),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// The Media Library's page, with pages of its own: what is browsed opens in
+/// the window, not over the player. It is drawn at the screen's size, not the
+/// skin's.
 class MobileLibraryContent extends StatefulWidget {
   const MobileLibraryContent({required this.shell, super.key});
 
@@ -58,7 +96,7 @@ class _MobileLibraryContentState extends State<MobileLibraryContent> {
             child: Navigator(
               key: shell.libraryNavigatorKey,
               onGenerateRoute: (_) => MaterialPageRoute<void>(
-                builder: (_) => mobileLibraryContent(shell),
+                builder: (_) => MobileLibraryPage(shell: shell),
               ),
             ),
           ),
@@ -92,16 +130,9 @@ class MobileAlbumArtContent extends StatelessWidget {
   );
 }
 
-/// The frame of the Media Library's or Album Art window, whose inside the
-/// screen draws over it.
-Widget mobileEmbedFrame(MobileShell shell, {required bool library}) => library
-    ? LibraryWindow(
-        host: shell,
-        title: shell.localizations.mediaLibrary,
-        content: const SizedBox.shrink(),
-      )
-    : AlbumArtWindow(
-        host: shell,
-        title: shell.localizations.albumArt,
-        content: const SizedBox.shrink(),
-      );
+/// The Album Art window's frame, whose inside the screen draws over it.
+Widget mobileAlbumArtFrame(MobileShell shell) => AlbumArtWindow(
+  host: shell,
+  title: shell.localizations.albumArt,
+  content: const SizedBox.shrink(),
+);
