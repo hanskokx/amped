@@ -123,30 +123,27 @@ void main() {
     expect(message, findsOneWidget);
   });
 
-  testWidgets("tapping the button opens the menu, for good", (tester) async {
+  testWidgets("tapping the button opens the menu, and the guide goes on", (
+    tester,
+  ) async {
     await launch(tester);
     await tester.tapAt(picture(tester));
     await tester.pumpAndSettle();
     expect(menuEntry, findsOneWidget);
+    // The rest waits behind the menu.
     expect(message, findsNothing);
-    expect(await saved(), isTrue);
+    expect(await saved(), isNull);
 
-    // Closing the menu doesn't bring the guide back, nor does a restart.
     shell.navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(message, findsNothing);
-    await launch(tester);
-    expect(message, findsNothing);
-    // The button itself works.
-    await tester.tap(menuButton);
-    await tester.pumpAndSettle();
-    expect(menuEntry, findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMove), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMessage), findsNothing);
   });
 
   for (final (way, close) in <(String, Future<void> Function(WidgetTester))>[
     (
-      "its button",
-      (tester) => tester.tap(find.text("Got it")),
+      "its Skip button",
+      (tester) => tester.tap(find.text("Skip")),
     ),
     (
       "a tap beside it",
@@ -157,7 +154,7 @@ void main() {
       (tester) async => tester.binding.handlePopRoute(),
     ),
   ]) {
-    testWidgets("$way closes it without the menu, for good", (tester) async {
+    testWidgets("$way skips it all without the menu, for good", (tester) async {
       await launch(tester);
       await close(tester);
       await tester.pumpAndSettle();
@@ -264,6 +261,311 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  final spot = find.byKey(const ValueKey("menu-guide-spot"));
+  final corner = find.byKey(const ValueKey("menu-guide-corner"));
+  final demo = find.byKey(const ValueKey("menu-guide-double-tap"));
+
+  Future<void> choose(WidgetTester tester, String button) async {
+    await tester.tap(find.text(button));
+    await tester.pumpAndSettle();
+  }
+
+  Rect titleOf(WidgetTester tester, SkinWindow window) =>
+      tester.getRect(find.byKey(ValueKey("title-${window.name}")));
+  Rect playlistCorner(WidgetTester tester) =>
+      tester.getRect(find.byKey(const ValueKey("resize-pl")));
+
+  /// The mark is drawn a little outside what it is about.
+  void expectMarks(WidgetTester tester, Finder mark, Rect about) {
+    expect(tester.getRect(mark), rectMoreOrLessEquals(about.inflate(4)));
+  }
+
+  /// The callout covers none of what is marked.
+  void expectClear(WidgetTester tester) {
+    final callout = tester.getRect(message);
+    final whole = Offset.zero & tester.view.physicalSize;
+    expect(whole.contains(callout.topLeft), isTrue);
+    expect(whole.contains(callout.bottomRight - const Offset(1, 1)), isTrue);
+    for (final mark in [spot, corner]) {
+      if (mark.evaluate().isEmpty) continue;
+      expect(callout.overlaps(tester.getRect(mark)), isFalse);
+    }
+  }
+
+  /// Both of the playlist's places, marked and on the screen.
+  void expectOnPlaylist(WidgetTester tester) {
+    expectMarks(tester, spot, titleOf(tester, SkinWindow.pl));
+    expectMarks(tester, corner, playlistCorner(tester));
+    expectClear(tester);
+  }
+
+  testWidgets("its three steps come in order, then it is done", (tester) async {
+    await launch(tester);
+    expect(find.text(text.mobileMenuGuideStep(1, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
+    expect(spot, findsNothing);
+
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(find.text(text.mobileMenuGuideStep(2, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMove), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
+    expect(target, findsNothing);
+    expect(demo, findsNothing);
+    expectOnPlaylist(tester);
+
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(find.text(text.mobileMenuGuideStep(3, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideShade), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideShaded), findsOneWidget);
+    expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
+    expect(corner, findsNothing);
+    expect(
+      (tester.getCenter(demo) - tester.getCenter(spot)).distance,
+      lessThan(0.5),
+    );
+    expectClear(tester);
+    // The last has nothing left to skip.
+    expect(find.text(text.mobileMenuGuideSkip), findsNothing);
+    expect(find.text(text.mobileMenuGuideNext), findsNothing);
+    expect(await saved(), isNull);
+
+    await choose(tester, text.mobileMenuGuideDismiss);
+    expect(message, findsNothing);
+    expect(scrim, findsNothing);
+    expect(await saved(), isTrue);
+    await launch(tester);
+    expect(message, findsNothing);
+  });
+
+  testWidgets("a restart goes on from the step reached", (tester) async {
+    await launch(tester);
+    for (final shown in [
+      text.mobileMenuGuideMove,
+      text.mobileMenuGuideShade,
+    ]) {
+      await choose(tester, text.mobileMenuGuideNext);
+      await launch(tester);
+      expect(find.text(shown), findsOneWidget);
+    }
+  });
+
+  testWidgets("one who finished the first guide sees none of it", (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    await launch(tester);
+    expect(message, findsNothing);
+  });
+
+  for (final reached in [1, 2]) {
+    for (final (way, skip) in <(String, Future<void> Function(WidgetTester))>[
+      ("a tap beside it", (t) => t.tapAt(const Offset(390, 200))),
+      ("Back", (t) async => t.binding.handlePopRoute()),
+      if (reached == 1) ("its Skip button", (t) => t.tap(find.text("Skip"))),
+    ]) {
+      testWidgets("$way skips it at step ${reached + 1}, for good", (
+        tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({
+          MobileMenuGuide.stepKey: reached,
+        });
+        await launch(tester);
+        expect(message, findsOneWidget);
+        await skip(tester);
+        await tester.pumpAndSettle();
+        expect(message, findsNothing);
+        expect(scrim, findsNothing);
+        expect(await saved(), isTrue);
+        await launch(tester);
+        expect(message, findsNothing);
+      });
+    }
+  }
+
+  testWidgets("trying what is shown on the spot doesn't skip it", (
+    tester,
+  ) async {
+    await launch(tester);
+    await choose(tester, text.mobileMenuGuideNext);
+    for (final mark in [spot, corner]) {
+      await tester.tap(mark);
+      await tester.pumpAndSettle();
+      expect(message, findsOneWidget);
+    }
+    await choose(tester, text.mobileMenuGuideNext);
+    await tester.tap(spot);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(spot);
+    await tester.pumpAndSettle();
+    expect(message, findsOneWidget);
+    expect(shell.player.windowShade, isFalse);
+  });
+
+  for (final (how, hide, show)
+      in <(String, void Function(MobileShell), void Function(MobileShell))>[
+        (
+          "closed",
+          (shell) => shell.setOpen(SkinWindow.pl, false),
+          (shell) => shell.setOpen(SkinWindow.pl, true),
+        ),
+        (
+          "shaded",
+          (shell) => shell.toggleShade(SkinWindow.pl),
+          (shell) => shell.toggleShade(SkinWindow.pl),
+        ),
+      ]) {
+    testWidgets("a $how playlist leaves the main title and says why", (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+      hide(shell);
+      await launch(tester);
+      expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
+      expect(find.text(text.mobileMenuGuideNoCorner), findsOneWidget);
+      expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
+      expect(corner, findsNothing);
+      expectClear(tester);
+
+      show(shell);
+      await tester.pumpAndSettle();
+      expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
+      expectOnPlaylist(tester);
+    });
+  }
+
+  testWidgets("it scrolls to a playlist moved off the screen", (tester) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    shell
+      ..setOpen(SkinWindow.library, true)
+      ..setOpen(SkinWindow.albumArt, true)
+      ..windows.arrange([
+        [
+          SkinWindow.main,
+          SkinWindow.albumArt,
+          SkinWindow.library,
+          SkinWindow.pl,
+        ],
+      ]);
+    await launch(tester);
+    expect(titleOf(tester, SkinWindow.main).bottom, lessThan(0));
+    expectOnPlaylist(tester);
+
+    // And back up to the main window for the last step.
+    await choose(tester, text.mobileMenuGuideNext);
+    expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
+    expect(titleOf(tester, SkinWindow.main).top, greaterThanOrEqualTo(0));
+  });
+
+  testWidgets("its marks follow other screens and orders", (tester) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    await launch(tester);
+    for (final size in const [
+      Size(850, 400),
+      Size(820, 1180),
+      Size(1180, 820),
+      _phone,
+    ]) {
+      screen(tester, size);
+      await tester.pumpAndSettle();
+      expectOnPlaylist(tester);
+    }
+    shell.windows.arrange([
+      [SkinWindow.main, SkinWindow.pl, SkinWindow.eq],
+    ]);
+    await tester.pumpAndSettle();
+    expectOnPlaylist(tester);
+
+    await choose(tester, text.mobileMenuGuideNext);
+    for (final size in const [Size(1180, 820), _phone]) {
+      screen(tester, size);
+      await tester.pumpAndSettle();
+      expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
+      expectClear(tester);
+    }
+    shell.toggleShade(SkinWindow.main);
+    await tester.pumpAndSettle();
+    expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("each step is read out, with its buttons", (tester) async {
+    final semantics = tester.ensureSemantics();
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    await launch(tester);
+    for (final read in [
+      [text.mobileMenuGuideMove, text.mobileMenuGuideResize],
+      [text.mobileMenuGuideShade, text.mobileMenuGuideShaded],
+    ]) {
+      for (final line in read) {
+        expect(find.semantics.byLabel(RegExp(RegExp.escape(line))), findsOne);
+      }
+      // The menu button's own wrapper is only the first step's.
+      expect(find.semantics.byLabel(text.mobileMainMenuButton), findsNothing);
+      if (read.first == text.mobileMenuGuideMove) {
+        tester.semantics.tap(
+          find.semantics.byLabel(text.mobileMenuGuideNext),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+    tester.semantics.tap(find.semantics.byLabel(text.mobileMenuGuideDismiss));
+    await tester.pumpAndSettle();
+    expect(await saved(), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets("the double tap is shown a few times, then rests", (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    // Settling at all is what shows that it ends.
+    await launch(tester);
+    expect(demo, findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets("without animations, the double tap stands still", (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    await launch(tester);
+    expect(demo, findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets("what it says about shading is true", (tester) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    await launch(tester);
+    Future<void> doubleTap(Offset at) async {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+    }
+
+    for (final window in [SkinWindow.main, SkinWindow.eq, SkinWindow.pl]) {
+      await doubleTap(titleOf(tester, window).center);
+      expect(
+        shell.baseSize(window).height,
+        SkinWindow.shadeHeight,
+        reason: window.name,
+      );
+      // Near the left end of the shaded bar.
+      await doubleTap(
+        titleOf(tester, window).centerLeft + const Offset(8, 0),
+      );
+      expect(
+        shell.baseSize(window).height,
+        greaterThan(SkinWindow.shadeHeight),
+        reason: window.name,
+      );
+    }
+  });
+
   /// The guide over a main window in a list, as one that can be moved down
   /// and scrolled would be.
   Future<ScrollController> pumpScrolling(
@@ -365,11 +667,22 @@ void main() {
     final semantics = tester.ensureSemantics();
     await launch(tester);
     expect(find.bySemanticsLabel(text.mobileMenuGuideTitle), findsOneWidget);
-    expect(find.bySemanticsLabel(text.mobileMenuGuideMessage), findsOneWidget);
+    // The step and what it says are read as one.
     expect(
-      tester.getSemantics(find.bySemanticsLabel(text.mobileMenuGuideDismiss)),
-      isSemantics(isButton: true, hasTapAction: true),
+      find.semantics.byLabel(
+        "${text.mobileMenuGuideStep(1, 3)}\n${text.mobileMenuGuideMessage}",
+      ),
+      findsOne,
     );
+    for (final label in [
+      text.mobileMenuGuideSkip,
+      text.mobileMenuGuideNext,
+    ]) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+    }
     // Only the guide's: the button under it is kept from the reader. The
     // semantics tree is searched, as a widget can hold on to a dropped node.
     final button = find.semantics.byLabel(text.mobileMainMenuButton);
@@ -381,7 +694,10 @@ void main() {
     tester.semantics.tap(button);
     await tester.pumpAndSettle();
     expect(menuEntry, findsOneWidget);
-    expect(await saved(), isTrue);
+    expect(
+      (await SharedPreferences.getInstance()).getInt(MobileMenuGuide.stepKey),
+      1,
+    );
     semantics.dispose();
   });
 

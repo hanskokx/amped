@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 
 import "mobile_library_frame.dart";
 import "mobile_library_window.dart";
+import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
 import "mobile_scaled_window.dart";
 import "mobile_shell.dart";
@@ -70,6 +71,9 @@ class _Resize extends _Gesture {
     required super.columns,
     required super.rect,
   });
+
+  /// Whether the finger has moved: one only held changes nothing.
+  bool moved = false;
 }
 
 /// The player's windows in their columns. A phone held upright scrolls down
@@ -272,7 +276,10 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     final gesture = _gesture;
     if (gesture == null || gesture.window != window || !mounted) return;
     gesture.pointer = pointer;
-    if (gesture is _Resize) _resizeTo(gesture);
+    if (gesture is _Resize) {
+      gesture.moved = true;
+      _resizeTo(gesture);
+    }
     setState(() {});
     // After the frame, when there is as far to scroll as the windows now
     // reach: a finger resting at the edge sends nothing more.
@@ -315,7 +322,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     _autoScroller?.stopAutoScroll();
     _autoScroller = null;
     final dropped = gesture is _Move && !cancelled ? _arrange() : null;
-    final resized = gesture is _Resize ? _arrange() : null;
+    final resized = gesture is _Resize && gesture.moved ? _arrange() : null;
     setState(() {
       _gesture = null;
       _settling = gesture is _Move;
@@ -577,7 +584,18 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
       top: origin.dy + at.dy * scale,
       child: _LiftedWindow(
         lifted: move != null,
-        child: _window(window, placed.rect.size),
+        child: DecoratedBox(
+          key: gesture is _Resize && gesture.window == window
+              ? ValueKey("resizing-${window.name}")
+              : null,
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: gesture is _Resize && gesture.window == window
+                ? Border.all(color: const Color(0xFFFFFFFF), width: 2)
+                : null,
+          ),
+          child: _window(window, placed.rect.size),
+        ),
       ),
     );
   }
@@ -681,11 +699,16 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               height: library
                   ? embedWindowInsets.bottom * libraryScale
                   : 24 * scale,
-              child: _ResizeHandle(
-                key: ValueKey("resize-${window.name}"),
-                onStart: (at) => _begin(window, at, resize: true),
-                onUpdate: move,
-                onEnd: drop,
+              child: _guided(
+                window == SkinWindow.pl
+                    ? MobileGuideAnchors.maybeOf(context)?.playlistCorner
+                    : null,
+                _ResizeHandle(
+                  key: ValueKey("resize-${window.name}"),
+                  onStart: (at) => _begin(window, at, resize: true),
+                  onUpdate: move,
+                  onEnd: drop,
+                ),
               ),
             ),
         ],
@@ -693,6 +716,10 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     );
   }
 }
+
+/// [child] with [anchor] on it, where the first-run guide has one.
+Widget _guided(GlobalKey? anchor, Widget child) =>
+    anchor == null ? child : KeyedSubtree(key: anchor, child: child);
 
 /// A window picked up stands out from the others.
 class _LiftedWindow extends StatelessWidget {
@@ -760,6 +787,7 @@ class _TitleBar extends StatelessWidget {
         window == SkinWindow.main ||
         window == SkinWindow.eq ||
         window == SkinWindow.pl;
+    final anchors = MobileGuideAnchors.maybeOf(context);
     return Stack(
       children: [
         child,
@@ -769,12 +797,19 @@ class _TitleBar extends StatelessWidget {
           top: 0,
           width: right - left,
           height: height,
-          child: _TitleGestures(
-            onDoubleTap: shades ? () => shell.toggleShade(window) : null,
-            onPickUp: onPickUp,
-            onMove: onMove,
-            onDrop: onDrop,
-            onCancel: onCancel,
+          child: _guided(
+            switch (window) {
+              SkinWindow.main => anchors?.mainTitle,
+              SkinWindow.pl => anchors?.playlistTitle,
+              _ => null,
+            },
+            _TitleGestures(
+              onDoubleTap: shades ? () => shell.toggleShade(window) : null,
+              onPickUp: onPickUp,
+              onMove: onMove,
+              onDrop: onDrop,
+              onCancel: onCancel,
+            ),
           ),
         ),
       ],
@@ -810,7 +845,8 @@ class _TitleGestures extends StatelessWidget {
 }
 
 /// The grip a resizable window is stretched by. It takes the finger as soon
-/// as it lands, so the windows can't scroll instead.
+/// as it lands, so the windows can't scroll instead. A drag stretches at
+/// once; a finger held still takes hold of the window, ready to.
 class _ResizeHandle extends StatefulWidget {
   const _ResizeHandle({
     required this.onStart,
@@ -833,9 +869,24 @@ class _ResizeHandleState extends State<_ResizeHandle> {
   int? _pointer;
   Offset _down = Offset.zero;
   bool _dragging = false;
+  bool _moved = false;
+  Timer? _hold;
+
+  void _take() {
+    _hold?.cancel();
+    _dragging = true;
+    widget.onStart(_down);
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
 
   void _release(PointerEvent event) {
     if (event.pointer != _pointer) return;
+    _hold?.cancel();
     _pointer = null;
     if (!_dragging) return;
     _dragging = false;
@@ -857,13 +908,18 @@ class _ResizeHandleState extends State<_ResizeHandle> {
         if (_pointer != null) return;
         _pointer = event.pointer;
         _down = event.position;
+        _moved = false;
+        _hold = Timer(kLongPressTimeout, () {
+          unawaited(HapticFeedback.mediumImpact());
+          _take();
+        });
       },
       onPointerMove: (event) {
         if (event.pointer != _pointer) return;
-        if (!_dragging) {
+        if (!_moved) {
           if ((event.position - _down).distance < _slop) return;
-          _dragging = true;
-          widget.onStart(_down);
+          _moved = true;
+          if (!_dragging) _take();
         }
         widget.onUpdate(event.position);
       },

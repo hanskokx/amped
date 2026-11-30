@@ -6,8 +6,9 @@
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else.
 - On phones and tablets, a short guide on the first start points out that menu
-  button. It waits for any open dialog, and once closed it doesn't come back.
-  Screen readers can find the button and the guide.
+  button, then shows how to move windows, resize the playlist and shade
+  windows. It waits for any open dialog, can be skipped, and once finished or
+  skipped doesn't come back. Screen readers can find the button and the guide.
 - On phones and tablets, the Media Library works like the desktop's: the same
   panels, layouts, columns, sorting, search, saved playlists and statistics, in
   the skin's library window. Tap to select, double-tap to play, press and hold

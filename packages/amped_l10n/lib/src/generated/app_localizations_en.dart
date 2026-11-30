@@ -2709,4 +2709,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileMenuGuideDismiss => 'Got it';
+
+  @override
+  String mobileMenuGuideStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get mobileMenuGuideNext => 'Next';
+
+  @override
+  String get mobileMenuGuideSkip => 'Skip';
+
+  @override
+  String get mobileMenuGuideMove =>
+      'Touch and hold a window\'s title bar, then drag to reorder the windows.';
+
+  @override
+  String get mobileMenuGuideResize =>
+      'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.';
+
+  @override
+  String get mobileMenuGuideNoCorner =>
+      'The playlist has that corner while it is open and not shaded.';
+
+  @override
+  String get mobileMenuGuideShade =>
+      'Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.';
+
+  @override
+  String get mobileMenuGuideShaded =>
+      'On a shaded window, double-tap near the left end of its bar.';
 }

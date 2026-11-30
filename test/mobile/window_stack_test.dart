@@ -495,6 +495,46 @@ void main() {
       expect(shell.windows.sizeOf(_pl)!.width, 0);
     });
 
+    testWidgets("touching and holding the corner takes hold of it", (
+      tester,
+    ) async {
+      await pump(tester);
+      final before = rect(tester, _pl);
+      final outline = find.byKey(const ValueKey("resizing-pl"));
+      final corner =
+          tester.getRect(find.byKey(const ValueKey("resize-pl"))).bottomRight -
+          const Offset(6, 6);
+
+      // Held and let go, nothing changes.
+      var gesture = await tester.startGesture(corner);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(outline, findsNothing);
+      await tester.pump(kLongPressTimeout);
+      expect(outline, findsOneWidget);
+      // A finger's tremble is no drag.
+      await gesture.moveBy(const Offset(0, -1));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(outline, findsNothing);
+      expect(rect(tester, _pl), before);
+      expect(shell.windows.sizeOf(_pl), isNull);
+
+      // Held, then dragged, it is resized.
+      gesture = await tester.startGesture(corner);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveTo(corner - const Offset(0, 120));
+      await tester.pump();
+      expect(outline, findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(
+        rect(tester, _pl).height,
+        moreOrLessEquals(before.height - 120, epsilon: 2 * scaleOf(tester)),
+      );
+      expect(shell.windows.columns, WindowStack.defaultColumns);
+    });
+
     testWidgets("stretched past the screen, the phone scrolls along", (
       tester,
     ) async {
