@@ -1,3 +1,4 @@
+import "package:amped_skin/amped_skin.dart" show skinColorHasHue;
 import "package:amped_wasabi/amped_wasabi.dart" show wasabiLegible;
 import "package:material_ui/material_ui.dart";
 
@@ -16,20 +17,19 @@ abstract final class AppIconColors {
 }
 
 /// The Material theme of the app's own windows: the skin's [accent] on its
-/// list [background], and the app icon's colors for the [defaultSkin].
+/// list [background], and the app icon's colors for the [defaultSkin] or an
+/// [accent] without a hue. An [accentFromArtwork] was picked for its color, so
+/// it is kept however muted.
 ThemeData dialogTheme({
   required Color background,
   required Color accent,
   bool defaultSkin = false,
+  bool accentFromArtwork = false,
 }) {
   // A black, white or gray accent has no hue: a scheme seeded with one gets
   // an arbitrary one (black gives pink).
-  final hsl = HSLColor.fromColor(accent);
   final iconAccent =
-      defaultSkin ||
-      hsl.saturation < 0.15 ||
-      hsl.lightness < 0.08 ||
-      hsl.lightness > 0.95;
+      defaultSkin || !(accentFromArtwork || skinColorHasHue(accent));
   // The skin's hue on a dark surface: a skin's list can be any brightness,
   // and the text of these windows is light.
   final list = HSLColor.fromColor(background);
