@@ -66,6 +66,8 @@
   ratings.
 - On phones and tablets, music plays in the background, with the system's media
   controls and the cover.
+- On phones and tablets, Amped's own screens, such as Preferences, take their
+  colors from the skin as the desktop app's own windows do.
 - On phones and tablets, skins can be classic or Bamp ones, from a file or from
   the online skin browser. Modern and Audacious skins need the desktop app.
   There is no video there.
