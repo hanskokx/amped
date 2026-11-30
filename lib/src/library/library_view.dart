@@ -71,7 +71,7 @@ class LibraryView extends StatefulWidget {
     this.onRefresh,
     this.onPlaylistTrackMenu,
     super.key,
-    this.onServerMenu,
+    this.onSourceMenu,
   });
 
   /// Whether the library is used by touch: rows and buttons are bigger,
@@ -178,9 +178,10 @@ class LibraryView extends StatefulWidget {
   /// Asks for folders to add to the library.
   final VoidCallback onAddMedia;
 
-  /// Shows the menu of a server's source (a long press on it in the list of
-  /// sources); without it such a source has none.
-  final ValueChanged<LibrarySource>? onServerMenu;
+  /// Shows the menu of a server's source, or of one that
+  /// [LibrarySource.hasMenu] (a long press on it in the list of sources);
+  /// without it such a source has none.
+  final ValueChanged<LibrarySource>? onSourceMenu;
 
   /// Shows the context menu of the selected tracks (the one that was
   /// right-clicked, unless it is part of a larger selection), at the pointer.
@@ -1040,8 +1041,8 @@ class _LibraryViewState extends State<LibraryView> {
         widget.onPlaylistMenu?.call(id);
       };
     }
-    final menu = widget.onServerMenu;
-    if (source.type == null || menu == null) return null;
+    final menu = widget.onSourceMenu;
+    if (menu == null || (source.type == null && !source.hasMenu)) return null;
     return () => menu(source);
   }
 

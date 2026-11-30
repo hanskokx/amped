@@ -262,7 +262,7 @@ IconData _sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
 /// The tree of sources as fingers find it above the library: a tab for each
 /// section, and below them the sources of the open one, in a line that is
 /// swiped through. A tab goes back to the source last picked in it, or to its
-/// first. A long press on a playlist or a server opens its menu.
+/// first. A long press on a source opens its menu, if it has one.
 class _SourceTabs extends StatefulWidget {
   const _SourceTabs({
     required this.colors,

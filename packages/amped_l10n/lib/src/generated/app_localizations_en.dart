@@ -2679,6 +2679,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileAddFolderRow => 'Add folder...';
 
   @override
+  String mobileRemoveFolderConfirm(String name) {
+    return 'Remove $name from the Media Library? Its files stay on this device.';
+  }
+
+  @override
   String get mobileManageSources => 'Manage sources';
 
   @override

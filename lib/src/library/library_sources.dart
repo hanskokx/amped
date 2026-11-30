@@ -45,6 +45,7 @@ class LibrarySource {
     this.type,
     this.icon,
     this.emptyMessage,
+    this.hasMenu = false,
   });
 
   /// Stable across runs and unique among all sources.
@@ -99,6 +100,10 @@ class LibrarySource {
   /// What to say when [library] has no tracks, where the usual message says
   /// too little.
   final String? emptyMessage;
+
+  /// Whether it has a menu though it is of no server, such as a folder of the
+  /// phone.
+  final bool hasMenu;
 }
 
 /// A row under a section's sources that does something when clicked, such

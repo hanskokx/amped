@@ -3155,6 +3155,14 @@
   "mobileOnThisDevice": "Music on this device",
   "mobileAddSourceRow": "Add source...",
   "mobileAddFolderRow": "Add folder...",
+  "mobileRemoveFolderConfirm": "Remove {name} from the Media Library? Its files stay on this device.",
+  "@mobileRemoveFolderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mobileManageSources": "Manage sources",
   "mobileManageSourcesHint": "Add, edit or remove where your music, podcasts and audiobooks come from",
   "mobileMusicLibraryEmpty": "There are no songs in this device's Music app yet.",

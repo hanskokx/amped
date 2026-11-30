@@ -35,7 +35,8 @@
   library is a tab above it, with an icon, and the open tab's sources are below
   the tabs, each with its server's logo or an icon. A list of servers ends in "Add
   source...", and a press and hold on a server edits or removes it. On Android
-  the list of folders ends in "Add folder...". Preferences has a "Media
+  the list of folders ends in "Add folder...", and a press and hold on a
+  folder removes it, leaving its files. Preferences has a "Media
   sources" section, where the device's music and the servers are managed.
 - A phone held upright stacks the windows in one column, which scrolls. Turned,
   or on a tablet, the windows stand in columns that scroll sideways; what a

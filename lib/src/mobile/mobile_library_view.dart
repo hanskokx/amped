@@ -6,7 +6,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../library/library_source_manager.dart";
 import "../library/library_sources.dart";
 import "../library/library_view.dart";
 import "../library/library_view_settings.dart";
@@ -51,6 +50,7 @@ List<LibrarySourceSection> mobileSections(
           label: folderName(folder),
           library: music.libraryOf(folder),
           icon: Icons.folder,
+          hasMenu: true,
           emptyMessage: shell.localizations.mobileNoMusicInFolder,
         ),
   ];
@@ -267,16 +267,32 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     ),
   );
 
-  /// The menu of the server [source] is of (a long press): editing it, and
-  /// removing it.
-  void _serverMenu(LibrarySource source) {
+  /// The menu of [source] (a long press): removing a folder; editing and
+  /// removing the server a source is of.
+  void _sourceMenu(LibrarySource source) {
+    final text = shell.localizations;
+    final music = shell.music;
+    if (music is FolderMusic && source.id.startsWith(folderSourcePrefix)) {
+      final folder = source.id.substring(folderSourcePrefix.length);
+      _menu([
+        NativeMenuItem(
+          label: text.libraryRemoveSource,
+          onSelected: () => unawaited(
+            _confirmRemove(
+              text.mobileRemoveFolderConfirm(source.label),
+              () => music.remove(folder),
+            ),
+          ),
+        ),
+      ]);
+      return;
+    }
     // A server's audiobooks are a source of their own.
     final id = source.id.startsWith(bookSourcePrefix)
         ? source.id.substring(bookSourcePrefix.length)
         : source.id;
     final server = shell.sources.remotes.where((r) => r.id == id).firstOrNull;
     if (server == null) return;
-    final text = shell.localizations;
     _menu([
       NativeMenuItem(
         label: text.libraryEditSource,
@@ -285,17 +301,26 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ),
       NativeMenuItem(
         label: text.libraryRemoveSource,
-        onSelected: () => unawaited(_confirmRemove(server)),
+        onSelected: () => unawaited(
+          _confirmRemove(
+            text.libraryRemoveConfirm(server.name),
+            () => shell.sources.remove(server.id),
+          ),
+        ),
       ),
     ]);
   }
 
-  Future<void> _confirmRemove(RemoteSourceConfig server) async {
+  /// Asks [question], and calls [remove] once it is confirmed.
+  Future<void> _confirmRemove(
+    String question,
+    Future<void> Function() remove,
+  ) async {
     final text = shell.localizations;
     final confirmed = await showDialog<bool>(
       context: shell.navigatorKey.currentContext ?? context,
       builder: (context) => AlertDialog(
-        content: Text(text.libraryRemoveConfirm(server.name)),
+        content: Text(question),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -309,7 +334,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         ],
       ),
     );
-    if (confirmed ?? false) await shell.sources.remove(server.id);
+    if (confirmed ?? false) await remove();
   }
 
   /// Reads the source [id] anew: the phone's music, or from its server.
@@ -479,7 +504,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
       onAddMedia: _manage,
-      onServerMenu: _serverMenu,
+      onSourceMenu: _sourceMenu,
       onContextMenu: (paths) => _menu(_actions.trackMenu(paths)),
       onShowChoices: _menu,
       onRefresh: (id) => unawaited(_refresh(id)),

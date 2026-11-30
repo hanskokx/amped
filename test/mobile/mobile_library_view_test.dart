@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
 import "package:amped/src/library/library_source_manager.dart";
@@ -455,6 +457,50 @@ void main() {
     expect(find.text("Home"), findsOneWidget);
     expect(find.text("Away"), findsOneWidget);
     expect(find.text(text.libraryAddSource), findsOneWidget);
+  });
+
+  testWidgets("a long press removes a folder, once confirmed", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    final music = FolderMusic(bridge);
+    final folder = Directory.systemTemp.createTempSync("EmptyFolder");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final song = File("${folder.path}/notes.txt")..writeAsStringSync("x");
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: music,
+      bridge: bridge,
+    );
+    await tester.runAsync(() => music.add(folder.path));
+    await pump(tester);
+    final source = chip("$folderSourcePrefix${folder.path}");
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(find.text(text.mobileNoMusicInFolder), findsOneWidget);
+
+    final question = text.mobileRemoveFolderConfirm(folderName(folder.path));
+    Future<void> remove() async {
+      await tester.longPress(source);
+      await wait(tester);
+      // A folder has nothing to edit.
+      expect(find.text(text.libraryEditSource), findsNothing);
+      await tap(tester, find.text(text.libraryRemoveSource));
+      expect(find.text(question), findsOneWidget);
+    }
+
+    await remove();
+    await tap(tester, find.text(text.cancel));
+    expect(music.folders, [folder.path]);
+    await remove();
+    await tester.tap(key("source-remove-confirm"));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    expect(music.folders, isEmpty);
+    expect(source, findsNothing);
+    expect(song.existsSync(), isTrue);
   });
 
   testWidgets("a server's source wears its logo", (tester) async {

@@ -4521,6 +4521,12 @@ abstract class AppLocalizations {
   /// **'Add folder...'**
   String get mobileAddFolderRow;
 
+  /// No description provided for @mobileRemoveFolderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the Media Library? Its files stay on this device.'**
+  String mobileRemoveFolderConfirm(String name);
+
   /// No description provided for @mobileManageSources.
   ///
   /// In en, this message translates to:
