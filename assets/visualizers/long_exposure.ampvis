@@ -29,6 +29,8 @@ owed += dt * roll / 100 / pixel
 columns = min(floor(owed), floor(0.19 / pixel))
 owed = fract(owed)
 boost = gain / 100
+// The title takes the print's lightest tone, and rolls away as it melts.
+title_color = select(film, rgb(0.9, 0.98, 1), rgb(1, 0.93, 0.76), rgb(1, 0.78, 0.4), rgb(0.82, 1, 0.7))
 // A beat waits until a column is drawn to carry its mark.
 waiting = max(beat, if(marked, 0, waiting))
 marked = waiting and columns > 0

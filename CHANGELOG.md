@@ -10,11 +10,25 @@
 - The playlist editor's small eject button now opens files.
 - On phones and tablets, each choice in the playlist editor's **Sort list** menu
   has an icon.
+- YouTube support has been removed, and with it the copy of yt-dlp that came
+  with Amped. YouTube links in saved playlists stay in the list, but no longer
+  play: Amped skips them, as it now does any link that answers with a web page.
 - You can now make and share visualizations as **presets**: short text files
   that run on every system Amped does. In the desktop app, **Preferences >
   Visualization** has **Import preset...**, **Export preset...** and **Remove
-  preset...**, and you can drop a `.ampvis` file onto Amped. A preset with a
-  mistake isn't added, and Amped shows the line to fix.
+  preset...**, and you can drop a `.ampvis`, `.avz` or `.aviz` file onto
+  Amped. A preset with a mistake isn't added, and Amped shows the line to fix.
+  Export saves `.ampvis` unless you give the file one of the other two names.
+- On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files each have
+  their own file type, with the same icon as skin files for now, and open in
+  Amped.
+- When a song starts, visualizations show its name near the bottom for a couple
+  of seconds, without the playlist number or time, then melt the letters into
+  the picture. A preset chooses the title's place, size and color.
+- Every visualization's options now have **Show song title**, which Amped
+  remembers for each one. On phones and tablets it's in the visualizer's menu.
+- Changing the visualization while its options are open now updates the window,
+  so changes are no longer lost.
 - Amped's visualizations are now all presets, with four new ones:
   **Shapeshifter**, a wave that keeps changing shape on moving currents;
   **Harbor Lights**, a spectrum analyzer as a waterfront at night, under an

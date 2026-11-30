@@ -39,15 +39,11 @@ abstract class VideoEngine extends ChangeNotifier {
   /// and calls [onFinished] when it ends by itself. [volume] is 0..1 and
   /// [balance] -1 (left)..1 (right). Returns the length (zero when the
   /// container does not say), or `null` when the file could not be played.
-  ///
-  /// With an [audioLocation], that file or address supplies the sound, for a
-  /// picture that comes without it (YouTube's sharper streams).
   Future<Duration?> play(
     String location, {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   });
 
   /// The playback position; zero when no video is loaded.
@@ -470,7 +466,6 @@ class MediaKitVideoEngine extends VideoEngine {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   }) async {
     _fellBack = false;
     final request = ++_request;
@@ -524,11 +519,6 @@ class MediaKitVideoEngine extends VideoEngine {
       await _applyBalance(balance);
       await player.setRate(1);
       await player.open(Media(location));
-      // mpv's list options split at ':', which an address has, so the
-      // sound is added with the command instead; it drops with the file.
-      if (audioLocation != null && native is NativePlayer) {
-        await native.command(["audio-add", audioLocation, "select"]);
-      }
       total = await length.future.timeout(
         _openTimeout,
         onTimeout: () => Duration.zero,

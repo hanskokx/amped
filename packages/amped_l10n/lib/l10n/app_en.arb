@@ -1542,7 +1542,7 @@
   "@exportVisPresetTitle": {
     "description": "Title of the dialog that saves a visualizer preset."
   },
-  "visPresetFiles": "Visualizer presets",
+  "visPresetFiles": "Visualizer presets (*.ampvis;*.avz;*.aviz)",
   "@visPresetFiles": {
     "description": "Name of the visualizer preset file type in file dialogs."
   },
@@ -1609,6 +1609,10 @@
   "pluginNoConfiguration": "This plug-in has no configuration.",
   "@pluginNoConfiguration": {
     "description": "Message shown when a plug-in has no configuration dialog."
+  },
+  "visShowSongTitle": "Show song title",
+  "@visShowSongTitle": {
+    "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
   },
   "ok": "OK",
   "@ok": {

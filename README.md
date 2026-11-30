@@ -6,7 +6,7 @@ Amped is a desktop music player written in Flutter, for macOS, Windows and Linux
 
 ## Building
 
-Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages). A few are kept in repositories on private servers, so they are not accessible at this time, among them `amped_vis_api`. That may change in the future. Until then, `flutter pub get` only succeeds for those with access to them, and the release builds on GitHub are made by a workflow that has it.
+Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages).
 
 ```shell
 flutter pub get
@@ -82,6 +82,10 @@ Played through media_kit (the sound goes through SoLoud, the picture shows in th
 - Audacious and Bamp skins: `.zip` (plain zips), and the tarballs Audacious
   skins also come in: `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`.
 - Modern (Wasabi) skins: `.wal`.
+
+### Visualizer presets
+
+`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_vis/doc/preset-language.md) under three names. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
 
 ## Linux build setup
 

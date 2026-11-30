@@ -3,8 +3,7 @@ import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
 /// A plug-in module's configuration dialog (Visualization > Configure
-/// plug-in..., Alt+K), laid out from the settings it describes, grouped in
-/// boxes as the original dialogs are.
+/// plug-in..., Alt+K), laid out from the settings it describes.
 class VisConfigPage extends StatefulWidget {
   const VisConfigPage({
     required this.module,
@@ -23,18 +22,17 @@ class _VisConfigPageState extends State<VisConfigPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final settings = widget.module.settings;
-    // Settings in order, consecutive ones of a group in one box.
-    final sections = <(String?, List<VisSetting>)>[];
-    for (final setting in settings) {
-      if (sections.isNotEmpty &&
-          sections.last.$1 != null &&
-          sections.last.$1 == setting.group) {
-        sections.last.$2.add(setting);
-      } else {
-        sections.add((setting.group, [setting]));
-      }
-    }
+    final module = widget.module;
+    final settings = [
+      // The host's own switch, apart from what the module declares.
+      if (module is VisTitledModule)
+        VisToggleSetting(
+          localizations.visShowSongTitle,
+          value: () => module.showTitle,
+          onChanged: (value) => module.showTitle = value,
+        ),
+      ...module.settings,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,10 +44,9 @@ class _VisConfigPageState extends State<VisConfigPage> {
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
-                    for (final (group, items) in sections)
-                      _SettingsBox(
-                        title: group,
-                        settings: items,
+                    for (final setting in settings)
+                      _SettingRow(
+                        setting: setting,
                         onChanged: () => setState(() {}),
                       ),
                   ],
@@ -68,41 +65,6 @@ class _VisConfigPageState extends State<VisConfigPage> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SettingsBox extends StatelessWidget {
-  const _SettingsBox({
-    required this.title,
-    required this.settings,
-    required this.onChanged,
-  });
-
-  final String? title;
-  final List<VisSetting> settings;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final setting in settings)
-          _SettingRow(setting: setting, onChanged: onChanged),
-      ],
-    );
-    if (title == null) return rows;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: title,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-        child: rows,
-      ),
     );
   }
 }
@@ -186,50 +148,29 @@ class _SettingRow extends StatelessWidget {
             ),
           ],
         ),
-        VisNumberSetting() => Row(
+        VisColorSetting() => Row(
           children: [
             Expanded(child: Text(setting.label)),
-            SizedBox(
-              width: 64,
-              child: TextFormField(
-                initialValue: "${setting.value()}",
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.end,
-                decoration: const InputDecoration(isDense: true),
-                onChanged: (text) {
-                  final value = int.tryParse(text);
-                  if (value == null) return;
-                  setting.onChanged(value.clamp(setting.min, setting.max));
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: _Swatch(
+                color: setting.value(),
+                onPicked: (picked) {
+                  setting.onChanged(picked);
+                  onChanged();
                 },
               ),
             ),
-          ],
-        ),
-        VisColorsSetting() => Row(
-          children: [
-            Expanded(child: Text(setting.label)),
-            for (final (i, color) in setting.colors().indexed)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: _Swatch(
-                  color: color,
-                  onPicked: (picked) {
-                    setting.onChanged(i, picked);
-                    onChanged();
-                  },
-                ),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: TextButton(
+                onPressed: () {
+                  setting.onDefault();
+                  onChanged();
+                },
+                child: Text(localizations.defaults),
               ),
-            if (setting.onDefaults != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: TextButton(
-                  onPressed: () {
-                    setting.onDefaults!();
-                    onChanged();
-                  },
-                  child: Text(localizations.defaults),
-                ),
-              ),
+            ),
           ],
         ),
       },

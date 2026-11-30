@@ -3,6 +3,7 @@ import "dart:typed_data";
 
 import "package:amped_vis_api/amped_vis_api.dart";
 
+import "../vis_title.dart";
 import "../vis_worker.dart";
 import "preset.dart";
 import "preset_canvas.dart";
@@ -14,7 +15,7 @@ VisPluginFactory presetPluginFactory(String id, String source) =>
     () => [PresetVisPlugin.parse(id, source)];
 
 /// A preset as a visualization plug-in of one module. Its configuration is
-/// the values of its controls.
+/// the values of its controls, and whether the title shows.
 class PresetVisPlugin implements VisPlugin {
   PresetVisPlugin(this.id, this.preset, {Duration Function()? clock})
     : _module = _PresetModule(preset, clock);
@@ -37,10 +38,14 @@ class PresetVisPlugin implements VisPlugin {
   @override
   late final List<VisModule> modules = [_module];
 
+  /// Where the title's switch is saved. No control can have this as its ID.
+  static const String titleKey = "@title";
+
   @override
   Object? saveConfig() => {
     for (var i = 0; i < preset.controls.length; i++)
       preset.controls[i].id: _module.controls[i],
+    titleKey: _module.showTitle,
   };
 
   @override
@@ -53,12 +58,15 @@ class PresetVisPlugin implements VisPlugin {
           ? value
           : control.initial;
     }
+    final title = config[titleKey];
+    _module.showTitle = title is bool ? title : preset.showTitle;
   }
 }
 
-class _PresetModule implements VisModule {
+class _PresetModule extends VisTitledModule {
   _PresetModule(this.preset, this._clock)
-    : controls = [for (final control in preset.controls) control.initial];
+    : controls = [for (final control in preset.controls) control.initial],
+      showTitle = preset.showTitle;
 
   final Preset preset;
 
@@ -68,6 +76,12 @@ class _PresetModule implements VisModule {
 
   /// The values of the preset's controls.
   final List<int> controls;
+
+  @override
+  bool showTitle;
+
+  @override
+  VisTitleStyle titleStyle = const VisTitleStyle();
 
   final PresetCanvas canvas = PresetCanvas();
 
@@ -85,6 +99,9 @@ class _PresetModule implements VisModule {
   /// The `[palette]`'s colors, as pixels.
   late final Uint32List _palette = Uint32List(Preset.paletteSize);
 
+  /// Whether the picture has had the whole of the melting title once.
+  bool _stamped = false;
+
   /// The part of `dim` too small for a whole step yet.
   double _dim = 0;
 
@@ -93,21 +110,6 @@ class _PresetModule implements VisModule {
 
   @override
   String get description => preset.name;
-
-  @override
-  int get spectrumChannels => 2;
-
-  @override
-  int get waveformChannels => 2;
-
-  @override
-  Duration get delay => const Duration(milliseconds: 16);
-
-  @override
-  bool get fullscreen => false;
-
-  @override
-  (int, int)? get resolution => null;
 
   @override
   List<VisSetting> get settings => [
@@ -133,11 +135,11 @@ class _PresetModule implements VisModule {
           value: () => controls[i],
           onChanged: (value) => controls[i] = value,
         ),
-        PresetControlKind.color => VisColorsSetting(
+        PresetControlKind.color => VisColorSetting(
           control.label,
-          colors: () => [controls[i]],
-          onChanged: (_, color) => controls[i] = color,
-          onDefaults: () => controls[i] = control.initial,
+          value: () => controls[i],
+          onChanged: (color) => controls[i] = color,
+          onDefault: () => controls[i] = control.initial,
         ),
       },
   ];
@@ -158,6 +160,7 @@ class _PresetModule implements VisModule {
       memory.values[preset.controlSlots[i]] = controls[i].toDouble();
     }
     canvas.reset();
+    _stamped = false;
     _dim = 0;
     for (final values in _kept) {
       values.fillRange(0, values.length, 0);
@@ -193,9 +196,15 @@ class _PresetModule implements VisModule {
   static final int _backgroundSlot = PresetSlots.of("background");
   static final int _fadeSlot = PresetSlots.of("fade");
   static final int _dimSlot = PresetSlots.of("dim");
+  static final int _titleXSlot = PresetSlots.of("title_x");
+  static final int _titleYSlot = PresetSlots.of("title_y");
+  static final int _titleAlignSlot = PresetSlots.of("title_align");
+  static final int _titleSizeSlot = PresetSlots.of("title_size");
+  static final int _titleColorSlot = PresetSlots.of("title_color");
+  static final int _titleAlphaSlot = PresetSlots.of("title_alpha");
 
   @override
-  bool render(VisFrame frame, VisSurface surface) {
+  void render(VisFrame frame, VisSurface surface) {
     final width = surface.width, height = surface.height;
     final now = _clock?.call() ?? _stopwatch.elapsed;
     final last = _last;
@@ -238,6 +247,12 @@ class _PresetModule implements VisModule {
     var background = 0;
     var fade = 0.0;
     var dim = 0.0;
+    values[_titleXSlot] = 0;
+    values[_titleYSlot] = Preset.titleLift - ymax;
+    values[_titleAlignSlot] = 0;
+    values[_titleSizeSlot] = Preset.titleSize;
+    values[_titleColorSlot] = 0xffffff;
+    values[_titleAlphaSlot] = 1;
     final frameBlock = preset.frame;
     if (frameBlock != null) {
       frameBlock.run(memory);
@@ -245,12 +260,33 @@ class _PresetModule implements VisModule {
       fade = values[_fadeSlot].clamp(0.0, 1.0);
       dim = values[_dimSlot].clamp(0.0, 1.0);
     }
+    final title = _title();
+    final age = titleAge;
+    final melted = max(0.0, age - VisTitledModule.titleHold);
+    final alpha = values[_titleAlphaSlot].clamp(0.0, 1.0);
+    titleStyle = VisTitleStyle(
+      x: ((values[_titleXSlot] + xmax) / (2 * xmax)).clamp(0.0, 1.0),
+      y: ((ymax - values[_titleYSlot]) / (2 * ymax)).clamp(0.0, 1.0),
+      align: values[_titleAlignSlot].clamp(-1.0, 1.0),
+      size:
+          values[_titleSizeSlot].clamp(
+            Preset.minTitleSize,
+            Preset.maxTitleSize,
+          ) /
+          2,
+      color: values[_titleColorSlot].toInt(),
+      // The host's sharp line gives way as the melting one takes over.
+      alpha: alpha * (1 - melted / _handover).clamp(0.0, 1.0),
+    );
 
+    // How much of the last picture this one keeps.
+    final keep = fade <= 0
+        ? 0.0
+        : (fade >= 1 ? 1.0 : pow(fade, dt * 60).toDouble());
     canvas.begin(surface.pixels, width, height);
     if (fade <= 0) {
       canvas.clear(background);
     } else {
-      final keep = fade >= 1 ? 1.0 : pow(fade, dt * 60).toDouble();
       _dim += dim * 255 * dt * 60;
       final step = _dim.floor();
       _dim -= step;
@@ -268,6 +304,19 @@ class _PresetModule implements VisModule {
     // The shapes with a trail make the picture the next frame starts from;
     // the palette colors it, and the other shapes go on top.
     _drawShapes(true, xmax, ymax, pixel);
+    if (title == null || melted <= 0) {
+      _stamped = false;
+    } else {
+      // All of it once. After that some is put back: at least what the picture
+      // lost, and more where trails fade, as a moving one carries the thin
+      // letters off before they have built up. Where nothing fades, nothing
+      // is added, which would smear a moving picture solid.
+      final left = pow(1 - melted / VisTitledModule.titleMelt, 2);
+      final share = _stamped ? max(1 - keep, min(0.2, 5 * (1 - keep))) : 1.0;
+      if (_stampTitle(title, alpha * left * share, width, height)) {
+        _stamped = true;
+      }
+    }
     canvas.keepPicture();
     final palette = preset.palette;
     if (palette != null) {
@@ -280,21 +329,44 @@ class _PresetModule implements VisModule {
       canvas.applyPalette(_palette);
     }
     _drawShapes(false, xmax, ymax, pixel);
-    surface
-      ..title = preset.showTitle ? _songTitle() : null
-      ..titleOpaque = false;
-    return true;
+    surface.title = title;
   }
 
-  String? _songTitle() {
-    final context = _context;
-    if (context == null || context.title.isEmpty) return null;
-    String time(int s) => "${s ~/ 60}:${(s % 60).toString().padLeft(2, "0")}";
-    final position = context.positionSeconds;
-    return position > 0
-        ? "${context.title} [${time(position)} / "
-              "${time(context.lengthSeconds)}]"
-        : context.title;
+  /// How long the host's line takes to fade once the melting begins.
+  static const double _handover = 0.5;
+
+  /// The song's title, while it shows or melts.
+  String? _title() {
+    const end = VisTitledModule.titleHold + VisTitledModule.titleMelt;
+    if (!showTitle || titleAge >= end) return null;
+    final title = _context?.title ?? "";
+    return title.isEmpty ? null : title;
+  }
+
+  /// Puts the title into the picture that the next frame starts from, where
+  /// the warp and the trails take it up. Returns whether its shape was there
+  /// to do it with.
+  bool _stampTitle(String title, double strength, int width, int height) {
+    final mask = titleMask;
+    if (mask == null || mask.title != title) return false;
+    final (left, top) = visTitlePlace(
+      titleStyle,
+      pictureWidth: width.toDouble(),
+      pictureHeight: height.toDouble(),
+      width: mask.width.toDouble(),
+      height: mask.height.toDouble(),
+      margin: mask.margin,
+    );
+    canvas.stamp(
+      mask.alpha,
+      mask.width,
+      mask.height,
+      left: left.round(),
+      top: top.round(),
+      color: PresetCanvas.pixelOf(titleStyle.color),
+      alpha: (strength * 256).round(),
+    );
+    return true;
   }
 
   void _drawShapes(bool trail, double xmax, double ymax, double pixel) {

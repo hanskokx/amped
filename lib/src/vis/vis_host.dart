@@ -11,6 +11,8 @@ import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
 import "preset_store.dart";
+import "vis_song_clock.dart";
+import "vis_title_painter.dart";
 
 /// Runs the selected visualization preset's module (`vis_start`/`vis_stop`
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
@@ -120,7 +122,15 @@ class VisHost extends ChangeNotifier implements VisContext {
   /// the latest.
   (int, int)? _size;
   String? _title;
-  bool _titleOpaque = false;
+  VisTitleStyle _titleStyle = const VisTitleStyle();
+
+  final VisSongClock _songClock = VisSongClock();
+  final Stopwatch _time = Stopwatch()..start();
+
+  /// The title's letters for the module to melt: what they were made from,
+  /// and the ones the worker hasn't been sent yet.
+  (String, int, int)? _maskOf;
+  VisTitleMask? _newMask;
 
   /// Counts starts, so that a late worker or frame of an earlier run is
   /// dropped.
@@ -173,17 +183,28 @@ class VisHost extends ChangeNotifier implements VisContext {
 
   /// The title line drawn over the picture.
   String? get overlayTitle => _title;
-  bool get overlayOpaque => _titleOpaque;
+  VisTitleStyle get overlayStyle => _titleStyle;
 
-  /// The main window's title as the plug-ins read it ("3. Title"), without
-  /// the length the song ticker adds.
-  @override
-  String get title {
-    final entry = player.playlist.currentEntry;
-    return entry == null
-        ? ""
-        : "${player.playlist.current + 1}. ${entry.playingTitle}";
+  /// Whether the selected preset shows the song's title: the user's switch,
+  /// which each preset keeps for itself.
+  bool get showTitle => switch (module) {
+    final VisTitledModule titled => titled.showTitle,
+    _ => false,
+  };
+
+  Future<void> setShowTitle(bool value) async {
+    final plugin = this.plugin;
+    final module = this.module;
+    if (plugin == null || module is! VisTitledModule) return;
+    module.showTitle = value;
+    await saveConfig(plugin);
+    notifyListeners();
   }
+
+  /// The playing song's name as the presets show it, without the playlist
+  /// number and length that the main window's song ticker adds.
+  @override
+  String get title => player.playlist.currentEntry?.playingTitle ?? "";
 
   @override
   int get positionSeconds => player.playing ? player.elapsedSec : 0;
@@ -225,6 +246,12 @@ class VisHost extends ChangeNotifier implements VisContext {
 
   /// Selects [module] of [plugin] (restarting it when one is running).
   void select(PresetVisPlugin plugin, int module) {
+    // Its options may be open in the dialog, which saves only the preset
+    // selected when it closes.
+    final outgoing = this.plugin;
+    if (outgoing != null && !identical(outgoing, plugin)) {
+      unawaited(_storeConfig(outgoing));
+    }
     final restart = isRunning;
     if (restart) stop();
     _plugin = plugin;
@@ -281,11 +308,7 @@ class VisHost extends ChangeNotifier implements VisContext {
 
   /// Saves [plugin]'s configuration (after its dialog closes).
   Future<void> saveConfig(PresetVisPlugin plugin) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      "amped.vis_config.${plugin.id}",
-      jsonEncode(plugin.saveConfig()),
-    );
+    await _storeConfig(plugin);
     // The module runs on a copy of the configuration, so it starts anew
     // with the saved one.
     if (isRunning && identical(plugin, this.plugin)) {
@@ -294,6 +317,13 @@ class VisHost extends ChangeNotifier implements VisContext {
       start();
       setFullscreen(fullscreen);
     }
+  }
+
+  Future<void> _storeConfig(PresetVisPlugin plugin) async {
+    // Read before waiting, so that it is what the plug-in holds now.
+    final config = jsonEncode(plugin.saveConfig());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString("amped.vis_config.${plugin.id}", config);
   }
 
   /// Visualization > Start/Stop plug-in.
@@ -318,12 +348,11 @@ class VisHost extends ChangeNotifier implements VisContext {
     _applySize();
   }
 
-  /// Draws at the current mode's size, for modules without a fixed
-  /// resolution, within 1080p.
+  /// Draws at the current mode's size, within 1080p.
   void _applySize() {
     final running = _running;
     final size = _fullscreen ? _screenSize : _windowSize;
-    if (running == null || running.resolution != null || size == null) return;
+    if (running == null || size == null) return;
     _size = limitVisSize(size.$1, size.$2);
   }
 
@@ -340,6 +369,9 @@ class VisHost extends ChangeNotifier implements VisContext {
     notifyListeners();
   }
 
+  /// The pause between frames: no faster than the display.
+  static const Duration _frameTime = Duration(milliseconds: 16);
+
   /// Draws the selected module, or turns the visualization off without one.
   void _begin() {
     final plugin = this.plugin;
@@ -349,16 +381,15 @@ class VisHost extends ChangeNotifier implements VisContext {
     }
     final module = plugin.modules[moduleIndex];
     final size = (_fullscreen ? _screenSize : null) ?? _windowSize;
-    final (width, height) = module.resolution ?? size ?? (640, 480);
+    final (width, height) = size ?? (640, 480);
     _size = limitVisSize(width, height);
     _running = module;
     final run = ++_run;
+    // A new worker has no letters yet.
+    _maskOf = null;
+    _newMask = null;
     unawaited(_startWorker(plugin, moduleIndex, run));
-    // At the module's pace (`delayMs`), but no faster than the display.
-    final delay = module.delay < const Duration(milliseconds: 16)
-        ? const Duration(milliseconds: 16)
-        : module.delay;
-    _timer = Timer.periodic(delay, (_) => _render());
+    _timer = Timer.periodic(_frameTime, (_) => _render());
   }
 
   /// Starts the isolate that runs the module (`Init` and `Render`), which
@@ -412,7 +443,6 @@ class VisHost extends ChangeNotifier implements VisContext {
     player.engine.stopVisualization();
     _size = null;
     _title = null;
-    _titleOpaque = false;
     notifyListeners();
     // Let the window go before its pictures.
     final current = picture.value, previous = _previous;
@@ -452,17 +482,27 @@ class VisHost extends ChangeNotifier implements VisContext {
     final samples = player.engine.visualizationSamples;
     final silent = samples == null || !player.playing || player.paused;
     final VisWorkerFrame? frame;
+    final titleAge = _songClock.update(
+      song: player.playlist.currentEntry,
+      title: title,
+      position: player.elapsedSec,
+      playing: player.playing,
+      paused: player.paused,
+      now: _time.elapsed,
+    );
+    final mask = _newMask;
+    _newMask = null;
     try {
       frame = await worker.render(
         left: silent ? null : samples.$1,
         right: silent ? null : samples.$2,
-        spectrumChannels: module.spectrumChannels,
-        waveformChannels: module.waveformChannels,
         width: size.$1,
         height: size.$2,
         title: title,
         positionSeconds: positionSeconds,
         lengthSeconds: lengthSeconds,
+        titleAge: titleAge,
+        titleMask: mask,
       );
     } on Object catch (error) {
       Arcane.log(
@@ -475,7 +515,7 @@ class VisHost extends ChangeNotifier implements VisContext {
       return;
     }
     if (run != _run) return;
-    if (frame == null || !frame.keepRunning) {
+    if (frame == null) {
       stop();
       return;
     }
@@ -494,10 +534,39 @@ class VisHost extends ChangeNotifier implements VisContext {
       return;
     }
     _title = frame.title;
-    _titleOpaque = frame.titleOpaque;
+    _titleStyle = frame.titleStyle ?? const VisTitleStyle();
     _previous?.dispose();
     _previous = picture.value;
     picture.value = image;
+    if (frame.title case final shown?) {
+      unawaited(_makeMask(shown, _titleStyle, frame.width, frame.height, run));
+    }
+  }
+
+  /// Draws [title]'s letters for a picture of [width] by [height], unless
+  /// that is done, for the worker's next frame.
+  Future<void> _makeMask(
+    String title,
+    VisTitleStyle style,
+    int width,
+    int height,
+    int run,
+  ) async {
+    // How much the picture is enlarged where it is shown.
+    final shownAt = _fullscreen ? _screenSize : _windowSize;
+    final zoom = shownAt == null
+        ? 1.0
+        : min(shownAt.$1 / width, shownAt.$2 / height);
+    final size = visTitleFontSize(
+      style,
+      shortestSide: min(width, height).toDouble(),
+      least: visTitleMinSize / zoom,
+    ).round();
+    final of = (title, size, width);
+    if (of == _maskOf) return;
+    _maskOf = of;
+    final mask = await visTitleMask(title, size: size, pictureWidth: width);
+    if (run == _run && of == _maskOf) _newMask = mask;
   }
 
   @override

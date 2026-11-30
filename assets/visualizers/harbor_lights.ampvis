@@ -23,6 +23,8 @@ fade = 0.62
 dim = 0.004
 shore = -ymax * 0.34
 storey = ymax * 0.9 / floors
+// The title is lit like the windows, only paler.
+title_color = mix(lamp, rgb(1, 1, 1), 0.55)
 
 [shape glow]
 points: 576
@@ -59,7 +61,8 @@ loudness = clamp(spec(0.004 + 0.8 * at ^ 2) * (1 + 2.5 * at), 0, 1) ^ 0.8
 lit = max(loudness, lit - dt * 1.5)
 // How tall each building stands in the dark.
 built = floors * (0.15 + 0.3 * fract(sin(tower * 12.9898) * 43758.5453))
-glowing = level_at < lit * floors
+// A window lights once the sound fills a quarter of it.
+glowing = level_at + 0.25 < lit * floors
 visible = tower < towers and level_at < floors and (glowing or level_at < built)
 move = n % 2 == 0
 x = mix(-xmax, xmax, (tower + 0.16 + (n % 2) * 0.68) / towers)
@@ -80,7 +83,7 @@ level_at = pane % 32
 at = (tower + 0.5) / towers
 loudness = clamp(spec(0.004 + 0.8 * at ^ 2) * (1 + 2.5 * at), 0, 1) ^ 0.8
 lit = max(loudness, lit - dt * 1.5)
-visible = water and tower < towers and level_at < floors and level_at < lit * floors
+visible = water and tower < towers and level_at < floors and level_at + 0.25 < lit * floors
 move = n % 2 == 0
 depth = level_at / floors
 // The water sways the lower reaches most.

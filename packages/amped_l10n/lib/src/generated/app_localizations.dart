@@ -2305,7 +2305,7 @@ abstract class AppLocalizations {
   /// Name of the visualizer preset file type in file dialogs.
   ///
   /// In en, this message translates to:
-  /// **'Visualizer presets'**
+  /// **'Visualizer presets (*.ampvis;*.avz;*.aviz)'**
   String get visPresetFiles;
 
   /// Button that opens the configuration of the active plug-in.
@@ -2403,6 +2403,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This plug-in has no configuration.'**
   String get pluginNoConfiguration;
+
+  /// Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Show song title'**
+  String get visShowSongTitle;
 
   /// Confirmation button of a dialog.
   ///

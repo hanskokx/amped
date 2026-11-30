@@ -74,6 +74,49 @@ void main() {
     expect((await store.add(file.path)).id, "preset.user.a-2");
   });
 
+  for (final extension in ["avz", "aviz"]) {
+    test("a .$extension preset is added, kept as one and removed", () async {
+      final added = await store.add(write("Glow.$extension", _source).path);
+      expect(added.id, "preset.user.glow/$extension");
+      final kept = File("${temp.path}/presets/glow.$extension");
+      expect(kept.readAsStringSync(), _source);
+      expect((await store.load()).last.id, added.id);
+      expect(
+        (await store.add(write("Glow.$extension", _source).path)).id,
+        added.id,
+      );
+      await store.remove(added);
+      expect(kept.existsSync(), isFalse);
+      expect(await store.load(), hasLength(PresetStore.bundled.length));
+    });
+  }
+
+  test("files that differ only in extension are presets apart", () async {
+    final folder = Directory("${temp.path}/presets")..createSync();
+    for (final name in ["a.ampvis", "a.avz", "a.aviz", "b.AVZ", "c.txt"]) {
+      File("${folder.path}/$name").writeAsStringSync(_source);
+    }
+    final loaded = (await store.load()).where(PresetStore.isUserPreset);
+    expect(loaded.map((p) => p.id), [
+      "preset.user.a",
+      "preset.user.a/aviz",
+      "preset.user.a/avz",
+      "preset.user.b/AVZ",
+    ]);
+    // A saved selection is split at ":".
+    expect(loaded.map((p) => p.id), everyElement(isNot(contains(":"))));
+    for (final preset in loaded.toList()) {
+      await store.remove(preset);
+    }
+    expect(folder.listSync().map((f) => f.uri.pathSegments.last), ["c.txt"]);
+  });
+
+  test("a preset from a file of another name is saved as .ampvis", () async {
+    final added = await store.add(write("pasted.txt", _source).path);
+    expect(added.id, "preset.user.pasted");
+    expect(File("${temp.path}/presets/pasted.ampvis").existsSync(), isTrue);
+  });
+
   test("a preset with a mistake, or too large, isn't copied", () async {
     await expectLater(
       store.add(write("bad.ampvis", "$_source y = nope\n").path),

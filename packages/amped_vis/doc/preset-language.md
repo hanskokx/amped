@@ -49,7 +49,9 @@ color = tint
 
 ## File layout
 
-The file is UTF-8, at most 64 KiB, with the extension `.ampvis`. Lines end in
+The file is UTF-8, at most 64 KiB, with the extension `.ampvis`, `.avz` or
+`.aviz`, in either case. The three differ in name alone: each holds this same
+language. Amped saves with `.ampvis` unless asked for another. Lines end in
 LF or CRLF. `//` starts a comment that runs to the end of the line, except
 inside a quoted string or an information value (which can hold a web
 address). Blank lines are ignored. Names, keywords and function
@@ -60,8 +62,8 @@ In order:
 1. **Version line:** `amped-preset 1`. It must be the first line.
 2. **Information:** `key: value` lines. The value is the rest of the line.
    `name` is required (1 to 80 characters). `author` and `description` are
-   optional. `title: on` draws the track's title and time across the top of
-   the picture; it is `off` by default.
+   optional. `title: on` shows the [song title](#song-title) over the picture;
+   it is `off` by default.
 3. **Controls:** the options shown in the settings dialog.
 4. **Blocks:** `[init]`, `[frame]`, `[warp]`, `[palette]` and
    `[shape NAME]`. All are optional, but a preset needs at least one `[shape]`
@@ -84,7 +86,7 @@ color  ID "Label" = #RRGGBB
 | `slider` | number, a whole number from MIN to MAX | `VisSliderSetting` |
 | `toggle` | number, 1 (on) or 0 (off) | `VisToggleSetting` |
 | `choice` | number, the option's position from 0 | `VisChoiceSetting` |
-| `color` | color | `VisColorsSetting` with one swatch |
+| `color` | color | `VisColorSetting` |
 
 Slider limits and defaults are whole numbers from -1000000 to 1000000, because
 the settings dialog has only whole-number sliders. Divide in code for finer
@@ -198,7 +200,7 @@ Then, for each frame:
 7. Each shape without a trail is run and drawn over it, in file order.
 
 The audio inputs and `dt` can be read in `[init]`, where they are 0. Changing
-a control restarts the preset, as changing a plug-in's settings does today.
+a control restarts the preset.
 
 ## Coordinates
 
@@ -289,8 +291,9 @@ held to the range. `spec` and `wave` interpolate between neighboring values.
 |---|---|---|
 | `background` (color) | black | the color behind everything |
 | `fade` (number) | 0 | how much of the previous picture is left after 1/60 s, 0 to 1 |
-
 | `dim` (number) | 0 | how much of full brightness each channel then loses in 1/60 s, toward `background`, 0 to 1 |
+
+`[frame]` also has the [song title's outputs](#song-title).
 
 `dim` needs a `fade` above 0. It takes the same amount from bright and faint
 trails alike. Amounts smaller than one color step add up over frames.
@@ -304,6 +307,74 @@ disappear completely. A `fade` of 1 keeps the picture.
 
 When the picture changes size, the previous picture is scaled to the new size.
 The first frame has a previous picture of plain `background`.
+
+## Song title
+
+When a song starts, Amped can show its name near the bottom of the picture,
+as in "Artist - Song", for **2 seconds**. The letters then **melt into the
+picture** over the next 3 seconds.
+
+**Whether it shows is the user's choice.** The options of every preset have a
+**Show song title** check box, which Amped saves for each preset. `title: on`
+only says how that box starts: checked, or without the line, not. Phones have
+the same switch in the visualizer's menu. It isn't one of the preset's
+controls, so it doesn't count toward their limit, can't collide with a control
+ID, and code can't read it.
+
+**How it looks is up to the preset**, through outputs of `[frame]`. With none
+of them set, the title is white and centered near the bottom. A preset can
+style the title and still leave `title:` off, for users who turn it on.
+
+| Output | Default | Meaning |
+|---|---|---|
+| `title_x` | 0 | where the line is across the picture |
+| `title_y` | `0.16 - ymax` | where the middle of the line is |
+| `title_align` | 0 | which part of the line is at `title_x`: -1 its left end, 0 its middle, 1 its right end; values between slide from one to the next |
+| `title_size` | 0.07 | the size of the text (its font size) in coordinate units, 0.03 to 0.4 |
+| `title_color` (color) | white | the color of the text |
+| `title_alpha` | 1 | opacity, 0 to 1; 0 hides the line |
+
+All are ordinary outputs: they may use controls, shared variables and the
+audio inputs, they may change every frame, and they return to their defaults
+before the next one.
+
+```text
+[frame]
+title_x = -xmax          // against the left edge,
+title_y = ymax           // at the top
+title_align = -1
+title_color = tint
+title_size = 0.06 + beat * 0.02
+```
+
+**The whole line stays inside the picture**, with a small margin: a position at
+or past an edge puts it against that edge. A title too wide for the picture is
+cut short with "…". Positions follow the picture's [coordinates](#coordinates),
+so use `xmax` and `ymax` for the edges.
+
+**While it shows**, Amped draws the line over everything else, at the screen's
+own resolution, so it stays sharp when the picture is scaled up. The text is
+bold, with a thin dark edge to keep it readable over bright pictures. It is
+never drawn smaller than 11 of the screen's logical pixels (skin pixels, in a
+skinned window), whatever `title_size` says. The font may differ between
+systems.
+
+**To melt**, the letters are blended once into the picture, after the shapes
+with a trail, while the sharp line fades in the first half second. After that,
+each frame puts some back, less as the 3 seconds run out: at least what `fade`
+wore away, and more where the trails fade, so that a moving picture shows the
+letters for the whole melt. The letters are part of the picture: the warp carries them
+off, `fade` and `dim` wear them away, and `[palette]` colors them by their red
+channel, as it does everything it is given. So the melt looks different in
+each preset. With `fade` at 0 they dissolve where they are. With `fade` at 1
+there is just the one copy, which stays in the picture until the preset moves
+it out or `dim` wears it away, however long that takes. Shapes without a trail
+are drawn over the letters.
+
+A song starts when playback of it begins, when it begins again, or when a
+stream names its next one. The title doesn't come back when the user seeks
+within the song, switches presets or opens the visualizer part way through.
+Pausing holds it as it is. While stopped there is no title.
 
 ## Warp block
 
@@ -426,38 +497,47 @@ the worker doesn't report yet.
 
 ## Audio analysis
 
-Amped computes the audio inputs from the `VisFrame` the plug-in API already
-provides, so the API does not change. The data is coarse: it comes from the
-high byte of each sample. When nothing is playing or playback is paused, the
-frame is silent.
+Amped computes the audio inputs from a `VisFrame`
+([amped_vis_api](../../amped_vis_api)), which holds each channel's waveform
+and spectrum. It is made from the latest 1024 samples, as the decoder produced
+them: the volume doesn't change them. When nothing is playing or playback is
+paused, the frame is silent.
 
-- **Waveform:** the 576 signed values of each channel, divided by 128.
-- **Spectrum:** the first 512 of a channel's 576 values, divided by 255.
-  The remaining values are a synthetic tail and are not used. The scale is
-  linear in frequency, so music crowds toward low `f`; `spec(i ^ 2)` spreads
-  it out.
+- **Waveform:** the newest 576 samples of each channel, from -1 to 1.
+- **Spectrum:** 512 values for each channel. The last 1024 samples are shaped
+  with a periodic Hann window (`0.5 - 0.5 cos(2 pi n / 1024)`) and Fourier
+  transformed. Value `i`, from 0, is for `(i + 1) / 1024` of the sample rate,
+  so the first is one step above 0 Hz and the last is half the sample rate.
+  It is `min(1, 4 * a)`, where `a` is the amplitude a steady sine in that
+  place would have: `4 |X| / 1024` for the transform's value `X`, and half
+  that for the last. So a sine at a quarter of full scale reads 1, and the
+  Hann window shows half as much in each neighbor.
 
-The frame holds 256 frequency bins, bin `k` at index `2k + 1`. A band's raw
-level is the mean of its bins over both channels, divided by 255. Bin 0 is
-skipped. *(Everything below is provisional.)*
+Both scales are linear: in amplitude, so quiet sounds read low and the high
+frequencies of most music lowest (`sqrt` or a lift that grows with `f` brings
+them out), and in frequency, so music crowds toward low `f` (`spec(i ^ 2)`
+spreads it out).
 
-| Band | Bins |
-|---|---|
-| bass | 1 to 3 |
-| mid | 4 to 40 |
-| treble | 41 to 255 |
+A band's raw level is the mean of its spectrum values over both channels.
+*(The bands and everything below are provisional.)*
+
+| Band | Values | At 44.1 kHz |
+|---|---|---|
+| bass | 0 to 5 | 43 to 258 Hz |
+| mid | 6 to 79 | 301 Hz to 3.4 kHz |
+| treble | 80 to 511 | 3.5 to 22.05 kHz |
 
 For each band, starting from 0:
 
 - `level = max(raw, level * exp(-dt / 0.15))`: rises at once, falls smoothly.
 - `average += (raw - average) * (1 - exp(-dt / 1.0))`
-- `_rel = clamp(level / max(average, 0.01), 0, 4)`
+- `_rel = clamp(level / max(average, 0.005), 0, 4)`
 
 `beat` is 1 when the raw bass is more than 1.4 times the bass average from
 the previous frame and more than 0.05, and at least 0.2 s have passed since
 the last beat.
 
-The frequency each bin covers depends on the audio sample rate.
+The frequencies the values stand for depend on the audio sample rate.
 
 ## Errors and versions
 
@@ -531,7 +611,7 @@ color = hsv(hue + i * 0.2, 0.8, 1)
 size = 0.008
 ```
 
-## How it fits the plug-in API
+## How it fits the visualization API
 
 A preset runs as a `VisModule`, so the host, the visualization window,
 fullscreen and Random treat it like any other.
@@ -540,10 +620,11 @@ fullscreen and Random treat it like any other.
 |---|---|
 | `description` | `name` |
 | `settings` | built from the controls |
-| `spectrumChannels`, `waveformChannels` | 2 and 2 |
-| `delay` | 16 ms |
-| `resolution` | `null`: follows the window, which Amped keeps within 1080p |
+| `showTitle`, `titleStyle` | the [song title](#song-title); `VisTitledModule` in `amped_vis` adds them to `VisModule` |
 | `init` / `render` / `quit` | create state / run a frame / drop state |
+
+A preset's picture follows its window, which Amped keeps within 1080p, and a
+frame is drawn at most every 16 ms.
 
 The preset's source reaches the worker isolate, which builds its own
 plug-ins, through the plug-in's factory. Every plug-in the host lists is a
@@ -552,8 +633,11 @@ removes them.
 
 Sharing is the file itself: import it or drop it on Amped, export it, or copy
 and paste its text. A preset is added only after it loads without errors. The
-app keeps added presets in the `presets` folder of its support directory, and
-ships [its own](#bundled-presets) in `assets/visualizers`.
+app keeps added presets in the `presets` folder of its support directory, each
+with the extension it came with, and loads every `.ampvis`, `.avz` and
+`.aviz` file there. On macOS, Windows and Linux, each of the three extensions
+is a file type that opens in Amped. The app ships [its own](#bundled-presets)
+presets in `assets/visualizers`.
 
 ## Bundled presets
 
@@ -629,6 +713,6 @@ mean:
 - filled shapes
 - user functions
 - values carried from one point to the next, as filters along a wave need
-- images, text and the track title
+- images and text, and a say in the title line's words or font
 - a live change of code that keeps variables and trails (editor behavior,
   not part of the file)

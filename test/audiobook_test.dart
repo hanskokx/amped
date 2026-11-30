@@ -69,7 +69,6 @@ class _FakeVideo extends VideoEngine {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   }) async {
     played.add(location);
     return const Duration(minutes: 30);

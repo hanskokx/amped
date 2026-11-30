@@ -94,7 +94,7 @@ class PresetStore {
           folder
               .listSync()
               .whereType<File>()
-              .where((file) => file.path.endsWith(".${Preset.extension}"))
+              .where((file) => Preset.extensionOf(file.path) != null)
               .toList()
             ..sort((a, b) => a.path.compareTo(b.path));
       for (final file in files) {
@@ -120,24 +120,24 @@ class PresetStore {
     Preset.parse(source);
     final folder = await (await _folder()).create(recursive: true);
     final base = _fileName(path);
-    var name = base;
+    // The copy keeps the kind of file it was.
+    final extension = Preset.extensionOf(path) ?? Preset.extension;
+    var file = File("${folder.path}/$base.$extension");
     for (var n = 2; ; n++) {
-      final file = File("${folder.path}/$name.${Preset.extension}");
       if (!file.existsSync()) {
         await file.writeAsString(source);
         break;
       }
       if (await file.readAsString() == source) break;
-      name = "$base-$n";
+      file = File("${folder.path}/$base-$n.$extension");
     }
-    return PresetVisPlugin.parse("$_userPrefix$name", source);
+    return PresetVisPlugin.parse(_userId(file.path), source);
   }
 
   /// Deletes the file of a preset the user added.
   Future<void> remove(PresetVisPlugin plugin) async {
     if (!isUserPreset(plugin)) return;
-    final name = plugin.id.substring(_userPrefix.length);
-    final file = File("${(await _folder()).path}/$name.${Preset.extension}");
+    final file = File("${(await _folder()).path}/${_fileOf(plugin.id)}");
     if (file.existsSync()) await file.delete();
   }
 
@@ -160,9 +160,24 @@ class PresetStore {
     return name.isEmpty ? "preset" : name;
   }
 
+  /// The id of the preset in the folder's file at [path]: its name, then,
+  /// unless it ends in [Preset.extension], a slash (which no file name can
+  /// hold) and the extension, so that `a.ampvis` and `a.avz` stay apart.
   static String _userId(String path) {
     final name = path.split(RegExp(r"[/\\]")).last;
-    return "$_userPrefix${name.substring(0, name.lastIndexOf("."))}";
+    final dot = name.lastIndexOf(".");
+    final extension = name.substring(dot + 1);
+    final kind = extension == Preset.extension ? "" : "/$extension";
+    return "$_userPrefix${name.substring(0, dot)}$kind";
+  }
+
+  /// The name of the file behind the user's preset [id].
+  static String _fileOf(String id) {
+    final name = id.substring(_userPrefix.length);
+    final slash = name.indexOf("/");
+    return slash < 0
+        ? "$name.${Preset.extension}"
+        : "${name.substring(0, slash)}.${name.substring(slash + 1)}";
   }
 
   static void _log(String message, String name, Object error) => Arcane.log(

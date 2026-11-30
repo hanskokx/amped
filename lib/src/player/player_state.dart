@@ -4,7 +4,6 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_vis/amped_vis.dart";
-import "package:amped_youtube/amped_youtube.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
@@ -15,7 +14,6 @@ import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer.dart";
 import "playlist.dart";
-import "shared_youtube.dart";
 import "subtitle_files.dart";
 import "video_cast.dart";
 import "video_engine.dart";
@@ -82,10 +80,8 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     this.video,
     Playlist? playlist,
     RemoteFiles? remoteFiles,
-    YouTubeResolver? youtube,
-  }) : playlist = playlist ?? Playlist(youtube: youtube),
+  }) : playlist = playlist ?? Playlist(),
        _remoteFiles = remoteFiles ?? RemoteFiles.shared,
-       _youtube = youtube ?? sharedYouTube,
        _uiScale = uiScale.clamp(1.0, 2.0),
        _engine = engine ?? AudioEngine() {
     this.playlist.addListener(notifyListeners);
@@ -94,9 +90,6 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Copies the tracks on network shares to this machine to play them.
   final RemoteFiles _remoteFiles;
-
-  /// Finds the audio of YouTube links.
-  final YouTubeResolver _youtube;
 
   /// How the copy of the track being fetched from a network share is
   /// coming along; null when nothing is being fetched.
@@ -515,42 +508,18 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     // Formats SoLoud cannot decode are decoded to a file by media_kit, with
     // no picture: the decoded file keeps the EQ, visualizations, volume
     // and seeking working as for any track.
-    final youtubeVideo = YouTubeLink.tryParse(entry.location)?.videoUrl;
     // A source's AAC (audiobooks) is played by the video engine, from the
     // address it is streamed from, with no picture.
     final soundInVideoEngine =
         video != null && SourceLocation.playsInVideoEngine(entry.location);
     final decoded =
-        youtubeVideo != null ||
-        (!isVideo &&
-            (!entry.isUrl || RemoteFiles.isRemote(entry.location)) &&
-            Playlist.needsDecoder(entry.location));
+        !isVideo &&
+        (!entry.isUrl || RemoteFiles.isRemote(entry.location)) &&
+        Playlist.needsDecoder(entry.location);
     var location = entry.location;
     // A video on a network share is streamed from it; any other track on
     // one plays from a copy on this machine.
     var videoLocation = entry.location;
-    // A YouTube video plays, picture and sound, through the video engine
-    // from the two streams the resolver finds for it; without a picture it
-    // plays as sound, decoded like any format SoLoud can't read.
-    String? youtubeSound;
-    var pictureFromYouTube = false;
-    if (youtubeVideo != null) {
-      final streams = await _youtube.streams(youtubeVideo);
-      if (request != _playRequest) return;
-      if (streams == null) {
-        if (_startingRequest == request) _startingRequest = -1;
-        _skipUnplayable(index);
-        return;
-      }
-      final picture = streams.video;
-      if (picture != null && video != null) {
-        pictureFromYouTube = true;
-        location = videoLocation = picture;
-        youtubeSound = streams.audio;
-      } else {
-        location = videoLocation = streams.audio;
-      }
-    }
     if (RemoteFiles.isRemote(location) && isVideo && video != null) {
       try {
         location = videoLocation = await _remoteFiles.stream(location);
@@ -621,7 +590,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
       }
       if (request != _playRequest) return;
     }
-    if (isVideo || pictureFromYouTube || soundInVideoEngine) {
+    if (isVideo || soundInVideoEngine) {
       if (video == null) {
         if (_startingRequest == request) _startingRequest = -1;
         _skipUnplayable(index);
@@ -632,7 +601,6 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
       if (request != _playRequest) return;
       final length = await video.play(
         videoLocation,
-        audioLocation: youtubeSound,
         volume: _castFollow ? 0 : volume / 255,
         balance: balance / 127,
         onFinished: () => _onTrackFinished(request),
@@ -644,7 +612,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
         return;
       }
       if (videoAutoOpen && !soundInVideoEngine) setVideoOpen(true);
-      if (isVideo && !pictureFromYouTube && !soundInVideoEngine) {
+      if (isVideo && !soundInVideoEngine) {
         unawaited(_addSubtitleFiles(entry.location, video, request));
       }
       _startedPlaying(entry, length);

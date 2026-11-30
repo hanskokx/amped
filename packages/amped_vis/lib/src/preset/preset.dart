@@ -126,7 +126,17 @@ abstract final class PresetSlots {
   ];
   static const List<String> shapeInputs = ["n", "count", "i"];
   static const List<String> warpInputs = ["x", "y", "rad", "ang"];
-  static const List<String> frameOutputs = ["background", "fade", "dim"];
+  static const List<String> frameOutputs = [
+    "background",
+    "fade",
+    "dim",
+    "title_x",
+    "title_y",
+    "title_align",
+    "title_size",
+    "title_color",
+    "title_alpha",
+  ];
   static const List<String> warpOutputs = ["sx", "sy"];
   static const List<String> shapeOutputs = [
     "x",
@@ -186,7 +196,23 @@ class Preset {
       _PresetParser(source, random).parse();
 
   static const int formatVersion = 1;
+
+  /// The extension a preset is saved with unless another is asked for.
   static const String extension = "ampvis";
+
+  /// The extensions of preset files, [extension] first. They differ in name
+  /// alone: a file of any of them holds the same language.
+  static const List<String> extensions = [extension, "avz", "aviz"];
+
+  /// Which of [extensions] the name of the file at [path] ends in, in either
+  /// case, or null when it is no preset's name.
+  static String? extensionOf(String path) {
+    final name = path.toLowerCase();
+    for (final extension in extensions) {
+      if (name.endsWith(".$extension")) return extension;
+    }
+    return null;
+  }
 
   static const int maxBytes = 64 * 1024;
   static const int maxShapes = 8;
@@ -219,8 +245,19 @@ class Preset {
   final PresetBlock? palette;
   final List<PresetShape> shapes;
 
-  /// Whether the track's title is drawn over the picture.
+  /// Whether the track's title is drawn over the picture until the user
+  /// says otherwise.
   final bool showTitle;
+
+  /// How far above the bottom edge the title's middle is, in coordinate
+  /// units, unless `[frame]` sets `title_y`.
+  static const double titleLift = 0.16;
+
+  /// The size of the title's text in coordinate units, unless `[frame]` sets
+  /// `title_size`, and the least and most it can be.
+  static const double titleSize = 0.07;
+  static const double minTitleSize = 0.03;
+  static const double maxTitleSize = 0.4;
 
   /// The operations a frame counts as.
   final int operations;
@@ -784,6 +821,13 @@ class _PresetParser {
         output("background", 0, PresetType.color);
         output("fade", 0);
         output("dim", 0);
+        // Their defaults depend on the picture, so the runtime sets them.
+        for (final name in PresetSlots.frameOutputs) {
+          own[name] ??= PresetSymbol(
+            PresetSlots.of(name),
+            name == "title_color" ? PresetType.color : PresetType.number,
+          );
+        }
       case "palette":
         input("i");
         output("color", 0, PresetType.color);
