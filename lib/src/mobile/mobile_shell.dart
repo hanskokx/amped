@@ -18,9 +18,12 @@ import "../app/amped_menus.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../library/library_source_manager.dart";
+import "../library/library_view_settings.dart";
 import "../library/media_library.dart";
+import "../library/play_stats.dart";
 import "../library/ratings.dart";
 import "../library/saved_playlists.dart";
+import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
@@ -34,15 +37,14 @@ import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
 import "mobile_files.dart";
-import "mobile_library_page.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
+import "mobile_window_stack.dart";
 
-/// The app on a phone or tablet: the main window, equalizer and playlist
-/// editor on one screen. It is what the classic windows ask things
+/// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
 class MobileShell extends ChangeNotifier implements ClassicHost {
   MobileShell({
@@ -82,6 +84,56 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The playlists kept by name, in the tag cache's database.
   final SavedPlaylists savedPlaylists = SavedPlaylists();
+
+  /// How often things were played, for the Media Library's statistics.
+  late final PlayStats playStats = PlayStats(
+    () => switch (player.playlist.tagCache) {
+      final PlayStatsStore store => store,
+      _ => null,
+    },
+  );
+
+  /// How the Media Library was left; null if it never was.
+  LibraryViewSettings? libraryViewSettings;
+  Future<void>? _librarySettings;
+
+  /// Whether [libraryViewSettings] has been read.
+  bool get libraryViewSettingsRead => _librarySettingsRead;
+  bool _librarySettingsRead = false;
+
+  /// Reads [libraryViewSettings], once.
+  Future<void> readLibraryViewSettings() => _librarySettings ??= () async {
+    final prefs = await SharedPreferences.getInstance();
+    if (LibraryViewSettings.saved(prefs)) {
+      libraryViewSettings ??= LibraryViewSettings.load(prefs);
+    }
+    _librarySettingsRead = true;
+  }();
+
+  void saveLibraryViewSettings(LibraryViewSettings settings) {
+    libraryViewSettings = settings;
+    unawaited(SharedPreferences.getInstance().then(settings.save));
+  }
+
+  /// Counts a play of [entry] in the statistics: a song or a podcast episode
+  /// (audiobooks are not counted).
+  void _countPlay(PlaylistEntry entry) {
+    final location = entry.location;
+    if (sources.isBook(location)) return;
+    unawaited(
+      playStats.record(
+        location,
+        sources.isPodcast(location) ? PlayKind.podcast : PlayKind.music,
+        title: entry.trackTitle ?? entry.title,
+        artist: entry.artist,
+        album: entry.album,
+      ),
+    );
+  }
+
+  /// Asks for a name, offering [value]; null when cancelled.
+  Future<String?> askName(String title, String value) =>
+      _promptName(title, value);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
@@ -162,9 +214,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   /// Keeps the playlist file at [path], called [fileName], as a saved
-  /// playlist and loads it. Of its entries, those that can be reached from
-  /// here are kept: addresses, and files the app can read.
-  Future<void> importPlaylist(String path, String fileName) async {
+  /// playlist and loads it (unless [load] is false). Of its entries, those
+  /// that can be reached from here are kept: addresses, and files the app can
+  /// read.
+  Future<void> importPlaylist(
+    String path,
+    String fileName, {
+    bool load = true,
+  }) async {
     final listed = await Playlist.readList(path);
     final items = [
       for (final item in listed)
@@ -184,7 +241,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       dot > 0 ? fileName.substring(0, dot) : fileName,
       items,
     );
-    await loadPlaylist(saved);
+    if (load) await loadPlaylist(saved);
     if (items.length < listed.length) {
       showMessage(
         localizations.mobileSkippedEntries(listed.length - items.length),
@@ -410,6 +467,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SourceLocation.resolver = resolveLocation;
     SourceLocation.artworkResolver = artworkOf;
     player.resumeOffer = _offerResume;
+    player.playCounter = _countPlay;
     player.progressReporter = (entry, position, length, {required finished}) {
       // The Music library keeps no place in its songs for us.
       if (_song(entry.location) != null) return;
@@ -484,7 +542,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     showMessage(localizations.mobileAddedToPlaylist(locations.length));
   }
 
-  void showLibrary() => _push((_) => MobileLibraryPage(shell: this));
+  /// Goes back to the player and shows the Media Library's window.
+  void showLibrary() {
+    navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setLibraryOpen(true);
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.library;
+  }
 
   /// Where dialogs, sheets and pages open, and messages show.
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey();
@@ -504,6 +569,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     if (player.playlist.tagCache case final cache?) {
       await savedPlaylists.open(cache);
     }
+    unawaited(playStats.load());
     // Android's folders. The Music library is asked for when the Media
     // Library is opened, as asking brings up the system's question.
     if (music case final FolderMusic folders) {
@@ -535,7 +601,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(_loadPlayingRating);
     ratings.dispose();
     savedPlaylists.dispose();
+    playStats.dispose();
     music?.dispose();
+    _albumArt?.dispose();
+    windows.dispose();
+    revealRequest.dispose();
     visualizer.dispose();
     vis.dispose();
     super.dispose();
@@ -560,10 +630,47 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   PlaylistNavigator? playlistNavigator;
 
-  /// The unscaled sizes of the playlist editor and the visualizer when they
-  /// fill the rest of the screen, which sets them.
+  /// The unscaled sizes of the windows whose places the screen sets.
   Size playlistSize = SkinWindow.pl.defaultSize;
   Size visSize = SkinWindow.vis.defaultSize;
+  Size albumArtSize = SkinWindow.albumArt.defaultSize;
+  Size librarySize = SkinWindow.library.defaultSize;
+
+  /// Where the player's windows are.
+  final WindowStack windows = WindowStack();
+
+  /// A window to scroll into view.
+  final ValueNotifier<SkinWindow?> revealRequest = ValueNotifier(null);
+
+  /// The playing item's cover, for the Album Art window.
+  NowPlayingArt get albumArt =>
+      _albumArt ??= NowPlayingArt(player, read: readCover);
+  NowPlayingArt? _albumArt;
+
+  static const _libraryOpenKey = "amped.mobile_library_open";
+
+  /// Whether the Media Library's window is open.
+  bool get libraryOpen => _libraryOpen;
+  bool _libraryOpen = false;
+
+  void setLibraryOpen(bool value) {
+    if (_libraryOpen == value) return;
+    _libraryOpen = value;
+    notifyListeners();
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.setBool(_libraryOpenKey, value),
+      ),
+    );
+  }
+
+  /// Loads which of the app's own windows were open, and where they all were.
+  Future<void> loadWindows() async {
+    final prefs = await SharedPreferences.getInstance();
+    _libraryOpen = prefs.getBool(_libraryOpenKey) ?? false;
+    await loadVisOpen();
+    await windows.load();
+  }
 
   /// The visualization plug-ins, and when they run.
   late final VisHost vis = VisHost(player);
@@ -622,6 +729,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SkinWindow.main => skin?.mainSize ?? window.defaultSize,
     SkinWindow.pl => playlistSize,
     SkinWindow.vis => visSize,
+    SkinWindow.albumArt => albumArtSize,
+    SkinWindow.library => librarySize,
     _ => window.defaultSize,
   };
 
@@ -638,6 +747,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         player.setPlOpen(open);
       case SkinWindow.vis:
         setVisOpen(open);
+      case SkinWindow.albumArt:
+        player.setAlbumArtOpen(open);
+      case SkinWindow.library:
+        setLibraryOpen(open);
       default:
         // The main window stays, and there are no other windows.
         break;
@@ -650,6 +763,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SkinWindow.eq => player.eqOpen,
     SkinWindow.pl => player.plOpen,
     SkinWindow.vis => visOpen,
+    SkinWindow.albumArt => player.albumArtOpen,
+    SkinWindow.library => libraryOpen,
     _ => false,
   };
 
@@ -683,6 +798,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   Future<void> showItems(
     List<NativeMenuItem> items, {
     Map<String, IconData> icons = const {},
+    ({Color background, Color text})? colors,
   }) async {
     final context = _context;
     if (context == null) return;
@@ -690,7 +806,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _notAvailable();
       return;
     }
-    await showTouchMenu(context, items, icons: icons);
+    await showTouchMenu(context, items, icons: icons, colors: colors);
   }
 
   /// What [menu] holds on a phone.
@@ -775,12 +891,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         onSelected: () => toggle(SkinWindow.pl),
       ),
       NativeMenuItem(
+        label: text.albumArt,
+        checked: player.albumArtOpen,
+        onSelected: () => toggle(SkinWindow.albumArt),
+      ),
+      NativeMenuItem(
         label: text.visualizerTitle,
         checked: visOpen,
         onSelected: () => toggle(SkinWindow.vis),
       ),
+      NativeMenuItem(
+        label: text.mediaLibrary,
+        checked: libraryOpen,
+        onSelected: () => toggle(SkinWindow.library),
+      ),
       const NativeMenuItem.separator(),
-      NativeMenuItem(label: text.mediaLibrary, onSelected: showLibrary),
       NativeMenuItem(label: text.skins, onSelected: showSkins),
       NativeMenuItem(label: text.preferences, onSelected: showPreferences),
       const NativeMenuItem.separator(),
@@ -848,6 +973,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     localizations.openPlaylist: Icons.folder_open,
     localizations.equalizer: Icons.equalizer,
     localizations.playlistEditor: Icons.queue_music,
+    localizations.albumArt: Icons.album,
     localizations.visualizerTitle: Icons.graphic_eq,
     localizations.mediaLibrary: Icons.library_music,
     localizations.skins: Icons.palette,

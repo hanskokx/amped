@@ -443,6 +443,9 @@ class _PlMainLayoutState extends State<_PlMainLayout>
                     onLongPress: (p) =>
                         _onTouchLongPress(p + const Offset(_listLeft, 0)),
                     onScroll: _scrollBy,
+                    // With nothing to scroll, the finger scrolls what is
+                    // around the window.
+                    scrolls: playlist.length > _visibleRows,
                   )
                 : Listener(
                     onPointerDown: (event) {
@@ -690,7 +693,11 @@ class _PlTouchList extends StatefulWidget {
     required this.onTap,
     required this.onLongPress,
     required this.onScroll,
+    required this.scrolls,
   });
+
+  /// Whether there are more rows than show.
+  final bool scrolls;
 
   final ValueChanged<Offset> onTap;
   final ValueChanged<Offset> onLongPress;
@@ -738,21 +745,27 @@ class _PlTouchListState extends State<_PlTouchList>
       onTapDown: (_) => _fling.stop(),
       onTapUp: (details) => widget.onTap(details.localPosition),
       onLongPressStart: (details) => widget.onLongPress(details.localPosition),
-      onVerticalDragStart: (_) {
-        _fling.stop();
-        _travel = 0;
-        _rows = 0;
-      },
-      onVerticalDragUpdate: (details) => _moveTo(_travel - details.delta.dy),
-      onVerticalDragEnd: (details) {
-        _fling.animateWith(
-          FrictionSimulation(
-            0.135,
-            _travel,
-            -(details.primaryVelocity ?? 0),
-          ),
-        );
-      },
+      onVerticalDragStart: widget.scrolls
+          ? (_) {
+              _fling.stop();
+              _travel = 0;
+              _rows = 0;
+            }
+          : null,
+      onVerticalDragUpdate: widget.scrolls
+          ? (details) => _moveTo(_travel - details.delta.dy)
+          : null,
+      onVerticalDragEnd: widget.scrolls
+          ? (details) {
+              _fling.animateWith(
+                FrictionSimulation(
+                  0.135,
+                  _travel,
+                  -(details.primaryVelocity ?? 0),
+                ),
+              );
+            }
+          : null,
     );
   }
 }

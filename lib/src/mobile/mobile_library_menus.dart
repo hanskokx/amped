@@ -1,0 +1,205 @@
+import "dart:async";
+
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:file_selector/file_selector.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+import "../library/library_source_manager.dart";
+import "../player/tag_cache.dart" show SavedPlaylistItem;
+import "mobile_playlists_page.dart" show anyPlaylistFile;
+import "mobile_shell.dart";
+
+/// What the Media Library of a phone or tablet does beyond its view: its
+/// menus, and keeping saved playlists.
+class MobileLibraryActions {
+  const MobileLibraryActions(this.shell, {required this.tagsOf});
+
+  final MobileShell shell;
+
+  /// The tags of a track of one of the library's sources, if one has it.
+  final TrackTags? Function(String location) tagsOf;
+
+  /// [paths] as entries of a saved playlist, with their titles: a server's
+  /// address names nothing a person would know.
+  List<SavedPlaylistItem> _items(List<String> paths) => [
+    for (final path in paths)
+      if (tagsOf(path) case final tags?)
+        SavedPlaylistItem(path, title: _title(tags), duration: tags.duration)
+      else
+        SavedPlaylistItem(path),
+  ];
+
+  static String? _title(TrackTags tags) {
+    final title = tags.title;
+    final artist = tags.artist;
+    if (title == null || artist == null || artist.isEmpty) return title;
+    return "$artist - $title";
+  }
+
+  Future<void> newPlaylist([List<String> paths = const []]) async {
+    final text = shell.localizations;
+    final name = await shell.askName(
+      text.mlPlaylistNamePrompt,
+      text.mlPlaylistDefaultName,
+    );
+    if (name != null) await shell.savedPlaylists.create(name, _items(paths));
+  }
+
+  /// Reads a playlist file into a saved playlist, leaving the player's alone.
+  Future<void> importPlaylist() async {
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: const [anyPlaylistFile],
+      );
+      if (file == null) return;
+      await shell.importPlaylist(file.path, file.name, load: false);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not import the playlist",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "MobileLibraryActions",
+      );
+      shell.showMessage(shell.localizations.mobileImportFailed);
+    }
+  }
+
+  Future<void> _play(List<String> paths) => shell.playTracks(paths);
+
+  /// The menu of the tracks at [paths] (a long press), as the desktop's
+  /// Media Library has it, with what a phone can do.
+  List<NativeMenuItem> trackMenu(List<String> paths) {
+    final text = shell.localizations;
+    final count = paths.length;
+    final podcasts = paths.isNotEmpty && paths.every(shell.sources.isPodcast);
+    final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
+    return [
+      NativeMenuItem(
+        label: text.mlMenuPlay(count),
+        onSelected: () => unawaited(_play(paths)),
+      ),
+      NativeMenuItem(
+        label: text.mlMenuEnqueue(count),
+        onSelected: () => unawaited(shell.addToPlaylist(paths)),
+      ),
+      NativeMenuItem(
+        label: text.mlMenuAddToPlaylist,
+        children: [
+          NativeMenuItem(
+            label: text.mlMenuNewPlaylist,
+            onSelected: () => unawaited(newPlaylist(paths)),
+          ),
+          if (shell.savedPlaylists.playlists.isNotEmpty)
+            const NativeMenuItem.separator(),
+          for (final playlist in shell.savedPlaylists.playlists)
+            NativeMenuItem(
+              label: playlist.name,
+              onSelected: () => unawaited(
+                shell.savedPlaylists.appendItems(playlist.id, _items(paths)),
+              ),
+            ),
+        ],
+      ),
+      if (podcasts) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: books
+              ? text.mlMenuMarkBookPlayed(count)
+              : text.mlMenuMarkPlayed(count),
+          onSelected: () =>
+              unawaited(shell.sources.markPlayed(paths, played: true)),
+        ),
+        NativeMenuItem(
+          label: books
+              ? text.mlMenuMarkBookUnplayed(count)
+              : text.mlMenuMarkUnplayed(count),
+          onSelected: () =>
+              unawaited(shell.sources.markPlayed(paths, played: false)),
+        ),
+        NativeMenuItem(
+          label: books ? text.mlMenuRefreshBooks : text.mlMenuRefreshPodcast,
+          onSelected: () {
+            for (final id in LibrarySourceManager.sourcesOf(paths)) {
+              unawaited(shell.sources.reload(id));
+            }
+          },
+        ),
+      ],
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: text.mlMenuRate(count),
+        children: shell.ratingItems(paths),
+      ),
+    ];
+  }
+
+  /// The menu of tracks of the saved playlist [id], the entries at [indices]:
+  /// a mouse has the Delete key and Alt+arrows for what this adds.
+  List<NativeMenuItem> playlistTrackMenu(
+    int id,
+    List<int> indices,
+    List<String> paths,
+  ) {
+    final text = shell.localizations;
+    final length = shell.savedPlaylists.byId(id)?.items.length ?? 0;
+    return [
+      ...trackMenu(paths),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: text.mobileMoveUp,
+        enabled: indices.isNotEmpty && indices.first > 0,
+        onSelected: () =>
+            unawaited(shell.savedPlaylists.nudge(id, indices, -1)),
+      ),
+      NativeMenuItem(
+        label: text.mobileMoveDown,
+        enabled: indices.isNotEmpty && indices.last < length - 1,
+        onSelected: () => unawaited(shell.savedPlaylists.nudge(id, indices, 1)),
+      ),
+      NativeMenuItem(
+        label: text.mobileRemoveFromPlaylist,
+        onSelected: () => unawaited(shell.savedPlaylists.removeAt(id, indices)),
+      ),
+    ];
+  }
+
+  /// The menu of the saved playlist [id] itself.
+  List<NativeMenuItem> playlistMenu(int id) {
+    final text = shell.localizations;
+    final playlist = shell.savedPlaylists.byId(id);
+    if (playlist == null) return const [];
+    final paths = [for (final item in playlist.items) item.location];
+    return [
+      NativeMenuItem(
+        label: text.mlMenuPlay(2),
+        enabled: paths.isNotEmpty,
+        onSelected: () => unawaited(_play(paths)),
+      ),
+      NativeMenuItem(
+        label: text.mlMenuEnqueue(2),
+        enabled: paths.isNotEmpty,
+        onSelected: () => unawaited(shell.addToPlaylist(paths)),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: text.mlMenuRenamePlaylist,
+        onSelected: () => unawaited(shell.renamePlaylist(playlist)),
+      ),
+      NativeMenuItem(
+        label: text.mlMenuDuplicatePlaylist,
+        onSelected: () => unawaited(
+          shell.savedPlaylists.duplicate(
+            id,
+            text.mlPlaylistCopyName(playlist.name),
+          ),
+        ),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: text.mlMenuDeletePlaylist,
+        onSelected: () => unawaited(shell.savedPlaylists.delete(id)),
+      ),
+    ];
+  }
+}

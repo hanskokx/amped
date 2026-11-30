@@ -4497,7 +4497,55 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 file couldn\'t be copied.} other{{count} files couldn\'t be copied.}}'**
   String mobileFilesFailed(int count);
 
-  /// Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button.
+  /// Phone and tablet app: Media Library switch that makes taps select several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get mlTouchSelect;
+
+  /// Phone and tablet app: Media Library button that selects every track listed.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlTouchAll;
+
+  /// Phone and tablet app: Media Library button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get mlTouchClearSearch;
+
+  /// Phone and tablet app: what the Media Library window's close button does, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mlTouchClose;
+
+  /// Phone and tablet app: Media Library button that reads the source anew.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlTouchRefresh;
+
+  /// Phone and tablet app: menu entry for tracks of a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get mobileRemoveFromPlaylist;
+
+  /// Phone and tablet app: menu entry that moves tracks up in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mobileMoveUp;
+
+  /// Phone and tablet app: menu entry that moves tracks down in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mobileMoveDown;
+
+  /// Phone and tablet app: name a screen reader announces for the first-run guide.
   ///
   /// In en, this message translates to:
   /// **'Getting started'**
@@ -4515,11 +4563,59 @@ abstract class AppLocalizations {
   /// **'Open the main menu'**
   String get mobileMainMenuButton;
 
-  /// Phone and tablet app: button that closes the first-run guide.
+  /// Phone and tablet app: button that closes the first-run guide after its last step.
   ///
   /// In en, this message translates to:
   /// **'Got it'**
   String get mobileMenuGuideDismiss;
+
+  /// Phone and tablet app: which step of the first-run guide shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String mobileMenuGuideStep(int step, int total);
+
+  /// Phone and tablet app: button that goes on to the first-run guide's next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get mobileMenuGuideNext;
+
+  /// Phone and tablet app: button that closes the first-run guide before its last step.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get mobileMenuGuideSkip;
+
+  /// Phone and tablet app: first-run guide text about moving the player's windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a window\'s title bar, then drag to reorder the windows.'**
+  String get mobileMenuGuideMove;
+
+  /// Phone and tablet app: first-run guide text about the corner that resizes the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.'**
+  String get mobileMenuGuideResize;
+
+  /// Phone and tablet app: first-run guide text added when the closed or shaded playlist has no resize corner to point at.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist has that corner while it is open and not shaded.'**
+  String get mobileMenuGuideNoCorner;
+
+  /// Phone and tablet app: first-run guide text about shading, beside the highlighted title bar of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.'**
+  String get mobileMenuGuideShade;
+
+  /// Phone and tablet app: first-run guide text about where a shaded window takes the double tap.
+  ///
+  /// In en, this message translates to:
+  /// **'On a shaded window, double-tap near the left end of its bar.'**
+  String get mobileMenuGuideShaded;
 }
 
 class _AppLocalizationsDelegate
