@@ -37,26 +37,27 @@ class App extends StatelessComponent {
     ),
     (
       'Equalizer and visuals',
-      'Equalizer, visualizations, volume and balance work the same '
-          'whatever format is playing.',
+      'An equalizer with volume and balance, and visualizations you can '
+          'write yourself and share as small preset files.',
     ),
     (
       'Network shares',
-      'Play straight from SMB and WebDAV shares. Logins are kept in your '
-          'system\'s secure storage.',
+      'On computers, play straight from SMB and WebDAV shares. Logins are '
+          'kept in your system\'s secure storage.',
     ),
     (
       'Video too',
-      'MKV, MP4, WebM, AVI and more play in their own video window.',
+      'On computers, MKV, MP4, WebM, AVI and more play in their own video '
+          'window.',
     ),
     (
       'Tags',
       'Read and write tags, from ID3 and Vorbis comments to APEv2.',
     ),
     (
-      'Desktop native',
-      'Built with Flutter for macOS, Windows and Linux, with skin previews '
-          'in your file manager.',
+      'At home everywhere',
+      'Built with Flutter for computers, phones and tablets. On computers, '
+          'your file manager shows what each skin looks like.',
     ),
   ];
 
@@ -76,7 +77,7 @@ class App extends StatelessComponent {
       'That player\'s next generation brought Wasabi: free-form skins with '
           'sliding drawers, color themes and animation. Amped runs their '
           'scripts, so they behave as their authors meant them to. ClassicPro '
-          'skins work too.',
+          'skins work too. Desktop only: macOS, Windows and Linux.',
       'Browse modern skins',
       'https://winampheritage.com/skins',
     ),
@@ -84,7 +85,8 @@ class App extends StatelessComponent {
       'Audacious',
       'Audacious is a free, open source audio player, long a favorite on '
           'Linux, with a collection of skins of its own. Amped wears them, so '
-          'they can come with you to macOS and Windows too.',
+          'they can come with you to macOS and Windows too. Desktop only: '
+          'macOS, Windows and Linux.',
       'Browse Audacious skins',
       'https://www.gnome-look.org/browse?cat=129&ord=rating',
     ),
@@ -144,6 +146,7 @@ class App extends StatelessComponent {
         Component.text('Amped'),
       ]),
       nav([
+        a(href: '$base#mobile', [Component.text('Mobile')]),
         a(href: '$base#skins', [Component.text('Skins')]),
         a(href: '$base#features', [Component.text('Features')]),
         _external(_repository, 'GitHub'),
@@ -161,10 +164,11 @@ class App extends StatelessComponent {
           ]),
           p(classes: 'lead', [
             Component.text(
-              'A desktop music player for macOS, Windows and Linux '
-              'that plays from anywhere and wears any skin.',
+              'A music player for your computer, phone and tablet that plays '
+              'from anywhere and wears any skin.',
             ),
           ]),
+          _platforms(),
           // download.js swaps this for the installers that fit the visitor's OS.
           div(id: 'download', [
             _external(_releases, 'Download', classes: 'button'),
@@ -192,6 +196,7 @@ class App extends StatelessComponent {
             ),
         ]),
       ]),
+      _mobile(),
       section(id: 'skins', classes: 'wrap', [
         div(classes: 'skins', [
           div(classes: 'reveal', [
@@ -201,6 +206,9 @@ class App extends StatelessComponent {
                 'Bring the skins you already love, from four families. Amped '
                 'ships with a classic and a modern one to get you started.',
               ),
+            ]),
+            p(classes: 'note', [
+              Component.text('Phones and tablets wear classic and BAMP skins.'),
             ]),
           ]),
           div(classes: 'reveal', [_modernPlayer()]),
@@ -278,12 +286,18 @@ class App extends StatelessComponent {
       section(classes: 'wrap formats reveal', [
         h2([Component.text('Nearly every '), _shine('format.')]),
         _chips(_formats),
+        p(classes: 'note', [
+          Component.text(
+            'Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and '
+            'AAC (M4A and M4B) files.',
+          ),
+        ]),
       ]),
       section(classes: 'wrap closing reveal', [
         h2([_shine('Ready'), Component.text(' when you are.')]),
         _external(_releases, 'Get Amped', classes: 'button'),
       ]),
-      // download.js opens the one that fits a macOS or Windows download.
+      // download.js opens the one that fits the download.
       _installHelp(
         'macos',
         title: 'Opening Amped on macOS',
@@ -350,7 +364,204 @@ class App extends StatelessComponent {
           ],
         ],
       ),
+      _installHelp(
+        'android',
+        title: 'Installing Amped on Android',
+        why:
+            'Amped isn\'t on Google Play yet, so you install its APK file '
+            'yourself. Android asks you to allow that first.',
+        steps: [
+          [_text('Download the APK on your phone or tablet and open it.')],
+          [
+            _text('If Android says it can\'t install unknown apps, tap '),
+            _name('Settings'),
+            _text(' and allow your browser or file app to install them.'),
+          ],
+          [
+            _text('Tap '),
+            _name('Install'),
+            _text(
+              '. If Google Play Protect asks about the app, you can choose '
+              'to install it anyway.',
+            ),
+          ],
+        ],
+        after:
+            'To update, install the newer APK over the old one. Your settings '
+            'stay.',
+      ),
+      _installHelp(
+        'ios',
+        title: 'Sideloading Amped on iPhone and iPad',
+        why:
+            'Amped isn\'t in the App Store. The download is an unsigned IPA '
+            'file, which a sideloading tool signs with your own Apple account. '
+            'You need a computer to set it up.',
+        steps: [
+          [
+            _text('On your computer, set up a sideloading tool such as '),
+            _external('https://altstore.io/', 'AltStore'),
+            _text(' or '),
+            _external('https://sideloadly.io/', 'Sideloadly'),
+            _text('.'),
+          ],
+          [
+            _text(
+              'Download the IPA file, and use the tool to install it on your '
+              'iPhone or iPad.',
+            ),
+          ],
+          [
+            _text('If your device asks for it, turn on '),
+            _name('Developer Mode'),
+            _text(' in '),
+            _name('Settings'),
+            _text(' under '),
+            _name('Privacy & Security'),
+            _text('.'),
+          ],
+          [
+            _text(
+              'If iOS says the developer isn\'t trusted, trust your Apple '
+              'account in ',
+            ),
+            _name('Settings'),
+            _text(' under '),
+            _name('General'),
+            _text(' and '),
+            _name('VPN & Device Management'),
+            _text('.'),
+          ],
+        ],
+        after:
+            'With a free Apple account, the app stops opening after 7 days '
+            'until the tool signs it again. These tools aren\'t ours, and '
+            'their own instructions are the ones to follow.',
+      ),
   ];
+
+  /// The systems Amped runs on. download.js marks the visitor's.
+  static Component _platforms() => ul(classes: 'platforms', [
+    for (final (system, name) in const [
+      ('macos', 'macOS'),
+      ('windows', 'Windows'),
+      ('linux', 'Linux'),
+      ('android', 'Android'),
+      ('ios', 'iPhone & iPad'),
+    ])
+      li(attributes: {'data-system': system}, [Component.text(name)]),
+  ]);
+
+  /// Amped on phones and tablets: pictures of it, and where to get it.
+  static Component _mobile() => section(id: 'mobile', classes: 'wrap', [
+    div(classes: 'mobile', [
+      div(classes: 'reveal', [
+        h2([Component.text('Now in your '), _shine('pocket.')]),
+        p(classes: 'intro', [
+          Component.text(
+            'Amped for Android, iPhone and iPad brings your skins with you, '
+            'with a player, equalizer and playlist made for touch.',
+          ),
+        ]),
+        ul(classes: 'ticks', [
+          li([
+            Component.text(
+              'The music on your device, next to Plex, Jellyfin, Subsonic, '
+              'SoundCloud, Audiobookshelf and podcasts.',
+            ),
+          ]),
+          li([
+            Component.text(
+              'Windows you can move, resize and shade, with the Media Library '
+              'among them.',
+            ),
+          ]),
+          li([
+            Component.text(
+              'Music keeps playing in the background, with your system\'s '
+              'media controls and cover art.',
+            ),
+          ]),
+        ]),
+        div(classes: 'stores', [
+          _store('android', 'Android', 'APK download. You install it yourself.'),
+          _store(
+            'ios',
+            'iPhone & iPad',
+            'Unsigned IPA. Sideloading needs a computer.',
+          ),
+        ]),
+      ]),
+      div(classes: 'phones reveal', [
+        _phone(
+          'phone-classic',
+          'Amped playing on an iPhone: the player, equalizer and playlist '
+              'stacked in its classic skin',
+          height: 1311,
+        ),
+        _phone(
+          'phone-android',
+          'Amped playing on an Android phone, wearing a silver and blue skin',
+          height: 1342,
+        ),
+      ]),
+    ]),
+  ]);
+
+  /// One mobile download. The button leads to the releases until download.js
+  /// points it at the file, or says that no release has one yet.
+  static Component _store(String system, String name, String how) =>
+      div(classes: 'store', [
+        h3([Component.text(name)]),
+        p([Component.text(how)]),
+        div(attributes: {'data-download': system}, [
+          _external(_releases, 'See releases', classes: 'button'),
+        ]),
+        Component.element(
+          tag: 'button',
+          classes: 'how',
+          attributes: {'type': 'button', 'data-help': system},
+          children: [Component.text('How to install')],
+        ),
+      ]);
+
+  /// A phone with Amped playing: frames recorded on the phone itself. Like
+  /// the desktop's players it floats and leans toward the pointer, and
+  /// visitors who ask for less motion get one still frame.
+  static Component _phone(
+    String name,
+    String description, {
+    required int height,
+  }) => div(
+    classes: 'stage',
+    attributes: {'data-tilt': ''},
+    [
+      div(classes: 'tilt', [
+        div(classes: 'player phone', [
+          Component.element(
+            tag: 'picture',
+            children: [
+              Component.element(
+                tag: 'source',
+                attributes: {
+                  'srcset': 'images/$name.webp',
+                  'type': 'image/webp',
+                  'media': '(prefers-reduced-motion: no-preference)',
+                },
+              ),
+              img(
+                src: 'images/$name.png',
+                alt: description,
+                width: 603,
+                height: height,
+                attributes: {'loading': 'lazy'},
+              ),
+            ],
+          ),
+        ]),
+      ]),
+    ],
+  );
 
   /// A link to another site, which opens in a new tab.
   static Component _external(String href, String label, {String? classes}) => a(
