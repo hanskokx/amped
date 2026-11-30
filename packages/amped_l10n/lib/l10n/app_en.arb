@@ -3133,8 +3133,8 @@
   "@mobileMenuGuideTitle": {"description": "Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button."},
   "mobileMenuGuideMessage": "Tap this button to open the main menu.",
   "@mobileMenuGuideMessage": {"description": "Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window."},
-  "mobileMenuGuideTarget": "Open the main menu",
-  "@mobileMenuGuideTarget": {"description": "Phone and tablet app: what a screen reader calls the highlighted button in the first-run guide."},
+  "mobileMainMenuButton": "Open the main menu",
+  "@mobileMainMenuButton": {"description": "Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it."},
   "mobileMenuGuideDismiss": "Got it",
   "@mobileMenuGuideDismiss": {"description": "Phone and tablet app: button that closes the first-run guide."}
 }

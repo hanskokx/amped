@@ -142,6 +142,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
             excluding: button != null,
             child: ClassicMenuButtonAnchor(
               anchorKey: _anchor,
+              label: AppLocalizations.of(context).mobileMainMenuButton,
               child: widget.child,
             ),
           ),
@@ -245,7 +246,7 @@ class _Guide extends StatelessWidget {
               container: true,
               sortKey: const OrdinalSortKey(1),
               button: true,
-              label: text.mobileMenuGuideTarget,
+              label: text.mobileMainMenuButton,
               onTap: onOpenMenu,
               child: GestureDetector(
                 key: const ValueKey("menu-guide-target"),

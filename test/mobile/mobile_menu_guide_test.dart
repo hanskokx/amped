@@ -370,14 +370,45 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel(text.mobileMenuGuideDismiss)),
       isSemantics(isButton: true, hasTapAction: true),
     );
-    final button = tester.getSemantics(
-      find.bySemanticsLabel(text.mobileMenuGuideTarget),
+    // Only the guide's: the button under it is kept from the reader. The
+    // semantics tree is searched, as a widget can hold on to a dropped node.
+    final button = find.semantics.byLabel(text.mobileMainMenuButton);
+    expect(button, findsOne);
+    expect(
+      button.evaluate().single,
+      isSemantics(isButton: true, hasTapAction: true),
     );
-    expect(button, isSemantics(isButton: true, hasTapAction: true));
-    tester.semantics.tap(find.semantics.byLabel(text.mobileMenuGuideTarget));
+    tester.semantics.tap(button);
     await tester.pumpAndSettle();
     expect(menuEntry, findsOneWidget);
     expect(await saved(), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets("a screen reader finds the menu button once the guide is gone", (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    await launch(tester);
+    for (final shaded in [false, true]) {
+      if (shaded) {
+        shell.toggleShade(SkinWindow.main);
+        await tester.pumpAndSettle();
+      }
+      final button = find.bySemanticsLabel(text.mobileMainMenuButton);
+      expect(
+        tester.getSemantics(button),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      tester.semantics.tap(
+        find.semantics.byLabel(text.mobileMainMenuButton),
+      );
+      await tester.pumpAndSettle();
+      expect(menuEntry, findsOneWidget);
+      shell.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+    }
     semantics.dispose();
   });
 }

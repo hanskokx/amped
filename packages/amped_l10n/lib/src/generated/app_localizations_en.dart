@@ -2681,7 +2681,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileMenuGuideMessage => 'Tap this button to open the main menu.';
 
   @override
-  String get mobileMenuGuideTarget => 'Open the main menu';
+  String get mobileMainMenuButton => 'Open the main menu';
 
   @override
   String get mobileMenuGuideDismiss => 'Got it';

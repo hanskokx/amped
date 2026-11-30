@@ -4509,11 +4509,11 @@ abstract class AppLocalizations {
   /// **'Tap this button to open the main menu.'**
   String get mobileMenuGuideMessage;
 
-  /// Phone and tablet app: what a screen reader calls the highlighted button in the first-run guide.
+  /// Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it.
   ///
   /// In en, this message translates to:
   /// **'Open the main menu'**
-  String get mobileMenuGuideTarget;
+  String get mobileMainMenuButton;
 
   /// Phone and tablet app: button that closes the first-run guide.
   ///
