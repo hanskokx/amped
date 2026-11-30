@@ -1,4 +1,4 @@
-package org.hadak.amped
+package com.ampedplayer.amped
 
 import android.Manifest
 import android.content.Intent

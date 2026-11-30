@@ -10,7 +10,7 @@ void main() {
     test(".$extension has its own file type and icons on every desktop", () {
       final plist = read("macos/Runner/Info.plist");
       expect(plist, contains("<string>$extension</string>"));
-      expect(plist, contains("org.hadak.amped.preset.$extension</string>"));
+      expect(plist, contains("com.ampedplayer.amped.preset.$extension</string>"));
       final icon = "AmpedPreset-$extension";
       expect(plist, contains("<string>$icon</string>"));
       expect(

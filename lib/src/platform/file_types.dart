@@ -7,21 +7,27 @@ import "package:ffi/ffi.dart";
 import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+import "legacy_data.dart";
+
 // Makes playlists, skins and visualizer presets open in amped when
 // double-clicked, with the original's document icon. macOS declares this in
 // Info.plist; Windows and Linux register at runtime, as the original
 // registers its file types (`config_setup_filetypes`).
 //
 // Each preset extension is a file type of its own, with its own icon files.
-// For now they are copies of the document icon. To give one a new icon,
+// For now all three are copies of the waveform icon. To give one a new icon,
 // replace its files:
 //   macOS:   macos/Runner/AmpedPreset-<extension>.icns
 //   Windows: windows/runner/resources/preset_<extension>.ico
 //   Linux:   assets/icons/preset_<extension>_48.png and _256.png
 // Then raise [_registrationVersion], so that Windows and Linux take it up.
+//
+// The guitar and skull icons ship too, ready for another file type:
+// AmpedGuitar.icns and AmpedSkull.icns on macOS, guitar.ico and skull.ico
+// beside the Windows ones, and guitar_*.png and skull_*.png in assets/icons.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 11;
+const int _registrationVersion = 12;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
@@ -306,7 +312,7 @@ void _registerSkinPreviews(String executable) {
 // --- Linux -------------------------------------------------------------------
 
 /// The desktop entry's name; matches the application ID GTK reports.
-const String _desktopId = "org.hadak.amped";
+const String _desktopId = "com.ampedplayer.amped";
 
 final String _mimeInfo =
     """
@@ -386,7 +392,7 @@ String linuxLaunchPath(String executable, Map<String, String> environment) {
 }
 
 /// The user's desktop entry, which takes the place of a package's
-/// `linux/org.hadak.amped.desktop`: whatever that one needs to be shown with
+/// `linux/com.ampedplayer.amped.desktop`: whatever that one needs to be shown with
 /// its icon, this one needs too.
 String linuxDesktopEntry(String executable) {
   final quoted = '"${executable.replaceAll('"', r'\"')}"';
@@ -448,6 +454,14 @@ Future<void> _registerLinux(String executable) async {
 
   final applications = Directory("$data/applications");
   await applications.create(recursive: true);
+  // The entry and icon written under the old ID would list Amped twice.
+  for (final path in [
+    "${applications.path}/$legacyAppId.desktop",
+    "$data/icons/hicolor/512x512/apps/$legacyAppId.png",
+  ]) {
+    final old = File(path);
+    if (await old.exists()) await old.delete();
+  }
   await File(
     "${applications.path}/$_desktopId.desktop",
   ).writeAsString(linuxDesktopEntry(executable));
@@ -486,7 +500,8 @@ MimeType=$_skinType;application/zip;
     await run("xdg-mime", ["default", desktop, type]);
   }
   for (final type in _playlistTypes) {
-    if ((await run("xdg-mime", ["query", "default", type])).isEmpty) {
+    final current = await run("xdg-mime", ["query", "default", type]);
+    if (current.isEmpty || current == "$legacyAppId.desktop") {
       await run("xdg-mime", ["default", desktop, type]);
     }
   }

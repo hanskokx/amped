@@ -71,7 +71,7 @@ Future<void> _startMediaSession(MobileShell shell) async {
     final handler = await AudioService.init(
       builder: AmpedAudioHandler.new,
       config: AudioServiceConfig(
-        androidNotificationChannelId: "org.hadak.amped.playback",
+        androidNotificationChannelId: "com.ampedplayer.amped.playback",
         androidNotificationChannelName:
             shell.localizations.mobileNotificationChannel,
         androidNotificationIcon: "drawable/ic_stat_amped",
