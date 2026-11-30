@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- On phones and tablets, the playlist editor's **MISC > FILE INF** button and
+  a double tap on the song title now open File Info for files on the device,
+  and show what is known of streams and library tracks. The File Info box fits
+  a narrow screen. **Misc > Rebuild titles** rebuilds every title when no
+  track is picked.
+- The playlist editor's small eject button now opens files.
+- On phones and tablets, each choice in the playlist editor's **Sort list** menu
+  has an icon.
 - You can now make and share visualizations as **presets**: short text files
   that run on every system Amped does. In the desktop app, **Preferences >
   Visualization** has **Import preset...**, **Export preset...** and **Remove

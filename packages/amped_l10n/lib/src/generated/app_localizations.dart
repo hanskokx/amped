@@ -2956,6 +2956,12 @@ abstract class AppLocalizations {
   /// **'Size: {bytes} bytes'**
   String formatInfoSize(int bytes);
 
+  /// Label of a stream's address in the File Info box of phones and tablets.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get fileInfoAddress;
+
   /// Format details line with the track length. {seconds} is the length in seconds.
   ///
   /// In en, this message translates to:

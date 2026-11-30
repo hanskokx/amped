@@ -16,6 +16,10 @@ class _FakeHost extends ChangeNotifier implements ClassicHost {
   final PlayerState player;
 
   final List<ClassicMenu> menus = [];
+  int filesOpened = 0;
+
+  @override
+  Future<void> openFiles() async => filesOpened++;
 
   @override
   PlaylistNavigator? playlistNavigator;
@@ -168,5 +172,16 @@ void main() {
     await tester.tapAt(rowAt(tester, 6));
     await tester.pump();
     expect(host.player.playlist.selected, {0});
+  });
+
+  testWidgets("the little eject button opens files", (tester) async {
+    await pumpPlaylist(tester);
+    // `do_mb`: 8 px high, 15 up from the bottom, the sixth from 45 px in.
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PlWindow)) +
+          const Offset(275 - 144 + 49, 232 - 11),
+    );
+    await tester.pump();
+    expect(host.filesOpened, 1);
   });
 }

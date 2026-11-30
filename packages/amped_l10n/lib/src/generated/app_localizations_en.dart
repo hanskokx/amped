@@ -1713,6 +1713,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fileInfoAddress => 'Address';
+
+  @override
   String formatInfoLength(int seconds) {
     return 'Length: $seconds seconds';
   }
