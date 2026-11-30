@@ -37,7 +37,6 @@ class _Video extends VideoEngine {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   }) async {
     this.volume = volume;
     return const Duration(seconds: 100);

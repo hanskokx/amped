@@ -68,7 +68,6 @@ class _FakeVideo extends VideoEngine {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   }) async {
     if (unreadable.contains(location)) return null;
     opened.add(location);

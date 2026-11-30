@@ -54,6 +54,17 @@ void main() {
           response.contentLength = 3;
           response.add([1, 2, 3]);
           await response.close();
+        case "/watch":
+          // A web page, sent with no length.
+          response.headers.contentType = ContentType.html;
+          response.write("<!DOCTYPE html><title>A video</title>");
+          await response.close();
+        case "/mislabelled":
+          response.headers
+            ..contentType = ContentType.html
+            ..set("icy-name", "Old Server");
+          response.add([1, 2, 3]);
+          await response.close();
         default:
           response.statusCode = HttpStatus.notFound;
           await response.close();
@@ -123,6 +134,19 @@ void main() {
     addTearDown(stream.close);
     expect(stream.isLive, false);
     expect(stream.icyMetaInt, 0);
+  });
+
+  test("a web page fails to open", () async {
+    await expectLater(
+      NetworkStream.open("$base/watch?v=abc"),
+      throwsA(isA<HttpException>()),
+    );
+  });
+
+  test("a station that calls its audio a web page still opens", () async {
+    final stream = await NetworkStream.open("$base/mislabelled");
+    addTearDown(stream.close);
+    expect(stream.isLive, true);
   });
 
   group("IcyDemuxer", () {

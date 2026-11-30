@@ -40,12 +40,6 @@ dependencies:
     path: packages/amped_vis
   amped_wasabi:
     path: packages/amped_wasabi
-  amped_youtube:
-    git:
-      url: https://git.hadak.org/Amped/amped_youtube.git
-  amped_ytdlp:
-    git:
-      url: https://git.hadak.org/Amped/amped_ytdlp.git
   archive: ^4.7.1
   audio_metadata_reader: ^1.8.1
   audio_service: ^0.18.19
