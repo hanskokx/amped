@@ -4496,6 +4496,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file couldn\'t be copied.} other{{count} files couldn\'t be copied.}}'**
   String mobileFilesFailed(int count);
+
+  /// Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get mobileMenuGuideTitle;
+
+  /// Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap this button to open the main menu.'**
+  String get mobileMenuGuideMessage;
+
+  /// Phone and tablet app: what a screen reader calls the highlighted button in the first-run guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the main menu'**
+  String get mobileMenuGuideTarget;
+
+  /// Phone and tablet app: button that closes the first-run guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get mobileMenuGuideDismiss;
 }
 
 class _AppLocalizationsDelegate

@@ -292,6 +292,22 @@ class _NormalLayout extends StatelessWidget {
 @visibleForTesting
 const Size handheldMenuArea = Size(30, 24);
 
+/// Puts [anchorKey] on the picture of a handheld's menu button below it, so
+/// the app can find where the button is, such as to point it out.
+class ClassicMenuButtonAnchor extends InheritedWidget {
+  const ClassicMenuButtonAnchor({
+    required this.anchorKey,
+    required super.child,
+    super.key,
+  });
+
+  final GlobalKey anchorKey;
+
+  @override
+  bool updateShouldNotify(ClassicMenuButtonAnchor oldWidget) =>
+      oldWidget.anchorKey != anchorKey;
+}
+
 /// The menu, minimize, windowshade and close buttons (`draw_tbuttons`).
 class _TitleButtons extends StatelessWidget {
   const _TitleButtons({
@@ -314,6 +330,9 @@ class _TitleButtons extends StatelessWidget {
     final shadeAt = hints.point("mainwinShade", const Offset(254, 3));
     final close = hints.point("mainwinClose", const Offset(264, 3));
     final handheld = ClassicHandheld.of(context);
+    final menuAnchor = context
+        .dependOnInheritedWidgetOfExactType<ClassicMenuButtonAnchor>()
+        ?.anchorKey;
     // The title bar the buttons sit on: its picture, and where in it the
     // window's corner is. A main window of another width has its own.
     final active = WindowActivity.of(context);
@@ -367,9 +386,12 @@ class _TitleButtons extends StatelessWidget {
                   Positioned(
                     left: 6,
                     top: 3,
-                    child: SkinImage(
-                      image: tb,
-                      src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+                    child: KeyedSubtree(
+                      key: menuAnchor,
+                      child: SkinImage(
+                        image: tb,
+                        src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+                      ),
                     ),
                   ),
                 ],

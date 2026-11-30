@@ -5,6 +5,8 @@
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else.
+- On phones and tablets, a short guide on the first start points out that menu
+  button. It waits for any open dialog, and once closed it doesn't come back.
 - On phones and tablets, an upright screen stacks the windows, and a wide one
   puts the playlist beside the other two. On tablets the windows stop at double
   size, over the glow of the app's icon.
