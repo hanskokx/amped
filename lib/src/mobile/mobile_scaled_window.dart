@@ -7,12 +7,18 @@ class ScaledSkinWindow extends StatelessWidget {
     required this.size,
     required this.scale,
     required this.child,
+    this.shape,
     super.key,
   });
 
   final Size size;
   final double scale;
   final Widget child;
+
+  /// What the skin cuts the window to, in skin pixels: outside it nothing is
+  /// drawn or touched, and what is behind the window shows. Null leaves the
+  /// whole rectangle.
+  final Path? shape;
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +36,27 @@ class ScaledSkinWindow extends StatelessWidget {
           maxWidth: size.width,
           minHeight: size.height,
           maxHeight: size.height,
-          child: ClipRect(child: SkinButtonScope(child: child)),
+          child: ClipRect(
+            child: ClipPath(
+              clipper: _ShapeClipper(shape),
+              clipBehavior: shape == null ? Clip.none : Clip.antiAlias,
+              child: SkinButtonScope(child: child),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+class _ShapeClipper extends CustomClipper<Path> {
+  const _ShapeClipper(this.shape);
+
+  final Path? shape;
+
+  @override
+  Path getClip(Size size) => shape ?? (Path()..addRect(Offset.zero & size));
+
+  @override
+  bool shouldReclip(_ShapeClipper oldClipper) => oldClipper.shape != shape;
 }

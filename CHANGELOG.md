@@ -26,6 +26,8 @@
   button, then shows how to move windows, resize the playlist and shade
   windows. It waits for any open dialog, can be skipped, and once finished or
   skipped doesn't come back. Screen readers can find the button and the guide.
+- On phones and tablets, the main window and equalizer take the shape the skin
+  gives them (`region.txt`), so its see-through parts show what is behind.
 - On phones and tablets, the Media Library works like the desktop's: the same
   panels, layouts, columns, sorting, search, saved playlists and statistics, in
   the skin's library window. Tap to select, double-tap to play, press and hold
