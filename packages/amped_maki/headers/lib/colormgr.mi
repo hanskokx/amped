@@ -1,0 +1,58 @@
+// colormgr.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __COLORMGR_MI
+#define __COLORMGR_MI
+
+extern class @{95DDB221-00E3-4E2B-8EA5-833548C13C10}@ Object &Color;
+extern class @{AEE235FF-EBD1-498F-96AF-D7E0DAD4541A}@ System _predecl &ColorMgr;
+extern class @{B81F004D-ACBA-453D-A06B-30192A1DA17D}@ Object &GammaGroup;
+extern class @{0D024DB9-9574-42D0-B8C7-26B553F1F987}@ Object &GammaSet;
+
+extern int Color.getAlpha();
+extern int Color.getBlue();
+extern int Color.getBlueWithGamma();
+extern String Color.getGammagroup();
+extern int Color.getGreen();
+extern int Color.getGreenWithGamma();
+extern String Color.getID();
+extern int Color.getRed();
+extern int Color.getRedWithGamma();
+extern Color ColorMgr.enumColor(int p1);
+extern GammaSet ColorMgr.enumGammaSet(int p1);
+extern Color ColorMgr.getColor(String p1);
+extern GammaSet ColorMgr.getCurrentGammaSet();
+extern GammaSet ColorMgr.getGammaSet(String p1);
+extern int ColorMgr.getNumColors();
+extern int ColorMgr.getNumGammaSets();
+extern GammaSet ColorMgr.newGammaSet(String p1);
+extern ColorMgr.onBeforeLoadingElements();
+extern ColorMgr.onColorThemeChanged(String p1);
+extern ColorMgr.onColorThemesListChanged();
+extern ColorMgr.onGuiLoaded();
+extern ColorMgr.onLoaded();
+extern int Gammagroup.getBlue();
+extern int Gammagroup.getBoost();
+extern int Gammagroup.getGray();
+extern int Gammagroup.getGreen();
+extern String Gammagroup.getID();
+extern int Gammagroup.getRed();
+extern Gammagroup.setBlue(int p1);
+extern Gammagroup.setBoost(int p1);
+extern Gammagroup.setGray(int p1);
+extern Gammagroup.setGreen(int p1);
+extern Gammagroup.setID(String p1);
+extern Gammagroup.setRed(int p1);
+extern GammaSet.apply();
+extern GammaGroup Gammaset.enumGammaGroup(int p1);
+extern GammaGroup Gammaset.getGammaGroup(String p1);
+extern GammaGroup Gammaset.getGeneralGroup();
+extern String GammaSet.getID();
+extern int Gammaset.getNumGammaGroups();
+extern GammaSet.remove();
+extern GammaSet.rename(String p1);
+extern GammaSet.update();
+
+#endif

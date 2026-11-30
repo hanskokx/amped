@@ -1,0 +1,187 @@
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+
+/// A heading and the paragraphs under it.
+typedef _Section = (String, List<String>);
+
+/// A page of legal text: the privacy policy or the terms and conditions.
+class LegalPage extends StatelessComponent {
+  const LegalPage._(this.title, this._sections);
+
+  static const privacy = LegalPage._('Privacy Policy', _privacy);
+  static const terms = LegalPage._('Terms and Conditions', _terms);
+
+  static const _updated = 'November 30, 2026';
+
+  static const _privacy = <_Section>[
+    (
+      'The short version',
+      [
+        'Amped collects no data. There are no accounts with us, no analytics, '
+            'no telemetry, no advertising and no tracking. We don\'t receive, '
+            'sell or share anything about you, your music or how you use Amped.',
+      ],
+    ),
+    (
+      'What stays on your computer',
+      [
+        'Your library, playlists, settings, ratings, logs and sign-in details '
+            'are kept on your own computer. Ratings are also saved to a media '
+            'server you connect, if that server keeps them.',
+      ],
+    ),
+    (
+      'When Amped goes online',
+      [
+        'Amped checks this website for a new version when it starts and every '
+            'hour while it runs. The check sends nothing about you or your '
+            'library.',
+        'Otherwise, Amped connects to other services to do what you ask of it. '
+            'These include the servers, shares, streams, podcasts and accounts '
+            'you add (such as Plex, Jellyfin, Subsonic, Audiobookshelf and '
+            'SoundCloud); Apple\'s iTunes search for podcasts and cover art, '
+            'including when a skin shows a cover from the internet, which '
+            'sends the artist and album names; AcoustID and MusicBrainz when '
+            'you look up tags, which sends an audio fingerprint, the track '
+            'length and the matching recording IDs; and online skin libraries '
+            'when you browse them.',
+        'Any remote host Amped connects to, including URLs you enter, media '
+            'servers and sources you add and the services above, may collect '
+            'data, such as your IP address and what you request. We don\'t '
+            'send them anything more than what\'s necessary, but we have no '
+            'control over what they collect or what they do with it. Their own '
+            'privacy policies and practices apply.',
+      ],
+    ),
+    (
+      'Bug reports',
+      [
+        'Nothing is reported automatically. If you choose to report a bug, '
+            'Amped copies details about your system and its log to your '
+            'clipboard and opens a GitHub issue form with them filled in. '
+            'Nothing is posted until you submit it. Issues are public, so read '
+            'them over first.',
+      ],
+    ),
+    (
+      'This website',
+      [
+        'This website sets no cookies, runs no analytics and loads no '
+            'third-party trackers. It is hosted on Google App Engine, and '
+            'Google, as the host, may keep standard server logs, such as IP '
+            'addresses, of requests to it, including the app\'s update checks. '
+            'We don\'t use those logs to identify or track anyone.',
+        'Downloads, source code and bug reports are on GitHub, and links to '
+            'other sites leave this one. Their own privacy policies apply.',
+      ],
+    ),
+    (
+      'Changes',
+      [
+        'If this policy changes, the new version will be posted on this page '
+            'with a new date.',
+      ],
+    ),
+  ];
+
+  static const _terms = <_Section>[
+    (
+      'Agreement',
+      [
+        'By downloading or using Amped, or using this website, you agree to '
+            'these terms. If you don\'t agree, don\'t use them.',
+      ],
+    ),
+    (
+      'No warranty',
+      [
+        'Amped and this website are provided "as is" and "as available", with '
+            'all faults and without warranty of any kind, express, implied or '
+            'statutory, including any implied warranty of merchantability, '
+            'fitness for a particular purpose, title, accuracy or '
+            'non-infringement. We don\'t promise that they will work, be free '
+            'of errors or harmful components, stay available or keep your data '
+            'safe.',
+      ],
+    ),
+    (
+      'No liability or responsibility',
+      [
+        'We assume no responsibility or liability, express, implied or '
+            'otherwise. To the fullest extent permitted by law, the authors, '
+            'contributors and distributors of Amped are not liable for any '
+            'claim, loss or damage of any kind, whether direct, indirect, '
+            'incidental, special, consequential or punitive, including lost or '
+            'damaged data, files or tags, lost profits, or damage to your '
+            'hardware or software, arising from Amped or this website, even if '
+            'told that such damage was possible.',
+        'You use Amped and this website entirely at your own risk. Keep '
+            'backups of anything you care about.',
+      ],
+    ),
+    (
+      'Your content and conduct',
+      [
+        'You are responsible for what you play, download, stream, edit and '
+            'share with Amped, and for having the right to do so. You are also '
+            'responsible for following the law and the terms of any service '
+            'you use through it.',
+      ],
+    ),
+    (
+      'Other people\'s services and content',
+      [
+        'Amped can connect to services, and this website links to sites, that '
+            'we don\'t run. Skins are made by other people. We don\'t control '
+            'or endorse any of these and take no responsibility for them. '
+            'Their names and trademarks belong to their owners, and naming '
+            'them doesn\'t mean they are affiliated with or endorse Amped.',
+      ],
+    ),
+    (
+      'Your legal rights',
+      [
+        'Some places don\'t allow certain warranties or liability to be '
+            'excluded. Where that is so, these exclusions apply only as far as '
+            'the law allows. If part of these terms can\'t be enforced, the '
+            'rest still applies.',
+      ],
+    ),
+    (
+      'Changes',
+      [
+        'We may change these terms. The new version will be posted on this '
+            'page with a new date, and using Amped or this website after that '
+            'means you accept it.',
+      ],
+    ),
+  ];
+
+  final String title;
+  final List<_Section> _sections;
+
+  @override
+  Component build(BuildContext context) {
+    return Component.fragment([
+      Document.head(title: 'Amped - $title'),
+      article(classes: 'wrap legal', [
+        h1([Component.text(title)]),
+        p(classes: 'meta', [Component.text('Last updated $_updated')]),
+        for (final (heading, paragraphs) in _sections) ...[
+          h2([Component.text(heading)]),
+          for (final words in paragraphs) p([Component.text(words)]),
+        ],
+        h2([Component.text('Questions')]),
+        p([
+          Component.text('Open an issue on '),
+          a(
+            href: 'https://github.com/hanskokx/amped/issues',
+            attributes: {'target': '_blank', 'rel': 'noopener'},
+            [Component.text('GitHub')],
+          ),
+          Component.text('.'),
+        ]),
+      ]),
+    ]);
+  }
+}

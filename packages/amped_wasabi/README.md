@@ -16,7 +16,7 @@ dependencies:
 It depends on other Amped packages:
 
 - [amped_logging](../amped_logging)
-- [amped_maki](https://git.hadak.org/Amped/amped_maki) (its own repository)
+- [amped_maki](../amped_maki)
 - [amped_skin](../amped_skin)
 - [amped_vis](../amped_vis)
 
@@ -29,7 +29,7 @@ Loads `.wal` skins and renders their layouts as Flutter widgets:
 - `WasabiLayoutView` renders a layout and wires it to the player through a
   `WasabiHost`, which the application implements.
 - `MakiVm` and the script runtime run the skin's MAKI scripts (compiled with
-  [amped_maki](https://git.hadak.org/Amped/amped_maki)), so buttons, drawers, menus and the color
+  [amped_maki](../amped_maki)), so buttons, drawers, menus and the color
   themes behave as the skin's author scripted them.
 - Plugin files that skins pull in through path variables (such as ClassicPro)
   can be mounted from a zip with `WasabiSkinData.mountPlugins`.
