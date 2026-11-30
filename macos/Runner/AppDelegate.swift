@@ -144,7 +144,6 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   override func applicationWillFinishLaunching(_ notification: Notification) {
     super.applicationWillFinishLaunching(notification)
     guard !activateExistingInstanceOrTerminate() else { return }
-    migrateFromSandboxContainer()
     let engine = FlutterEngine(name: "amped", project: nil)
     RegisterGeneratedPlugins(registry: engine)
     // Register the menu channel before Dart starts so its startup menu-state
@@ -250,51 +249,6 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       front.makeKeyAndOrderFront(nil)
     }
     switcherAnchor?.orderBack(nil)
-  }
-
-  /// Earlier builds ran sandboxed, keeping settings and installed skins in
-  /// the app's container. Unsandboxed, the app uses the regular Library
-  /// folders, so carry them over once.
-  private func migrateFromSandboxContainer() {
-    let defaults = UserDefaults.standard
-    let migratedKey = "amped.migratedFromSandbox"
-    guard !defaults.bool(forKey: migratedKey) else { return }
-    defaults.set(true, forKey: migratedKey)
-    let files = FileManager.default
-    let bundleId = Bundle.main.bundleIdentifier ?? "org.hadak.amped"
-    let container = files.homeDirectoryForCurrentUser
-      .appendingPathComponent("Library/Containers/\(bundleId)/Data/Library")
-    let oldPreferences = container.appendingPathComponent("Preferences/\(bundleId).plist")
-    // The container holds the settings of the latest runs, so they win over
-    // any left from older unsandboxed ones.
-    if let old = NSDictionary(contentsOf: oldPreferences) as? [String: Any] {
-      for (key, value) in old where key.hasPrefix("flutter.") {
-        defaults.set(value, forKey: key)
-      }
-    }
-    let oldSupport = container.appendingPathComponent("Application Support/\(bundleId)")
-    if let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-      copyMissing(from: oldSupport, to: support.appendingPathComponent(bundleId))
-    }
-  }
-
-  /// Copies the files under [source] that [destination] does not have.
-  private func copyMissing(from source: URL, to destination: URL) {
-    let files = FileManager.default
-    var isDirectory: ObjCBool = false
-    guard files.fileExists(atPath: source.path, isDirectory: &isDirectory) else { return }
-    if !isDirectory.boolValue {
-      if !files.fileExists(atPath: destination.path) {
-        try? files.copyItem(at: source, to: destination)
-      }
-      return
-    }
-    try? files.createDirectory(at: destination, withIntermediateDirectories: true)
-    for name in (try? files.contentsOfDirectory(atPath: source.path)) ?? [] {
-      copyMissing(
-        from: source.appendingPathComponent(name),
-        to: destination.appendingPathComponent(name))
-    }
   }
 
   /// Quitting from the menu bar or the Dock lets Dart save the playlist and

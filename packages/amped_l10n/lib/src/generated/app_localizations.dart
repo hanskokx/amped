@@ -952,12 +952,6 @@ abstract class AppLocalizations {
   /// **'Press again to cancel'**
   String get mlCancelPrompt;
 
-  /// Media Library menu entry that removes the selected items from the library without deleting files.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove item(s) from Library'**
-  String get mlRemoveFromLibrary;
-
   /// Label of the Media Library button that adds folders. The trailing ellipsis marks that a dialog opens.
   ///
   /// In en, this message translates to:
@@ -1960,18 +1954,6 @@ abstract class AppLocalizations {
   /// **'Skin Window'**
   String get skinWindow;
 
-  /// Menu entry that opens the active skin's own settings window.
-  ///
-  /// In en, this message translates to:
-  /// **'Skin Settings…'**
-  String get skinSettings;
-
-  /// Heading of the windows the active modern skin defines of its own, in the Options menu and Preferences.
-  ///
-  /// In en, this message translates to:
-  /// **'Skin Windows'**
-  String get skinWindows;
-
   /// Explains the list of the skin's own windows in Skin Settings.
   ///
   /// In en, this message translates to:
@@ -2128,18 +2110,6 @@ abstract class AppLocalizations {
   /// **'Configure Visualization'**
   String get configureVisualizationTitle;
 
-  /// Placeholder shown on a Preferences page that is not built yet. {page} is the page name.
-  ///
-  /// In en, this message translates to:
-  /// **'{page} settings are not available yet.'**
-  String settingsUnavailable(String page);
-
-  /// Preferences page for general options.
-  ///
-  /// In en, this message translates to:
-  /// **'General Preferences'**
-  String get generalPreferences;
-
   /// Preferences page that chooses which file types open with Amped.
   ///
   /// In en, this message translates to:
@@ -2157,18 +2127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Titles'**
   String get titles;
-
-  /// Preferences page for internet radio station information.
-  ///
-  /// In en, this message translates to:
-  /// **'Station Info'**
-  String get stationInfo;
-
-  /// Preferences page for the interface language.
-  ///
-  /// In en, this message translates to:
-  /// **'Localization'**
-  String get localization;
 
   /// Tab of the skins preferences that lists installed skins.
   ///
@@ -2206,18 +2164,6 @@ abstract class AppLocalizations {
   /// **'Output'**
   String get output;
 
-  /// Plug-in category: DSP and effect plug-ins that change the audio signal.
-  ///
-  /// In en, this message translates to:
-  /// **'DSP/Effect'**
-  String get dspEffect;
-
-  /// Plug-in category: general purpose plug-ins.
-  ///
-  /// In en, this message translates to:
-  /// **'General Purpose'**
-  String get generalPurpose;
-
   /// Label that marks a skin as a modern (Wasabi 3 and 5, Wasabi) skin.
   ///
   /// In en, this message translates to:
@@ -2247,12 +2193,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.'**
   String get skinInstallHint;
-
-  /// Button that opens a chooser to add an item. The trailing ellipsis marks that a dialog opens.
-  ///
-  /// In en, this message translates to:
-  /// **'Add...'**
-  String get addEllipsis;
 
   /// Heading of the list of visualization plug-ins.
   ///
@@ -3076,12 +3016,6 @@ abstract class AppLocalizations {
   /// **'Artwork type:'**
   String get artworkTypeLabel;
 
-  /// Button that loads an image file as artwork. The trailing ellipsis marks that a dialog opens.
-  ///
-  /// In en, this message translates to:
-  /// **'Load Artwork...'**
-  String get loadArtwork;
-
   /// Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens.
   ///
   /// In en, this message translates to:
@@ -3730,12 +3664,6 @@ abstract class AppLocalizations {
   /// **'Choose a skin in Browser. A modern skin also has its options and color themes there.'**
   String get skinsSummaryHint;
 
-  /// Heading above a skin's preview image.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get skinPreview;
-
   /// Error shown when a chosen file isn't a skin. {name} is the file name.
   ///
   /// In en, this message translates to:
@@ -3772,12 +3700,6 @@ abstract class AppLocalizations {
   /// **'Color Themes'**
   String get modernSettingsColorThemes;
 
-  /// Message shown when the skin has to be applied before its settings can be changed.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply this skin to change its options and color themes.'**
-  String get modernSettingsNeedsApply;
-
   /// Message shown when a modern skin has no options.
   ///
   /// In en, this message translates to:
@@ -3795,12 +3717,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clone...'**
   String get colorThemeClone;
-
-  /// Button that edits the selected color theme.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get colorThemeEdit;
 
   /// Label of the field for naming a color theme.
   ///
@@ -4196,12 +4112,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get libraryRemoveSource;
-
-  /// Preferences > Library: label of a remote source's name field.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get librarySourceName;
 
   /// Preferences > Library: label of a remote source's address field, such as https://music.example.com.
   ///
