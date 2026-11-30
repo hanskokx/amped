@@ -1,0 +1,80 @@
+import "dart:async";
+
+import "package:amped_logging/amped_logging.dart";
+import "package:audio_session/audio_session.dart";
+
+import "../player/player_state.dart";
+
+/// Shares the phone's sound with other apps: takes it when the player starts,
+/// pauses for calls and other players and resumes after a passing one, and
+/// pauses when headphones are pulled out.
+class MobileAudioFocus {
+  MobileAudioFocus(this.player, this.session);
+
+  final PlayerState player;
+  final AudioSession session;
+
+  final List<StreamSubscription<Object?>> _subscriptions = [];
+
+  /// Whether the player was paused by an interruption that will end.
+  bool _resume = false;
+  bool _wasPlaying = false;
+
+  Future<void> start() async {
+    await session.configure(const AudioSessionConfiguration.music());
+    _subscriptions.addAll([
+      session.interruptionEventStream.listen(interrupted),
+      session.becomingNoisyEventStream.listen((_) => unplugged()),
+    ]);
+    player.addListener(_playerChanged);
+    _playerChanged();
+  }
+
+  void _playerChanged() {
+    final playing = player.playing;
+    if (playing == _wasPlaying) return;
+    _wasPlaying = playing;
+    if (playing) unawaited(_take());
+  }
+
+  Future<void> _take() async {
+    try {
+      // Refused during a call, for one.
+      if (!await session.setActive(true) && player.playing) player.pause();
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not take the audio",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "MobileAudioFocus",
+      );
+    }
+  }
+
+  void interrupted(AudioInterruptionEvent event) {
+    // The system lowers the volume for a passing sound by itself.
+    if (event.type == AudioInterruptionType.duck) return;
+    if (event.begin) {
+      if (player.playing) {
+        _resume = event.type == AudioInterruptionType.pause;
+        player.pause();
+      }
+      return;
+    }
+    final resume = _resume && event.type == AudioInterruptionType.pause;
+    _resume = false;
+    if (resume && player.paused) player.togglePlay();
+  }
+
+  void unplugged() {
+    _resume = false;
+    if (player.playing) player.pause();
+  }
+
+  Future<void> dispose() async {
+    player.removeListener(_playerChanged);
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+  }
+}

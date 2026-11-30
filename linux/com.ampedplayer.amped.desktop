@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Amped
+Comment=Crank it up.
+Exec=amped %F
+Icon=com.ampedplayer.amped
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=com.ampedplayer.amped

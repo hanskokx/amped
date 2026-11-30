@@ -5,6 +5,7 @@ import "dart:math";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_vis/amped_vis.dart" show Preset;
 import "package:file_drop/file_drop.dart";
 import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -27,6 +28,7 @@ class FileActions {
     required MethodChannel channel,
     required this.owner,
     required this._installSkin,
+    required this._addPreset,
   }) : _channel = channel,
        dialogs = FileDialogs(channel);
 
@@ -34,6 +36,7 @@ class FileActions {
   final AppLocalizations localizations;
   final MethodChannel _channel;
   final Future<void> Function(String path) _installSkin;
+  final Future<void> Function(String path) _addPreset;
 
   /// The window the native dialogs attach to.
   final AppWindowController? Function() owner;
@@ -270,11 +273,13 @@ class FileActions {
   }
 
   /// Opens [paths] handed to the app by Finder, the dock or a drop: skins are
-  /// installed, everything else is played ([play]) or added to the playlist.
+  /// installed, visualizer presets are added, everything else is played ([play]) or added to the playlist.
   Future<void> openPaths(List<String> paths, {required bool play}) async {
     final tracks = <String>[];
     for (final path in paths) {
-      if (_isSkinPath(path)) {
+      if (Preset.extensionOf(path) != null) {
+        await _addPreset(path);
+      } else if (_isSkinPath(path)) {
         await _installSkin(path);
       } else {
         tracks.add(path);
@@ -374,6 +379,7 @@ class FileActions {
         "tbz2",
         "gz",
         "bz2",
+        ...Preset.extensions,
         ...openableExtensions,
       ],
       directories: true,

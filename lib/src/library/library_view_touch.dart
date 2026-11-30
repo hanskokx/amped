@@ -1,0 +1,603 @@
+part of "library_view.dart";
+
+/// What fingers need of the library: taller rows, bigger buttons, and the
+/// ways to select that a mouse has with Ctrl and Shift.
+const double _touchRowHeight = 32;
+const double _touchHeaderHeight = 30;
+const double _touchButtonHeight = 30;
+
+/// How much bigger than on the desktop the text is.
+const double _touchTextScale = 1.2;
+
+/// The widest the system's own text size makes it still bigger, so that the
+/// rows, which have a fixed height, keep holding it.
+const double _touchMaxSystemScale = 1.15;
+
+/// Room for five stars at the touch text size.
+const double _touchRatingWidth = 76;
+
+/// The least width of the source tree, and of a dragged divider's target.
+const double _touchMinTreeWidth = 150;
+const double _touchDividerWidth = 14;
+
+/// Shorter than this, there is no room for the details under the music.
+const double _touchDetailsBelow = 260;
+
+/// Shorter than this (a window among others), the search field and the
+/// buttons share a line, and rows and bars are tighter.
+const double _touchShortBelow = 420;
+const double _shortRowHeight = 26;
+const double _shortHeaderHeight = 24;
+const double _shortTabHeight = 32;
+const double _shortOptionsHeight = 32;
+const double _shortDividerWidth = 10;
+
+/// Tells the library's parts that they are touched, and what selecting by
+/// touch does.
+class _Touch extends InheritedWidget {
+  const _Touch({
+    required this.short,
+    required this.selecting,
+    required this.onSelecting,
+    required this.onSelectAll,
+    required super.child,
+  });
+
+  /// Whether the library has little height.
+  final bool short;
+
+  /// Whether a tap adds to the selection or takes from it, as a Ctrl-click
+  /// does.
+  final bool selecting;
+  final VoidCallback onSelecting;
+  final VoidCallback onSelectAll;
+
+  /// Null on the desktop.
+  static _Touch? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Touch>();
+
+  static bool of(BuildContext context) => maybeOf(context) != null;
+
+  @override
+  bool updateShouldNotify(_Touch old) =>
+      old.selecting != selecting || old.short != short;
+}
+
+double _rowHeightOf(BuildContext context) => switch (_Touch.maybeOf(context)) {
+  null => _SkinList.rowHeight,
+  _Touch(short: true) => _shortRowHeight,
+  _ => _touchRowHeight,
+};
+
+double _headerHeightOf(BuildContext context) =>
+    switch (_Touch.maybeOf(context)) {
+      null => _headerHeight,
+      _Touch(short: true) => _shortHeaderHeight,
+      _ => _touchHeaderHeight,
+    };
+
+double _dividerWidthOf(BuildContext context) =>
+    switch (_Touch.maybeOf(context)) {
+      null => _PaneDivider.width,
+      _Touch(short: true) => _shortDividerWidth,
+      _ => _touchDividerWidth,
+    };
+
+/// A button of the library as fingers find it.
+class _TouchButton extends StatelessWidget {
+  const _TouchButton({
+    required this.colors,
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+    this.enabled = true,
+    this.active = false,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final String label;
+
+  /// What a glyph [label] means.
+  final String? semanticLabel;
+  final VoidCallback onTap;
+  final bool enabled;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? colors.current : colors.normal;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: active,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onTap : null,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: active ? colors.selectedBg : colors.normalBg,
+            border: Border.all(
+              color: colors.normal.withAlpha(active ? 200 : 90),
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: _touchButtonHeight,
+              maxHeight: _touchButtonHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: enabled ? color : color.withAlpha(100),
+                    fontSize: 11,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom row by touch: what the desktop's has, and the switch that
+/// makes taps select several. It has no button to add with: the list of
+/// sources ends in rows that do.
+class _TouchStatusRow extends StatelessWidget {
+  const _TouchStatusRow({required this.row, required this.touch});
+
+  final _StatusRow row;
+  final _Touch touch;
+
+  /// What the status keeps of the width, beside the buttons.
+  static const double _statusWidth = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = row.localizations;
+    final buttons = [
+      _TouchButton(
+        key: const ValueKey("library-select"),
+        colors: row.colors,
+        label: l.mlTouchSelect,
+        active: touch.selecting,
+        onTap: touch.onSelecting,
+      ),
+      if (touch.selecting)
+        _TouchButton(
+          key: const ValueKey("library-select-all"),
+          colors: row.colors,
+          label: l.mlTouchAll,
+          semanticLabel: l.selectAll,
+          onTap: touch.onSelectAll,
+        ),
+      _TouchButton(
+        key: const ValueKey("library-enqueue"),
+        colors: row.colors,
+        label: row.enqueueLabel,
+        enabled: row.enabled,
+        onTap: row.onEnqueue,
+      ),
+      _TouchButton(
+        key: const ValueKey("library-play"),
+        colors: row.colors,
+        label: row.playLabel,
+        enabled: row.enabled,
+        onTap: row.onPlay,
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(child: row.status),
+            const SizedBox(width: 4),
+            // Smaller in a box too narrow for them all.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: max(0, box.maxWidth - 4 - _statusWidth),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (i, button) in buttons.indexed) ...[
+                      if (i > 0) const SizedBox(width: 3),
+                      button,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The icon of a section's tab.
+IconData _sectionIcon(LibrarySourceKind kind) => switch (kind) {
+  LibrarySourceKind.local => Icons.library_music,
+  LibrarySourceKind.videos => Icons.movie,
+  LibrarySourceKind.remote => Icons.cloud,
+  LibrarySourceKind.playlists => Icons.queue_music,
+  LibrarySourceKind.podcasts => Icons.podcasts,
+  LibrarySourceKind.audiobooks => Icons.menu_book,
+  LibrarySourceKind.statistics => Icons.bar_chart,
+};
+
+/// The icon of a source that is of no server.
+IconData _sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
+    source.icon ??
+    switch (source.playList) {
+      PlayList.mostPlayed => Icons.trending_up,
+      PlayList.recentlyPlayed => Icons.history,
+      PlayList.videos => Icons.movie,
+      PlayList.podcasts => Icons.podcasts,
+      null => _sectionIcon(kind),
+    };
+
+/// The tree of sources as fingers find it above the library: a tab for each
+/// section, and below them the sources of the open one, in a line that is
+/// swiped through. A tab goes back to the source last picked in it, or to its
+/// first. A long press on a source opens its menu, if it has one.
+class _SourceTabs extends StatefulWidget {
+  const _SourceTabs({
+    required this.colors,
+    required this.localizations,
+    required this.sections,
+    required this.selectedId,
+    required this.onSource,
+    required this.sourceMenu,
+  });
+
+  static const double tabHeight = 40;
+  static const double optionsHeight = 40;
+
+  /// The least width of a tab, and of its icon and name.
+  static const double minTabWidth = 56;
+
+  /// How wide a source's logo or icon is.
+  static const double logoWidth = 16;
+
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+  final List<LibrarySourceSection> sections;
+  final String selectedId;
+  final ValueChanged<String> onSource;
+
+  /// What opens a source's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
+
+  @override
+  State<_SourceTabs> createState() => _SourceTabsState();
+}
+
+class _SourceTabsState extends State<_SourceTabs> {
+  final ScrollController _tabScroll = ScrollController();
+  final ScrollController _optionScroll = ScrollController();
+  final GlobalKey _openTab = GlobalKey();
+  final GlobalKey _selected = GlobalKey();
+
+  /// The tab opened though it has no source to pick, until a source is.
+  String? _opened;
+
+  /// The source last picked in each section.
+  final Map<String, String> _last = {};
+
+  /// The tab and source that were last brought into view.
+  (String, String)? _shown;
+
+  @override
+  void didUpdateWidget(_SourceTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selectedId != widget.selectedId) _opened = null;
+  }
+
+  @override
+  void dispose() {
+    _tabScroll.dispose();
+    _optionScroll.dispose();
+    super.dispose();
+  }
+
+  static bool _has(LibrarySourceSection section, String id) =>
+      section.sources.any((source) => source.id == id);
+
+  /// The section whose tab is open: the one opened by hand, else the one with
+  /// the source picked.
+  LibrarySourceSection? get _open =>
+      widget.sections.where((s) => s.id == _opened).firstOrNull ??
+      widget.sections.where((s) => _has(s, widget.selectedId)).firstOrNull ??
+      widget.sections.firstOrNull;
+
+  void _openSection(LibrarySourceSection section) {
+    if (section.id == _open?.id) return;
+    final last = _last[section.id];
+    final source = last != null && _has(section, last)
+        ? last
+        : section.sources.firstOrNull?.id;
+    setState(() => _opened = section.id);
+    if (source != null) widget.onSource(source);
+  }
+
+  /// Brings the open tab and the picked source into view, once for each: only
+  /// these lines scroll, not what they are in.
+  void _reveal(String tab) {
+    final wanted = (tab, widget.selectedId);
+    if (_shown == wanted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _shown = wanted;
+      for (final (key, scroll) in [
+        (_openTab, _tabScroll),
+        (_selected, _optionScroll),
+      ]) {
+        final target = key.currentContext?.findRenderObject();
+        if (target == null || !scroll.hasClients) continue;
+        unawaited(scroll.position.ensureVisible(target, alignment: 0.5));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final short = _Touch.maybeOf(context)?.short ?? false;
+    final open = _open;
+    if (open == null) return const SizedBox.shrink();
+    if (_has(open, widget.selectedId)) _last[open.id] = widget.selectedId;
+    _reveal(open.id);
+    // What the open tab and the line of its sources share, so that they read
+    // as one.
+    final panel = Color.alphaBlend(
+      colors.normal.withAlpha(30),
+      colors.normalBg,
+    );
+    final line = BorderSide(color: colors.normal.withAlpha(90));
+
+    Widget scrolling(ScrollController controller, Widget child, {Key? key}) =>
+        ScrollConfiguration(
+          behavior: ScrollConfiguration.of(
+            context,
+          ).copyWith(scrollbars: false, overscroll: false),
+          child: SingleChildScrollView(
+            key: key,
+            controller: controller,
+            scrollDirection: Axis.horizontal,
+            child: child,
+          ),
+        );
+
+    Widget tab(LibrarySourceSection section, double width) {
+      final active = section.id == open.id;
+      final color = active ? colors.current : colors.normal;
+      return Semantics(
+        key: active ? _openTab : null,
+        button: true,
+        selected: active,
+        child: GestureDetector(
+          key: ValueKey("section:${section.id}"),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openSection(section),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: active ? panel : null,
+              border: Border(bottom: active ? BorderSide.none : line),
+            ),
+            // The line that marks the open tab.
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border(
+                  top: active
+                      ? BorderSide(color: color, width: 2)
+                      : BorderSide.none,
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: width),
+                child: IntrinsicWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _sectionIcon(section.kind),
+                          size: short ? 14 : 17,
+                          color: color,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _sectionHeading(widget.localizations, section),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: short ? 9 : 10,
+                            height: 1.1,
+                            fontWeight: active ? FontWeight.bold : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget chip(
+      Key key,
+      String label,
+      Widget Function(Color color) leading,
+      VoidCallback onTap, {
+      bool picked = false,
+      VoidCallback? onLongPress,
+    }) {
+      final color = picked ? colors.current : colors.normal;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Semantics(
+          button: true,
+          selected: picked,
+          child: GestureDetector(
+            key: key,
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTap: onLongPress,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: picked ? colors.selectedBg : colors.normalBg,
+                border: Border.all(
+                  color: colors.normal.withAlpha(picked ? 200 : 90),
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 40, maxWidth: 200),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          width: _SourceTabs.logoWidth,
+                          height: _SourceTabs.logoWidth,
+                          child: Center(child: leading(color)),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: color, fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget icon(IconData data, Color color) =>
+        Icon(data, size: _SourceTabs.logoWidth - 2, color: color);
+
+    final options = [
+      for (final source in open.sources)
+        KeyedSubtree(
+          key: source.id == widget.selectedId ? _selected : null,
+          child: chip(
+            ValueKey("source:${source.id}"),
+            source.label,
+            (color) => switch (source.type) {
+              final type? => SourceTypeLogo(
+                type,
+                width: _SourceTabs.logoWidth,
+                textColor: color,
+                iconColor: color,
+              ),
+              null => icon(_sourceIcon(source, open.kind), color),
+            },
+            () => widget.onSource(source.id),
+            picked: source.id == widget.selectedId,
+            onLongPress: widget.sourceMenu(source),
+          ),
+        ),
+      for (final action in open.actions)
+        chip(
+          ValueKey("action:${action.label}"),
+          action.label,
+          (color) => icon(action.icon ?? Icons.add, color),
+          action.onTap,
+        ),
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: short ? _shortTabHeight : _SourceTabs.tabHeight,
+          // The tabs share the width; where their names don't fit in it, they
+          // are swiped through.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final width = max(
+                _SourceTabs.minTabWidth,
+                box.maxWidth / widget.sections.length,
+              );
+              return scrolling(
+                _tabScroll,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final section in widget.sections) tab(section, width),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: panel,
+            border: Border(bottom: line),
+          ),
+          child: SizedBox(
+            height: short ? _shortOptionsHeight : _SourceTabs.optionsHeight,
+            child: scrolling(
+              // Each section starts at its own start.
+              key: ValueKey("options:${open.id}"),
+              _optionScroll,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(width: 2),
+                  if (options.isEmpty)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(widget.localizations.mlSectionNoSources),
+                      ),
+                    )
+                  else
+                    ...options,
+                  const SizedBox(width: 2),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -57,6 +57,16 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 // The icon of playlist and skin files (the original's IDI_FILEICON).
 IDI_DOCUMENT            ICON                    "resources\\document.ico"
 
+// The icon of each kind of visualizer preset file, one apiece so that each
+// can be given its own (lib/src/platform/file_types.dart).
+IDI_PRESET_AMPVIS       ICON                    "resources\\preset_ampvis.ico"
+IDI_PRESET_AVZ          ICON                    "resources\\preset_avz.ico"
+IDI_PRESET_AVIZ         ICON                    "resources\\preset_aviz.ico"
+
+// Icons shipped for file types still to come.
+IDI_GUITAR              ICON                    "resources\\guitar.ico"
+IDI_SKULL               ICON                    "resources\\skull.ico"
+
 
 /////////////////////////////////////////////////////////////////////////////
 //

@@ -74,6 +74,14 @@ class WatchFolders extends ChangeNotifier {
     await _scan([folder]);
   }
 
+  /// Looks at every folder again, for changes that no watch reported: a
+  /// phone's shared storage doesn't tell of all of them.
+  Future<void> rescan() async {
+    if (_folders.isEmpty) return;
+    await Future.wait([for (final folder in _folders) _watch(folder)]);
+    await _scan(_folders);
+  }
+
   /// Stops watching [folder]. Its tracks stay in the library.
   Future<void> remove(String folder) async {
     if (!_folders.remove(folder)) return;

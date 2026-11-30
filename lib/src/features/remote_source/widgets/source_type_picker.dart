@@ -8,9 +8,20 @@ import "source_type_icon.dart";
 /// The kinds of source that can be added, each with what it brings. Two
 /// columns when there is room for them.
 class SourceTypePicker extends StatelessWidget {
-  const SourceTypePicker({required this.onPicked, super.key});
+  const SourceTypePicker({
+    required this.onPicked,
+    this.handheld = false,
+    this.first = const [],
+    super.key,
+  });
 
   final ValueChanged<RemoteSourceType> onPicked;
+
+  /// Whether it is shown on a phone or tablet.
+  final bool handheld;
+
+  /// Choices of its own, listed before the remote kinds.
+  final List<Widget> first;
 
   static const _gap = 8.0;
   static const _twoColumns = 480.0;
@@ -28,6 +39,7 @@ class SourceTypePicker extends StatelessWidget {
           spacing: _gap,
           runSpacing: _gap,
           children: [
+            for (final choice in first) SizedBox(width: width, child: choice),
             for (final type in RemoteSourceType.values)
               SizedBox(
                 width: width,
@@ -53,7 +65,10 @@ class SourceTypePicker extends StatelessWidget {
                                   style: theme.textTheme.titleSmall,
                                 ),
                                 Text(
-                                  type.description(localizations),
+                                  type.description(
+                                    localizations,
+                                    handheld: handheld,
+                                  ),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),

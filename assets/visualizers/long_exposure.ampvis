@@ -1,0 +1,93 @@
+amped-preset 1
+name: Long Exposure
+author: Amped
+description: A voiceprint that rolls past like film, in the colors of old prints.
+title: on
+
+choice layout "Channels" "Together" | "Mirrored stereo" = "Mirrored stereo"
+choice film "Print" "Cyanotype" | "Sepia" | "Darkroom" | "Phosphor" = "Cyanotype"
+slider roll "Rolling speed" 5..100 = 25
+slider gain "Sensitivity" 25..400 = 100
+toggle aging "Fade with age" = on
+toggle beats "Mark the beats" = on
+toggle edge "Live outline" = on
+
+// The picture that is kept is gray, and [palette] makes the print. High
+// notes are at the top; in mirrored stereo the low notes of both channels
+// meet in the middle, the left channel above and the right one below.
+
+[init]
+owed = 0
+waiting = 0
+marked = 0
+
+[frame]
+fade = 1
+dim = aging * 0.0005
+// Move by whole pixels, so that the print stays sharp.
+owed += dt * roll / 100 / pixel
+columns = min(floor(owed), floor(0.19 / pixel))
+owed = fract(owed)
+boost = gain / 100
+// The title takes the print's lightest tone, and rolls away as it melts.
+title_color = select(film, rgb(0.9, 0.98, 1), rgb(1, 0.93, 0.76), rgb(1, 0.78, 0.4), rgb(0.82, 1, 0.7))
+// A beat waits until a column is drawn to carry its mark.
+waiting = max(beat, if(marked, 0, waiting))
+marked = waiting and columns > 0
+
+[warp]
+grid: 2x2
+// Everything comes from a little further right, so it moves left.
+sx = x + columns * pixel
+sy = y
+
+[shape column]
+points: 1024
+upper = i >= 0.5
+height = if(layout, abs(2 * i - 1), i)
+note = height ^ 2.4 * 0.8
+heard = if(layout, if(upper, specl(note), specr(note)), spec(note))
+loudness = clamp(heard * (1.2 + 5 * note) * boost, 0, 1) ^ 0.68
+x = xmax - columns * pixel / 2
+y = mix(-ymax - pixel, ymax + pixel, i)
+size = columns * pixel
+color = rgb(loudness, loudness, loudness)
+visible = columns > 0
+
+[shape mark]
+points: 2
+x = xmax - columns * pixel / 2
+y = -ymax + i * 0.07
+size = columns * pixel
+color = rgb(1, 1, 1)
+visible = beats and marked
+
+[palette]
+paper = select(film, rgb(0.02, 0.07, 0.17), rgb(0.1, 0.07, 0.04), rgb(0.05, 0, 0.01), rgb(0, 0.04, 0.01))
+tone = select(film, rgb(0.07, 0.36, 0.64), rgb(0.52, 0.33, 0.17), rgb(0.62, 0.04, 0.07), rgb(0.05, 0.55, 0.15))
+shine = select(film, rgb(0.9, 0.98, 1), rgb(1, 0.93, 0.76), rgb(1, 0.78, 0.4), rgb(0.82, 1, 0.7))
+color = mix(mix(paper, tone, clamp(i * 1.8, 0, 1)), shine, smoothstep(0.45, 1, i))
+
+[shape divide]
+points: 2
+trail: off
+x = mix(-xmax, xmax, i)
+y = 0
+color = rgb(1, 1, 1)
+alpha = 0.18
+visible = layout
+
+[shape outline]
+points: 512
+trail: off
+upper = i >= 0.5
+height = if(layout, abs(2 * i - 1), i)
+note = height ^ 2.4 * 0.8
+heard = if(layout, if(upper, specl(note), specr(note)), spec(note))
+loudness = clamp(heard * (1.2 + 5 * note) * boost, 0, 1) ^ 0.68
+x = xmax - loudness * min(xmax * 0.22, 0.4) - pixel
+y = mix(-ymax, ymax, i)
+color = rgb(1, 1, 1)
+alpha = 0.75
+size = 0.004
+visible = edge

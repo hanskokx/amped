@@ -6,7 +6,7 @@ Amped is a desktop music player written in Flutter, for macOS, Windows and Linux
 
 ## Building
 
-Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages). A few are kept in repositories on private servers, so they are not accessible at this time, among them `amped_vis_api` and `tiny_fullscreen_vis`. That may change in the future. Until then, `flutter pub get` only succeeds for those with access to them, and the release builds on GitHub are made by a workflow that has it.
+Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages).
 
 ```shell
 flutter pub get
@@ -14,6 +14,61 @@ flutter run -d macos   # or windows, linux
 ```
 
 `assets/skins` holds the skins that ship with the app.
+
+## Phones and tablets
+
+`flutter run` on an iOS or Android device starts a smaller app
+([`lib/src/mobile`](lib/src/mobile)): the main window, equalizer and playlist
+editor on one screen, with the main window's menu button leading to the rest.
+They are stacked on an upright screen; a wide one has the playlist beside the
+other two. The windows can be shaded, and all but the main window (which has no
+minimize or close button) closed, but not moved. The playlist takes the free
+height. The visualizer opens only from the menu: it takes what a shaded or
+closed window leaves, or else half of the playlist's height. On a screen at
+least 600 points on its shorter side, the windows stop at double size over the
+icon's gradient. A long press on a playlist track starts selecting; Android's
+Back or the SEL button deselects. It shows classic and Bamp skins only, and has
+no video.
+
+The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
+SoundCloud, Audiobookshelf and podcasts) and the music on the device:
+
+- iOS lists the Music library once allowed. A song is exported to the app's
+  cache before it plays; protected songs and songs only in the cloud are left
+  out.
+- Android takes folders on the device's primary storage as sources, and watches
+  them.
+
+Changes made while the app was closed are picked up when it next looks. iOS only
+lends an app a folder picked in Files, so **Add folder** copies its music into
+the app there, as the file picker does with single files. The app takes MP3,
+WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
+with the system's media controls and the cover
+([`audio_service`](https://pub.dev/packages/audio_service)).
+
+### Releasing the mobile builds
+
+The Release workflow attaches an APK and an unsigned IPA to each release. The
+IPA has to be signed by whoever installs it, with a sideloading tool such as
+[AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/).
+
+Android only installs an update that is signed with the same key as the app it
+replaces, so make the key once, keep a copy somewhere safe, and never replace
+it:
+
+```shell
+keytool -genkeypair -v -keystore amped.keystore -alias amped -keyalg RSA -keysize 4096 -validity 10000
+```
+
+The workflow reads it from these repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the output of `base64 -i amped.keystore`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`: `amped` with the command above
+- `ANDROID_KEY_PASSWORD`
+
+A local release build signs with the same key when `ANDROID_KEYSTORE` names the
+file and the other three are set, and with the debug key otherwise.
 
 ## Supported formats
 
@@ -51,6 +106,10 @@ Played through media_kit (the sound goes through SoLoud, the picture shows in th
 - Audacious and Bamp skins: `.zip` (plain zips), and the tarballs Audacious
   skins also come in: `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`.
 - Modern (Wasabi) skins: `.wal`.
+
+### Visualizer presets
+
+`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_vis/doc/preset-language.md) under three names. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
 
 ## Linux build setup
 

@@ -8,14 +8,12 @@ import "package:amped/src/player/mp3_info.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
-import "package:amped_youtube/amped_youtube.dart";
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
 
 import "../remote/remote_files.dart";
 import "../remote/remote_location.dart";
 import "../tags/tag_io.dart";
-import "shared_youtube.dart";
 import "tag_cache.dart";
 
 /// One playlist entry: a local file or a URL.
@@ -149,17 +147,9 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// one).
   ///
   /// [tagCache] keeps the tags read from files, so each file is read once.
-  Playlist({
-    Random? random,
-    this.tagCache,
-    RemoteFiles? remoteFiles,
-    YouTubeResolver? youtube,
-  }) : _random = random ?? Random(),
-       _remoteFiles = remoteFiles ?? RemoteFiles.shared,
-       _youtube = youtube ?? sharedYouTube;
-
-  /// Reads YouTube playlists.
-  final YouTubeResolver _youtube;
+  Playlist({Random? random, this.tagCache, RemoteFiles? remoteFiles})
+    : _random = random ?? Random(),
+      _remoteFiles = remoteFiles ?? RemoteFiles.shared;
 
   /// Lists the folders on network shares.
   final RemoteFiles _remoteFiles;
@@ -265,9 +255,19 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
   }
 
-  static bool isAudio(String path) =>
-      audioExtensions.contains(extensionOf(path)) ||
-      decodedExtensions.contains(extensionOf(path));
+  /// Audio that SoLoud plays through a phone's own decoders: AAC, mostly in
+  /// an MP4 container.
+  static const Set<String> systemAudioExtensions = {"m4a", "m4b", "aac"};
+
+  /// Whether [systemAudioExtensions] are taken: on a phone or tablet.
+  static bool takesSystemAudio = Platform.isAndroid || Platform.isIOS;
+
+  static bool isAudio(String path) {
+    final extension = extensionOf(path);
+    return audioExtensions.contains(extension) ||
+        decodedExtensions.contains(extension) ||
+        (takesSystemAudio && systemAudioExtensions.contains(extension));
+  }
 
   /// Whether [path] is a sound SoLoud cannot decode, so media_kit decodes
   /// it first: by extension, or for `.ogg` and `.oga` by content (Ogg
@@ -428,20 +428,6 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     if (remote != null) {
       final items = await _expandRemote(remote);
       if (items.isNotEmpty) found(items);
-    } else if (YouTubeLink.tryParse(location) case final link?) {
-      final single = link.videoUrl;
-      final videos = await _youtube.playlist(single ?? link.playlistUrl!);
-      if (single != null && videos.isEmpty) {
-        // The title can't be looked up; the video may still play.
-        found([ListItem(single)]);
-        return;
-      }
-      if (videos.isNotEmpty) {
-        found([
-          for (final video in videos)
-            ListItem(video.url, title: video.title, duration: video.duration),
-        ]);
-      }
     } else if (location.contains("://")) {
       found([ListItem(location)]);
     } else if (await FileSystemEntity.isDirectory(location)) {

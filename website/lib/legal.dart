@@ -23,19 +23,22 @@ class LegalPage extends StatelessComponent {
       ],
     ),
     (
-      'What stays on your computer',
+      'What stays on your device',
       [
         'Your library, playlists, settings, ratings, logs and sign-in details '
-            'are kept on your own computer. Ratings are also saved to a media '
-            'server you connect, if that server keeps them.',
+            'are kept on your own computer, phone or tablet. Ratings are also '
+            'saved to a media server you connect, if that server keeps them.',
+        'On phones and tablets, Amped reads the music on your device only '
+            'once you allow it or choose a folder or files. It stays on your '
+            'device.',
       ],
     ),
     (
       'When Amped goes online',
       [
-        'Amped checks this website for a new version when it starts and every '
-            'hour while it runs. The check sends nothing about you or your '
-            'library.',
+        'On computers, Amped checks this website for a new version when it '
+            'starts and every hour while it runs. The check sends nothing about '
+            'you or your library.',
         'Otherwise, Amped connects to other services to do what you ask of it. '
             'These include the servers, shares, streams, podcasts and accounts '
             'you add (such as Plex, Jellyfin, Subsonic, Audiobookshelf and '

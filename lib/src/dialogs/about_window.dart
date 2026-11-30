@@ -34,7 +34,7 @@ class AboutWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final skin = this.skin;
-    final page = _AboutPage(reportNote: reportNote);
+    final page = AboutPage(reportNote: reportNote);
     if (skin == null || !WasabiAboutPanel.isIn(skin)) return page;
     return DefaultTabController(
       // Another skin starts on the first tab again.
@@ -64,16 +64,18 @@ class AboutWindow extends StatelessWidget {
   }
 }
 
-class _AboutPage extends StatefulWidget {
-  const _AboutPage({this.reportNote});
+/// What Amped is, its version, and where to report a bug.
+class AboutPage extends StatefulWidget {
+  const AboutPage({this.reportNote, super.key});
 
+  /// What shows under the bug report button before it is pressed.
   final String? reportNote;
 
   @override
-  State<_AboutPage> createState() => _AboutPageState();
+  State<AboutPage> createState() => _AboutPageState();
 }
 
-class _AboutPageState extends State<_AboutPage> {
+class _AboutPageState extends State<AboutPage> {
   late final Future<PackageInfo> _info = PackageInfo.fromPlatform();
   late String? _reportNote = widget.reportNote;
 

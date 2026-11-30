@@ -32,7 +32,7 @@
 			<false/>
 			<key>QLSupportedContentTypes</key>
 			<array>
-				<string>org.hadak.amped.skin</string>
+				<string>com.ampedplayer.amped.skin</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

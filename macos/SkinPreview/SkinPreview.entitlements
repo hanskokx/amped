@@ -8,7 +8,7 @@
 	<true/>
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
 	<array>
-		<string>/Library/Application Support/org.hadak.amped/amped/previews/</string>
+		<string>/Library/Application Support/com.ampedplayer.amped/amped/previews/</string>
 	</array>
 </dict>
 </plist>

@@ -972,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The library is empty. Click Add media... to add folders.';
 
   @override
+  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
+
+  @override
   String mlScanning(int count, String dots) {
     return 'Scanning$dots $count files';
   }
@@ -1355,6 +1358,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visualizationPlugins => 'Visualization plug-ins';
 
   @override
+  String get importVisPreset => 'Import preset...';
+
+  @override
+  String get exportVisPreset => 'Export preset...';
+
+  @override
+  String get removeVisPreset => 'Remove preset...';
+
+  @override
+  String removeVisPresetQuestion(String name) {
+    return 'Remove the preset \"$name\"? Its file is deleted.';
+  }
+
+  @override
+  String get importVisPresetTitle => 'Import visualizer presets';
+
+  @override
+  String get exportVisPresetTitle => 'Export visualizer preset';
+
+  @override
+  String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
+
+  @override
   String get configureActivePlugin => 'Configure active plug-in';
 
   @override
@@ -1403,6 +1429,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginNoConfiguration => 'This plug-in has no configuration.';
+
+  @override
+  String get visShowSongTitle => 'Show song title';
 
   @override
   String get ok => 'OK';
@@ -1685,6 +1714,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String formatInfoSize(int bytes) {
     return 'Size: $bytes bytes';
   }
+
+  @override
+  String get fileInfoAddress => 'Address';
 
   @override
   String formatInfoLength(int seconds) {
@@ -2493,4 +2525,273 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get librarySourceWaitingForBrowser => 'Waiting for the browser...';
+
+  @override
+  String get mobileImportSkin => 'Import skin';
+
+  @override
+  String get mobileSkinNeedsDesktop =>
+      'This skin only works in Amped for desktop. Phones and tablets show classic (.wsz) and Bamp skins.';
+
+  @override
+  String get mobileSkinNeedsDesktopTitle => 'Use the desktop app';
+
+  @override
+  String get mobileNotASkin => 'That file isn\'t a skin Amped can open.';
+
+  @override
+  String get mobileNotAvailable =>
+      'This isn\'t available on phones and tablets yet.';
+
+  @override
+  String mobileUnsupportedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count files weren\'t added: videos and some audio formats don\'t play on phones and tablets.',
+      one: '1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileImportFailed => 'The file couldn\'t be added.';
+
+  @override
+  String get mobilePreferencesTitle => 'Preferences';
+
+  @override
+  String get mobileCrossfade => 'Crossfade between tracks';
+
+  @override
+  String get mobileShowTimeRemaining => 'Show time remaining';
+
+  @override
+  String get mobileUnknownName => 'Unknown';
+
+  @override
+  String get mobileSearchHint => 'Search';
+
+  @override
+  String get mobilePlayAll => 'Play all';
+
+  @override
+  String get mobileAddAll => 'Add all';
+
+  @override
+  String get mobileAddToPlaylist => 'Add to playlist';
+
+  @override
+  String mobileTrackCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks',
+      one: '1 track',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mobileAddedToPlaylist(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks added to the playlist',
+      one: '1 track added to the playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileNotificationChannel => 'Playback';
+
+  @override
+  String get mobileRemoteSourcesHint =>
+      'Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.';
+
+  @override
+  String get mobileDescribePlex => 'Music from a Plex Media Server';
+
+  @override
+  String get mobileDescribeJellyfin => 'Music from a Jellyfin server';
+
+  @override
+  String get mobileTopRatedFirst => 'Top rated first';
+
+  @override
+  String get mobileRatingFailed => 'The server didn\'t save the rating.';
+
+  @override
+  String get mobilePlaylists => 'Playlists';
+
+  @override
+  String get mobileNoSavedPlaylists =>
+      'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.';
+
+  @override
+  String get mobileImportPlaylist => 'Import file';
+
+  @override
+  String mobilePlaylistSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String get mobilePlaylistEmpty => 'The playlist is empty.';
+
+  @override
+  String get mobileNothingInPlaylist =>
+      'Nothing in that playlist can be played on this device.';
+
+  @override
+  String mobileSkippedEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries couldn\'t be found on this device.',
+      one: '1 entry couldn\'t be found on this device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileAddMediaSource => 'Add a media source';
+
+  @override
+  String get mobileMediaSources => 'Media sources';
+
+  @override
+  String get mobileFolderSource => 'Folder on this device';
+
+  @override
+  String get mobileFolderSourceHint =>
+      'Music in a folder, kept up to date as it changes';
+
+  @override
+  String get mobileMusicLibrary => 'Music library';
+
+  @override
+  String get mobileMusicLibraryHint => 'The songs in this device\'s Music app';
+
+  @override
+  String get mobileOnThisDevice => 'Music on this device';
+
+  @override
+  String get mobileAddSourceRow => 'Add source...';
+
+  @override
+  String get mobileAddFolderRow => 'Add folder...';
+
+  @override
+  String mobileRemoveFolderConfirm(String name) {
+    return 'Remove $name from the Media Library? Its files stay on this device.';
+  }
+
+  @override
+  String get mobileManageSources => 'Manage sources';
+
+  @override
+  String get mobileManageSourcesHint =>
+      'Add, edit or remove where your music, podcasts and audiobooks come from';
+
+  @override
+  String get mobileMusicLibraryEmpty =>
+      'There are no songs in this device\'s Music app yet.';
+
+  @override
+  String get mobileAllowMusic => 'Allow access to your music';
+
+  @override
+  String get mobileNeedsAccess => 'Amped needs permission to read your music.';
+
+  @override
+  String get mobileSettings => 'Settings';
+
+  @override
+  String get mobileNoMusicInFolder =>
+      'There\'s no music Amped can play in that folder.';
+
+  @override
+  String get mobileFolderUnreadable =>
+      'That folder can\'t be read. Pick one in this device\'s own storage.';
+
+  @override
+  String mobileFilesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files couldn\'t be copied.',
+      one: '1 file couldn\'t be copied.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mlTouchSelect => 'Select';
+
+  @override
+  String get mlTouchAll => 'All';
+
+  @override
+  String get mlTouchClearSearch => 'Clear search';
+
+  @override
+  String get mlTouchClose => 'Close';
+
+  @override
+  String get mlTouchRefresh => 'Refresh';
+
+  @override
+  String get mobileRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get mobileMoveUp => 'Move up';
+
+  @override
+  String get mobileMoveDown => 'Move down';
+
+  @override
+  String get mobileMenuGuideTitle => 'Getting started';
+
+  @override
+  String get mobileMenuGuideMessage => 'Tap this button to open the main menu.';
+
+  @override
+  String get mobileMainMenuButton => 'Open the main menu';
+
+  @override
+  String get mobileMenuGuideDismiss => 'Got it';
+
+  @override
+  String mobileMenuGuideStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get mobileMenuGuideNext => 'Next';
+
+  @override
+  String get mobileMenuGuideSkip => 'Skip';
+
+  @override
+  String get mobileMenuGuideMove =>
+      'Touch and hold a window\'s title bar, then drag to reorder the windows.';
+
+  @override
+  String get mobileMenuGuideResize =>
+      'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.';
+
+  @override
+  String get mobileMenuGuideNoCorner =>
+      'The playlist has that corner while it is open and not shaded.';
+
+  @override
+  String get mobileMenuGuideShade =>
+      'Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.';
+
+  @override
+  String get mobileMenuGuideShaded =>
+      'On a shaded window, double-tap near the left end of its bar.';
 }

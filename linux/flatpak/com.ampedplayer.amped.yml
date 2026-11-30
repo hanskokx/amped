@@ -1,0 +1,52 @@
+# Flatpak manifest. It packs the AppDir the release workflow has already
+# built (the Flutter bundle and libmpv with its libraries), so nothing is
+# compiled here.
+app-id: com.ampedplayer.amped
+branch: stable
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+command: amped
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  # The music is wherever the user keeps it.
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  # Settings saved under the app's old ID, copied over on the first start.
+  - --filesystem=~/.var/app/org.hadak.amped:ro
+  # Saved logins (libsecret), notifications, the tray icon, media keys.
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # The tray library only registers its icon once it owns a name like
+  # org.kde.StatusNotifierItem-<pid>-1. A Flatpak wildcard only covers whole
+  # name elements, so this can't be narrowed to the StatusNotifierItem names.
+  - --own-name=org.kde.*
+  - --own-name=org.mpris.MediaPlayer2.amped
+modules:
+  - name: amped
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/amped /app/bin /app/lib
+      - cp -R AppDir/usr/bin/. /app/amped/
+      - cp -R AppDir/usr/lib/. /app/lib/
+      - ln -s /app/amped/amped /app/bin/amped
+      - install -Dm644 com.ampedplayer.amped.desktop /app/share/applications/com.ampedplayer.amped.desktop
+      - install -Dm644 com.ampedplayer.amped.metainfo.xml /app/share/metainfo/com.ampedplayer.amped.metainfo.xml
+      - install -Dm644 com.ampedplayer.amped.png /app/share/icons/hicolor/512x512/apps/com.ampedplayer.amped.png
+    sources:
+      - type: dir
+        path: AppDir
+        dest: AppDir
+      - type: file
+        path: com.ampedplayer.amped.desktop
+      - type: file
+        path: com.ampedplayer.amped.metainfo.xml
+      - type: file
+        path: com.ampedplayer.amped.png

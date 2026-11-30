@@ -136,6 +136,63 @@ a[target='_blank']::after {
   font-size: 1.2rem;
 }
 
+/* download.js adds the version above the systems. */
+.version {
+  margin: 20px 0 0;
+}
+
+.version + .platforms {
+  margin-top: 8px;
+}
+
+/* The systems Amped runs on; download.js marks the visitor's. */
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platforms li {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* Once download.js makes them buttons, the button is the pill. */
+.platforms.pickable li {
+  padding: 0;
+  border: 0;
+}
+
+.platforms button {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s, background-color 0.18s, color 0.18s;
+}
+
+.platforms button:hover {
+  border-color: rgba(181, 140, 255, 0.55);
+  color: var(--text);
+}
+
+/* The visitor's own until they choose another. */
+.platforms li.yours,
+.platforms button[aria-pressed='true'] {
+  border-color: var(--accent-soft);
+  background: rgba(139, 77, 255, 0.18);
+  color: var(--text);
+}
+
 /* download.js fills this in. */
 #download {
   margin-top: 28px;
@@ -159,50 +216,76 @@ a[target='_blank']::after {
 }
 
 .meta,
-details {
+.all {
   color: var(--muted);
   font-size: 0.9rem;
 }
 
-details {
+.all {
   margin-top: 12px;
 }
 
-summary {
-  width: fit-content;
+.all-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
-summary:hover {
+/* A triangle that turns down once the list is open. */
+.all-toggle::before {
+  content: '▸';
+  display: inline-block;
+  width: 1.1em;
+  text-align: left;
+}
+
+.all-toggle[aria-expanded='true']::before {
+  content: '▾';
+}
+
+.all-toggle:hover {
   color: var(--text);
 }
 
-details ul {
+.all ul {
   padding: 0;
   list-style: none;
 }
 
 /* Logo, architecture, then the file, in columns. */
-details li {
+.all li {
   display: grid;
-  grid-template-columns: 18px 5.6em minmax(0, 1fr);
+  grid-template-columns: 30px 5.6em minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding-block: 3px;
 }
 
 /* A gap between one system's files and the next's. */
-details li.next-system {
+.all li.next-system {
   margin-top: 12px;
 }
 
-details li a {
+.all li a {
   overflow-wrap: anywhere;
 }
 
 .logo {
+  justify-self: center;
   width: 18px;
   height: 18px;
+}
+
+.logo.android {
+  width: 22px;
+}
+
+/* A wordmark rather than a logo, so wider than the rest. */
+.logo.ios {
+  width: 30px;
 }
 
 .logo.macos {
@@ -213,8 +296,13 @@ details li a {
   color: #6fbcff;
 }
 
-.logo.linux {
+.logo.linux,
+.logo.ios {
   color: var(--text);
+}
+
+.logo.android {
+  color: #78d98b;
 }
 
 .badge {
@@ -230,12 +318,8 @@ details li a {
 }
 
 @media (max-width: 860px) {
-  summary {
-    margin-inline: auto;
-  }
-
   /* The list is centered; its columns stay lined up. */
-  details ul {
+  .all ul {
     width: fit-content;
     max-width: 100%;
     margin-inline: auto;
@@ -489,6 +573,152 @@ details li a {
   height: 42px;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='2' fill='black'/%3E%3Cpath d='M8.5 12.5a5 5 0 0 1 0-7M15.5 5.5a5 5 0 0 1 0 7M5.7 15.3a9 9 0 0 1 0-12.6M18.3 2.7a9 9 0 0 1 0 12.6M12 11l-4 11M12 11l4 11M9.5 18h5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* --- Phones and tablets --------------------------------------------------- */
+
+.mobile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 48px;
+  padding-block: 96px 0;
+}
+
+.mobile .intro {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.ticks {
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.ticks li {
+  position: relative;
+  margin-block: 10px;
+  padding-left: 1.6em;
+}
+
+.ticks li::before {
+  content: '♪';
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.stores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.store {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.store h3,
+.store p {
+  margin: 0;
+}
+
+.store > p {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.store .button {
+  padding: 10px 18px;
+}
+
+.store .soon {
+  padding: 9px 14px;
+  border: 1px dashed rgba(181, 140, 255, 0.55);
+  border-radius: 10px;
+  color: var(--accent-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.how {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-soft);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Two phones, the second set a little lower. */
+.phones {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.phones .stage {
+  flex: 0 1 240px;
+  min-width: 0;
+  /* The frames are measured in the phone's width (cqw), to keep their shape
+     at every size. */
+  container-type: inline-size;
+}
+
+.phones .stage:last-child {
+  margin-top: 48px;
+}
+
+/* The two float out of step. */
+.phones .stage:last-child .player {
+  animation-delay: -3.5s;
+}
+
+/* The corners of the frame follow the screen's, a bezel's width outside. An
+   iPhone's screen is rounder than this one, an Android phone's less so. */
+.phone {
+  --screen: 13.5cqw;
+  --bezel: 2.9cqw;
+  padding: var(--bezel);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: calc(var(--screen) + var(--bezel) + 1px);
+  background: #050308;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+}
+
+.phones .stage:last-child .phone {
+  --screen: 9cqw;
+}
+
+.player.phone img {
+  display: block;
+  border-radius: var(--screen);
+  /* A photograph of a screen, scaled down: unlike the skins, smoothed. */
+  image-rendering: auto;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.formats .note {
+  max-width: 760px;
+  margin: 20px auto 0;
 }
 
 /* --- Sections ------------------------------------------------------------- */
@@ -824,6 +1054,24 @@ footer a {
     margin-inline: auto;
   }
 
+  .platforms {
+    justify-content: center;
+  }
+
+  .mobile {
+    grid-template-columns: 1fr;
+    padding-block: 64px 0;
+    text-align: center;
+  }
+
+  .ticks {
+    text-align: left;
+  }
+
+  .store {
+    align-items: center;
+  }
+
   .skins {
     padding-block: 64px;
   }
@@ -852,5 +1100,21 @@ footer a {
   .radio .button {
     padding-inline: 12px;
     font-size: 0.9rem;
+  }
+}
+
+/* The top bar's links no longer fit beside the name. */
+@media (max-width: 480px) {
+  .top {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stores {
+    grid-template-columns: 1fr;
+  }
+
+  .phones {
+    gap: 10px;
   }
 }

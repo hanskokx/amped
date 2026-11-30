@@ -9,6 +9,7 @@ import "package:amped_subsonic/amped_subsonic.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../../../../app/content_width.dart";
 import "../../../../library/library_source_manager.dart";
 import "../../../../library/source_settings.dart";
 import "../../../../remote/browser_sign_in.dart";
@@ -280,9 +281,6 @@ class _SourceFormState extends State<SourceForm> {
 
   static const _gap = SizedBox(height: 12);
 
-  /// The widest the fields get, so that they stay easy to read.
-  static const _maxWidth = 560.0;
-
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
@@ -295,40 +293,37 @@ class _SourceFormState extends State<SourceForm> {
       },
       child: Column(
         children: [
-          PreferencesSubpageHeader(
-            title: editing == null
-                ? localizations.libraryAddSourceTitle(
-                    widget.type.title(localizations),
-                  )
-                : localizations.libraryEditSourceTitle(editing.name),
-            leading: SourceTypeIcon(widget.type),
-            onBack: _busy ? null : widget.onBack ?? widget.onDone,
+          ContentWidth(
+            child: PreferencesSubpageHeader(
+              title: editing == null
+                  ? localizations.libraryAddSourceTitle(
+                      widget.type.title(localizations),
+                    )
+                  : localizations.libraryEditSourceTitle(editing.name),
+              leading: SourceTypeIcon(widget.type),
+              onBack: _busy ? null : widget.onBack ?? widget.onDone,
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_soundCloud) ..._soundCloudIntro(context),
-                      if (_plex) ..._plexSignInSection(context),
-                      if (_podcast && editing == null)
-                        ..._podcastSearch(context),
-                      ..._fields(context),
-                      _gap,
-                      _options(context),
-                    ],
-                  ),
+              child: ContentWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_soundCloud) ..._soundCloudIntro(context),
+                    if (_plex) ..._plexSignInSection(context),
+                    if (_podcast && editing == null) ..._podcastSearch(context),
+                    ..._fields(context),
+                    _gap,
+                    _options(context),
+                  ],
                 ),
               ),
             ),
           ),
           const Divider(height: 1),
-          _footer(context),
+          ContentWidth(child: _footer(context)),
         ],
       ),
     );

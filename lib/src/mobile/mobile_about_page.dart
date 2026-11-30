@@ -1,0 +1,25 @@
+import "package:material_ui/material_ui.dart";
+
+import "../app/content_width.dart";
+import "../dialogs/about_window.dart";
+import "mobile_shell.dart";
+
+/// The About screen: what the desktop's About window says, on a page.
+class MobileAboutPage extends StatelessWidget {
+  const MobileAboutPage({required this.shell, super.key});
+
+  final MobileShell shell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(shell.localizations.aboutAmpedTitle)),
+      // It scrolls, as a phone on its side is too short for all of it.
+      body: const SafeArea(
+        child: Center(
+          child: SingleChildScrollView(child: ContentWidth(child: AboutPage())),
+        ),
+      ),
+    );
+  }
+}

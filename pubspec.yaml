@@ -40,14 +40,10 @@ dependencies:
     path: packages/amped_vis
   amped_wasabi:
     path: packages/amped_wasabi
-  amped_youtube:
-    git:
-      url: https://git.hadak.org/Amped/amped_youtube.git
-  amped_ytdlp:
-    git:
-      url: https://git.hadak.org/Amped/amped_ytdlp.git
   archive: ^4.7.1
   audio_metadata_reader: ^1.8.1
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
   chromaprint_dart: ^1.0.0
   crypto: ^3.0.8
   custom_cursor:
@@ -59,6 +55,7 @@ dependencies:
   ffi: ^2.2.0
   file_drop:
     path: packages/file_drop
+  file_selector: ^1.0.0
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
@@ -77,9 +74,6 @@ dependencies:
   smb_connect: ^0.0.9
   sqlite3: ^3.9.1
   svg_flutter: ^0.0.1
-  tiny_fullscreen_vis:
-    git:
-      url: https://git.hadak.org/Amped/tiny_fullscreen_vis.git
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
   window_dock:
@@ -144,3 +138,4 @@ flutter:
     - assets/images/logos/
     - assets/skins/
     - assets/plugins/
+    - assets/visualizers/

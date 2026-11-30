@@ -302,7 +302,7 @@ class VideoCastController extends VideoCast {
   }
 
   /// Whether [location] may go to a device: a file or address [mediaType]
-  /// takes, a track of a media server, or a YouTube video.
+  /// takes, or a track of a media server.
   static bool canCast(String location) =>
       mediaType(location) != null || SourceLocation.isSource(location);
 
@@ -358,7 +358,6 @@ class VideoCastController extends VideoCast {
     required double volume,
     required bool paused,
     Uint8List? picture,
-    String? pictureUrl,
   }) async {
     final device = _devices[target.id];
     final type = mediaType(location);
@@ -389,7 +388,7 @@ class VideoCastController extends VideoCast {
           )
           ..add(session.stateStream.listen(_stateChanged));
       }
-      var imageUrl = pictureUrl;
+      String? imageUrl;
       if (picture != null) {
         imageUrl = await _artwork.serve(
           picture,

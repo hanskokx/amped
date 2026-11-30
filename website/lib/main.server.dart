@@ -15,7 +15,9 @@ void main() {
     Document(
       title: 'Amped - Crank it up.',
       meta: {
-        'description': 'Amped is a desktop music player for macOS, Windows and Linux.',
+        'description':
+            'Amped is a music player for macOS, Windows, Linux, Android, '
+            'iPhone and iPad.',
         'viewport': 'width=device-width, initial-scale=1',
       },
       head: [

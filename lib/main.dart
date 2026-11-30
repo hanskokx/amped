@@ -20,7 +20,9 @@ import "src/app/startup_guard.dart";
 import "src/app/video_view.dart";
 import "src/dialogs/dialog_windows.dart";
 import "src/library/track_drag_out.dart";
+import "src/mobile/mobile_app.dart";
 import "src/platform/file_types.dart";
+import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
@@ -34,8 +36,11 @@ Future<void> main(List<String> arguments) => runAmped(arguments);
 /// Loads the saved state and starts the app: one engine, with every Amped
 /// window a native window created through Flutter's windowing API.
 Future<void> runAmped([List<String> arguments = const []]) async {
+  if (Platform.isAndroid || Platform.isIOS) return runAmpedMobile();
   enableFlutterWindowing();
   DesktopScaledBinding.ensureInitialized();
+  // Before anything asks for the settings' folder, which creates it.
+  if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
 
   // Skin previews unpacked by an earlier run that didn't get to clean up.
