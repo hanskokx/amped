@@ -545,15 +545,40 @@ fullscreen and Random treat it like any other.
 | `resolution` | `null`: follows the window, which Amped keeps within 1080p |
 | `init` / `render` / `quit` | create state / run a frame / drop state |
 
-The preset's source has to reach the worker isolate, which builds its own
-plug-ins. It can travel in the plug-in config, next to the control values.
-The host also needs to update its plug-in list when presets are added or
-removed, and today that list is fixed.
+The preset's source reaches the worker isolate, which builds its own
+plug-ins, through the plug-in's factory. Every plug-in the host lists is a
+preset: the list is empty while they load, and changes as the user adds and
+removes them.
 
 Sharing is the file itself: import it or drop it on Amped, export it, or copy
 and paste its text. A preset is added only after it loads without errors. The
 app keeps added presets in the `presets` folder of its support directory, and
-ships those in `assets/presets`.
+ships [its own](#bundled-presets) in `assets/visualizers`.
+
+## Bundled presets
+
+The first is the one selected until the user picks another.
+
+| File | Name | What it shows, and what it uses |
+|---|---|---|
+| `shapeshifter.ampvis` | Shapeshifter | six wave forms and six warps that change on separate clocks and slide into each other: `select`, `mix`, `rand`, `beat`, kept particles |
+| `harbor_lights.ampvis` | Harbor Lights | an analyzer of lit windows with beacons and a reflection, under an oscilloscope: `move` for blocks, `keep` for falling levels, trails on the oscilloscope alone |
+| `sediment.ampvis` | Sediment | an analyzer over a voiceprint that sinks from it: a warp by whole pixels, `[palette]`, `repeat` |
+| `long_exposure.ampvis` | Long Exposure | a voiceprint rolling sideways, the channels together or mirrored: a warp by whole pixels, `dim`, `[palette]`, `specl` and `specr` |
+| `waveform.ampvis` | Waveform | the waveform as one line |
+| `milkdrop.ampvis` | MilkDrop (classic motion) | see [below](#what-porting-milkdrop-showed) |
+| `pulse_ring.ampvis` | Pulse Ring | the first example above |
+| `spectrum_bars.ampvis` | Spectrum Bars | the second example |
+| `beat_tunnel.ampvis` | Beat Tunnel | the third example |
+
+All but MilkDrop are Amped's own. MilkDrop's file carries the BSD notice of
+the source it ports from; Amped also lists that notice with its licenses.
+
+**Moving by whole pixels.** A warp that moves the picture by a fraction of a
+pixel blends neighboring pixels, which blurs a picture that is kept for long.
+Sediment and Long Exposure add up the distance in a shared variable, move
+only by its whole part (`sy = y + rows * pixel`), and draw the new row or
+column that thick.
 
 ## Build stages
 
@@ -565,7 +590,7 @@ ships those in `assets/presets`.
 
 ## What porting MilkDrop showed
 
-`assets/presets/milkdrop.ampvis` ports MilkDrop 2's per-vertex warp, decay,
+`assets/visualizers/milkdrop.ampvis` ports MilkDrop 2's per-vertex warp, decay,
 and circle and spiral waves, from a mirror of its BSD-licensed source. The
 warp, with its zoom, zoom exponent, stretch, rotation, translation and
 time-varying ripple, is written out in full. `rad` and `ang` are taken to be
@@ -591,32 +616,6 @@ Where the port differs, or MilkDrop needs something format 1 lacks:
 
 Motion vectors, borders, the other wave modes, blending between presets and
 the post-processing switches are not ported.
-
-## What porting Amped's visualizers showed
-
-`assets/presets/waveform.ampvis` ports the Waveform plug-in. The four modules
-of Tiny Fullscreen are ported in the `tiny_fullscreen_vis` package, which is
-kept apart from Amped because it translates Nullsoft's code. They needed
-`repeat`, `select`, `keep`, `trail`, `dim`, `[palette]` and `title: on`, and
-the cheaper counting of `if`.
-
-Rendered beside the originals on the same synthetic sound, Waveform and the
-three analyzer and voiceprint ports look nearly the same. The Random
-Intelligent Visualization picks everything at random, so it can only be
-compared for its character. Where the ports differ:
-
-| Original | Preset |
-|---|---|
-| Analyzes a mix of both channels | `spec` averages the channels' spectra, so sound that is opposite in the two channels shows only in the preset |
-| One analyzer column for each pixel | 320 columns, with the color in 8 steps up each |
-| A movement effect averages the waveform over a window | the mean of three samples |
-| One scope shape adds up the samples along it | no value carries from point to point; it uses each point's own sample |
-| A reversed palette makes the next likely to be reversed | each palette is picked on its own |
-| Its video mode and interpolation grid can be set | the picture follows the window, and the grid is 16x12 |
-| Moves once each frame | movement and fading are scaled by `dt`; the voiceprints still draw one column a frame |
-| Loses brightness to whole-number blending | stood in for by `fade` and `dim` |
-
-Each plug-in's saved settings don't carry over to its preset.
 
 ## Left out of format 1
 

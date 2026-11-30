@@ -29,7 +29,7 @@ class VisPage extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            DropdownButton<VisPlugin>(
+            DropdownButton<PresetVisPlugin>(
               value: vis.plugin,
               isExpanded: true,
               items: [
@@ -48,11 +48,14 @@ class VisPage extends StatelessWidget {
               child: RadioGroup<int>(
                 groupValue: vis.moduleIndex,
                 onChanged: (index) {
-                  if (index != null) vis.select(vis.plugin, index);
+                  if (vis.plugin case final plugin? when index != null) {
+                    vis.select(plugin, index);
+                  }
                 },
                 child: ListView(
                   children: [
-                    for (final (index, module) in vis.plugin.modules.indexed)
+                    for (final (index, module)
+                        in (vis.plugin?.modules ?? const []).indexed)
                       RadioListTile<int>(
                         dense: true,
                         value: index,
@@ -79,7 +82,7 @@ class VisPage extends StatelessWidget {
                   onPressed: shell.importVisPresets,
                   child: Text(localizations.importVisPreset),
                 ),
-                if (vis.plugin case final PresetVisPlugin preset) ...[
+                if (vis.plugin case final preset?) ...[
                   OutlinedButton(
                     onPressed: () => shell.exportVisPreset(preset),
                     child: Text(localizations.exportVisPreset),
@@ -91,11 +94,15 @@ class VisPage extends StatelessWidget {
                     ),
                 ],
                 OutlinedButton(
-                  onPressed: shell.configureVisPlugin,
+                  onPressed: vis.plugin == null
+                      ? null
+                      : shell.configureVisPlugin,
                   child: Text(localizations.configureActivePlugin),
                 ),
                 FilledButton(
-                  onPressed: vis.toggle,
+                  onPressed: vis.plugin == null && !vis.isRunning
+                      ? null
+                      : vis.toggle,
                   child: Text(
                     vis.isRunning ? localizations.stop : localizations.start,
                   ),

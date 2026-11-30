@@ -1,20 +1,54 @@
 import "dart:async";
+import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped/src/vis/preset_store.dart";
 import "package:amped/src/vis/vis_host.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory temp;
   late VisHost host;
 
-  setUp(() {
+  PresetStore store({AssetBundle? bundle}) => PresetStore(
+    folder: () async => Directory("${temp.path}/presets"),
+    bundle: bundle,
+  );
+
+  VisHost newHost({AssetBundle? bundle}) {
+    final host = VisHost(
+      PlayerState(engine: AudioEngine()),
+      presets: store(bundle: bundle),
+    );
+    addTearDown(host.dispose);
+    return host;
+  }
+
+  /// Waits for [host] to draw a picture.
+  Future<void> drawn(VisHost host) async {
+    final done = Completer<void>();
+    void listen() {
+      if (host.picture.value != null && !done.isCompleted) done.complete();
+    }
+
+    host.picture.addListener(listen);
+    listen();
+    await done.future.timeout(const Duration(seconds: 10));
+    host.picture.removeListener(listen);
+  }
+
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    host = VisHost(PlayerState(engine: AudioEngine()));
+    temp = Directory.systemTemp.createTempSync("amped_vis_host");
+    host = newHost();
+    await host.load();
   });
+  tearDown(() => temp.deleteSync(recursive: true));
 
   test("Random is off by default and toggles with notification", () {
     var notified = 0;
@@ -29,8 +63,8 @@ void main() {
 
   test("every module keeps drawing through a one-pixel view", () async {
     // The size a skin's placeholder window would report must not reach it.
-    for (var m = 0; m < host.plugin.modules.length; m++) {
-      host.select(host.plugin, m);
+    for (final plugin in host.plugins) {
+      host.select(plugin, 0);
       host.start();
       host.resize(320, 200, fullscreen: false);
       host.resize(1, 1, fullscreen: false);
@@ -48,6 +82,118 @@ void main() {
     }
   });
 
+  test("before the presets load there is no plug-in", () {
+    final empty = newHost();
+    expect(empty.plugins, isEmpty);
+    expect(empty.plugin, isNull);
+    expect(empty.module, isNull);
+    expect(empty.moduleIndex, 0);
+    empty
+      ..next()
+      ..previous();
+    expect(empty.plugin, isNull);
+  });
+
+  test("a visualization started while the presets load then draws", () async {
+    final slow = newHost()..start();
+    expect(slow.isRunning, isTrue);
+    expect(slow.running, isNull);
+    slow.resize(160, 90, fullscreen: false);
+    await slow.load();
+    expect(slow.running, isNotNull);
+    await drawn(slow);
+    expect(slow.picture.value!.width, 160);
+    slow.stop();
+    expect(slow.isRunning, isFalse);
+  });
+
+  test("one stopped while the presets load stays off", () async {
+    final slow = newHost()
+      ..start()
+      ..stop();
+    await slow.load();
+    expect(slow.isRunning, isFalse);
+    expect(slow.running, isNull);
+  });
+
+  test("with no preset that loads, the visualization stays off", () async {
+    final none = newHost(bundle: _NoAssets())..start();
+    var notified = 0;
+    none.addListener(() => notified++);
+    await none.load();
+    expect(none.plugins, isEmpty);
+    expect(none.plugin, isNull);
+    expect(none.isRunning, isFalse);
+    expect(notified, greaterThan(0));
+    none
+      ..start()
+      ..toggle()
+      ..next()
+      ..previous();
+    expect(none.isRunning, isFalse);
+  });
+
+  test("with nothing saved, the first bundled preset is selected", () {
+    expect(host.plugin!.id, "preset.bundled.${PresetStore.bundled.first}");
+  });
+
+  group("a saved selection", () {
+    Future<VisHost> loadedWith(String saved) async {
+      SharedPreferences.setMockInitialValues({"amped.vis_plugin": saved});
+      final loaded = newHost();
+      await loaded.load();
+      return loaded;
+    }
+
+    test("of a preset is restored", () async {
+      final loaded = await loadedWith("preset.bundled.sediment:0");
+      expect(loaded.plugin!.id, "preset.bundled.sediment");
+    });
+
+    test("of the user's own preset is restored", () async {
+      Directory("${temp.path}/presets").createSync();
+      File("${temp.path}/presets/mine.ampvis").writeAsStringSync(
+        "amped-preset 1\nname: Mine\n[shape s]\npoints: 2\nx = i\n",
+      );
+      final loaded = await loadedWith("preset.user.mine:0");
+      expect(loaded.plugin!.description, "Mine");
+    });
+
+    test("of the old Waveform plug-in picks the Waveform preset", () async {
+      final loaded = await loadedWith("waveform:0");
+      expect(loaded.plugin!.id, "preset.bundled.waveform");
+      expect(loaded.plugin!.description, "Waveform");
+    });
+
+    for (final gone in ["vis_nsfs:3", "preset.bundled.gone:0", "nonsense"]) {
+      test("that is gone ($gone) gives the first preset", () async {
+        final loaded = await loadedWith(gone);
+        expect(
+          loaded.plugin!.id,
+          "preset.bundled.${PresetStore.bundled.first}",
+        );
+        expect(loaded.moduleIndex, 0);
+      });
+    }
+  });
+
+  test("a preset added while the others load is there once", () async {
+    final file = File("${temp.path}/early.ampvis")
+      ..writeAsStringSync(
+        "amped-preset 1\nname: Early\n[shape s]\npoints: 2\nx = i\n",
+      );
+    final slow = newHost();
+    final loading = slow.load();
+    expect(await slow.addPreset(file.path), isTrue);
+    await loading;
+    expect(
+      slow.plugins.where((p) => p.id == "preset.user.early"),
+      hasLength(1),
+    );
+    expect(slow.plugins, hasLength(PresetStore.bundled.length + 1));
+    expect(slow.plugin!.id, "preset.user.early");
+  });
+
   test("with Random on, next and previous always change the module", () {
     host.setRandom(true);
     for (var i = 0; i < 50; i++) {
@@ -56,4 +202,10 @@ void main() {
       expect((host.plugin, host.moduleIndex), isNot(before));
     }
   });
+}
+
+/// An app without its assets, so that no bundled preset loads.
+class _NoAssets extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async => throw StateError("No $key");
 }

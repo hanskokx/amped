@@ -597,7 +597,7 @@ class AmpedShell extends ChangeNotifier {
   /// A dialog's window went away: what it was for ends with it.
   void _onDialogClosed(AmpedDialog dialog, {required bool current}) {
     if (dialog == AmpedDialog.visConfig) {
-      unawaited(vis.saveConfig(vis.plugin));
+      if (vis.plugin case final plugin?) unawaited(vis.saveConfig(plugin));
     }
     if (!current) return;
     // Closed from its title bar: a Cancel.

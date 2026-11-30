@@ -6,7 +6,7 @@ Amped is a desktop music player written in Flutter, for macOS, Windows and Linux
 
 ## Building
 
-Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages). A few are kept in repositories on private servers, so they are not accessible at this time, among them `amped_maki`, `amped_vis_api` and `tiny_fullscreen_vis`. That may change in the future. Until then, `flutter pub get` only succeeds for those with access to them, and the release builds on GitHub are made by a workflow that has it.
+Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages). A few are kept in repositories on private servers, so they are not accessible at this time, among them `amped_maki` and `amped_vis_api`. That may change in the future. Until then, `flutter pub get` only succeeds for those with access to them, and the release builds on GitHub are made by a workflow that has it.
 
 ```shell
 flutter pub get

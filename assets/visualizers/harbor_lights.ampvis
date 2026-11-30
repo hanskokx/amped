@@ -1,0 +1,118 @@
+amped-preset 1
+name: Harbor Lights
+author: Amped
+description: A spectrum analyzer as a waterfront at night, under an oscilloscope.
+title: on
+
+slider towers "Towers" 12..64 = 32
+slider floors "Floors" 8..32 = 20
+choice scope "Oscilloscope" "Line" | "Dots" | "Off" = "Line"
+toggle roofs "Roof beacons" = on
+toggle water "Reflection" = on
+color lamp "Window color" = #ffab3d
+color wire "Oscilloscope color" = #6fe3ff
+color night "Sky color" = #0a1024
+
+// The shapes that stand still are laid out for 64 towers of 32 floors, two
+// points to a window; those past the chosen numbers aren't drawn.
+
+[frame]
+background = night
+// Only the oscilloscope has a trail: its afterglow.
+fade = 0.62
+dim = 0.004
+shore = -ymax * 0.34
+storey = ymax * 0.9 / floors
+
+[shape glow]
+points: 576
+blend: add
+x = mix(-xmax, xmax, i)
+y = ymax * 0.46 + wave(i) * ymax * 0.3
+// Fades out toward both ends.
+alpha = 0.9 * smoothstep(0, 0.12, i) * smoothstep(0, 0.12, 1 - i)
+color = wire
+size = 0.008
+visible = scope == 0
+
+[shape grains]
+points: 288
+draw: dots
+blend: add
+x = mix(-xmax, xmax, i)
+y = ymax * 0.46 + wave(i) * ymax * 0.3
+alpha = 0.95 * smoothstep(0, 0.12, i) * smoothstep(0, 0.12, 1 - i)
+color = wire
+size = 0.013
+visible = scope == 1
+
+[shape windows]
+points: 4096
+trail: off
+keep: lit
+pane = floor(n / 2)
+tower = floor(pane / 32)
+level_at = pane % 32
+at = (tower + 0.5) / towers
+// Low frequencies get the most towers, and the quiet high ones a lift.
+loudness = clamp(spec(0.004 + 0.8 * at ^ 2) * (1 + 2.5 * at), 0, 1) ^ 0.8
+lit = max(loudness, lit - dt * 1.5)
+// How tall each building stands in the dark.
+built = floors * (0.15 + 0.3 * fract(sin(tower * 12.9898) * 43758.5453))
+glowing = level_at < lit * floors
+visible = tower < towers and level_at < floors and (glowing or level_at < built)
+move = n % 2 == 0
+x = mix(-xmax, xmax, (tower + 0.16 + (n % 2) * 0.68) / towers)
+y = shore + (level_at + 0.75) * storey
+size = min(storey * 0.62, 0.2)
+// Not every window is equally bright, and higher ones burn whiter.
+shade = 0.7 + 0.3 * fract(sin(pane * 78.233) * 43758.5453)
+glass = mix(lamp, rgb(1, 0.97, 0.9), level_at / floors * 0.7)
+color = mix(night, if(glowing, glass, rgb(0.45, 0.52, 0.75)), if(glowing, shade, 0.16 * shade))
+
+[shape reflection]
+points: 4096
+trail: off
+keep: lit
+pane = floor(n / 2)
+tower = floor(pane / 32)
+level_at = pane % 32
+at = (tower + 0.5) / towers
+loudness = clamp(spec(0.004 + 0.8 * at ^ 2) * (1 + 2.5 * at), 0, 1) ^ 0.8
+lit = max(loudness, lit - dt * 1.5)
+visible = water and tower < towers and level_at < floors and level_at < lit * floors
+move = n % 2 == 0
+depth = level_at / floors
+// The water sways the lower reaches most.
+sway = sin(time * 2.2 + level_at * 1.3 + tower * 0.4) * (0.002 + 0.02 * depth) * (1 + bass)
+x = mix(-xmax, xmax, (tower + 0.16 + (n % 2) * 0.68) / towers) + sway
+y = shore - (level_at + 0.9) * storey * 0.72
+size = min(storey * 0.3, 0.2)
+color = lamp
+alpha = 0.5 * (1 - depth * 0.85)
+
+[shape beacons]
+points: 128
+trail: off
+keep: height, drop
+tower = floor(n / 2)
+at = (tower + 0.5) / towers
+loudness = clamp(spec(0.004 + 0.8 * at ^ 2) * (1 + 2.5 * at), 0, 1) ^ 0.8
+raised = loudness >= height
+// A beacon rides up with the roof, then falls ever faster.
+drop = if(raised, 0, drop + dt * 1.2)
+height = if(raised, loudness, max(0, height - drop * dt))
+visible = roofs and tower < towers and height > 0.02
+move = n % 2 == 0
+x = mix(-xmax, xmax, (tower + 0.3 + (n % 2) * 0.4) / towers)
+y = shore + (height * floors + 1) * storey
+size = min(max(storey * 0.3, 0.012), 0.2)
+color = rgb(1, 0.25, 0.2)
+
+[shape shoreline]
+points: 2
+trail: off
+x = mix(-xmax, xmax, i)
+y = shore
+color = mix(night, lamp, 0.35 + 0.4 * bass)
+size = 0.006

@@ -12,4 +12,3 @@ export "src/preset/preset_error.dart";
 export "src/preset/preset_vis.dart";
 export "src/vis_size.dart";
 export "src/vis_worker.dart";
-export "src/waveform_vis.dart";

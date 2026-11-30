@@ -7,9 +7,9 @@ import "package:flutter_test/flutter_test.dart";
 
 /// The app's presets, from the package's folder (as CI runs the tests) or
 /// the repository's.
-final String _presets = Directory("assets/presets").existsSync()
-    ? "assets/presets"
-    : "../../assets/presets";
+final String _presets = Directory("assets/visualizers").existsSync()
+    ? "assets/visualizers"
+    : "../../assets/visualizers";
 
 class _Context implements VisContext {
   @override
@@ -513,35 +513,71 @@ void main() {
 
     for (final file in files) {
       final name = file.uri.pathSegments.last;
-      test("$name loads and draws with every option", () {
+      test("$name loads and draws with each option, wide and tall", () {
         final source = file.readAsStringSync();
         final preset = Preset.parse(source);
-        for (final control in preset.controls) {
-          // A color's smallest value is black, which may draw nothing.
-          final black = control.kind == PresetControlKind.color;
-          for (final value in {
-            if (!black) control.min,
-            control.initial,
-            control.max,
-          }) {
+        final configs = <Map<String, int>>[
+          // As it comes.
+          {},
+          for (final control in preset.controls)
+            for (final value in switch (control.kind) {
+              PresetControlKind.slider => {
+                control.min,
+                control.initial,
+                control.max,
+              },
+              PresetControlKind.toggle => {0, 1},
+              PresetControlKind.choice => {
+                for (var i = 0; i < control.options.length; i++) i,
+              },
+              // A color's smallest value is black, which may draw nothing.
+              PresetControlKind.color => {control.initial, control.max},
+            })
+              {control.id: value},
+        ];
+        for (final config in configs) {
+          for (final (width, height) in [(160, 90), (90, 160)]) {
             final surface = _run(
               source,
-              width: 160,
-              height: 90,
+              width: width,
+              height: height,
               frames: 20,
               audio: _tone(),
-              config: {control.id: value},
+              config: config,
             );
-            expect(_lit(surface), greaterThan(0), reason: "$control $value");
+            expect(
+              surface.pixels.toSet().length,
+              greaterThan(1),
+              reason: "$config at ${width}x$height",
+            );
           }
         }
-        // Tall pictures too.
-        expect(
-          _lit(_run(source, width: 90, height: 160, audio: _tone(), frames: 5)),
-          greaterThan(0),
-        );
+      });
+
+      test("$name draws in silence and at the smallest size", () {
+        final source = file.readAsStringSync();
+        for (final (width, height) in [(2, 2), (160, 90)]) {
+          expect(
+            () => _run(source, width: width, height: height, frames: 5),
+            returnsNormally,
+          );
+        }
       });
     }
+  });
+
+  test("Shapeshifter goes on drawing through many changes of scene", () {
+    final source = File("$_presets/shapeshifter.ampvis").readAsStringSync();
+    // Scenes of 6 s, so a minute and a half goes through many of both kinds.
+    final surface = _run(
+      source,
+      width: 64,
+      height: 36,
+      frames: 90 * 60,
+      audio: _tone(),
+      config: {"hold": 6},
+    );
+    expect(surface.pixels.toSet().length, greaterThan(1));
   });
 
   test("the MilkDrop port's neutral warp leaves the picture still", () {

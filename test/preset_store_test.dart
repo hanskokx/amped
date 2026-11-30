@@ -1,20 +1,9 @@
 import "dart:io";
-import "dart:math";
-import "dart:typed_data";
 
 import "package:amped/src/vis/preset_store.dart";
-import "package:amped/src/vis/vis_plugins.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
-
-class _Context implements VisContext {
-  @override
-  String get title => "Song";
-  @override
-  int get positionSeconds => 5;
-  @override
-  int get lengthSeconds => 100;
-}
 
 const String _source =
     "amped-preset 1\nname: Mine\n[shape s]\npoints: 2\nx = i\n";
@@ -41,39 +30,31 @@ void main() {
     ]);
     expect(loaded.any(PresetStore.isUserPreset), isFalse);
     expect(
-      Directory("assets/presets").listSync(),
+      Directory("assets/visualizers").listSync(),
       hasLength(PresetStore.bundled.length),
     );
   });
 
-  test("the plug-in packages' presets load and draw", () async {
-    final all = await PresetStore(
-      folder: () async => Directory("${temp.path}/presets"),
-      builtIn: builtInVisPresets,
-    ).load();
-    final samples = Float32List(1024);
-    for (var i = 0; i < samples.length; i++) {
-      samples[i] = 0.8 * sin(i * 2 * pi * 3 / 512);
-    }
-    final frame = VisFrame.compute(samples, samples);
-    expect(builtInVisPresets, isNotEmpty);
-    for (final name in builtInVisPresets.keys) {
-      final plugin = all.singleWhere((p) => p.id == "preset.bundled.$name");
-      // Wide and tall, over enough frames to change effects and palettes.
-      for (final (width, height) in [(320, 180), (180, 320)]) {
-        final module = plugin.modules.single..init(_Context());
-        final surface = VisSurface(width, height);
-        for (var i = 0; i < 30; i++) {
-          module.render(frame, surface);
-        }
-        expect(
-          surface.pixels.toSet().length,
-          greaterThan(1),
-          reason: "$name at ${width}x$height",
-        );
-        module.quit();
-      }
-    }
+  test("a preset saved before is loaded from the same folder", () async {
+    final folder = Directory("${temp.path}/presets")..createSync();
+    File("${folder.path}/old_one.ampvis").writeAsStringSync(_source);
+    final loaded = await store.load();
+    expect(loaded.last.id, "preset.user.old_one");
+    expect(loaded, hasLength(PresetStore.bundled.length + 1));
+  });
+
+  test("MilkDrop's notice is listed with the app's licenses", () async {
+    store
+      ..registerLicenses()
+      ..registerLicenses();
+    final entries = await LicenseRegistry.licenses
+        .where((entry) => entry.packages.contains("MilkDrop 2"))
+        .toList();
+    expect(entries, hasLength(1));
+    final text = entries.single.paragraphs.map((p) => p.text).join(" ");
+    expect(text, startsWith("Copyright 2005-2013 Nullsoft, Inc."));
+    expect(text, contains("Redistributions in binary form"));
+    expect(text, endsWith("POSSIBILITY OF SUCH DAMAGE."));
   });
 
   test("an added preset is kept, found again and removed", () async {

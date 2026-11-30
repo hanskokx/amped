@@ -80,11 +80,6 @@ dependencies:
   smb_connect: ^0.0.9
   sqlite3: ^3.9.1
   svg_flutter: ^0.0.1
-  tiny_fullscreen_vis:
-    git:
-      url: https://git.hadak.org/Amped/tiny_fullscreen_vis.git
-      # Until the package's presets are on its main branch.
-      ref: feat/tiny-fullscreen-presets
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
   window_dock:
@@ -149,4 +144,4 @@ flutter:
     - assets/images/logos/
     - assets/skins/
     - assets/plugins/
-    - assets/presets/
+    - assets/visualizers/

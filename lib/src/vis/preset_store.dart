@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:path_provider/path_provider.dart";
 
@@ -12,19 +13,19 @@ class PresetStore {
   PresetStore({
     Future<Directory> Function()? folder,
     AssetBundle? bundle,
-    this.builtIn = const {},
   }) : _folder = folder ?? _supportFolder,
        _bundle = bundle ?? rootBundle;
 
   final Future<Directory> Function() _folder;
   final AssetBundle _bundle;
 
-  /// Presets that come with a plug-in package, as their text by name. They
-  /// are listed with the bundled ones.
-  final Map<String, String> builtIn;
-
-  /// The files in `assets/presets`.
+  /// The files in `assets/visualizers`, in the order they are listed. The
+  /// first is the one selected until the user picks another.
   static const List<String> bundled = [
+    "shapeshifter",
+    "harbor_lights",
+    "sediment",
+    "long_exposure",
     "waveform",
     "milkdrop",
     "pulse_ring",
@@ -44,6 +45,33 @@ class PresetStore {
     return Directory("${support.path}/amped/presets");
   }
 
+  static bool _licensed = false;
+
+  /// Lists, with the app's licenses, the notice that the MilkDrop preset
+  /// carries. Only the first call does.
+  void registerLicenses() {
+    if (_licensed) return;
+    _licensed = true;
+    LicenseRegistry.addLicense(() async* {
+      final source = await _bundle.loadString(
+        "assets/visualizers/milkdrop.ampvis",
+      );
+      yield LicenseEntryWithLineBreaks(const [
+        "MilkDrop 2",
+      ], licenseNotice(source));
+    });
+  }
+
+  /// The notice in a preset's comments: from the line with its copyright to
+  /// the end of that run of comment lines.
+  @visibleForTesting
+  static String licenseNotice(String source) => const LineSplitter()
+      .convert(source)
+      .skipWhile((line) => !line.startsWith("// Copyright"))
+      .takeWhile((line) => line.startsWith("//"))
+      .map((line) => line.replaceFirst(RegExp("^// ?"), ""))
+      .join("\n");
+
   /// Every preset that loads; the others are logged and left out.
   Future<List<PresetVisPlugin>> load() async {
     final presets = <PresetVisPlugin>[];
@@ -52,16 +80,9 @@ class PresetStore {
         presets.add(
           PresetVisPlugin.parse(
             "$_bundledPrefix$name",
-            await _bundle.loadString("assets/presets/$name.ampvis"),
+            await _bundle.loadString("assets/visualizers/$name.ampvis"),
           ),
         );
-      } on Object catch (error) {
-        _log("Could not load a bundled preset", name, error);
-      }
-    }
-    for (final MapEntry(key: name, value: source) in builtIn.entries) {
-      try {
-        presets.add(PresetVisPlugin.parse("$_bundledPrefix$name", source));
       } on Object catch (error) {
         _log("Could not load a bundled preset", name, error);
       }
