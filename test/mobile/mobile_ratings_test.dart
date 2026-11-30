@@ -1,6 +1,5 @@
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
-import "package:amped/src/mobile/mobile_library_groups.dart";
 import "package:amped/src/mobile/mobile_library_page.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
@@ -13,12 +12,18 @@ import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 class _Skins extends ChangeNotifier implements SkinManager {
+  _Skins(this.current);
+
+  @override
+  final Skin current;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -86,6 +91,7 @@ void main() {
   late MobileShell shell;
   late AppLocalizations text;
   late String source;
+  late _Skins skins;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -103,12 +109,15 @@ void main() {
       user: "u",
       password: "p",
     )).id;
+    skins = _Skins(
+      ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
+    );
     shell = MobileShell(
       player: PlayerState(
         engine: AudioEngine(),
         playlist: Playlist()..tagCache = MemoryTagCache(),
       ),
-      skins: _Skins(),
+      skins: skins,
       localizations: text,
       sources: sources,
     );
@@ -181,19 +190,6 @@ void main() {
     expect(shell.ratings.ratingOf("/music/a.mp3"), 0);
   });
 
-  test("the best rated come first, equals in their own order", () {
-    const stars = {"b": 5, "d": 2};
-    expect(
-      [
-        for (final track in bestRatedFirst([
-          for (final path in ["a", "b", "c", "d"]) TrackTags(path),
-        ], (track) => stars[track.path] ?? 0))
-          track.path,
-      ],
-      ["b", "d", "a", "c"],
-    );
-  });
-
   testWidgets("the track menu knows a rating not loaded yet in this run", (
     tester,
   ) async {
@@ -208,7 +204,7 @@ void main() {
     });
     final again = MobileShell(
       player: PlayerState(engine: AudioEngine()),
-      skins: _Skins(),
+      skins: skins,
       localizations: text,
       sources: sources,
     );
@@ -248,40 +244,32 @@ void main() {
         scaffoldMessengerKey: shell.messengerKey,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: MobileBrowsePage(shell: shell, sourceId: source),
+        home: MobileLibraryPage(shell: shell),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  final sort = find.byKey(const ValueKey("sort-by-rating"));
-
-  testWidgets("the library lists the best rated first, with their stars", (
+  testWidgets("the library sorts the best rated first, with their stars", (
     tester,
   ) async {
     await pumpLibrary(tester);
-    expect(find.text("Band"), findsOneWidget);
-
-    // From the artists straight to every track under them.
-    await tester.tap(sort);
-    await tester.pumpAndSettle();
     expect(find.text("★★★★"), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey("library-sort")));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, text.mlColumnRating));
+    await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text("Favorite")).dy,
       lessThan(tester.getTopLeft(find.text("Plain")).dy),
     );
-
-    await tester.tap(sort);
-    await tester.pumpAndSettle();
-    expect(find.text("Favorite"), findsNothing);
   });
 
   testWidgets("a long press rates a track, and its row shows it", (
     tester,
   ) async {
     await pumpLibrary(tester);
-    await tester.tap(sort);
-    await tester.pumpAndSettle();
     await tester.longPress(find.text("Plain"));
     await tester.pumpAndSettle();
     await tester.tap(find.text(text.mlMenuRate(1)));

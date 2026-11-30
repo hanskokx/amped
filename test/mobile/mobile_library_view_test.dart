@@ -1,0 +1,505 @@
+import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/library_view.dart";
+import "package:amped/src/library/library_view_settings.dart";
+import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/mobile_library_frame.dart";
+import "package:amped/src/mobile/mobile_library_page.dart";
+import "package:amped/src/mobile/mobile_library_view.dart";
+import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/playlist.dart";
+import "package:amped/src/player/tag_cache.dart";
+import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped/src/skin/skin_manager.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+class _Skins extends ChangeNotifier implements SkinManager {
+  _Skins(this.current);
+
+  @override
+  final Skin current;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Credentials implements RemoteCredentialStore {
+  final Map<String, RemoteLogin> logins = {};
+
+  @override
+  Future<RemoteLogin?> read(String server) async => logins[server];
+  @override
+  Future<void> write(String server, RemoteLogin login) async =>
+      logins[server] = login;
+  @override
+  Future<void> delete(String server) async => logins.remove(server);
+}
+
+/// A server with three songs by two artists.
+class _Server implements RemoteLibrarySource {
+  _Server(this.id);
+
+  final String id;
+
+  /// How often the songs were asked for.
+  static int loads = 0;
+
+  @override
+  Future<void> check() async {}
+
+  @override
+  Future<void> load(
+    void Function(List<TrackTags> tracks) add,
+    bool Function() isCancelled,
+  ) async {
+    loads++;
+    TrackTags song(String item, String artist, String title, int number) =>
+        TrackTags(
+          SourceLocation.build(id, item),
+          artist: artist,
+          album: "$artist Record",
+          title: title,
+          trackNumber: number,
+          rating: item == "c" ? 5 : null,
+        );
+    add([
+      song("a", "Band", "Anthem", 1),
+      song("b", "Band", "Ballad", 2),
+      song("c", "Choir", "Chorale", 3),
+    ]);
+  }
+
+  @override
+  void close() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+const _phone = Size(390, 700);
+const _tablet = Size(1000, 700);
+
+void main() {
+  late MobileShell shell;
+  late LibrarySourceManager sources;
+  late AppLocalizations text;
+  late String home;
+  late String other;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _Server.loads = 0;
+    text = await AppLocalizations.delegate.load(const Locale("en"));
+    sources = LibrarySourceManager(
+      local: MediaLibrary(),
+      credentials: _Credentials(),
+      remoteFactory: (config, password) => _Server(config.id),
+    );
+    Future<String> add(String name) async => (await sources.addNavidrome(
+      name: name,
+      server: "http://${name.toLowerCase()}.example",
+      user: "u",
+      password: "p",
+    )).id;
+    home = await add("Home");
+    other = await add("Away");
+    shell = MobileShell(
+      player: PlayerState(
+        engine: AudioEngine(),
+        playlist: Playlist()..tagCache = MemoryTagCache(),
+      ),
+      skins: _Skins(
+        ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
+      ),
+      localizations: text,
+      sources: sources,
+    );
+    await sources.open(home);
+  });
+
+  /// The view in a box of [size], as another window would embed it: in no
+  /// page of its own.
+  Future<void> pump(WidgetTester tester, {Size size = _phone}) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: shell.navigatorKey,
+        scaffoldMessengerKey: shell.messengerKey,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        // The screen it is part of has the Scaffold, for its messages.
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.fromSize(
+              size: size,
+              child: MobileLibraryView(shell: shell),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder key(String value) => find.byKey(ValueKey(value));
+  Finder chip(String source) => key("source:$source");
+
+  /// A track's row. The details under the table, laid out even when folded,
+  /// say the title of the one selected again.
+  Finder track(String title) => find.text(title).first;
+
+  List<String> queued() => [
+    for (final entry in shell.player.playlist.entries)
+      SourceLocation.parse(entry.location)!.itemId,
+  ];
+
+  /// Past the wait in which a second tap is a double tap.
+  Future<void> wait(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await wait(tester);
+  }
+
+  /// Taps a button that adds to the playlist, which reads tags off the
+  /// test's clock.
+  Future<void> enqueue(WidgetTester tester) async {
+    await tester.tap(key("library-enqueue"));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+  }
+
+  testWidgets("on a phone the sources are in a line above the library", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(chip(home), findsOneWidget);
+    expect(chip(other), findsOneWidget);
+    expect(
+      tester.getBottomLeft(chip(home)).dy,
+      lessThan(tester.getTopLeft(track("Anthem")).dy),
+    );
+    // The desktop's panes: the artists beside the tracks, under their
+    // headings.
+    expect(find.text(text.mlAllArtists), findsOneWidget);
+    expect(find.text(text.mlColumnTitle), findsOneWidget);
+  });
+
+  testWidgets("on a tablet the sources are in a tree beside the library", (
+    tester,
+  ) async {
+    await pump(tester, size: _tablet);
+    expect(chip(home), findsNothing);
+    expect(
+      tester.getTopRight(find.text("Home")).dx,
+      lessThan(tester.getTopLeft(track("Anthem")).dx),
+    );
+    expect(find.text(text.mlColumnArtist), findsOneWidget);
+  });
+
+  testWidgets("the layout follows the box, not the screen", (tester) async {
+    await pump(tester, size: _tablet);
+    expect(chip(home), findsNothing);
+    await pump(tester);
+    expect(chip(home), findsOneWidget);
+    expect(track("Anthem"), findsOneWidget);
+    await pump(tester, size: _tablet);
+    expect(chip(home), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("every layout fits a box as small as a phone's window", (
+    tester,
+  ) async {
+    for (final size in const [Size(320, 330), Size(390, 330), _tablet]) {
+      await pump(tester, size: size);
+      for (final glyph in ["≡", "▤", "▦", "◧"]) {
+        final button = find.text(glyph);
+        await tester.ensureVisible(button);
+        await tap(tester, button);
+        expect(tester.takeException(), isNull, reason: "$glyph at $size");
+      }
+      await tap(tester, key("library-select"));
+      expect(tester.takeException(), isNull, reason: "selecting at $size");
+      await tap(tester, key("library-select"));
+    }
+  });
+
+  testWidgets("picking another source loads it", (tester) async {
+    await pump(tester);
+    expect(_Server.loads, 1);
+    await tap(tester, chip(other));
+    expect(_Server.loads, 2);
+    expect(track("Anthem"), findsOneWidget);
+  });
+
+  testWidgets("a section's heading folds its sources away", (tester) async {
+    await pump(tester);
+    await tap(tester, key("section:remote"));
+    expect(chip(home), findsNothing);
+    await tap(tester, key("section:remote"));
+    expect(chip(home), findsOneWidget);
+  });
+
+  testWidgets("a tap selects one track, and Enqueue takes it", (tester) async {
+    await pump(tester);
+    await tap(tester, track("Anthem"));
+    await tap(tester, track("Ballad"));
+    await enqueue(tester);
+    expect(queued(), ["b"]);
+  });
+
+  testWidgets("while selecting, taps pick several", (tester) async {
+    await pump(tester);
+    await tap(tester, key("library-select"));
+    await tap(tester, track("Anthem"));
+    await tap(tester, track("Chorale"));
+    await enqueue(tester);
+    expect(queued(), ["a", "c"]);
+  });
+
+  testWidgets("All selects every track listed", (tester) async {
+    await pump(tester);
+    expect(key("library-select-all"), findsNothing);
+    await tap(tester, key("library-select"));
+    await tap(tester, key("library-select-all"));
+    await enqueue(tester);
+    expect(queued(), ["a", "b", "c"]);
+  });
+
+  testWidgets("while selecting, a long press selects up to there", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-select"));
+    await tap(tester, track("Anthem"));
+    await tester.longPress(track("Chorale"));
+    await wait(tester);
+    // No menu: the long press selected.
+    expect(find.text(text.mlMenuPlay(3)), findsNothing);
+    await enqueue(tester);
+    expect(queued(), ["a", "b", "c"]);
+  });
+
+  testWidgets("a double tap plays the track alone", (tester) async {
+    await pump(tester);
+    await tester.tap(track("Ballad"));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(track("Ballad"));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    expect(queued(), ["b"]);
+  });
+
+  testWidgets("two slow taps play nothing", (tester) async {
+    await pump(tester);
+    await tap(tester, track("Ballad"));
+    await tap(tester, track("Ballad"));
+    await tester.runAsync(pumpEventQueue);
+    expect(queued(), isEmpty);
+  });
+
+  testWidgets("a long press opens the track's menu", (tester) async {
+    await pump(tester);
+    await tester.longPress(track("Anthem"));
+    await wait(tester);
+    expect(find.text(text.mlMenuPlay(1)), findsOneWidget);
+    expect(find.text(text.mlMenuAddToPlaylist), findsOneWidget);
+    await tester.tap(find.text(text.mlMenuEnqueue(1)));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    expect(queued(), ["a"]);
+  });
+
+  testWidgets("an artist picked in the panes narrows the tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, find.text("Choir").first);
+    expect(find.text("Anthem"), findsNothing);
+    expect(track("Chorale"), findsOneWidget);
+  });
+
+  testWidgets("the search box narrows the tracks, and empties", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.enterText(find.byType(EditableText), "ballad");
+    await wait(tester);
+    expect(track("Ballad"), findsOneWidget);
+    expect(find.text("Anthem"), findsNothing);
+    await tap(tester, key("library-search-clear"));
+    expect(track("Anthem"), findsOneWidget);
+  });
+
+  testWidgets("Sort offers the columns and sorts by the one picked", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-sort"));
+    await tap(tester, find.widgetWithText(ListTile, text.mlColumnRating));
+    expect(
+      tester.getTopLeft(track("Chorale")).dy,
+      lessThan(tester.getTopLeft(track("Anthem")).dy),
+    );
+    expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
+  });
+
+  testWidgets("Refresh reads the source anew", (tester) async {
+    await pump(tester);
+    final refresh = key("library-refresh");
+    await tester.ensureVisible(refresh);
+    await tap(tester, refresh);
+    expect(_Server.loads, 2);
+  });
+
+  testWidgets("the source and layout are kept for the next time", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, chip(other));
+    final next = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+    );
+    await tester.runAsync(next.readLibraryViewSettings);
+    expect(next.libraryViewSettings?.sourceId, other);
+  });
+
+  testWidgets("a phone first shows the title, with the details folded", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, chip(other));
+    expect(shell.libraryViewSettings?.musicColumns.first, LibraryColumn.title);
+    expect(shell.libraryViewSettings?.coverCollapsed, isTrue);
+  });
+
+  testWidgets("a source that appears late is gone back to", (tester) async {
+    shell.saveLibraryViewSettings(
+      const LibraryViewSettings(sourceId: "later", artists: {"Choir"}),
+    );
+    await pump(tester);
+    // The first source stands in.
+    expect(track("Anthem"), findsOneWidget);
+    final saved = shell.libraryViewSettings;
+    expect(saved?.sourceId, "later");
+  });
+
+  testWidgets("a saved playlist's tracks are removed from its menu", (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", [
+        const SavedPlaylistItem("/x/one.mp3", title: "One"),
+        const SavedPlaylistItem("/x/two.mp3", title: "Two"),
+      ]),
+    );
+    await pump(tester, size: _tablet);
+    await tap(tester, find.text("Mine"));
+    await tester.longPress(find.text("One"));
+    await wait(tester);
+    await tester.tap(find.text(text.mobileRemoveFromPlaylist));
+    await wait(tester);
+    expect(
+      [
+        for (final item in shell.savedPlaylists.playlists.single.items)
+          item.title,
+      ],
+      ["Two"],
+    );
+  });
+
+  testWidgets("tracks added to a saved playlist keep their titles", (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", const []),
+    );
+    await pump(tester);
+    await tester.longPress(track("Anthem"));
+    await wait(tester);
+    await tap(tester, find.text(text.mlMenuAddToPlaylist));
+    await tester.tap(find.widgetWithText(ListTile, "Mine"));
+    await wait(tester);
+    expect(
+      shell.savedPlaylists.playlists.single.items.single.title,
+      "Band - Anthem",
+    );
+  });
+
+  testWidgets("the statistics are among the sources", (tester) async {
+    await pump(tester, size: _tablet);
+    expect(find.text(text.mlStatsMostPlayed), findsOneWidget);
+  });
+
+  testWidgets("with nothing to show it offers to add a source", (
+    tester,
+  ) async {
+    await sources.remove(home);
+    await sources.remove(other);
+    await pump(tester);
+    expect(find.text(text.mobileAddMediaSource), findsOneWidget);
+  });
+
+  testWidgets("the full-screen page holds the view", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: shell.navigatorKey,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MobileLibraryPage(shell: shell),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MobileLibraryView), findsOneWidget);
+    expect(find.byType(LibraryWindow), findsOneWidget);
+  });
+
+  testWidgets("the skin frames the view, and colors it", (tester) async {
+    await pump(tester);
+    expect(find.byType(LibraryWindow), findsOneWidget);
+    final skin = shell.skin!;
+    // Inside the frame, at the scale of the player's windows.
+    final scale = MobileLibraryFrame.scaleFor(_phone.width);
+    expect(scale, closeTo(390 / 275, 0.001));
+    final library = tester.getRect(find.byType(LibraryView));
+    expect(library.left, closeTo(embedWindowInsets.left * scale, 0.5));
+    expect(library.top, greaterThan(embedWindowInsets.top * scale - 0.5));
+    final view = tester.widget<LibraryView>(find.byType(LibraryView));
+    expect(view.colors, skin.pledit);
+    expect(view.skin, skin);
+    expect(find.byType(SkinScrollbar), findsWidgets);
+  });
+
+  testWidgets("the frame's close button closes the window", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: shell.navigatorKey,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(),
+      ),
+    );
+    shell.showLibrary();
+    await tester.pumpAndSettle();
+    await tester.tap(key("library-close"));
+    await tester.pumpAndSettle();
+    expect(find.byType(MobileLibraryView), findsNothing);
+  });
+}

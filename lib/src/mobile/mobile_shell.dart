@@ -18,7 +18,9 @@ import "../app/amped_menus.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../library/library_source_manager.dart";
+import "../library/library_view_settings.dart";
 import "../library/media_library.dart";
+import "../library/play_stats.dart";
 import "../library/ratings.dart";
 import "../library/saved_playlists.dart";
 import "../player/cover_files.dart";
@@ -82,6 +84,56 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The playlists kept by name, in the tag cache's database.
   final SavedPlaylists savedPlaylists = SavedPlaylists();
+
+  /// How often things were played, for the Media Library's statistics.
+  late final PlayStats playStats = PlayStats(
+    () => switch (player.playlist.tagCache) {
+      final PlayStatsStore store => store,
+      _ => null,
+    },
+  );
+
+  /// How the Media Library was left; null if it never was.
+  LibraryViewSettings? libraryViewSettings;
+  Future<void>? _librarySettings;
+
+  /// Whether [libraryViewSettings] has been read.
+  bool get libraryViewSettingsRead => _librarySettingsRead;
+  bool _librarySettingsRead = false;
+
+  /// Reads [libraryViewSettings], once.
+  Future<void> readLibraryViewSettings() => _librarySettings ??= () async {
+    final prefs = await SharedPreferences.getInstance();
+    if (LibraryViewSettings.saved(prefs)) {
+      libraryViewSettings ??= LibraryViewSettings.load(prefs);
+    }
+    _librarySettingsRead = true;
+  }();
+
+  void saveLibraryViewSettings(LibraryViewSettings settings) {
+    libraryViewSettings = settings;
+    unawaited(SharedPreferences.getInstance().then(settings.save));
+  }
+
+  /// Counts a play of [entry] in the statistics: a song or a podcast episode
+  /// (audiobooks are not counted).
+  void _countPlay(PlaylistEntry entry) {
+    final location = entry.location;
+    if (sources.isBook(location)) return;
+    unawaited(
+      playStats.record(
+        location,
+        sources.isPodcast(location) ? PlayKind.podcast : PlayKind.music,
+        title: entry.trackTitle ?? entry.title,
+        artist: entry.artist,
+        album: entry.album,
+      ),
+    );
+  }
+
+  /// Asks for a name, offering [value]; null when cancelled.
+  Future<String?> askName(String title, String value) =>
+      _promptName(title, value);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
@@ -162,9 +214,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   /// Keeps the playlist file at [path], called [fileName], as a saved
-  /// playlist and loads it. Of its entries, those that can be reached from
-  /// here are kept: addresses, and files the app can read.
-  Future<void> importPlaylist(String path, String fileName) async {
+  /// playlist and loads it (unless [load] is false). Of its entries, those
+  /// that can be reached from here are kept: addresses, and files the app can
+  /// read.
+  Future<void> importPlaylist(
+    String path,
+    String fileName, {
+    bool load = true,
+  }) async {
     final listed = await Playlist.readList(path);
     final items = [
       for (final item in listed)
@@ -184,7 +241,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       dot > 0 ? fileName.substring(0, dot) : fileName,
       items,
     );
-    await loadPlaylist(saved);
+    if (load) await loadPlaylist(saved);
     if (items.length < listed.length) {
       showMessage(
         localizations.mobileSkippedEntries(listed.length - items.length),
@@ -410,6 +467,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SourceLocation.resolver = resolveLocation;
     SourceLocation.artworkResolver = artworkOf;
     player.resumeOffer = _offerResume;
+    player.playCounter = _countPlay;
     player.progressReporter = (entry, position, length, {required finished}) {
       // The Music library keeps no place in its songs for us.
       if (_song(entry.location) != null) return;
@@ -504,6 +562,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     if (player.playlist.tagCache case final cache?) {
       await savedPlaylists.open(cache);
     }
+    unawaited(playStats.load());
     // Android's folders. The Music library is asked for when the Media
     // Library is opened, as asking brings up the system's question.
     if (music case final FolderMusic folders) {
@@ -535,6 +594,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(_loadPlayingRating);
     ratings.dispose();
     savedPlaylists.dispose();
+    playStats.dispose();
     music?.dispose();
     visualizer.dispose();
     vis.dispose();
@@ -683,6 +743,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   Future<void> showItems(
     List<NativeMenuItem> items, {
     Map<String, IconData> icons = const {},
+    ({Color background, Color text})? colors,
   }) async {
     final context = _context;
     if (context == null) return;
@@ -690,7 +751,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _notAvailable();
       return;
     }
-    await showTouchMenu(context, items, icons: icons);
+    await showTouchMenu(context, items, icons: icons, colors: colors);
   }
 
   /// What [menu] holds on a phone.

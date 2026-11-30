@@ -277,7 +277,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(text.mobileAddMediaSource), findsOneWidget);
 
-    await tester.pageBack();
+    // The skin's frame closes it.
+    await tester.tap(find.byKey(const ValueKey("library-close")));
     await tester.pumpAndSettle();
     expect(find.byType(MainWindowView), findsOneWidget);
     expect(find.text(text.mobileAddMediaSource), findsNothing);

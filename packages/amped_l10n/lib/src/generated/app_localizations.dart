@@ -4496,6 +4496,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file couldn\'t be copied.} other{{count} files couldn\'t be copied.}}'**
   String mobileFilesFailed(int count);
+
+  /// Phone and tablet app: Media Library switch that makes taps select several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get mlTouchSelect;
+
+  /// Phone and tablet app: Media Library button that selects every track listed.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlTouchAll;
+
+  /// Phone and tablet app: Media Library button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get mlTouchClearSearch;
+
+  /// Phone and tablet app: what the Media Library window's close button does, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mlTouchClose;
+
+  /// Phone and tablet app: Media Library button that reads the source anew.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlTouchRefresh;
+
+  /// Phone and tablet app: menu entry for tracks of a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get mobileRemoveFromPlaylist;
+
+  /// Phone and tablet app: menu entry that moves tracks up in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mobileMoveUp;
+
+  /// Phone and tablet app: menu entry that moves tracks down in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mobileMoveDown;
 }
 
 class _AppLocalizationsDelegate

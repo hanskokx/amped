@@ -3128,5 +3128,21 @@
   "mobileFolderUnreadable": "That folder can't be read. Pick one in this device's own storage.",
   "@mobileFolderUnreadable": {"description": "Android app: message after picking a folder the app can't reach."},
   "mobileFilesFailed": "{count, plural, =1{1 file couldn't be copied.} other{{count} files couldn't be copied.}}",
-  "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}}
+  "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}},
+  "mlTouchSelect": "Select",
+  "@mlTouchSelect": {"description": "Phone and tablet app: Media Library switch that makes taps select several rows."},
+  "mlTouchAll": "All",
+  "@mlTouchAll": {"description": "Phone and tablet app: Media Library button that selects every track listed."},
+  "mlTouchClearSearch": "Clear search",
+  "@mlTouchClearSearch": {"description": "Phone and tablet app: Media Library button that empties the search field."},
+  "mlTouchClose": "Close",
+  "@mlTouchClose": {"description": "Phone and tablet app: what the Media Library window's close button does, for screen readers."},
+  "mlTouchRefresh": "Refresh",
+  "@mlTouchRefresh": {"description": "Phone and tablet app: Media Library button that reads the source anew."},
+  "mobileRemoveFromPlaylist": "Remove from playlist",
+  "@mobileRemoveFromPlaylist": {"description": "Phone and tablet app: menu entry for tracks of a saved playlist."},
+  "mobileMoveUp": "Move up",
+  "@mobileMoveUp": {"description": "Phone and tablet app: menu entry that moves tracks up in a saved playlist."},
+  "mobileMoveDown": "Move down",
+  "@mobileMoveDown": {"description": "Phone and tablet app: menu entry that moves tracks down in a saved playlist."}
 }

@@ -5,6 +5,11 @@
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else.
+- On phones and tablets, the Media Library works like the desktop's: the same
+  panels, layouts, columns, sorting, search, saved playlists and statistics, in
+  the skin's library window. Tap to select, double-tap to play, press and hold
+  for the menu, and use Select to pick several. On a phone the sources are in a
+  line above the library.
 - On phones and tablets, an upright screen stacks the windows, and a wide one
   puts the playlist beside the other two. On tablets the windows stop at double
   size, over the glow of the app's icon.
