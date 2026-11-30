@@ -35,8 +35,8 @@ export ARCH=$(uname -m)
 (cd "$out" && "$tools/linuxdeploy" --appdir AppDir \
   --executable AppDir/usr/bin/amped \
   --library "$mpv" \
-  --desktop-file "$here/linux/org.hadak.amped.desktop" \
-  --icon-file "$here/linux/org.hadak.amped.png")
+  --desktop-file "$here/linux/com.ampedplayer.amped.desktop" \
+  --icon-file "$here/linux/com.ampedplayer.amped.png")
 
 # Dart's native assets (the audio engine, SQLite and others) are opened by
 # name, from beside the Flutter engine. linuxdeploy copied the engine to

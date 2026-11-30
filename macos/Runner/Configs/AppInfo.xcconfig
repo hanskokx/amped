@@ -8,7 +8,7 @@
 PRODUCT_NAME = amped
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = org.hadak.amped
+PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 Hans Kokx. All rights reserved.

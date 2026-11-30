@@ -63,6 +63,10 @@ IDI_PRESET_AMPVIS       ICON                    "resources\\preset_ampvis.ico"
 IDI_PRESET_AVZ          ICON                    "resources\\preset_avz.ico"
 IDI_PRESET_AVIZ         ICON                    "resources\\preset_aviz.ico"
 
+// Icons shipped for file types still to come.
+IDI_GUITAR              ICON                    "resources\\guitar.ico"
+IDI_SKULL               ICON                    "resources\\skull.ico"
+
 
 /////////////////////////////////////////////////////////////////////////////
 //

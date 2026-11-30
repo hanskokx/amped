@@ -7,7 +7,7 @@ import "package:flutter_test/flutter_test.dart";
 void main() {
   test("the user's entry keeps what the packaged one is shown with", () {
     final entry = linuxDesktopEntry("/opt/amped/amped").split("\n");
-    final packaged = File("linux/org.hadak.amped.desktop").readAsLinesSync();
+    final packaged = File("linux/com.ampedplayer.amped.desktop").readAsLinesSync();
     for (final key in ["Name=", "Icon=", "StartupWMClass="]) {
       expect(entry, contains(packaged.firstWhere((l) => l.startsWith(key))));
     }

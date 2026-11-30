@@ -43,7 +43,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.hadak.amped.preset.ampvis</string>
+				<string>com.ampedplayer.amped.preset.ampvis</string>
 			</array>
 		</dict>
 		<dict>
@@ -57,7 +57,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.hadak.amped.preset.avz</string>
+				<string>com.ampedplayer.amped.preset.avz</string>
 			</array>
 		</dict>
 		<dict>
@@ -71,7 +71,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.hadak.amped.preset.aviz</string>
+				<string>com.ampedplayer.amped.preset.aviz</string>
 			</array>
 		</dict>
 		<dict>
@@ -85,7 +85,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.hadak.amped.skin</string>
+				<string>com.ampedplayer.amped.skin</string>
 			</array>
 		</dict>
 		<dict>
@@ -137,7 +137,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.hadak.amped.preset.ampvis</string>
+			<string>com.ampedplayer.amped.preset.ampvis</string>
 			<key>UTTypeDescription</key>
 			<string>Amped Visualizer Preset (.ampvis)</string>
 			<key>UTTypeIconFile</key>
@@ -156,7 +156,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.hadak.amped.preset.avz</string>
+			<string>com.ampedplayer.amped.preset.avz</string>
 			<key>UTTypeDescription</key>
 			<string>Amped Visualizer Preset (.avz)</string>
 			<key>UTTypeIconFile</key>
@@ -175,7 +175,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.hadak.amped.preset.aviz</string>
+			<string>com.ampedplayer.amped.preset.aviz</string>
 			<key>UTTypeDescription</key>
 			<string>Amped Visualizer Preset (.aviz)</string>
 			<key>UTTypeIconFile</key>
@@ -194,7 +194,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.hadak.amped.skin</string>
+			<string>com.ampedplayer.amped.skin</string>
 			<key>UTTypeDescription</key>
 			<string>Amped Skin</string>
 			<key>UTTypeIconFile</key>

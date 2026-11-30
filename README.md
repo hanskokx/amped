@@ -46,6 +46,30 @@ WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
 
+### Releasing the mobile builds
+
+The Release workflow attaches an APK and an unsigned IPA to each release. The
+IPA has to be signed by whoever installs it, with a sideloading tool such as
+[AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/).
+
+Android only installs an update that is signed with the same key as the app it
+replaces, so make the key once, keep a copy somewhere safe, and never replace
+it:
+
+```shell
+keytool -genkeypair -v -keystore amped.keystore -alias amped -keyalg RSA -keysize 4096 -validity 10000
+```
+
+The workflow reads it from these repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the output of `base64 -i amped.keystore`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`: `amped` with the command above
+- `ANDROID_KEY_PASSWORD`
+
+A local release build signs with the same key when `ANDROID_KEYSTORE` names the
+file and the other three are set, and with the debug key otherwise.
+
 ## Supported formats
 
 ### Audio

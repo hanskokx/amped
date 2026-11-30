@@ -11,11 +11,15 @@ import "package:amped/src/player/tag_cache.dart";
 import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 class _Skins extends ChangeNotifier implements SkinManager {
+  @override
+  void followShades(bool Function(SkinWindow window) isShaded) {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

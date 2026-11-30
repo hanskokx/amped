@@ -7,7 +7,7 @@ import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "../vis/vis_window.dart";
 import "mobile_shell.dart";
 
-/// Runs the visualization while the phone shows it: in the window under the
+/// Runs the visualization while the phone shows it: in its window among the
 /// others, or over the whole screen. It rests while the app is out of sight.
 class MobileVisualizer with WidgetsBindingObserver {
   MobileVisualizer(this.shell);

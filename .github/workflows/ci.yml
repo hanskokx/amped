@@ -40,3 +40,32 @@ jobs:
             (cd "$package" && flutter pub get && flutter test)
             echo "::endgroup::"
           done
+
+  # The tests build neither phone app, and the Release workflow can only be
+  # tried by publishing, so each is built here as it builds them.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Signed with the debug key: pull requests are not given the real one.
+      - run: flutter build apk --release
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign

@@ -1,4 +1,5 @@
-import "package:amped_skin/amped_skin.dart" show skinColorHasHue;
+import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
+import "package:amped_skin/amped_skin.dart" show baseSkinName, skinColorHasHue;
 import "package:amped_wasabi/amped_wasabi.dart" show wasabiLegible;
 import "package:material_ui/material_ui.dart";
 
@@ -15,6 +16,23 @@ abstract final class AppIconColors {
   /// muted. The generated scheme's own is much brighter.
   static const accent = Color(0xFFC9A0C7);
 }
+
+/// [dialogTheme] for the skin named [skinName]: its list [colors] (a classic
+/// skin's playlist editor colors). The accent is a modern skin's
+/// [modernAccent], else the [artworkAccent] a classic skin has when its
+/// selection color is a gray, else the selection color. The desktop app's own
+/// windows and the phone and tablet app both take their theme from here.
+ThemeData skinTheme({
+  required String skinName,
+  required PlEditConfig colors,
+  Color? modernAccent,
+  Color? artworkAccent,
+}) => dialogTheme(
+  background: colors.normalBg,
+  accent: modernAccent ?? artworkAccent ?? colors.selectedBg,
+  accentFromArtwork: modernAccent == null && artworkAccent != null,
+  defaultSkin: skinName == baseSkinName,
+);
 
 /// The Material theme of the app's own windows: the skin's [accent] on its
 /// list [background], and the app icon's colors for the [defaultSkin] or an
@@ -35,7 +53,9 @@ ThemeData dialogTheme({
   final list = HSLColor.fromColor(background);
   final surface = defaultSkin
       ? AppIconColors.background
+      // Opaque: some skins leave their list's background clear.
       : list
+            .withAlpha(1)
             .withLightness(list.lightness.clamp(0.0, 0.16))
             .withSaturation(list.saturation.clamp(0.0, 0.4))
             .toColor();

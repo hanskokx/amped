@@ -2,18 +2,30 @@
 
 ## Unreleased
 
+- Amped's app ID is now `com.ampedplayer.amped`. On macOS and Linux, your
+  settings, skins and presets are copied over the first time you start this
+  version. On Linux, sign in to your network shares and servers again. The
+  Linux Flatpak installs as a new app, so remove the old one once you've started
+  the new one.
+- On phones and tablets, the playlist editor's **MISC > FILE INF** button and
+  a double tap on the song title now open File Info for files on the device,
+  and show what is known of streams and library tracks. The File Info box fits
+  a narrow screen. **Misc > Rebuild titles** rebuilds every title when no
+  track is picked.
+- The playlist editor's small eject button now opens files.
+- On phones and tablets, each choice in the playlist editor's **Sort list** menu
+  has an icon.
 - YouTube support has been removed, and with it the copy of yt-dlp that came
   with Amped. YouTube links in saved playlists stay in the list, but no longer
   play: Amped skips them, as it now does any link that answers with a web page.
 - You can now make and share visualizations as **presets**: short text files
-  that run on every system Amped does. **Preferences > Visualization** has
-  **Import preset...**, **Export preset...** and **Remove preset...**, and you
-  can drop a `.ampvis`, `.avz` or `.aviz` file onto Amped. A preset with a
-  mistake isn't added, and Amped shows the line to fix. Export saves `.ampvis`
-  unless you give the file one of the other two names.
+  that run on every system Amped does. In the desktop app, **Preferences >
+  Visualization** has **Import preset...**, **Export preset...** and **Remove
+  preset...**, and you can drop a `.ampvis`, `.avz` or `.aviz` file onto
+  Amped. A preset with a mistake isn't added, and Amped shows the line to fix.
+  Export saves `.ampvis` unless you give the file one of the other two names.
 - On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files each have
-  their own file type, with the same icon as skin files for now, and open in
-  Amped.
+  their own file type, with a waveform icon, and open in Amped.
 - When a song starts, visualizations show its name near the bottom for a couple
   of seconds, without the playlist number or time, then melt the letters into
   the picture. A preset chooses the title's place, size and color.
@@ -33,18 +45,49 @@
   selected, it stays selected.
 - Visualizations now draw at 1080p at most. On a larger window or screen, the
   picture is scaled up, which keeps the heavier ones running smoothly.
+- Each release now includes its full source code as a `.tar.gz` file.
+- Releases now include an Android APK, and an unsigned IPA to sideload on
+  iPhone and iPad. The website shows how to install each.
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
-  menu button leads to everything else.
-- On phones and tablets, an upright screen stacks the windows, and a wide one
-  puts the playlist beside the other two. On tablets the windows stop at double
-  size, over the glow of the app's icon.
+  menu button leads to everything else. Files, folders, URLs and playlist files
+  are added, saved and opened from the playlist's own buttons.
+- On phones and tablets, a short guide on the first start points out that menu
+  button, then shows how to move windows, resize the playlist and shade
+  windows. It waits for any open dialog, can be skipped, and once finished or
+  skipped doesn't come back. Screen readers can find the button and the guide.
+- On phones and tablets, the main window and equalizer take the shape the skin
+  gives them (`region.txt`), so its see-through parts show what is behind.
+- On phones and tablets, the Media Library works like the desktop's: the same
+  panels, layouts, columns, sorting, search, saved playlists and statistics, in
+  the skin's library window. Tap to select, double-tap to play, press and hold
+  for the menu, and use Select to pick several. On a phone each section of the
+  library is a tab above it, with an icon, and the open tab's sources are below
+  the tabs, each with its server's logo or an icon. A list of servers ends in "Add
+  source...", and a press and hold on a server edits or removes it. On Android
+  the list of folders ends in "Add folder...", and a press and hold on a
+  folder removes it, leaving its files. Preferences has a "Media
+  sources" section, where the device's music and the servers are managed.
+- On tablets, and phones on their side, pages, dialogs and messages stay a
+  readable width in the middle of the screen.
+- A phone held upright stacks the windows in one column, which scrolls. Turned,
+  or on a tablet, the windows stand in columns that scroll sideways; what a
+  column has no room for moves on to the next. On tablets the windows stop at
+  double size, over the glow of the app's icon.
+- On phones and tablets, touch and hold a window's title bar to drag the window
+  somewhere else. The others spring out of its way, and a line shows where it
+  would go.
+- On phones and tablets, drag the bottom-right corner of the playlist or Media
+  Library to resize it: downward on a phone, down and to the right on a tablet.
+  The playlist stays at least as tall as the main window, the Media Library at
+  least twice as tall. The order, sizes and open windows are kept.
 - On phones and tablets, double-tap a title bar or use its button to shade a
   window. The equalizer and playlist can be closed too, and the playlist takes
   the free height. The main window has no minimize or close button.
-- On phones and tablets, open the visualizer from the menu. It takes the room a
-  shaded or closed window leaves, or shares the playlist's, and can also run
-  full screen.
+- On phones and tablets, the menu opens and closes the Album Art, visualizer and
+  Media Library windows, as it does the equalizer and playlist. The visualizer
+  can also run full screen, and its options button picks the preset. Adding
+  presets and changing their settings needs the desktop app.
 - On phones and tablets, long-press a playlist track to start selecting, and
   tap more to add them. A second long press on a selected track opens its menu.
   To deselect them all, use Android's Back gesture or the **SEL** button.
@@ -62,6 +105,8 @@
   ratings.
 - On phones and tablets, music plays in the background, with the system's media
   controls and the cover.
+- On phones and tablets, Amped's own screens, such as Preferences, take their
+  colors from the skin as the desktop app's own windows do.
 - On phones and tablets, skins can be classic or Bamp ones, from a file or from
   the online skin browser. Modern and Audacious skins need the desktop app.
   There is no video there.

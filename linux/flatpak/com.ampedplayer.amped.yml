@@ -1,7 +1,7 @@
 # Flatpak manifest. It packs the AppDir the release workflow has already
 # built (the Flutter bundle and libmpv with its libraries), so nothing is
 # compiled here.
-app-id: org.hadak.amped
+app-id: com.ampedplayer.amped
 branch: stable
 runtime: org.gnome.Platform
 runtime-version: "48"
@@ -18,6 +18,8 @@ finish-args:
   - --filesystem=home
   - --filesystem=/media
   - --filesystem=/run/media
+  # Settings saved under the app's old ID, copied over on the first start.
+  - --filesystem=~/.var/app/org.hadak.amped:ro
   # Saved logins (libsecret), notifications, the tray icon, media keys.
   - --talk-name=org.freedesktop.secrets
   - --talk-name=org.freedesktop.Notifications
@@ -35,16 +37,16 @@ modules:
       - cp -R AppDir/usr/bin/. /app/amped/
       - cp -R AppDir/usr/lib/. /app/lib/
       - ln -s /app/amped/amped /app/bin/amped
-      - install -Dm644 org.hadak.amped.desktop /app/share/applications/org.hadak.amped.desktop
-      - install -Dm644 org.hadak.amped.metainfo.xml /app/share/metainfo/org.hadak.amped.metainfo.xml
-      - install -Dm644 org.hadak.amped.png /app/share/icons/hicolor/512x512/apps/org.hadak.amped.png
+      - install -Dm644 com.ampedplayer.amped.desktop /app/share/applications/com.ampedplayer.amped.desktop
+      - install -Dm644 com.ampedplayer.amped.metainfo.xml /app/share/metainfo/com.ampedplayer.amped.metainfo.xml
+      - install -Dm644 com.ampedplayer.amped.png /app/share/icons/hicolor/512x512/apps/com.ampedplayer.amped.png
     sources:
       - type: dir
         path: AppDir
         dest: AppDir
       - type: file
-        path: org.hadak.amped.desktop
+        path: com.ampedplayer.amped.desktop
       - type: file
-        path: org.hadak.amped.metainfo.xml
+        path: com.ampedplayer.amped.metainfo.xml
       - type: file
-        path: org.hadak.amped.png
+        path: com.ampedplayer.amped.png

@@ -4,7 +4,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
-import "classic_host.dart" show SkinSecondaryClaim;
+import "classic_host.dart" show ClassicHandheld, SkinSecondaryClaim;
 
 /// Lets a control keep the window from being dragged by a press that starts
 /// on it. Set once by the app (e.g. to `WindowDragArea.claimPointer`).
@@ -74,9 +74,30 @@ class SkinButtonScopeState extends State<SkinButtonScope> {
   final Set<_SkinButtonState> _buttons = {};
   int? _pointer;
 
+  /// What scrolls a handheld's windows, watched while a button is pressed.
+  ScrollPosition? _scrolling;
+
   void _begin(PointerDownEvent event) {
     _pointer = event.pointer;
     pressPosition.value = event.position;
+    _stopWatching();
+    if (ClassicHandheld.of(context)) {
+      _scrolling = Scrollable.maybeOf(context)?.position
+        ?..addListener(_abandon);
+    }
+  }
+
+  /// A finger that scrolls the windows presses no button, though the button
+  /// moved along under it.
+  void _abandon() {
+    _stopWatching();
+    _pointer = null;
+    pressPosition.value = null;
+  }
+
+  void _stopWatching() {
+    _scrolling?.removeListener(_abandon);
+    _scrolling = null;
   }
 
   void _onMove(PointerMoveEvent event) {
@@ -86,6 +107,7 @@ class SkinButtonScopeState extends State<SkinButtonScope> {
   void _onUp(PointerUpEvent event) {
     _heldCursor.value = null;
     if (event.pointer != _pointer) return;
+    _stopWatching();
     _pointer = null;
     pressPosition.value = null;
     for (final button in _buttons) {
@@ -99,12 +121,14 @@ class SkinButtonScopeState extends State<SkinButtonScope> {
   void _onCancel(PointerCancelEvent event) {
     _heldCursor.value = null;
     if (event.pointer != _pointer) return;
+    _stopWatching();
     _pointer = null;
     pressPosition.value = null;
   }
 
   @override
   void dispose() {
+    _stopWatching();
     pressPosition.dispose();
     _heldCursor.dispose();
     super.dispose();
@@ -302,6 +326,23 @@ class SkinDragTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final target = _target(context);
+    if (!ClassicHandheld.of(context)) return target;
+    // The finger is the control's alone: dragging a slider must not scroll
+    // the windows too.
+    return RawGestureDetector(
+      gestures: {
+        EagerGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+              EagerGestureRecognizer.new,
+              (_) {},
+            ),
+      },
+      child: target,
+    );
+  }
+
+  Widget _target(BuildContext context) {
     return MouseRegion(
       cursor: cursor,
       child: Listener(

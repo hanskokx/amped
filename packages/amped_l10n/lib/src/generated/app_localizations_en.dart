@@ -972,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The library is empty. Click Add media... to add folders.';
 
   @override
+  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
+
+  @override
   String mlScanning(int count, String dots) {
     return 'Scanning$dots $count files';
   }
@@ -1711,6 +1714,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String formatInfoSize(int bytes) {
     return 'Size: $bytes bytes';
   }
+
+  @override
+  String get fileInfoAddress => 'Address';
 
   @override
   String formatInfoLength(int seconds) {
@@ -2622,7 +2628,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileNoSavedPlaylists =>
-      'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.';
+      'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.';
 
   @override
   String get mobileImportPlaylist => 'Import file';
@@ -2673,6 +2679,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileOnThisDevice => 'Music on this device';
 
   @override
+  String get mobileAddSourceRow => 'Add source...';
+
+  @override
+  String get mobileAddFolderRow => 'Add folder...';
+
+  @override
+  String mobileRemoveFolderConfirm(String name) {
+    return 'Remove $name from the Media Library? Its files stay on this device.';
+  }
+
+  @override
+  String get mobileManageSources => 'Manage sources';
+
+  @override
+  String get mobileManageSourcesHint =>
+      'Add, edit or remove where your music, podcasts and audiobooks come from';
+
+  @override
+  String get mobileMusicLibraryEmpty =>
+      'There are no songs in this device\'s Music app yet.';
+
+  @override
   String get mobileAllowMusic => 'Allow access to your music';
 
   @override
@@ -2699,4 +2727,71 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mlTouchSelect => 'Select';
+
+  @override
+  String get mlTouchAll => 'All';
+
+  @override
+  String get mlTouchClearSearch => 'Clear search';
+
+  @override
+  String get mlTouchClose => 'Close';
+
+  @override
+  String get mlTouchRefresh => 'Refresh';
+
+  @override
+  String get mobileRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get mobileMoveUp => 'Move up';
+
+  @override
+  String get mobileMoveDown => 'Move down';
+
+  @override
+  String get mobileMenuGuideTitle => 'Getting started';
+
+  @override
+  String get mobileMenuGuideMessage => 'Tap this button to open the main menu.';
+
+  @override
+  String get mobileMainMenuButton => 'Open the main menu';
+
+  @override
+  String get mobileMenuGuideDismiss => 'Got it';
+
+  @override
+  String mobileMenuGuideStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get mobileMenuGuideNext => 'Next';
+
+  @override
+  String get mobileMenuGuideSkip => 'Skip';
+
+  @override
+  String get mobileMenuGuideMove =>
+      'Touch and hold a window\'s title bar, then drag to reorder the windows.';
+
+  @override
+  String get mobileMenuGuideResize =>
+      'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.';
+
+  @override
+  String get mobileMenuGuideNoCorner =>
+      'The playlist has that corner while it is open and not shaded.';
+
+  @override
+  String get mobileMenuGuideShade =>
+      'Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.';
+
+  @override
+  String get mobileMenuGuideShaded =>
+      'On a shaded window, double-tap near the left end of its bar.';
 }

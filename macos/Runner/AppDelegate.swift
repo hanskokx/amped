@@ -144,7 +144,7 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   override func applicationWillFinishLaunching(_ notification: Notification) {
     super.applicationWillFinishLaunching(notification)
     guard !activateExistingInstanceOrTerminate() else { return }
-    migrateFromSandboxContainer()
+    migrateFromOldBundleIdentifier()
     let engine = FlutterEngine(name: "amped", project: nil)
     RegisterGeneratedPlugins(registry: engine)
     // Register the menu channel before Dart starts so its startup menu-state
@@ -252,29 +252,28 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     switcherAnchor?.orderBack(nil)
   }
 
-  /// Earlier builds ran sandboxed, keeping settings and installed skins in
-  /// the app's container. Unsandboxed, the app uses the regular Library
-  /// folders, so carry them over once.
-  private func migrateFromSandboxContainer() {
+  /// Up to 0.1.4 the app's bundle identifier was another one, which names
+  /// both the settings and the Application Support folder. Carry them over
+  /// once. The old ones are left alone, for anyone who goes back.
+  private func migrateFromOldBundleIdentifier() {
+    let oldId = "org.hadak.amped"
     let defaults = UserDefaults.standard
-    let migratedKey = "amped.migratedFromSandbox"
-    guard !defaults.bool(forKey: migratedKey) else { return }
+    let migratedKey = "amped.migratedBundleId"
+    guard !defaults.bool(forKey: migratedKey),
+      let bundleId = Bundle.main.bundleIdentifier, bundleId != oldId
+    else { return }
     defaults.set(true, forKey: migratedKey)
-    let files = FileManager.default
-    let bundleId = Bundle.main.bundleIdentifier ?? "org.hadak.amped"
-    let container = files.homeDirectoryForCurrentUser
-      .appendingPathComponent("Library/Containers/\(bundleId)/Data/Library")
-    let oldPreferences = container.appendingPathComponent("Preferences/\(bundleId).plist")
-    // The container holds the settings of the latest runs, so they win over
-    // any left from older unsandboxed ones.
-    if let old = NSDictionary(contentsOf: oldPreferences) as? [String: Any] {
-      for (key, value) in old where key.hasPrefix("flutter.") {
+    if let old = defaults.persistentDomain(forName: oldId) {
+      for (key, value) in old
+      where key.hasPrefix("flutter.") && defaults.object(forKey: key) == nil {
         defaults.set(value, forKey: key)
       }
     }
-    let oldSupport = container.appendingPathComponent("Application Support/\(bundleId)")
+    let files = FileManager.default
     if let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-      copyMissing(from: oldSupport, to: support.appendingPathComponent(bundleId))
+      copyMissing(
+        from: support.appendingPathComponent(oldId),
+        to: support.appendingPathComponent(bundleId))
     }
   }
 

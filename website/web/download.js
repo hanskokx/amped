@@ -1,10 +1,41 @@
 // Progressive enhancement for the download button: reads /release.json and
-// offers the installers that fit the visitor's operating system. Without it
+// offers the installers that fit the visitor's operating system, here and in
+// the section about phones and tablets. Without it
 // (no JavaScript, release.json not published yet) the plain link to the
 // GitHub releases page in the markup stays.
 (async () => {
   const root = document.getElementById('download');
   if (!root) return;
+
+  document.querySelectorAll('[data-help]').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.getElementById(`help-${button.dataset.help}`)?.showModal();
+    });
+  });
+  // A click outside a dialog closes it.
+  document.querySelectorAll('.install-help').forEach((help) => {
+    help.addEventListener('click', (event) => {
+      if (event.target === help) help.close();
+    });
+  });
+
+  const uaData = navigator.userAgentData;
+  const ua = navigator.userAgent;
+  const platform = (uaData && uaData.platform) || navigator.platform || '';
+  let os = 'other';
+  if (/win/i.test(platform) || /Windows/.test(ua)) os = 'windows';
+  else if (/mac/i.test(platform) || /Macintosh/.test(ua)) os = 'macos';
+  else if (/linux|x11/i.test(platform) || /Linux|X11/.test(ua)) os = 'linux';
+  // Android also says Linux, and an iPad asks for desktop sites as a Mac,
+  // which has no touch screen.
+  if (/Android/.test(ua)) os = 'android';
+  else if (
+    /iPhone|iPad|iPod/.test(ua) ||
+    (os === 'macos' && navigator.maxTouchPoints > 1)
+  ) {
+    os = 'ios';
+  }
+  document.querySelector(`.platforms [data-system="${os}"]`)?.classList.add('yours');
 
   let release;
   try {
@@ -15,15 +46,6 @@
   }
   const assets = Array.isArray(release.assets) ? release.assets : [];
   if (!assets.length) return;
-
-  const uaData = navigator.userAgentData;
-  const ua = navigator.userAgent;
-  const platform = (uaData && uaData.platform) || navigator.platform || '';
-  let os = 'other';
-  if (/win/i.test(platform) || /Windows/.test(ua)) os = 'windows';
-  else if (/mac/i.test(platform) || /Macintosh/.test(ua)) os = 'macos';
-  else if (/linux|x11/i.test(platform) || /Linux|X11/.test(ua)) os = 'linux';
-  if (/Android|iPhone|iPad/.test(ua)) os = 'other';
 
   let arm = /arm|aarch64/i.test(ua);
   if (uaData && uaData.getHighEntropyValues) {
@@ -36,6 +58,9 @@
   // What each file runs on, read from its name. The package formats spell the
   // architectures their own ways.
   const systemOf = ({ name }) => {
+    if (/-source\.(tar\.gz|zip)$/i.test(name)) return 'source';
+    if (/\.apk$/i.test(name)) return 'android';
+    if (/\.ipa$/i.test(name)) return 'ios';
     if (/macos|\.dmg$/i.test(name)) return 'macos';
     if (/windows|\.exe$/i.test(name)) return 'windows';
     if (/\.(AppImage|flatpak|deb|rpm)$/i.test(name)) return 'linux';
@@ -48,7 +73,8 @@
     return null;
   };
 
-  // The list's order: by system, then architecture with x86 first (a
+  // The list's order: phones and tablets first, then by system, then
+  // architecture with x86 first (a
   // universal build includes it), then package format. Anything not
   // recognized goes last.
   const rank = (order, value) => {
@@ -56,7 +82,7 @@
     return i < 0 ? order.length : i;
   };
   const sortKey = (a) => [
-    rank(['macos', 'windows', 'linux'], systemOf(a)),
+    rank(['android', 'ios', 'macos', 'windows', 'linux', 'source'], systemOf(a)),
     rank(['Universal', 'x64', 'ARM64'], archOf(a)),
     rank(['appimage', 'flatpak', 'deb', 'rpm'], a.name.split('.').pop().toLowerCase()),
   ];
@@ -66,8 +92,35 @@
     return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.name.localeCompare(b.name);
   });
 
-  // Small drawings of each system's logo, 24 by 24, as [shape, attributes].
+  // Small drawings of each system's logo, 24 by 24 unless they say otherwise,
+  // as [shape, attributes].
   const logos = {
+    // Angle brackets and a slash.
+    source: [
+      'Source code',
+      [['path', { d: 'M8.5 7 3 12l5.5 5M15.5 7 21 12l-5.5 5M13.5 4.5l-3 15', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]],
+    ],
+    // A robot's head.
+    android: [
+      'Android',
+      [
+        ['path', { d: 'M3 18a9 9 0 0 1 18 0z' }],
+        ['path', { d: 'M7 11 5 7.5M17 11l2-3.5', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' }],
+        ['circle', { cx: 8.3, cy: 14.5, r: 1.1, fill: '#000' }],
+        ['circle', { cx: 15.7, cy: 14.5, r: 1.1, fill: '#000' }],
+      ],
+      '2 5 20 15',
+    ],
+    // The system's name in a badge: Apple's logo already stands for macOS.
+    // A third entry is the drawing's own box, wider than the logos'.
+    ios: [
+      'iOS',
+      [
+        ['rect', { x: 0.5, y: 0.5, width: 29, height: 17, rx: 4.5 }],
+        ['text', { x: 15, y: 13, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif', 'font-size': 11.5, 'font-weight': 800, fill: '#0e0b16' }, 'iOS'],
+      ],
+      '0 0 30 18',
+    ],
     macos: [
       'macOS',
       [
@@ -100,9 +153,9 @@
       Object.entries(attributes).forEach(([k, v]) => node.setAttribute(k, v));
       return node;
     };
-    const [label, shapes] = logos[system];
+    const [label, shapes, box = '0 0 24 24'] = logos[system];
     const svg = make('svg', {
-      viewBox: '0 0 24 24',
+      viewBox: box,
       fill: 'currentColor',
       class: `logo ${system}`,
       role: 'img',
@@ -110,36 +163,49 @@
     });
     const title = make('title', {});
     title.textContent = label;
-    svg.append(title, ...shapes.map(([tag, attributes]) => make(tag, attributes)));
+    svg.append(
+      title,
+      ...shapes.map(([tag, attributes, words]) => {
+        const node = make(tag, attributes);
+        if (words) node.textContent = words;
+        return node;
+      }),
+    );
     return svg;
   };
 
   const find = (re) => assets.find((a) => re.test(a.name));
-  // The Linux package of one kind that matches the visitor's processor.
-  const linux = (re) =>
-    assets.find(
-      (a) => re.test(a.name) && archOf(a) === (arm ? 'ARM64' : 'x64'),
-    );
-  const options = {
-    windows: [
-      [arm ? 'Windows (ARM64)' : 'Windows (64-bit)', find(arm ? /windows-arm64/ : /windows-x64/)],
-    ],
-    // Browsers cannot tell Apple silicon from Intel, so macOS gets the
-    // universal disk image, with the Apple silicon one as the alternative.
-    macos: [
-      ['macOS', find(/macos-universal/)],
-      ['macOS (Apple silicon only)', find(/macos-arm64/)],
-    ],
-    linux: [
-      ['Linux (AppImage)', linux(/\.AppImage$/)],
-      ['Linux (Flatpak)', linux(/\.flatpak$/)],
-      ['Linux (.deb)', linux(/\.deb$/)],
-      ['Linux (.rpm)', linux(/\.rpm$/)],
-    ],
-  }[os];
-
-  const shown = (options || []).filter(([, a]) => a);
-  const [first, ...rest] = shown;
+  // The installers offered for a system, the main one first. The visitor's
+  // processor only says something about their own; any other gets x64.
+  const offers = (system) => {
+    const forArm = arm && system === os;
+    // The Linux package of one kind for that processor.
+    const linux = (re) =>
+      assets.find(
+        (a) => re.test(a.name) && archOf(a) === (forArm ? 'ARM64' : 'x64'),
+      );
+    const options = {
+      android: [['Android (APK)', find(/\.apk$/i)]],
+      ios: [['iPhone and iPad (IPA)', find(/\.ipa$/i)]],
+      windows: [
+        [forArm ? 'Windows (ARM64)' : 'Windows (64-bit)', find(forArm ? /windows-arm64/ : /windows-x64/)],
+        [forArm ? 'Windows (64-bit)' : 'Windows (ARM64)', find(forArm ? /windows-x64/ : /windows-arm64/)],
+      ],
+      // Browsers cannot tell Apple silicon from Intel, so macOS gets the
+      // universal disk image, with the Apple silicon one as the alternative.
+      macos: [
+        ['macOS', find(/macos-universal/)],
+        ['macOS (Apple silicon only)', find(/macos-arm64/)],
+      ],
+      linux: [
+        ['Linux (AppImage)', linux(/\.AppImage$/)],
+        ['Linux (Flatpak)', linux(/\.flatpak$/)],
+        ['Linux (.deb)', linux(/\.deb$/)],
+        ['Linux (.rpm)', linux(/\.rpm$/)],
+      ],
+    }[system];
+    return (options || []).filter(([, a]) => a);
+  };
 
   const frag = document.createDocumentFragment();
   const link = (text, href, cls) => {
@@ -153,30 +219,83 @@
     return a;
   };
 
-  if (first) {
-    frag.append(link(`Download for ${first[0]}`, first[1].url, 'button'));
-    const meta = document.createElement('p');
-    meta.className = 'meta';
-    meta.textContent = `Amped ${release.version}`;
-    rest.forEach(([label, a]) => {
-      meta.append(' · ', link(label, a.url));
-    });
-    frag.append(meta);
-  }
+  // The buttons in the section about phones and tablets.
+  document.querySelectorAll('[data-download]').forEach((slot) => {
+    const system = slot.dataset.download;
+    const asset = assets.find((a) => systemOf(a) === system);
+    if (asset) {
+      slot.replaceChildren(
+        link(system === 'android' ? 'Download APK' : 'Download IPA', asset.url, 'button'),
+      );
+    } else {
+      const soon = document.createElement('p');
+      soon.className = 'soon';
+      soon.textContent = 'Coming with the next release';
+      slot.replaceChildren(soon);
+    }
+  });
 
-  // Everything else, for other platforms.
-  const all = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = 'Other downloads';
+  const primary = document.createElement('div');
+  // Read out when choosing a system changes it.
+  primary.setAttribute('aria-live', 'polite');
+  const paragraph = (text) => {
+    const p = document.createElement('p');
+    p.className = 'meta';
+    p.textContent = text;
+    return p;
+  };
+  const offer = (system) => {
+    const [first, ...rest] = offers(system);
+    if (first) {
+      primary.replaceChildren(
+        link(`Download for ${first[0]}`, first[1].url, 'button'),
+      );
+      if (rest.length) {
+        const others = paragraph('');
+        rest.forEach(([label, a], i) => {
+          if (i) others.append(' · ');
+          others.append(link(label, a.url));
+        });
+        primary.append(others);
+      }
+    } else if (system === 'android' || system === 'ios') {
+      const app = system === 'android' ? 'Android' : 'iPhone and iPad';
+      primary.replaceChildren(
+        paragraph(`The ${app} app is coming with the next release.`),
+      );
+    } else {
+      primary.replaceChildren();
+    }
+  };
+  offer(os);
+  frag.append(primary);
+
+  // Every file, behind a button.
+  const all = document.createElement('div');
+  all.className = 'all';
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'all-toggle';
+  toggle.textContent = 'All downloads';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'all-downloads');
   const list = document.createElement('ul');
+  list.id = 'all-downloads';
+  list.hidden = true;
+  toggle.addEventListener('click', () => {
+    list.hidden = !list.hidden;
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
+  });
   let previous;
   sorted.forEach((a) => {
     const li = document.createElement('li');
     const system = systemOf(a);
-    if (previous !== undefined && system !== previous) {
+    // Android and iOS make one group.
+    const group = system === 'android' || system === 'ios' ? 'mobile' : system;
+    if (previous !== undefined && group !== previous) {
       li.className = 'next-system';
     }
-    previous = system;
+    previous = group;
     // Empty cells keep the columns lined up when a name says nothing.
     const arch = document.createElement('span');
     const architecture = archOf(a);
@@ -191,29 +310,52 @@
     );
     list.append(li);
   });
-  const notes = release.notes
-    ? link('Release notes', release.notes)
-    : null;
-  all.append(summary, list);
-  if (notes) all.append(notes);
+  all.append(toggle, list);
   frag.append(all);
 
   root.replaceChildren(frag);
 
-  // macOS and Windows warn about unsigned apps, so downloading for either also
-  // shows how to get past that. The download itself carries on.
-  root.addEventListener('click', (event) => {
+  // The version, which leads to its notes, above the row of systems.
+  const version = paragraph(release.notes ? '' : `Amped ${release.version}`);
+  version.classList.add('version');
+  if (release.notes) {
+    version.append(link(`Amped ${release.version} release notes`, release.notes));
+  }
+  document.querySelector('.platforms')?.before(version);
+
+  // The systems named above become buttons, now that there is something for
+  // them to choose between.
+  const pills = [...document.querySelectorAll('.platforms [data-system]')].map(
+    (item) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = item.textContent;
+      item.replaceChildren(button);
+      item.classList.remove('yours');
+      return [item.dataset.system, button];
+    },
+  );
+  const press = (system) => {
+    pills.forEach(([name, button]) => {
+      button.setAttribute('aria-pressed', String(name === system));
+    });
+  };
+  pills.forEach(([system, button]) => {
+    button.addEventListener('click', () => {
+      press(system);
+      offer(system);
+    });
+  });
+  document.querySelector('.platforms')?.classList.add('pickable');
+  press(os);
+
+  // Installing takes a few extra steps everywhere but on Linux, so downloading
+  // for another system also shows them. The download itself carries on.
+  document.addEventListener('click', (event) => {
     const a = event.target.closest('a');
-    if (!a) return;
+    if (!a || !assets.some((asset) => asset.url === a.getAttribute('href'))) return;
     const system = systemOf({ name: a.href });
     const help = system && document.getElementById(`help-${system}`);
     if (help && !help.open) help.showModal();
-  });
-
-  // A click outside a dialog closes it.
-  document.querySelectorAll('.install-help').forEach((help) => {
-    help.addEventListener('click', (event) => {
-      if (event.target === help) help.close();
-    });
   });
 })();

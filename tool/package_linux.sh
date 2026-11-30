@@ -16,9 +16,9 @@ mkdir -p "$root/opt/amped" "$root/usr/bin" \
   "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps"
 cp -R "$bundle"/. "$root/opt/amped/"
 ln -s /opt/amped/amped "$root/usr/bin/amped"
-cp "$here/linux/org.hadak.amped.desktop" "$root/usr/share/applications/"
-cp "$here/linux/org.hadak.amped.png" \
-  "$root/usr/share/icons/hicolor/512x512/apps/org.hadak.amped.png"
+cp "$here/linux/com.ampedplayer.amped.desktop" "$root/usr/share/applications/"
+cp "$here/linux/com.ampedplayer.amped.png" \
+  "$root/usr/share/icons/hicolor/512x512/apps/com.ampedplayer.amped.png"
 mkdir -p "$out"
 
 fpm_package() {

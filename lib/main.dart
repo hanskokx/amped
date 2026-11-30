@@ -22,6 +22,7 @@ import "src/dialogs/dialog_windows.dart";
 import "src/library/track_drag_out.dart";
 import "src/mobile/mobile_app.dart";
 import "src/platform/file_types.dart";
+import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
@@ -38,6 +39,8 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   if (Platform.isAndroid || Platform.isIOS) return runAmpedMobile();
   enableFlutterWindowing();
   DesktopScaledBinding.ensureInitialized();
+  // Before anything asks for the settings' folder, which creates it.
+  if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
 
   // Skin previews unpacked by an earlier run that didn't get to clean up.

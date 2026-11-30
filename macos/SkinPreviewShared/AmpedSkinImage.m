@@ -26,7 +26,7 @@ static NSData* AmpedAppDrawnPNG(NSData* data, CGSize* size) {
   NSData* png = nil;
   for (NSString* version in @[ @"v4", @"v3" ]) {
     NSString* path = [NSString
-        stringWithFormat:@"%@/Library/Application Support/org.hadak.amped/amped/previews/%@/%@.png",
+        stringWithFormat:@"%@/Library/Application Support/com.ampedplayer.amped/amped/previews/%@/%@.png",
                          home, version, key];
     png = [NSData dataWithContentsOfFile:path];
     if (png != nil) break;
