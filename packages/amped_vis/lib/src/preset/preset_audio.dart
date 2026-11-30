@@ -1,4 +1,5 @@
 import "dart:math";
+import "dart:typed_data";
 
 import "package:amped_vis_api/amped_vis_api.dart";
 
@@ -6,7 +7,7 @@ import "package:amped_vis_api/amped_vis_api.dart";
 class PresetBand {
   PresetBand(this.first, this.last);
 
-  /// The first and last of the frame's 256 frequency bins in the band.
+  /// The first and last of the spectrum's values in the band.
   final int first;
   final int last;
 
@@ -27,28 +28,28 @@ class PresetBand {
   /// Takes in [frame], [dt] seconds after the last, and returns its raw
   /// level and the average before it.
   (double, double) update(VisFrame frame, double dt) {
-    var sum = 0;
+    var sum = 0.0;
     for (final channel in frame.spectrum) {
       for (var bin = first; bin <= last; bin++) {
-        sum += channel[2 * bin + 1];
+        sum += channel[bin];
       }
     }
-    final raw = sum / (2 * (last - first + 1) * 255);
+    final raw = sum / (frame.spectrum.length * (last - first + 1));
     final before = _average;
     level = max(raw, level * exp(-dt / 0.15));
     _average += (raw - _average) * (1 - exp(-dt / 1.0));
-    relative = min(level / max(_average, 0.01), 4);
+    relative = min(level / max(_average, 0.005), 4);
     return (raw, before);
   }
 }
 
-/// The audio a preset reads, worked out from the plug-in API's frames.
+/// The audio a preset reads, worked out from the visualization API's frames.
 class PresetAudio {
   VisFrame _frame = VisFrame.silent();
 
-  final PresetBand bass = PresetBand(1, 3);
-  final PresetBand mid = PresetBand(4, 40);
-  final PresetBand treble = PresetBand(41, 255);
+  final PresetBand bass = PresetBand(0, 5);
+  final PresetBand mid = PresetBand(6, 79);
+  final PresetBand treble = PresetBand(80, VisFrame.spectrumBins - 1);
 
   /// Whether a bass beat starts on this frame.
   bool beat = false;
@@ -77,30 +78,22 @@ class PresetAudio {
 
   /// The spectrum (0..1) at [f], from 0 (low) to 1 (high), of [channel]
   /// (0 left, 1 right, else the mean of both).
-  double spec(double f, int channel) {
-    // Past these 512 values the frame only holds a synthetic tail.
-    final at = (f < 0 ? 0.0 : (f > 1 ? 1.0 : f)) * 511;
-    final i = at.floor(), t = at - i;
-    final j = i < 511 ? i + 1 : i;
-    double read(int c) {
-      final values = _frame.spectrum[c];
-      return (values[i] + (values[j] - values[i]) * t) / 255;
-    }
-
-    return channel < 0 ? (read(0) + read(1)) / 2 : read(channel);
-  }
+  double spec(double f, int channel) => _read(_frame.spectrum, f, channel);
 
   /// The waveform (-1..1) at [p], from 0 (oldest) to 1 (newest).
-  double wave(double p, int channel) {
-    final at = (p < 0 ? 0.0 : (p > 1 ? 1.0 : p)) * 575;
-    final i = at.floor(), t = at - i;
-    final j = i < 575 ? i + 1 : i;
-    double read(int c) {
-      final values = _frame.waveform[c];
-      final a = values[i].toSigned(8), b = values[j].toSigned(8);
-      return (a + (b - a) * t) / 128;
-    }
+  double wave(double p, int channel) => _read(_frame.waveform, p, channel);
 
-    return channel < 0 ? (read(0) + read(1)) / 2 : read(channel);
+  /// The value of [channel] at [at] (0..1) along its values, between the
+  /// two nearest.
+  static double _read(List<Float32List> channels, double at, int channel) {
+    final end = channels.first.length - 1;
+    final place = (at < 0 ? 0.0 : (at > 1 ? 1.0 : at)) * end;
+    final i = place.floor(), t = place - i;
+    final j = i < end ? i + 1 : i;
+    double read(Float32List values) => values[i] + (values[j] - values[i]) * t;
+
+    return channel < 0
+        ? (read(channels[0]) + read(channels[1])) / 2
+        : read(channels[channel]);
   }
 }

@@ -84,7 +84,7 @@ color  ID "Label" = #RRGGBB
 | `slider` | number, a whole number from MIN to MAX | `VisSliderSetting` |
 | `toggle` | number, 1 (on) or 0 (off) | `VisToggleSetting` |
 | `choice` | number, the option's position from 0 | `VisChoiceSetting` |
-| `color` | color | `VisColorsSetting` with one swatch |
+| `color` | color | `VisColorSetting` |
 
 Slider limits and defaults are whole numbers from -1000000 to 1000000, because
 the settings dialog has only whole-number sliders. Divide in code for finer
@@ -198,7 +198,7 @@ Then, for each frame:
 7. Each shape without a trail is run and drawn over it, in file order.
 
 The audio inputs and `dt` can be read in `[init]`, where they are 0. Changing
-a control restarts the preset, as changing a plug-in's settings does today.
+a control restarts the preset.
 
 ## Coordinates
 
@@ -495,38 +495,47 @@ the worker doesn't report yet.
 
 ## Audio analysis
 
-Amped computes the audio inputs from the `VisFrame` the plug-in API already
-provides, so the API does not change. The data is coarse: it comes from the
-high byte of each sample. When nothing is playing or playback is paused, the
-frame is silent.
+Amped computes the audio inputs from a `VisFrame`
+([amped_vis_api](../../amped_vis_api)), which holds each channel's waveform
+and spectrum. It is made from the latest 1024 samples, as the decoder produced
+them: the volume doesn't change them. When nothing is playing or playback is
+paused, the frame is silent.
 
-- **Waveform:** the 576 signed values of each channel, divided by 128.
-- **Spectrum:** the first 512 of a channel's 576 values, divided by 255.
-  The remaining values are a synthetic tail and are not used. The scale is
-  linear in frequency, so music crowds toward low `f`; `spec(i ^ 2)` spreads
-  it out.
+- **Waveform:** the newest 576 samples of each channel, from -1 to 1.
+- **Spectrum:** 512 values for each channel. The last 1024 samples are shaped
+  with a periodic Hann window (`0.5 - 0.5 cos(2 pi n / 1024)`) and Fourier
+  transformed. Value `i`, from 0, is for `(i + 1) / 1024` of the sample rate,
+  so the first is one step above 0 Hz and the last is half the sample rate.
+  It is `min(1, 4 * a)`, where `a` is the amplitude a steady sine in that
+  place would have: `4 |X| / 1024` for the transform's value `X`, and half
+  that for the last. So a sine at a quarter of full scale reads 1, and the
+  Hann window shows half as much in each neighbor.
 
-The frame holds 256 frequency bins, bin `k` at index `2k + 1`. A band's raw
-level is the mean of its bins over both channels, divided by 255. Bin 0 is
-skipped. *(Everything below is provisional.)*
+Both scales are linear: in amplitude, so quiet sounds read low and the high
+frequencies of most music lowest (`sqrt` or a lift that grows with `f` brings
+them out), and in frequency, so music crowds toward low `f` (`spec(i ^ 2)`
+spreads it out).
 
-| Band | Bins |
-|---|---|
-| bass | 1 to 3 |
-| mid | 4 to 40 |
-| treble | 41 to 255 |
+A band's raw level is the mean of its spectrum values over both channels.
+*(The bands and everything below are provisional.)*
+
+| Band | Values | At 44.1 kHz |
+|---|---|---|
+| bass | 0 to 5 | 43 to 258 Hz |
+| mid | 6 to 79 | 301 Hz to 3.4 kHz |
+| treble | 80 to 511 | 3.5 to 22.05 kHz |
 
 For each band, starting from 0:
 
 - `level = max(raw, level * exp(-dt / 0.15))`: rises at once, falls smoothly.
 - `average += (raw - average) * (1 - exp(-dt / 1.0))`
-- `_rel = clamp(level / max(average, 0.01), 0, 4)`
+- `_rel = clamp(level / max(average, 0.005), 0, 4)`
 
 `beat` is 1 when the raw bass is more than 1.4 times the bass average from
 the previous frame and more than 0.05, and at least 0.2 s have passed since
 the last beat.
 
-The frequency each bin covers depends on the audio sample rate.
+The frequencies the values stand for depend on the audio sample rate.
 
 ## Errors and versions
 
@@ -600,7 +609,7 @@ color = hsv(hue + i * 0.2, 0.8, 1)
 size = 0.008
 ```
 
-## How it fits the plug-in API
+## How it fits the visualization API
 
 A preset runs as a `VisModule`, so the host, the visualization window,
 fullscreen and Random treat it like any other.
@@ -609,11 +618,11 @@ fullscreen and Random treat it like any other.
 |---|---|
 | `description` | `name` |
 | `settings` | built from the controls |
-| `showTitle`, `titleStyle` | the [song title](#song-title); Amped's own `VisTitledModule` adds them to `VisModule` |
-| `spectrumChannels`, `waveformChannels` | 2 and 2 |
-| `delay` | 16 ms |
-| `resolution` | `null`: follows the window, which Amped keeps within 1080p |
+| `showTitle`, `titleStyle` | the [song title](#song-title); `VisTitledModule` in `amped_vis` adds them to `VisModule` |
 | `init` / `render` / `quit` | create state / run a frame / drop state |
+
+A preset's picture follows its window, which Amped keeps within 1080p, and a
+frame is drawn at most every 16 ms.
 
 The preset's source reaches the worker isolate, which builds its own
 plug-ins, through the plug-in's factory. Every plug-in the host lists is a

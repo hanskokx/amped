@@ -51,13 +51,17 @@ double _number(String expression) {
   return preset.memory.values[preset.frame!.statements.last.slot];
 }
 
-/// A frame of a loud tone.
+/// A frame of a loud tone, with a deeper one under it that reaches the lowest
+/// value of the spectrum.
 VisFrame _tone([double amplitude = 0.8]) {
-  final samples = Float32List(1024);
-  for (var i = 0; i < samples.length; i++) {
-    samples[i] = amplitude * sin(i * 2 * pi * 3 / 512);
+  const length = VisFrame.windowSize;
+  final samples = Float32List(length);
+  for (var i = 0; i < length; i++) {
+    samples[i] =
+        amplitude *
+        (0.7 * sin(i * 2 * pi * 6 / length) + 0.3 * sin(i * 2 * pi / length));
   }
-  return VisFrame.compute(samples, samples);
+  return VisFrame.analyze(samples, samples);
 }
 
 /// Runs a preset for [frames] frames, 1/60 s apart.
@@ -886,8 +890,6 @@ void main() {
     final frame = await worker!.render(
       left: null,
       right: null,
-      spectrumChannels: 2,
-      waveformChannels: 2,
       width: 32,
       height: 24,
       title: "3. Song",
@@ -915,8 +917,6 @@ void main() {
     final frame = await worker!.render(
       left: tone,
       right: tone,
-      spectrumChannels: 2,
-      waveformChannels: 2,
       width: 320,
       height: 240,
       title: "",

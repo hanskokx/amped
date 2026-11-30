@@ -1,6 +1,6 @@
 # amped_vis
 
-Visualizations for Amped: the classic spectrum analyzer and oscilloscope, the visualization plug-in API, and the preset language.
+Visualizations for Amped: the classic spectrum analyzer and oscilloscope, the worker that runs visualizations, and the preset language.
 
 ## Use
 
@@ -16,16 +16,16 @@ dependencies:
 It depends on other Amped packages:
 
 - [amped_logging](../amped_logging)
-- [amped_vis_api](https://git.hadak.org/Amped/amped_vis_api) (its own repository)
+- [amped_vis_api](../amped_vis_api)
 
 ## What it provides
 
 - `ClassicAnalyzer`, `ClassicVisRenderer` and `ClassicVisController` draw the
   spectrum analyzer and the oscilloscope of the classic main window
   (`ClassicVisOptions` and `AnalyzerStyle` / `ScopeStyle` choose how).
-- The visualization plug-in API (`VisPlugin`, `VisModule`, `VisFrame`,
-  `VisContext`) is in [amped_vis_api](https://git.hadak.org/Amped/amped_vis_api)
-  and re-exported here.
+- The visualization API (`VisPlugin`, `VisModule`, `VisFrame`,
+  `VisContext`) is in [amped_vis_api](../amped_vis_api) and re-exported
+  here.
 - `VisWorker` runs a plug-in in an isolate of its own and hands back the
   pictures it drew (`VisWorkerFrame`). It is given a top-level function that
   makes the plug-ins (`VisPluginFactory`), as plug-ins can't be sent between

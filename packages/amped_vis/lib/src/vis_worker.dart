@@ -19,8 +19,6 @@ class VisWorkerFrame {
     required this.width,
     required this.height,
     required this.title,
-    required this.titleOpaque,
-    required this.keepRunning,
     this.titleStyle,
   });
 
@@ -29,13 +27,9 @@ class VisWorkerFrame {
   final int width;
   final int height;
   final String? title;
-  final bool titleOpaque;
 
   /// The title's look, from a [VisTitledModule].
   final VisTitleStyle? titleStyle;
-
-  /// False when the module asked to end the visualization.
-  final bool keepRunning;
 }
 
 /// Runs visualizations in an isolate of its own, so that the FFT and the
@@ -133,13 +127,11 @@ class VisWorker {
   Future<void> resetClassic() => _request(["classicReset"]);
 
   /// Draws a frame of [width] by [height] pixels from [left] and [right]
-  /// (or silence when they are null), for a module wanting the given
-  /// channels. Only one frame can be asked for at a time.
+  /// (or silence when they are null). Only one frame can be asked for at a
+  /// time.
   Future<VisWorkerFrame?> render({
     required Float32List? left,
     required Float32List? right,
-    required int spectrumChannels,
-    required int waveformChannels,
     required int width,
     required int height,
     required String title,
@@ -152,8 +144,6 @@ class VisWorker {
       "render",
       left,
       right,
-      spectrumChannels,
-      waveformChannels,
       width,
       height,
       title,
@@ -169,9 +159,7 @@ class VisWorker {
       width: reply[1] as int,
       height: reply[2] as int,
       title: reply[3] as String?,
-      titleOpaque: reply[4] as bool,
-      keepRunning: reply[5] as bool,
-      titleStyle: reply[6] as VisTitleStyle?,
+      titleStyle: reply[4] as VisTitleStyle?,
     );
   }
 
@@ -297,16 +285,16 @@ void _entry(List<Object?> arguments) {
         }
         final left = m[2] as Float32List?;
         final right = m[3] as Float32List?;
-        final width = m[6]! as int;
-        final height = m[7]! as int;
+        final width = m[4]! as int;
+        final height = m[5]! as int;
         context
-          ..title = m[8]! as String
-          ..positionSeconds = m[9]! as int
-          ..lengthSeconds = m[10]! as int;
+          ..title = m[6]! as String
+          ..positionSeconds = m[7]! as int
+          ..lengthSeconds = m[8]! as int;
         if (running is VisTitledModule) {
-          running.titleAge = m[11]! as double;
+          running.titleAge = m[9]! as double;
           // Sent only when it changes.
-          if (m[12] case final VisTitleMask mask) running.titleMask = mask;
+          if (m[10] case final VisTitleMask mask) running.titleMask = mask;
         }
         var target = surface;
         if (target == null ||
@@ -316,15 +304,9 @@ void _entry(List<Object?> arguments) {
         }
         final frame = left == null || right == null
             ? VisFrame.silent()
-            : VisFrame.compute(
-                left,
-                right,
-                spectrumChannels: m[4]! as int,
-                waveformChannels: m[5]! as int,
-              );
-        final bool keepRunning;
+            : VisFrame.analyze(left, right);
         try {
-          keepRunning = running.render(frame, target);
+          running.render(frame, target);
         } on Object catch (error) {
           // Without a reply the host would wait for this frame for good.
           reply.send("$error");
@@ -335,8 +317,6 @@ void _entry(List<Object?> arguments) {
           width,
           height,
           target.title,
-          target.titleOpaque,
-          keepRunning,
           running is VisTitledModule ? running.titleStyle : null,
         ]);
     }

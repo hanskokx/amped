@@ -559,7 +559,6 @@ class AmpedShell extends ChangeNotifier {
     files: files,
     dock: dock,
     changed: notifyListeners,
-    visFullscreen: () => vis.running?.fullscreen ?? false,
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
   );
