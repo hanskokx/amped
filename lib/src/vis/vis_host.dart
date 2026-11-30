@@ -348,12 +348,11 @@ class VisHost extends ChangeNotifier implements VisContext {
     _applySize();
   }
 
-  /// Draws at the current mode's size, for modules without a fixed
-  /// resolution, within 1080p.
+  /// Draws at the current mode's size, within 1080p.
   void _applySize() {
     final running = _running;
     final size = _fullscreen ? _screenSize : _windowSize;
-    if (running == null || running.resolution != null || size == null) return;
+    if (running == null || size == null) return;
     _size = limitVisSize(size.$1, size.$2);
   }
 
@@ -370,6 +369,9 @@ class VisHost extends ChangeNotifier implements VisContext {
     notifyListeners();
   }
 
+  /// The pause between frames: no faster than the display.
+  static const Duration _frameTime = Duration(milliseconds: 16);
+
   /// Draws the selected module, or turns the visualization off without one.
   void _begin() {
     final plugin = this.plugin;
@@ -379,7 +381,7 @@ class VisHost extends ChangeNotifier implements VisContext {
     }
     final module = plugin.modules[moduleIndex];
     final size = (_fullscreen ? _screenSize : null) ?? _windowSize;
-    final (width, height) = module.resolution ?? size ?? (640, 480);
+    final (width, height) = size ?? (640, 480);
     _size = limitVisSize(width, height);
     _running = module;
     final run = ++_run;
@@ -387,11 +389,7 @@ class VisHost extends ChangeNotifier implements VisContext {
     _maskOf = null;
     _newMask = null;
     unawaited(_startWorker(plugin, moduleIndex, run));
-    // At the module's pace (`delayMs`), but no faster than the display.
-    final delay = module.delay < const Duration(milliseconds: 16)
-        ? const Duration(milliseconds: 16)
-        : module.delay;
-    _timer = Timer.periodic(delay, (_) => _render());
+    _timer = Timer.periodic(_frameTime, (_) => _render());
   }
 
   /// Starts the isolate that runs the module (`Init` and `Render`), which
@@ -498,8 +496,6 @@ class VisHost extends ChangeNotifier implements VisContext {
       frame = await worker.render(
         left: silent ? null : samples.$1,
         right: silent ? null : samples.$2,
-        spectrumChannels: module.spectrumChannels,
-        waveformChannels: module.waveformChannels,
         width: size.$1,
         height: size.$2,
         title: title,
@@ -519,7 +515,7 @@ class VisHost extends ChangeNotifier implements VisContext {
       return;
     }
     if (run != _run) return;
-    if (frame == null || !frame.keepRunning) {
+    if (frame == null) {
       stop();
       return;
     }

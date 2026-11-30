@@ -46,10 +46,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/hadak-git
-        with:
-          token: ${{ secrets.INTERNAL_GIT_ACCESS_KEY }}
-          ssh-key: ${{ secrets.SSH_KEY }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -94,10 +90,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/hadak-git
-        with:
-          token: ${{ secrets.INTERNAL_GIT_ACCESS_KEY }}
-          ssh-key: ${{ secrets.SSH_KEY }}
       - uses: subosito/flutter-action@v2
         if: ${{ matrix.flutter-arch == 'x64' }}
         with:
@@ -139,10 +131,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/hadak-git
-        with:
-          token: ${{ secrets.INTERNAL_GIT_ACCESS_KEY }}
-          ssh-key: ${{ secrets.SSH_KEY }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -219,10 +207,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/hadak-git
-        with:
-          token: ${{ secrets.INTERNAL_GIT_ACCESS_KEY }}
-          ssh-key: ${{ secrets.SSH_KEY }}
       - uses: subosito/flutter-action@v2
         if: ${{ matrix.flutter-arch == 'x64' }}
         with:

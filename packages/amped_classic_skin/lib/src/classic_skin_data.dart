@@ -116,6 +116,7 @@ class ClassicSkinData {
     this.regions = const {},
     this.regionPaths = const {},
     this.pledit = const PlEditConfig(),
+    this.artworkAccent,
     this.visColors = _defaultVisColors,
     this.useGenNums = false,
     this.hasOwnGen = true,
@@ -144,6 +145,10 @@ class ClassicSkinData {
   final Map<String, ui.Path> regionPaths;
 
   final PlEditConfig pledit;
+
+  /// The accent of the skin's own artwork, when [pledit]'s selection color is
+  /// a black, a white or a gray; null otherwise, or for artwork of grays.
+  final ui.Color? artworkAccent;
 
   /// The 24-color spectrum analyzer palette (ARGB ints).
   final List<int> visColors;

@@ -21,7 +21,6 @@ class DialogManager {
     required this._files,
     required this._dock,
     required this._changed,
-    required this.visFullscreen,
     required this._closedByUser,
     required this._removed,
   });
@@ -31,10 +30,6 @@ class DialogManager {
   final FileActions _files;
   final DockManager<SkinWindow> _dock;
   final void Function() _changed;
-
-  /// Whether the visualization is running fullscreen (its frame is not
-  /// remembered then).
-  final bool Function() visFullscreen;
 
   /// A dialog's window went away; `current` says whether it was the one the
   /// app had (not an older one closed and opened again since).
@@ -88,14 +83,11 @@ class DialogManager {
   final Map<AmpedDialog, Rect> _frames = {};
   final Map<AmpedDialog, Timer> _saveTimers = {};
 
-  /// Remembers where [dialog] is and how big, unless it fills the screen.
+  /// Remembers where [dialog] is and how big.
   Future<void> remember(AmpedDialog dialog) async {
     _saveTimers.remove(dialog)?.cancel();
     final controller = windows[dialog];
     if (controller == null) return;
-    if (dialog == AmpedDialog.vis && visFullscreen()) {
-      return;
-    }
     if (dialog == AmpedDialog.video) return;
     final frame = NativeWindow.of(controller).frame;
     if (frame.isEmpty) return;

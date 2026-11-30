@@ -8,8 +8,12 @@
 - You can now make and share visualizations as **presets**: short text files
   that run on every system Amped does. **Preferences > Visualization** has
   **Import preset...**, **Export preset...** and **Remove preset...**, and you
-  can drop a `.ampvis` file onto Amped. A preset with a mistake isn't added,
-  and Amped shows the line to fix.
+  can drop a `.ampvis`, `.avz` or `.aviz` file onto Amped. A preset with a
+  mistake isn't added, and Amped shows the line to fix. Export saves `.ampvis`
+  unless you give the file one of the other two names.
+- On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files each have
+  their own file type, with the same icon as skin files for now, and open in
+  Amped.
 - When a song starts, visualizations show its name near the bottom for a couple
   of seconds, without the playlist number or time, then melt the letters into
   the picture. A preset chooses the title's place, size and color.

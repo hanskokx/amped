@@ -112,21 +112,6 @@ class _PresetModule extends VisTitledModule {
   String get description => preset.name;
 
   @override
-  int get spectrumChannels => 2;
-
-  @override
-  int get waveformChannels => 2;
-
-  @override
-  Duration get delay => const Duration(milliseconds: 16);
-
-  @override
-  bool get fullscreen => false;
-
-  @override
-  (int, int)? get resolution => null;
-
-  @override
   List<VisSetting> get settings => [
     for (final (i, control) in preset.controls.indexed)
       switch (control.kind) {
@@ -150,11 +135,11 @@ class _PresetModule extends VisTitledModule {
           value: () => controls[i],
           onChanged: (value) => controls[i] = value,
         ),
-        PresetControlKind.color => VisColorsSetting(
+        PresetControlKind.color => VisColorSetting(
           control.label,
-          colors: () => [controls[i]],
-          onChanged: (_, color) => controls[i] = color,
-          onDefaults: () => controls[i] = control.initial,
+          value: () => controls[i],
+          onChanged: (color) => controls[i] = color,
+          onDefault: () => controls[i] = control.initial,
         ),
       },
   ];
@@ -219,7 +204,7 @@ class _PresetModule extends VisTitledModule {
   static final int _titleAlphaSlot = PresetSlots.of("title_alpha");
 
   @override
-  bool render(VisFrame frame, VisSurface surface) {
+  void render(VisFrame frame, VisSurface surface) {
     final width = surface.width, height = surface.height;
     final now = _clock?.call() ?? _stopwatch.elapsed;
     final last = _last;
@@ -344,10 +329,7 @@ class _PresetModule extends VisTitledModule {
       canvas.applyPalette(_palette);
     }
     _drawShapes(false, xmax, ymax, pixel);
-    surface
-      ..title = title
-      ..titleOpaque = false;
-    return true;
+    surface.title = title;
   }
 
   /// How long the host's line takes to fade once the melting begins.

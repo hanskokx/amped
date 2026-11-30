@@ -30,28 +30,12 @@ class _TestModule implements VisModule {
   List<VisSetting> get settings => const [];
 
   @override
-  int get spectrumChannels => 1;
-
-  @override
-  int get waveformChannels => 1;
-
-  @override
-  Duration get delay => const Duration(milliseconds: 20);
-
-  @override
-  bool get fullscreen => false;
-
-  @override
-  (int, int)? get resolution => null;
-
-  @override
   bool init(VisContext context) => true;
 
   @override
-  bool render(VisFrame frame, VisSurface surface) {
+  void render(VisFrame frame, VisSurface surface) {
     if (surface.width == 1) throw StateError("too narrow");
     surface.pixels.fillRange(0, surface.pixels.length, 0xFF8040FF);
-    return true;
   }
 
   @override
@@ -81,8 +65,6 @@ void main() {
       frame = await worker!.render(
         left: tone,
         right: tone,
-        spectrumChannels: 1,
-        waveformChannels: 1,
         width: 320,
         height: 200,
         title: "1. Artist - Song",
@@ -91,15 +73,12 @@ void main() {
       );
     }
     expect(frame, isNotNull);
-    expect(frame!.keepRunning, isTrue);
-    expect(frame.pixels.length, 320 * 200 * 4);
+    expect(frame!.pixels.length, 320 * 200 * 4);
     expect(frame.pixels.any((b) => b != 0), isTrue);
     // A new size is drawn at once.
     final resized = await worker!.render(
       left: null,
       right: null,
-      spectrumChannels: 1,
-      waveformChannels: 1,
       width: 160,
       height: 100,
       title: "",
@@ -113,8 +92,6 @@ void main() {
       await worker.render(
         left: null,
         right: null,
-        spectrumChannels: 1,
-        waveformChannels: 1,
         width: 8,
         height: 8,
         title: "",
@@ -136,8 +113,6 @@ void main() {
       worker!.render(
         left: null,
         right: null,
-        spectrumChannels: 1,
-        waveformChannels: 1,
         width: 1,
         height: 1,
         title: "",

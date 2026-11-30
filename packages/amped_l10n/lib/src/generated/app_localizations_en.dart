@@ -1375,7 +1375,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportVisPresetTitle => 'Export visualizer preset';
 
   @override
-  String get visPresetFiles => 'Visualizer presets';
+  String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
 
   @override
   String get configureActivePlugin => 'Configure active plug-in';

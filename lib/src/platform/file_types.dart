@@ -2,20 +2,42 @@ import "dart:ffi";
 import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_vis/amped_vis.dart";
 import "package:ffi/ffi.dart";
 import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-// Makes playlists and skins open in amped when double-clicked, with the
-// original's document icon. macOS declares this in Info.plist; Windows and
-// Linux register at runtime, as the original registers its file types
-// (`config_setup_filetypes`).
+// Makes playlists, skins and visualizer presets open in amped when
+// double-clicked, with the original's document icon. macOS declares this in
+// Info.plist; Windows and Linux register at runtime, as the original
+// registers its file types (`config_setup_filetypes`).
+//
+// Each preset extension is a file type of its own, with its own icon files.
+// For now they are copies of the document icon. To give one a new icon,
+// replace its files:
+//   macOS:   macos/Runner/AmpedPreset-<extension>.icns
+//   Windows: windows/runner/resources/preset_<extension>.ico
+//   Linux:   assets/icons/preset_<extension>_48.png and _256.png
+// Then raise [_registrationVersion], so that Windows and Linux take it up.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 10;
+const int _registrationVersion = 11;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
+
+/// What each of [Preset.extensions] is called, and the resource ID of its
+/// icon in the Windows executable (`windows/runner/resource.h`).
+const Map<String, (String, int)> _presetTypes = {
+  "ampvis": ("Amped visualizer preset (.ampvis)", 103),
+  "avz": ("Amped visualizer preset (.avz)", 104),
+  "aviz": ("Amped visualizer preset (.aviz)", 105),
+};
+
+String _presetProgId(String extension) => "Amped.VisualizerPreset.$extension";
+
+String _presetMimeType(String extension) =>
+    "application/x-amped-preset-$extension";
 
 /// Registers the file types once per executable location.
 Future<void> registerFileTypes() async {
@@ -202,9 +224,22 @@ void _registerWindows(String executable) {
   _setValue("$skin\\shell\\Install", null, "&Install in Amped");
   _setValue("$skin\\shell\\Install\\command", null, '$exe "%1"');
 
+  for (final MapEntry(key: extension, value: (name, iconId))
+      in _presetTypes.entries) {
+    final preset = _presetProgId(extension);
+    _setValue(preset, null, name);
+    _setValue("$preset\\DefaultIcon", null, "$exe,-$iconId");
+    _setValue("$preset\\shell", null, "Add");
+    _setValue("$preset\\shell\\open\\command", null, '$exe "%1"');
+    _setValue("$preset\\shell\\Add", null, "&Add to Amped");
+    _setValue("$preset\\shell\\Add\\command", null, '$exe "%1"');
+  }
+
   for (final (extensions, progId) in [
     (_playlistExtensions, playlist),
     (_skinExtensions, skin),
+    for (final extension in _presetTypes.keys)
+      ([extension], _presetProgId(extension)),
   ]) {
     for (final extension in extensions) {
       _setValue(".$extension\\OpenWithProgids", progId, null);
@@ -273,7 +308,8 @@ void _registerSkinPreviews(String executable) {
 /// The desktop entry's name; matches the application ID GTK reports.
 const String _desktopId = "org.hadak.amped";
 
-const String _mimeInfo = """
+final String _mimeInfo =
+    """
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-amped-skin">
@@ -292,7 +328,14 @@ const String _mimeInfo = """
     <icon name="amped-playlist"/>
     <glob pattern="*.pls"/>
   </mime-type>
-</mime-info>
+${_presetTypes.entries.map((type) => """
+  <mime-type type="${_presetMimeType(type.key)}">
+    <comment>${type.value.$1}</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="amped-preset-${type.key}"/>
+    <glob pattern="*.${type.key}"/>
+  </mime-type>
+""").join()}</mime-info>
 """;
 
 const List<String> _playlistTypes = [
@@ -301,6 +344,9 @@ const List<String> _playlistTypes = [
   "audio/x-scpls",
 ];
 const String _skinType = "application/x-amped-skin";
+final List<String> _presetMimeTypes = [
+  for (final extension in _presetTypes.keys) _presetMimeType(extension),
+];
 const List<String> _audioTypes = [
   "audio/mpeg",
   "audio/x-wav",
@@ -355,7 +401,7 @@ Icon=$_desktopId
 StartupWMClass=$_desktopId
 Terminal=false
 Categories=AudioVideo;Audio;Video;Player;
-MimeType=${[..._playlistTypes, _skinType, ..._audioTypes, ..._videoTypes].join(";")};
+MimeType=${[..._playlistTypes, _skinType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
 Actions=Enqueue;
 
 [Desktop Action Enqueue]
@@ -370,10 +416,15 @@ Future<void> _registerLinux(String executable) async {
       "${Platform.environment["HOME"]}/.local/share";
 
   for (final size in ["48", "256"]) {
-    final bytes = await rootBundle.load("assets/icons/document_$size.png");
     final folder = Directory("$data/icons/hicolor/${size}x$size/mimetypes");
     await folder.create(recursive: true);
-    for (final name in ["amped-playlist", "amped-skin"]) {
+    for (final (name, asset) in [
+      ("amped-playlist", "document"),
+      ("amped-skin", "document"),
+      for (final extension in _presetTypes.keys)
+        ("amped-preset-$extension", "preset_$extension"),
+    ]) {
+      final bytes = await rootBundle.load("assets/icons/${asset}_$size.png");
       await File("${folder.path}/$name.png").writeAsBytes(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
       );
@@ -429,9 +480,11 @@ MimeType=$_skinType;application/zip;
   await run("update-mime-database", ["$data/mime"]);
   await run("update-desktop-database", [applications.path]);
   await run("gtk-update-icon-cache", ["-f", "-t", "$data/icons/hicolor"]);
-  // Skins are ours; playlists only when nothing else claims them.
+  // Skins and presets are ours; playlists only when nothing else claims them.
   const desktop = "$_desktopId.desktop";
-  await run("xdg-mime", ["default", desktop, _skinType]);
+  for (final type in [_skinType, ..._presetMimeTypes]) {
+    await run("xdg-mime", ["default", desktop, type]);
+  }
   for (final type in _playlistTypes) {
     if ((await run("xdg-mime", ["query", "default", type])).isEmpty) {
       await run("xdg-mime", ["default", desktop, type]);
