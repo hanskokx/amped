@@ -1,0 +1,168 @@
+amped-preset 1
+name: MilkDrop (classic motion)
+author: Amped port; engine math by Nullsoft
+description: MilkDrop 2's feedback warp and its circle and spiral waves, without shaders.
+
+// A port of parts of MilkDrop 2's engine (vis_milk2/milkdropfs.cpp):
+// ComputeGridAlphaValues (the warp), the decay of WarpedBlit_NoShaders, and
+// wave modes 0 and 1 of DrawWave. The motion in [frame] is new, not taken
+// from any MilkDrop preset.
+//
+// Copyright 2005-2013 Nullsoft, Inc. All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//   * Redistributions of source code must retain the above copyright notice,
+//     this list of conditions and the following disclaimer.
+//   * Redistributions in binary form must reproduce the above copyright
+//     notice, this list of conditions and the following disclaimer in the
+//     documentation and/or other materials provided with the distribution.
+//   * Neither the name of Nullsoft nor the names of its contributors may be
+//     used to endorse or promote products derived from this software without
+//     specific prior written permission.
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
+
+choice wave_mode "Wave" "Circle" | "Spiral" = "Circle"
+slider decay "Trail length" 90..100 = 98
+slider zoom_by "Zoom" -50..50 = 10
+slider rot_by "Rotation" -50..50 = 0
+slider warp_by "Warp" 0..300 = 100
+slider warp_speed "Warp speed" 0..300 = 100
+slider warp_size "Warp scale" 20..300 = 100
+slider wave_height "Wave height" 0..300 = 100
+slider mystery "Wave shape" -100..100 = 0
+toggle drift "Move with the music" = on
+toggle brighten "Brighten wave" = on
+
+[init]
+// MilkDrop's *_att: a slower bass and treble, where 1 is usual.
+bass_att = 1
+treb_att = 1
+
+[frame]
+bass_att += (bass_rel - bass_att) * (1 - exp(-dt / 0.3))
+treb_att += (treble_rel - treb_att) * (1 - exp(-dt / 0.3))
+
+// The variables a MilkDrop preset's per-frame code sets.
+zoom = 1 + zoom_by / 1000 + drift * 0.02 * (bass_att - 1)
+zoomexp = 1
+rot = rot_by / 1000 + drift * 0.015 * sin(time * 0.381) * treb_att
+warp = warp_by / 100
+cx = 0.5 + drift * 0.15 * sin(time * 0.413)
+cy = 0.5 + drift * 0.15 * cos(time * 0.337)
+dx = drift * 0.002 * sin(time * 0.723)
+dy = drift * 0.002 * cos(time * 0.597)
+stretch_x = 1
+stretch_y = 1
+wave_r = 0.5 + 0.5 * sin(time * 1.13)
+wave_g = 0.5 + 0.5 * sin(time * 1.23 + 2)
+wave_b = 0.5 + 0.5 * sin(time * 1.33 + 4)
+wave_x = 0.5
+wave_y = 0.5
+
+// MilkDrop moves the picture once per frame. Scaled to 60 per second.
+steps = dt * 60
+fade = decay / 100
+
+// The aspect factors: 1 along the longer side.
+longer = max(xmax, ymax)
+aspect_x = xmax / longer
+aspect_y = ymax / longer
+
+// The warp's time-varying wave numbers.
+warp_time = time * warp_speed / 100
+warp_scale_inv = 100 / warp_size
+f0 = 11.68 + 4 * cos(warp_time * 1.413 + 10)
+f1 = 8.77 + 3 * cos(warp_time * 1.113 + 7)
+f2 = 10.54 + 3 * cos(warp_time * 1.233 + 3)
+f3 = 11.49 + 4 * cos(warp_time * 0.933 + 5)
+
+// Wave color, with its largest part raised to 1 when brightening.
+top = max(wave_r, max(wave_g, wave_b))
+gain = if(brighten and top > 0.01, 1 / top, 1)
+tint = rgb(wave_r * gain, wave_g * gain, wave_b * gain)
+
+[warp]
+grid: 48x36
+// MilkDrop's vertex position: -1 to 1 along each side.
+vx = x / xmax
+vy = y / ymax
+md_rad = rad / longer
+
+// 1. Zoom, in texture space (0 to 1, v downward).
+z = zoom ^ (zoomexp ^ (md_rad * 2 - 1))
+z = z ^ steps
+u = vx * aspect_x * 0.5 / z + 0.5
+v = -vy * aspect_y * 0.5 / z + 0.5
+
+// 2. Stretch.
+u = (u - cx) / stretch_x ^ steps + cx
+v = (v - cy) / stretch_y ^ steps + cy
+
+// 3. Warp.
+amount = warp * 0.0035 * steps
+u += amount * sin(warp_time * 0.333 + warp_scale_inv * (vx * f0 - vy * f3))
+v += amount * cos(warp_time * 0.375 - warp_scale_inv * (vx * f2 + vy * f1))
+u += amount * cos(warp_time * 0.753 - warp_scale_inv * (vx * f1 - vy * f2))
+v += amount * sin(warp_time * 0.825 + warp_scale_inv * (vx * f0 + vy * f3))
+
+// 4. Rotation about (cx, cy).
+du = u - cx
+dv = v - cy
+turn_cos = cos(rot * steps)
+turn_sin = sin(rot * steps)
+u = du * turn_cos - dv * turn_sin + cx
+v = du * turn_sin + dv * turn_cos + cy
+
+// 5. Translation.
+u -= dx * steps
+v -= dy * steps
+
+// 6. Undo the aspect, then back to Amped's coordinates.
+u = (u - 0.5) / aspect_x + 0.5
+v = (v - 0.5) / aspect_y + 0.5
+sx = (u * 2 - 1) * xmax
+sy = (1 - v * 2) * ymax
+
+[shape wave]
+points: 289
+blend: add
+circle = wave_mode == 0
+// Point 288 closes the circle on point 0.
+k = if(n == 288, 0, n)
+at = if(circle, k + 144, k) / 575
+// MilkDrop smooths the samples with a running filter. A shape can't carry
+// a value from one point to the next, so this weighs the last four instead.
+step_back = 1 / 575
+height = wave_height / 100
+s = height * (waver(at) + 0.75 * waver(at - step_back) + 0.5625 * waver(at - 2 * step_back) + 0.4219 * waver(at - 3 * step_back)) / 2.7344
+
+// Mode 0: the first tenth blends into the samples after the last point.
+seam_at = at + 288 / 575
+s2 = height * (waver(seam_at) + 0.75 * waver(seam_at - step_back) + 0.5625 * waver(seam_at - 2 * step_back) + 0.4219 * waver(seam_at - 3 * step_back)) / 2.7344
+blend_in = if(circle and k < 28.8, 0.5 - 0.5 * cos(pi * k / 28.8), 1)
+circle_r = 0.5 + 0.4 * mix(s2, s, blend_in) + mystery / 100
+circle_a = k / 287 * 6.28 + time * 0.2
+
+// Mode 1: the left channel turns the angle.
+spiral_r = 0.53 + 0.43 * s + mystery / 100
+spiral_a = wavel((n + 32) / 575) * height * 1.57 + time * 2.3
+
+r = if(circle, circle_r, spiral_r)
+a = if(circle, circle_a, spiral_a)
+x = (r * cos(a) * aspect_y + wave_x * 2 - 1) * xmax
+y = (r * sin(a) * aspect_x + wave_y * 2 - 1) * ymax
+color = tint
+alpha = if(circle, 0.8, 1)
+size = 0.006
+visible = circle or n < 288

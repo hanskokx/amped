@@ -36,6 +36,24 @@ export ARCH=$(uname -m)
   --executable AppDir/usr/bin/amped \
   --library "$mpv" \
   --desktop-file "$here/linux/org.hadak.amped.desktop" \
-  --icon-file "$here/linux/org.hadak.amped.png" \
-  --output appimage)
+  --icon-file "$here/linux/org.hadak.amped.png")
+
+# Dart's native assets (the audio engine, SQLite and others) are opened by
+# name, from beside the Flutter engine. linuxdeploy copied the engine to
+# usr/lib but not these, which nothing links to. A library it did put there,
+# for libmpv, is kept.
+python3 - "$appdir/usr" <<'EOF'
+import json, os, shutil, sys
+
+usr = sys.argv[1]
+with open(usr + "/bin/data/flutter_assets/NativeAssetsManifest.json") as file:
+    targets = json.load(file)["native-assets"]
+for assets in targets.values():
+    for _, name in assets.values():
+        if not os.path.exists(f"{usr}/lib/{name}"):
+            shutil.copy2(f"{usr}/bin/lib/{name}", f"{usr}/lib/{name}")
+            print("Added native asset", name)
+EOF
+
+(cd "$out" && "$tools/linuxdeploy-plugin-appimage" --appdir AppDir)
 ls "$out"

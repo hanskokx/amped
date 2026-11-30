@@ -1355,6 +1355,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visualizationPlugins => 'Visualization plug-ins';
 
   @override
+  String get importVisPreset => 'Import preset...';
+
+  @override
+  String get exportVisPreset => 'Export preset...';
+
+  @override
+  String get removeVisPreset => 'Remove preset...';
+
+  @override
+  String removeVisPresetQuestion(String name) {
+    return 'Remove the preset \"$name\"? Its file is deleted.';
+  }
+
+  @override
+  String get importVisPresetTitle => 'Import visualizer presets';
+
+  @override
+  String get exportVisPresetTitle => 'Export visualizer preset';
+
+  @override
+  String get visPresetFiles => 'Visualizer presets';
+
+  @override
   String get configureActivePlugin => 'Configure active plug-in';
 
   @override

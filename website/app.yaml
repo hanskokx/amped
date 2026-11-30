@@ -20,6 +20,13 @@ handlers:
     expiration: 5m
     secure: always
 
+  # The other pages are each an index.html in a folder of their own.
+  - url: /(privacy|terms)/?
+    static_files: build/jaspr/\1/index.html
+    upload: build/jaspr/(privacy|terms)/index\.html
+    expiration: 5m
+    secure: always
+
   - url: /(.*)
     static_files: build/jaspr/\1
     upload: build/jaspr/(.*)

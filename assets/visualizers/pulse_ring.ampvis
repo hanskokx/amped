@@ -1,0 +1,21 @@
+amped-preset 1
+name: Pulse Ring
+author: Example
+description: A ring that swells with the bass.
+
+slider ring_size "Ring size" 10..100 = 50
+color tint "Colour" = #40c0ff
+
+[init]
+spin = 0
+
+[frame]
+spin += dt * (0.5 + bass * 3)
+
+[shape ring]
+points: 800
+draw: lines
+r = ring_size / 100 + wave(abs(i * 2 - 1)) * 0.2
+x = r * cos(i * tau + spin)
+y = r * sin(i * tau + spin)
+color = tint

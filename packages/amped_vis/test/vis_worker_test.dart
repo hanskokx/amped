@@ -66,7 +66,6 @@ Float32List _tone() => Float32List.fromList([
 
 void main() {
   classicTests();
-  waveformTests();
   test("a worker draws a module's frames in its own isolate", () async {
     final plugin = _testPlugins().first;
     final worker = await VisWorker.start(
@@ -231,38 +230,4 @@ void classicTests() {
     expect(controller.showing, isFalse);
     controller.dispose();
   });
-}
-
-void waveformTests() {
-  /// The rows of [surface] that differ from its background (its first pixel).
-  Set<int> litRows(VisSurface surface) => {
-    for (var i = 0; i < surface.pixels.length; i++)
-      if (surface.pixels[i] != surface.pixels[0]) i ~/ surface.width,
-  };
-
-  test("the waveform plug-in draws a line over its background", () {
-    final module = WaveformVis().modules.single;
-    expect(module.init(_NoContext()), isTrue);
-
-    final flat = VisSurface(200, 80);
-    expect(module.render(VisFrame.silent(), flat), isTrue);
-    expect(litRows(flat), hasLength(1), reason: "silence is a flat line");
-
-    final surface = VisSurface(200, 80);
-    final tone = _tone();
-    final frame = VisFrame.compute(tone, tone, waveformChannels: 1);
-    expect(module.render(frame, surface), isTrue);
-    expect(litRows(surface).length, greaterThan(10));
-  });
-}
-
-class _NoContext implements VisContext {
-  @override
-  String get title => "";
-
-  @override
-  int get positionSeconds => 0;
-
-  @override
-  int get lengthSeconds => 0;
 }

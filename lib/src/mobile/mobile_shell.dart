@@ -672,7 +672,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await windows.load();
   }
 
-  /// The visualization plug-ins, and when they run.
+  /// The visualization presets, and when they run.
   late final VisHost vis = VisHost(player);
   late final MobileVisualizer visualizer = MobileVisualizer(this);
 

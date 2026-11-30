@@ -1,0 +1,174 @@
+import "dart:convert";
+import "dart:io";
+
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_vis/amped_vis.dart";
+import "package:flutter/foundation.dart";
+import "package:flutter/services.dart";
+import "package:path_provider/path_provider.dart";
+
+/// The visualizer presets: those that come with the app, and the user's own,
+/// each a file in the `presets` folder of the app's support directory.
+class PresetStore {
+  PresetStore({
+    Future<Directory> Function()? folder,
+    AssetBundle? bundle,
+  }) : _folder = folder ?? _supportFolder,
+       _bundle = bundle ?? rootBundle;
+
+  final Future<Directory> Function() _folder;
+  final AssetBundle _bundle;
+
+  /// The files in `assets/visualizers`, in the order they are listed. The
+  /// first is the one selected until the user picks another.
+  static const List<String> bundled = [
+    "shapeshifter",
+    "harbor_lights",
+    "sediment",
+    "long_exposure",
+    "waveform",
+    "milkdrop",
+    "pulse_ring",
+    "spectrum_bars",
+    "beat_tunnel",
+  ];
+
+  static const String _bundledPrefix = "preset.bundled.";
+  static const String _userPrefix = "preset.user.";
+
+  /// Whether [plugin] is a preset the user added, so can remove.
+  static bool isUserPreset(VisPlugin plugin) =>
+      plugin.id.startsWith(_userPrefix);
+
+  static Future<Directory> _supportFolder() async {
+    final support = await getApplicationSupportDirectory();
+    return Directory("${support.path}/amped/presets");
+  }
+
+  static bool _licensed = false;
+
+  /// Lists, with the app's licenses, the notice that the MilkDrop preset
+  /// carries. Only the first call does.
+  void registerLicenses() {
+    if (_licensed) return;
+    _licensed = true;
+    LicenseRegistry.addLicense(() async* {
+      final source = await _bundle.loadString(
+        "assets/visualizers/milkdrop.ampvis",
+      );
+      yield LicenseEntryWithLineBreaks(const [
+        "MilkDrop 2",
+      ], licenseNotice(source));
+    });
+  }
+
+  /// The notice in a preset's comments: from the line with its copyright to
+  /// the end of that run of comment lines.
+  @visibleForTesting
+  static String licenseNotice(String source) => const LineSplitter()
+      .convert(source)
+      .skipWhile((line) => !line.startsWith("// Copyright"))
+      .takeWhile((line) => line.startsWith("//"))
+      .map((line) => line.replaceFirst(RegExp("^// ?"), ""))
+      .join("\n");
+
+  /// Every preset that loads; the others are logged and left out.
+  Future<List<PresetVisPlugin>> load() async {
+    final presets = <PresetVisPlugin>[];
+    for (final name in bundled) {
+      try {
+        presets.add(
+          PresetVisPlugin.parse(
+            "$_bundledPrefix$name",
+            await _bundle.loadString("assets/visualizers/$name.ampvis"),
+          ),
+        );
+      } on Object catch (error) {
+        _log("Could not load a bundled preset", name, error);
+      }
+    }
+    try {
+      final folder = await _folder();
+      if (!folder.existsSync()) return presets;
+      final files =
+          folder
+              .listSync()
+              .whereType<File>()
+              .where((file) => file.path.endsWith(".${Preset.extension}"))
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
+      for (final file in files) {
+        try {
+          presets.add(
+            PresetVisPlugin.parse(_userId(file.path), await _read(file)),
+          );
+        } on Object catch (error) {
+          _log("Could not load a preset", file.path, error);
+        }
+      }
+    } on Object catch (error) {
+      _log("Could not read the presets folder", "", error);
+    }
+    return presets;
+  }
+
+  /// Copies the preset at [path] into the folder, once it has loaded without
+  /// errors. A file already there with the same text is used as it is.
+  /// Throws a [PresetError], [FormatException] or [FileSystemException].
+  Future<PresetVisPlugin> add(String path) async {
+    final source = await _read(File(path));
+    Preset.parse(source);
+    final folder = await (await _folder()).create(recursive: true);
+    final base = _fileName(path);
+    var name = base;
+    for (var n = 2; ; n++) {
+      final file = File("${folder.path}/$name.${Preset.extension}");
+      if (!file.existsSync()) {
+        await file.writeAsString(source);
+        break;
+      }
+      if (await file.readAsString() == source) break;
+      name = "$base-$n";
+    }
+    return PresetVisPlugin.parse("$_userPrefix$name", source);
+  }
+
+  /// Deletes the file of a preset the user added.
+  Future<void> remove(PresetVisPlugin plugin) async {
+    if (!isUserPreset(plugin)) return;
+    final name = plugin.id.substring(_userPrefix.length);
+    final file = File("${(await _folder()).path}/$name.${Preset.extension}");
+    if (file.existsSync()) await file.delete();
+  }
+
+  static Future<String> _read(File file) async {
+    // Checked before reading, so that a huge file isn't read at all.
+    if (await file.length() > Preset.maxBytes) {
+      throw const PresetError(1, 1, "A preset can be at most 64 KiB.");
+    }
+    return utf8.decode(await file.readAsBytes());
+  }
+
+  /// A file name without its folders and extension, safe to use in an id
+  /// (which the saved selection splits at `:`).
+  static String _fileName(String path) {
+    var name = path.split(RegExp(r"[/\\]")).last;
+    final dot = name.lastIndexOf(".");
+    if (dot > 0) name = name.substring(0, dot);
+    name = name.toLowerCase().replaceAll(RegExp("[^a-z0-9_-]+"), "_");
+    if (name.length > 64) name = name.substring(0, 64);
+    return name.isEmpty ? "preset" : name;
+  }
+
+  static String _userId(String path) {
+    final name = path.split(RegExp(r"[/\\]")).last;
+    return "$_userPrefix${name.substring(0, name.lastIndexOf("."))}";
+  }
+
+  static void _log(String message, String name, Object error) => Arcane.log(
+    message,
+    metadata: {"preset": name, "error": "$error"},
+    level: Level.warning,
+    module: "PresetStore",
+  );
+}

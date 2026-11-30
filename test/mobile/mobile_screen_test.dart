@@ -1,5 +1,7 @@
+import "package:amped/src/dialogs/dialog_theme.dart";
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_backdrop.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
@@ -7,6 +9,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
+import "package:amped/src/skin/skin_views.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -18,7 +21,12 @@ class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
   @override
-  final Skin current;
+  Skin current;
+
+  void show(Skin skin) {
+    current = skin;
+    notifyListeners();
+  }
 
   @override
   SkinInfo get active => current.info;
@@ -76,6 +84,48 @@ void main() {
   }
 
   final menu = find.byKey(const ValueKey("main-menu"));
+
+  testWidgets("the app picks a skin's accent as the desktop does", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final base = shell.skins.current.classicData;
+    final skins = shell.skins as _Skins
+      ..show(ClassicSkin(const SkinInfo(name: baseSkinName), base));
+    await tester.pumpWidget(AmpedMobileApp(shell: shell));
+    await tester.pump();
+
+    ColorScheme shown() => Theme.of(
+      tester.element(find.byType(MobilePlayerScreen)),
+    ).colorScheme;
+    expect(shown().primary, AppIconColors.accent);
+
+    // A skin whose selection color is a gray takes its artwork's accent.
+    const gray = PlEditConfig(
+      normalBg: Color(0x00000000),
+      selectedBg: Color(0xFF808080),
+    );
+    const artwork = Color(0xFF3060C0);
+    skins.show(
+      ClassicSkin(
+        const SkinInfo(name: "Gray"),
+        base.copyWith(pledit: gray, artworkAccent: artwork),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final desktop = skinTheme(
+      skinName: "Gray",
+      colors: gray,
+      artworkAccent: artwork,
+    ).colorScheme;
+    expect(desktop.primary, isNot(AppIconColors.accent));
+    expect(shown().primary, desktop.primary);
+    expect(shown().surface, desktop.surface);
+    expect(shown().surface.a, 1);
+  });
 
   testWidgets("closing or shading the playlist opens no visualizer", (
     tester,

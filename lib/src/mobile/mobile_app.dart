@@ -10,8 +10,10 @@ import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/now_playing.dart";
+import "../dialogs/dialog_theme.dart";
 import "../player/player_state.dart";
 import "../skin/skin_manager.dart";
+import "../skin/skin_views.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
@@ -135,16 +137,28 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: "Amped",
-      debugShowCheckedModeBanner: false,
-      navigatorKey: widget.shell.navigatorKey,
-      scaffoldMessengerKey: widget.shell.messengerKey,
-      locale: widget.locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: ThemeData.dark(),
-      home: MobileMenuGuide(
+    final skins = widget.shell.skins;
+    return ListenableBuilder(
+      listenable: skins,
+      builder: (context, home) {
+        final skin = skins.current.classicData;
+        return MaterialApp(
+          title: "Amped",
+          debugShowCheckedModeBanner: false,
+          navigatorKey: widget.shell.navigatorKey,
+          scaffoldMessengerKey: widget.shell.messengerKey,
+          locale: widget.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: skinTheme(
+            skinName: skins.active.name,
+            colors: skin.pledit,
+            artworkAccent: skin.artworkAccent,
+          ),
+          home: home,
+        );
+      },
+      child: MobileMenuGuide(
         onOpenMenu: widget.shell.showMainMenu,
         child: MobilePlayerScreen(shell: widget.shell),
       ),

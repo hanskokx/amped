@@ -1,0 +1,26 @@
+// config.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __CONFIG_MI
+#define __CONFIG_MI
+
+extern class @{593DBA22-D077-4976-B952-F4713655400B}@ Object _predecl Config;
+extern class @{24DEC283-B76E-4A36-8CCC-9E24C46B6C73}@ Object ConfigAttribute;
+extern class @{D4030282-3AAB-4D87-878D-12326FADFCD5}@ Object ConfigItem;
+
+extern ConfigItem Config.getItem(String p1);
+extern ConfigItem Config.getItemByGuid(String p1);
+extern ConfigItem Config.newItem(String p1, String p2);
+extern String ConfigAttribute.getAttributeName();
+extern String ConfigAttribute.getData();
+extern ConfigItem ConfigAttribute.getParentItem();
+extern ConfigAttribute.onDataChanged();
+extern ConfigAttribute.setData(String p1);
+extern ConfigAttribute ConfigItem.getAttribute(String p1);
+extern String ConfigItem.getGuid(String p1);
+extern String ConfigItem.getName();
+extern ConfigAttribute ConfigItem.newAttribute(String p1, String p2);
+
+#endif

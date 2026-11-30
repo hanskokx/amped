@@ -2260,6 +2260,48 @@ abstract class AppLocalizations {
   /// **'Visualization plug-ins'**
   String get visualizationPlugins;
 
+  /// Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Import preset...'**
+  String get importVisPreset;
+
+  /// Button that saves a copy of the selected visualizer preset. The trailing ellipsis marks that a dialog opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Export preset...'**
+  String get exportVisPreset;
+
+  /// Button that deletes a visualizer preset the user added, after asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove preset...'**
+  String get removeVisPreset;
+
+  /// Asks before deleting a visualizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the preset \"{name}\"? Its file is deleted.'**
+  String removeVisPresetQuestion(String name);
+
+  /// Title of the dialog that chooses visualizer preset files.
+  ///
+  /// In en, this message translates to:
+  /// **'Import visualizer presets'**
+  String get importVisPresetTitle;
+
+  /// Title of the dialog that saves a visualizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Export visualizer preset'**
+  String get exportVisPresetTitle;
+
+  /// Name of the visualizer preset file type in file dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizer presets'**
+  String get visPresetFiles;
+
   /// Button that opens the configuration of the active plug-in.
   ///
   /// In en, this message translates to:
