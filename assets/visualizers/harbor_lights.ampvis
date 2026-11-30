@@ -23,6 +23,8 @@ fade = 0.62
 dim = 0.004
 shore = -ymax * 0.34
 storey = ymax * 0.9 / floors
+// The title is lit like the windows, only paler.
+title_color = mix(lamp, rgb(1, 1, 1), 0.55)
 
 [shape glow]
 points: 576

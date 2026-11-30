@@ -23,7 +23,17 @@ class _VisConfigPageState extends State<VisConfigPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final settings = widget.module.settings;
+    final module = widget.module;
+    final settings = [
+      // The host's own switch, apart from what the module declares.
+      if (module is VisTitledModule)
+        VisToggleSetting(
+          localizations.visShowSongTitle,
+          value: () => module.showTitle,
+          onChanged: (value) => module.showTitle = value,
+        ),
+      ...module.settings,
+    ];
     // Settings in order, consecutive ones of a group in one box.
     final sections = <(String?, List<VisSetting>)>[];
     for (final setting in settings) {

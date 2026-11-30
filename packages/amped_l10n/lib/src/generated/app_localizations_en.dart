@@ -1428,6 +1428,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginNoConfiguration => 'This plug-in has no configuration.';
 
   @override
+  String get visShowSongTitle => 'Show song title';
+
+  @override
   String get ok => 'OK';
 
   @override

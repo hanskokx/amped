@@ -60,8 +60,8 @@ In order:
 1. **Version line:** `amped-preset 1`. It must be the first line.
 2. **Information:** `key: value` lines. The value is the rest of the line.
    `name` is required (1 to 80 characters). `author` and `description` are
-   optional. `title: on` draws the track's title and time across the top of
-   the picture; it is `off` by default.
+   optional. `title: on` shows the [song title](#song-title) over the picture;
+   it is `off` by default.
 3. **Controls:** the options shown in the settings dialog.
 4. **Blocks:** `[init]`, `[frame]`, `[warp]`, `[palette]` and
    `[shape NAME]`. All are optional, but a preset needs at least one `[shape]`
@@ -289,8 +289,9 @@ held to the range. `spec` and `wave` interpolate between neighboring values.
 |---|---|---|
 | `background` (color) | black | the color behind everything |
 | `fade` (number) | 0 | how much of the previous picture is left after 1/60 s, 0 to 1 |
-
 | `dim` (number) | 0 | how much of full brightness each channel then loses in 1/60 s, toward `background`, 0 to 1 |
+
+`[frame]` also has the [song title's outputs](#song-title).
 
 `dim` needs a `fade` above 0. It takes the same amount from bright and faint
 trails alike. Amounts smaller than one color step add up over frames.
@@ -304,6 +305,74 @@ disappear completely. A `fade` of 1 keeps the picture.
 
 When the picture changes size, the previous picture is scaled to the new size.
 The first frame has a previous picture of plain `background`.
+
+## Song title
+
+When a song starts, Amped can show its name near the bottom of the picture,
+as in "Artist - Song", for **2 seconds**. The letters then **melt into the
+picture** over the next 3 seconds.
+
+**Whether it shows is the user's choice.** The options of every preset have a
+**Show song title** check box, which Amped saves for each preset. `title: on`
+only says how that box starts: checked, or without the line, not. Phones have
+the same switch in the visualizer's menu. It isn't one of the preset's
+controls, so it doesn't count toward their limit, can't collide with a control
+ID, and code can't read it.
+
+**How it looks is up to the preset**, through outputs of `[frame]`. With none
+of them set, the title is white and centered near the bottom. A preset can
+style the title and still leave `title:` off, for users who turn it on.
+
+| Output | Default | Meaning |
+|---|---|---|
+| `title_x` | 0 | where the line is across the picture |
+| `title_y` | `0.16 - ymax` | where the middle of the line is |
+| `title_align` | 0 | which part of the line is at `title_x`: -1 its left end, 0 its middle, 1 its right end; values between slide from one to the next |
+| `title_size` | 0.07 | the size of the text (its font size) in coordinate units, 0.03 to 0.4 |
+| `title_color` (color) | white | the color of the text |
+| `title_alpha` | 1 | opacity, 0 to 1; 0 hides the line |
+
+All are ordinary outputs: they may use controls, shared variables and the
+audio inputs, they may change every frame, and they return to their defaults
+before the next one.
+
+```text
+[frame]
+title_x = -xmax          // against the left edge,
+title_y = ymax           // at the top
+title_align = -1
+title_color = tint
+title_size = 0.06 + beat * 0.02
+```
+
+**The whole line stays inside the picture**, with a small margin: a position at
+or past an edge puts it against that edge. A title too wide for the picture is
+cut short with "…". Positions follow the picture's [coordinates](#coordinates),
+so use `xmax` and `ymax` for the edges.
+
+**While it shows**, Amped draws the line over everything else, at the screen's
+own resolution, so it stays sharp when the picture is scaled up. The text is
+bold, with a thin dark edge to keep it readable over bright pictures. It is
+never drawn smaller than 11 of the screen's logical pixels (skin pixels, in a
+skinned window), whatever `title_size` says. The font may differ between
+systems.
+
+**To melt**, the letters are blended once into the picture, after the shapes
+with a trail, while the sharp line fades in the first half second. After that,
+each frame puts some back, less as the 3 seconds run out: at least what `fade`
+wore away, and more where the trails fade, so that a moving picture shows the
+letters for the whole melt. The letters are part of the picture: the warp carries them
+off, `fade` and `dim` wear them away, and `[palette]` colors them by their red
+channel, as it does everything it is given. So the melt looks different in
+each preset. With `fade` at 0 they dissolve where they are. With `fade` at 1
+there is just the one copy, which stays in the picture until the preset moves
+it out or `dim` wears it away, however long that takes. Shapes without a trail
+are drawn over the letters.
+
+A song starts when playback of it begins, when it begins again, or when a
+stream names its next one. The title doesn't come back when the user seeks
+within the song, switches presets or opens the visualizer part way through.
+Pausing holds it as it is. While stopped there is no title.
 
 ## Warp block
 
@@ -540,6 +609,7 @@ fullscreen and Random treat it like any other.
 |---|---|
 | `description` | `name` |
 | `settings` | built from the controls |
+| `showTitle`, `titleStyle` | the [song title](#song-title); Amped's own `VisTitledModule` adds them to `VisModule` |
 | `spectrumChannels`, `waveformChannels` | 2 and 2 |
 | `delay` | 16 ms |
 | `resolution` | `null`: follows the window, which Amped keeps within 1080p |
@@ -629,6 +699,6 @@ mean:
 - filled shapes
 - user functions
 - values carried from one point to the next, as filters along a wave need
-- images, text and the track title
+- images and text, and a say in the title line's words or font
 - a live change of code that keeps variables and trails (editor behavior,
   not part of the file)

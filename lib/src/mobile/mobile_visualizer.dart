@@ -92,6 +92,13 @@ class MobileVisualizer with WidgetsBindingObserver {
         checked: vis.random,
         onSelected: () => vis.setRandom(!vis.random),
       ),
+      // Phones have no options dialog, so the title's switch is here.
+      if (vis.plugin != null)
+        NativeMenuItem(
+          label: text.visShowSongTitle,
+          checked: vis.showTitle,
+          onSelected: () => unawaited(vis.setShowTitle(!vis.showTitle)),
+        ),
       const NativeMenuItem.separator(),
       for (final plugin in vis.plugins)
         for (var i = 0; i < plugin.modules.length; i++)

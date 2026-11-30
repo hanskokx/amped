@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/vis/preset_store.dart";
 import "package:amped/src/vis/vis_host.dart";
+import "package:amped_vis/amped_vis.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -80,6 +81,68 @@ void main() {
       expect(host.picture.value!.height, 200);
       host.stop();
     }
+  });
+
+  test("the title's switch is saved for each preset", () async {
+    PresetVisPlugin named(VisHost host, String name) =>
+        host.plugins.firstWhere((p) => p.id == "preset.bundled.$name");
+    host.select(named(host, "sediment"), 0);
+    expect(host.showTitle, isTrue);
+    await host.setShowTitle(false);
+    host.select(named(host, "waveform"), 0);
+    expect(host.showTitle, isFalse);
+    await host.setShowTitle(true);
+
+    final again = newHost();
+    await again.load();
+    for (final (name, shown) in [
+      ("sediment", false),
+      ("waveform", true),
+      ("harbor_lights", true),
+      ("pulse_ring", false),
+    ]) {
+      again.select(named(again, name), 0);
+      expect(again.showTitle, shown, reason: name);
+    }
+  });
+
+  test("switching the title shows and hides it as it runs", () async {
+    final plugin = host.plugin!;
+    await host.player.playlist.add(["${temp.path}/Song.mp3"]);
+    host.player.playing = true;
+    expect(host.title, "Song");
+    host
+      ..resize(160, 90, fullscreen: false)
+      ..start();
+    Future<void> next(bool shown) async {
+      final until = DateTime.now().add(const Duration(seconds: 10));
+      while (host.picture.value == null ||
+          (host.overlayTitle != null) != shown) {
+        expect(DateTime.now().isBefore(until), isTrue, reason: "$shown");
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    await next(true);
+    await host.setShowTitle(false);
+    await next(false);
+    await host.setShowTitle(true);
+    await next(true);
+    expect(host.plugin, same(plugin));
+    host.stop();
+    expect(host.overlayTitle, isNull);
+  });
+
+  test("changes to a preset are saved when another is selected", () async {
+    final first = host.plugin!;
+    (first.modules.single as VisTitledModule).showTitle = false;
+    host.select(host.plugins[1], 0);
+    await Future<void>.delayed(Duration.zero);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString("amped.vis_config.${first.id}"),
+      contains('"@title":false'),
+    );
   });
 
   test("before the presets load there is no plug-in", () {

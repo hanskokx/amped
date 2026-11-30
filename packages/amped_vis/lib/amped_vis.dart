@@ -11,4 +11,5 @@ export "src/preset/preset.dart" show Preset, PresetControl, PresetControlKind;
 export "src/preset/preset_error.dart";
 export "src/preset/preset_vis.dart";
 export "src/vis_size.dart";
+export "src/vis_title.dart";
 export "src/vis_worker.dart";

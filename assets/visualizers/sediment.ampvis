@@ -33,6 +33,9 @@ stop1 = select(shades, rgb(0.42, 0.16, 0.2), rgb(0.02, 0.28, 0.42), rgb(0.33, 0.
 stop2 = select(shades, rgb(0.86, 0.46, 0.19), rgb(0.06, 0.68, 0.6), rgb(0.9, 0.26, 0.58), rgb(0.62, 0.66, 0.68))
 stop3 = select(shades, rgb(1, 0.92, 0.66), rgb(0.82, 1, 0.82), rgb(1, 0.84, 0.72), rgb(0.98, 0.98, 0.95))
 
+// The title takes the lightest of the colors, and sinks away as it melts.
+title_color = stop3
+
 [warp]
 grid: 2x2
 sx = x
