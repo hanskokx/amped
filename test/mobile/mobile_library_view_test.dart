@@ -1,11 +1,25 @@
+import "dart:async";
+import "dart:io";
+
+import "package:amped/src/app/content_width.dart";
+import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/source_panel.dart";
+import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
+import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
 import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/device_bridge.dart";
+import "package:amped/src/mobile/device_music.dart";
+import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_preferences_page.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/playlist.dart";
@@ -46,6 +60,15 @@ class _Credentials implements RemoteCredentialStore {
   Future<void> delete(String server) async => logins.remove(server);
 }
 
+/// A phone that may read its Music library, which has no songs.
+class _Bridge extends DeviceBridge {
+  @override
+  Future<bool> musicAccess() async => true;
+
+  @override
+  Future<List<Map<String, Object?>>> musicSongs() async => const [];
+}
+
 /// A server with three songs by two artists.
 class _Server implements RemoteLibrarySource {
   _Server(this.id);
@@ -54,6 +77,9 @@ class _Server implements RemoteLibrarySource {
 
   /// How often the songs were asked for.
   static int loads = 0;
+
+  /// Whether the server has no songs.
+  static bool empty = false;
 
   @override
   Future<void> check() async {}
@@ -64,6 +90,7 @@ class _Server implements RemoteLibrarySource {
     bool Function() isCancelled,
   ) async {
     loads++;
+    if (empty) return;
     TrackTags song(String item, String artist, String title, int number) =>
         TrackTags(
           SourceLocation.build(id, item),
@@ -250,12 +277,331 @@ void main() {
     expect(track("Anthem"), findsOneWidget);
   });
 
-  testWidgets("a section's heading folds its sources away", (tester) async {
+  testWidgets("a tab shows its own sources below the tabs", (tester) async {
     await pump(tester);
-    await tap(tester, key("section:remote"));
+    final stats = chip("${statisticsSourcePrefix}mostPlayed");
+    expect(stats, findsNothing);
+    await tap(tester, key("section:$statisticsSectionId"));
+    expect(stats, findsOneWidget);
     expect(chip(home), findsNothing);
+    expect(
+      tester.getBottomLeft(key("section:remote")).dy,
+      lessThan(tester.getTopLeft(stats).dy),
+    );
+  });
+
+  testWidgets("a tab goes back to the source last picked in it", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, chip(other));
+    await tap(tester, key("section:$statisticsSectionId"));
+    await tap(tester, key("section:remote"));
+    expect(
+      shell.libraryViewSettings?.sourceId,
+      other,
+    );
+  });
+
+  testWidgets("a tab with nothing to pick keeps the library as it was", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
+    expect(key("action:${text.mlNewPlaylistRow}"), findsOneWidget);
+    expect(chip(home), findsNothing);
+    expect(track("Anthem"), findsOneWidget);
     await tap(tester, key("section:remote"));
     expect(chip(home), findsOneWidget);
+  });
+
+  testWidgets("an empty Music library says where its songs come from", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(find.text(text.mobileMusicLibraryEmpty), findsOneWidget);
+    expect(find.text(text.mlEmpty), findsNothing);
+  });
+
+  testWidgets("an empty server doesn't offer to add folders", (tester) async {
+    _Server.empty = true;
+    addTearDown(() => _Server.empty = false);
+    await pump(tester);
+    await tap(tester, chip(other));
+    expect(find.text(text.mlSourceEmpty), findsOneWidget);
+    expect(find.text(text.mlEmpty), findsNothing);
+  });
+
+  testWidgets("Add source ends the servers, and opens their kinds", (
+    tester,
+  ) async {
+    await pump(tester);
+    final add = key("action:${text.mobileAddSourceRow}");
+    expect(
+      tester.getTopLeft(add).dx,
+      greaterThan(tester.getTopRight(chip(other)).dx - 1),
+    );
+    await tap(tester, add);
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(key("source:$home"), findsNothing);
+  });
+
+  testWidgets("with no server, the Remote tab still adds one", (tester) async {
+    await sources.remove(home);
+    await sources.remove(other);
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", const []),
+    );
+    await pump(tester);
+    await tap(tester, key("section:$remoteSectionId"));
+    expect(key("action:${text.mobileAddSourceRow}"), findsOneWidget);
+  });
+
+  testWidgets("a long press on a server edits it", (tester) async {
+    await pump(tester);
+    await tester.longPress(chip(other));
+    await wait(tester);
+    await tap(tester, find.text(text.libraryEditSource));
+    expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
+  });
+
+  testWidgets("a long press removes a server, once confirmed", (
+    tester,
+  ) async {
+    await pump(tester);
+    Future<void> remove() async {
+      await tester.longPress(chip(other));
+      await wait(tester);
+      await tap(tester, find.text(text.libraryRemoveSource));
+      expect(
+        find.text(text.libraryRemoveConfirm("Away")),
+        findsOneWidget,
+      );
+    }
+
+    await remove();
+    await tap(tester, find.text(text.cancel));
+    expect(chip(other), findsOneWidget);
+    await remove();
+    await tap(tester, key("source-remove-confirm"));
+    expect(chip(other), findsNothing);
+    expect(sources.remotes.map((server) => server.id), [home]);
+  });
+
+  testWidgets("in the tablet's tree too, a long press has the menu", (
+    tester,
+  ) async {
+    await pump(tester, size: _tablet);
+    await tester.longPress(find.text("Away"));
+    await wait(tester);
+    expect(find.text(text.libraryEditSource), findsOneWidget);
+    expect(find.text(text.libraryRemoveSource), findsOneWidget);
+  });
+
+  testWidgets("on Android, Add folder ends the Library tab", (tester) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: FolderMusic(bridge),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(key("action:${text.mobileAddFolderRow}"), findsOneWidget);
+  });
+
+  testWidgets("iOS offers no folders for its library", (tester) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(key("action:${text.mobileAddFolderRow}"), findsNothing);
+  });
+
+  testWidgets("Preferences manages the device's and servers' sources", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await tester.runAsync(shell.music!.load);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MobilePreferencesPage(shell: shell),
+      ),
+    );
+    await tap(tester, key("preferences-sources"));
+    expect(find.text(text.mobileMusicLibrary), findsOneWidget);
+    expect(find.text("Home"), findsOneWidget);
+    expect(find.text("Away"), findsOneWidget);
+    expect(find.text(text.libraryAddSource), findsOneWidget);
+  });
+
+  testWidgets("a long press removes a folder, once confirmed", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    final music = FolderMusic(bridge);
+    final folder = Directory.systemTemp.createTempSync("EmptyFolder");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final song = File("${folder.path}/notes.txt")..writeAsStringSync("x");
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: music,
+      bridge: bridge,
+    );
+    await tester.runAsync(() => music.add(folder.path));
+    await pump(tester);
+    final source = chip("$folderSourcePrefix${folder.path}");
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(find.text(text.mobileNoMusicInFolder), findsOneWidget);
+
+    final question = text.mobileRemoveFolderConfirm(folderName(folder.path));
+    Future<void> remove() async {
+      await tester.longPress(source);
+      await wait(tester);
+      // A folder has nothing to edit.
+      expect(find.text(text.libraryEditSource), findsNothing);
+      await tap(tester, find.text(text.libraryRemoveSource));
+      expect(find.text(question), findsOneWidget);
+    }
+
+    await remove();
+    await tap(tester, find.text(text.cancel));
+    expect(music.folders, [folder.path]);
+    await remove();
+    await tester.tap(key("source-remove-confirm"));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    expect(music.folders, isEmpty);
+    expect(source, findsNothing);
+    expect(song.existsSync(), isTrue);
+  });
+
+  testWidgets("on a wide screen the pages keep to a readable width", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MobileWidthLimits(child: child!),
+          home: page,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void expectNarrow(Finder finder) {
+      expect(finder, findsWidgets);
+      for (var i = 0; i < finder.evaluate().length; i++) {
+        final rect = tester.getRect(finder.at(i));
+        expect(rect.width, lessThanOrEqualTo(maxContentWidth));
+        expect(rect.center.dx, closeTo(600, 1));
+      }
+    }
+
+    await show(MobilePreferencesPage(shell: shell));
+    expectNarrow(find.byType(ListTile));
+    // A notch's insets, as on a phone on its side, don't indent the rows
+    // further than their heading.
+    tester.view.padding = const FakeViewPadding(left: 60, right: 60);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text(text.mobileCrossfade)).dx,
+      closeTo(tester.getTopLeft(find.text(text.playback)).dx, 1),
+    );
+    tester.view.resetPadding();
+    await show(MobileSourcesPage(key: UniqueKey(), shell: shell));
+    expectNarrow(find.byType(SourcePanel));
+    await show(MobileSourcesPage(key: UniqueKey(), shell: shell, adding: true));
+    expectNarrow(find.byType(SourceTypePicker));
+    await show(
+      MobileSourcesPage(
+        key: UniqueKey(),
+        shell: shell,
+        editing: sources.remotes.first,
+      ),
+    );
+    expectNarrow(find.byType(TextField));
+    // A scroll starting in the margin moves the list under it.
+    await show(MobilePreferencesPage(key: UniqueKey(), shell: shell));
+    expect(tester.getSize(find.byType(ListView)).width, 1200);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(ListView)),
+        builder: (_) => AlertDialog(content: Text("long " * 200)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dialog = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(Material),
+    );
+    expect(
+      tester.getSize(dialog.first).width,
+      lessThanOrEqualTo(MobileWidthLimits.maxDialogWidth),
+    );
+  });
+
+  testWidgets("by touch the bottom row has no button to add with", (
+    tester,
+  ) async {
+    for (final size in const [_phone, _tablet]) {
+      await pump(tester, size: size);
+      expect(find.text("+"), findsNothing);
+      expect(key("library-play"), findsOneWidget);
+    }
+  });
+
+  testWidgets("a server's source wears its logo", (tester) async {
+    await pump(tester);
+    expect(
+      tester
+          .widget<SourceTypeLogo>(
+            find.descendant(
+              of: chip(home),
+              matching: find.byType(SourceTypeLogo),
+            ),
+          )
+          .type,
+      RemoteSourceType.navidrome,
+    );
   });
 
   testWidgets("a tap selects one track, and Enqueue takes it", (tester) async {

@@ -1750,11 +1750,17 @@ abstract class AppLocalizations {
   /// **'This source can\'t be browsed yet.'**
   String get mlSourceUnavailable;
 
-  /// Message shown when the library has no tracks yet.
+  /// Message shown on desktop when the local library has no tracks yet.
   ///
   /// In en, this message translates to:
   /// **'The library is empty. Click Add media... to add folders.'**
   String get mlEmpty;
+
+  /// Message in the Media Library's track pane when a source other than the desktop's local library has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing in this source yet.'**
+  String get mlSourceEmpty;
 
   /// Status shown while the library scans folders. {dots} is an animated trailing dot string, {count} the files found so far.
   ///
@@ -4434,7 +4440,7 @@ abstract class AppLocalizations {
   /// Phone and tablet app: shown when no playlist is saved.
   ///
   /// In en, this message translates to:
-  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.'**
+  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.'**
   String get mobileNoSavedPlaylists;
 
   /// Phone and tablet app: button that imports a playlist file.
@@ -4508,6 +4514,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Music on this device'**
   String get mobileOnThisDevice;
+
+  /// No description provided for @mobileAddSourceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source...'**
+  String get mobileAddSourceRow;
+
+  /// No description provided for @mobileAddFolderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder...'**
+  String get mobileAddFolderRow;
+
+  /// No description provided for @mobileRemoveFolderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the Media Library? Its files stay on this device.'**
+  String mobileRemoveFolderConfirm(String name);
+
+  /// No description provided for @mobileManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage sources'**
+  String get mobileManageSources;
+
+  /// No description provided for @mobileManageSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add, edit or remove where your music, podcasts and audiobooks come from'**
+  String get mobileManageSourcesHint;
+
+  /// No description provided for @mobileMusicLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs in this device\'s Music app yet.'**
+  String get mobileMusicLibraryEmpty;
 
   /// iOS app: row that opens Settings when the Music library was refused.
   ///

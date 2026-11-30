@@ -29,7 +29,8 @@
   picture is scaled up, which keeps the heavier ones running smoothly.
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
-  menu button leads to everything else.
+  menu button leads to everything else. Files, folders, URLs and playlist files
+  are added, saved and opened from the playlist's own buttons.
 - On phones and tablets, a short guide on the first start points out that menu
   button, then shows how to move windows, resize the playlist and shade
   windows. It waits for any open dialog, can be skipped, and once finished or
@@ -39,8 +40,15 @@
 - On phones and tablets, the Media Library works like the desktop's: the same
   panels, layouts, columns, sorting, search, saved playlists and statistics, in
   the skin's library window. Tap to select, double-tap to play, press and hold
-  for the menu, and use Select to pick several. On a phone the sources are in a
-  line above the library.
+  for the menu, and use Select to pick several. On a phone each section of the
+  library is a tab above it, with an icon, and the open tab's sources are below
+  the tabs, each with its server's logo or an icon. A list of servers ends in "Add
+  source...", and a press and hold on a server edits or removes it. On Android
+  the list of folders ends in "Add folder...", and a press and hold on a
+  folder removes it, leaving its files. Preferences has a "Media
+  sources" section, where the device's music and the servers are managed.
+- On tablets, and phones on their side, pages, dialogs and messages stay a
+  readable width in the middle of the screen.
 - A phone held upright stacks the windows in one column, which scrolls. Turned,
   or on a tablet, the windows stand in columns that scroll sideways; what a
   column has no room for moves on to the next. On tablets the windows stop at

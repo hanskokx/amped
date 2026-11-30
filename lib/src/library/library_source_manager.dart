@@ -1436,6 +1436,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
               label: moviesLabel(remote.config.name),
               library: remote.error == null ? remote.movies : null,
               error: remote.error,
+              type: remote.config.type,
               movies: true,
               lists: remote.videoPlaylists,
               onOpen: () => unawaited(openVideos(remote.config.id)),
@@ -1446,6 +1447,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
               label: showsLabel(remote.config.name),
               library: remote.error == null ? remote.shows : null,
               error: remote.error,
+              type: remote.config.type,
               shows: true,
               onOpen: () => unawaited(openVideos(remote.config.id)),
             ),
@@ -1479,6 +1481,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
               label: remote.config.name,
               library: remote.error == null ? remote.library : null,
               error: remote.error,
+              type: remote.config.type,
               onOpen: () => unawaited(open(remote.config.id)),
               podcast: kind == LibrarySourceKind.podcasts,
               completion: remote.config.settings.completion,
@@ -1494,7 +1497,11 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
     ];
     return [
       ...base,
-      ?section("remote", LibrarySourceKind.remote, (type) => !_isPodcast(type)),
+      ?section(
+        remoteSectionId,
+        LibrarySourceKind.remote,
+        (type) => !_isPodcast(type),
+      ),
       ?section("podcasts", LibrarySourceKind.podcasts, _isPodcast),
       if (books.isNotEmpty)
         LibrarySourceSection(
@@ -1507,6 +1514,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
                 label: remote.config.name,
                 library: remote.error == null ? remote.books : null,
                 error: remote.error,
+                type: remote.config.type,
                 podcast: true,
                 audiobooks: true,
                 completion: remote.config.settings.completion,
