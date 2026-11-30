@@ -339,7 +339,7 @@ void main() {
     expect(find.text(text.mobileAddMediaSource), findsNothing);
   });
 
-  testWidgets("skins are reached from the main menu, not Preferences", (
+  testWidgets("skins and windows are reached from the main menu only", (
     tester,
   ) async {
     await pump(tester);
@@ -347,6 +347,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(text.mobileCrossfade), findsOneWidget);
     expect(find.text(text.skins), findsNothing);
+    expect(find.text(text.equalizer), findsNothing);
+    expect(find.text(text.playlistEditor), findsNothing);
   });
 
   testWidgets("every entry of the main menu has an icon", (tester) async {
