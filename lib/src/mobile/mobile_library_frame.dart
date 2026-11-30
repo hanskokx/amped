@@ -1,5 +1,3 @@
-import "dart:ui" as ui;
-
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
@@ -45,11 +43,13 @@ class MobileLibraryFrame extends StatelessWidget {
       final insets = embedWindowInsets * scale;
       return Stack(
         children: [
+          // No filterQuality on the transform: with one, the skin's sprites
+          // can draw black when the frame is scrolled partly off screen. The
+          // sprites are drawn unfiltered by themselves.
           Positioned.fill(
             child: Transform.scale(
               scale: scale,
               alignment: Alignment.topLeft,
-              filterQuality: ui.FilterQuality.none,
               child: OverflowBox(
                 alignment: Alignment.topLeft,
                 minWidth: size.width,
