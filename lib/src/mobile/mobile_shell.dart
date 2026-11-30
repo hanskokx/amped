@@ -21,6 +21,7 @@ import "../library/library_source_manager.dart";
 import "../library/media_library.dart";
 import "../library/ratings.dart";
 import "../library/saved_playlists.dart";
+import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
@@ -34,15 +35,14 @@ import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
 import "mobile_files.dart";
-import "mobile_library_page.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
+import "mobile_window_stack.dart";
 
-/// The app on a phone or tablet: the main window, equalizer and playlist
-/// editor on one screen. It is what the classic windows ask things
+/// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
 class MobileShell extends ChangeNotifier implements ClassicHost {
   MobileShell({
@@ -484,7 +484,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     showMessage(localizations.mobileAddedToPlaylist(locations.length));
   }
 
-  void showLibrary() => _push((_) => MobileLibraryPage(shell: this));
+  /// Goes back to the player and shows the Media Library's window.
+  void showLibrary() {
+    navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setLibraryOpen(true);
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.library;
+  }
 
   /// Where dialogs, sheets and pages open, and messages show.
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey();
@@ -536,6 +543,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     ratings.dispose();
     savedPlaylists.dispose();
     music?.dispose();
+    _albumArt?.dispose();
+    windows.dispose();
+    revealRequest.dispose();
+    libraryCanGoBack.dispose();
     visualizer.dispose();
     vis.dispose();
     super.dispose();
@@ -560,10 +571,52 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   PlaylistNavigator? playlistNavigator;
 
-  /// The unscaled sizes of the playlist editor and the visualizer when they
-  /// fill the rest of the screen, which sets them.
+  /// The unscaled sizes of the windows whose places the screen sets.
   Size playlistSize = SkinWindow.pl.defaultSize;
   Size visSize = SkinWindow.vis.defaultSize;
+  Size albumArtSize = SkinWindow.albumArt.defaultSize;
+  Size librarySize = SkinWindow.library.defaultSize;
+
+  /// Where the player's windows are.
+  final WindowStack windows = WindowStack();
+
+  /// A window to scroll into view.
+  final ValueNotifier<SkinWindow?> revealRequest = ValueNotifier(null);
+
+  /// The pages of the Media Library's window, and whether Back has one to
+  /// leave.
+  final GlobalKey<NavigatorState> libraryNavigatorKey = GlobalKey();
+  final ValueNotifier<bool> libraryCanGoBack = ValueNotifier(false);
+
+  /// The playing item's cover, for the Album Art window.
+  NowPlayingArt get albumArt =>
+      _albumArt ??= NowPlayingArt(player, read: readCover);
+  NowPlayingArt? _albumArt;
+
+  static const _libraryOpenKey = "amped.mobile_library_open";
+
+  /// Whether the Media Library's window is open.
+  bool get libraryOpen => _libraryOpen;
+  bool _libraryOpen = false;
+
+  void setLibraryOpen(bool value) {
+    if (_libraryOpen == value) return;
+    _libraryOpen = value;
+    notifyListeners();
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.setBool(_libraryOpenKey, value),
+      ),
+    );
+  }
+
+  /// Loads which of the app's own windows were open, and where they all were.
+  Future<void> loadWindows() async {
+    final prefs = await SharedPreferences.getInstance();
+    _libraryOpen = prefs.getBool(_libraryOpenKey) ?? false;
+    await loadVisOpen();
+    await windows.load();
+  }
 
   /// The visualization plug-ins, and when they run.
   late final VisHost vis = VisHost(player);
@@ -622,6 +675,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SkinWindow.main => skin?.mainSize ?? window.defaultSize,
     SkinWindow.pl => playlistSize,
     SkinWindow.vis => visSize,
+    SkinWindow.albumArt => albumArtSize,
+    SkinWindow.library => librarySize,
     _ => window.defaultSize,
   };
 
@@ -638,6 +693,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         player.setPlOpen(open);
       case SkinWindow.vis:
         setVisOpen(open);
+      case SkinWindow.albumArt:
+        player.setAlbumArtOpen(open);
+      case SkinWindow.library:
+        setLibraryOpen(open);
       default:
         // The main window stays, and there are no other windows.
         break;
@@ -650,6 +709,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     SkinWindow.eq => player.eqOpen,
     SkinWindow.pl => player.plOpen,
     SkinWindow.vis => visOpen,
+    SkinWindow.albumArt => player.albumArtOpen,
+    SkinWindow.library => libraryOpen,
     _ => false,
   };
 
@@ -775,12 +836,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         onSelected: () => toggle(SkinWindow.pl),
       ),
       NativeMenuItem(
+        label: text.albumArt,
+        checked: player.albumArtOpen,
+        onSelected: () => toggle(SkinWindow.albumArt),
+      ),
+      NativeMenuItem(
         label: text.visualizerTitle,
         checked: visOpen,
         onSelected: () => toggle(SkinWindow.vis),
       ),
+      NativeMenuItem(
+        label: text.mediaLibrary,
+        checked: libraryOpen,
+        onSelected: () => toggle(SkinWindow.library),
+      ),
       const NativeMenuItem.separator(),
-      NativeMenuItem(label: text.mediaLibrary, onSelected: showLibrary),
       NativeMenuItem(label: text.skins, onSelected: showSkins),
       NativeMenuItem(label: text.preferences, onSelected: showPreferences),
       const NativeMenuItem.separator(),
@@ -848,6 +918,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     localizations.openPlaylist: Icons.folder_open,
     localizations.equalizer: Icons.equalizer,
     localizations.playlistEditor: Icons.queue_music,
+    localizations.albumArt: Icons.album,
     localizations.visualizerTitle: Icons.graphic_eq,
     localizations.mediaLibrary: Icons.library_music,
     localizations.skins: Icons.palette,

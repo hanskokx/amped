@@ -1,0 +1,766 @@
+import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/mobile_library_window.dart";
+import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/mobile/mobile_window_stack.dart";
+import "package:amped/src/mobile/mobile_window_stack_view.dart";
+import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_state.dart";
+import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped/src/skin/skin_manager.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:flutter/gestures.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+class _Skins extends ChangeNotifier implements SkinManager {
+  _Skins(this.current);
+
+  @override
+  final Skin current;
+
+  @override
+  SkinInfo get active => current.info;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Credentials implements RemoteCredentialStore {
+  @override
+  Future<RemoteLogin?> read(String server) async => null;
+  @override
+  Future<void> write(String server, RemoteLogin login) async {}
+  @override
+  Future<void> delete(String server) async {}
+}
+
+const _main = SkinWindow.main, _eq = SkinWindow.eq, _pl = SkinWindow.pl;
+const _vis = SkinWindow.vis, _art = SkinWindow.albumArt;
+const _library = SkinWindow.library;
+
+/// A phone held upright, with every window open and none resized.
+StackMetrics _phone(Map<SkinWindow, WindowSpec> specs) => StackMetrics(
+  singleColumn: true,
+  columnHeight: 600,
+  columnWidth: 275,
+  specs: specs,
+);
+
+/// A tablet whose columns hold 410 skin pixels.
+StackMetrics _tablet(Map<SkinWindow, WindowSpec> specs) => StackMetrics(
+  singleColumn: false,
+  columnHeight: 410,
+  columnWidth: 275,
+  sideWidth: 275,
+  maximumWidth: 590,
+  specs: specs,
+);
+
+WindowSpec _playlist({double? resized, double? width}) => WindowSpec.resizable(
+  minHeight: 116,
+  height: 116,
+  resized: resized,
+  fills: 232,
+  width: width,
+);
+
+WindowSpec _mediaLibrary({double? resized}) =>
+    WindowSpec.resizable(minHeight: 232, height: 348, resized: resized);
+
+const _small = WindowSpec.fixed(116);
+
+void main() {
+  group("the arrangement", () {
+    test("a single column takes every window, however tall", () {
+      final shown = _phone({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _library: _mediaLibrary(),
+      }).arrange(WindowStack.defaultColumns);
+      expect(shown.columns, [
+        [_main, _eq, _pl, _library],
+      ]);
+      // One after the other, with no room needed for them all.
+      expect(shown.places[_library]!.rect.top, 348);
+    });
+
+    test("what a column can't hold cascades along", () {
+      final metrics = _tablet({
+        _main: _small,
+        _eq: _small,
+        _vis: const WindowSpec.fixed(290),
+        _pl: _playlist(resized: 300),
+        _library: _mediaLibrary(resized: 300),
+      });
+      final shown = metrics.arrange([
+        [_vis, _main, _eq],
+        [_pl],
+        [_library],
+      ]);
+      // The equalizer moves on, which pushes the playlist on, which pushes
+      // the library on.
+      expect(shown.columns, [
+        [_vis, _main],
+        [_eq],
+        [_pl],
+        [_library],
+      ]);
+    });
+
+    test("a window being dropped is cut down to fit where it goes", () {
+      final metrics = _tablet({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(resized: 380),
+      });
+      final columns = [
+        [_main, _pl, _eq],
+      ];
+      final held = metrics.arrange(columns, held: _pl);
+      expect(held.places[_pl]!.column, 0);
+      expect(held.places[_pl]!.rect.height, 410 - 116);
+      expect(held.places[_eq]!.column, 1);
+      // Not being dropped, it keeps its height and moves on.
+      final left = metrics.arrange(columns);
+      expect(left.places[_pl]!.column, 1);
+      expect(left.places[_pl]!.rect.height, 380);
+    });
+
+    test("one that can't be cut down enough starts the next column", () {
+      final shown =
+          _tablet({
+            _main: _small,
+            _eq: _small,
+            _library: _mediaLibrary(),
+          }).arrange([
+            [_main, _eq, _library],
+          ], held: _library);
+      expect(shown.places[_library]!.column, 1);
+      expect(shown.places[_library]!.rect.height, 348);
+    });
+
+    test("resizable windows keep their least heights", () {
+      final shown = _tablet({
+        _pl: _playlist(resized: 20),
+        _library: _mediaLibrary(resized: 20),
+      }).arrange(WindowStack.defaultColumns);
+      expect(shown.places[_pl]!.rect.height, 116);
+      expect(shown.places[_library]!.rect.height, 232);
+    });
+
+    test("a widened window widens its column, within the screen", () {
+      final shown = _tablet({
+        _main: _small,
+        _pl: _playlist(width: 400),
+        _library: const WindowSpec.resizable(
+          minHeight: 232,
+          height: 232,
+          width: 900,
+        ),
+      }).arrange(WindowStack.defaultColumns);
+      expect(shown.widths, [275, 400, 590]);
+      expect(shown.lefts, [0, 275, 675]);
+    });
+
+    test("closed windows keep their places", () {
+      final kept = StackMetrics.keepClosed(
+        [
+          [_pl, _main],
+        ],
+        [
+          [_main, _eq],
+          [_pl, _vis],
+          [_art, _library],
+        ],
+      );
+      expect(WindowStack.tidy(kept), [
+        [_pl, _vis, _art, _library, _main, _eq],
+      ]);
+    });
+  });
+
+  group("on the screen", () {
+    late MobileShell shell;
+    late AppLocalizations text;
+
+    MobileShell makeShell(ClassicSkinData skin) => MobileShell(
+      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
+      localizations: text,
+      sources: LibrarySourceManager(
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
+
+    late ClassicSkinData skin;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      text = await AppLocalizations.delegate.load(const Locale("en"));
+      skin = await loadBaseSkin();
+      shell = makeShell(skin);
+    });
+
+    const phone = Size(400, 850);
+    const tablet = Size(1180, 820);
+
+    Future<void> pump(WidgetTester tester, {Size screen = phone}) async {
+      tester.view.physicalSize = screen;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: shell.navigatorKey,
+          scaffoldMessengerKey: shell.messengerKey,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MobilePlayerScreen(shell: shell),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder window(SkinWindow which) =>
+        find.byKey(ValueKey("window-${which.name}"));
+    Rect rect(WidgetTester tester, SkinWindow which) =>
+        tester.getRect(window(which));
+    final dropLine = find.byKey(const ValueKey("drop-line"));
+
+    /// Skin pixels on the screen.
+    double scaleOf(WidgetTester tester) => rect(tester, _main).width / 275;
+
+    /// The open windows in the order they show, top down and left to right.
+    List<SkinWindow> order(WidgetTester tester) {
+      final open = [
+        for (final which in stackWindows)
+          if (window(which).evaluate().isNotEmpty) which,
+      ];
+      return open..sort((a, b) {
+        final first = rect(tester, a), second = rect(tester, b);
+        return (first.left - second.left).abs() > 1
+            ? first.left.compareTo(second.left)
+            : first.top.compareTo(second.top);
+      });
+    }
+
+    /// Long-presses [which]'s title bar and takes it to [to].
+    Future<TestGesture> pickUp(
+      WidgetTester tester,
+      SkinWindow which,
+      Offset to,
+    ) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey("title-${which.name}"))),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveTo(to);
+      await tester.pump();
+      return gesture;
+    }
+
+    Future<void> letGo(WidgetTester tester, TestGesture gesture) async {
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(MobileWindowStackView.spring);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> stretch(
+      WidgetTester tester,
+      SkinWindow which,
+      Offset by,
+    ) async {
+      final handle = find.byKey(ValueKey("resize-${which.name}"));
+      final corner = tester.getRect(handle).bottomRight - const Offset(6, 6);
+      final gesture = await tester.startGesture(corner);
+      // Past the slop, then on to where it goes.
+      await gesture.moveBy(Offset(0, by.dy.sign * 30));
+      await tester.pump();
+      await gesture.moveTo(corner + by);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("a long press on a title bar moves a window down", (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(order(tester), [_main, _eq, _pl]);
+      final playlist = rect(tester, _pl);
+
+      // Past the middle of the playlist, which has moved up by then.
+      final gesture = await pickUp(
+        tester,
+        _eq,
+        Offset(200, playlist.center.dy + 20),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      // The playlist has made room, and a line shows where it would go.
+      expect(
+        rect(tester, _pl).top,
+        moreOrLessEquals(rect(tester, _main).bottom),
+      );
+      expect(dropLine, findsOneWidget);
+      expect(
+        tester.getCenter(dropLine).dy,
+        moreOrLessEquals(rect(tester, _pl).bottom, epsilon: 2),
+      );
+      await letGo(tester, gesture);
+
+      expect(order(tester), [_main, _pl, _eq]);
+      expect(rect(tester, _eq).top, moreOrLessEquals(rect(tester, _pl).bottom));
+      expect(dropLine, findsNothing);
+      expect(shell.windows.columns.expand((c) => c).take(2), [_main, _pl]);
+    });
+
+    testWidgets("windows spring out of the way", (tester) async {
+      await pump(tester);
+      final before = rect(tester, _main).top;
+      final height = rect(tester, _eq).height;
+      // The equalizer over the main window: it makes room below.
+      final gesture = await pickUp(tester, _eq, const Offset(200, 20));
+      expect(rect(tester, _main).top, before);
+      var furthest = 0.0;
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (rect(tester, _main).top > furthest) {
+          furthest = rect(tester, _main).top;
+        }
+      }
+      // It swings past its place and back.
+      expect(furthest, greaterThan(before + height + 1));
+      expect(rect(tester, _main).top, moreOrLessEquals(before + height));
+      await letGo(tester, gesture);
+      expect(order(tester), [_eq, _main, _pl]);
+    });
+
+    testWidgets("the main window can be moved too", (tester) async {
+      await pump(tester);
+      final gesture = await pickUp(
+        tester,
+        _main,
+        Offset(200, rect(tester, _eq).center.dy + 10),
+      );
+      await letGo(tester, gesture);
+      expect(order(tester), [_eq, _main, _pl]);
+    });
+
+    testWidgets("a window put back where it was changes nothing", (
+      tester,
+    ) async {
+      await pump(tester);
+      final start = tester.getCenter(find.byKey(const ValueKey("title-eq")));
+      final gesture = await pickUp(tester, _eq, start + const Offset(30, 5));
+      await letGo(tester, gesture);
+      expect(shell.windows.columns, WindowStack.defaultColumns);
+    });
+
+    testWidgets("a double tap still shades, and a short drag moves nothing", (
+      tester,
+    ) async {
+      await pump(tester);
+      final title = find.byKey(const ValueKey("title-eq"));
+      await tester.drag(title, const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(shell.windows.columns, WindowStack.defaultColumns);
+      await tester.tap(title);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(shell.player.eqShade, isTrue);
+    });
+
+    testWidgets("dragging near the bottom scrolls the phone's stack", (
+      tester,
+    ) async {
+      shell
+        ..setOpen(_art, true)
+        ..setOpen(_library, true);
+      await pump(tester);
+      final gesture = await pickUp(tester, _eq, const Offset(200, 845));
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(rect(tester, _main).top, lessThan(-300));
+      await letGo(tester, gesture);
+      expect(order(tester).last, _eq);
+    });
+
+    testWidgets("a phone scrolls to windows below the screen", (tester) async {
+      shell.setOpen(_library, true);
+      await pump(tester);
+      expect(rect(tester, _library).top, greaterThan(800));
+      // By the main window, which has nothing of its own to drag there.
+      await tester.dragFrom(const Offset(200, 60), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(rect(tester, _library).bottom, lessThanOrEqualTo(851));
+      expect(rect(tester, _main).bottom, lessThan(0));
+    });
+
+    testWidgets("the playlist with nothing to scroll lets the page scroll", (
+      tester,
+    ) async {
+      shell.setOpen(_art, true);
+      await pump(tester);
+      await tester.dragFrom(
+        rect(tester, _pl).center,
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(rect(tester, _main).top, lessThan(0));
+    });
+
+    testWidgets("a long playlist scrolls itself and still takes long presses", (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => shell.player.playlist.add([
+          for (var i = 0; i < 60; i++) "http://$i.example/",
+        ]),
+      );
+      shell.setOpen(_art, true);
+      await pump(tester);
+      final top = rect(tester, _main).top;
+      final list = find.byKey(const ValueKey("playlist-touch-list"));
+      await tester.drag(list, const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(rect(tester, _main).top, top);
+      await tester.longPressAt(tester.getTopLeft(list) + const Offset(100, 20));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(shell.player.playlist.selected, hasLength(1));
+      expect(shell.windows.columns, WindowStack.defaultColumns);
+    });
+
+    testWidgets("dragging a slider doesn't scroll the windows", (tester) async {
+      shell.setOpen(_art, true);
+      await pump(tester);
+      final eq = rect(tester, _eq);
+      final scale = scaleOf(tester);
+      final preamp = shell.player.preamp;
+      await tester.dragFrom(
+        eq.topLeft + const Offset(27, 69) * scale,
+        const Offset(0, -80),
+      );
+      await tester.pumpAndSettle();
+      expect(shell.player.preamp, isNot(preamp));
+      expect(rect(tester, _eq), eq);
+    });
+
+    testWidgets("scrolling from a button doesn't press it", (tester) async {
+      shell.setOpen(_art, true);
+      await pump(tester);
+      final eq = rect(tester, _eq);
+      final scale = scaleOf(tester);
+      final on = shell.player.eqEnabled;
+      // The equalizer's ON button.
+      final button = eq.topLeft + const Offset(27, 24) * scale;
+      await tester.dragFrom(button, const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(rect(tester, _eq).top, lessThan(eq.top));
+      expect(shell.player.eqEnabled, on);
+      await tester.tapAt(button - Offset(0, eq.top - rect(tester, _eq).top));
+      await tester.pumpAndSettle();
+      expect(shell.player.eqEnabled, !on);
+    });
+
+    testWidgets("the handle stretches a phone's playlist downward only", (
+      tester,
+    ) async {
+      await pump(tester);
+      final before = rect(tester, _pl);
+      await stretch(tester, _pl, const Offset(60, -400));
+      // No lower than the main window.
+      expect(
+        rect(tester, _pl).height,
+        moreOrLessEquals(rect(tester, _main).height),
+      );
+      expect(rect(tester, _pl).width, before.width);
+      expect(rect(tester, _pl).top, before.top);
+
+      await stretch(tester, _pl, const Offset(0, 100));
+      expect(
+        rect(tester, _pl).height,
+        moreOrLessEquals(
+          rect(tester, _main).height + 100,
+          epsilon: 2 * scaleOf(tester),
+        ),
+      );
+      expect(shell.windows.sizeOf(_pl)!.width, 0);
+    });
+
+    testWidgets("stretched past the screen, the phone scrolls along", (
+      tester,
+    ) async {
+      await pump(tester);
+      final handle = find.byKey(const ValueKey("resize-pl"));
+      final corner = tester.getRect(handle).bottomRight - const Offset(6, 6);
+      final gesture = await tester.startGesture(corner);
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveTo(Offset(corner.dx, 848));
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      final scale = scaleOf(tester);
+      // All of the screen but two shaded windows' worth.
+      expect(
+        rect(tester, _pl).height,
+        moreOrLessEquals(((850 / scale).floor() - 28) * scale, epsilon: 1),
+      );
+      expect(rect(tester, _main).top, lessThan(0));
+    });
+
+    testWidgets("the library is at least twice as tall as the main window", (
+      tester,
+    ) async {
+      shell.setOpen(_library, true);
+      await pump(tester);
+      await tester.ensureVisible(window(_library));
+      await tester.pumpAndSettle();
+      await stretch(tester, _library, const Offset(0, -500));
+      expect(
+        rect(tester, _library).height,
+        moreOrLessEquals(rect(tester, _main).height * 2),
+      );
+    });
+
+    testWidgets("a tablet's handle stretches down and to the right", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      final before = rect(tester, _pl);
+      await stretch(tester, _pl, const Offset(110, 100));
+      final after = rect(tester, _pl);
+      // In the frame's steps of 25 skin pixels, at double size.
+      expect(after.width, before.width + 100);
+      expect(after.height, before.height + 100);
+      await stretch(tester, _pl, const Offset(-500, -500));
+      expect(rect(tester, _pl).size, rect(tester, _main).size);
+    });
+
+    testWidgets("a slow diagonal start still resizes, and scrolls nothing", (
+      tester,
+    ) async {
+      // Wide enough that the finger stays clear of the edge, which scrolls.
+      shell.setOpen(_library, true);
+      await pump(tester, screen: const Size(1500, 820));
+      final before = rect(tester, _pl);
+      final main = rect(tester, _main);
+      final corner =
+          tester.getRect(find.byKey(const ValueKey("resize-pl"))).bottomRight -
+          const Offset(6, 6);
+      final gesture = await tester.startGesture(corner);
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(corner + Offset(11.0 * i, 6.0 * i));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(rect(tester, _pl).width, before.width + 100);
+      expect(rect(tester, _pl).height, before.height + 60);
+      expect(rect(tester, _main), main);
+    });
+
+    testWidgets("a window closed while held is let go", (tester) async {
+      await pump(tester);
+      final gesture = await pickUp(tester, _eq, const Offset(200, 600));
+      shell.setOpen(_eq, false);
+      await tester.pumpAndSettle();
+      expect(window(_eq), findsNothing);
+      expect(dropLine, findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      // The next one can be picked up.
+      final next = await pickUp(
+        tester,
+        _main,
+        Offset(200, rect(tester, _pl).center.dy + 20),
+      );
+      await letGo(tester, next);
+      expect(order(tester), [_pl, _main]);
+    });
+
+    testWidgets("a tablet scrolls across to what doesn't fit", (tester) async {
+      shell
+        ..setOpen(_art, true)
+        ..setOpen(_library, true);
+      await pump(tester, screen: tablet);
+      expect(rect(tester, _art).left, greaterThanOrEqualTo(1100));
+      await tester.dragFrom(const Offset(300, 700), const Offset(-2000, 0));
+      await tester.pumpAndSettle();
+      expect(rect(tester, _library).right, lessThanOrEqualTo(1181));
+      expect(rect(tester, _main).right, lessThan(0));
+    });
+
+    testWidgets("dropping into a full column pushes the rest along", (
+      tester,
+    ) async {
+      shell
+        ..setOpen(_art, true)
+        ..windows.resize(_pl, const Size(275, 300));
+      await pump(tester, screen: tablet);
+      expect(order(tester), [_main, _eq, _pl, _art]);
+      await tester.ensureVisible(window(_art));
+      await tester.pumpAndSettle();
+      final second = rect(tester, _pl);
+      // The album art onto the top of the playlist's column.
+      final gesture = await pickUp(
+        tester,
+        _art,
+        Offset(second.center.dx, second.top + 10),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(rect(tester, _pl).left, greaterThan(second.left + 100));
+      expect(dropLine, findsOneWidget);
+      await letGo(tester, gesture);
+      expect(order(tester), [_main, _eq, _art, _pl]);
+      expect(rect(tester, _art).left, second.left);
+      expect(rect(tester, _pl).left, rect(tester, _art).right);
+      // The pushed one keeps its size.
+      expect(rect(tester, _pl).height, second.height);
+    });
+
+    testWidgets("a window dropped where it can't fit is cut down to fit", (
+      tester,
+    ) async {
+      shell.windows.resize(_pl, const Size(275, 380));
+      await pump(tester, screen: tablet);
+      // Under the main window and equalizer.
+      final gesture = await pickUp(tester, _pl, const Offset(300, 700));
+      await letGo(tester, gesture);
+      expect(rect(tester, _pl).left, rect(tester, _main).left);
+      expect(rect(tester, _pl).top, rect(tester, _eq).bottom);
+      expect(rect(tester, _pl).bottom, lessThanOrEqualTo(820));
+      expect(shell.windows.sizeOf(_pl)!.height, (820 / 2) - 232);
+    });
+
+    testWidgets("a tablet can start a new column", (tester) async {
+      await pump(tester, screen: tablet);
+      final playlist = rect(tester, _pl);
+      final gesture = await pickUp(
+        tester,
+        _eq,
+        Offset(playlist.right + 20, 300),
+      );
+      await letGo(tester, gesture);
+      expect(rect(tester, _eq).left, rect(tester, _pl).right);
+      expect(shell.windows.columns.first, [_main]);
+    });
+
+    testWidgets("every window but the main one is toggled from the menu", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      Future<void> choose(String label) async {
+        await tester.ensureVisible(window(_main));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey("main-menu")));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      for (final (which, label) in [
+        (_art, text.albumArt),
+        (_vis, text.visualizerTitle),
+        (_library, text.mediaLibrary),
+        (_eq, text.equalizer),
+        (_pl, text.playlistEditor),
+      ]) {
+        final open = shell.isWindowVisible(which);
+        await choose(label);
+        expect(shell.isWindowVisible(which), !open, reason: label);
+        expect(window(which), open ? findsNothing : findsOneWidget);
+      }
+      expect(window(_main), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("the frames' close buttons close the art and library", (
+      tester,
+    ) async {
+      for (final which in [_art, _library]) {
+        shell.setOpen(which, true);
+        await pump(tester, screen: const Size(1900, 820));
+        final frame = rect(tester, which);
+        await tester.tapAt(
+          frame.topLeft + const Offset(268, 7) * scaleOf(tester),
+        );
+        await tester.pumpAndSettle();
+        expect(window(which), findsNothing);
+        expect(shell.isWindowVisible(which), isFalse);
+      }
+    });
+
+    testWidgets("Back leaves the library window's pages", (tester) async {
+      shell.setOpen(_library, true);
+      await pump(tester, screen: tablet);
+      expect(find.byType(MobileLibraryContent), findsOneWidget);
+      shell.libraryNavigatorKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Text("deeper")),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("deeper"), findsOneWidget);
+      // In the window, with the player still around it.
+      expect(window(_main), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text("deeper"), findsNothing);
+      expect(window(_library), findsOneWidget);
+    });
+
+    testWidgets("order, columns, sizes and open windows are kept", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      shell.setOpen(_library, true);
+      shell.setOpen(_vis, true);
+      await tester.pumpAndSettle();
+      await stretch(tester, _pl, const Offset(100, 60));
+      final gesture = await pickUp(tester, _eq, const Offset(300, 40));
+      await letGo(tester, gesture);
+      final columns = shell.windows.columns;
+      final size = shell.windows.sizeOf(_pl);
+      // Where each is from the first, however far the screen is scrolled.
+      Map<SkinWindow, Rect> places() {
+        final from = rect(tester, _eq).topLeft;
+        return {
+          for (final which in order(tester))
+            which: rect(tester, which).shift(-from),
+        };
+      }
+
+      final shown = places();
+      expect(columns.first.first, _eq);
+      expect(size, isNotNull);
+
+      await tester.pumpWidget(const SizedBox());
+      shell = makeShell(skin);
+      await shell.loadWindows();
+      expect(shell.windows.columns, columns);
+      expect(shell.windows.sizeOf(_pl), size);
+      expect(shell.libraryOpen, isTrue);
+      expect(shell.visOpen, isTrue);
+      await pump(tester, screen: tablet);
+      expect(places(), shown);
+    });
+
+    test("a saved arrangement that can't be read is forgotten", () async {
+      SharedPreferences.setMockInitialValues({
+        WindowStack.prefsKey: "not an arrangement",
+      });
+      final stack = WindowStack();
+      await stack.load();
+      expect(stack.columns, WindowStack.defaultColumns);
+    });
+  });
+}

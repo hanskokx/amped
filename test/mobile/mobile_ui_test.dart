@@ -16,6 +16,7 @@ void main() {
     final layout = PlayerLayout.fit(const Size(550, 1000), width: 275);
     expect(layout.wide, isFalse);
     expect(layout.scale, 2);
+    expect(layout.singleColumn, isTrue);
     expect(layout.height, 500);
     expect(layout.size, const Size(550, 1000));
   });
@@ -42,14 +43,16 @@ void main() {
     expect(layout.height, 400);
   });
 
-  test("a large screen's windows stop growing", () {
+  test("a large screen has two columns, whose windows stop growing", () {
     final upright = PlayerLayout.fit(
-      const Size(1000, 1300),
+      const Size(1100, 1300),
       width: 275,
       large: true,
     );
     expect(upright.scale, PlayerLayout.maximumScale);
-    expect(upright.size, const Size(550, 928));
+    expect(upright.singleColumn, isFalse);
+    expect(upright.size, const Size(1100, 928));
+    expect(upright.height, 650);
 
     final turned = PlayerLayout.fit(
       const Size(1300, 1000),
@@ -58,6 +61,15 @@ void main() {
     );
     expect(turned.scale, PlayerLayout.maximumScale);
     expect(turned.size, const Size(1100, 464));
+    expect(turned.height, 500);
+
+    // A narrow one shrinks them until two fit across.
+    final narrow = PlayerLayout.fit(
+      const Size(825, 1180),
+      width: 275,
+      large: true,
+    );
+    expect(narrow.scale, 1.5);
   });
 
   test("a touch menu leaves out what does nothing", () {

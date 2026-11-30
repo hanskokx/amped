@@ -33,6 +33,7 @@ Future<void> runAmpedMobile() async {
   final PlayerState player = PlayerState(
     eqOpen: await PlayerState.loadEqOpen(fallback: true),
     plOpen: await PlayerState.loadPlOpen(fallback: true),
+    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
     timeRemaining: await PlayerState.loadTimeRemaining(),
     windowShade: await PlayerState.loadWindowShade(),
     eqShade: await PlayerState.loadEqShade(),
@@ -51,7 +52,7 @@ Future<void> runAmpedMobile() async {
   shell.attachSources();
   shell.bridge.listen();
   await shell.vis.load();
-  await shell.loadVisOpen();
+  await shell.loadWindows();
   shell.visualizer.attach();
   await _startMediaSession(shell);
   runApp(AmpedMobileApp(shell: shell, locale: locale));

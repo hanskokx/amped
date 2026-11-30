@@ -91,42 +91,35 @@ void main() {
     expect(find.byType(VisWindow), findsNothing);
   });
 
-  testWidgets("the menu opens the visualizer, which shares the free room", (
+  testWidgets("the menu opens the visualizer under the other windows", (
     tester,
   ) async {
     await pump(tester);
     Rect rect(Type type) => tester.getRect(find.byType(type));
-    final alone = rect(PlWindow).height;
+    final alone = rect(PlWindow);
     await tester.tap(menu);
     await tester.pumpAndSettle();
     await tester.tap(find.text(text.visualizerTitle));
     await tester.pumpAndSettle();
     expect(shell.visOpen, isTrue);
-    // The playlist makes room for it.
+    // The playlist stays as tall, and the screen scrolls to what opened.
+    expect(rect(PlWindow).height, alone.height);
     expect(rect(VisWindow).top, rect(PlWindow).bottom);
-    expect(rect(PlWindow).height, lessThan(alone));
-    expect(
-      rect(PlWindow).height + rect(VisWindow).height,
-      moreOrLessEquals(alone),
-    );
-
-    // It takes all that a shaded or closed playlist leaves.
-    shell.toggleShade(SkinWindow.pl);
-    await tester.pump();
-    expect(rect(VisWindow).top, rect(PlWindow).bottom);
-    shell.setOpen(SkinWindow.pl, false);
-    await tester.pump();
-    expect(rect(VisWindow).top, rect(EqWindow).bottom);
+    expect(rect(PlWindow).top, lessThan(alone.top));
+    expect(rect(VisWindow).bottom, moreOrLessEquals(850, epsilon: 1));
 
     shell.setOpen(SkinWindow.vis, false);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(VisWindow), findsNothing);
+    expect(rect(PlWindow), alone);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets("the visualizer's close button closes it", (tester) async {
     shell.setVisOpen(true);
     await pump(tester);
+    await tester.ensureVisible(find.byType(VisWindow));
+    await tester.pumpAndSettle();
     // Where the frame has its close button.
     final window = tester.getRect(find.byType(VisWindow));
     final scale = window.width / 275;
@@ -207,24 +200,13 @@ void main() {
     expect(rect(EqWindow).top, rect(MainWindowView).bottom);
     expect(find.byType(VisWindow), findsNothing);
 
-    // With no room under the other two, it shares the playlist's column.
+    // With no room under the playlist, the visualizer starts a column.
     shell.setVisOpen(true);
-    await tester.pump();
-    expect(rect(VisWindow).left, rect(MainWindowView).right);
-    expect(rect(VisWindow).top, rect(PlWindow).bottom);
-
-    // The room a closed equalizer leaves goes to it instead.
-    shell.setOpen(SkinWindow.eq, false);
-    await tester.pump();
-    expect(rect(VisWindow).left, rect(MainWindowView).left);
-    expect(rect(VisWindow).top, rect(MainWindowView).bottom);
-
-    // With the playlist closed it takes the playlist's, which is larger.
-    shell.setOpen(SkinWindow.pl, false);
-    await tester.pump();
-    expect(find.byType(VisWindow), findsOneWidget);
-    expect(rect(VisWindow).left, rect(MainWindowView).right);
-    expect(rect(VisWindow).top, rect(MainWindowView).top);
+    await tester.pumpAndSettle();
+    expect(
+      rect(VisWindow).left,
+      moreOrLessEquals(rect(PlWindow).right, epsilon: 0.01),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -244,11 +226,17 @@ void main() {
   ) async {
     for (final screen in const [Size(820, 1180), Size(1180, 820)]) {
       await pump(tester, screen: screen);
+      final landscape = screen.width > screen.height;
       final main = tester.getRect(find.byType(MainWindowView));
       final playlist = tester.getRect(find.byType(PlWindow));
-      expect(main.width, 550);
+      // Two columns, no larger than double size.
+      expect(main.width, landscape ? 550 : screen.width / 2);
+      expect(playlist.left, moreOrLessEquals(main.right, epsilon: 0.01));
       final windows = main.expandToInclude(playlist);
-      expect(windows.height, screen.width > screen.height ? 464 : 928);
+      expect(
+        windows.height,
+        moreOrLessEquals((landscape ? 232 : 464) * main.width / 275),
+      );
       // In the middle.
       expect(windows.center.dx, moreOrLessEquals(screen.width / 2));
       expect(find.byType(IconGradient), findsOneWidget);
@@ -267,19 +255,27 @@ void main() {
     expect(find.text(text.aboutAmpedTitle), findsOneWidget);
   });
 
-  testWidgets("the Media Library opens from the menu, and closes", (
+  testWidgets("the menu opens and closes the Media Library's window", (
     tester,
   ) async {
     await pump(tester);
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(text.mediaLibrary));
-    await tester.pumpAndSettle();
-    expect(find.text(text.mobileAddMediaSource), findsOneWidget);
+    Future<void> choose() async {
+      await tester.ensureVisible(find.byType(MainWindowView));
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.mediaLibrary).last);
+      await tester.pumpAndSettle();
+    }
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await choose();
+    expect(find.byType(LibraryWindow), findsOneWidget);
+    expect(find.text(text.mobileAddMediaSource), findsOneWidget);
+    // In the stack, not over the player.
     expect(find.byType(MainWindowView), findsOneWidget);
+
+    await choose();
+    expect(find.byType(LibraryWindow), findsNothing);
     expect(find.text(text.mobileAddMediaSource), findsNothing);
   });
 
@@ -303,7 +299,7 @@ void main() {
       final label = (entry.title! as Text).data!;
       expect((entry.leading! as Icon).icon, shell.menuIcons[label]);
     }
-    // The shown playlist is ticked, past its icon.
+    // The open equalizer and playlist are ticked, past their icons.
     expect(find.byIcon(Icons.check), findsNWidgets(2));
   });
 }

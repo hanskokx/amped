@@ -5,15 +5,23 @@
 - First version of Amped for iPhone, iPad and Android: the main window,
   equalizer and playlist editor, worked by touch. The main window's top-left
   menu button leads to everything else.
-- On phones and tablets, an upright screen stacks the windows, and a wide one
-  puts the playlist beside the other two. On tablets the windows stop at double
-  size, over the glow of the app's icon.
+- A phone held upright stacks the windows in one column, which scrolls. Turned,
+  or on a tablet, the windows stand in columns that scroll sideways; what a
+  column has no room for moves on to the next. On tablets the windows stop at
+  double size, over the glow of the app's icon.
+- On phones and tablets, touch and hold a window's title bar to drag the window
+  somewhere else. The others spring out of its way, and a line shows where it
+  would go.
+- On phones and tablets, drag the bottom-right corner of the playlist or Media
+  Library to resize it: downward on a phone, down and to the right on a tablet.
+  The playlist stays at least as tall as the main window, the Media Library at
+  least twice as tall. The order, sizes and open windows are kept.
 - On phones and tablets, double-tap a title bar or use its button to shade a
   window. The equalizer and playlist can be closed too, and the playlist takes
   the free height. The main window has no minimize or close button.
-- On phones and tablets, open the visualizer from the menu. It takes the room a
-  shaded or closed window leaves, or shares the playlist's, and can also run
-  full screen.
+- On phones and tablets, the menu opens and closes the Album Art, visualizer and
+  Media Library windows, as it does the equalizer and playlist. The visualizer
+  can also run full screen.
 - On phones and tablets, long-press a playlist track to start selecting, and
   tap more to add them. A second long press on a selected track opens its menu.
   To deselect them all, use Android's Back gesture or the **SEL** button.
