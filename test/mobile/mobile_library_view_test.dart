@@ -1,7 +1,11 @@
+import "dart:async";
 import "dart:io";
 
+import "package:amped/src/app/content_width.dart";
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/source_panel.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
+import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
@@ -9,11 +13,13 @@ import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
+import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_preferences_page.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/playlist.dart";
@@ -501,6 +507,76 @@ void main() {
     expect(music.folders, isEmpty);
     expect(source, findsNothing);
     expect(song.existsSync(), isTrue);
+  });
+
+  testWidgets("on a wide screen the pages keep to a readable width", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MobileWidthLimits(child: child!),
+          home: page,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void expectNarrow(Finder finder) {
+      expect(finder, findsWidgets);
+      for (var i = 0; i < finder.evaluate().length; i++) {
+        final rect = tester.getRect(finder.at(i));
+        expect(rect.width, lessThanOrEqualTo(maxContentWidth));
+        expect(rect.center.dx, closeTo(600, 1));
+      }
+    }
+
+    await show(MobilePreferencesPage(shell: shell));
+    expectNarrow(find.byType(ListTile));
+    // A notch's insets, as on a phone on its side, don't indent the rows
+    // further than their heading.
+    tester.view.padding = const FakeViewPadding(left: 60, right: 60);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text(text.mobileCrossfade)).dx,
+      closeTo(tester.getTopLeft(find.text(text.playback)).dx, 1),
+    );
+    tester.view.resetPadding();
+    await show(MobileSourcesPage(key: UniqueKey(), shell: shell));
+    expectNarrow(find.byType(SourcePanel));
+    await show(MobileSourcesPage(key: UniqueKey(), shell: shell, adding: true));
+    expectNarrow(find.byType(SourceTypePicker));
+    await show(
+      MobileSourcesPage(
+        key: UniqueKey(),
+        shell: shell,
+        editing: sources.remotes.first,
+      ),
+    );
+    expectNarrow(find.byType(TextField));
+    // A scroll starting in the margin moves the list under it.
+    await show(MobilePreferencesPage(key: UniqueKey(), shell: shell));
+    expect(tester.getSize(find.byType(ListView)).width, 1200);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(ListView)),
+        builder: (_) => AlertDialog(content: Text("long " * 200)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dialog = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(Material),
+    );
+    expect(
+      tester.getSize(dialog.first).width,
+      lessThanOrEqualTo(MobileWidthLimits.maxDialogWidth),
+    );
   });
 
   testWidgets("a server's source wears its logo", (tester) async {

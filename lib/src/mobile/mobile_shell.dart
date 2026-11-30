@@ -15,6 +15,7 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/amped_menus.dart";
+import "../app/content_width.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../library/library_source_manager.dart";
@@ -310,19 +311,34 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     return sources.artwork(location);
   }
 
-  void _accessNeeded() {
+  void _accessNeeded() => _showBar(
+    localizations.mobileNeedsAccess,
+    action: SnackBarAction(
+      label: localizations.mobileSettings,
+      onPressed: () => unawaited(bridge.openSettings()),
+    ),
+  );
+
+  /// Shows [message] at the bottom, in place of the one that is there. On a
+  /// wide screen it floats, no wider than a dialog.
+  void _showBar(String message, {SnackBarAction? action}) {
+    final context = messengerKey.currentContext;
+    final wide =
+        context != null && MediaQuery.sizeOf(context).width > maxContentWidth;
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(localizations.mobileNeedsAccess),
-          action: SnackBarAction(
-            label: localizations.mobileSettings,
-            onPressed: () => unawaited(bridge.openSettings()),
-          ),
+          content: Text(message),
+          action: action,
+          behavior: wide ? SnackBarBehavior.floating : null,
+          width: wide ? maxSnackBarWidth : null,
         ),
       );
   }
+
+  /// The widest a message at the bottom gets.
+  static const maxSnackBarWidth = 560.0;
 
   /// Android's folder picker, once the app may read audio files.
   Future<String?> _pickAndroidFolder() async {
@@ -612,11 +628,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     super.dispose();
   }
 
-  void showMessage(String message) {
-    messengerKey.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  void showMessage(String message) => _showBar(message);
 
   void _notAvailable() => showMessage(localizations.mobileNotAvailable);
 

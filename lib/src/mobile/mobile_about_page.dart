@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
+import "../app/content_width.dart";
 import "../dialogs/about_window.dart";
 import "mobile_shell.dart";
 
@@ -15,7 +16,9 @@ class MobileAboutPage extends StatelessWidget {
       appBar: AppBar(title: Text(shell.localizations.aboutAmpedTitle)),
       // It scrolls, as a phone on its side is too short for all of it.
       body: const SafeArea(
-        child: Center(child: SingleChildScrollView(child: AboutPage())),
+        child: Center(
+          child: SingleChildScrollView(child: ContentWidth(child: AboutPage())),
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
+import "../../../../app/content_width.dart";
 import "../../../../library/library_source_manager.dart";
 import "../../../remote_source/classes/remote_source_type.dart";
 import "../../../remote_source/widgets/preferences_subpage_header.dart";
@@ -110,20 +111,25 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   Widget _buildPicker(BuildContext context) {
     return Column(
       children: [
-        PreferencesSubpageHeader(
-          title: AppLocalizations.of(context).libraryChooseSourceType,
-          onBack: _showList,
+        ContentWidth(
+          child: PreferencesSubpageHeader(
+            title: AppLocalizations.of(context).libraryChooseSourceType,
+            onBack: _showList,
+          ),
         ),
         Expanded(
-          child: ListView(
+          child: ContentWidthList(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            children: [
-              SourceTypePicker(
-                onPicked: _pick,
-                handheld: widget.handheld,
-                first: widget.localChoices,
-              ),
-            ],
+            builder: (padding) => ListView(
+              padding: padding,
+              children: [
+                SourceTypePicker(
+                  onPicked: _pick,
+                  handheld: widget.handheld,
+                  first: widget.localChoices,
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -138,74 +144,77 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return ListView(
+    return ContentWidthList(
       padding: const EdgeInsets.all(12),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.handheld
-                        ? localizations.mobileMediaSources
-                        : localizations.libraryRemoteSources,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.handheld
-                        ? localizations.mobileRemoteSourcesHint
-                        : localizations.libraryRemoteSourcesHint,
-                    style: quiet,
-                  ),
-                ],
+      builder: (padding) => ListView(
+        padding: padding,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.handheld
+                          ? localizations.mobileMediaSources
+                          : localizations.libraryRemoteSources,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.handheld
+                          ? localizations.mobileRemoteSourcesHint
+                          : localizations.libraryRemoteSourcesHint,
+                      style: quiet,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (!empty) ...[
-              const SizedBox(width: 12),
-              FilledButton.icon(
-                onPressed: () => setState(() => _picking = true),
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(localizations.libraryAddSource),
-              ),
+              if (!empty) ...[
+                const SizedBox(width: 12),
+                FilledButton.icon(
+                  onPressed: () => setState(() => _picking = true),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(localizations.libraryAddSource),
+                ),
+              ],
             ],
-          ],
-        ),
-        const SizedBox(height: 16),
-        for (final local in widget.localSources)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: local),
-        if (empty) ...[
-          if (!widget.handheld) ...[
-            Text(localizations.libraryNoRemoteSources),
-            const SizedBox(height: 16),
-          ],
-          Text(
-            localizations.libraryChooseSourceType,
-            style: theme.textTheme.titleSmall,
           ),
-          const SizedBox(height: 8),
-          SourceTypePicker(
-            onPicked: _pick,
-            handheld: widget.handheld,
-            first: widget.localChoices,
-          ),
-        ],
-        for (final remote in remotes)
-          Padding(
-            key: ValueKey(remote.id),
-            padding: const EdgeInsets.only(bottom: 8),
-            child: RemoteSourceCard(
-              source: remote,
-              loading: _sources.isLoading(remote.id),
-              error: _sources.errorOf(remote.id),
-              onEdit: () => setState(() => _editing = remote),
-              onRemove: () => unawaited(_sources.remove(remote.id)),
+          const SizedBox(height: 16),
+          for (final local in widget.localSources)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: local),
+          if (empty) ...[
+            if (!widget.handheld) ...[
+              Text(localizations.libraryNoRemoteSources),
+              const SizedBox(height: 16),
+            ],
+            Text(
+              localizations.libraryChooseSourceType,
+              style: theme.textTheme.titleSmall,
             ),
-          ),
-      ],
+            const SizedBox(height: 8),
+            SourceTypePicker(
+              onPicked: _pick,
+              handheld: widget.handheld,
+              first: widget.localChoices,
+            ),
+          ],
+          for (final remote in remotes)
+            Padding(
+              key: ValueKey(remote.id),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: RemoteSourceCard(
+                source: remote,
+                loading: _sources.isLoading(remote.id),
+                error: _sources.errorOf(remote.id),
+                onEdit: () => setState(() => _editing = remote),
+                onRemove: () => unawaited(_sources.remove(remote.id)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

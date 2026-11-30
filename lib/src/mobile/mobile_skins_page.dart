@@ -7,6 +7,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../app/content_width.dart";
 import "../features/preferences/screens/pages/skin_browser_page.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
@@ -130,11 +131,16 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
           return Scaffold(
             appBar: AppBar(
               title: Text(text.skins),
-              bottom: TabBar(
-                tabs: [
-                  Tab(text: text.skinsInstalled),
-                  Tab(text: text.skinsOnline),
-                ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(kTextTabBarHeight),
+                child: ContentWidth(
+                  child: TabBar(
+                    tabs: [
+                      Tab(text: text.skinsInstalled),
+                      Tab(text: text.skinsOnline),
+                    ],
+                  ),
+                ),
               ),
             ),
             // Importing a file belongs to the installed skins.
@@ -156,10 +162,16 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
                   _installed(),
-                  SkinBrowserPage(
-                    library: _library,
-                    install: _download,
-                    handheld: true,
+                  // Wider than a list: it is a grid of previews.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: SkinBrowserPage(
+                        library: _library,
+                        install: _download,
+                        handheld: true,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -180,32 +192,35 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
           children: [
             if (_busy) const LinearProgressIndicator(),
             Expanded(
-              child: ListView.separated(
-                // Room for the last row above the button.
+              child: ContentWidthList(
                 padding: const EdgeInsets.only(top: 12, bottom: 88),
-                // Without it the previews run into one another.
-                separatorBuilder: (_, _) => const SizedBox(height: 16),
-                itemCount: skins.length,
-                itemBuilder: (context, index) {
-                  final info = skins[index];
-                  final active = info.name == _skins.active.name;
-                  return ListTile(
-                    key: ValueKey(info.name),
-                    leading: _SkinThumbnail(info: info, skins: _skins),
-                    title: Text(info.name),
-                    selected: active,
-                    onTap: () => unawaited(_run(() => _skins.apply(info))),
-                    trailing: info.isBundled
-                        ? (active ? const Icon(Icons.check) : null)
-                        : IconButton(
-                            tooltip: text.delete,
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => unawaited(
-                              _run(() => _skins.remove(info)),
+                builder: (padding) => ListView.separated(
+                  // Room for the last row above the button.
+                  padding: padding,
+                  // Without it the previews run into one another.
+                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  itemCount: skins.length,
+                  itemBuilder: (context, index) {
+                    final info = skins[index];
+                    final active = info.name == _skins.active.name;
+                    return ListTile(
+                      key: ValueKey(info.name),
+                      leading: _SkinThumbnail(info: info, skins: _skins),
+                      title: Text(info.name),
+                      selected: active,
+                      onTap: () => unawaited(_run(() => _skins.apply(info))),
+                      trailing: info.isBundled
+                          ? (active ? const Icon(Icons.check) : null)
+                          : IconButton(
+                              tooltip: text.delete,
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => unawaited(
+                                _run(() => _skins.remove(info)),
+                              ),
                             ),
-                          ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],

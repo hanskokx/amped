@@ -38,6 +38,8 @@
   the list of folders ends in "Add folder...", and a press and hold on a
   folder removes it, leaving its files. Preferences has a "Media
   sources" section, where the device's music and the servers are managed.
+- On tablets, and phones on their side, pages, dialogs and messages stay a
+  readable width in the middle of the screen.
 - A phone held upright stacks the windows in one column, which scrolls. Turned,
   or on a tablet, the windows stand in columns that scroll sideways; what a
   column has no room for moves on to the next. On tablets the windows stop at

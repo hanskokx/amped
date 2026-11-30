@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:material_ui/material_ui.dart";
 
+import "../app/content_width.dart";
 import "mobile_shell.dart";
 import "mobile_sources_page.dart";
 
@@ -19,34 +20,37 @@ class MobilePreferencesPage extends StatelessWidget {
       appBar: AppBar(title: Text(text.mobilePreferencesTitle)),
       body: ListenableBuilder(
         listenable: player,
-        builder: (context, _) => ListView(
-          children: [
-            _SectionTitle(text.playback),
-            SwitchListTile(
-              title: Text(text.mobileCrossfade),
-              value: player.crossfade,
-              onChanged: player.setCrossfade,
-            ),
-            SwitchListTile(
-              title: Text(text.mobileShowTimeRemaining),
-              value: player.timeRemaining,
-              onChanged: (_) => player.toggleTimeRemaining(),
-            ),
-            _SectionTitle(text.mobileMediaSources),
-            ListTile(
-              key: const ValueKey("preferences-sources"),
-              title: Text(text.mobileManageSources),
-              subtitle: Text(text.mobileManageSourcesHint),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => unawaited(
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MobileSourcesPage(shell: shell),
+        builder: (context, _) => ContentWidthList(
+          builder: (padding) => ListView(
+            padding: padding,
+            children: [
+              _SectionTitle(text.playback),
+              SwitchListTile(
+                title: Text(text.mobileCrossfade),
+                value: player.crossfade,
+                onChanged: player.setCrossfade,
+              ),
+              SwitchListTile(
+                title: Text(text.mobileShowTimeRemaining),
+                value: player.timeRemaining,
+                onChanged: (_) => player.toggleTimeRemaining(),
+              ),
+              _SectionTitle(text.mobileMediaSources),
+              ListTile(
+                key: const ValueKey("preferences-sources"),
+                title: Text(text.mobileManageSources),
+                subtitle: Text(text.mobileManageSourcesHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MobileSourcesPage(shell: shell),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
