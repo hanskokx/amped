@@ -153,7 +153,8 @@ class _TouchButton extends StatelessWidget {
 }
 
 /// The bottom row by touch: what the desktop's has, and the switch that
-/// makes taps select several.
+/// makes taps select several. It has no button to add with: the list of
+/// sources ends in rows that do.
 class _TouchStatusRow extends StatelessWidget {
   const _TouchStatusRow({required this.row, required this.touch});
 
@@ -202,20 +203,12 @@ class _TouchStatusRow extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            _TouchButton(
-              key: const ValueKey("library-add"),
-              colors: row.colors,
-              label: "+",
-              semanticLabel: row.addLabel,
-              onTap: row.onAdd,
-            ),
-            const SizedBox(width: 6),
             Expanded(child: row.status),
             const SizedBox(width: 4),
             // Smaller in a box too narrow for them all.
             ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: max(0, box.maxWidth - 46 - _statusWidth),
+                maxWidth: max(0, box.maxWidth - 4 - _statusWidth),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,

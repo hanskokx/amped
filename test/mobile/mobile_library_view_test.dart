@@ -579,6 +579,16 @@ void main() {
     );
   });
 
+  testWidgets("by touch the bottom row has no button to add with", (
+    tester,
+  ) async {
+    for (final size in const [_phone, _tablet]) {
+      await pump(tester, size: size);
+      expect(find.text("+"), findsNothing);
+      expect(key("library-play"), findsOneWidget);
+    }
+  });
+
   testWidgets("a server's source wears its logo", (tester) async {
     await pump(tester);
     expect(

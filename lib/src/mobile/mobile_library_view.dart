@@ -503,7 +503,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlayAt: (path, at) => unawaited(_playAt(path, at)),
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
-      onAddMedia: _manage,
       onSourceMenu: _sourceMenu,
       onContextMenu: (paths) => _menu(_actions.trackMenu(paths)),
       onShowChoices: _menu,

@@ -44,7 +44,6 @@ class LibraryView extends StatefulWidget {
     required this.localizations,
     required this.onPlay,
     required this.onEnqueue,
-    required this.onAddMedia,
     required this.onContextMenu,
     this.buttonBuilder,
     this.sections,
@@ -71,6 +70,7 @@ class LibraryView extends StatefulWidget {
     this.onRefresh,
     this.onPlaylistTrackMenu,
     super.key,
+    this.onAddMedia = _addNothing,
     this.onSourceMenu,
   });
 
@@ -175,8 +175,11 @@ class LibraryView extends StatefulWidget {
   /// Adds the files to the playlist.
   final void Function(List<String> paths) onEnqueue;
 
-  /// Asks for folders to add to the library.
+  /// Asks for folders to add to the library, from the desktop's button for
+  /// that; by touch there is none.
   final VoidCallback onAddMedia;
+
+  static void _addNothing() {}
 
   /// Shows the menu of a server's source, or of one that
   /// [LibrarySource.hasMenu] (a long press on it in the list of sources);
