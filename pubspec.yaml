@@ -48,6 +48,8 @@ dependencies:
       url: https://git.hadak.org/Amped/amped_ytdlp.git
   archive: ^4.7.1
   audio_metadata_reader: ^1.8.1
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
   chromaprint_dart: ^1.0.0
   crypto: ^3.0.8
   custom_cursor:
@@ -59,6 +61,7 @@ dependencies:
   ffi: ^2.2.0
   file_drop:
     path: packages/file_drop
+  file_selector: ^1.0.0
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0

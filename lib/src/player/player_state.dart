@@ -1454,9 +1454,9 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     return prefs.getBool(_kAlwaysOnTopKey) ?? false;
   }
 
-  static Future<bool> loadEqOpen() async {
+  static Future<bool> loadEqOpen({bool fallback = false}) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kEqOpenKey) ?? false;
+    return prefs.getBool(_kEqOpenKey) ?? fallback;
   }
 
   static Future<bool> loadEqShade() async {
@@ -1464,9 +1464,9 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     return prefs.getBool(_kEqShadeKey) ?? false;
   }
 
-  static Future<bool> loadPlOpen() async {
+  static Future<bool> loadPlOpen({bool fallback = false}) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kPlOpenKey) ?? false;
+    return prefs.getBool(_kPlOpenKey) ?? fallback;
   }
 
   static Future<bool> loadPlShade() async {

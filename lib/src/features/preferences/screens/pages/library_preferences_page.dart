@@ -25,9 +25,23 @@ class LibraryPreferencesPage extends StatelessWidget {
 
 /// The list of [sources], and the views that add and edit them.
 class RemoteSourcesView extends StatefulWidget {
-  const RemoteSourcesView({required this.sources, super.key});
+  const RemoteSourcesView({
+    required this.sources,
+    this.handheld = false,
+    this.localSources = const [],
+    this.localChoices = const [],
+    super.key,
+  });
 
   final LibrarySourceManager sources;
+
+  /// Whether it is shown on a phone or tablet, which plays no video.
+  final bool handheld;
+
+  /// The added sources on this device, listed with the remote ones, and the
+  /// kinds of them that can be added, offered with the remote kinds.
+  final List<Widget> localSources;
+  final List<Widget> localChoices;
 
   @override
   State<RemoteSourcesView> createState() => _RemoteSourcesViewState();
@@ -88,7 +102,13 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            children: [SourceTypePicker(onPicked: _pick)],
+            children: [
+              SourceTypePicker(
+                onPicked: _pick,
+                handheld: widget.handheld,
+                first: widget.localChoices,
+              ),
+            ],
           ),
         ),
       ],
@@ -99,6 +119,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final remotes = _sources.remotes;
+    final empty = remotes.isEmpty && widget.localSources.isEmpty;
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -113,15 +134,22 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    localizations.libraryRemoteSources,
+                    widget.handheld
+                        ? localizations.mobileMediaSources
+                        : localizations.libraryRemoteSources,
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
-                  Text(localizations.libraryRemoteSourcesHint, style: quiet),
+                  Text(
+                    widget.handheld
+                        ? localizations.mobileRemoteSourcesHint
+                        : localizations.libraryRemoteSourcesHint,
+                    style: quiet,
+                  ),
                 ],
               ),
             ),
-            if (remotes.isNotEmpty) ...[
+            if (!empty) ...[
               const SizedBox(width: 12),
               FilledButton.icon(
                 onPressed: () => setState(() => _picking = true),
@@ -132,15 +160,23 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           ],
         ),
         const SizedBox(height: 16),
-        if (remotes.isEmpty) ...[
-          Text(localizations.libraryNoRemoteSources),
-          const SizedBox(height: 16),
+        for (final local in widget.localSources)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: local),
+        if (empty) ...[
+          if (!widget.handheld) ...[
+            Text(localizations.libraryNoRemoteSources),
+            const SizedBox(height: 16),
+          ],
           Text(
             localizations.libraryChooseSourceType,
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
-          SourceTypePicker(onPicked: _pick),
+          SourceTypePicker(
+            onPicked: _pick,
+            handheld: widget.handheld,
+            first: widget.localChoices,
+          ),
         ],
         for (final remote in remotes)
           Padding(

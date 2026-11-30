@@ -222,6 +222,21 @@ class WindowActivity extends InheritedWidget {
       oldWidget.active != active;
 }
 
+/// Draws the classic windows inside it for a phone or tablet: they are
+/// stacked by the app and worked by touch, so they have no minimize or
+/// resize controls and no clutterbar, and the playlist scrolls and selects
+/// under the finger.
+class ClassicHandheld extends InheritedWidget {
+  const ClassicHandheld({required super.child, super.key});
+
+  /// Whether the classic window around [context] is on a handheld.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ClassicHandheld>() != null;
+
+  @override
+  bool updateShouldNotify(ClassicHandheld oldWidget) => false;
+}
+
 /// Lets a control with a menu of its own keep a right-click from opening
 /// the window's main menu. The window chrome checks [take] on release.
 abstract final class SkinSecondaryClaim {

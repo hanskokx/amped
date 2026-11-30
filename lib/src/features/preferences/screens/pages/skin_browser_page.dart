@@ -20,7 +20,7 @@ typedef SkinInstallFn = Future<SkinInfo> Function(
 /// What the skin browser shows and does: the skins fetched so far, the
 /// search, and which skins are downloading, installed or failed.
 class _SkinBrowserModel extends ChangeNotifier {
-  _SkinBrowserModel(this.library, this.install)
+  _SkinBrowserModel(this.library, this.install, {required this.classicOnly})
     : previews = ModernPreviewCache(library);
 
   final WebampSkinLibrary library;
@@ -29,12 +29,19 @@ class _SkinBrowserModel extends ChangeNotifier {
   final ModernPreviewCache previews;
   final SkinInstallFn install;
 
+  /// Whether modern skins are left out.
+  final bool classicOnly;
+
   final List<WebampSkin> skins = [];
   final Set<String> installed = {};
   final Set<String> installing = {};
   final Map<String, Object> failed = {};
   final Map<String, Future<Uint8List>> _shots = {};
   int total = 0;
+
+  /// Where the next page starts in the library's listing, which can hold
+  /// more than [skins] does.
+  int _next = 0;
   bool loading = false;
   Object? error;
   String query = "";
@@ -43,7 +50,7 @@ class _SkinBrowserModel extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
 
-  bool get hasMore => skins.length < total;
+  bool get hasMore => _next < total;
 
   @override
   void dispose() {
@@ -71,16 +78,23 @@ class _SkinBrowserModel extends ChangeNotifier {
       _generation++;
       skins.clear();
       total = 0;
+      _next = 0;
     }
     final generation = _generation;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      final page = await library.browse(query: query, offset: skins.length);
+      final from = _next;
+      final page = await library.browse(query: query, offset: from);
       if (generation != _generation) return;
-      skins.addAll(page.skins);
-      total = page.total;
+      skins.addAll([
+        for (final skin in page.skins)
+          if (!classicOnly || !skin.modern) skin,
+      ]);
+      _next = page.next ?? from + page.skins.length;
+      // A page that gets no further is the last, whatever the count says.
+      total = _next > from ? page.total : _next;
       loading = false;
     } on Object catch (e) {
       if (generation != _generation) return;
@@ -115,15 +129,20 @@ const double _gridPadding = 12;
 /// The online skin browser: a searchable grid of the Webamp skin library's
 /// skins. Hovering a skin shows a download button; clicking it opens a
 /// preview that the arrow keys step through.
+///
+/// On a phone or tablet ([handheld]) the download buttons always show, a
+/// swipe steps through the preview, and modern skins are left out.
 class SkinBrowserPage extends StatefulWidget {
   const SkinBrowserPage({
     required this.library,
     required this.install,
+    this.handheld = false,
     super.key,
   });
 
   final WebampSkinLibrary library;
   final SkinInstallFn install;
+  final bool handheld;
 
   @override
   State<SkinBrowserPage> createState() => _SkinBrowserPageState();
@@ -135,6 +154,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   late final _SkinBrowserModel _model = _SkinBrowserModel(
     widget.library,
     widget.install,
+    classicOnly: widget.handheld,
   );
   double _gridWidth = 0;
   Timer? _debounce;
@@ -224,7 +244,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     final preview = _PreviewPosition(index);
     await showDialog<void>(
       context: context,
-      builder: (context) => _SkinPreview(model: _model, position: preview),
+      builder: (context) => _SkinPreview(
+        model: _model,
+        position: preview,
+        swipe: widget.handheld,
+      ),
     );
     if (!mounted) return;
     // The preview may have moved to a skin that is not on screen.
@@ -258,7 +282,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
               ),
             ),
             Expanded(
-              child: _model.skins.isEmpty && !_model.loading && error == null
+              child:
+                  _model.skins.isEmpty &&
+                      !_model.loading &&
+                      !_model.hasMore &&
+                      error == null
                   ? Center(child: Text(localizations.skinBrowserNoResults))
                   : LayoutBuilder(
                       builder: (context, constraints) {
@@ -281,6 +309,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                             model: _model,
                             skin: _model.skins[index],
                             onOpen: () => unawaited(_openPreview(index)),
+                            alwaysShowDownload: widget.handheld,
                           ),
                         );
                       },
@@ -505,12 +534,16 @@ class _SkinTile extends StatefulWidget {
     required this.model,
     required this.skin,
     required this.onOpen,
+    required this.alwaysShowDownload,
     super.key,
   });
 
   final _SkinBrowserModel model;
   final WebampSkin skin;
   final VoidCallback onOpen;
+
+  /// Without a pointer there is no hover to show the button on.
+  final bool alwaysShowDownload;
 
   @override
   State<_SkinTile> createState() => _SkinTileState();
@@ -567,7 +600,7 @@ class _SkinTileState extends State<_SkinTile> {
                   top: 2,
                   right: 2,
                   child: Visibility(
-                    visible: _hovered || stateful,
+                    visible: widget.alwaysShowDownload || _hovered || stateful,
                     child: _DownloadButton(model: model, skin: skin),
                   ),
                 );
@@ -583,10 +616,17 @@ class _SkinTileState extends State<_SkinTile> {
 /// The large preview of a skin. Left/Right (keys or buttons) step through
 /// the browser's skins, loading more when it runs off the end; Escape closes.
 class _SkinPreview extends StatefulWidget {
-  const _SkinPreview({required this.model, required this.position});
+  const _SkinPreview({
+    required this.model,
+    required this.position,
+    required this.swipe,
+  });
 
   final _SkinBrowserModel model;
   final _PreviewPosition position;
+
+  /// Whether a sideways swipe steps through the skins.
+  final bool swipe;
 
   @override
   State<_SkinPreview> createState() => _SkinPreviewState();
@@ -641,49 +681,64 @@ class _SkinPreviewState extends State<_SkinPreview> {
           onKeyEvent: _onKey,
           child: Dialog(
             insetPadding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 480),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: localizations.skinBrowserPrevious,
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: _canStep(-1) ? () => unawaited(_step(-1)) : null,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            skin.title,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: _SkinImage(model: model, skin: skin),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Center(
-                            child: _DownloadButton(model: model, skin: skin),
-                          ),
-                        ),
-                      ],
+            child: GestureDetector(
+              // The space around a small picture swipes too.
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: widget.swipe
+                  ? (details) {
+                      final speed = details.primaryVelocity ?? 0;
+                      if (speed != 0) unawaited(_step(speed < 0 ? 1 : -1));
+                    }
+                  : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 640,
+                  maxHeight: 480,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: localizations.skinBrowserPrevious,
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: _canStep(-1)
+                          ? () => unawaited(_step(-1))
+                          : null,
                     ),
-                  ),
-                  IconButton(
-                    tooltip: localizations.skinBrowserNext,
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: _canStep(1) ? () => unawaited(_step(1)) : null,
-                  ),
-                ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              skin.title,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: _SkinImage(model: model, skin: skin),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Center(
+                              child: _DownloadButton(model: model, skin: skin),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: localizations.skinBrowserNext,
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: _canStep(1) ? () => unawaited(_step(1)) : null,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

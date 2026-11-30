@@ -1,0 +1,254 @@
+import "dart:async";
+import "dart:typed_data";
+import "dart:ui" as ui;
+
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:file_selector/file_selector.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../features/preferences/screens/pages/skin_browser_page.dart";
+import "../skin/skin_manager.dart";
+import "../skin/skin_previewer.dart";
+import "../skin/webamp_skin_library.dart";
+import "mobile_files.dart";
+import "mobile_shell.dart";
+
+/// What the skin importer lets be picked: any file, as skins have no type of
+/// their own to filter by. Each system wants that said its own way, Android
+/// by MIME type and iOS by uniform type identifier.
+@visibleForTesting
+const anySkinFile = XTypeGroup(
+  label: "skin",
+  mimeTypes: ["*/*"],
+  uniformTypeIdentifiers: ["public.item"],
+);
+
+/// Skins on a phone or tablet, on two tabs: the installed classic and Bamp
+/// skins, to pick one, add one from a file or remove one, and the online
+/// skin browser.
+class MobileSkinsPage extends StatefulWidget {
+  const MobileSkinsPage({required this.shell, this.library, super.key});
+
+  final MobileShell shell;
+
+  /// The online skin library; tests pass their own.
+  final WebampSkinLibrary? library;
+
+  @override
+  State<MobileSkinsPage> createState() => _MobileSkinsPageState();
+}
+
+class _MobileSkinsPageState extends State<MobileSkinsPage> {
+  bool _busy = false;
+
+  SkinManager get _skins => widget.shell.skins;
+
+  late final WebampSkinLibrary _library = widget.library ?? WebampSkinLibrary();
+
+  /// Installs a skin from the online browser, saying so on screen when it
+  /// fails: the browser's own word for it is a tooltip, which a finger
+  /// doesn't see.
+  Future<SkinInfo> _download(
+    Uint8List bytes, {
+    String? name,
+    String? fileName,
+  }) async {
+    try {
+      return await _skins.importArchive(bytes, name: name, fileName: fileName);
+    } on DesktopOnlySkinException {
+      unawaited(_explainDesktopOnly());
+      rethrow;
+    } on Object {
+      widget.shell.showMessage(widget.shell.localizations.mobileNotASkin);
+      rethrow;
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _import() => _run(() async {
+    final text = widget.shell.localizations;
+    try {
+      final file = await openFile(acceptedTypeGroups: const [anySkinFile]);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      await _skins.importArchive(
+        bytes,
+        fileName: pickedSkinName(file.name, bytes),
+      );
+    } on DesktopOnlySkinException {
+      // Not waited for: the import is over.
+      unawaited(_explainDesktopOnly());
+    } on FormatException {
+      widget.shell.showMessage(text.mobileNotASkin);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not import the skin",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "MobileSkinsPage",
+      );
+      widget.shell.showMessage(text.mobileImportFailed);
+    }
+  });
+
+  Future<void> _explainDesktopOnly() async {
+    if (!mounted) return;
+    final text = widget.shell.localizations;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(text.mobileSkinNeedsDesktopTitle),
+        content: Text(text.mobileSkinNeedsDesktop),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(text.ok),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.shell.localizations;
+    return DefaultTabController(
+      length: 2,
+      child: Builder(
+        builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(text.skins),
+              bottom: TabBar(
+                tabs: [
+                  Tab(text: text.skinsInstalled),
+                  Tab(text: text.skinsOnline),
+                ],
+              ),
+            ),
+            // Importing a file belongs to the installed skins.
+            floatingActionButton: ListenableBuilder(
+              listenable: tabs,
+              builder: (context, _) => tabs.index == 0
+                  ? FloatingActionButton.extended(
+                      onPressed: _busy ? null : () => unawaited(_import()),
+                      icon: const Icon(Icons.add),
+                      label: Text(text.mobileImportSkin),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            body: SafeArea(
+              top: false,
+              child: TabBarView(
+                // A sideways swipe is left to the browser's own previews and
+                // text field; the tabs are tapped.
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _installed(),
+                  SkinBrowserPage(
+                    library: _library,
+                    install: _download,
+                    handheld: true,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _installed() {
+    final text = widget.shell.localizations;
+    return ListenableBuilder(
+      listenable: _skins,
+      builder: (context, _) {
+        final skins = _skins.sortedSkins;
+        return Column(
+          children: [
+            if (_busy) const LinearProgressIndicator(),
+            Expanded(
+              child: ListView.separated(
+                // Room for the last row above the button.
+                padding: const EdgeInsets.only(top: 12, bottom: 88),
+                // Without it the previews run into one another.
+                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                itemCount: skins.length,
+                itemBuilder: (context, index) {
+                  final info = skins[index];
+                  final active = info.name == _skins.active.name;
+                  return ListTile(
+                    key: ValueKey(info.name),
+                    leading: _SkinThumbnail(info: info, skins: _skins),
+                    title: Text(info.name),
+                    selected: active,
+                    onTap: () => unawaited(_run(() => _skins.apply(info))),
+                    trailing: info.isBundled
+                        ? (active ? const Icon(Icons.check) : null)
+                        : IconButton(
+                            tooltip: text.delete,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => unawaited(
+                              _run(() => _skins.remove(info)),
+                            ),
+                          ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SkinThumbnail extends StatefulWidget {
+  const _SkinThumbnail({required this.info, required this.skins});
+
+  final SkinInfo info;
+  final SkinManager skins;
+
+  @override
+  State<_SkinThumbnail> createState() => _SkinThumbnailState();
+}
+
+class _SkinThumbnailState extends State<_SkinThumbnail> {
+  late final Future<ui.Image?> _preview = _load();
+
+  Future<ui.Image?> _load() async {
+    final registry = await SkinRegistry.load(
+      await SkinManager.skinsDirectory(),
+    );
+    return SkinPreviewer(
+      registry,
+      SkinManager.defaultFormats,
+    ).previewImage(widget.info);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 72,
+      height: 56,
+      child: FutureBuilder<ui.Image?>(
+        future: _preview,
+        builder: (context, snapshot) => snapshot.data == null
+            ? const Icon(Icons.palette_outlined)
+            : RawImage(image: snapshot.data, fit: BoxFit.contain),
+      ),
+    );
+  }
+}

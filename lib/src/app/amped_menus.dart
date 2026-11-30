@@ -17,6 +17,7 @@ import "package:window_dock/window_dock.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/playlist_generator.dart";
+import "../library/ratings.dart";
 import "../main_window/presets_window.dart";
 import "../player/playlist.dart";
 import "../player/video_cast.dart" show VideoCastController;
@@ -789,7 +790,7 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,
-        children: _ratingItems(shell, [
+        children: ratingItems(shell.ratings, shell.localizations, [
           for (final index in selected) playlist.entries[index].location,
         ]),
       ),
@@ -804,24 +805,31 @@ abstract final class AmpedMenus {
 
   /// The choices of a "Rate" menu for the items at [locations]: five stars
   /// down to none, with the rating they all have checked, or each of theirs
-  /// marked when they differ.
-  static List<NativeMenuItem> _ratingItems(
-    AmpedShell shell,
-    List<String> locations,
-  ) {
+  /// marked when they differ. [starsLabel] writes a rating of one star or
+  /// more; [onRate] rates instead of [ratings] alone.
+  static List<NativeMenuItem> ratingItems(
+    Ratings ratings,
+    AppLocalizations localizations,
+    List<String> locations, {
+    String Function(int stars)? starsLabel,
+    Future<void> Function(List<String> locations, int stars)? onRate,
+  }) {
     final current = {
-      for (final location in locations) shell.ratings.ratingOf(location),
+      for (final location in locations) ratings.ratingOf(location),
     };
+    final rate = onRate ?? ratings.rate;
     return [
       for (var stars = maxRating; stars >= 0; stars--)
         NativeMenuItem(
-          label: stars == 0 ? shell.localizations.noRating : "*" * stars,
+          label: stars == 0
+              ? localizations.noRating
+              : starsLabel?.call(stars) ?? "*" * stars,
           checkable: true,
           checked: current.length == 1 && current.contains(stars),
           mixed: current.length > 1 && current.contains(stars),
           onSelected: locations.isEmpty
               ? null
-              : () => unawaited(shell.ratings.rate(locations, stars)),
+              : () => unawaited(rate(locations, stars)),
         ),
     ];
   }
@@ -930,7 +938,7 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: localizations.mlMenuRate(count),
-        children: _ratingItems(shell, paths),
+        children: ratingItems(shell.ratings, localizations, paths),
       ),
       if (!fromServer) ...[
         const NativeMenuItem.separator(),

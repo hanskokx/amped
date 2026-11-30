@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+- First version of Amped for iPhone, iPad and Android: the main window,
+  equalizer and playlist editor, worked by touch. The main window's top-left
+  menu button leads to everything else.
+- On phones and tablets, an upright screen stacks the windows, and a wide one
+  puts the playlist beside the other two. On tablets the windows stop at double
+  size, over the glow of the app's icon.
+- On phones and tablets, double-tap a title bar or use its button to shade a
+  window. The equalizer and playlist can be closed too, and the playlist takes
+  the free height. The main window has no minimize or close button.
+- On phones and tablets, open the visualizer from the menu. It takes the room a
+  shaded or closed window leaves, or shares the playlist's, and can also run
+  full screen.
+- On phones and tablets, long-press a playlist track to start selecting, and
+  tap more to add them. A second long press on a selected track opens its menu.
+  To deselect them all, use Android's Back gesture or the **SEL** button.
+- On phones and tablets, add files, whole folders or addresses to the playlist,
+  and save and open playlists.
+- On phones and tablets, the Media Library takes remote sources (Plex,
+  Jellyfin, Subsonic/Navidrome, SoundCloud, Audiobookshelf and podcasts) and
+  music on the device. iPhone and iPad list the Music library once you allow
+  it. On Android, you add folders as sources. Both are kept up to date as they
+  change.
+- On phones and tablets, you can rate tracks from one to five stars: long-press
+  one in the Media Library, or a selected one in the playlist. The Media
+  Library shows the stars and can list the best rated first. As on desktop,
+  Navidrome (and other Subsonic servers), Plex and Jellyfin keep their own
+  ratings.
+- On phones and tablets, music plays in the background, with the system's media
+  controls and the cover.
+- On phones and tablets, skins can be classic or Bamp ones, from a file or from
+  the online skin browser. Modern and Audacious skins need the desktop app.
+  There is no video there.
+
 ## 0.1.4
 
 - Adding an archive full of skins, such as a download of one skin in several

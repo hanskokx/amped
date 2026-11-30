@@ -6,6 +6,7 @@ import "dart:ui" as ui;
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
+import "package:flutter/physics.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -113,6 +114,10 @@ class _PlMainLayoutState extends State<_PlMainLayout>
   /// The row a Shift-click (or Shift+arrow) extends the selection from.
   int _anchor = 0;
 
+  /// Whether a handheld's list is in selection mode, where a tap picks or
+  /// unpicks a row. It ends when nothing is picked.
+  bool _selecting = false;
+
   /// The keyboard cursor row (the last clicked or arrowed-to row).
   int _cursor = 0;
   Duration? _lastClickTime;
@@ -202,7 +207,8 @@ class _PlMainLayoutState extends State<_PlMainLayout>
     if (row < 0 || row >= _visibleRows) return;
     final index = _offset + row;
     if (index >= _playlist.length) {
-      _playlist.selectNone();
+      // A finger beside the tracks is too easily a miss to unpick them.
+      if (!ClassicHandheld.of(context)) _playlist.selectNone();
       return;
     }
     final keyboard = HardwareKeyboard.instance;
@@ -232,6 +238,49 @@ class _PlMainLayoutState extends State<_PlMainLayout>
       _playlist.select(selection);
     } else {
       _playlist.select({index});
+    }
+  }
+
+  /// The row under [local] on a handheld, or -1 below the last one.
+  int _touchedRow(Offset local) {
+    final index = _offset + ((local.dy - _rowsLocalTop) / _rowStride).floor();
+    return index >= 0 && index < _playlist.length ? index : -1;
+  }
+
+  void _toggleRow(int index) {
+    final selection = Set.of(_playlist.selected);
+    if (!selection.remove(index)) selection.add(index);
+    _cursor = _anchor = index;
+    _playlist.select(selection);
+    if (selection.isEmpty) _selecting = false;
+  }
+
+  /// A tap on a handheld: in selection mode it picks or unpicks the row,
+  /// otherwise it is a click.
+  void _onTouchTap(Offset local) {
+    if (!_selecting) {
+      _onListPress(local);
+      return;
+    }
+    // Only Back and the SEL menu unpick everything at once.
+    final index = _touchedRow(local);
+    if (index >= 0) _toggleRow(index);
+  }
+
+  /// A long press on a handheld selects the row and starts selection mode.
+  /// Held again on a picked row, it opens the menu for what is picked.
+  void _onTouchLongPress(Offset local) {
+    final index = _touchedRow(local);
+    if (index < 0) return;
+    if (!_selecting) {
+      _selecting = true;
+      _lastClickTime = null;
+      _cursor = _anchor = index;
+      _playlist.select({index});
+    } else if (_playlist.selected.contains(index)) {
+      widget.host.showMenu(ClassicMenu.playlistContext, null);
+    } else {
+      _toggleRow(index);
     }
   }
 
@@ -325,6 +374,8 @@ class _PlMainLayoutState extends State<_PlMainLayout>
       }
     }
     _offset = _offset.clamp(0, max(0, playlist.length - _visibleRows));
+    // Unpicked from outside the list: by Back or the SEL menu, say.
+    if (playlist.selected.isEmpty) _selecting = false;
     return SkinWheelScroll(
       onScroll: _scrollBy,
       child: Stack(
@@ -386,26 +437,34 @@ class _PlMainLayoutState extends State<_PlMainLayout>
             left: _listLeft,
             width: width - 20 - _listLeft,
             height: bodyHeight,
-            child: Listener(
-              onPointerDown: (event) {
-                if (event.buttons != kSecondaryButton) return;
-                SkinSecondaryClaim.claim(event);
-                _menuPointer = event.pointer;
-                _onListRightPress(
-                  event.localPosition + const Offset(_listLeft, 0),
-                );
-              },
-              onPointerUp: (event) {
-                if (event.pointer != _menuPointer) return;
-                _menuPointer = null;
-                host.showMenu(ClassicMenu.playlistContext, null);
-              },
-              child: SkinDragTarget(
-                cursor: normal,
-                onStart: (p) => _onListPress(p + const Offset(_listLeft, 0)),
-                child: const SizedBox.expand(),
-              ),
-            ),
+            child: ClassicHandheld.of(context)
+                ? _PlTouchList(
+                    onTap: (p) => _onTouchTap(p + const Offset(_listLeft, 0)),
+                    onLongPress: (p) =>
+                        _onTouchLongPress(p + const Offset(_listLeft, 0)),
+                    onScroll: _scrollBy,
+                  )
+                : Listener(
+                    onPointerDown: (event) {
+                      if (event.buttons != kSecondaryButton) return;
+                      SkinSecondaryClaim.claim(event);
+                      _menuPointer = event.pointer;
+                      _onListRightPress(
+                        event.localPosition + const Offset(_listLeft, 0),
+                      );
+                    },
+                    onPointerUp: (event) {
+                      if (event.pointer != _menuPointer) return;
+                      _menuPointer = null;
+                      host.showMenu(ClassicMenu.playlistContext, null);
+                    },
+                    child: SkinDragTarget(
+                      cursor: normal,
+                      onStart: (p) =>
+                          _onListPress(p + const Offset(_listLeft, 0)),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
           ),
           // The scrollbar (`do_vscroll`).
           Positioned(
@@ -436,7 +495,7 @@ class _PlMainLayoutState extends State<_PlMainLayout>
           ),
           // The mini visualization while the main window is closed, in a
           // wide enough editor (`hPLVisWindow`).
-          if (width >= 350)
+          if (width >= 350 && !ClassicHandheld.of(context))
             Positioned(
               left: width - 150 - 75,
               top: height - 26,
@@ -610,15 +669,90 @@ class _PlMainLayoutState extends State<_PlMainLayout>
             ],
           ),
           _PlTitleButtons(host: host, skin: skin, width: width, shade: false),
-          _PlResizeHandle(
-            host: host,
-            skin: skin,
-            width: width,
-            height: height,
-            shade: false,
-          ),
+          if (!ClassicHandheld.of(context))
+            _PlResizeHandle(
+              host: host,
+              skin: skin,
+              width: width,
+              height: height,
+              shade: false,
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// The song list under a finger: taps and long presses go to the list's
+/// selection, and a drag scrolls the rows, coasting on after a fling.
+class _PlTouchList extends StatefulWidget {
+  const _PlTouchList({
+    required this.onTap,
+    required this.onLongPress,
+    required this.onScroll,
+  });
+
+  final ValueChanged<Offset> onTap;
+  final ValueChanged<Offset> onLongPress;
+
+  /// Called with the rows to scroll; positive moves towards later rows.
+  final ValueChanged<int> onScroll;
+
+  @override
+  State<_PlTouchList> createState() => _PlTouchListState();
+}
+
+class _PlTouchListState extends State<_PlTouchList>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fling = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(_coast);
+
+  /// Where the list has been dragged to, in skin pixels, and how many whole
+  /// rows of that have been scrolled.
+  double _travel = 0;
+  int _rows = 0;
+
+  void _moveTo(double travel) {
+    _travel = travel;
+    final rows = _travel ~/ _rowStride;
+    if (rows == _rows) return;
+    widget.onScroll(rows - _rows);
+    _rows = rows;
+  }
+
+  void _coast() => _moveTo(_fling.value);
+
+  @override
+  void dispose() {
+    _fling.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey("playlist-touch-list"),
+      behavior: HitTestBehavior.opaque,
+      // A touch stops a coasting list.
+      onTapDown: (_) => _fling.stop(),
+      onTapUp: (details) => widget.onTap(details.localPosition),
+      onLongPressStart: (details) => widget.onLongPress(details.localPosition),
+      onVerticalDragStart: (_) {
+        _fling.stop();
+        _travel = 0;
+        _rows = 0;
+      },
+      onVerticalDragUpdate: (details) => _moveTo(_travel - details.delta.dy),
+      onVerticalDragEnd: (details) {
+        _fling.animateWith(
+          FrictionSimulation(
+            0.135,
+            _travel,
+            -(details.primaryVelocity ?? 0),
+          ),
+        );
+      },
     );
   }
 }
@@ -1878,13 +2012,14 @@ class _PlShadeLayout extends StatelessWidget {
             ),
           ),
           _PlTitleButtons(host: host, skin: skin, width: width, shade: true),
-          _PlResizeHandle(
-            host: host,
-            skin: skin,
-            width: width,
-            height: _plShadeHeight,
-            shade: true,
-          ),
+          if (!ClassicHandheld.of(context))
+            _PlResizeHandle(
+              host: host,
+              skin: skin,
+              width: width,
+              height: _plShadeHeight,
+              shade: true,
+            ),
         ],
       ),
     );

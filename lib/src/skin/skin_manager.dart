@@ -18,6 +18,12 @@ import "skin_bundle.dart";
 import "skin_color_themes.dart";
 import "skin_views.dart";
 
+/// A modern or Audacious skin offered to an app that only shows classic and
+/// Bamp skins.
+final class DesktopOnlySkinException implements Exception {
+  const DesktopOnlySkinException();
+}
+
 /// Owns the installed skins, the active selection, and the loaded [Skin].
 ///
 /// A [ModernSkin] carries the classic base skin that draws the windows the
@@ -25,7 +31,44 @@ import "skin_views.dart";
 /// and broadcast to the Equalizer/Playlist sub-windows by whoever owns the
 /// manager.
 class SkinManager extends ChangeNotifier {
-  SkinManager._(this._registry, this._formats, this._current);
+  SkinManager._(
+    this._registry,
+    this._formats,
+    this._current, {
+    this.classicOnly = false,
+  });
+
+  /// Whether only classic and Bamp skins are offered, as on a phone or
+  /// tablet, which has no room for the layouts of the others.
+  final bool classicOnly;
+
+  /// Whether the installed skin [info] is offered. Only a modern one is ever
+  /// left out: what else is installed got past [needsDesktop], whatever
+  /// family its manifest records.
+  static bool _allowed(SkinInfo info, {required bool classicOnly}) =>
+      !classicOnly || !info.modern;
+
+  /// Whether [bytes], from the file [fileName], is a skin that only the
+  /// desktop app can show: a modern or an Audacious one. Throws a
+  /// [FormatException] when [bytes] is no skin archive at all.
+  static Future<bool> needsDesktop(Uint8List bytes, {String? fileName}) async {
+    if (WasabiArchive.tryOpen(bytes) != null) return true;
+    final contents = await openSkinArchive(
+      bytes,
+      formats: defaultFormats,
+      fileName: fileName,
+    );
+    return switch (contents.format) {
+      SkinFormat.classic || SkinFormat.bamp => false,
+      SkinFormat.wasabi => true,
+      // A PNG among its bitmaps is enough for a skin to count as Audacious,
+      // and classic skins have those too, the bundled one among them. A
+      // `.wsz` is a classic skin unless it brings an Audacious layout.
+      SkinFormat.audacious =>
+        !(fileName?.toLowerCase().endsWith(".wsz") ?? false) ||
+            contents.files.containsKey("skin.hints"),
+    };
+  }
 
   /// The skin families the app supports, wired up in one place.
   ///
@@ -51,11 +94,14 @@ class SkinManager extends ChangeNotifier {
   bool Function(SkinWindow window) _isShaded = (_) => false;
 
   /// The installed skins, base first, in scan order.
-  List<SkinInfo> get skins => _registry.skins;
+  List<SkinInfo> get skins => [
+    for (final info in _registry.skins)
+      if (_allowed(info, classicOnly: classicOnly)) info,
+  ];
 
   /// The installed skins by name, as the menus list them.
   List<SkinInfo> get sortedSkins =>
-      [..._registry.skins]
+      [...skins]
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   /// The currently selected skin.
@@ -88,15 +134,24 @@ class SkinManager extends ChangeNotifier {
 
   /// Scans the skins directory and activates the saved skin (defaults to the
   /// first built-in skin). With [safeStart] the base skin is put on instead,
-  /// and the saved choice is kept.
-  static Future<SkinManager> load({bool safeStart = false}) async {
+  /// and the saved choice is kept. [classicOnly] offers only the skins a
+  /// phone or tablet can show.
+  static Future<SkinManager> load({
+    bool safeStart = false,
+    bool classicOnly = false,
+  }) async {
     final skinsDir = await skinsDirectory();
-    await _mountClassicPro();
-    LicenseRegistry.addLicense(() async* {
-      yield LicenseEntryWithLineBreaks([
-        "ClassicPro",
-      ], await rootBundle.loadString("assets/plugins/ClassicPro-LICENSE.txt"));
-    });
+    if (!classicOnly) {
+      await _mountClassicPro();
+      LicenseRegistry.addLicense(() async* {
+        yield LicenseEntryWithLineBreaks(
+          [
+            "ClassicPro",
+          ],
+          await rootBundle.loadString("assets/plugins/ClassicPro-LICENSE.txt"),
+        );
+      });
+    }
     final registry = await SkinRegistry.load(skinsDir);
     final repaired = await registry.migrateFormats(
       (names) => defaultFormats.identifyNames(names, SkinFormat.classic),
@@ -111,19 +166,22 @@ class SkinManager extends ChangeNotifier {
     }
 
     final skins = <String, BuiltInSkin>{
-      ...await AmpedModernSkinLoader.loadAssets(),
+      if (!classicOnly) ...await AmpedModernSkinLoader.loadAssets(),
       ...await AmpedClassicSkinLoader.loadAssets(formats: defaultFormats),
     };
 
     await _installBuiltIn(registry, skins, defaultFormats);
 
     final saved = await PlayerState.loadActiveSkin();
-    final savedInfo = saved == null
+    var savedInfo = saved == null
         ? null
         : registry.byName(saved) ??
               (saved == legacyBaseSkinName
                   ? registry.byName(baseSkinName)
                   : null);
+    if (savedInfo != null && !_allowed(savedInfo, classicOnly: classicOnly)) {
+      savedInfo = null;
+    }
 
     SkinInfo? defaultSkin;
     for (final name in skins.keys) {
@@ -143,8 +201,12 @@ class SkinManager extends ChangeNotifier {
       active: active,
     );
 
-    final manager = SkinManager._(registry, defaultFormats, current)
-      ..skippedSkin = active.name == wanted.name ? null : wanted;
+    final manager = SkinManager._(
+      registry,
+      defaultFormats,
+      current,
+      classicOnly: classicOnly,
+    )..skippedSkin = active.name == wanted.name ? null : wanted;
     manager._current.followShades(manager._isShaded);
     return manager;
   }
@@ -381,6 +443,7 @@ class SkinManager extends ChangeNotifier {
   /// none can.
   Future<SkinInfo> _installBundle(Uint8List bytes) async {
     final installed = <SkinInfo>[];
+    var desktopOnly = false;
     for (final skin in skinsInBundle(bytes, formats: _formats)) {
       try {
         installed.add(
@@ -391,6 +454,7 @@ class SkinManager extends ChangeNotifier {
           ),
         );
       } on Object catch (error) {
+        desktopOnly = desktopOnly || error is DesktopOnlySkinException;
         Arcane.log(
           "Could not install a skin from the bundle",
           metadata: {"file": skin.fileName, "error": "$error"},
@@ -399,7 +463,10 @@ class SkinManager extends ChangeNotifier {
         );
       }
     }
-    if (installed.isEmpty) throw const FormatException("Not a skin");
+    if (installed.isEmpty) {
+      if (desktopOnly) throw const DesktopOnlySkinException();
+      throw const FormatException("Not a skin");
+    }
     // Applying the first does not announce the others when it is already on.
     notifyListeners();
     return installed.first;
@@ -413,6 +480,9 @@ class SkinManager extends ChangeNotifier {
     String? fileName,
     Set<String> taken = const {},
   }) async {
+    if (classicOnly && await needsDesktop(bytes, fileName: fileName)) {
+      throw const DesktopOnlySkinException();
+    }
     final wal = WasabiArchive.tryOpen(bytes);
     if (wal == null) {
       return _registry.importArchive(

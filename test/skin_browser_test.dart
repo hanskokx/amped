@@ -111,6 +111,59 @@ void main() {
     expect(page.skins.map((s) => s.md5), ["a"]);
   });
 
+  testWidgets("on a handheld, modern skins are left out and paging goes on", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // A first page of nothing but modern skins, then two classic ones.
+    final library = _FakeLibrary({
+      "": [
+        for (var i = 0; i < WebampSkinLibrary.pageSize; i++)
+          WebampSkin(
+            md5: "m$i",
+            fileName: "Modern $i.wal",
+            downloadUrl: "https://example.test/m$i.wal",
+          ),
+        _skin("a", "Alpha.wsz"),
+        _skin("b", "Beta.wsz"),
+      ],
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SkinBrowserPage(
+            library: library,
+            handheld: true,
+            install: (bytes, {name, fileName}) async =>
+                throw const FormatException(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("Alpha"), findsOneWidget);
+    expect(find.textContaining("Modern"), findsNothing);
+    expect(library.offsets, [0, WebampSkinLibrary.pageSize]);
+    // No hover on a touch screen: the buttons are there already.
+    expect(find.byIcon(Icons.download), findsNWidgets(2));
+
+    // A swipe in the preview steps to the next skin.
+    await tester.tap(find.text("Alpha"));
+    await tester.pumpAndSettle();
+    final preview = find.byType(Dialog);
+    await tester.fling(preview, const Offset(-200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: preview, matching: find.text("Beta")),
+      findsOneWidget,
+    );
+  });
+
   Future<_FakeLibrary> pump(
     WidgetTester tester,
     _FakeLibrary library,

@@ -265,9 +265,19 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
   }
 
-  static bool isAudio(String path) =>
-      audioExtensions.contains(extensionOf(path)) ||
-      decodedExtensions.contains(extensionOf(path));
+  /// Audio that SoLoud plays through a phone's own decoders: AAC, mostly in
+  /// an MP4 container.
+  static const Set<String> systemAudioExtensions = {"m4a", "m4b", "aac"};
+
+  /// Whether [systemAudioExtensions] are taken: on a phone or tablet.
+  static bool takesSystemAudio = Platform.isAndroid || Platform.isIOS;
+
+  static bool isAudio(String path) {
+    final extension = extensionOf(path);
+    return audioExtensions.contains(extension) ||
+        decodedExtensions.contains(extension) ||
+        (takesSystemAudio && systemAudioExtensions.contains(extension));
+  }
 
   /// Whether [path] is a sound SoLoud cannot decode, so media_kit decodes
   /// it first: by extension, or for `.ogg` and `.oga` by content (Ogg
