@@ -14,6 +14,7 @@ import "../player/player_state.dart";
 import "../skin/skin_manager.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
+import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
 import "mobile_shell.dart";
 
@@ -142,7 +143,10 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: ThemeData.dark(),
-      home: MobilePlayerScreen(shell: widget.shell),
+      home: MobileMenuGuide(
+        onOpenMenu: widget.shell.showMainMenu,
+        child: MobilePlayerScreen(shell: widget.shell),
+      ),
     );
   }
 }
