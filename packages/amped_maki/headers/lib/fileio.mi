@@ -1,0 +1,22 @@
+// fileio.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __FILEIO_MI
+#define __FILEIO_MI
+
+extern class @{836F8B2E-E0D1-4DB4-937F-0D0A04C8DCD1}@ Object &File;
+extern class @{417FFB69-987F-4BE8-8D87-D9965EEEC868}@ File &XmlDoc;
+
+extern boolean File.exists();
+extern int File.getSize();
+extern File.load(String p1);
+extern XmlDoc.parser_addCallback(String p1);
+extern String XmlDoc.parser_destroy();
+extern String XmlDoc.parser_onCallback(String p1, String p2, list p3, list p4);
+extern String XmlDoc.parser_onCloseCallback(String p1, String p2);
+extern String XmlDoc.parser_onError(String p1, int p2, String p3, int p4, String p5);
+extern XmlDoc.parser_start();
+
+#endif

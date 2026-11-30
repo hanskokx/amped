@@ -1,0 +1,41 @@
+// pldir.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __PLDIR_MI
+#define __PLDIR_MI
+
+extern class @{61A7ABAD-7D79-41F6-B1D0-E1808603A4F4}@ Object _predecl PlDir;
+extern class @{345BEEBC-0229-4921-90BE-6CB6A49A79D9}@ Object _predecl &PlEdit;
+
+extern PlDir.enqueueItem(int p1);
+extern String PlDir.getItemName(int p1);
+extern int PlDir.getNumItems();
+extern PlDir.playItem(int p1);
+extern PlDir.refresh();
+extern PlDir.renameItem(int p1, String p2);
+extern PlDir.showCurrentlyPlayingEntry();
+extern PlEdit.clear();
+extern PlEdit.enqueueFile(string p1);
+extern int PlEdit.getCurrentIndex();
+extern String PlEdit.getFileName(int p1);
+extern String PlEdit.getLength(int p1);
+extern String PlEdit.getMetaData(int p1, String p2);
+extern int PlEdit.getNextSelectedTrack(int p1);
+extern int PlEdit.getNumSelectedTracks();
+extern int PlEdit.getNumTracks();
+extern int PlEdit.getRating(int p1);
+extern String PlEdit.getTitle(int p1);
+extern PlEdit.moveDown(int p1);
+extern PlEdit.moveTo(int p1, int p2);
+extern PlEdit.moveUp(int p1);
+extern PlEdit.onPleditModified();
+extern PlEdit.playTrack(int p1);
+extern PlEdit.removeTrack(int p1);
+extern PlEdit.setRating(int p1, int p2);
+extern PlEdit.showCurrentlyPlayingTrack();
+extern PlEdit.showTrack(int p1);
+extern PlEdit.swapTracks(int p1, int p2);
+
+#endif

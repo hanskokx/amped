@@ -1,9 +1,17 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-/// The Amped landing page.
+import 'legal.dart';
+
+/// The Amped website: the landing page, or one of the legal pages.
 class App extends StatelessComponent {
   const App({super.key});
+
+  /// The legal pages, by the path each is served at.
+  static const legalPages = {
+    '/privacy': LegalPage.privacy,
+    '/terms': LegalPage.terms,
+  };
 
   static const _repository = 'https://github.com/hanskokx/amped';
   static const _releases = '$_repository/releases/latest';
@@ -111,19 +119,40 @@ class App extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
+    final path = Uri.parse(context.url).path;
+    final legal = legalPages[path.startsWith('/') ? path : '/$path'];
     return div([
       div(classes: 'glow', []),
-      header(classes: 'wrap top', [
-        a(classes: 'brand', href: '/', [
-          img(src: 'images/amped.png', alt: '', width: 36, height: 36),
-          Component.text('Amped'),
-        ]),
-        nav([
-          a(href: '#skins', [Component.text('Skins')]),
-          a(href: '#features', [Component.text('Features')]),
-          _external(_repository, 'GitHub'),
-        ]),
+      _header(home: legal == null),
+      if (legal != null) legal else ..._home(),
+      footer([
+        Component.text('© Amped'),
+        _external(_repository, 'Source'),
+        _external('$_repository/issues', 'Report a bug'),
+        a(href: '/privacy', [Component.text('Privacy')]),
+        a(href: '/terms', [Component.text('Terms')]),
       ]),
+    ]);
+  }
+
+  static Component _header({required bool home}) {
+    // From another page, the section links go back to the homepage.
+    final base = home ? '' : '/';
+    return header(classes: 'wrap top', [
+      a(classes: 'brand', href: '/', [
+        img(src: 'images/amped.png', alt: '', width: 36, height: 36),
+        Component.text('Amped'),
+      ]),
+      nav([
+        a(href: '$base#skins', [Component.text('Skins')]),
+        a(href: '$base#features', [Component.text('Features')]),
+        _external(_repository, 'GitHub'),
+      ]),
+    ]);
+  }
+
+  /// Everything on the landing page between the top bar and the footer.
+  static List<Component> _home() => [
       section(classes: 'wrap hero', [
         div([
           h1([
@@ -321,13 +350,7 @@ class App extends StatelessComponent {
           ],
         ],
       ),
-      footer([
-        Component.text('© Amped'),
-        _external(_repository, 'Source'),
-        _external('$_repository/issues', 'Report a bug'),
-      ]),
-    ]);
-  }
+  ];
 
   /// A link to another site, which opens in a new tab.
   static Component _external(String href, String label, {String? classes}) => a(
