@@ -3144,5 +3144,13 @@
   "mobileMoveUp": "Move up",
   "@mobileMoveUp": {"description": "Phone and tablet app: menu entry that moves tracks up in a saved playlist."},
   "mobileMoveDown": "Move down",
-  "@mobileMoveDown": {"description": "Phone and tablet app: menu entry that moves tracks down in a saved playlist."}
+  "@mobileMoveDown": {"description": "Phone and tablet app: menu entry that moves tracks down in a saved playlist."},
+  "mobileMenuGuideTitle": "Getting started",
+  "@mobileMenuGuideTitle": {"description": "Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button."},
+  "mobileMenuGuideMessage": "Tap this button to open the main menu.",
+  "@mobileMenuGuideMessage": {"description": "Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window."},
+  "mobileMainMenuButton": "Open the main menu",
+  "@mobileMainMenuButton": {"description": "Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it."},
+  "mobileMenuGuideDismiss": "Got it",
+  "@mobileMenuGuideDismiss": {"description": "Phone and tablet app: button that closes the first-run guide."}
 }

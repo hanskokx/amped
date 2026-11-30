@@ -2697,4 +2697,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileMoveDown => 'Move down';
+
+  @override
+  String get mobileMenuGuideTitle => 'Getting started';
+
+  @override
+  String get mobileMenuGuideMessage => 'Tap this button to open the main menu.';
+
+  @override
+  String get mobileMainMenuButton => 'Open the main menu';
+
+  @override
+  String get mobileMenuGuideDismiss => 'Got it';
 }

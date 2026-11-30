@@ -4544,6 +4544,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get mobileMoveDown;
+
+  /// Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get mobileMenuGuideTitle;
+
+  /// Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap this button to open the main menu.'**
+  String get mobileMenuGuideMessage;
+
+  /// Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the main menu'**
+  String get mobileMainMenuButton;
+
+  /// Phone and tablet app: button that closes the first-run guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get mobileMenuGuideDismiss;
 }
 
 class _AppLocalizationsDelegate
