@@ -115,13 +115,15 @@ class SavedPlaylists extends ChangeNotifier {
   }
 
   /// Appends [locations] to the playlist.
-  Future<void> append(int id, Iterable<String> locations) async {
+  Future<void> append(int id, Iterable<String> locations) => appendItems(id, [
+    for (final location in locations) SavedPlaylistItem(location),
+  ]);
+
+  /// Appends [items], with the titles they carry, to the playlist.
+  Future<void> appendItems(int id, Iterable<SavedPlaylistItem> items) async {
     final playlist = byId(id);
     if (playlist == null) return;
-    await _setItems(playlist, [
-      ...playlist.items,
-      for (final location in locations) SavedPlaylistItem(location),
-    ]);
+    await _setItems(playlist, [...playlist.items, ...items]);
   }
 
   /// Removes the entries at [indices] from the playlist.

@@ -51,13 +51,17 @@ double _number(String expression) {
   return preset.memory.values[preset.frame!.statements.last.slot];
 }
 
-/// A frame of a loud tone.
+/// A frame of a loud tone, with a deeper one under it that reaches the lowest
+/// value of the spectrum.
 VisFrame _tone([double amplitude = 0.8]) {
-  final samples = Float32List(1024);
-  for (var i = 0; i < samples.length; i++) {
-    samples[i] = amplitude * sin(i * 2 * pi * 3 / 512);
+  const length = VisFrame.windowSize;
+  final samples = Float32List(length);
+  for (var i = 0; i < length; i++) {
+    samples[i] =
+        amplitude *
+        (0.7 * sin(i * 2 * pi * 6 / length) + 0.3 * sin(i * 2 * pi / length));
   }
-  return VisFrame.compute(samples, samples);
+  return VisFrame.analyze(samples, samples);
 }
 
 /// Runs a preset for [frames] frames, 1/60 s apart.
@@ -226,6 +230,21 @@ void main() {
       );
       expect(preset.operations, 3 + 4 + 2);
     });
+  });
+
+  test("preset files are known by three extensions, .ampvis first", () {
+    expect(Preset.extensions, ["ampvis", "avz", "aviz"]);
+    expect(Preset.extensions.first, Preset.extension);
+    for (final extension in Preset.extensions) {
+      expect(Preset.extensionOf("/a b/c.$extension"), extension);
+      expect(
+        Preset.extensionOf("C:\\x\\Y.${extension.toUpperCase()}"),
+        extension,
+      );
+    }
+    for (final name in ["a.wsz", "avz", "a.avz.txt", "a.avzz", "a.xaviz"]) {
+      expect(Preset.extensionOf(name), isNull, reason: name);
+    }
   });
 
   test("information keeps a web address", () {
@@ -753,6 +772,36 @@ void main() {
     });
   });
 
+  test("each band answers to its own part of the spectrum", () {
+    // A tone at [bin] times the sample rate over the window's size.
+    List<int> bands(int bin) {
+      final samples = Float32List.fromList([
+        for (var i = 0; i < VisFrame.windowSize; i++)
+          0.2 * sin(2 * pi * bin * i / VisFrame.windowSize),
+      ]);
+      final rgb = _rgbAt(
+        _run(
+          _preset(
+            "[frame]\nbackground = rgb(bass * 4, mid * 40, treble * 200)\n"
+            "$_minimalShape",
+          ),
+          audio: VisFrame.analyze(samples, samples),
+        ),
+        0,
+        0,
+      );
+      return [rgb >> 16, rgb >> 8 & 0xff, rgb & 0xff];
+    }
+
+    for (final (bin, band) in [(3, 0), (40, 1), (300, 2)]) {
+      final levels = bands(bin);
+      expect(levels[band], greaterThan(0), reason: "bin $bin");
+      for (var other = 0; other < 3; other++) {
+        if (other != band) expect(levels[other], 0, reason: "bin $bin");
+      }
+    }
+  });
+
   test("the audio inputs follow the sound", () {
     final source = _preset(
       "[frame]\nbackground = rgb(bass * 4, beat, bass_rel / 4)\n"
@@ -886,8 +935,6 @@ void main() {
     final frame = await worker!.render(
       left: null,
       right: null,
-      spectrumChannels: 2,
-      waveformChannels: 2,
       width: 32,
       height: 24,
       title: "3. Song",
@@ -915,8 +962,6 @@ void main() {
     final frame = await worker!.render(
       left: tone,
       right: tone,
-      spectrumChannels: 2,
-      waveformChannels: 2,
       width: 320,
       height: 240,
       title: "",

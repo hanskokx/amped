@@ -4,6 +4,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../app/content_width.dart";
 import "../player/tag_cache.dart" show SavedPlaylist;
 import "mobile_shell.dart";
 
@@ -50,20 +51,26 @@ class MobilePlaylistsPage extends StatelessWidget {
             final playlists = shell.savedPlaylists.playlists;
             if (playlists.isEmpty) {
               return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    text.mobileNoSavedPlaylists,
-                    textAlign: TextAlign.center,
+                child: ContentWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      text.mobileNoSavedPlaylists,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               );
             }
-            return ListView.builder(
-              // Room for the last row above the button.
+            return ContentWidthList(
               padding: const EdgeInsets.only(bottom: 88),
-              itemCount: playlists.length,
-              itemBuilder: (context, index) => _row(context, playlists[index]),
+              builder: (padding) => ListView.builder(
+                // Room for the last row above the button.
+                padding: padding,
+                itemCount: playlists.length,
+                itemBuilder: (context, index) =>
+                    _row(context, playlists[index]),
+              ),
             );
           },
         ),
@@ -106,7 +113,6 @@ class MobilePlaylistsPage extends StatelessWidget {
 
 /// Lets any file be picked as a playlist: the systems don't agree on what
 /// type a playlist file is.
-@visibleForTesting
 const anyPlaylistFile = XTypeGroup(
   label: "playlist",
   mimeTypes: ["*/*"],

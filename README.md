@@ -6,7 +6,7 @@ Amped is a desktop music player written in Flutter, for macOS, Windows and Linux
 
 ## Building
 
-Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages). One, `amped_vis_api`, is kept in a repository on a private server, so it is not accessible at this time. That may change in the future. Until then, `flutter pub get` only succeeds for those with access to it, and the release builds on GitHub are made by a workflow that has it.
+Most of Amped's parts (the skin engines, the media sources, window docking, logging, ...) are packages in [`packages/`](packages).
 
 ```shell
 flutter pub get
@@ -46,6 +46,30 @@ WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
 
+### Releasing the mobile builds
+
+The Release workflow attaches an APK and an unsigned IPA to each release. The
+IPA has to be signed by whoever installs it, with a sideloading tool such as
+[AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/).
+
+Android only installs an update that is signed with the same key as the app it
+replaces, so make the key once, keep a copy somewhere safe, and never replace
+it:
+
+```shell
+keytool -genkeypair -v -keystore amped.keystore -alias amped -keyalg RSA -keysize 4096 -validity 10000
+```
+
+The workflow reads it from these repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the output of `base64 -i amped.keystore`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`: `amped` with the command above
+- `ANDROID_KEY_PASSWORD`
+
+A local release build signs with the same key when `ANDROID_KEYSTORE` names the
+file and the other three are set, and with the debug key otherwise.
+
 ## Supported formats
 
 ### Audio
@@ -82,6 +106,10 @@ Played through media_kit (the sound goes through SoLoud, the picture shows in th
 - Audacious and Bamp skins: `.zip` (plain zips), and the tarballs Audacious
   skins also come in: `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`/`.tbz2`.
 - Modern (Wasabi) skins: `.wal`.
+
+### Visualizer presets
+
+`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_vis/doc/preset-language.md) under three names. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
 
 ## Linux build setup
 

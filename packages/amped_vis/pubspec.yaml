@@ -13,8 +13,7 @@ dependencies:
   amped_logging:
     path: ../amped_logging
   amped_vis_api:
-    git:
-      url: https://git.hadak.org/Amped/amped_vis_api.git
+    path: ../amped_vis_api
   flutter:
     sdk: flutter
 

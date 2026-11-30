@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "amped")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "org.hadak.amped")
+set(APPLICATION_ID "com.ampedplayer.amped")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -139,9 +139,9 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 # Desktop integration: launchers and Wayland compositors match the window to
 # this entry (via the application ID) to find the icon. Copy
 # share/applications and share/icons into ~/.local or /usr to register Amped.
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/org.hadak.amped.desktop"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/com.ampedplayer.amped.desktop"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications" COMPONENT Runtime)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/org.hadak.amped.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/com.ampedplayer.amped.png"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/512x512/apps"
   COMPONENT Runtime)
 

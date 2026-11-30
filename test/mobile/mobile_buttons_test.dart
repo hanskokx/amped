@@ -1,0 +1,177 @@
+import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/mobile_file_info.dart";
+import "package:amped/src/mobile/mobile_menu_sheet.dart";
+import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/player/audio_engine.dart" show AudioEngine;
+import "package:amped/src/player/player_state.dart";
+import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped/src/skin/skin_manager.dart";
+import "package:amped/src/tags/tag_io.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+class _Skins extends ChangeNotifier implements SkinManager {
+  @override
+  void followShades(bool Function(SkinWindow window) isShaded) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Credentials implements RemoteCredentialStore {
+  @override
+  Future<RemoteLogin?> read(String server) async => null;
+  @override
+  Future<void> write(String server, RemoteLogin login) async {}
+  @override
+  Future<void> delete(String server) async {}
+}
+
+void main() {
+  late MobileShell shell;
+  late AppLocalizations text;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    text = await AppLocalizations.delegate.load(const Locale("en"));
+    shell = MobileShell(
+      player: PlayerState(engine: AudioEngine()),
+      skins: _Skins(),
+      localizations: text,
+      sources: LibrarySourceManager(
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
+  });
+
+  Future<void> pump(WidgetTester tester, {Widget? home}) async {
+    tester.view.physicalSize = const Size(375, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: shell.navigatorKey,
+        scaffoldMessengerKey: shell.messengerKey,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home ?? const Scaffold(),
+      ),
+    );
+  }
+
+  /// Every menu the playlist's buttons open must have something to tap.
+  test("no playlist button opens an empty menu", () {
+    for (final menu in [
+      ClassicMenu.playlistAdd,
+      ClassicMenu.playlistRemove,
+      ClassicMenu.playlistRemoveMisc,
+      ClassicMenu.playlistSelect,
+      ClassicMenu.playlistMisc,
+      ClassicMenu.playlistFileInfo,
+      ClassicMenu.playlistSort,
+      ClassicMenu.playlistMiscOptions,
+      ClassicMenu.playlistList,
+    ]) {
+      expect(
+        touchMenuItems(shell.menuItems(menu)),
+        isNotEmpty,
+        reason: "$menu",
+      );
+    }
+    // The MISC button keeps all three of its submenus.
+    expect(
+      touchMenuItems(shell.menuItems(ClassicMenu.playlistMisc)),
+      hasLength(3),
+    );
+  });
+
+  testWidgets("every sort list entry has an icon of its own", (tester) async {
+    await pump(tester);
+    shell.showMenu(ClassicMenu.playlistSort, null);
+    await tester.pumpAndSettle();
+    final rows = tester.widgetList<ListTile>(find.byType(ListTile));
+    expect(rows, hasLength(8));
+    expect({for (final row in rows) (row.leading! as Icon).icon}, hasLength(8));
+  });
+
+  testWidgets("File info shows what is known of a stream", (tester) async {
+    await pump(tester);
+    await tester.runAsync(
+      () => shell.player.playlist.add(["http://radio.example/live"]),
+    );
+    // With nothing picked, it is about the current entry.
+    touchMenuItems(
+      shell.menuItems(ClassicMenu.playlistFileInfo),
+    ).single.onSelected!();
+    await tester.pumpAndSettle();
+    expect(find.byType(MobileTrackDetails), findsOneWidget);
+    expect(find.text("http://radio.example/live"), findsOneWidget);
+    await tester.tap(find.text(text.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(MobileTrackDetails), findsNothing);
+  });
+
+  testWidgets("File info with an empty playlist says so", (tester) async {
+    await pump(tester);
+    touchMenuItems(
+      shell.menuItems(ClassicMenu.playlistFileInfo),
+    ).single.onSelected!();
+    await tester.pump();
+    expect(find.text(text.mobilePlaylistEmpty), findsOneWidget);
+  });
+
+  testWidgets("a double tap on the song title opens a file's info", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.runAsync(
+      () => shell.player.playlist.add(["/no/such/song.mp3"]),
+    );
+    shell.showFileInfo();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MobileFileInfoPage), findsOneWidget);
+  });
+
+  testWidgets("the File Info page fits a phone", (tester) async {
+    const tags = FileTags(
+      format: TagFormat.mp3,
+      tagTypes: ["ID3v2"],
+      fields: {TagField.title: "Song"},
+      raw: [TagEntry("TIT2", "Song")],
+      editable: {TagField.title},
+      stream: StreamInfo(fileSize: 1234, sampleRate: 44100, channels: 2),
+    );
+    await pump(
+      tester,
+      home: MobileFileInfoPage(
+        shell: shell,
+        path: "/music/a.mp3",
+        read: (_) async => tags,
+        readPictures: (_) async => const FilePictures([], editable: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final tab in [
+      text.basicInfo,
+      text.advancedTab,
+      text.artworkTab,
+      text.id3v1Tab,
+      text.id3v2Tab,
+    ]) {
+      await tester.tap(find.widgetWithText(Tab, tab));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+    // There is no "Save As" picker on a phone.
+    await tester.tap(find.widgetWithText(Tab, text.artworkTab));
+    await tester.pumpAndSettle();
+    expect(find.text(text.uploadArtwork), findsOneWidget);
+  });
+}

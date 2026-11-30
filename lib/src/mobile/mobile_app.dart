@@ -10,10 +10,13 @@ import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/now_playing.dart";
+import "../dialogs/dialog_theme.dart";
 import "../player/player_state.dart";
 import "../skin/skin_manager.dart";
+import "../skin/skin_views.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
+import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
 import "mobile_shell.dart";
 
@@ -33,6 +36,7 @@ Future<void> runAmpedMobile() async {
   final PlayerState player = PlayerState(
     eqOpen: await PlayerState.loadEqOpen(fallback: true),
     plOpen: await PlayerState.loadPlOpen(fallback: true),
+    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
     timeRemaining: await PlayerState.loadTimeRemaining(),
     windowShade: await PlayerState.loadWindowShade(),
     eqShade: await PlayerState.loadEqShade(),
@@ -51,7 +55,7 @@ Future<void> runAmpedMobile() async {
   shell.attachSources();
   shell.bridge.listen();
   await shell.vis.load();
-  await shell.loadVisOpen();
+  await shell.loadWindows();
   shell.visualizer.attach();
   await _startMediaSession(shell);
   runApp(AmpedMobileApp(shell: shell, locale: locale));
@@ -67,7 +71,7 @@ Future<void> _startMediaSession(MobileShell shell) async {
     final handler = await AudioService.init(
       builder: AmpedAudioHandler.new,
       config: AudioServiceConfig(
-        androidNotificationChannelId: "org.hadak.amped.playback",
+        androidNotificationChannelId: "com.ampedplayer.amped.playback",
         androidNotificationChannelName:
             shell.localizations.mobileNotificationChannel,
         androidNotificationIcon: "drawable/ic_stat_amped",
@@ -133,16 +137,57 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: "Amped",
-      debugShowCheckedModeBanner: false,
-      navigatorKey: widget.shell.navigatorKey,
-      scaffoldMessengerKey: widget.shell.messengerKey,
-      locale: widget.locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: ThemeData.dark(),
-      home: MobilePlayerScreen(shell: widget.shell),
+    final skins = widget.shell.skins;
+    return ListenableBuilder(
+      listenable: skins,
+      builder: (context, home) {
+        final skin = skins.current.classicData;
+        return MaterialApp(
+          title: "Amped",
+          debugShowCheckedModeBanner: false,
+          navigatorKey: widget.shell.navigatorKey,
+          scaffoldMessengerKey: widget.shell.messengerKey,
+          locale: widget.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: skinTheme(
+            skinName: skins.active.name,
+            colors: skin.pledit,
+            artworkAccent: skin.artworkAccent,
+          ),
+          builder: (context, child) => MobileWidthLimits(child: child!),
+          home: home,
+        );
+      },
+      child: MobileMenuGuide(
+        onOpenMenu: widget.shell.showMainMenu,
+        child: MobilePlayerScreen(shell: widget.shell),
+      ),
+    );
+  }
+}
+
+/// Keeps dialogs from stretching across a wide screen.
+class MobileWidthLimits extends StatelessWidget {
+  const MobileWidthLimits({required this.child, super.key});
+
+  final Widget child;
+
+  static const maxDialogWidth = 560.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        dialogTheme: theme.dialogTheme.copyWith(
+          constraints: const BoxConstraints(
+            minWidth: 280,
+            maxWidth: maxDialogWidth,
+          ),
+        ),
+      ),
+      child: child,
     );
   }
 }

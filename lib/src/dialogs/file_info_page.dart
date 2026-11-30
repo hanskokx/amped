@@ -70,7 +70,9 @@ class FileInfoPage extends StatefulWidget {
   final PictureReader readPictures;
   final FileInfoSaver save;
   final ImageOpener openImage;
-  final ImageExporter exportImage;
+
+  /// Saves a picture to a file; no "Save As..." button without one.
+  final ImageExporter? exportImage;
 
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
@@ -329,7 +331,7 @@ class _FileInfoPageState extends State<FileInfoPage> {
     final selected = _selectedPicture;
     if (selected == null) return;
     try {
-      await widget.exportImage(_pictures[selected]);
+      await widget.exportImage?.call(_pictures[selected]);
     } on Object catch (error) {
       Arcane.log(
         "Could not save the image",
@@ -581,7 +583,9 @@ class _FileInfoPageState extends State<FileInfoPage> {
                               onChange: () => unawaited(
                                 _loadPicture(replaceSelected: true),
                               ),
-                              onSaveAs: () => unawaited(_exportPicture()),
+                              onSaveAs: widget.exportImage == null
+                                  ? null
+                                  : () => unawaited(_exportPicture()),
                               onDelete: _deletePicture,
                             ),
                             if (id3Tabs) ...[
@@ -615,50 +619,70 @@ class _FileInfoPageState extends State<FileInfoPage> {
                       ),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (lookup != null) ...[
-                    Tooltip(
-                      message: localizations.lookUpTagsTooltip,
-                      child: OutlinedButton(
-                        onPressed: canLookUp
-                            ? () => unawaited(_lookUp(lookup))
-                            : null,
-                        child: Text(localizations.lookUpTagsEllipsis),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: saveError != null
-                        ? Text(
-                            localizations.fileInfoWriteError(saveError),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                              fontSize: 12,
-                            ),
-                          )
-                        : _lookupApplied
-                        ? Text(
-                            localizations.tagLookupApplied,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12),
-                          )
-                        : const SizedBox(),
-                  ),
-                  FilledButton(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final lookUp = lookup == null
+                      ? null
+                      : Tooltip(
+                          message: localizations.lookUpTagsTooltip,
+                          child: OutlinedButton(
+                            onPressed: canLookUp
+                                ? () => unawaited(_lookUp(lookup))
+                                : null,
+                            child: Text(localizations.lookUpTagsEllipsis),
+                          ),
+                        );
+                  final status = saveError != null
+                      ? Text(
+                          localizations.fileInfoWriteError(saveError),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 12,
+                          ),
+                        )
+                      : _lookupApplied
+                      ? Text(
+                          localizations.tagLookupApplied,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        )
+                      : null;
+                  final ok = FilledButton(
                     onPressed: tags == null || _saving
                         ? null
                         : () => unawaited(_ok()),
                     child: Text(localizations.ok),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
+                  );
+                  final cancel = OutlinedButton(
                     onPressed: _saving ? null : () => widget.onClose(ok: false),
                     child: Text(localizations.cancel),
-                  ),
-                ],
+                  );
+                  // On a phone the message has a line of its own, and the
+                  // buttons wrap.
+                  if (constraints.maxWidth < _narrowWidth) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ?status,
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          children: [?lookUp, ok, cancel],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      if (lookUp != null) ...[lookUp, const SizedBox(width: 8)],
+                      Expanded(child: status ?? const SizedBox()),
+                      ok,
+                      const SizedBox(width: 8),
+                      cancel,
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -667,6 +691,9 @@ class _FileInfoPageState extends State<FileInfoPage> {
     );
   }
 }
+
+/// Narrower than this, boxes that stand side by side are stacked.
+const double _narrowWidth = 480;
 
 /// The Basic Info tab: the Metadata box beside Format Info and Replay Gain.
 class _BasicInfoTab extends StatelessWidget {
@@ -679,48 +706,56 @@ class _BasicInfoTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final error = tags.error;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final metadata = _GroupBox(
+      label: localizations.metadataGroup,
+      child: error != null
+          ? Text(localizations.fileInfoReadError(error))
+          : _MetadataFields(tags: tags, controllers: controllers),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          flex: 209,
-          child: _GroupBox(
-            label: localizations.metadataGroup,
-            child: error != null
-                ? Text(localizations.fileInfoReadError(error))
-                : _MetadataFields(tags: tags, controllers: controllers),
+        _GroupBox(
+          label: localizations.formatInfoGroup,
+          child: SelectableText(
+            _FormatInfo.describe(tags, localizations),
+            style: const TextStyle(fontSize: 12),
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 127,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _GroupBox(
-                label: localizations.formatInfoGroup,
-                child: SelectableText(
-                  _FormatInfo.describe(tags, localizations),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _GroupBox(
-                label: localizations.replayGainGroup,
-                child: SelectableText(
-                  [
-                    if (tags.stream.replayGain["track_gain"] case final gain?)
-                      localizations.replayGainTrack(gain),
-                    if (tags.stream.replayGain["album_gain"] case final gain?)
-                      localizations.replayGainAlbum(gain),
-                  ].join("\n"),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
+        const SizedBox(height: 8),
+        _GroupBox(
+          label: localizations.replayGainGroup,
+          child: SelectableText(
+            [
+              if (tags.stream.replayGain["track_gain"] case final gain?)
+                localizations.replayGainTrack(gain),
+              if (tags.stream.replayGain["album_gain"] case final gain?)
+                localizations.replayGainAlbum(gain),
+            ].join("\n"),
+            style: const TextStyle(fontSize: 12),
           ),
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < _narrowWidth
+          // One column, as on a phone.
+          ? SingleChildScrollView(
+              // Room for the first box's label, which sticks out above it.
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [metadata, const SizedBox(height: 12), details],
+              ),
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 209, child: metadata),
+                const SizedBox(width: 8),
+                Expanded(flex: 127, child: details),
+              ],
+            ),
     );
   }
 }
@@ -1290,7 +1325,7 @@ class _ArtworkTab extends StatelessWidget {
   final bool canStore;
   final bool storedInDatabase;
   final VoidCallback onChange;
-  final VoidCallback onSaveAs;
+  final VoidCallback? onSaveAs;
   final VoidCallback onDelete;
 
   @override
@@ -1308,173 +1343,188 @@ class _ArtworkTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       visualDensity: VisualDensity.compact,
     );
-    return _GroupBox(
-      label: localizations.artworkEditorGroup,
+    Widget chooser({required bool narrow}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _fill(
+          narrow,
+          height: 96,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: Theme.of(context).dividerColor,
+              ),
+            ),
+            child: ListView.builder(
+              itemCount: pictures.length,
+              itemBuilder: (context, i) => ListTile(
+                key: ValueKey(("picture", i)),
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                selected: i == index,
+                title: Text(
+                  artworkTypeName(localizations, pictures[i].type),
+                  style: style,
+                ),
+                onTap: () => onSelect(i),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(localizations.artworkTypeLabel, style: style),
+        DropdownButton<ArtworkType>(
+          key: const ValueKey("artworkType"),
+          value: newType,
+          isDense: true,
+          isExpanded: true,
+          style: style.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          onChanged: editable
+              ? (type) {
+                  if (type != null) onNewType(type);
+                }
+              : null,
+          items: [
+            for (final type in ArtworkType.values)
+              DropdownMenuItem(
+                value: type,
+                child: Text(
+                  artworkTypeName(localizations, type),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          style: button,
+          onPressed: editable ? onLoad : null,
+          icon: const Icon(Icons.upload, size: 16),
+          label: Text(localizations.uploadArtwork, maxLines: 1),
+        ),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          style: button,
+          onPressed: (editable || (canStore && error == null)) && !downloading
+              ? onDownload
+              : null,
+          icon: const Icon(Icons.download, size: 16),
+          label: Text(localizations.downloadArtwork, maxLines: 1),
+        ),
+        if (noDownload)
+          Text(localizations.artworkNotFound, style: style)
+        else if (storedInDatabase)
+          Text(localizations.artworkStoredInDatabase, style: style),
+        if (error != null)
+          Text(
+            localizations.fileInfoPicturesReadError(error),
+            style: style.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          )
+        else if (!editable)
+          Text(localizations.artworkNotEditable, style: style)
+        else if (notAnImage)
+          Text(
+            localizations.artworkNotAnImage,
+            style: style.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+      ],
+    );
+    final shown = _GroupBox(
+      label: picture == null
+          ? localizations.noImage
+          : _ArtworkDetails.describe(picture, localizations),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 170,
+          Expanded(
+            child: picture == null
+                ? const SizedBox()
+                : Image.memory(
+                    picture.data,
+                    key: ObjectKey(picture),
+                    fit: BoxFit.contain,
+                    alignment: Alignment.topCenter,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Text(localizations.noImage, style: style),
+                  ),
+          ),
+          const SizedBox(width: 8),
+          IntrinsicWidth(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).dividerColor,
-                      ),
-                    ),
-                    child: ListView.builder(
-                      itemCount: pictures.length,
-                      itemBuilder: (context, i) => ListTile(
-                        key: ValueKey(("picture", i)),
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        selected: i == index,
-                        title: Text(
-                          artworkTypeName(localizations, pictures[i].type),
-                          style: style,
-                        ),
-                        onTap: () => onSelect(i),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(localizations.artworkTypeLabel, style: style),
-                DropdownButton<ArtworkType>(
-                  key: const ValueKey("artworkType"),
-                  value: newType,
-                  isDense: true,
-                  isExpanded: true,
-                  style: style.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  onChanged: editable
-                      ? (type) {
-                          if (type != null) onNewType(type);
-                        }
-                      : null,
-                  items: [
-                    for (final type in ArtworkType.values)
-                      DropdownMenuItem(
-                        value: type,
-                        child: Text(
-                          artworkTypeName(localizations, type),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                OutlinedButton.icon(
+                OutlinedButton(
                   style: button,
-                  onPressed: editable ? onLoad : null,
-                  icon: const Icon(Icons.upload, size: 16),
-                  label: Text(localizations.uploadArtwork, maxLines: 1),
+                  onPressed: picture != null && editable ? onChange : null,
+                  child: Text(
+                    localizations.changeArtwork,
+                    maxLines: 1,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                OutlinedButton.icon(
+                OutlinedButton(
                   style: button,
-                  onPressed:
-                      (editable || (canStore && error == null)) && !downloading
-                      ? onDownload
-                      : null,
-                  icon: const Icon(Icons.download, size: 16),
-                  label: Text(localizations.downloadArtwork, maxLines: 1),
+                  onPressed: picture != null ? onSaveAs : null,
+                  child: Text(
+                    localizations.saveArtworkAs,
+                    maxLines: 1,
+                  ),
                 ),
-                if (noDownload)
-                  Text(localizations.artworkNotFound, style: style)
-                else if (storedInDatabase)
-                  Text(localizations.artworkStoredInDatabase, style: style),
-                if (error != null)
-                  Text(
-                    localizations.fileInfoPicturesReadError(error),
-                    style: style.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  )
-                else if (!editable)
-                  Text(localizations.artworkNotEditable, style: style)
-                else if (notAnImage)
-                  Text(
-                    localizations.artworkNotAnImage,
-                    style: style.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                const SizedBox(height: 4),
+                OutlinedButton(
+                  style: button,
+                  onPressed: picture != null && editable ? onDelete : null,
+                  child: Text(
+                    localizations.deleteArtwork,
+                    maxLines: 1,
                   ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _GroupBox(
-              label: picture == null
-                  ? localizations.noImage
-                  : _ArtworkDetails.describe(picture, localizations),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: picture == null
-                        ? const SizedBox()
-                        : Image.memory(
-                            picture.data,
-                            key: ObjectKey(picture),
-                            fit: BoxFit.contain,
-                            alignment: Alignment.topCenter,
-                            gaplessPlayback: true,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Text(localizations.noImage, style: style),
-                          ),
-                  ),
-                  const SizedBox(width: 8),
-                  IntrinsicWidth(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OutlinedButton(
-                          style: button,
-                          onPressed: picture != null && editable
-                              ? onChange
-                              : null,
-                          child: Text(
-                            localizations.changeArtwork,
-                            maxLines: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        OutlinedButton(
-                          style: button,
-                          onPressed: picture != null ? onSaveAs : null,
-                          child: Text(
-                            localizations.saveArtworkAs,
-                            maxLines: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        OutlinedButton(
-                          style: button,
-                          onPressed: picture != null && editable
-                              ? onDelete
-                              : null,
-                          child: Text(
-                            localizations.deleteArtwork,
-                            maxLines: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],
       ),
     );
+    return LayoutBuilder(
+      builder: (context, constraints) => _GroupBox(
+        label: localizations.artworkEditorGroup,
+        child: constraints.maxWidth < _narrowWidth
+            // The picture under the list, all of it scrolling.
+            ? SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    chooser(narrow: true),
+                    const SizedBox(height: 16),
+                    SizedBox(height: 240, child: shown),
+                  ],
+                ),
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 170, child: chooser(narrow: false)),
+                  const SizedBox(width: 8),
+                  Expanded(child: shown),
+                ],
+              ),
+      ),
+    );
   }
+
+  /// [child] in the height left over, or [height] when there is no limit.
+  static Widget _fill(
+    bool fixed, {
+    required double height,
+    required Widget child,
+  }) => fixed ? SizedBox(height: height, child: child) : Expanded(child: child);
 }
 
 /// The picture frame's caption (`IDS_ARTWORK_DETAILS`).

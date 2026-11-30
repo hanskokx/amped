@@ -227,18 +227,28 @@
   );
   document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el));
 
-  // The players lean toward the pointer.
+  // The players lean toward the pointer, or the finger touching them.
   document.querySelectorAll('[data-tilt]').forEach((stage) => {
-    stage.addEventListener('pointermove', (e) => {
+    let rest;
+    const lean = (e) => {
+      clearTimeout(rest);
       const box = stage.getBoundingClientRect();
       const x = (e.clientX - box.left) / box.width - 0.5;
       const y = (e.clientY - box.top) / box.height - 0.5;
       stage.style.setProperty('--tilt-x', `${(-y * 7).toFixed(2)}deg`);
       stage.style.setProperty('--tilt-y', `${(x * 9).toFixed(2)}deg`);
-    });
-    stage.addEventListener('pointerleave', () => {
-      stage.style.removeProperty('--tilt-x');
-      stage.style.removeProperty('--tilt-y');
+    };
+    stage.addEventListener('pointermove', lean);
+    stage.addEventListener('pointerdown', lean);
+    stage.addEventListener('pointerleave', (e) => {
+      // A finger leaves as soon as it lifts, so a tap holds the lean a moment.
+      rest = setTimeout(
+        () => {
+          stage.style.removeProperty('--tilt-x');
+          stage.style.removeProperty('--tilt-y');
+        },
+        e.pointerType === 'touch' ? 450 : 0,
+      );
     });
   });
 })();

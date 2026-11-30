@@ -1,4 +1,6 @@
-import "package:flutter/foundation.dart";
+import "package:flutter/widgets.dart";
+
+import "../features/remote_source/classes/remote_source_type.dart";
 
 import "media_library.dart";
 import "source_settings.dart";
@@ -40,6 +42,10 @@ class LibrarySource {
     this.lists = const {},
     this.shows = false,
     this.playList,
+    this.type,
+    this.icon,
+    this.emptyMessage,
+    this.hasMenu = false,
   });
 
   /// Stable across runs and unique among all sources.
@@ -83,15 +89,32 @@ class LibrarySource {
 
   /// The play statistics list this source shows, or null.
   final PlayList? playList;
+
+  /// The kind of server this source is of, whose logo stands for it, or null.
+  final RemoteSourceType? type;
+
+  /// What stands for a source that is of no server, where its section's icon
+  /// would say too little.
+  final IconData? icon;
+
+  /// What to say when [library] has no tracks, where the usual message says
+  /// too little.
+  final String? emptyMessage;
+
+  /// Whether it has a menu though it is of no server, such as a folder of the
+  /// phone.
+  final bool hasMenu;
 }
 
 /// A row under a section's sources that does something when clicked, such
 /// as importing a playlist.
 class LibrarySectionAction {
-  const LibrarySectionAction(this.label, this.onTap);
+  const LibrarySectionAction(this.label, this.onTap, {this.icon});
 
   final String label;
   final VoidCallback onTap;
+
+  final IconData? icon;
 }
 
 /// A top-level node of the source tree and the sources under it.
@@ -135,6 +158,9 @@ List<LibrarySourceSection> librarySections(
   ),
   ...others,
 ];
+
+/// The id of the section of remote sources that aren't podcasts.
+const remoteSectionId = "remote";
 
 /// The id of the "Videos" section.
 const videosSectionId = "videos";

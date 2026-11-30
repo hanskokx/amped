@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "org.hadak.amped"
+    namespace = "com.ampedplayer.amped"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.hadak.amped"
+        applicationId = "com.ampedplayer.amped"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -28,11 +28,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // The key releases are signed with (README.md, "Releasing the mobile
+    // builds"). Android only installs an update signed like the app it replaces.
+    val keystore = System.getenv("ANDROID_KEYSTORE")
+    if (!keystore.isNullOrEmpty()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the key, the debug one, so `flutter run --release` works.
+            signingConfig =
+                signingConfigs.findByName("release")
+                    ?: signingConfigs.getByName("debug")
         }
     }
 }

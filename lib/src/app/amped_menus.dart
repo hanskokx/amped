@@ -1089,6 +1089,7 @@ abstract final class AmpedMenus {
     Playlist playlist,
     AppLocalizations localizations, {
     VoidCallback? onFileInfo,
+    VoidCallback? onRebuildTitles,
   }) => [
     NativeMenuItem(
       label: localizations.fileInfo,
@@ -1100,7 +1101,11 @@ abstract final class AmpedMenus {
     ),
     NativeMenuItem(
       label: localizations.misc,
-      children: playlistMiscOptions(playlist, localizations),
+      children: playlistMiscOptions(
+        playlist,
+        localizations,
+        onRebuildTitles: onRebuildTitles,
+      ),
     ),
   ];
 
@@ -1165,11 +1170,13 @@ abstract final class AmpedMenus {
     ),
   ];
 
-  /// The playlist MISC button's "Misc" menu.
+  /// The playlist MISC button's "Misc" menu. [onRebuildTitles] takes the
+  /// place of rebuilding the selected entries' titles.
   static List<NativeMenuItem> playlistMiscOptions(
     Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
+    AppLocalizations localizations, {
+    VoidCallback? onRebuildTitles,
+  }) => [
     NativeMenuItem(
       label: localizations.generateHtmlPlaylist,
       shortcut: "Ctrl+Alt+G",
@@ -1178,7 +1185,8 @@ abstract final class AmpedMenus {
     NativeMenuItem(
       label: localizations.rebuildTitles,
       shortcut: "Ctrl+Alt+E",
-      onSelected: () => unawaited(playlist.rebuildSelectedTitles()),
+      onSelected:
+          onRebuildTitles ?? () => unawaited(playlist.rebuildSelectedTitles()),
     ),
   ];
 

@@ -116,6 +116,7 @@ class ClassicSkinData {
     this.regions = const {},
     this.regionPaths = const {},
     this.pledit = const PlEditConfig(),
+    this.artworkAccent,
     this.visColors = _defaultVisColors,
     this.useGenNums = false,
     this.hasOwnGen = true,
@@ -123,6 +124,39 @@ class ClassicSkinData {
     this.overlay = false,
     this.hints = const SkinHints(),
   });
+
+  /// This skin with the given parts replaced. One left out, or null, is kept.
+  ClassicSkinData copyWith({
+    String? name,
+    Map<String, ui.Image>? images,
+    Map<SkinCursor, CustomMouseCursor>? cursors,
+    Map<String, SkinRegion>? regions,
+    Map<String, ui.Path>? regionPaths,
+    PlEditConfig? pledit,
+    ui.Color? artworkAccent,
+    List<int>? visColors,
+    bool? useGenNums,
+    bool? hasOwnGen,
+    bool? numbersExtended,
+    bool? overlay,
+    SkinHints? hints,
+  }) {
+    return ClassicSkinData(
+      name: name ?? this.name,
+      images: images ?? this.images,
+      cursors: cursors ?? this.cursors,
+      regions: regions ?? this.regions,
+      regionPaths: regionPaths ?? this.regionPaths,
+      pledit: pledit ?? this.pledit,
+      artworkAccent: artworkAccent ?? this.artworkAccent,
+      visColors: visColors ?? this.visColors,
+      useGenNums: useGenNums ?? this.useGenNums,
+      hasOwnGen: hasOwnGen ?? this.hasOwnGen,
+      numbersExtended: numbersExtended ?? this.numbersExtended,
+      overlay: overlay ?? this.overlay,
+      hints: hints ?? this.hints,
+    );
+  }
 
   final String name;
 
@@ -144,6 +178,10 @@ class ClassicSkinData {
   final Map<String, ui.Path> regionPaths;
 
   final PlEditConfig pledit;
+
+  /// The accent of the skin's own artwork, when [pledit]'s selection color is
+  /// a black, a white or a gray; null otherwise, or for artwork of grays.
+  final ui.Color? artworkAccent;
 
   /// The 24-color spectrum analyzer palette (ARGB ints).
   final List<int> visColors;

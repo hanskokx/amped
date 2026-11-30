@@ -1,0 +1,658 @@
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:flutter/foundation.dart" show listEquals;
+import "package:flutter/rendering.dart" show OrdinalSortKey;
+import "package:material_ui/material_ui.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+/// The places in the player the first-run guide points at, besides the menu
+/// button (see [ClassicMenuButtonAnchor]). The player puts each key on what
+/// takes the finger there, while that is on the screen.
+class MobileGuideAnchors extends InheritedWidget {
+  const MobileGuideAnchors({
+    required this.mainTitle,
+    required this.playlistTitle,
+    required this.playlistCorner,
+    required super.child,
+    super.key,
+  });
+
+  /// Where a title bar is touched and held, or double-tapped.
+  final GlobalKey mainTitle, playlistTitle;
+
+  /// The corner the playlist is resized by, which a closed or shaded one
+  /// doesn't have.
+  final GlobalKey playlistCorner;
+
+  static MobileGuideAnchors? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MobileGuideAnchors>();
+
+  @override
+  bool updateShouldNotify(MobileGuideAnchors oldWidget) =>
+      oldWidget.mainTitle != mainTitle ||
+      oldWidget.playlistTitle != playlistTitle ||
+      oldWidget.playlistCorner != playlistCorner;
+}
+
+/// The steps of the guide, in order.
+enum _Step { menu, arrange, shade }
+
+/// What a step points at: where on the screen, and whether it is the corner
+/// the playlist is resized by.
+@immutable
+class _Spot {
+  const _Spot(this.rect, {this.corner = false});
+
+  final Rect rect;
+  final bool corner;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Spot && other.rect == rect && other.corner == corner;
+
+  @override
+  int get hashCode => Object.hash(rect, corner);
+}
+
+/// The first-run guide over [child], in three steps: the main window's menu
+/// button and what it opens, then moving windows and resizing the playlist,
+/// then shading. Tapping the menu button opens the menu and goes on to the
+/// next step. The guide goes for good after its last step, or when it is
+/// skipped.
+///
+/// It shows only while its route is on top, so it waits behind dialogs,
+/// sheets and pages, and only while what it points at is on the screen.
+/// Wherever that moves, the guide follows.
+class MobileMenuGuide extends StatefulWidget {
+  const MobileMenuGuide({
+    required this.onOpenMenu,
+    required this.child,
+    super.key,
+  });
+
+  /// Set once the guide has been finished or skipped.
+  static const String seenKey = "amped.mobile_menu_guide_seen";
+
+  /// The step reached, to go on from after a restart.
+  static const String stepKey = "amped.mobile_menu_guide_step";
+
+  /// Opens the main menu, as the button under the guide would.
+  final VoidCallback onOpenMenu;
+
+  /// What has the player in it.
+  final Widget child;
+
+  @override
+  State<MobileMenuGuide> createState() => _MobileMenuGuideState();
+}
+
+class _MobileMenuGuideState extends State<MobileMenuGuide> {
+  final GlobalKey _menuButton = GlobalKey(debugLabel: "main menu button");
+  final GlobalKey _mainTitle = GlobalKey(debugLabel: "main title bar");
+  final GlobalKey _playlistTitle = GlobalKey(debugLabel: "playlist title");
+  final GlobalKey _playlistCorner = GlobalKey(debugLabel: "playlist corner");
+
+  /// The step yet to be dismissed, or null once the guide is done.
+  _Step? _step;
+
+  /// What of the step is in sight, in this widget.
+  List<_Spot> _spots = const [];
+
+  /// Whether the playlist has no corner to point at.
+  bool _noCorner = false;
+
+  bool _watching = false;
+
+  /// Whether the step's places were already scrolled to since one of them
+  /// left the screen.
+  bool _scrolledTo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || (prefs.getBool(MobileMenuGuide.seenKey) ?? false)) return;
+    final reached = prefs.getInt(MobileMenuGuide.stepKey) ?? 0;
+    setState(
+      () => _step = _Step.values[reached.clamp(0, _Step.values.length - 1)],
+    );
+  }
+
+  /// Looks for the step's places after this frame and each one that follows,
+  /// as turning the screen, scrolling, moving a window or a new skin can move
+  /// them. This asks for no frames of its own.
+  void _watch() {
+    if (_watching) return;
+    _watching = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _watching = false;
+      final step = _step;
+      if (!mounted || step == null) return;
+      final noCorner =
+          step == _Step.arrange && _playlistCorner.currentContext == null;
+      final spots = _find(step);
+      if (!listEquals(spots, _spots) || noCorner != _noCorner) {
+        setState(() {
+          _spots = spots;
+          _noCorner = noCorner;
+        });
+      }
+      _watch();
+    });
+  }
+
+  /// The places of [step], the corner last. Without a playlist to resize, the
+  /// main window's title bar stands for them all.
+  List<(GlobalKey, bool)> _places(_Step step) => switch (step) {
+    _Step.menu => [(_menuButton, false)],
+    _Step.arrange when _playlistCorner.currentContext != null => [
+      (_playlistTitle, false),
+      (_playlistCorner, true),
+    ],
+    _Step.arrange || _Step.shade => [(_mainTitle, false)],
+  };
+
+  List<_Spot> _find(_Step step) {
+    final own = context.findRenderObject();
+    if (own is! RenderBox || !own.hasSize) return const [];
+    final inSight = MediaQuery.paddingOf(context).deflateRect(
+      Offset.zero & own.size,
+    );
+    final found = <_Spot>[];
+    final there = <(BuildContext, bool)>[];
+    var hidden = false;
+    for (final (key, corner) in _places(step)) {
+      final place = key.currentContext;
+      final box = place?.findRenderObject();
+      if (place == null || box is! RenderBox || !box.attached || !box.hasSize) {
+        continue;
+      }
+      there.add((place, corner));
+      final rect = MatrixUtils.transformRect(
+        box.getTransformTo(own),
+        Offset.zero & box.size,
+      );
+      if (inSight.contains(rect.center)) {
+        found.add(_Spot(rect, corner: corner));
+      } else {
+        hidden = true;
+      }
+    }
+    if (!hidden) {
+      _scrolledTo = false;
+    } else if (!_scrolledTo && (ModalRoute.isCurrentOf(context) ?? true)) {
+      // Scrolled away: bring it back, once.
+      _scrolledTo = true;
+      _scrollTo(there);
+      // What shows now would only jump.
+      return const [];
+    }
+    return found;
+  }
+
+  /// Scrolls as little as shows [places]. The first of them wins where there
+  /// isn't room for all.
+  void _scrollTo(List<(BuildContext, bool)> places) {
+    if (places.length == 1) {
+      unawaited(Scrollable.ensureVisible(places.single.$1, alignment: 0.5));
+      return;
+    }
+    for (final (place, corner) in places.reversed) {
+      unawaited(
+        Scrollable.ensureVisible(
+          place,
+          alignmentPolicy: corner
+              ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+              : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ),
+      );
+    }
+  }
+
+  void _goTo(_Step? step) {
+    setState(() {
+      _step = step;
+      _spots = const [];
+      _noCorner = false;
+      _scrolledTo = false;
+    });
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => step == null
+            ? prefs.setBool(MobileMenuGuide.seenKey, true)
+            : prefs.setInt(MobileMenuGuide.stepKey, step.index),
+      ),
+    );
+  }
+
+  void _next() {
+    final step = _step;
+    if (step == null) return;
+    _goTo(
+      step == _Step.values.last ? null : _Step.values[step.index + 1],
+    );
+  }
+
+  void _skip() {
+    if (_step != null) _goTo(null);
+  }
+
+  void _openMenu() {
+    // The rest waits behind the menu and what it opens.
+    _next();
+    widget.onOpenMenu();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    final step = _step;
+    if (step != null) _watch();
+    final showing = onTop && step != null && _spots.isNotEmpty;
+    return PopScope(
+      // Back skips the guide first.
+      canPop: !showing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && showing) _skip();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // A screen reader gets only the guide while it is up.
+          ExcludeSemantics(
+            excluding: showing,
+            child: ClassicMenuButtonAnchor(
+              anchorKey: _menuButton,
+              label: AppLocalizations.of(context).mobileMainMenuButton,
+              child: MobileGuideAnchors(
+                mainTitle: _mainTitle,
+                playlistTitle: _playlistTitle,
+                playlistCorner: _playlistCorner,
+                child: widget.child,
+              ),
+            ),
+          ),
+          if (showing)
+            _Guide(
+              key: ValueKey(step),
+              step: step,
+              spots: _spots,
+              noCorner: _noCorner,
+              onOpenMenu: _openMenu,
+              onNext: _next,
+              onSkip: _skip,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The dimmed screen with the step's places marked and the words by them.
+class _Guide extends StatelessWidget {
+  const _Guide({
+    required this.step,
+    required this.spots,
+    required this.noCorner,
+    required this.onOpenMenu,
+    required this.onNext,
+    required this.onSkip,
+    super.key,
+  });
+
+  final _Step step;
+  final List<_Spot> spots;
+  final bool noCorner;
+  final VoidCallback onOpenMenu, onNext, onSkip;
+
+  /// The least size of what a finger has to hit.
+  static const double _touchSize = 48;
+
+  /// A round mark about the small menu button, and a box about the rest.
+  RRect _mark(_Spot spot) {
+    if (step != _Step.menu) {
+      return RRect.fromRectAndRadius(
+        spot.rect.inflate(4),
+        const Radius.circular(8),
+      );
+    }
+    final radius = max(16.0, spot.rect.longestSide / 2 + 8);
+    return RRect.fromRectAndRadius(
+      Rect.fromCircle(center: spot.rect.center, radius: radius),
+      Radius.circular(radius),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final marks = [for (final spot in spots) _mark(spot)];
+    final messages = switch (step) {
+      _Step.menu => [text.mobileMenuGuideMessage],
+      _Step.arrange => [
+        text.mobileMenuGuideMove,
+        text.mobileMenuGuideResize,
+        if (noCorner) text.mobileMenuGuideNoCorner,
+      ],
+      _Step.shade => [
+        text.mobileMenuGuideShade,
+        text.mobileMenuGuideShaded,
+      ],
+    };
+    final last = step == _Step.values.last;
+    return Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: text.mobileMenuGuideTitle,
+      onDismiss: onSkip,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            key: const ValueKey("menu-guide-scrim"),
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: onSkip,
+            // A drag mustn't reach what is underneath.
+            onPanStart: (_) {},
+            child: CustomPaint(
+              painter: _SpotlightPainter(marks, theme.colorScheme.primary),
+            ),
+          ),
+          if (step != _Step.menu)
+            // Trying what is shown on the spot must not skip the guide.
+            for (final (index, mark) in marks.indexed)
+              Positioned.fromRect(
+                rect: mark.outerRect,
+                child: GestureDetector(
+                  key: ValueKey(
+                    spots[index].corner
+                        ? "menu-guide-corner"
+                        : "menu-guide-spot",
+                  ),
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: () {},
+                  onPanStart: (_) {},
+                ),
+              ),
+          if (step == _Step.shade)
+            Positioned.fromRect(
+              rect: Rect.fromCircle(
+                center: marks.first.center,
+                radius: _DoubleTapDemo.radius,
+              ),
+              child: IgnorePointer(
+                child: _DoubleTapDemo(color: theme.colorScheme.primary),
+              ),
+            ),
+          CustomSingleChildLayout(
+            delegate: _CalloutPlacement(
+              marks: [for (final mark in marks) mark.outerRect],
+              padding: MediaQuery.paddingOf(context),
+            ),
+            child: Material(
+              key: const ValueKey("menu-guide-callout"),
+              color: theme.colorScheme.surfaceContainerHigh,
+              elevation: 6,
+              borderRadius: BorderRadius.circular(12),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Semantics(
+                        sortKey: const OrdinalSortKey(0),
+                        // Read out as each step comes.
+                        liveRegion: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: [
+                            Text(
+                              text.mobileMenuGuideStep(
+                                step.index + 1,
+                                _Step.values.length,
+                              ),
+                              style: theme.textTheme.labelMedium,
+                            ),
+                            for (final message in messages)
+                              Text(message, style: theme.textTheme.bodyLarge),
+                          ],
+                        ),
+                      ),
+                    ),
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      children: [
+                        if (!last)
+                          Semantics(
+                            sortKey: const OrdinalSortKey(2),
+                            child: TextButton(
+                              onPressed: onSkip,
+                              child: Text(text.mobileMenuGuideSkip),
+                            ),
+                          ),
+                        Semantics(
+                          sortKey: const OrdinalSortKey(3),
+                          child: TextButton(
+                            onPressed: onNext,
+                            child: Text(
+                              last
+                                  ? text.mobileMenuGuideDismiss
+                                  : text.mobileMenuGuideNext,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Above the callout, so it can always be tapped.
+          if (step == _Step.menu)
+            Positioned.fromRect(
+              rect: Rect.fromCircle(
+                center: marks.first.center,
+                radius: max(marks.first.width, _touchSize) / 2,
+              ),
+              child: Semantics(
+                container: true,
+                sortKey: const OrdinalSortKey(1),
+                button: true,
+                label: text.mobileMainMenuButton,
+                onTap: onOpenMenu,
+                child: GestureDetector(
+                  key: const ValueKey("menu-guide-target"),
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: onOpenMenu,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A finger tapping twice, a few times over, then resting. It stays still
+/// where animations are turned off.
+class _DoubleTapDemo extends StatefulWidget {
+  const _DoubleTapDemo({required this.color});
+
+  static const double radius = 36;
+
+  final Color color;
+
+  @override
+  State<_DoubleTapDemo> createState() => _DoubleTapDemoState();
+}
+
+class _DoubleTapDemoState extends State<_DoubleTapDemo>
+    with SingleTickerProviderStateMixin {
+  static const int _times = 3;
+
+  late final AnimationController _taps = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started || MediaQuery.disableAnimationsOf(context)) return;
+    _started = true;
+    unawaited(_taps.repeat(count: _times));
+  }
+
+  @override
+  void dispose() {
+    _taps.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: const ValueKey("menu-guide-double-tap"),
+    painter: _DoubleTapPainter(_taps, widget.color),
+  );
+}
+
+/// Two rings spreading one after the other; at rest, both drawn still.
+class _DoubleTapPainter extends CustomPainter {
+  _DoubleTapPainter(this.taps, this.color) : super(repaint: taps);
+
+  final Animation<double> taps;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    void ring(double reach, double strength) => canvas.drawCircle(
+      center,
+      size.shortestSide / 2 * reach,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = color.withValues(alpha: strength),
+    );
+    canvas.drawCircle(center, 6, Paint()..color = color);
+    if (!taps.isAnimating) {
+      ring(0.45, 1);
+      ring(0.75, 0.6);
+      return;
+    }
+    for (final start in const [0.0, 0.22]) {
+      final spread = (taps.value - start) / 0.35;
+      if (spread < 0 || spread > 1) continue;
+      ring(0.2 + 0.8 * spread, 1 - spread);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DoubleTapPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Dims everything but the insides of [marks], and draws them.
+class _SpotlightPainter extends CustomPainter {
+  const _SpotlightPainter(this.marks, this.color);
+
+  final List<RRect> marks;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var shade = Path()..addRect(Offset.zero & size);
+    for (final mark in marks) {
+      shade = Path.combine(
+        PathOperation.difference,
+        shade,
+        Path()..addRRect(mark),
+      );
+    }
+    canvas.drawPath(shade, Paint()..color = const Color(0xC0000000));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = color;
+    for (final mark in marks) {
+      canvas.drawRRect(mark, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter oldDelegate) =>
+      !listEquals(oldDelegate.marks, marks) || oldDelegate.color != color;
+}
+
+/// Puts the callout under or over one of [marks], where it covers none of
+/// them, and keeps it clear of the screen's edges.
+class _CalloutPlacement extends SingleChildLayoutDelegate {
+  const _CalloutPlacement({required this.marks, required this.padding});
+
+  final List<Rect> marks;
+  final EdgeInsets padding;
+
+  static const double _margin = 12;
+  static const double _maxWidth = 320;
+
+  Rect _room(Size size) =>
+      (padding + const EdgeInsets.all(_margin)).deflateRect(
+        Offset.zero & size,
+      );
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final room = _room(constraints.biggest);
+    return BoxConstraints(
+      maxWidth: max(0, min(_maxWidth, room.width)),
+      maxHeight: max(0, room.height),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final room = _room(size);
+    double within(double value, double low, double high) =>
+        max(low, min(value, high));
+    Offset at(Rect mark, double top) => Offset(
+      within(mark.left, room.left, room.right - childSize.width),
+      within(top, room.top, room.bottom - childSize.height),
+    );
+    for (final mark in marks) {
+      for (final top in [
+        mark.bottom + _margin,
+        mark.top - _margin - childSize.height,
+      ]) {
+        final position = at(mark, top);
+        final callout = position & childSize;
+        if (!marks.any(callout.overlaps)) return position;
+      }
+    }
+    // No room anywhere: under the first.
+    return at(marks.first, marks.first.bottom + _margin);
+  }
+
+  @override
+  bool shouldRelayout(_CalloutPlacement oldDelegate) =>
+      !listEquals(oldDelegate.marks, marks) || oldDelegate.padding != padding;
+}

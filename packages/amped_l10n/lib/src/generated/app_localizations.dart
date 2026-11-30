@@ -1744,11 +1744,17 @@ abstract class AppLocalizations {
   /// **'This source can\'t be browsed yet.'**
   String get mlSourceUnavailable;
 
-  /// Message shown when the library has no tracks yet.
+  /// Message shown on desktop when the local library has no tracks yet.
   ///
   /// In en, this message translates to:
   /// **'The library is empty. Click Add media... to add folders.'**
   String get mlEmpty;
+
+  /// Message in the Media Library's track pane when a source other than the desktop's local library has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing in this source yet.'**
+  String get mlSourceEmpty;
 
   /// Status shown while the library scans folders. {dots} is an animated trailing dot string, {count} the files found so far.
   ///
@@ -2239,7 +2245,7 @@ abstract class AppLocalizations {
   /// Name of the visualizer preset file type in file dialogs.
   ///
   /// In en, this message translates to:
-  /// **'Visualizer presets'**
+  /// **'Visualizer presets (*.ampvis;*.avz;*.aviz)'**
   String get visPresetFiles;
 
   /// Button that opens the configuration of the active plug-in.
@@ -2895,6 +2901,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Size: {bytes} bytes'**
   String formatInfoSize(int bytes);
+
+  /// Label of a stream's address in the File Info box of phones and tablets.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get fileInfoAddress;
 
   /// Format details line with the track length. {seconds} is the length in seconds.
   ///
@@ -4344,7 +4356,7 @@ abstract class AppLocalizations {
   /// Phone and tablet app: shown when no playlist is saved.
   ///
   /// In en, this message translates to:
-  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.'**
+  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.'**
   String get mobileNoSavedPlaylists;
 
   /// Phone and tablet app: button that imports a playlist file.
@@ -4419,6 +4431,42 @@ abstract class AppLocalizations {
   /// **'Music on this device'**
   String get mobileOnThisDevice;
 
+  /// No description provided for @mobileAddSourceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source...'**
+  String get mobileAddSourceRow;
+
+  /// No description provided for @mobileAddFolderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder...'**
+  String get mobileAddFolderRow;
+
+  /// No description provided for @mobileRemoveFolderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the Media Library? Its files stay on this device.'**
+  String mobileRemoveFolderConfirm(String name);
+
+  /// No description provided for @mobileManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage sources'**
+  String get mobileManageSources;
+
+  /// No description provided for @mobileManageSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add, edit or remove where your music, podcasts and audiobooks come from'**
+  String get mobileManageSourcesHint;
+
+  /// No description provided for @mobileMusicLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs in this device\'s Music app yet.'**
+  String get mobileMusicLibraryEmpty;
+
   /// iOS app: row that opens Settings when the Music library was refused.
   ///
   /// In en, this message translates to:
@@ -4454,6 +4502,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file couldn\'t be copied.} other{{count} files couldn\'t be copied.}}'**
   String mobileFilesFailed(int count);
+
+  /// Phone and tablet app: Media Library switch that makes taps select several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get mlTouchSelect;
+
+  /// Phone and tablet app: Media Library button that selects every track listed.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlTouchAll;
+
+  /// Phone and tablet app: Media Library button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get mlTouchClearSearch;
+
+  /// Phone and tablet app: what the Media Library window's close button does, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mlTouchClose;
+
+  /// Phone and tablet app: Media Library button that reads the source anew.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlTouchRefresh;
+
+  /// Phone and tablet app: menu entry for tracks of a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get mobileRemoveFromPlaylist;
+
+  /// Phone and tablet app: menu entry that moves tracks up in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mobileMoveUp;
+
+  /// Phone and tablet app: menu entry that moves tracks down in a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mobileMoveDown;
+
+  /// Phone and tablet app: name a screen reader announces for the first-run guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get mobileMenuGuideTitle;
+
+  /// Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap this button to open the main menu.'**
+  String get mobileMenuGuideMessage;
+
+  /// Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the main menu'**
+  String get mobileMainMenuButton;
+
+  /// Phone and tablet app: button that closes the first-run guide after its last step.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get mobileMenuGuideDismiss;
+
+  /// Phone and tablet app: which step of the first-run guide shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String mobileMenuGuideStep(int step, int total);
+
+  /// Phone and tablet app: button that goes on to the first-run guide's next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get mobileMenuGuideNext;
+
+  /// Phone and tablet app: button that closes the first-run guide before its last step.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get mobileMenuGuideSkip;
+
+  /// Phone and tablet app: first-run guide text about moving the player's windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a window\'s title bar, then drag to reorder the windows.'**
+  String get mobileMenuGuideMove;
+
+  /// Phone and tablet app: first-run guide text about the corner that resizes the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.'**
+  String get mobileMenuGuideResize;
+
+  /// Phone and tablet app: first-run guide text added when the closed or shaded playlist has no resize corner to point at.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist has that corner while it is open and not shaded.'**
+  String get mobileMenuGuideNoCorner;
+
+  /// Phone and tablet app: first-run guide text about shading, beside the highlighted title bar of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.'**
+  String get mobileMenuGuideShade;
+
+  /// Phone and tablet app: first-run guide text about where a shaded window takes the double tap.
+  ///
+  /// In en, this message translates to:
+  /// **'On a shaded window, double-tap near the left end of its bar.'**
+  String get mobileMenuGuideShaded;
 }
 
 class _AppLocalizationsDelegate

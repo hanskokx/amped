@@ -2,7 +2,6 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_skin/amped_skin.dart" show baseSkinName;
 import "package:material_ui/material_ui.dart";
 
 import "../app/amped_dialog.dart";
@@ -128,17 +127,21 @@ class DialogWindowContent extends StatelessWidget {
     );
   }
 
-  /// [dialogTheme] in the active skin's list colors (a classic skin's
-  /// playlist editor colors), which a modern skin's color theme changes.
+  /// [skinTheme] for the active skin, whose list colors a modern skin's color
+  /// theme changes.
   static ThemeData _skinTheme(AmpedShell shell) {
     final colors = LibraryContent.colorsFor(
       shell,
       shell.skins.current.classicData,
     );
-    return dialogTheme(
-      background: colors.normalBg,
-      accent: shell.skin.wasabi?.accentColor ?? colors.selectedBg,
-      defaultSkin: shell.skins.active.name == baseSkinName,
+    final modern = shell.skin.wasabi;
+    return skinTheme(
+      skinName: shell.skins.active.name,
+      colors: colors,
+      modernAccent: modern?.accentColor,
+      artworkAccent: modern == null
+          ? shell.skins.current.classicData.artworkAccent
+          : null,
     );
   }
 

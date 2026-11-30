@@ -5,6 +5,7 @@ library;
 
 export "src/built_in_skin.dart";
 export "src/skin.dart";
+export "src/skin_accent.dart";
 export "src/skin_file_type.dart";
 export "src/skin_format.dart";
 export "src/skin_info.dart";

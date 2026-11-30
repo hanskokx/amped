@@ -196,7 +196,23 @@ class Preset {
       _PresetParser(source, random).parse();
 
   static const int formatVersion = 1;
+
+  /// The extension a preset is saved with unless another is asked for.
   static const String extension = "ampvis";
+
+  /// The extensions of preset files, [extension] first. They differ in name
+  /// alone: a file of any of them holds the same language.
+  static const List<String> extensions = [extension, "avz", "aviz"];
+
+  /// Which of [extensions] the name of the file at [path] ends in, in either
+  /// case, or null when it is no preset's name.
+  static String? extensionOf(String path) {
+    final name = path.toLowerCase();
+    for (final extension in extensions) {
+      if (name.endsWith(".$extension")) return extension;
+    }
+    return null;
+  }
 
   static const int maxBytes = 64 * 1024;
   static const int maxShapes = 8;
