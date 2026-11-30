@@ -3128,5 +3128,13 @@
   "mobileFolderUnreadable": "That folder can't be read. Pick one in this device's own storage.",
   "@mobileFolderUnreadable": {"description": "Android app: message after picking a folder the app can't reach."},
   "mobileFilesFailed": "{count, plural, =1{1 file couldn't be copied.} other{{count} files couldn't be copied.}}",
-  "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}}
+  "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}},
+  "mobileMenuGuideTitle": "Getting started",
+  "@mobileMenuGuideTitle": {"description": "Phone and tablet app: name a screen reader announces for the first-run guide to the main menu button."},
+  "mobileMenuGuideMessage": "Tap this button to open the main menu.",
+  "@mobileMenuGuideMessage": {"description": "Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window."},
+  "mobileMainMenuButton": "Open the main menu",
+  "@mobileMainMenuButton": {"description": "Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it."},
+  "mobileMenuGuideDismiss": "Got it",
+  "@mobileMenuGuideDismiss": {"description": "Phone and tablet app: button that closes the first-run guide."}
 }
