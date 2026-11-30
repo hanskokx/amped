@@ -21,6 +21,22 @@ WasabiObject? _byId(WasabiObject node, String id) {
   return null;
 }
 
+WasabiObject? _find(WasabiObject node, bool Function(WasabiObject) test) {
+  if (test(node)) return node;
+  for (final child in node.children) {
+    final found = _find(child, test);
+    if (found != null) return found;
+  }
+  return null;
+}
+
+/// A player whose visualization has no window open, as the app answers once
+/// the user has closed it.
+class _ClosedVisHost extends FakeHost {
+  @override
+  bool isContainerVisible(String id) => id != wasabiVisGuid;
+}
+
 void main() {
   testWidgets("Amped Modern's video/vis drawer holds the app's vis", (
     tester,
@@ -289,6 +305,108 @@ void main() {
     expect(height, inExclusiveRange(0, 26));
     expect(avs.visible, isTrue);
     expect(await top(), closed);
+
+    scripts.dispose();
+  });
+
+  testWidgets("the drawer tab's check box makes the video/vis drawer slide", (
+    tester,
+  ) async {
+    final skin = (await tester.runAsync(() => WasabiSkinData.load(_modern)))!;
+    final host = FakeHost();
+    final scripts = WasabiScriptRuntime(skin: skin, host: host, log: (_) {})
+      ..start();
+    final layout = skin.container("main")!.layout("normal")!;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: WasabiLayoutView(
+            skin: skin,
+            layout: layout,
+            host: host,
+            container: "main",
+            scripts: scripts,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+
+    // The check box as the skin has it, so that what it sets is what the
+    // drawer's script reads.
+    final box = _find(
+      layout.root,
+      (n) => n["cfgattrib"]?.contains("Animate Video/Vis Drawer") ?? false,
+    )!;
+    final [guid, name] = box["cfgattrib"]!.split(";");
+    expect(
+      scripts.setCfgAttribValue(WasabiCfgAttrib(guid, name), 1),
+      isTrue,
+    );
+
+    scripts.buttonClicked(_byId(layout.root, "videoavs.open")!);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(layout.size.height, inExclusiveRange(280, 510));
+    await tester.pump(const Duration(seconds: 2));
+    expect(layout.size.height, 510);
+
+    scripts.dispose();
+  });
+
+  testWidgets("asked for the vis, a drawer left on the video switches to it", (
+    tester,
+  ) async {
+    final skin = (await tester.runAsync(() => WasabiSkinData.load(_modern)))!;
+    final host = _ClosedVisHost();
+    final scripts = WasabiScriptRuntime(skin: skin, host: host, log: (_) {})
+      ..start();
+    final layout = skin.container("main")!.layout("normal")!;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: WasabiLayoutView(
+            skin: skin,
+            layout: layout,
+            host: host,
+            container: "main",
+            scripts: scripts,
+            components: const {
+              "vis": Text("vis plug-in"),
+              "video": Text("the video"),
+            },
+          ),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    // Detached, the drawer opens on the video.
+    scripts.setConfigAttribute("Detach Vis Window", "1");
+    scripts.buttonClicked(_byId(layout.root, "videoavs.open")!);
+    await settle();
+    expect(find.text("the video"), findsOneWidget);
+
+    // Attached again with no vis window to move, it stays there.
+    scripts.setConfigAttribute("Detach Vis Window", "0");
+    await settle();
+    expect(find.text("the video"), findsOneWidget);
+
+    expect(
+      scripts.cancelsComponent(wasabiVisGuid, goingVisible: true),
+      isTrue,
+    );
+    await settle();
+    expect(find.text("vis plug-in"), findsOneWidget);
+    expect(find.text("the video"), findsNothing);
 
     scripts.dispose();
   });

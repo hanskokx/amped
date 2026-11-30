@@ -313,40 +313,38 @@ class VisWindow extends StatelessWidget {
           child: StripFrame(
             child: Padding(
               padding: const EdgeInsets.only(left: 2),
-              // A narrow window clips the last buttons.
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const NeverScrollableScrollPhysics(),
-                child: Row(
-                  children: [
-                    StripButton(
-                      icon: _VisIcon.previous,
-                      label: labels.previous,
-                      onPressed: onPrevious,
-                    ),
-                    StripButton(
-                      icon: _VisIcon.next,
-                      label: labels.next,
-                      onPressed: onNext,
-                    ),
-                    StripButton(
-                      icon: _VisIcon.random,
-                      label: labels.random,
-                      onPressed: onRandom,
-                      selected: random,
-                    ),
-                    StripButton(
-                      icon: _VisIcon.fullscreen,
-                      label: labels.fullscreen,
-                      onPressed: onFullscreen,
-                    ),
-                    StripButton(
-                      icon: _VisIcon.options,
-                      label: labels.options,
-                      onPressed: () => onOptions(host.cursorPosition),
-                    ),
-                  ],
-                ),
+              // A narrow window clips the last buttons; one that can't be
+              // widened, as on a phone, shrinks them to fit.
+              child: _VisButtonRow(
+                shrink: ClassicHandheld.of(context),
+                children: [
+                  StripButton(
+                    icon: _VisIcon.previous,
+                    label: labels.previous,
+                    onPressed: onPrevious,
+                  ),
+                  StripButton(
+                    icon: _VisIcon.next,
+                    label: labels.next,
+                    onPressed: onNext,
+                  ),
+                  StripButton(
+                    icon: _VisIcon.random,
+                    label: labels.random,
+                    onPressed: onRandom,
+                    selected: random,
+                  ),
+                  StripButton(
+                    icon: _VisIcon.fullscreen,
+                    label: labels.fullscreen,
+                    onPressed: onFullscreen,
+                  ),
+                  StripButton(
+                    icon: _VisIcon.options,
+                    label: labels.options,
+                    onPressed: () => onOptions(host.cursorPosition),
+                  ),
+                ],
               ),
             ),
           ),
@@ -354,6 +352,28 @@ class VisWindow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The visualization window's buttons in a line.
+class _VisButtonRow extends StatelessWidget {
+  const _VisButtonRow({required this.shrink, required this.children});
+
+  /// Whether buttons too wide for the window get smaller instead of clipped.
+  final bool shrink;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => shrink
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(mainAxisSize: MainAxisSize.min, children: children),
+        )
+      : SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: Row(children: children),
+        );
 }
 
 enum _VisIcon { previous, next, random, fullscreen, options }
@@ -614,6 +634,8 @@ class _EmbedWindow extends StatelessWidget {
     final skin = host.skin!;
     final gen = skin.image("gen.bmp")!;
     final size = host.baseSize(window);
+    // A handheld's windows are sized for it.
+    final resizable = !ClassicHandheld.of(context);
     return Stack(
       children: [
         FutureBuilder<_GenFont>(
@@ -655,7 +677,8 @@ class _EmbedWindow extends StatelessWidget {
               onPressed: () => host.setOpen(window, false),
             ),
           ),
-          _ResizeGrip(host: host, window: window, skin: skin, size: size),
+          if (resizable)
+            _ResizeGrip(host: host, window: window, skin: skin, size: size),
         ],
       ],
     );
@@ -821,7 +844,7 @@ class _ResizeGripState extends State<_ResizeGrip> {
 final Paint _blit = Paint()..filterQuality = FilterQuality.none;
 
 void _draw(Canvas canvas, ui.Image image, Rect src, Rect dst) =>
-    canvas.drawImageRect(image, src, dst, _blit);
+    drawSkinSprite(canvas, image, src, dst, _blit);
 
 /// Draws the left/right border columns from y = 20 down to [bottom], tiling
 /// 29 px pieces and stretching the remainder (`draw_vw`/`draw_embed`).

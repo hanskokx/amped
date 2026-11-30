@@ -47,10 +47,14 @@ class WebampSkin {
 
 /// A page of skins and how many the whole listing holds.
 class WebampSkinPage {
-  const WebampSkinPage(this.skins, this.total);
+  const WebampSkinPage(this.skins, this.total, {this.next});
 
   final List<WebampSkin> skins;
   final int total;
+
+  /// Where the page after this one starts, when [skins] leaves out some of
+  /// what the library sent; null when it holds all of it.
+  final int? next;
 }
 
 /// Thrown when the library can't be reached or answers badly.
@@ -88,9 +92,11 @@ class WebampSkinLibrary {
         {"first": pageSize, "offset": offset},
       );
       final skins = data["skins"] as Map<String, dynamic>;
+      final nodes = skins["nodes"] as List<dynamic>? ?? const [];
       return WebampSkinPage(
-        _parse(skins["nodes"]),
+        _parse(nodes),
         skins["count"] as int? ?? 0,
+        next: offset + nodes.length,
       );
     }
     final data = await _post(
@@ -99,18 +105,18 @@ class WebampSkinLibrary {
       "{ $fields } }",
       {"q": text, "first": pageSize, "offset": offset},
     );
-    final found = _parse(data["search_skins"]);
+    final nodes = data["search_skins"] as List<dynamic>? ?? const [];
+    final next = offset + nodes.length;
     // The search has no total; an unfilled page means it ran out.
     return WebampSkinPage(
-      found,
-      found.length < pageSize
-          ? offset + found.length
-          : offset + found.length + 1,
+      _parse(nodes),
+      nodes.length < pageSize ? next : next + 1,
+      next: next,
     );
   }
 
-  List<WebampSkin> _parse(Object? nodes) => [
-    for (final node in nodes as List<dynamic>? ?? const [])
+  List<WebampSkin> _parse(List<dynamic> nodes) => [
+    for (final node in nodes)
       if (node is Map<String, dynamic> && !(node["nsfw"] as bool? ?? false))
         WebampSkin.fromJson(node),
   ];

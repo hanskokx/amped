@@ -168,6 +168,19 @@ List<Rect> workAreas() {
   });
 }
 
+@Native<Pointer<Void> Function()>(symbol: "gdk_screen_get_default")
+external Pointer<Void> _gdkScreenGetDefault();
+
+@Native<Double Function(Pointer<Void>)>(symbol: "gdk_screen_get_resolution")
+external double _gdkScreenGetResolution(Pointer<Void> screen);
+
+/// The font resolution in dots per inch, per GTK pixel (96 when unscaled,
+/// and with only a whole-number scale), or -1 when unknown.
+double screenResolution() {
+  final screen = _gdkScreenGetDefault();
+  return screen == nullptr ? -1 : _gdkScreenGetResolution(screen);
+}
+
 Offset cursorPosition() {
   final display = _gdkDisplayGetDefault();
   if (display == nullptr) return Offset.zero;

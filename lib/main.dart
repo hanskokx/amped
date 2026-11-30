@@ -16,9 +16,11 @@ import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
 import "src/app/skinned_window.dart";
+import "src/app/startup_guard.dart";
 import "src/app/video_view.dart";
 import "src/dialogs/dialog_windows.dart";
 import "src/library/track_drag_out.dart";
+import "src/mobile/mobile_app.dart";
 import "src/platform/file_types.dart";
 import "src/platform/single_instance.dart";
 import "src/player/player_state.dart";
@@ -33,8 +35,9 @@ Future<void> main(List<String> arguments) => runAmped(arguments);
 /// Loads the saved state and starts the app: one engine, with every Amped
 /// window a native window created through Flutter's windowing API.
 Future<void> runAmped([List<String> arguments = const []]) async {
+  if (Platform.isAndroid || Platform.isIOS) return runAmpedMobile();
   enableFlutterWindowing();
-  WidgetsFlutterBinding.ensureInitialized();
+  DesktopScaledBinding.ensureInitialized();
   await AppLogging.init();
 
   // Skin previews unpacked by an earlier run that didn't get to clean up.
@@ -80,7 +83,12 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   await player.loadCrossfade();
 
   unawaited(player.engine.init());
-  final SkinManager skins = await SkinManager.load();
+  // After a start that didn't finish, the saved skin is left off: some skins
+  // can crash the app.
+  final startupGuard = StartupGuard();
+  final SkinManager skins = await SkinManager.load(
+    safeStart: await startupGuard.begin(),
+  );
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
@@ -88,9 +96,12 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     launch: launch,
     instance: instance,
   );
+  shell.startupGuard = startupGuard;
   runWidget(AmpedApp(shell: shell, locale: locale));
+  startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     shell.initializeSystemTrayMenu();
+    unawaited(shell.offerStartupRecovery());
   });
   unawaited(registerFileTypes());
 }

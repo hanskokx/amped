@@ -30,8 +30,14 @@ enum AmpedDialog {
   /// Whether to continue an episode where it was left off.
   resume(Size(420, 170)),
 
-  /// A new release of Amped, with its release notes.
-  update(Size(460, 380)),
+  /// What to do after a start that didn't finish.
+  startupRecovery(Size(600, 260)),
+
+  /// A new release of Amped, with its release notes. Its width fits the
+  /// notes as the changelog wraps them, at 80 columns (up to 568 pixels in
+  /// the macOS font), with the padding and the scrollbar beside them: it
+  /// can't be resized.
+  update(Size(620, 520)),
 
   /// A picture from the Media Library, in a window like the Album Art
   /// window's but of its own. Drawn in the skin.
@@ -51,7 +57,7 @@ enum AmpedDialog {
 
   /// Whether the user can resize the window. One that can't always opens at
   /// [size].
-  bool get resizable => this != about;
+  bool get resizable => this != about && this != update;
 
   /// The least size the user can resize the window to, for the dialogs
   /// whose layouts stop fitting below it; null where any size will do.

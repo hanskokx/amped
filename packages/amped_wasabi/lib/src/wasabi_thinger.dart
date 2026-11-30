@@ -1,6 +1,7 @@
 import "dart:math" as math;
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
@@ -269,7 +270,8 @@ class _ThingerBitmapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       bitmap.src,
       Offset.zero & size,

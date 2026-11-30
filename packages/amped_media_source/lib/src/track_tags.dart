@@ -28,6 +28,8 @@ class TrackTags {
     this.artistImageUrl,
     this.added,
     this.lastWatched,
+    this.rating,
+    this.ratingId,
   });
 
   final String path;
@@ -81,32 +83,50 @@ class TrackTags {
   final DateTime? added;
   final DateTime? lastWatched;
 
+  /// The stars (1 to 5) the user gave the item on its server, as the server
+  /// knew it when the source loaded, or null; not kept in the tag cache.
+  final int? rating;
+
+  /// What the item's server rates it by, when that isn't the item's own id;
+  /// not kept in the tag cache.
+  final String? ratingId;
+
   /// These tags with [progress] shown as how much was played.
-  TrackTags withProgress(double? progress) => TrackTags(
-    path,
-    artist: artist,
-    album: album,
-    title: title,
-    trackNumber: trackNumber,
-    discNumber: discNumber,
-    year: year,
-    duration: duration,
-    bitrate: bitrate,
-    sampleRate: sampleRate,
-    channels: channels,
-    genres: genres,
-    imageUrl: imageUrl,
-    published: published,
-    progress: progress,
-    description: description,
-    showDescription: showDescription,
-    series: series,
-    showImageUrl: showImageUrl,
-    seasonImageUrl: seasonImageUrl,
-    artistImageUrl: artistImageUrl,
-    added: added,
-    lastWatched: lastWatched,
-  );
+  TrackTags withProgress(double? progress) =>
+      _with(progress: progress, rating: rating);
+
+  /// These tags with [rating] stars, or none when null.
+  TrackTags withRating(int? rating) =>
+      _with(progress: progress, rating: rating);
+
+  TrackTags _with({required double? progress, required int? rating}) =>
+      TrackTags(
+        path,
+        artist: artist,
+        album: album,
+        title: title,
+        trackNumber: trackNumber,
+        discNumber: discNumber,
+        year: year,
+        duration: duration,
+        bitrate: bitrate,
+        sampleRate: sampleRate,
+        channels: channels,
+        genres: genres,
+        imageUrl: imageUrl,
+        published: published,
+        progress: progress,
+        description: description,
+        showDescription: showDescription,
+        series: series,
+        showImageUrl: showImageUrl,
+        seasonImageUrl: seasonImageUrl,
+        artistImageUrl: artistImageUrl,
+        added: added,
+        lastWatched: lastWatched,
+        rating: rating,
+        ratingId: ratingId,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -133,7 +153,9 @@ class TrackTags {
       other.seasonImageUrl == seasonImageUrl &&
       other.artistImageUrl == artistImageUrl &&
       other.added == added &&
-      other.lastWatched == lastWatched;
+      other.lastWatched == lastWatched &&
+      other.rating == rating &&
+      other.ratingId == ratingId;
 
   @override
   int get hashCode => Object.hashAll([
@@ -160,6 +182,8 @@ class TrackTags {
     artistImageUrl,
     added,
     lastWatched,
+    rating,
+    ratingId,
   ]);
 }
 

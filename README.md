@@ -15,6 +15,37 @@ flutter run -d macos   # or windows, linux
 
 `assets/skins` holds the skins that ship with the app.
 
+## Phones and tablets
+
+`flutter run` on an iOS or Android device starts a smaller app
+([`lib/src/mobile`](lib/src/mobile)): the main window, equalizer and playlist
+editor on one screen, with the main window's menu button leading to the rest.
+They are stacked on an upright screen; a wide one has the playlist beside the
+other two. The windows can be shaded, and all but the main window (which has no
+minimize or close button) closed, but not moved. The playlist takes the free
+height. The visualizer opens only from the menu: it takes what a shaded or
+closed window leaves, or else half of the playlist's height. On a screen at
+least 600 points on its shorter side, the windows stop at double size over the
+icon's gradient. A long press on a playlist track starts selecting; Android's
+Back or the SEL button deselects. It shows classic and Bamp skins only, and has
+no video.
+
+The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
+SoundCloud, Audiobookshelf and podcasts) and the music on the device:
+
+- iOS lists the Music library once allowed. A song is exported to the app's
+  cache before it plays; protected songs and songs only in the cloud are left
+  out.
+- Android takes folders on the device's primary storage as sources, and watches
+  them.
+
+Changes made while the app was closed are picked up when it next looks. iOS only
+lends an app a folder picked in Files, so **Add folder** copies its music into
+the app there, as the file picker does with single files. The app takes MP3,
+WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
+with the system's media controls and the cover
+([`audio_service`](https://pub.dev/packages/audio_service)).
+
 ## Supported formats
 
 ### Audio

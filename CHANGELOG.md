@@ -12,6 +12,86 @@
   Fullscreen visualizations. The originals are still there.
 - Visualizations now draw at 1080p at most. On a larger window or screen, the
   picture is scaled up, which keeps the heavier ones running smoothly.
+- First version of Amped for iPhone, iPad and Android: the main window,
+  equalizer and playlist editor, worked by touch. The main window's top-left
+  menu button leads to everything else.
+- On phones and tablets, an upright screen stacks the windows, and a wide one
+  puts the playlist beside the other two. On tablets the windows stop at double
+  size, over the glow of the app's icon.
+- On phones and tablets, double-tap a title bar or use its button to shade a
+  window. The equalizer and playlist can be closed too, and the playlist takes
+  the free height. The main window has no minimize or close button.
+- On phones and tablets, open the visualizer from the menu. It takes the room a
+  shaded or closed window leaves, or shares the playlist's, and can also run
+  full screen.
+- On phones and tablets, long-press a playlist track to start selecting, and
+  tap more to add them. A second long press on a selected track opens its menu.
+  To deselect them all, use Android's Back gesture or the **SEL** button.
+- On phones and tablets, add files, whole folders or addresses to the playlist,
+  and save and open playlists.
+- On phones and tablets, the Media Library takes remote sources (Plex,
+  Jellyfin, Subsonic/Navidrome, SoundCloud, Audiobookshelf and podcasts) and
+  music on the device. iPhone and iPad list the Music library once you allow
+  it. On Android, you add folders as sources. Both are kept up to date as they
+  change.
+- On phones and tablets, you can rate tracks from one to five stars: long-press
+  one in the Media Library, or a selected one in the playlist. The Media
+  Library shows the stars and can list the best rated first. As on desktop,
+  Navidrome (and other Subsonic servers), Plex and Jellyfin keep their own
+  ratings.
+- On phones and tablets, music plays in the background, with the system's media
+  controls and the cover.
+- On phones and tablets, skins can be classic or Bamp ones, from a file or from
+  the online skin browser. Modern and Audacious skins need the desktop app.
+  There is no video there.
+
+## 0.1.4
+
+- Adding an archive full of skins, such as a download of one skin in several
+  colors, now installs every skin in it and switches to the first. This works
+  with the Add skins dialog and by dropping the file onto Amped, also when the
+  archive holds further archives of skins.
+- In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
+  adding a remote source. It no longer jumps to the page list in between.
+- You can now rate songs, videos and episodes from one to five stars, with
+  **Rate** in the right-click menu of the playlist and the Media Library. The
+  Media Library has a new **Rating** column that you can sort by.
+- Ratings of items on Navidrome (and other Subsonic servers), Plex and Jellyfin
+  are read from the server and saved there. Jellyfin needs version 10.9 or
+  newer to save them. Amped keeps the ratings of everything else, such as local
+  files and podcasts, in its own database; they aren't written into the files.
+- Modern skins that show or set ratings from their scripts now work with them.
+- If Amped doesn't finish starting, for example because it crashed, the next
+  start uses the Amped Classic skin and asks whether to try your skin again.
+  Your saved skin and settings are left as they were. If something is saved for
+  that skin, you can also reset its settings before trying it again.
+- The window that announces an update now shows the notes of every version
+  since yours, not only the newest.
+- Web addresses in those notes, such as the one that compares the changes on
+  GitHub, can now be clicked.
+- That window now has a fixed size, wide enough for the notes' lines.
+- Linux: in a Wayland session, such as Ubuntu's, windows can be moved and
+  docked again, and skins should be drawn at the right size on scaled
+  displays. Amped now runs through XWayland.
+- Linux: Amped now follows fractional display scaling, such as KDE's 150%, so
+  skins and its other windows are no longer tiny.
+- Double-size skins are no longer unevenly pixelated at in-between display
+  scaling, such as 150%.
+- Classic and modern skins no longer show thin lines between their pieces, such
+  as around the playlist's frame, when drawn at in-between sizes like 150%.
+- Linux: Amped keeps its icon in the launcher and dock after its first start.
+  The AppImage's launcher entry now keeps working after you quit.
+- Closing the drawer that shows the visualization now stops it, also when it was
+  already running before the drawer opened. It no longer moves to a window of
+  its own.
+- Amped Modern: closing a detached visualizer's window now attaches it to the
+  drawer again, as does starting with it detached and not running. Before, the
+  visualizer could be left detached with no window, so it never showed in the
+  drawer. A drawer left on the video with none playing switches back to the
+  visualizer.
+- Amped Modern: the **Animate Video/Vis Drawer** check box in the config drawer
+  now works. It had no effect, so the drawer opened without sliding. If you
+  ticked it before, tick it again.
 
 ## 0.1.3
 

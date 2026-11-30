@@ -127,7 +127,10 @@ class _EqMainLayout extends StatelessWidget {
             size: const Size(9, 9),
             onPressed: player.toggleEqShade,
             builder: (context, pressed) => pressed
-                ? SkinImage(image: eqex, src: const Rect.fromLTWH(1, 38, 9, 9))
+                ? SkinImage(
+                    image: eqex,
+                    src: const Rect.fromLTWH(1, 38, 9, 9),
+                  )
                 : SkinImage(
                     image: eqmain,
                     src: const Rect.fromLTWH(254, 137, 9, 9),
@@ -482,7 +485,8 @@ class _EqCurvePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..filterQuality = FilterQuality.none;
     final lineY = 35 - (preamp * 19 / 64).toInt();
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(0, 314, 113, 1),
       Rect.fromLTWH(0, lineY.toDouble(), 113, 1),
@@ -503,7 +507,8 @@ class _EqCurvePainter extends CustomPainter {
       final thisP = p.toInt().clamp(0, 18);
       final top = lastP == null ? thisP : min(thisP, lastP);
       final bottom = lastP == null ? thisP : max(thisP, lastP);
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(115, (294 + top).toDouble(), 1, bottom - top + 1.0),
         Rect.fromLTWH(2 + x.toDouble(), top.toDouble(), 1, bottom - top + 1.0),

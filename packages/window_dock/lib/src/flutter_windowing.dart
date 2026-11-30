@@ -17,6 +17,8 @@ import "package:flutter/src/widgets/_window_macos.dart";
 import "package:flutter/src/widgets/_window_win32.dart";
 import "package:flutter/widgets.dart";
 
+import "desktop_scale.dart";
+
 /// Turns on Flutter's multi-window support. Call before the binding starts.
 void enableFlutterWindowing() {
   isWindowingEnabled = true;
@@ -73,10 +75,12 @@ class AppWindowController implements Listenable {
     AppWindowDelegate? delegate,
   }) {
     final bridge = _DelegateBridge(delegate ?? AppWindowDelegate());
+    // The framework passes these to GTK, in its pixels.
+    final scale = DesktopScale.factor;
     final controller = AppWindowController._(
       WindowController(
-        size: size,
-        constraints: constraints,
+        size: size * scale,
+        constraints: constraints == null ? null : constraints * scale,
         title: title,
         delegate: bridge,
       ),
@@ -192,7 +196,7 @@ class AppWindowView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Window(
       controller: controller._controller as WindowController,
-      child: child,
+      child: DesktopScaledMedia(child: child),
     );
   }
 }

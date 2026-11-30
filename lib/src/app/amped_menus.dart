@@ -17,6 +17,7 @@ import "package:window_dock/window_dock.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/playlist_generator.dart";
+import "../library/ratings.dart";
 import "../main_window/presets_window.dart";
 import "../player/playlist.dart";
 import "../player/video_cast.dart" show VideoCastController;
@@ -789,14 +790,9 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,
-        children: [
-          const NativeMenuItem(label: "*****"),
-          const NativeMenuItem(label: "****"),
-          const NativeMenuItem(label: "***"),
-          const NativeMenuItem(label: "**"),
-          const NativeMenuItem(label: "*"),
-          NativeMenuItem(label: shell.localizations.noRating),
-        ],
+        children: ratingItems(shell.ratings, shell.localizations, [
+          for (final index in selected) playlist.entries[index].location,
+        ]),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
@@ -804,6 +800,37 @@ abstract final class AmpedMenus {
         shortcut: "Ctrl+F",
         onSelected: hasSelection ? shell.files.exploreSelection : null,
       ),
+    ];
+  }
+
+  /// The choices of a "Rate" menu for the items at [locations]: five stars
+  /// down to none, with the rating they all have checked, or each of theirs
+  /// marked when they differ. [starsLabel] writes a rating of one star or
+  /// more; [onRate] rates instead of [ratings] alone.
+  static List<NativeMenuItem> ratingItems(
+    Ratings ratings,
+    AppLocalizations localizations,
+    List<String> locations, {
+    String Function(int stars)? starsLabel,
+    Future<void> Function(List<String> locations, int stars)? onRate,
+  }) {
+    final current = {
+      for (final location in locations) ratings.ratingOf(location),
+    };
+    final rate = onRate ?? ratings.rate;
+    return [
+      for (var stars = maxRating; stars >= 0; stars--)
+        NativeMenuItem(
+          label: stars == 0
+              ? localizations.noRating
+              : starsLabel?.call(stars) ?? "*" * stars,
+          checkable: true,
+          checked: current.length == 1 && current.contains(stars),
+          mixed: current.length > 1 && current.contains(stars),
+          onSelected: locations.isEmpty
+              ? null
+              : () => unawaited(rate(locations, stars)),
+        ),
     ];
   }
 
@@ -819,8 +846,8 @@ abstract final class AmpedMenus {
     final count = paths.length;
     final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
     // Tracks of a server are no files here: there is nothing to remove from
-    // the library, tag, rate or reveal, and the playlists are generated from
-    // the local library.
+    // the library, tag or reveal, and the playlists are generated from the
+    // local library.
     final fromServer = paths.any(SourceLocation.isSource);
     return [
       NativeMenuItem(
@@ -908,6 +935,11 @@ abstract final class AmpedMenus {
           },
         ),
       ],
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.mlMenuRate(count),
+        children: ratingItems(shell.ratings, localizations, paths),
+      ),
       if (!fromServer) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
@@ -924,18 +956,6 @@ abstract final class AmpedMenus {
           onSelected: () => shell.requests.showFileInfo(paths),
         ),
         NativeMenuItem(label: localizations.mlMenuBookmark(count)),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuRate(count),
-          children: [
-            const NativeMenuItem(label: "*****"),
-            const NativeMenuItem(label: "****"),
-            const NativeMenuItem(label: "***"),
-            const NativeMenuItem(label: "**"),
-            const NativeMenuItem(label: "*"),
-            NativeMenuItem(label: localizations.noRating),
-          ],
-        ),
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: localizations.mlMenuExplore(count),

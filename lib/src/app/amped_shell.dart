@@ -19,12 +19,14 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/library_view_settings.dart";
 import "../library/media_library.dart";
 import "../library/play_stats.dart";
+import "../library/ratings.dart";
 import "../library/saved_playlists.dart";
 import "../library/track_drag_out.dart";
 import "../library/watch_folders.dart";
@@ -42,6 +44,7 @@ import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
+import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
 import "../vis/classic_vis_clicks.dart";
 import "../vis/vis_host.dart";
@@ -64,6 +67,7 @@ import "playlist_persistence.dart";
 import "shell_classic_host.dart";
 import "shell_menu_bar.dart";
 import "skin_installer.dart";
+import "startup_guard.dart";
 import "tag_actions.dart";
 import "vis_controller.dart";
 import "window_state.dart";
@@ -248,6 +252,11 @@ class AmpedShell extends ChangeNotifier {
     scripts: () => _scripts,
     slotsOnly: () => _visInSlotsOnly,
     playerChanged: _onPlayerChanged,
+    detached: () => _scripts?.configAttribute(_skinVisDetachOption) == "1",
+    reattach: () => _scripts?.setConfigAttribute(_skinVisDetachOption, "0"),
+    idleVideoSlot: () => modernVideo.inSlot && !player.videoPlaying,
+    showOverVideo: () =>
+        _scripts?.cancelsComponent(wasabiVisGuid, goingVisible: true),
   );
 
   /// Where the video is shown when a modern skin takes it from its window.
@@ -255,6 +264,7 @@ class AmpedShell extends ChangeNotifier {
     player: player,
     scripts: () => _scripts,
     changed: _onPlayerChanged,
+    slotShown: () => visualization.takeVideoSlot(),
   );
 
   /// Plays the video on a Chromecast.
@@ -373,6 +383,16 @@ class AmpedShell extends ChangeNotifier {
       final PlayStatsStore store => store,
       _ => null,
     },
+  );
+
+  /// The star ratings: those of a server that keeps them are on it, the
+  /// rest beside the tags.
+  late final Ratings ratings = Ratings(
+    () => switch (player.playlist.tagCache) {
+      final RatingStore store => store,
+      _ => null,
+    },
+    servers: sources,
   );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
@@ -743,6 +763,7 @@ class AmpedShell extends ChangeNotifier {
     }
     _saveTimer?.cancel();
     notifications.dispose();
+    visualization.dispose();
     _systemTrayMenu?.dispose();
     player.removeListener(_onPlayerChanged);
     player.video?.removeListener(_fitVideoWindow);
@@ -874,6 +895,10 @@ class AmpedShell extends ChangeNotifier {
     return scripts == null || scripts.hasConfigAttribute(_skinEqOption);
   }
 
+  /// The skin option Amped Modern gives the visualization a window of its
+  /// own with (`attribs.m`), in place of its drawer.
+  static const _skinVisDetachOption = "Detach Vis Window";
+
   /// [isOpen] for the equalizer as of the last scripts change, while the
   /// skin shows it itself.
   bool? _skinEqOpen;
@@ -958,6 +983,8 @@ class AmpedShell extends ChangeNotifier {
     // The scripts decide whether the skin shows the equalizer itself.
     _followSkinEq();
     _showComponentsAfterSkinChange(video: video, visualization: visualization);
+    // The skin may have been left detached by an earlier run.
+    this.visualization.followDetached();
     _onPlayerChanged();
     notifyListeners();
   }
@@ -1085,6 +1112,7 @@ class AmpedShell extends ChangeNotifier {
   void _onScriptsChanged() {
     _keepClosedWindowsHidden();
     _followSkinEq();
+    visualization.followDetached();
     // A script made the main window a frame over another one: that window
     // is shown instead, and the main window goes.
     if (mainIsCompanion != _wasCompanion) {
@@ -1751,6 +1779,8 @@ class AmpedShell extends ChangeNotifier {
 
   /// Saves the window layout and the playlist, and quits.
   Future<void> quit() async {
+    // A quit is not a crash, however soon after the start.
+    await startupGuard?.finish();
     _scripts?.quitting();
     _saveTimer?.cancel();
     await dialogManager.rememberAll();
@@ -1759,6 +1789,52 @@ class AmpedShell extends ChangeNotifier {
     // Scripts save their settings as they unload.
     _stopScripts();
     exit(0);
+  }
+
+  // --- Starting ----------------------------------------------------------------
+
+  /// Watches over the start, and over a skin that is tried again.
+  StartupGuard? startupGuard;
+
+  /// Whether anything is saved for the skin a safe start left off.
+  bool skippedSkinHasSettings = false;
+
+  /// The skins other than [skin], whose settings a reset must leave alone.
+  Iterable<String> _skinsBeside(String skin) => [
+    for (final info in skins.skins)
+      if (info.name != skin) info.name,
+  ];
+
+  /// Asks what to go on with after a safe start.
+  Future<void> offerStartupRecovery() async {
+    final skipped = skins.skippedSkin;
+    if (skipped == null) return;
+    skippedSkinHasSettings = await SkinSettings.any(
+      skipped.name,
+      others: _skinsBeside(skipped.name),
+    );
+    dialogManager.open(AmpedDialog.startupRecovery);
+  }
+
+  /// After a safe start: goes on as [choice] says.
+  Future<void> answerStartupRecovery(StartupRecoveryChoice choice) async {
+    final skipped = skins.skippedSkin;
+    dialogManager.close(AmpedDialog.startupRecovery);
+    if (skipped == null) return;
+    skins.skippedSkin = null;
+    if (choice == StartupRecoveryChoice.keep) {
+      await PlayerState.saveActiveSkin(skins.active.name);
+      return;
+    }
+    if (choice == StartupRecoveryChoice.resetAndRetry) {
+      await SkinSettings.reset(
+        skipped.name,
+        others: _skinsBeside(skipped.name),
+      );
+    }
+    await startupGuard?.begin();
+    await skins.apply(skipped);
+    startupGuard?.settle();
   }
 
   // --- Visualization ----------------------------------------------------------
@@ -1933,7 +2009,22 @@ class AmpedShell extends ChangeNotifier {
     songTitleOverride.value = text;
   }
 
+  /// The item whose rating was last asked for.
+  String? _ratingAskedFor;
+
+  /// When an item starts to play, loads its source if that is needed to know
+  /// its rating.
+  void _loadPlayingRating() {
+    final location = player.playing
+        ? player.playlist.currentEntry?.location
+        : null;
+    if (location == null || location == _ratingAskedFor) return;
+    _ratingAskedFor = location;
+    unawaited(sources.loadRating(location));
+  }
+
   void _onPlayerChanged() {
+    _loadPlayingRating();
     _keepClosedWindowsHidden();
     modernVideo.follow();
     _fitVideoWindow();
@@ -2002,6 +2093,7 @@ class AmpedShell extends ChangeNotifier {
     // Files opened with the app replace the restored playlist.
     await persistence.restorePlaylist();
     unawaited(playStats.load());
+    unawaited(ratings.load());
     unawaited(persistence.restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;

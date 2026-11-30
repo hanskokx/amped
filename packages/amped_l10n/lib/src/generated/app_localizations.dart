@@ -1252,6 +1252,12 @@ abstract class AppLocalizations {
   /// **'Last watched'**
   String get mlColumnLastWatched;
 
+  /// Heading of the column with the stars the user gave a song, video or episode, in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get mlColumnRating;
+
   /// Choice of how movies and shows are ordered: by name.
   ///
   /// In en, this message translates to:
@@ -4089,6 +4095,42 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get librarySourceUser;
 
+  /// Title of the window shown after the app crashed while starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped didn\'t finish starting'**
+  String get startupRecoveryTitle;
+
+  /// Explains what happened after the app crashed while starting.
+  ///
+  /// In en, this message translates to:
+  /// **'The last start didn\'t finish, so Amped started with the Amped Classic skin. Your skin, {skin}, and your settings haven\'t been changed.'**
+  String startupRecoveryMessage(String skin);
+
+  /// Explains what resetting a skin's settings does.
+  ///
+  /// In en, this message translates to:
+  /// **'If it keeps failing, you can reset the skin\'s settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can\'t be undone.'**
+  String get startupRecoveryResetHint;
+
+  /// Button that clears the saved settings of the user's skin and puts it on again.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset skin and try'**
+  String get startupRecoveryReset;
+
+  /// Button that puts the user's skin back on after a failed start.
+  ///
+  /// In en, this message translates to:
+  /// **'Try my skin again'**
+  String get startupRecoveryRetry;
+
+  /// Button that goes on with the built-in skin after a failed start.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Amped Classic'**
+  String get startupRecoveryKeep;
+
   /// Preferences > Library: label of the field for a podcast's RSS feed address.
   ///
   /// In en, this message translates to:
@@ -4238,6 +4280,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the browser...'**
   String get librarySourceWaitingForBrowser;
+
+  /// Phone and tablet app: button that picks a skin file to install.
+  ///
+  /// In en, this message translates to:
+  /// **'Import skin'**
+  String get mobileImportSkin;
+
+  /// Phone and tablet app: shown when a modern or Audacious skin is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'This skin only works in Amped for desktop. Phones and tablets show classic (.wsz) and Bamp skins.'**
+  String get mobileSkinNeedsDesktop;
+
+  /// Phone and tablet app: title of the dialog shown for a skin only the desktop app can show.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the desktop app'**
+  String get mobileSkinNeedsDesktopTitle;
+
+  /// Phone and tablet app: shown when the picked file is not a skin.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a skin Amped can open.'**
+  String get mobileNotASkin;
+
+  /// Phone and tablet app: shown for a control whose feature only the desktop app has.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t available on phones and tablets yet.'**
+  String get mobileNotAvailable;
+
+  /// Phone and tablet app: shown when picked files were left out of the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.} other{{count} files weren\'t added: videos and some audio formats don\'t play on phones and tablets.}}'**
+  String mobileUnsupportedFiles(int count);
+
+  /// Phone and tablet app: shown when picked files could not be copied into the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be added.'**
+  String get mobileImportFailed;
+
+  /// Phone and tablet app: title of the Preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get mobilePreferencesTitle;
+
+  /// Phone and tablet app: Preferences switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade between tracks'**
+  String get mobileCrossfade;
+
+  /// Phone and tablet app: Preferences switch for the main window's time display.
+  ///
+  /// In en, this message translates to:
+  /// **'Show time remaining'**
+  String get mobileShowTimeRemaining;
+
+  /// Phone and tablet app: shown for a track, artist or album without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get mobileUnknownName;
+
+  /// Phone and tablet app: the library's search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get mobileSearchHint;
+
+  /// Phone and tablet app: library button that plays every track listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Play all'**
+  String get mobilePlayAll;
+
+  /// Phone and tablet app: library button that adds every track listed to the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add all'**
+  String get mobileAddAll;
+
+  /// Phone and tablet app: tooltip of a library track's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get mobileAddToPlaylist;
+
+  /// Phone and tablet app: under a group in the library.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 track} other{{count} tracks}}'**
+  String mobileTrackCount(int count);
+
+  /// Phone and tablet app: message after adding from the library.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 track added to the playlist} other{{count} tracks added to the playlist}}'**
+  String mobileAddedToPlaylist(int count);
+
+  /// Android: name of the media notification's channel in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get mobileNotificationChannel;
+
+  /// Phone and tablet app: under the Remote sources heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.'**
+  String get mobileRemoteSourcesHint;
+
+  /// Phone and tablet app: what a Plex source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Music from a Plex Media Server'**
+  String get mobileDescribePlex;
+
+  /// Phone and tablet app: what a Jellyfin source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Music from a Jellyfin server'**
+  String get mobileDescribeJellyfin;
+
+  /// Phone and tablet app: tooltip of the library's button that lists tracks by rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Top rated first'**
+  String get mobileTopRatedFirst;
+
+  /// Phone and tablet app: message when a server refuses a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn\'t save the rating.'**
+  String get mobileRatingFailed;
+
+  /// Phone and tablet app: title of the saved playlists page.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get mobilePlaylists;
+
+  /// Phone and tablet app: shown when no playlist is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.'**
+  String get mobileNoSavedPlaylists;
+
+  /// Phone and tablet app: button that imports a playlist file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import file'**
+  String get mobileImportPlaylist;
+
+  /// Phone and tablet app: message after saving a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”'**
+  String mobilePlaylistSaved(String name);
+
+  /// Phone and tablet app: message when saving an empty playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist is empty.'**
+  String get mobilePlaylistEmpty;
+
+  /// Phone and tablet app: message when an imported playlist has no reachable entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in that playlist can be played on this device.'**
+  String get mobileNothingInPlaylist;
+
+  /// Phone and tablet app: message after importing a playlist with unreachable entries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry couldn\'t be found on this device.} other{{count} entries couldn\'t be found on this device.}}'**
+  String mobileSkippedEntries(int count);
+
+  /// Phone and tablet app: the library's button that adds a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a media source'**
+  String get mobileAddMediaSource;
+
+  /// Phone and tablet app: heading of the sources page.
+  ///
+  /// In en, this message translates to:
+  /// **'Media sources'**
+  String get mobileMediaSources;
+
+  /// Android app: kind of source that is a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder on this device'**
+  String get mobileFolderSource;
+
+  /// Android app: what a folder source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Music in a folder, kept up to date as it changes'**
+  String get mobileFolderSourceHint;
+
+  /// iOS app: kind of source that is the Music app's library.
+  ///
+  /// In en, this message translates to:
+  /// **'Music library'**
+  String get mobileMusicLibrary;
+
+  /// iOS app: what the Music library source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'The songs in this device\'s Music app'**
+  String get mobileMusicLibraryHint;
+
+  /// iOS app: name of the Music library source.
+  ///
+  /// In en, this message translates to:
+  /// **'Music on this device'**
+  String get mobileOnThisDevice;
+
+  /// iOS app: row that opens Settings when the Music library was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access to your music'**
+  String get mobileAllowMusic;
+
+  /// Phone and tablet app: shown when access to music was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped needs permission to read your music.'**
+  String get mobileNeedsAccess;
+
+  /// Phone and tablet app: button that opens the system's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get mobileSettings;
+
+  /// Phone and tablet app: message after picking a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no music Amped can play in that folder.'**
+  String get mobileNoMusicInFolder;
+
+  /// Android app: message after picking a folder the app can't reach.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder can\'t be read. Pick one in this device\'s own storage.'**
+  String get mobileFolderUnreadable;
+
+  /// iOS app: message after copying a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file couldn\'t be copied.} other{{count} files couldn\'t be copied.}}'**
+  String mobileFilesFailed(int count);
 }
 
 class _AppLocalizationsDelegate

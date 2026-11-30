@@ -1,5 +1,6 @@
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
 /// Draws a crop (`src`) of [image] into a `width` × `height` box, the Flutter
@@ -39,7 +40,8 @@ class _SkinImagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       src,
       Offset.zero & size,

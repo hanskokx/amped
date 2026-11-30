@@ -84,6 +84,8 @@ class NowPlaying {
     _sentAt = DateTime.now();
     unawaited(
       _session.setNowPlaying({
+        // Another number is another track, whose cover is still to come.
+        "track": identityHashCode(entry),
         "state": entry == null ? "stopped" : state,
         "title": entry?.trackTitle ?? entry?.title,
         "artist": entry?.artist,

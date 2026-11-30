@@ -1,0 +1,148 @@
+import "dart:async";
+import "dart:io";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:audio_service/audio_service.dart";
+import "package:audio_session/audio_session.dart";
+import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+import "package:path_provider/path_provider.dart";
+
+import "../app/now_playing.dart";
+import "../player/player_state.dart";
+import "../skin/skin_manager.dart";
+import "mobile_audio_focus.dart";
+import "mobile_media_session.dart";
+import "mobile_player_screen.dart";
+import "mobile_shell.dart";
+
+/// Loads the saved state and starts the phone and tablet app: one screen,
+/// without the desktop app's windows.
+Future<void> runAmpedMobile() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppLogging.init();
+  final Locale locale = basicLocaleListResolution(
+    WidgetsBinding.instance.platformDispatcher.locales,
+    AppLocalizations.supportedLocales,
+  );
+  final AppLocalizations localizations = await AppLocalizations.delegate.load(
+    locale,
+  );
+
+  final PlayerState player = PlayerState(
+    eqOpen: await PlayerState.loadEqOpen(fallback: true),
+    plOpen: await PlayerState.loadPlOpen(fallback: true),
+    timeRemaining: await PlayerState.loadTimeRemaining(),
+    windowShade: await PlayerState.loadWindowShade(),
+    eqShade: await PlayerState.loadEqShade(),
+    plShade: await PlayerState.loadPlShade(),
+  );
+  await player.loadEqualizer();
+  await player.loadCrossfade();
+  await player.loadClassicVis();
+  unawaited(player.engine.init());
+
+  final MobileShell shell = MobileShell(
+    player: player,
+    skins: await SkinManager.load(classicOnly: true),
+    localizations: localizations,
+  );
+  shell.attachSources();
+  shell.bridge.listen();
+  await shell.vis.load();
+  await shell.loadVisOpen();
+  shell.visualizer.attach();
+  await _startMediaSession(shell);
+  runApp(AmpedMobileApp(shell: shell, locale: locale));
+  // After the first frame: reading the playlist's tags can take a while.
+  unawaited(shell.restore());
+}
+
+/// Hands the player to the system, which lets it play in the background with
+/// the media notification and the lock screen's controls. The app still
+/// starts if that fails.
+Future<void> _startMediaSession(MobileShell shell) async {
+  try {
+    final handler = await AudioService.init(
+      builder: AmpedAudioHandler.new,
+      config: AudioServiceConfig(
+        androidNotificationChannelId: "org.hadak.amped.playback",
+        androidNotificationChannelName:
+            shell.localizations.mobileNotificationChannel,
+        androidNotificationIcon: "drawable/ic_stat_amped",
+        // Android doesn't let a service come back to the foreground from the
+        // background, so it stays there through a pause. No notification
+        // color is set: the system takes one from the cover.
+        androidStopForegroundOnPause: false,
+        artDownscaleWidth: 512,
+        artDownscaleHeight: 512,
+      ),
+    );
+    final nowPlaying = NowPlaying(
+      shell.player,
+      const MethodChannel("amped"),
+      session: MobileMediaSession(
+        handler,
+        artFolder: () async =>
+            Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
+      ),
+      readCover: shell.readCover,
+    );
+    handler.onCommand = nowPlaying.handleCommand;
+    await MobileAudioFocus(shell.player, await AudioSession.instance).start();
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not start the media session",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
+}
+
+class AmpedMobileApp extends StatefulWidget {
+  const AmpedMobileApp({required this.shell, this.locale, super.key});
+
+  final MobileShell shell;
+  final Locale? locale;
+
+  @override
+  State<AmpedMobileApp> createState() => _AmpedMobileAppState();
+}
+
+class _AmpedMobileAppState extends State<AmpedMobileApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      // The last chance to save before the system may end the app.
+      onHide: () => unawaited(widget.shell.save()),
+      // Music may have come or gone while the app was out of sight.
+      onResume: () => unawaited(widget.shell.music?.rescan()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: "Amped",
+      debugShowCheckedModeBanner: false,
+      navigatorKey: widget.shell.navigatorKey,
+      scaffoldMessengerKey: widget.shell.messengerKey,
+      locale: widget.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: ThemeData.dark(),
+      home: MobilePlayerScreen(shell: widget.shell),
+    );
+  }
+}

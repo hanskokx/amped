@@ -95,6 +95,7 @@ class ShellWasabiHost implements WasabiHost {
     shell,
     shell.player,
     shell.player.playlist,
+    shell.ratings,
     shell.songTitleOverride,
     shell.albumArt,
     shell.onlineArt,
@@ -777,6 +778,28 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   String playlistTitle(int index) => shell.player.playlist.entries[index].title;
+
+  @override
+  int get currentTrackRating => switch (shell.player.playlist.currentEntry) {
+    final entry? => shell.ratings.ratingOf(entry.location),
+    null => 0,
+  };
+
+  @override
+  void rateCurrentTrack(int stars) {
+    if (shell.player.playlist.currentEntry case final entry?) {
+      unawaited(shell.ratings.rate([entry.location], stars));
+    }
+  }
+
+  @override
+  int playlistItemRating(int index) =>
+      shell.ratings.ratingOf(shell.player.playlist.entries[index].location);
+
+  @override
+  void ratePlaylistItem(int index, int stars) => unawaited(
+    shell.ratings.rate([shell.player.playlist.entries[index].location], stars),
+  );
 
   @override
   int playlistItemLengthMs(int index) =>

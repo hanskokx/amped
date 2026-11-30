@@ -646,6 +646,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnLastWatched => 'Last watched';
 
   @override
+  String get mlColumnRating => 'Rating';
+
+  @override
   String get mlVideoSortName => 'Name';
 
   @override
@@ -2411,6 +2414,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourceUser => 'Username';
 
   @override
+  String get startupRecoveryTitle => 'Amped didn\'t finish starting';
+
+  @override
+  String startupRecoveryMessage(String skin) {
+    return 'The last start didn\'t finish, so Amped started with the Amped Classic skin. Your skin, $skin, and your settings haven\'t been changed.';
+  }
+
+  @override
+  String get startupRecoveryResetHint =>
+      'If it keeps failing, you can reset the skin\'s settings: its options, window sizes, layout and color theme choice. Color themes you made are kept. A reset can\'t be undone.';
+
+  @override
+  String get startupRecoveryReset => 'Reset skin and try';
+
+  @override
+  String get startupRecoveryRetry => 'Try my skin again';
+
+  @override
+  String get startupRecoveryKeep => 'Keep Amped Classic';
+
+  @override
   String get librarySourceFeedUrl => 'RSS feed URL';
 
   @override
@@ -2492,4 +2516,184 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get librarySourceWaitingForBrowser => 'Waiting for the browser...';
+
+  @override
+  String get mobileImportSkin => 'Import skin';
+
+  @override
+  String get mobileSkinNeedsDesktop =>
+      'This skin only works in Amped for desktop. Phones and tablets show classic (.wsz) and Bamp skins.';
+
+  @override
+  String get mobileSkinNeedsDesktopTitle => 'Use the desktop app';
+
+  @override
+  String get mobileNotASkin => 'That file isn\'t a skin Amped can open.';
+
+  @override
+  String get mobileNotAvailable =>
+      'This isn\'t available on phones and tablets yet.';
+
+  @override
+  String mobileUnsupportedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count files weren\'t added: videos and some audio formats don\'t play on phones and tablets.',
+      one: '1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileImportFailed => 'The file couldn\'t be added.';
+
+  @override
+  String get mobilePreferencesTitle => 'Preferences';
+
+  @override
+  String get mobileCrossfade => 'Crossfade between tracks';
+
+  @override
+  String get mobileShowTimeRemaining => 'Show time remaining';
+
+  @override
+  String get mobileUnknownName => 'Unknown';
+
+  @override
+  String get mobileSearchHint => 'Search';
+
+  @override
+  String get mobilePlayAll => 'Play all';
+
+  @override
+  String get mobileAddAll => 'Add all';
+
+  @override
+  String get mobileAddToPlaylist => 'Add to playlist';
+
+  @override
+  String mobileTrackCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks',
+      one: '1 track',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mobileAddedToPlaylist(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks added to the playlist',
+      one: '1 track added to the playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileNotificationChannel => 'Playback';
+
+  @override
+  String get mobileRemoteSourcesHint =>
+      'Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.';
+
+  @override
+  String get mobileDescribePlex => 'Music from a Plex Media Server';
+
+  @override
+  String get mobileDescribeJellyfin => 'Music from a Jellyfin server';
+
+  @override
+  String get mobileTopRatedFirst => 'Top rated first';
+
+  @override
+  String get mobileRatingFailed => 'The server didn\'t save the rating.';
+
+  @override
+  String get mobilePlaylists => 'Playlists';
+
+  @override
+  String get mobileNoSavedPlaylists =>
+      'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.';
+
+  @override
+  String get mobileImportPlaylist => 'Import file';
+
+  @override
+  String mobilePlaylistSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String get mobilePlaylistEmpty => 'The playlist is empty.';
+
+  @override
+  String get mobileNothingInPlaylist =>
+      'Nothing in that playlist can be played on this device.';
+
+  @override
+  String mobileSkippedEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries couldn\'t be found on this device.',
+      one: '1 entry couldn\'t be found on this device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mobileAddMediaSource => 'Add a media source';
+
+  @override
+  String get mobileMediaSources => 'Media sources';
+
+  @override
+  String get mobileFolderSource => 'Folder on this device';
+
+  @override
+  String get mobileFolderSourceHint =>
+      'Music in a folder, kept up to date as it changes';
+
+  @override
+  String get mobileMusicLibrary => 'Music library';
+
+  @override
+  String get mobileMusicLibraryHint => 'The songs in this device\'s Music app';
+
+  @override
+  String get mobileOnThisDevice => 'Music on this device';
+
+  @override
+  String get mobileAllowMusic => 'Allow access to your music';
+
+  @override
+  String get mobileNeedsAccess => 'Amped needs permission to read your music.';
+
+  @override
+  String get mobileSettings => 'Settings';
+
+  @override
+  String get mobileNoMusicInFolder =>
+      'There\'s no music Amped can play in that folder.';
+
+  @override
+  String get mobileFolderUnreadable =>
+      'That folder can\'t be read. Pick one in this device\'s own storage.';
+
+  @override
+  String mobileFilesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files couldn\'t be copied.',
+      one: '1 file couldn\'t be copied.',
+    );
+    return '$_temp0';
+  }
 }

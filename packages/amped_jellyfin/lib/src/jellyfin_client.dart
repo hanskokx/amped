@@ -120,11 +120,12 @@ class JellyfinClient {
               : "The server refused the sign-in.",
         );
       }
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 && response.statusCode != 204) {
         await response.drain<void>();
         throw JellyfinException("HTTP ${response.statusCode}");
       }
       final text = await response.transform(utf8.decoder).join();
+      if (text.isEmpty) return const {};
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic>) {
         throw const JellyfinException("Not a Jellyfin server.");
@@ -160,6 +161,23 @@ class JellyfinClient {
   static String _idOf(String id) {
     final dot = id.indexOf(".");
     return dot < 0 ? id : id.substring(0, dot);
+  }
+
+  /// Rates the item [id] with [stars] (1 to 5; Jellyfin counts to 10); 0
+  /// removes the rating.
+  Future<void> setRating(String id, int stars) async {
+    final session = await _signedIn();
+    final item = _idOf(id);
+    final parameters = {"userId": session.userId};
+    // Saving user data skips a rating that is null, so it is removed with
+    // the call that removes the like (the same value to Jellyfin).
+    await _request(
+      stars <= 0 ? "DELETE" : "POST",
+      "/UserItems/$item/${stars <= 0 ? "Rating" : "UserData"}",
+      parameters: parameters,
+      body: stars <= 0 ? null : {"Rating": stars * 2},
+      token: session.token,
+    );
   }
 
   /// Where the file of the item [id] is streamed from, signing in first.
@@ -331,6 +349,7 @@ class JellyfinClient {
       lastWatched: data is Map<String, dynamic>
           ? _date(data["LastPlayedDate"])
           : null,
+      rating: track.rating,
     );
   }
 
@@ -378,6 +397,7 @@ class JellyfinClient {
     final ticks = number(item["RunTimeTicks"] ?? source?["RunTimeTicks"]);
     final bitrate = number(source?["Bitrate"]);
     final artists = item["Artists"];
+    final data = item["UserData"];
     return TrackTags(
       pathOf(extension == null || extension.isEmpty ? id : "$id.$extension"),
       artist:
@@ -402,6 +422,7 @@ class JellyfinClient {
           if (genre is String) genre,
       ],
       imageUrl: _thumbUrl(item),
+      rating: ratingStars(data is Map ? data["Rating"] : null, outOf: 10),
     );
   }
 

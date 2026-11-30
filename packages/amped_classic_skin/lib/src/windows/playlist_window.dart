@@ -6,6 +6,7 @@ import "dart:ui" as ui;
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
+import "package:flutter/physics.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -56,7 +57,8 @@ class _SkinFont {
     }
     var xp = x;
     for (final ch in text.characters) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         font.image,
         font.glyphRect(ch),
         Rect.fromLTWH(xp, y, TextFont.charWidth, TextFont.charHeight),
@@ -111,6 +113,10 @@ class _PlMainLayoutState extends State<_PlMainLayout>
 
   /// The row a Shift-click (or Shift+arrow) extends the selection from.
   int _anchor = 0;
+
+  /// Whether a handheld's list is in selection mode, where a tap picks or
+  /// unpicks a row. It ends when nothing is picked.
+  bool _selecting = false;
 
   /// The keyboard cursor row (the last clicked or arrowed-to row).
   int _cursor = 0;
@@ -201,7 +207,8 @@ class _PlMainLayoutState extends State<_PlMainLayout>
     if (row < 0 || row >= _visibleRows) return;
     final index = _offset + row;
     if (index >= _playlist.length) {
-      _playlist.selectNone();
+      // A finger beside the tracks is too easily a miss to unpick them.
+      if (!ClassicHandheld.of(context)) _playlist.selectNone();
       return;
     }
     final keyboard = HardwareKeyboard.instance;
@@ -231,6 +238,49 @@ class _PlMainLayoutState extends State<_PlMainLayout>
       _playlist.select(selection);
     } else {
       _playlist.select({index});
+    }
+  }
+
+  /// The row under [local] on a handheld, or -1 below the last one.
+  int _touchedRow(Offset local) {
+    final index = _offset + ((local.dy - _rowsLocalTop) / _rowStride).floor();
+    return index >= 0 && index < _playlist.length ? index : -1;
+  }
+
+  void _toggleRow(int index) {
+    final selection = Set.of(_playlist.selected);
+    if (!selection.remove(index)) selection.add(index);
+    _cursor = _anchor = index;
+    _playlist.select(selection);
+    if (selection.isEmpty) _selecting = false;
+  }
+
+  /// A tap on a handheld: in selection mode it picks or unpicks the row,
+  /// otherwise it is a click.
+  void _onTouchTap(Offset local) {
+    if (!_selecting) {
+      _onListPress(local);
+      return;
+    }
+    // Only Back and the SEL menu unpick everything at once.
+    final index = _touchedRow(local);
+    if (index >= 0) _toggleRow(index);
+  }
+
+  /// A long press on a handheld selects the row and starts selection mode.
+  /// Held again on a picked row, it opens the menu for what is picked.
+  void _onTouchLongPress(Offset local) {
+    final index = _touchedRow(local);
+    if (index < 0) return;
+    if (!_selecting) {
+      _selecting = true;
+      _lastClickTime = null;
+      _cursor = _anchor = index;
+      _playlist.select({index});
+    } else if (_playlist.selected.contains(index)) {
+      widget.host.showMenu(ClassicMenu.playlistContext, null);
+    } else {
+      _toggleRow(index);
     }
   }
 
@@ -324,6 +374,8 @@ class _PlMainLayoutState extends State<_PlMainLayout>
       }
     }
     _offset = _offset.clamp(0, max(0, playlist.length - _visibleRows));
+    // Unpicked from outside the list: by Back or the SEL menu, say.
+    if (playlist.selected.isEmpty) _selecting = false;
     return SkinWheelScroll(
       onScroll: _scrollBy,
       child: Stack(
@@ -385,26 +437,34 @@ class _PlMainLayoutState extends State<_PlMainLayout>
             left: _listLeft,
             width: width - 20 - _listLeft,
             height: bodyHeight,
-            child: Listener(
-              onPointerDown: (event) {
-                if (event.buttons != kSecondaryButton) return;
-                SkinSecondaryClaim.claim(event);
-                _menuPointer = event.pointer;
-                _onListRightPress(
-                  event.localPosition + const Offset(_listLeft, 0),
-                );
-              },
-              onPointerUp: (event) {
-                if (event.pointer != _menuPointer) return;
-                _menuPointer = null;
-                host.showMenu(ClassicMenu.playlistContext, null);
-              },
-              child: SkinDragTarget(
-                cursor: normal,
-                onStart: (p) => _onListPress(p + const Offset(_listLeft, 0)),
-                child: const SizedBox.expand(),
-              ),
-            ),
+            child: ClassicHandheld.of(context)
+                ? _PlTouchList(
+                    onTap: (p) => _onTouchTap(p + const Offset(_listLeft, 0)),
+                    onLongPress: (p) =>
+                        _onTouchLongPress(p + const Offset(_listLeft, 0)),
+                    onScroll: _scrollBy,
+                  )
+                : Listener(
+                    onPointerDown: (event) {
+                      if (event.buttons != kSecondaryButton) return;
+                      SkinSecondaryClaim.claim(event);
+                      _menuPointer = event.pointer;
+                      _onListRightPress(
+                        event.localPosition + const Offset(_listLeft, 0),
+                      );
+                    },
+                    onPointerUp: (event) {
+                      if (event.pointer != _menuPointer) return;
+                      _menuPointer = null;
+                      host.showMenu(ClassicMenu.playlistContext, null);
+                    },
+                    child: SkinDragTarget(
+                      cursor: normal,
+                      onStart: (p) =>
+                          _onListPress(p + const Offset(_listLeft, 0)),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
           ),
           // The scrollbar (`do_vscroll`).
           Positioned(
@@ -435,7 +495,7 @@ class _PlMainLayoutState extends State<_PlMainLayout>
           ),
           // The mini visualization while the main window is closed, in a
           // wide enough editor (`hPLVisWindow`).
-          if (width >= 350)
+          if (width >= 350 && !ClassicHandheld.of(context))
             Positioned(
               left: width - 150 - 75,
               top: height - 26,
@@ -609,15 +669,90 @@ class _PlMainLayoutState extends State<_PlMainLayout>
             ],
           ),
           _PlTitleButtons(host: host, skin: skin, width: width, shade: false),
-          _PlResizeHandle(
-            host: host,
-            skin: skin,
-            width: width,
-            height: height,
-            shade: false,
-          ),
+          if (!ClassicHandheld.of(context))
+            _PlResizeHandle(
+              host: host,
+              skin: skin,
+              width: width,
+              height: height,
+              shade: false,
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// The song list under a finger: taps and long presses go to the list's
+/// selection, and a drag scrolls the rows, coasting on after a fling.
+class _PlTouchList extends StatefulWidget {
+  const _PlTouchList({
+    required this.onTap,
+    required this.onLongPress,
+    required this.onScroll,
+  });
+
+  final ValueChanged<Offset> onTap;
+  final ValueChanged<Offset> onLongPress;
+
+  /// Called with the rows to scroll; positive moves towards later rows.
+  final ValueChanged<int> onScroll;
+
+  @override
+  State<_PlTouchList> createState() => _PlTouchListState();
+}
+
+class _PlTouchListState extends State<_PlTouchList>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fling = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(_coast);
+
+  /// Where the list has been dragged to, in skin pixels, and how many whole
+  /// rows of that have been scrolled.
+  double _travel = 0;
+  int _rows = 0;
+
+  void _moveTo(double travel) {
+    _travel = travel;
+    final rows = _travel ~/ _rowStride;
+    if (rows == _rows) return;
+    widget.onScroll(rows - _rows);
+    _rows = rows;
+  }
+
+  void _coast() => _moveTo(_fling.value);
+
+  @override
+  void dispose() {
+    _fling.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey("playlist-touch-list"),
+      behavior: HitTestBehavior.opaque,
+      // A touch stops a coasting list.
+      onTapDown: (_) => _fling.stop(),
+      onTapUp: (details) => widget.onTap(details.localPosition),
+      onLongPressStart: (details) => widget.onLongPress(details.localPosition),
+      onVerticalDragStart: (_) {
+        _fling.stop();
+        _travel = 0;
+        _rows = 0;
+      },
+      onVerticalDragUpdate: (details) => _moveTo(_travel - details.delta.dy),
+      onVerticalDragEnd: (details) {
+        _fling.animateWith(
+          FrictionSimulation(
+            0.135,
+            _travel,
+            -(details.primaryVelocity ?? 0),
+          ),
+        );
+      },
     );
   }
 }
@@ -703,7 +838,8 @@ class _PlTitlebarPainter extends CustomPainter {
     final state = active ? 0.0 : 21.0;
     final w = size.width;
     var xp = 0.0;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(0, state, 25, 20),
       Rect.fromLTWH(xp, 0, 25, 20),
@@ -712,7 +848,8 @@ class _PlTitlebarPainter extends CustomPainter {
     xp += 25;
     var nt = ((w - 150) / 25).floor();
     if ((nt & 1) != 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 12, 20),
         Rect.fromLTWH(xp, 0, 12, 20),
@@ -722,7 +859,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     nt ~/= 2;
     while (nt > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, 25, 20),
@@ -731,7 +869,8 @@ class _PlTitlebarPainter extends CustomPainter {
       xp += 25;
       nt--;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(26, state, 100, 20),
       Rect.fromLTWH(xp, 0, 100, 20),
@@ -740,7 +879,8 @@ class _PlTitlebarPainter extends CustomPainter {
     xp += 100;
     nt = ((w - 150) / 25).floor();
     if ((nt & 1) != 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 13, 20),
         Rect.fromLTWH(xp, 0, 13, 20),
@@ -750,7 +890,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     nt ~/= 2;
     while (nt > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, 25, 20),
@@ -761,7 +902,8 @@ class _PlTitlebarPainter extends CustomPainter {
     }
     final rem = (w - 150) % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         Rect.fromLTWH(127, state, 25, 20),
         Rect.fromLTWH(xp, 0, rem, 20),
@@ -769,7 +911,8 @@ class _PlTitlebarPainter extends CustomPainter {
       );
       xp += rem;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(153, state, 25, 20),
       Rect.fromLTWH(xp, 0, 25, 20),
@@ -796,7 +939,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     final state = active ? 57.0 : 42.0;
     final w = size.width;
     var xp = 0.0;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(72, 42, 25, 14),
       Rect.fromLTWH(xp, 0, 25, 14),
@@ -805,7 +949,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     xp += 25;
     var n = ((w - 50) / 25).floor() - 1;
     while (n > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(72, 57, 25, 14),
         Rect.fromLTWH(xp, 0, 25, 14),
@@ -816,7 +961,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
     }
     final rem = (w - 50) % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(72, 57, 24, 14),
         Rect.fromLTWH(xp, 0, rem, 14),
@@ -824,7 +970,8 @@ class _PlShadeTitlebarPainter extends CustomPainter {
       );
       xp += rem;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       Rect.fromLTWH(99, state, 50, 14),
       Rect.fromLTWH(xp, 0, 50, 14),
@@ -851,19 +998,22 @@ class _PlBodyPainter extends CustomPainter {
     var yp = 0.0;
     var count = (size.height / 29).floor();
     while (count > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(0, 42, 12, 29),
         Rect.fromLTWH(0, yp, 12, 29),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(31, 42, 5, 29),
         Rect.fromLTWH(w - 20, yp, 5, 29),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(44, 42, 7, 29),
         Rect.fromLTWH(w - 7, yp, 7, 29),
@@ -874,19 +1024,22 @@ class _PlBodyPainter extends CustomPainter {
     }
     final rem = size.height % 29;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(0, 42, 12, 29),
         Rect.fromLTWH(0, yp, 12, rem),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(31, 42, 5, 29),
         Rect.fromLTWH(w - 20, yp, 5, rem),
         paint,
       );
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(44, 42, 7, 29),
         Rect.fromLTWH(w - 7, yp, 7, rem),
@@ -911,7 +1064,8 @@ class _PlBottomPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..filterQuality = FilterQuality.none;
     final w = size.width;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(0, 72, 125, 38),
       const Rect.fromLTWH(0, 0, 125, 38),
@@ -926,7 +1080,8 @@ class _PlBottomPainter extends CustomPainter {
       wide = true;
     }
     while (count > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(179, 0, 25, 38),
         Rect.fromLTWH(xp, 0, 25, 38),
@@ -937,7 +1092,8 @@ class _PlBottomPainter extends CustomPainter {
     }
     final rem = stretch % 25;
     if (rem > 0) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(179, 0, 25, 38),
         Rect.fromLTWH(xp, 0, rem, 38),
@@ -946,7 +1102,8 @@ class _PlBottomPainter extends CustomPainter {
       xp += rem;
     }
     if (wide) {
-      canvas.drawImageRect(
+      drawSkinSprite(
+        canvas,
         image,
         const Rect.fromLTWH(205, 0, 75, 38),
         Rect.fromLTWH(xp, 0, 75, 38),
@@ -954,7 +1111,8 @@ class _PlBottomPainter extends CustomPainter {
       );
       xp += 75;
     }
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       image,
       const Rect.fromLTWH(126, 72, 150, 38),
       Rect.fromLTWH(xp, 0, 150, 38),
@@ -982,7 +1140,8 @@ void _drawScrollbar(
   final paint = Paint()..filterQuality = FilterQuality.none;
   var y = 0;
   for (; y < yp - 28; y += 29) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       const Rect.fromLTWH(36, 42, 8, 29),
       Rect.fromLTWH(x, y.toDouble(), 8, 29),
@@ -992,14 +1151,16 @@ void _drawScrollbar(
   var oy = y + 29;
   if (slidH + yp > oy) oy += 29;
   if (y < yp) {
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       Rect.fromLTWH(36, 42, 8, (yp - y).toDouble()),
       Rect.fromLTWH(x, y.toDouble(), 8, (yp - y).toDouble()),
       paint,
     );
   }
-  canvas.drawImageRect(
+  drawSkinSprite(
+    canvas,
     pledit,
     Rect.fromLTWH(dragging ? 61.0 : 52.0, 53, 8, 18),
     Rect.fromLTWH(x, yp.toDouble(), 8, 18),
@@ -1008,7 +1169,8 @@ void _drawScrollbar(
   y = yp + 18;
   if (y < oy && y < trackH) {
     final h = y < trackH - 29 ? oy - y : trackH - y;
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       Rect.fromLTWH(36, (42 + 29 - (oy - y)).toDouble(), 8, h.toDouble()),
       Rect.fromLTWH(x, y.toDouble(), 8, h.toDouble()),
@@ -1018,7 +1180,8 @@ void _drawScrollbar(
   y = oy;
   for (; y < trackH; y += 29) {
     final h = y < trackH - 29 ? 29.0 : (trackH - y).toDouble();
-    canvas.drawImageRect(
+    drawSkinSprite(
+      canvas,
       pledit,
       const Rect.fromLTWH(36, 42, 8, 29),
       Rect.fromLTWH(x, y.toDouble(), 8, h),
@@ -1849,13 +2012,14 @@ class _PlShadeLayout extends StatelessWidget {
             ),
           ),
           _PlTitleButtons(host: host, skin: skin, width: width, shade: true),
-          _PlResizeHandle(
-            host: host,
-            skin: skin,
-            width: width,
-            height: _plShadeHeight,
-            shade: true,
-          ),
+          if (!ClassicHandheld.of(context))
+            _PlResizeHandle(
+              host: host,
+              skin: skin,
+              width: width,
+              height: _plShadeHeight,
+              shade: true,
+            ),
         ],
       ),
     );

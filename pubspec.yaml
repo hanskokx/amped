@@ -1,7 +1,7 @@
 name: amped
 description: "Crank it up."
 publish_to: "none"
-version: 0.1.3+1
+version: 0.1.4+1
 
 environment:
   sdk: ^3.14.0
@@ -48,6 +48,8 @@ dependencies:
       url: https://git.hadak.org/Amped/amped_ytdlp.git
   archive: ^4.7.1
   audio_metadata_reader: ^1.8.1
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
   chromaprint_dart: ^1.0.0
   crypto: ^3.0.8
   custom_cursor:
@@ -59,6 +61,7 @@ dependencies:
   ffi: ^2.2.0
   file_drop:
     path: packages/file_drop
+  file_selector: ^1.0.0
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
@@ -80,6 +83,8 @@ dependencies:
   tiny_fullscreen_vis:
     git:
       url: https://git.hadak.org/Amped/tiny_fullscreen_vis.git
+      # Until the package's presets are on its main branch.
+      ref: feat/tiny-fullscreen-presets
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
   window_dock:
@@ -93,43 +98,45 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-# media_kit at the head of upstream pull request #1481 (Windows video rendered
-# straight to D3D11 textures, libmpv 0.42; #1436 was folded into it). Switch
-# back to the released packages once it is released.
+# media_kit from upstream pull request #1481 (Windows video rendered straight
+# to D3D11 textures, libmpv 0.42; #1436 was folded into it). The pull request is
+# force-pushed, which drops its old commits, so this one is kept in a fork under
+# the tag amped-pin-7d27e41. Switch back to the released packages once it is
+# released.
 dependency_overrides:
   media_kit:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: media_kit
   media_kit_libs_android_video:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/android/media_kit_libs_android_video
   media_kit_libs_ios_video:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/ios/media_kit_libs_ios_video
   media_kit_libs_linux:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/linux/media_kit_libs_linux
   media_kit_libs_macos_video:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/macos/media_kit_libs_macos_video
   media_kit_libs_windows_video:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: libs/windows/media_kit_libs_windows_video
   media_kit_video:
     git:
-      url: https://github.com/media-kit/media-kit
+      url: https://github.com/hanskokx/media-kit
       ref: 7d27e41f17d7d6917a12a9779a4ed6623155ef41
       path: media_kit_video
 
