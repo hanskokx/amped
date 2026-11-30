@@ -9,6 +9,9 @@ import "package:material_ui/material_ui.dart";
 import "../../../../app/amped_dialog.dart";
 import "../../../../app/amped_menus.dart";
 import "../../../../app/amped_shell.dart";
+import "../../../../skin/nsfw_cover.dart";
+import "../../../../skin/nsfw_skins.dart";
+import "../../../../skin/skin_manager.dart";
 import "../../../../skin/skin_previewer.dart";
 import "../../../../skin/skin_views.dart";
 
@@ -45,7 +48,40 @@ class SkinsOverviewPage extends StatelessWidget {
             localizations.skinsSummaryHint,
             style: theme.textTheme.bodySmall,
           ),
+          const SizedBox(height: 12),
+          BlurNsfwSkinsTile(
+            nsfw: shell.nsfwSkins,
+            contentPadding: EdgeInsets.zero,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// The setting for blurring NSFW skins, on the desktop and on phones alike.
+/// It can't be turned off for a user under 18, who sees no NSFW skins at all.
+class BlurNsfwSkinsTile extends StatelessWidget {
+  const BlurNsfwSkinsTile({required this.nsfw, this.contentPadding, super.key});
+
+  final NsfwSkins nsfw;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: nsfw,
+      builder: (context, _) => SwitchListTile(
+        contentPadding: contentPadding,
+        title: Text(localizations.blurNsfwSkins),
+        subtitle: nsfw.underAge
+            ? Text(localizations.nsfwSkinsHiddenForAge)
+            : null,
+        value: nsfw.underAge || nsfw.blur,
+        onChanged: nsfw.underAge
+            ? null
+            : (value) => unawaited(nsfw.setBlur(value)),
       ),
     );
   }
@@ -387,6 +423,7 @@ class _SkinListTabState extends State<SkinListTab> {
                 width: 300,
                 child: SkinPreview(
                   previewer: shell.skinPreviewer,
+                  nsfw: shell.nsfwSkins,
                   info: widget.selected,
                   controller: widget.controller,
                 ),
@@ -468,12 +505,14 @@ class SkinDropTarget extends StatelessWidget {
 class SkinPreview extends StatefulWidget {
   const SkinPreview({
     required this.previewer,
+    required this.nsfw,
     required this.info,
     this.controller,
     super.key,
   });
 
   final SkinPreviewer previewer;
+  final NsfwSkins nsfw;
   final SkinInfo info;
   final WasabiSkinPreviewController? controller;
 
@@ -493,6 +532,15 @@ class _SkinPreviewState extends State<SkinPreview> {
     }
   }
 
+  /// [preview], covered when the skin is an NSFW one.
+  Widget _covered(Widget preview) => SkinManager.isNsfw(widget.info)
+      ? NsfwCover(
+          key: ValueKey("nsfw ${widget.info.name}"),
+          nsfw: widget.nsfw,
+          child: preview,
+        )
+      : preview;
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
@@ -511,30 +559,33 @@ class _SkinPreviewState extends State<SkinPreview> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: controller != null
-                ? ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) => controller.failed
-                        ? noPreview
-                        : WasabiSkinPreview(controller: controller),
-                  )
-                : FutureBuilder<ui.Image?>(
-                    future: _image,
-                    builder: (context, snapshot) {
-                      final image = snapshot.data;
-                      if (image == null) {
-                        return snapshot.connectionState == ConnectionState.done
-                            ? noPreview
-                            : const SizedBox.shrink();
-                      }
-                      return RawImage(
-                        image: image,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topCenter,
-                        filterQuality: FilterQuality.medium,
-                      );
-                    },
-                  ),
+            child: _covered(
+              controller != null
+                  ? ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => controller.failed
+                          ? noPreview
+                          : WasabiSkinPreview(controller: controller),
+                    )
+                  : FutureBuilder<ui.Image?>(
+                      future: _image,
+                      builder: (context, snapshot) {
+                        final image = snapshot.data;
+                        if (image == null) {
+                          return snapshot.connectionState ==
+                                  ConnectionState.done
+                              ? noPreview
+                              : const SizedBox.shrink();
+                        }
+                        return RawImage(
+                          image: image,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.topCenter,
+                          filterQuality: FilterQuality.medium,
+                        );
+                      },
+                    ),
+            ),
           ),
           if (controller != null)
             ListenableBuilder(
@@ -688,6 +739,7 @@ class ModernSettingsTab extends StatelessWidget {
               width: 300,
               child: SkinPreview(
                 previewer: shell.skinPreviewer,
+                nsfw: shell.nsfwSkins,
                 info: selected,
                 controller: controller,
               ),

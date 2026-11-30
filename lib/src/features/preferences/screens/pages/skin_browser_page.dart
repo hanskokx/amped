@@ -8,6 +8,8 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../skin/modern_preview_cache.dart";
+import "../../../../skin/nsfw_cover.dart";
+import "../../../../skin/nsfw_skins.dart";
 import "../../../../skin/webamp_skin_library.dart";
 
 /// Installs the downloaded skin archive and makes it the active skin.
@@ -15,13 +17,23 @@ typedef SkinInstallFn = Future<SkinInfo> Function(
   Uint8List bytes, {
   String? name,
   String? fileName,
+  bool nsfw,
 });
 
 /// What the skin browser shows and does: the skins fetched so far, the
 /// search, and which skins are downloading, installed or failed.
 class _SkinBrowserModel extends ChangeNotifier {
-  _SkinBrowserModel(this.library, this.install, {required this.classicOnly})
-    : previews = ModernPreviewCache(library);
+  _SkinBrowserModel(
+    this.library,
+    this.install,
+    this.nsfw, {
+    required this.classicOnly,
+  }) : previews = ModernPreviewCache(library) {
+    nsfw.addListener(notifyListeners);
+  }
+
+  /// How NSFW skins are shown.
+  final NsfwSkins nsfw;
 
   final WebampSkinLibrary library;
 
@@ -52,9 +64,21 @@ class _SkinBrowserModel extends ChangeNotifier {
 
   bool get hasMore => _next < total;
 
+  /// The [skins] to show: without the NSFW ones while they are withheld.
+  List<WebampSkin> get shown => nsfw.withheld
+      ? [
+          for (final skin in skins)
+            if (!skin.nsfw) skin,
+        ]
+      : skins;
+
+  /// Whether NSFW skins wait for the system to say how old the user is.
+  bool get awaitingAge => nsfw.signal == null && skins.any((s) => s.nsfw);
+
   @override
   void dispose() {
     _disposed = true;
+    nsfw.removeListener(notifyListeners);
     unawaited(previews.dispose());
     super.dispose();
   }
@@ -92,6 +116,8 @@ class _SkinBrowserModel extends ChangeNotifier {
         for (final skin in page.skins)
           if (!classicOnly || !skin.modern) skin,
       ]);
+      // The system is only asked once there is an NSFW skin to show.
+      if (page.skins.any((s) => s.nsfw)) unawaited(nsfw.checkAge());
       _next = page.next ?? from + page.skins.length;
       // A page that gets no further is the last, whatever the count says.
       total = _next > from ? page.total : _next;
@@ -111,7 +137,12 @@ class _SkinBrowserModel extends ChangeNotifier {
     notifyListeners();
     try {
       final bytes = await library.download(skin);
-      await install(bytes, name: skin.title, fileName: skin.installFileName);
+      await install(
+        bytes,
+        name: skin.title,
+        fileName: skin.installFileName,
+        nsfw: skin.nsfw,
+      );
       installed.add(skin.md5);
     } on Object catch (e) {
       failed[skin.md5] = e;
@@ -136,12 +167,14 @@ class SkinBrowserPage extends StatefulWidget {
   const SkinBrowserPage({
     required this.library,
     required this.install,
+    required this.nsfw,
     this.handheld = false,
     super.key,
   });
 
   final WebampSkinLibrary library;
   final SkinInstallFn install;
+  final NsfwSkins nsfw;
   final bool handheld;
 
   @override
@@ -154,6 +187,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   late final _SkinBrowserModel _model = _SkinBrowserModel(
     widget.library,
     widget.install,
+    widget.nsfw,
     classicOnly: widget.handheld,
   );
   double _gridWidth = 0;
@@ -187,6 +221,8 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   /// the end, or the loaded skins don't fill the view yet.
   void _loadNearEnd() {
     if (!_model.hasMore || _model.loading || _model.error != null) return;
+    // Withheld skins may yet fill the view.
+    if (_model.awaitingAge) return;
     if (!_scroll.hasClients) {
       // The grid isn't built yet; look again after it lays out.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -264,6 +300,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
       listenable: _model,
       builder: (context, _) {
         final error = _model.error;
+        final shown = _model.shown;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -282,11 +319,12 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
               ),
             ),
             Expanded(
-              child:
-                  _model.skins.isEmpty &&
-                      !_model.loading &&
-                      !_model.hasMore &&
-                      error == null
+              child: shown.isEmpty && _model.awaitingAge
+                  ? const _Loading()
+                  : shown.isEmpty &&
+                        !_model.loading &&
+                        !_model.hasMore &&
+                        error == null
                   ? Center(child: Text(localizations.skinBrowserNoResults))
                   : LayoutBuilder(
                       builder: (context, constraints) {
@@ -303,11 +341,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                 mainAxisSpacing: _tileSpacing,
                                 crossAxisSpacing: _tileSpacing,
                               ),
-                          itemCount: _model.skins.length,
+                          itemCount: shown.length,
                           itemBuilder: (context, index) => _SkinTile(
-                            key: ValueKey(_model.skins[index].md5),
+                            key: ValueKey(shown[index].md5),
                             model: _model,
-                            skin: _model.skins[index],
+                            skin: shown[index],
                             onOpen: () => unawaited(_openPreview(index)),
                             alwaysShowDownload: widget.handheld,
                           ),
@@ -373,13 +411,30 @@ class _PreviewPosition {
 /// A skin's screenshot, or for a modern skin its own run copy, or a
 /// placeholder while it loads or when there is nothing to show.
 class _SkinImage extends StatelessWidget {
-  const _SkinImage({required this.model, required this.skin});
+  const _SkinImage({
+    required this.model,
+    required this.skin,
+    this.large = false,
+  });
 
   final _SkinBrowserModel model;
   final WebampSkin skin;
 
+  /// Whether this is the large preview.
+  final bool large;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => skin.nsfw
+      ? NsfwCover(
+          // A cover per skin, as the large preview steps from one to the next.
+          key: ValueKey("nsfw ${skin.md5}"),
+          nsfw: model.nsfw,
+          explain: large,
+          child: _preview(),
+        )
+      : _preview();
+
+  Widget _preview() {
     if (skin.screenshotUrl == null) {
       return skin.modern
           ? _ModernPreview(key: ValueKey(skin.md5), model: model, skin: skin)
@@ -638,17 +693,17 @@ class _SkinPreviewState extends State<_SkinPreview> {
   bool _canStep(int delta) {
     final next = _index + delta;
     if (next < 0) return false;
-    return next < widget.model.skins.length || widget.model.hasMore;
+    return next < widget.model.shown.length || widget.model.hasMore;
   }
 
   Future<void> _step(int delta) async {
     final model = widget.model;
     final next = _index + delta;
     if (next < 0) return;
-    if (next >= model.skins.length) {
+    if (next >= model.shown.length) {
       if (!model.hasMore) return;
       await model.load(reset: false);
-      if (!mounted || next >= model.skins.length) return;
+      if (!mounted || next >= model.shown.length) return;
     }
     setState(() => widget.position.index = next);
   }
@@ -675,7 +730,9 @@ class _SkinPreviewState extends State<_SkinPreview> {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        final skin = model.skins[math.min(_index, model.skins.length - 1)];
+        final shown = model.shown;
+        if (shown.isEmpty) return const SizedBox.shrink();
+        final skin = shown[math.min(_index, shown.length - 1)];
         return Focus(
           autofocus: true,
           onKeyEvent: _onKey,
@@ -720,7 +777,11 @@ class _SkinPreviewState extends State<_SkinPreview> {
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.all(12),
-                              child: _SkinImage(model: model, skin: skin),
+                              child: _SkinImage(
+                                model: model,
+                                skin: skin,
+                                large: true,
+                              ),
                             ),
                           ),
                           Padding(

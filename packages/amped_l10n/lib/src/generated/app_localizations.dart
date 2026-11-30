@@ -148,6 +148,48 @@ abstract class AppLocalizations {
   /// **'Skins'**
   String get skins;
 
+  /// Setting that blurs the previews of skins the online skin library marks not safe for work.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur NSFW skins in online browser'**
+  String get blurNsfwSkins;
+
+  /// Under the blur setting, which is locked, when the system reports a user under 18.
+  ///
+  /// In en, this message translates to:
+  /// **'NSFW skins are hidden because your age range is under 18.'**
+  String get nsfwSkinsHiddenForAge;
+
+  /// Heading over the blurred large preview of a skin that is not safe for work.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged as NSFW'**
+  String get nsfwFlaggedTitle;
+
+  /// Under that heading, why the preview is blurred.
+  ///
+  /// In en, this message translates to:
+  /// **'This skin may contain nudity or other content that’s not safe for work.'**
+  String get nsfwFlaggedExplanation;
+
+  /// Button that shows not-safe-for-work skin previews unblurred until the app quits.
+  ///
+  /// In en, this message translates to:
+  /// **'Show NSFW skins'**
+  String get nsfwShow;
+
+  /// Under that button, how long it lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Until you quit Amped'**
+  String get nsfwShowUntil;
+
+  /// Badge on the preview of a skin that is not safe for work.
+  ///
+  /// In en, this message translates to:
+  /// **'NSFW'**
+  String get nsfwBadge;
+
   /// Top-level menu holding player options such as always on top and doublesize mode.
   ///
   /// In en, this message translates to:

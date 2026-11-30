@@ -87,6 +87,29 @@ class SkinManager extends ChangeNotifier {
     return Directory("${support.path}/amped/skins");
   }
 
+  /// The file in an installed skin's folder that records the online library
+  /// marking it NSFW.
+  static const nsfwMarker = ".nsfw";
+
+  /// Whether the installed skin [info] was marked NSFW where it came from. A
+  /// skin added from a file is never marked: there is nothing to say it is.
+  static bool isNsfw(SkinInfo info) {
+    final directory = info.directory;
+    return directory != null &&
+        File("${directory.path}/$nsfwMarker").existsSync();
+  }
+
+  static Future<void> _markNsfw(SkinInfo info, {required bool nsfw}) async {
+    final directory = info.directory;
+    if (directory == null) return;
+    final marker = File("${directory.path}/$nsfwMarker");
+    if (nsfw) {
+      await marker.create(recursive: true);
+    } else if (marker.existsSync()) {
+      await marker.delete();
+    }
+  }
+
   final SkinRegistry _registry;
   final SkinFormats _formats;
   Skin _current;
@@ -423,16 +446,20 @@ class SkinManager extends ChangeNotifier {
   ///
   /// Throws a [FormatException] when the archive is not a skin that can be
   /// loaded, nor a bundle with one in it; nothing is installed then.
+  /// [nsfw] is how the library the archive came from marks it.
   Future<SkinInfo> importArchive(
     Uint8List bytes, {
     String? name,
     String? fileName,
+    bool nsfw = false,
   }) async {
     SkinInfo info;
     try {
       info = await _install(bytes, name: name, fileName: fileName);
+      // Before anything is told of the skin, so its preview never shows bare.
+      await _markNsfw(info, nsfw: nsfw);
     } on FormatException {
-      info = await _installBundle(bytes);
+      info = await _installBundle(bytes, nsfw: nsfw);
     }
     await apply(info);
     return info;
@@ -441,18 +468,18 @@ class SkinManager extends ChangeNotifier {
   /// Installs the skins in the bundle [bytes] and returns the first. A skin
   /// that cannot be installed is skipped; a [FormatException] is thrown when
   /// none can.
-  Future<SkinInfo> _installBundle(Uint8List bytes) async {
+  Future<SkinInfo> _installBundle(Uint8List bytes, {bool nsfw = false}) async {
     final installed = <SkinInfo>[];
     var desktopOnly = false;
     for (final skin in skinsInBundle(bytes, formats: _formats)) {
       try {
-        installed.add(
-          await _install(
-            skin.bytes,
-            fileName: skin.fileName,
-            taken: {for (final info in installed) info.name},
-          ),
+        final info = await _install(
+          skin.bytes,
+          fileName: skin.fileName,
+          taken: {for (final info in installed) info.name},
         );
+        await _markNsfw(info, nsfw: nsfw);
+        installed.add(info);
       } on Object catch (error) {
         desktopOnly = desktopOnly || error is DesktopOnlySkinException;
         Arcane.log(

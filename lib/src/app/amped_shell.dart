@@ -41,6 +41,7 @@ import "../player/video_cast.dart";
 import "../remote/remote_credentials.dart";
 import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
+import "../skin/nsfw_skins.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
 import "../skin/skin_settings.dart";
@@ -151,6 +152,9 @@ class AmpedShell extends ChangeNotifier {
 
   final PlayerState player;
   final SkinManager skins;
+
+  /// How NSFW skins are shown.
+  late final NsfwSkins nsfwSkins = NsfwSkins.platform();
 
   /// Renders skin preview images for skin pickers.
   final SkinPreviewer skinPreviewer;

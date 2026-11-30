@@ -37,6 +37,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skins => 'Skins';
 
   @override
+  String get blurNsfwSkins => 'Blur NSFW skins in online browser';
+
+  @override
+  String get nsfwSkinsHiddenForAge =>
+      'NSFW skins are hidden because your age range is under 18.';
+
+  @override
+  String get nsfwFlaggedTitle => 'Flagged as NSFW';
+
+  @override
+  String get nsfwFlaggedExplanation =>
+      'This skin may contain nudity or other content that’s not safe for work.';
+
+  @override
+  String get nsfwShow => 'Show NSFW skins';
+
+  @override
+  String get nsfwShowUntil => 'Until you quit Amped';
+
+  @override
+  String get nsfwBadge => 'NSFW';
+
+  @override
   String get options => 'Options';
 
   @override

@@ -26,6 +26,7 @@ class MainActivity : AudioServiceActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "audioAccess" -> audioAccess(result)
+                    "ageRange" -> requestAgeRange(this, result)
                     "openSettings" -> {
                         startActivity(
                             Intent(

@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
+import "../features/preferences/screens/pages/skins_pages.dart";
 import "mobile_shell.dart";
 
 /// The settings that apply on a phone or tablet.
@@ -41,6 +42,8 @@ class MobilePreferencesPage extends StatelessWidget {
               value: player.plOpen,
               onChanged: player.setPlOpen,
             ),
+            const Divider(),
+            BlurNsfwSkinsTile(nsfw: shell.nsfwSkins),
           ],
         ),
       ),

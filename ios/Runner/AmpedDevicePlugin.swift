@@ -4,8 +4,12 @@ import MediaPlayer
 import UIKit
 import UniformTypeIdentifiers
 
+#if canImport(DeclaredAgeRange)
+  import DeclaredAgeRange
+#endif
+
 /// What the app asks of iOS itself, over the `amped/device` channel: the Music
-/// library, and the tracks of a folder picked in Files.
+/// library, the tracks of a folder picked in Files, and the user's age range.
 final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   private let channel: FlutterMethodChannel
   private var folderResult: FlutterResult?
@@ -36,6 +40,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         folder: arguments["folder"] as? String ?? "", result)
     case "musicArtwork":
       musicArtwork(id: arguments["id"] as? String ?? "", result)
+    case "ageRange":
+      ageRange(result)
     case "openSettings":
       if let url = URL(string: UIApplication.openSettingsURLString) {
         UIApplication.shared.open(url)
@@ -47,6 +53,57 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         extensions: arguments["extensions"] as? [String] ?? [], result)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // MARK: - The age range
+
+  /// The user's age range from Apple's Declared Age Range API, which needs
+  /// iOS 26 and the `com.apple.developer.declared-age-range` entitlement, and
+  /// may show the system's prompt. Apple's terms allow using it only for
+  /// age-appropriate content.
+  ///
+  /// The reply is a `status` of `shared` (with the inclusive `lower` and
+  /// `upper` ages the range has), `declined`, `unavailable`, or `error` when
+  /// asking again might work.
+  private func ageRange(_ result: @escaping FlutterResult) {
+    #if canImport(DeclaredAgeRange)
+      if #available(iOS 26.0, *) {
+        guard let presenter = topController() else {
+          result(["status": "error"])
+          return
+        }
+        Task { @MainActor in
+          do {
+            let response = try await AgeRangeService.shared.requestAgeRange(
+              ageGates: 18, in: presenter)
+            switch response {
+            case .declinedSharing:
+              result(["status": "declined"])
+            case .sharing(let range):
+              var reply: [String: Any] = ["status": "shared"]
+              if let lower = range.lowerBound { reply["lower"] = lower }
+              if let upper = range.upperBound { reply["upper"] = upper }
+              result(reply)
+            @unknown default:
+              result(["status": "unavailable"])
+            }
+          } catch {
+            result(["status": Self.ageStatus(of: error)])
+          }
+        }
+        return
+      }
+    #endif
+    result(["status": "unavailable"])
+  }
+
+  /// The errors added in the 27 SDKs go by name, so older SDKs build this too.
+  private static func ageStatus(of error: Error) -> String {
+    switch String(describing: error) {
+    case "network": return "error"
+    case "declinedOnboarding": return "declined"
+    default: return "unavailable"
     }
   }
 

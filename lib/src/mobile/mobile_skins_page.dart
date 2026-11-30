@@ -8,6 +8,7 @@ import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../features/preferences/screens/pages/skin_browser_page.dart";
+import "../skin/nsfw_cover.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
 import "../skin/webamp_skin_library.dart";
@@ -53,9 +54,15 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     Uint8List bytes, {
     String? name,
     String? fileName,
+    bool nsfw = false,
   }) async {
     try {
-      return await _skins.importArchive(bytes, name: name, fileName: fileName);
+      return await _skins.importArchive(
+        bytes,
+        name: name,
+        fileName: fileName,
+        nsfw: nsfw,
+      );
     } on DesktopOnlySkinException {
       unawaited(_explainDesktopOnly());
       rethrow;
@@ -159,6 +166,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                   SkinBrowserPage(
                     library: _library,
                     install: _download,
+                    nsfw: widget.shell.nsfwSkins,
                     handheld: true,
                   ),
                 ],
@@ -191,7 +199,17 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                   final active = info.name == _skins.active.name;
                   return ListTile(
                     key: ValueKey(info.name),
-                    leading: _SkinThumbnail(info: info, skins: _skins),
+                    leading: SizedBox(
+                      width: 72,
+                      height: 56,
+                      child: SkinManager.isNsfw(info)
+                          ? NsfwCover(
+                              nsfw: widget.shell.nsfwSkins,
+                              compact: true,
+                              child: _SkinThumbnail(info: info, skins: _skins),
+                            )
+                          : _SkinThumbnail(info: info, skins: _skins),
+                    ),
                     title: Text(info.name),
                     selected: active,
                     onTap: () => unawaited(_run(() => _skins.apply(info))),
@@ -240,15 +258,11 @@ class _SkinThumbnailState extends State<_SkinThumbnail> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 72,
-      height: 56,
-      child: FutureBuilder<ui.Image?>(
-        future: _preview,
-        builder: (context, snapshot) => snapshot.data == null
-            ? const Icon(Icons.palette_outlined)
-            : RawImage(image: snapshot.data, fit: BoxFit.contain),
-      ),
+    return FutureBuilder<ui.Image?>(
+      future: _preview,
+      builder: (context, snapshot) => snapshot.data == null
+          ? const Icon(Icons.palette_outlined)
+          : RawImage(image: snapshot.data, fit: BoxFit.contain),
     );
   }
 }

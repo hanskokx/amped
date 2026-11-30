@@ -48,6 +48,7 @@ class PreferencesScreen extends StatelessWidget {
                       PreferencesPage.skinsOnline => SkinBrowserPage(
                         library: WebampSkinLibrary(),
                         install: shell.skins.importArchive,
+                        nsfw: shell.nsfwSkins,
                       ),
                       PreferencesPage.visualization => VisPage(
                         shell: shell,

@@ -29,6 +29,9 @@ class WebampSkin {
   /// skins.
   final String? screenshotUrl;
   final String downloadUrl;
+
+  /// Whether the library marks the skin "not safe for work". It rates only
+  /// classic skins: the flag is null, read as false, for every modern one.
   final bool nsfw;
 
   /// [fileName] without its extension, for display and as the installed name.
@@ -117,8 +120,7 @@ class WebampSkinLibrary {
 
   List<WebampSkin> _parse(List<dynamic> nodes) => [
     for (final node in nodes)
-      if (node is Map<String, dynamic> && !(node["nsfw"] as bool? ?? false))
-        WebampSkin.fromJson(node),
+      if (node is Map<String, dynamic>) WebampSkin.fromJson(node),
   ];
 
   /// The archive bytes of [skin].

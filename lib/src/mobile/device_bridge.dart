@@ -63,6 +63,11 @@ class DeviceBridge {
     );
   }
 
+  /// Android, iOS and macOS: asks the system for the user's age range, which
+  /// may show its prompt. See `AgeRangeQuery` for the reply.
+  Future<Map<String, Object?>?> ageRange() =>
+      channel.invokeMapMethod<String, Object?>("ageRange");
+
   /// Opens the app's page in the system's settings.
   Future<void> openSettings() => channel.invokeMethod<void>("openSettings");
 }

@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped/src/features/preferences/screens/pages/skin_browser_page.dart";
 import "package:amped/src/skin/modern_preview_cache.dart";
+import "package:amped/src/skin/nsfw_skins.dart";
 import "package:amped/src/skin/webamp_skin_library.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/gestures.dart";
@@ -66,7 +67,7 @@ void main() {
     expect(skin.installFileName, "Godsend_Wasabi5_Skin.wal");
   });
 
-  test("browse parses the library's reply and hides NSFW skins", () async {
+  test("browse parses the library's reply and keeps its NSFW flag", () async {
     // The test binding stubs HTTP out; this one talks to a local server.
     HttpOverrides.global = null;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -108,7 +109,13 @@ void main() {
     final library = WebampSkinLibrary(clientFactory: () => client);
     final page = await library.browse();
     expect(page.total, 2);
-    expect(page.skins.map((s) => s.md5), ["a"]);
+    expect(
+      [for (final s in page.skins) (s.md5, s.nsfw)],
+      [
+        ("a", false),
+        ("b", true),
+      ],
+    );
   });
 
   testWidgets("on a handheld, modern skins are left out and paging goes on", (
@@ -138,7 +145,8 @@ void main() {
           body: SkinBrowserPage(
             library: library,
             handheld: true,
-            install: (bytes, {name, fileName}) async =>
+            nsfw: NsfwSkins(),
+            install: (bytes, {name, fileName, nsfw = false}) async =>
                 throw const FormatException(),
           ),
         ),
@@ -179,7 +187,8 @@ void main() {
         home: Scaffold(
           body: SkinBrowserPage(
             library: library,
-            install: (bytes, {name, fileName}) async {
+            nsfw: NsfwSkins(),
+            install: (bytes, {name, fileName, nsfw = false}) async {
               installs.add(fileName);
               throw UnimplementedError();
             },

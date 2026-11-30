@@ -15,6 +15,8 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
 
   private var aboutWindow: NSWindow?
 
+  private var deviceChannel: FlutterMethodChannel?
+
   /// "Copyright © 2026 Hans Kokx. ..." with the years running up to the
   /// current one once it is later than 2026.
   private func copyrightLine() -> String {
@@ -155,6 +157,7 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     )
     channel.setMethodCallHandler(handleMethodCall)
     ampedChannel = channel
+    deviceChannel = AgeRange.register(messenger: engine.binaryMessenger)
     self.engine = engine
     setupDockMenu()
     setUpRemoteCommands()

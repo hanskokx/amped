@@ -34,6 +34,18 @@
 - On phones and tablets, skins can be classic or Bamp ones, from a file or from
   the online skin browser. Modern and Audacious skins need the desktop app.
   There is no video there.
+- The online skin browser now includes skins that the skin library marks NSFW.
+  Their previews are blurred and badged. **Blur NSFW skins in online browser**
+  (on by default) in Preferences under Skins, or in Preferences on phones and
+  tablets, shows them sharp. The large preview of a blurred skin also has
+  **Show NSFW skins**, which shows them until you quit Amped. The library only
+  rates classic skins.
+- NSFW skins are hidden completely if your device reports that you are under 18:
+  through Google Play on Android, and the Declared Age Range on iPhone, iPad and
+  Mac (iOS and macOS 26 or later). Your system may ask whether to share your age
+  range. Amped only uses the answer to hide these skins, and doesn't save or
+  send it. The macOS downloads can't ask yet. Windows and Linux have no age
+  signal, so these skins stay blurred unless you turn blurring off.
 
 ## 0.1.4
 

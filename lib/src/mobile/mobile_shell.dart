@@ -27,6 +27,7 @@ import "../player/player_state.dart";
 import "../player/playlist.dart";
 import "../player/tag_cache.dart";
 import "../remote/remote_credentials.dart";
+import "../skin/nsfw_skins.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_views.dart";
 import "../vis/vis_host.dart";
@@ -210,6 +211,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// What the app asks of the phone's system.
   final DeviceBridge bridge;
+
+  /// How NSFW skins are shown.
+  late final NsfwSkins nsfwSkins = NsfwSkins.platform(bridge);
 
   /// The music on the phone itself: the Music library on iOS, folders on
   /// Android; null elsewhere.
