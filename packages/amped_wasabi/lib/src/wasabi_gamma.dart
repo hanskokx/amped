@@ -1,7 +1,8 @@
 import "dart:async";
-import "dart:math" as math;
+import "dart:typed_data";
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:flutter/foundation.dart";
 
 /// How a color theme changes the bitmaps and colors of one gamma group
@@ -273,6 +274,10 @@ abstract class WasabiThemedImage {
   set image(ui.Image value);
 }
 
+/// Every few pixels go into a theme's accent: the pictures of a skin are a few
+/// hundred thousand.
+const int _accentEvery = 5;
+
 /// The color themes of a skin and the one that is on.
 ///
 /// Choosing a theme ([select]) filters the skin's bitmaps again, as
@@ -391,17 +396,20 @@ class WasabiColorThemes extends ChangeNotifier {
     if (set == null || identical(set, _applied) || _disposed) return;
     final made = <(ui.Image, String), ui.Image>{};
     final next = <ui.Image>[];
-    final tally = _AccentTally();
-    final tallied = Set<ui.Image>.identity();
+    final samples = BytesBuilder(copy: false);
+    final sampled = Set<ui.Image>.identity();
     for (final themed in _themed) {
       final group = set.resolve(themed.gammaGroup);
       if (group.isIdentity) {
         next.add(themed.source);
-        if (tallied.add(themed.source)) {
+        if (sampled.add(themed.source)) {
           final data = await _readPixels(themed.source);
           if (data != null) {
-            tally.add(
-              data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+            samples.add(
+              skinAccentSamples(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+                every: _accentEvery,
+              ),
             );
           }
         }
@@ -410,11 +418,12 @@ class WasabiColorThemes extends ChangeNotifier {
       final key = (themed.source, group.key);
       var image = made[key];
       if (image == null) {
-        image = await _filter(themed.source, group, tally);
+        image = await _filter(themed.source, group, samples);
         if (image != null) made[key] = image;
       }
       next.add(image ?? themed.source);
     }
+    final accent = skinAccentOf(samples.takeBytes());
     if (_disposed) {
       for (final image in made.values) {
         image.dispose();
@@ -430,14 +439,14 @@ class WasabiColorThemes extends ChangeNotifier {
     _previous = _images;
     _images = made.values.toList();
     _applied = set;
-    _accent = tally.result;
+    _accent = accent;
     notifyListeners();
   }
 
   Future<ui.Image?> _filter(
     ui.Image source,
     WasabiGammaGroup group,
-    _AccentTally tally,
+    BytesBuilder samples,
   ) async {
     final data = await _readPixels(source);
     if (data == null) return null;
@@ -445,7 +454,7 @@ class WasabiColorThemes extends ChangeNotifier {
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
     group.filterPixels(pixels);
-    tally.add(pixels);
+    samples.add(skinAccentSamples(pixels, every: _accentEvery));
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       pixels,
@@ -466,58 +475,5 @@ class WasabiColorThemes extends ChangeNotifier {
     _images = const [];
     _previous = const [];
     super.dispose();
-  }
-}
-
-/// Finds the most vivid color of some RGBA pixels: the hue (of 24) with the
-/// most chroma in its mid-tones, averaged.
-class _AccentTally {
-  static const int _hues = 24;
-  final List<double> _weight = List.filled(_hues, 0);
-  final List<double> _red = List.filled(_hues, 0);
-  final List<double> _green = List.filled(_hues, 0);
-  final List<double> _blue = List.filled(_hues, 0);
-
-  void add(Uint8List rgba) {
-    // Every few pixels: the picture of a skin is a few hundred thousand.
-    for (var i = 0; i + 3 < rgba.length; i += 4 * 5) {
-      if (rgba[i + 3] < 200) continue;
-      final r = rgba[i] / 255;
-      final g = rgba[i + 1] / 255;
-      final b = rgba[i + 2] / 255;
-      final high = math.max(r, math.max(g, b));
-      final low = math.min(r, math.min(g, b));
-      final chroma = high - low;
-      // Chroma, discounted for colors near black or white.
-      final weight = chroma * (1 - (high + low - 1).abs());
-      if (weight < 0.05) continue;
-      final hue = chroma == 0
-          ? 0.0
-          : high == r
-          ? ((g - b) / chroma) % 6
-          : high == g
-          ? (b - r) / chroma + 2
-          : (r - g) / chroma + 4;
-      final bucket = (hue / 6 * _hues).floor() % _hues;
-      _weight[bucket] += weight;
-      _red[bucket] += r * weight;
-      _green[bucket] += g * weight;
-      _blue[bucket] += b * weight;
-    }
-  }
-
-  ui.Color? get result {
-    var best = 0;
-    for (var i = 1; i < _hues; i++) {
-      if (_weight[i] > _weight[best]) best = i;
-    }
-    final weight = _weight[best];
-    if (weight < 1) return null;
-    return ui.Color.from(
-      alpha: 1,
-      red: _red[best] / weight,
-      green: _green[best] / weight,
-      blue: _blue[best] / weight,
-    );
   }
 }

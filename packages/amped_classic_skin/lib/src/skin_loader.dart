@@ -327,6 +327,10 @@ Future<ClassicSkinData> _buildSkin(
     pledit = pledit.copyWith(normalBg: const ui.Color(0x00000000));
   }
 
+  final artworkAccent = skinColorHasHue(pledit.selectedBg)
+      ? null
+      : classicSkinAccent(decoded);
+
   var visColors = base.visColors;
   final viscolorTxt = files["viscolor.txt"];
   if (viscolorTxt != null) {
@@ -365,6 +369,7 @@ Future<ClassicSkinData> _buildSkin(
     regions: regions,
     regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
     pledit: pledit,
+    artworkAccent: artworkAccent,
     visColors: visColors,
     hints: hints,
     useGenNums: pledit.useGenNums,
@@ -375,6 +380,64 @@ Future<ClassicSkinData> _buildSkin(
         images.containsKey("nums_ex.bmp") &&
         own.contains("nums_ex.bmp"),
   );
+}
+
+/// The parts of a skin's bitmaps that the main window and the playlist editor
+/// show, by file name. The rest of a sheet is pressed or inactive sprites and
+/// filler, which many skins leave in a bright color nothing ever shows.
+const Map<String, List<ui.Rect>> _shownSprites = {
+  "main.bmp": [ui.Rect.fromLTWH(0, 0, 275, 116)],
+  // The active title bar.
+  "titlebar.bmp": [ui.Rect.fromLTWH(27, 0, 275, 14)],
+  // Previous to next, then eject.
+  "cbuttons.bmp": [
+    ui.Rect.fromLTWH(0, 0, 114, 18),
+    ui.Rect.fromLTWH(114, 0, 22, 16),
+  ],
+  // The playlist editor's active title bar, sides and bottom.
+  "pledit.bmp": [
+    ui.Rect.fromLTWH(0, 0, 25, 20),
+    ui.Rect.fromLTWH(26, 0, 100, 20),
+    ui.Rect.fromLTWH(127, 0, 25, 20),
+    ui.Rect.fromLTWH(153, 0, 25, 20),
+    ui.Rect.fromLTWH(0, 42, 12, 29),
+    ui.Rect.fromLTWH(31, 42, 20, 29),
+    ui.Rect.fromLTWH(0, 72, 125, 38),
+    ui.Rect.fromLTWH(126, 72, 150, 38),
+  ],
+};
+
+/// The accent of the shown parts of [bitmaps] (a skin's own, by file name),
+/// or null when they are grays.
+ui.Color? classicSkinAccent(Map<String, BmpImage> bitmaps) {
+  final samples = BytesBuilder(copy: false);
+  for (final MapEntry(key: name, value: rects) in _shownSprites.entries) {
+    final bmp = bitmaps[name];
+    if (bmp == null) continue;
+    final bounds = ui.Rect.fromLTWH(
+      0,
+      0,
+      bmp.width.toDouble(),
+      bmp.height.toDouble(),
+    );
+    for (final rect in rects) {
+      final shown = rect.intersect(bounds);
+      if (shown.width <= 0 || shown.height <= 0) continue;
+      for (var y = shown.top.toInt(); y < shown.bottom; y++) {
+        final row = y * bmp.width * 4;
+        samples.add(
+          skinAccentSamples(
+            Uint8List.sublistView(
+              bmp.rgba,
+              row + shown.left.toInt() * 4,
+              row + shown.right.toInt() * 4,
+            ),
+          ),
+        );
+      }
+    }
+  }
+  return skinAccentOf(samples.takeBytes());
 }
 
 /// Opens a skin archive with [formats]. Zip (`.wsz`, `.zip`) is built in;

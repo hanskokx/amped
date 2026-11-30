@@ -129,15 +129,21 @@ class DialogWindowContent extends StatelessWidget {
   }
 
   /// [dialogTheme] in the active skin's list colors (a classic skin's
-  /// playlist editor colors), which a modern skin's color theme changes.
+  /// playlist editor colors), which a modern skin's color theme changes. A
+  /// classic skin whose selection color is a gray gives its artwork's accent.
   static ThemeData _skinTheme(AmpedShell shell) {
     final colors = LibraryContent.colorsFor(
       shell,
       shell.skins.current.classicData,
     );
+    final modern = shell.skin.wasabi;
+    final artwork = modern == null
+        ? shell.skins.current.classicData.artworkAccent
+        : null;
     return dialogTheme(
       background: colors.normalBg,
-      accent: shell.skin.wasabi?.accentColor ?? colors.selectedBg,
+      accent: modern?.accentColor ?? artwork ?? colors.selectedBg,
+      accentFromArtwork: artwork != null,
       defaultSkin: shell.skins.active.name == baseSkinName,
     );
   }
