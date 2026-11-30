@@ -1083,7 +1083,11 @@
   },
   "mlEmpty": "The library is empty. Click Add media... to add folders.",
   "@mlEmpty": {
-    "description": "Message shown when the library has no tracks yet."
+    "description": "Message shown on desktop when the local library has no tracks yet."
+  },
+  "mlSourceEmpty": "There's nothing in this source yet.",
+  "@mlSourceEmpty": {
+    "description": "Message in the Media Library's track pane when a source other than the desktop's local library has no tracks."
   },
   "mlScanning": "Scanning{dots} {count} files",
   "@mlScanning": {
@@ -3149,6 +3153,7 @@
   "mobileMusicLibraryHint": "The songs in this device's Music app",
   "@mobileMusicLibraryHint": {"description": "iOS app: what the Music library source brings."},
   "mobileOnThisDevice": "Music on this device",
+  "mobileMusicLibraryEmpty": "There are no songs in this device's Music app yet.",
   "@mobileOnThisDevice": {"description": "iOS app: name of the Music library source."},
   "mobileAllowMusic": "Allow access to your music",
   "@mobileAllowMusic": {"description": "iOS app: row that opens Settings when the Music library was refused."},

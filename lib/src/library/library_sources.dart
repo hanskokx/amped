@@ -44,6 +44,7 @@ class LibrarySource {
     this.playList,
     this.type,
     this.icon,
+    this.emptyMessage,
   });
 
   /// Stable across runs and unique among all sources.
@@ -94,6 +95,10 @@ class LibrarySource {
   /// What stands for a source that is of no server, where its section's icon
   /// would say too little.
   final IconData? icon;
+
+  /// What to say when [library] has no tracks, where the usual message says
+  /// too little.
+  final String? emptyMessage;
 }
 
 /// A row under a section's sources that does something when clicked, such

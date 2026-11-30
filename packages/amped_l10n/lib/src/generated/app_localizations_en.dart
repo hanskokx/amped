@@ -972,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The library is empty. Click Add media... to add folders.';
 
   @override
+  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
+
+  @override
   String mlScanning(int count, String dots) {
     return 'Scanning$dots $count files';
   }
@@ -2668,6 +2671,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileOnThisDevice => 'Music on this device';
+
+  @override
+  String get mobileMusicLibraryEmpty =>
+      'There are no songs in this device\'s Music app yet.';
 
   @override
   String get mobileAllowMusic => 'Allow access to your music';

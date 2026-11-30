@@ -31,6 +31,9 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
         label: shell.localizations.mobileOnThisDevice,
         library: music.library,
         icon: Icons.smartphone,
+        emptyMessage: music.reading
+            ? shell.localizations.mlTrackCount(0)
+            : shell.localizations.mobileMusicLibraryEmpty,
         onOpen: () => unawaited(music.load()),
       ),
     if (music is FolderMusic)
@@ -40,6 +43,7 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
           label: folderName(folder),
           library: music.libraryOf(folder),
           icon: Icons.folder,
+          emptyMessage: shell.localizations.mobileNoMusicInFolder,
         ),
   ];
   final denied = music is MusicAppLibrary && music.allowed == false;

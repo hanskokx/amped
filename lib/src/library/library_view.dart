@@ -1026,6 +1026,14 @@ class _LibraryViewState extends State<LibraryView> {
     });
   }
 
+  /// What an empty [source] says. Only the desktop's local library is filled
+  /// with its Add media button.
+  String _emptyText(LibrarySource? source) =>
+      source?.emptyMessage ??
+      (!widget.touch && source?.id == localSourceId
+          ? widget.localizations.mlEmpty
+          : widget.localizations.mlSourceEmpty);
+
   void _toggleSection(String id) => setState(() {
     if (!_collapsed.remove(id)) _collapsed.add(id);
     _remember();
@@ -2262,6 +2270,7 @@ class _LibraryViewState extends State<LibraryView> {
                                   coverProvider: widget.coverProvider,
                                   scanning: browsed.scanning,
                                   empty: browsed.isEmpty,
+                                  emptyText: _emptyText(source),
                                 ),
                               ),
                               _StatusRow(
@@ -2500,7 +2509,7 @@ class _LibraryViewState extends State<LibraryView> {
                                         child: Text(
                                           library.scanning
                                               ? l.mlTrackCount(0)
-                                              : l.mlEmpty,
+                                              : _emptyText(source),
                                         ),
                                       )
                                     : _TrackList(
@@ -2619,7 +2628,7 @@ class _LibraryViewState extends State<LibraryView> {
                                             library.scanning
                                                 ? widget.localizations
                                                       .mlTrackCount(0)
-                                                : widget.localizations.mlEmpty,
+                                                : _emptyText(source),
                                           ),
                                         )
                                       : _TrackTable(
@@ -5863,6 +5872,7 @@ class _PodcastBrowser extends StatelessWidget {
     required this.coverProvider,
     required this.scanning,
     required this.empty,
+    required this.emptyText,
   });
 
   final ClassicSkinData? skin;
@@ -5944,6 +5954,9 @@ class _PodcastBrowser extends StatelessWidget {
   final bool scanning;
   final bool empty;
 
+  /// What is said when [empty].
+  final String emptyText;
+
   @override
   Widget build(BuildContext context) {
     // The episodes of several podcasts say which one each is from.
@@ -5959,7 +5972,7 @@ class _PodcastBrowser extends StatelessWidget {
         ? Padding(
             padding: const EdgeInsets.all(6),
             child: Text(
-              scanning ? localizations.mlTrackCount(0) : localizations.mlEmpty,
+              scanning ? localizations.mlTrackCount(0) : emptyText,
             ),
           )
         : _TrackTable(

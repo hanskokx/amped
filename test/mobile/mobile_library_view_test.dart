@@ -5,6 +5,8 @@ import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/device_bridge.dart";
+import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
@@ -49,6 +51,15 @@ class _Credentials implements RemoteCredentialStore {
   Future<void> delete(String server) async => logins.remove(server);
 }
 
+/// A phone that may read its Music library, which has no songs.
+class _Bridge extends DeviceBridge {
+  @override
+  Future<bool> musicAccess() async => true;
+
+  @override
+  Future<List<Map<String, Object?>>> musicSongs() async => const [];
+}
+
 /// A server with three songs by two artists.
 class _Server implements RemoteLibrarySource {
   _Server(this.id);
@@ -57,6 +68,9 @@ class _Server implements RemoteLibrarySource {
 
   /// How often the songs were asked for.
   static int loads = 0;
+
+  /// Whether the server has no songs.
+  static bool empty = false;
 
   @override
   Future<void> check() async {}
@@ -67,6 +81,7 @@ class _Server implements RemoteLibrarySource {
     bool Function() isCancelled,
   ) async {
     loads++;
+    if (empty) return;
     TrackTags song(String item, String artist, String title, int number) =>
         TrackTags(
           SourceLocation.build(id, item),
@@ -289,6 +304,33 @@ void main() {
     expect(track("Anthem"), findsOneWidget);
     await tap(tester, key("section:remote"));
     expect(chip(home), findsOneWidget);
+  });
+
+  testWidgets("an empty Music library says where its songs come from", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(find.text(text.mobileMusicLibraryEmpty), findsOneWidget);
+    expect(find.text(text.mlEmpty), findsNothing);
+  });
+
+  testWidgets("an empty server doesn't offer to add folders", (tester) async {
+    _Server.empty = true;
+    addTearDown(() => _Server.empty = false);
+    await pump(tester);
+    await tap(tester, chip(other));
+    expect(find.text(text.mlSourceEmpty), findsOneWidget);
+    expect(find.text(text.mlEmpty), findsNothing);
   });
 
   testWidgets("a server's source wears its logo", (tester) async {

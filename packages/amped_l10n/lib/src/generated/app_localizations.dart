@@ -1750,11 +1750,17 @@ abstract class AppLocalizations {
   /// **'This source can\'t be browsed yet.'**
   String get mlSourceUnavailable;
 
-  /// Message shown when the library has no tracks yet.
+  /// Message shown on desktop when the local library has no tracks yet.
   ///
   /// In en, this message translates to:
   /// **'The library is empty. Click Add media... to add folders.'**
   String get mlEmpty;
+
+  /// Message in the Media Library's track pane when a source other than the desktop's local library has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing in this source yet.'**
+  String get mlSourceEmpty;
 
   /// Status shown while the library scans folders. {dots} is an animated trailing dot string, {count} the files found so far.
   ///
@@ -4502,6 +4508,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Music on this device'**
   String get mobileOnThisDevice;
+
+  /// No description provided for @mobileMusicLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs in this device\'s Music app yet.'**
+  String get mobileMusicLibraryEmpty;
 
   /// iOS app: row that opens Settings when the Music library was refused.
   ///
