@@ -29,18 +29,6 @@ class MobilePreferencesPage extends StatelessWidget {
               value: player.timeRemaining,
               onChanged: (_) => player.toggleTimeRemaining(),
             ),
-            const Divider(),
-            _SectionTitle(text.windows),
-            SwitchListTile(
-              title: Text(text.equalizer),
-              value: player.eqOpen,
-              onChanged: player.setEqOpen,
-            ),
-            SwitchListTile(
-              title: Text(text.playlistEditor),
-              value: player.plOpen,
-              onChanged: player.setPlOpen,
-            ),
           ],
         ),
       ),
