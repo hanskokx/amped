@@ -1,0 +1,30 @@
+//----------------------------------------------------------------------------------------------------------------
+// ClassicProFile.mi
+//
+// The file object of the ClassicPro plugin (ClassicPro.w5s), for the scripts of its skins.
+//
+// Written for Amped from what the plugin and its scripts show: the class GUID (in the compiled scripts) and the
+// member names (in the plugin), with the parameters the scripts pass. The plugin's own header is not distributed,
+// so members no script calls (editFile, printFile, writeFile, closeFile, createFile) are left out: their
+// parameters are not known.
+//----------------------------------------------------------------------------------------------------------------
+
+#ifndef __CLASSICPROFILE_MI
+#define __CLASSICPROFILE_MI
+
+extern class @{9D822FF4-9F86-4C7A-8CEB-3C02FE20D5A5}@ Object _predecl ClassicProFile;
+
+// Shows the file in the file manager (Windows: explorer.exe /select,"path").
+extern ClassicProFile.exploreFile(String path);
+
+// Opens the folder in the file manager.
+extern ClassicProFile.exploreFolder(String path);
+
+// Opens the file with the program it belongs to (ShellExecute "open").
+extern ClassicProFile.openFile(String path, String parameters);
+
+// Fills result with the names (not paths) of the entries of the folder path that match pattern (`*.mp3`, `*.*`),
+// "." and ".." first as Windows lists them. Returns 0, or -1 when the folder cannot be read.
+extern Int ClassicProFile.findFiles(String path, String pattern, List result);
+
+#endif

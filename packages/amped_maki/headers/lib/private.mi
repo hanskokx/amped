@@ -1,0 +1,19 @@
+// private.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __PRIVATE_MI
+#define __PRIVATE_MI
+
+extern class @{78BD6ED9-0DBC-4FA5-B5CD-5977E3A912F8}@ Object &Private;
+
+extern Private.onLinksUpdated();
+extern Private.updateLinks(String p1, String p2);
+
+// The ready-made object scripts make the private calls on.
+Global Private WaPrivateCall;
+Function initWaPrivateCalls();
+initWaPrivateCalls() { WaPrivateCall = new Private; }
+
+#endif
