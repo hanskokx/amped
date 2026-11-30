@@ -4,7 +4,7 @@ import "dart:ui" as ui;
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:flutter/foundation.dart" show listEquals;
+import "package:flutter/foundation.dart" show listEquals, visibleForTesting;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -192,7 +192,8 @@ class _NormalLayout extends StatelessWidget {
             cursor: SkinCursor.songName,
           ),
         _TitleButtons(host: host, skin: skin, shade: false),
-        if (hints.flag("mainwinMenurowVisible", fallback: true))
+        if (hints.flag("mainwinMenurowVisible", fallback: true) &&
+            !ClassicHandheld.of(context))
           _Clutterbar(host: host, skin: skin, songOverride: songOverride),
         _Display(host: host, skin: skin, songOverride: songOverride),
         _Sliders(host: host, skin: skin, songOverride: songOverride),
@@ -286,6 +287,11 @@ class _NormalLayout extends StatelessWidget {
   }
 }
 
+/// Where a finger opens the main menu on a handheld, in skin pixels from the
+/// window's top left: clear of the display's own controls.
+@visibleForTesting
+const Size handheldMenuArea = Size(30, 24);
+
 /// The menu, minimize, windowshade and close buttons (`draw_tbuttons`).
 class _TitleButtons extends StatelessWidget {
   const _TitleButtons({
@@ -307,31 +313,91 @@ class _TitleButtons extends StatelessWidget {
     final minimize = hints.point("mainwinMinimize", const Offset(244, 3));
     final shadeAt = hints.point("mainwinShade", const Offset(254, 3));
     final close = hints.point("mainwinClose", const Offset(264, 3));
+    final handheld = ClassicHandheld.of(context);
+    // The title bar the buttons sit on: its picture, and where in it the
+    // window's corner is. A main window of another width has its own.
+    final active = WindowActivity.of(context);
+    final (bar, corner) = shade
+        ? (tb, Offset(27, active ? 29 : 42))
+        : skin.mainSize.width == 275
+        ? (tb, Offset(27, active ? 0 : 15))
+        : (skin.image("main.bmp")!, Offset.zero);
+    void openMenu() => host.showMenu(
+      ClassicMenu.main,
+      host.toGlobal(SkinWindow.main, const Offset(6, 12)),
+    );
     return Stack(
       children: [
-        _Button(
-          left: 6,
-          top: 3,
-          image: tb,
-          src: const Rect.fromLTWH(0, 0, 9, 9),
-          pressedSrc: const Rect.fromLTWH(0, 9, 9, 9),
-          onPressed: () => host.showMenu(
-            ClassicMenu.main,
-            host.toGlobal(SkinWindow.main, const Offset(6, 12)),
+        // A handheld's main window can't be minimized or closed, but a
+        // skin's title bar has the two buttons in its picture. The plain
+        // column left of the close button, stretched, covers them.
+        if (handheld)
+          for (final (name, at) in [("minimize", minimize), ("close", close)])
+            Positioned(
+              left: at.dx,
+              top: at.dy,
+              child: SkinImage(
+                key: ValueKey("hidden-$name"),
+                image: bar,
+                src: Rect.fromLTWH(
+                  corner.dx + close.dx - 1,
+                  corner.dy + at.dy,
+                  1,
+                  9,
+                ),
+                width: 9,
+                height: 9,
+              ),
+            ),
+        // On a handheld this button is the way to the rest of the app, so
+        // it takes a finger well beyond its picture.
+        if (handheld)
+          Positioned(
+            left: 0,
+            top: 0,
+            child: SkinButton(
+              key: const ValueKey("main-menu"),
+              // The windowshade strip is only so tall.
+              size: shade
+                  ? Size(handheldMenuArea.width, SkinWindow.shadeHeight)
+                  : handheldMenuArea,
+              onPressed: openMenu,
+              builder: (context, pressed) => Stack(
+                children: [
+                  Positioned(
+                    left: 6,
+                    top: 3,
+                    child: SkinImage(
+                      image: tb,
+                      src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _Button(
+            left: 6,
+            top: 3,
+            image: tb,
+            src: const Rect.fromLTWH(0, 0, 9, 9),
+            pressedSrc: const Rect.fromLTWH(0, 9, 9, 9),
+            onPressed: openMenu,
+            cursor: skin.cursor(
+              shade ? SkinCursor.wsMainMenu : SkinCursor.mainMenu,
+            ),
           ),
-          cursor: skin.cursor(
-            shade ? SkinCursor.wsMainMenu : SkinCursor.mainMenu,
+        if (!handheld)
+          _Button(
+            left: minimize.dx,
+            top: minimize.dy,
+            image: tb,
+            src: const Rect.fromLTWH(9, 0, 9, 9),
+            pressedSrc: const Rect.fromLTWH(9, 9, 9, 9),
+            onPressed: host.minimize,
+            cursor: skin.cursor(shade ? SkinCursor.wsMin : SkinCursor.min),
           ),
-        ),
-        _Button(
-          left: minimize.dx,
-          top: minimize.dy,
-          image: tb,
-          src: const Rect.fromLTWH(9, 0, 9, 9),
-          pressedSrc: const Rect.fromLTWH(9, 9, 9, 9),
-          onPressed: host.minimize,
-          cursor: skin.cursor(shade ? SkinCursor.wsMin : SkinCursor.min),
-        ),
         _Button(
           left: shadeAt.dx,
           top: shadeAt.dy,
@@ -339,20 +405,23 @@ class _TitleButtons extends StatelessWidget {
           src: Rect.fromLTWH(0, shadeY, 9, 9),
           pressedSrc: Rect.fromLTWH(9, shadeY, 9, 9),
           onPressed: host.player.toggleWindowShade,
-          cursor: skin.cursor(shade ? SkinCursor.wsWinBut : SkinCursor.winBut),
+          cursor: skin.cursor(
+            shade ? SkinCursor.wsWinBut : SkinCursor.winBut,
+          ),
         ),
-        _Button(
-          left: close.dx,
-          top: close.dy,
-          image: tb,
-          src: const Rect.fromLTWH(18, 0, 9, 9),
-          pressedSrc: const Rect.fromLTWH(18, 9, 9, 9),
-          // Shift closes just the main window (`MAIN_WINDOW`).
-          onPressed: () => HardwareKeyboard.instance.isShiftPressed
-              ? host.setOpen(SkinWindow.main, false)
-              : host.closeMainWindow(),
-          cursor: skin.cursor(shade ? SkinCursor.wsClose : SkinCursor.close),
-        ),
+        if (!handheld)
+          _Button(
+            left: close.dx,
+            top: close.dy,
+            image: tb,
+            src: const Rect.fromLTWH(18, 0, 9, 9),
+            pressedSrc: const Rect.fromLTWH(18, 9, 9, 9),
+            // Shift closes just the main window (`MAIN_WINDOW`).
+            onPressed: () => HardwareKeyboard.instance.isShiftPressed
+                ? host.setOpen(SkinWindow.main, false)
+                : host.closeMainWindow(),
+            cursor: skin.cursor(shade ? SkinCursor.wsClose : SkinCursor.close),
+          ),
       ],
     );
   }

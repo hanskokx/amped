@@ -20,21 +20,35 @@ class PlaylistPersistence {
     required this._videoLibrary,
     required this._savedPlaylists,
     required this._watchFolders,
-  });
+  }) : _fileName = "Amped.m3u8";
+
+  /// Keeps only the playlist, for the handheld app, which has no Media
+  /// Library. It is saved as a `.pls` file, which names the files below its
+  /// own folder relative to it: iOS moves the app's folder when it updates
+  /// the app.
+  PlaylistPersistence.playlistOnly(this._player)
+    : _library = null,
+      _videoLibrary = null,
+      _savedPlaylists = null,
+      _watchFolders = null,
+      _fileName = "Amped.pls";
 
   final PlayerState _player;
-  final MediaLibrary _library;
-  final MediaLibrary _videoLibrary;
-  final SavedPlaylists _savedPlaylists;
-  final WatchFolders _watchFolders;
+  final MediaLibrary? _library;
+  final MediaLibrary? _videoLibrary;
+  final SavedPlaylists? _savedPlaylists;
+  final WatchFolders? _watchFolders;
+
+  /// The playlist's file name in the settings folder.
+  final String _fileName;
 
   /// Where the playlist is kept between runs (`Amped.m3u8` in the
   /// settings folder). A list saved as `the old playlist file`, its name before the
   /// rename, moves there.
-  static Future<String> _playlistPath() async {
+  Future<String> _playlistPath() async {
     // TODO(any): Abstract out the directory, so that it can be mocked in tests.
     final Directory support = await getApplicationSupportDirectory();
-    return "${support.path}/amped/Amped.m3u8";
+    return "${support.path}/amped/$_fileName";
   }
 
   /// Where tags read from files are cached (`tags.sqlite` in the settings
@@ -51,10 +65,10 @@ class PlaylistPersistence {
     final TagCache? cache = _player.playlist.tagCache;
     if (cache == null) return;
 
-    await _library.open(cache);
-    await _videoLibrary.open(cache);
-    await _savedPlaylists.open(cache);
-    await _watchFolders.restore();
+    await _library?.open(cache);
+    await _videoLibrary?.open(cache);
+    await _savedPlaylists?.open(cache);
+    await _watchFolders?.restore();
   }
 
   /// Saves the current entry and, when the list changed, the playlist, as

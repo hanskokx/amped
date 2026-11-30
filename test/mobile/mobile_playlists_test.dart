@@ -1,0 +1,111 @@
+import "dart:io";
+
+import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/media_library.dart";
+import "package:amped/src/mobile/mobile_files.dart";
+import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/playlist.dart";
+import "package:amped/src/player/tag_cache.dart";
+import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped/src/skin/skin_manager.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+class _Skins extends ChangeNotifier implements SkinManager {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Credentials extends Fake implements RemoteCredentialStore {}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory root;
+  late MobileShell shell;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    Playlist.takesSystemAudio = true;
+    root = await Directory.systemTemp.createTemp("playlists");
+    final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
+    shell = MobileShell(
+      player: PlayerState(
+        engine: AudioEngine(),
+        playlist: Playlist()..tagCache = cache,
+      ),
+      skins: _Skins(),
+      localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      sources: LibrarySourceManager(
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    )..supportFolder = () async => root.path;
+    await shell.savedPlaylists.open(cache);
+  });
+  tearDown(() async {
+    Playlist.takesSystemAudio = false;
+    await root.delete(recursive: true);
+  });
+
+  Future<String> track(String name) async {
+    final file = File("${root.path}/amped/Music/$name");
+    await file.create(recursive: true);
+    await file.writeAsString("x");
+    return file.path;
+  }
+
+  List<String> listed() => [
+    for (final entry in shell.player.playlist.entries) entry.location,
+  ];
+
+  test("a saved playlist is loaded back as it was, and stays saved", () async {
+    final a = await track("a.mp3");
+    final b = await track("b.m4a");
+    await shell.player.playlist.add([a, b, "http://radio.example/"]);
+    await shell.savePlaylistAs("Mine");
+    shell.player.playlist.clear();
+
+    await shell.loadPlaylist(shell.savedPlaylists.playlists.single);
+    expect(listed(), [a, b, "http://radio.example/"]);
+
+    // In a new run it is read from the database.
+    final again = shell.savedPlaylists;
+    await again.open(shell.player.playlist.tagCache!);
+    expect(again.playlists.single.name, "Mine");
+    expect(again.playlists.single.items, hasLength(3));
+  });
+
+  test("saving under a name again replaces that playlist", () async {
+    await shell.player.playlist.add(["http://one.example/"]);
+    await shell.savePlaylistAs("Mine");
+    await shell.player.playlist.add(["http://two.example/"]);
+    await shell.savePlaylistAs("Mine");
+    expect(shell.savedPlaylists.playlists.single.items, hasLength(2));
+  });
+
+  test("paths from before iOS moved the app's folder still load", () async {
+    final now = await track("a.mp3");
+    const before = "/old/container/Library/amped/Music/a.mp3";
+    expect(relocatedLocation(before, root.path), now);
+    expect(relocatedLocation("http://x/", root.path), "http://x/");
+    expect(
+      relocatedLocation("/elsewhere/a.mp3", root.path),
+      "/elsewhere/a.mp3",
+    );
+  });
+
+  test("an imported file keeps what can be reached from here", () async {
+    final here = await track("a.mp3");
+    final list = File("${root.path}/in.m3u");
+    await list.writeAsString(
+      "#EXTM3U\n$here\n/gone/b.mp3\nhttp://radio.example/\n",
+    );
+    await shell.importPlaylist(list.path, "Road trip.m3u");
+    expect(listed(), [here, "http://radio.example/"]);
+    expect(shell.savedPlaylists.playlists.single.name, "Road trip");
+  });
+}

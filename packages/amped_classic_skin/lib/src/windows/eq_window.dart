@@ -127,7 +127,10 @@ class _EqMainLayout extends StatelessWidget {
             size: const Size(9, 9),
             onPressed: player.toggleEqShade,
             builder: (context, pressed) => pressed
-                ? SkinImage(image: eqex, src: const Rect.fromLTWH(1, 38, 9, 9))
+                ? SkinImage(
+                    image: eqex,
+                    src: const Rect.fromLTWH(1, 38, 9, 9),
+                  )
                 : SkinImage(
                     image: eqmain,
                     src: const Rect.fromLTWH(254, 137, 9, 9),

@@ -4,7 +4,8 @@ import "package:flutter/services.dart";
 /// One platform's media session: where [NowPlaying] publishes the current
 /// track, and where media keys and transport controls come from.
 ///
-/// `info` carries `state` ("playing", "paused" or "stopped"), `title`,
+/// `info` carries `track` (a number that stays while the same track is on),
+/// `state` ("playing", "paused" or "stopped"), `title`,
 /// `artist`, `album`, `duration` and `elapsed` (whole seconds).
 abstract interface class MediaSession {
   Future<void> setNowPlaying(Map<String, Object?> info);

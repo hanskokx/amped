@@ -23,11 +23,21 @@ extension RemoteSourceTypeText on RemoteSourceType {
     RemoteSourceType.audiobookshelf => "Audiobookshelf",
   };
 
-  String description(AppLocalizations localizations) => switch (this) {
+  /// What it brings. A phone or tablet ([handheld]) plays no video.
+  String description(
+    AppLocalizations localizations, {
+    bool handheld = false,
+  }) => switch (this) {
     RemoteSourceType.navidrome => localizations.libraryDescribeNavidrome,
     RemoteSourceType.soundcloud => localizations.libraryDescribeSoundCloud,
-    RemoteSourceType.plex => localizations.libraryDescribePlex,
-    RemoteSourceType.jellyfin => localizations.libraryDescribeJellyfin,
+    RemoteSourceType.plex =>
+      handheld
+          ? localizations.mobileDescribePlex
+          : localizations.libraryDescribePlex,
+    RemoteSourceType.jellyfin =>
+      handheld
+          ? localizations.mobileDescribeJellyfin
+          : localizations.libraryDescribeJellyfin,
     RemoteSourceType.podcast => localizations.libraryDescribePodcast,
     RemoteSourceType.audiobookshelf =>
       localizations.libraryDescribeAudiobookshelf,
