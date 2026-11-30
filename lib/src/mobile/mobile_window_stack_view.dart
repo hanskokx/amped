@@ -641,6 +641,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     Widget scaled() => ScaledSkinWindow(
       size: size,
       scale: scale,
+      shape: _shell.windowShape(window),
       child: _TitleBar(
         shell: _shell,
         window: window,
@@ -736,7 +737,9 @@ class _LiftedWindow extends StatelessWidget {
       decoration: BoxDecoration(
         boxShadow: [
           if (lifted)
+            // Only around the window: a skin's cut-outs show what is behind.
             const BoxShadow(
+              blurStyle: BlurStyle.outer,
               color: Color(0xB3000000),
               blurRadius: 18,
               offset: Offset(0, 8),

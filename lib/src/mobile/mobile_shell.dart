@@ -59,6 +59,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
        persistence = persistence ?? PlaylistPersistence.playlistOnly(player) {
     this.sources = sources ?? _makeSources();
     this.music = music ?? _makeMusic();
+    skins.followShades(isShaded);
     player.addListener(notifyListeners);
     player.addListener(_loadPlayingRating);
   }
@@ -698,6 +699,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     _visOpen = prefs.getBool(_visOpenKey) ?? false;
   }
 
+  /// Whether [window] is in windowshade mode.
+  bool isShaded(SkinWindow window) => switch (window) {
+    SkinWindow.main => player.windowShade,
+    SkinWindow.eq => player.eqShade,
+    SkinWindow.pl => player.plShade,
+    _ => false,
+  };
+
+  /// The shape the skin cuts [window] to (`region.txt`), in skin pixels, or
+  /// null when it is a plain rectangle.
+  Path? windowShape(SkinWindow window) {
+    final key = skins.current.regionKey(window);
+    return key == null ? null : skin?.region(key);
+  }
+
   /// Shades or unshades [window].
   void toggleShade(SkinWindow window) {
     switch (window) {
@@ -715,13 +731,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   Size baseSize(SkinWindow window) {
     final full = fullSize(window);
-    final shaded = switch (window) {
-      SkinWindow.main => player.windowShade,
-      SkinWindow.eq => player.eqShade,
-      SkinWindow.pl => player.plShade,
-      _ => false,
-    };
-    return shaded ? Size(full.width, SkinWindow.shadeHeight) : full;
+    return isShaded(window) ? Size(full.width, SkinWindow.shadeHeight) : full;
   }
 
   @override

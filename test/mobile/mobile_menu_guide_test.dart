@@ -26,6 +26,10 @@ class _Skins extends ChangeNotifier implements SkinManager {
   SkinInfo get active => current.info;
 
   @override
+  void followShades(bool Function(SkinWindow window) isShaded) =>
+      current.followShades(isShaded);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

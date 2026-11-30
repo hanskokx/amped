@@ -32,6 +32,10 @@ class _Skins extends ChangeNotifier implements SkinManager {
   SkinInfo get active => current.info;
 
   @override
+  void followShades(bool Function(SkinWindow window) isShaded) =>
+      current.followShades(isShaded);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -363,5 +367,55 @@ void main() {
     }
     // The open equalizer and playlist are ticked, past their icons.
     expect(find.byIcon(Icons.check), findsNWidgets(2));
+  });
+
+  testWidgets("windows are cut to the shape the skin gives them", (
+    tester,
+  ) async {
+    final base = await tester.runAsync(loadBaseSkin);
+    // The top half of the main window, then only its left end when shaded.
+    final regions = parseRegions("""
+[Normal]
+NumPoints=4
+PointList=0,0, 275,0, 275,58, 0,58
+[WindowShade]
+NumPoints=4
+PointList=0,0, 100,0, 100,14, 0,14
+""");
+    final data = ClassicSkinData(
+      name: "Shaped",
+      images: base!.images,
+      regions: regions,
+      regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
+    );
+    shell = MobileShell(
+      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
+      localizations: text,
+      sources: LibrarySourceManager(
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
+    await pump(tester);
+
+    /// Whether a finger at [point], in skin pixels, lands on the main window.
+    bool drawn(Offset point) {
+      final window = tester.getRect(find.byType(MainWindowView));
+      final at = window.topLeft + point * (window.width / 275);
+      final target = tester.renderObject(find.byType(MainWindowView));
+      return tester
+          .hitTestOnBinding(at)
+          .path
+          .any((entry) => entry.target == target);
+    }
+
+    expect(drawn(const Offset(40, 30)), isTrue);
+    expect(drawn(const Offset(40, 90)), isFalse);
+
+    shell.toggleShade(SkinWindow.main);
+    await tester.pump();
+    expect(drawn(const Offset(50, 7)), isTrue);
+    expect(drawn(const Offset(200, 7)), isFalse);
   });
 }
