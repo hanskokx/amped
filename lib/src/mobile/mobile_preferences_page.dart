@@ -1,6 +1,9 @@
+import "dart:async";
+
 import "package:material_ui/material_ui.dart";
 
 import "mobile_shell.dart";
+import "mobile_sources_page.dart";
 
 /// The settings that apply on a phone or tablet.
 class MobilePreferencesPage extends StatelessWidget {
@@ -28,6 +31,20 @@ class MobilePreferencesPage extends StatelessWidget {
               title: Text(text.mobileShowTimeRemaining),
               value: player.timeRemaining,
               onChanged: (_) => player.toggleTimeRemaining(),
+            ),
+            _SectionTitle(text.mobileMediaSources),
+            ListTile(
+              key: const ValueKey("preferences-sources"),
+              title: Text(text.mobileManageSources),
+              subtitle: Text(text.mobileManageSourcesHint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MobileSourcesPage(shell: shell),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

@@ -262,7 +262,7 @@ IconData _sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
 /// The tree of sources as fingers find it above the library: a tab for each
 /// section, and below them the sources of the open one, in a line that is
 /// swiped through. A tab goes back to the source last picked in it, or to its
-/// first. A long press on a playlist opens its menu.
+/// first. A long press on a playlist or a server opens its menu.
 class _SourceTabs extends StatefulWidget {
   const _SourceTabs({
     required this.colors,
@@ -270,7 +270,7 @@ class _SourceTabs extends StatefulWidget {
     required this.sections,
     required this.selectedId,
     required this.onSource,
-    required this.onSourceMenu,
+    required this.sourceMenu,
   });
 
   static const double tabHeight = 40;
@@ -287,7 +287,9 @@ class _SourceTabs extends StatefulWidget {
   final List<LibrarySourceSection> sections;
   final String selectedId;
   final ValueChanged<String> onSource;
-  final ValueChanged<LibrarySource> onSourceMenu;
+
+  /// What opens a source's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
 
   @override
   State<_SourceTabs> createState() => _SourceTabsState();
@@ -534,9 +536,7 @@ class _SourceTabsState extends State<_SourceTabs> {
             },
             () => widget.onSource(source.id),
             picked: source.id == widget.selectedId,
-            onLongPress: source.playlistId == null
-                ? null
-                : () => widget.onSourceMenu(source),
+            onLongPress: widget.sourceMenu(source),
           ),
         ),
       for (final action in open.actions)

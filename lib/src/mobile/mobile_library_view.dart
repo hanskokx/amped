@@ -6,6 +6,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../library/library_source_manager.dart";
 import "../library/library_sources.dart";
 import "../library/library_view.dart";
 import "../library/library_view_settings.dart";
@@ -21,8 +22,15 @@ const deviceSectionId = "device";
 
 /// The sections of a phone's Media Library: the music on the phone (the
 /// Music library on iOS, the added folders on Android) and the remote
-/// sources. The library view adds the playlists and statistics.
-List<LibrarySourceSection> mobileSections(MobileShell shell) {
+/// sources. The library view adds the playlists and statistics. With
+/// [onAddSource], each section of servers ends in a row that calls it, and
+/// the "Remote" one is there even with none. [onAddFolder] does the same for
+/// the folders of an Android phone; iOS has no folders in its library.
+List<LibrarySourceSection> mobileSections(
+  MobileShell shell, {
+  VoidCallback? onAddSource,
+  VoidCallback? onAddFolder,
+}) {
   final music = shell.music;
   final device = <LibrarySource>[
     if (music is MusicAppLibrary && (music.allowed ?? false))
@@ -47,8 +55,9 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
         ),
   ];
   final denied = music is MusicAppLibrary && music.allowed == false;
+  final addFolder = music is FolderMusic ? onAddFolder : null;
   return [
-    if (device.isNotEmpty || denied)
+    if (device.isNotEmpty || denied || addFolder != null)
       LibrarySourceSection(
         id: deviceSectionId,
         kind: LibrarySourceKind.local,
@@ -61,8 +70,23 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
               () => unawaited(shell.bridge.openSettings()),
               icon: Icons.lock_open,
             ),
+          if (addFolder != null)
+            LibrarySectionAction(
+              shell.localizations.mobileAddFolderRow,
+              addFolder,
+              icon: Icons.add,
+            ),
         ],
       ),
+    ..._serverSections(shell, onAddSource),
+  ];
+}
+
+List<LibrarySourceSection> _serverSections(
+  MobileShell shell,
+  VoidCallback? onAddSource,
+) {
+  final servers = [
     for (final section in shell.sources.sections(
       localLabel: shell.localizations.mlSourceLocal,
     ))
@@ -70,6 +94,30 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
           section.kind == LibrarySourceKind.podcasts ||
           section.kind == LibrarySourceKind.audiobooks)
         section,
+  ];
+  if (onAddSource == null) return servers;
+  final add = LibrarySectionAction(
+    shell.localizations.mobileAddSourceRow,
+    onAddSource,
+    icon: Icons.add,
+  );
+  return [
+    // Where the first server is added from.
+    if (!servers.any((s) => s.kind == LibrarySourceKind.remote))
+      LibrarySourceSection(
+        id: remoteSectionId,
+        kind: LibrarySourceKind.remote,
+        sources: const [],
+        actions: [add],
+      ),
+    for (final section in servers)
+      LibrarySourceSection(
+        id: section.id,
+        kind: section.kind,
+        label: section.label,
+        sources: section.sources,
+        actions: [...section.actions, add],
+      ),
   ];
 }
 
@@ -208,13 +256,61 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     );
   }
 
-  void _manage() => unawaited(
+  void _manage() => _openSources(MobileSourcesPage(shell: shell));
+
+  void _addSource() =>
+      _openSources(MobileSourcesPage(shell: shell, adding: true));
+
+  void _openSources(MobileSourcesPage page) => unawaited(
     shell.navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (_) => MobileSourcesPage(shell: shell),
-      ),
+      MaterialPageRoute<void>(builder: (_) => page),
     ),
   );
+
+  /// The menu of the server [source] is of (a long press): editing it, and
+  /// removing it.
+  void _serverMenu(LibrarySource source) {
+    // A server's audiobooks are a source of their own.
+    final id = source.id.startsWith(bookSourcePrefix)
+        ? source.id.substring(bookSourcePrefix.length)
+        : source.id;
+    final server = shell.sources.remotes.where((r) => r.id == id).firstOrNull;
+    if (server == null) return;
+    final text = shell.localizations;
+    _menu([
+      NativeMenuItem(
+        label: text.libraryEditSource,
+        onSelected: () =>
+            _openSources(MobileSourcesPage(shell: shell, editing: server)),
+      ),
+      NativeMenuItem(
+        label: text.libraryRemoveSource,
+        onSelected: () => unawaited(_confirmRemove(server)),
+      ),
+    ]);
+  }
+
+  Future<void> _confirmRemove(RemoteSourceConfig server) async {
+    final text = shell.localizations;
+    final confirmed = await showDialog<bool>(
+      context: shell.navigatorKey.currentContext ?? context,
+      builder: (context) => AlertDialog(
+        content: Text(text.libraryRemoveConfirm(server.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(text.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey("source-remove-confirm"),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(text.libraryRemoveSource),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) await shell.sources.remove(server.id);
+  }
 
   /// Reads the source [id] anew: the phone's music, or from its server.
   Future<void> _refresh(String id) async {
@@ -295,7 +391,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     final settings = _settings ??=
         shell.libraryViewSettings ??
         (phone ? phoneLibrarySettings : const LibraryViewSettings());
-    final sections = mobileSections(shell);
+    final sections = mobileSections(
+      shell,
+      onAddSource: _addSource,
+      onAddFolder: () => unawaited(shell.addMusicFolder()),
+    );
     final music = shell.music;
     final denied = music is MusicAppLibrary && music.allowed == false;
     // One line: the library may have little height.
@@ -379,6 +479,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
       onAddMedia: _manage,
+      onServerMenu: _serverMenu,
       onContextMenu: (paths) => _menu(_actions.trackMenu(paths)),
       onShowChoices: _menu,
       onRefresh: (id) => unawaited(_refresh(id)),

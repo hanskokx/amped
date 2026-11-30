@@ -4509,6 +4509,30 @@ abstract class AppLocalizations {
   /// **'Music on this device'**
   String get mobileOnThisDevice;
 
+  /// No description provided for @mobileAddSourceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source...'**
+  String get mobileAddSourceRow;
+
+  /// No description provided for @mobileAddFolderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder...'**
+  String get mobileAddFolderRow;
+
+  /// No description provided for @mobileManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage sources'**
+  String get mobileManageSources;
+
+  /// No description provided for @mobileManageSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add, edit or remove where your music, podcasts and audiobooks come from'**
+  String get mobileManageSourcesHint;
+
   /// No description provided for @mobileMusicLibraryEmpty.
   ///
   /// In en, this message translates to:

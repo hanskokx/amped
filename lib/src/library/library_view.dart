@@ -71,6 +71,7 @@ class LibraryView extends StatefulWidget {
     this.onRefresh,
     this.onPlaylistTrackMenu,
     super.key,
+    this.onServerMenu,
   });
 
   /// Whether the library is used by touch: rows and buttons are bigger,
@@ -176,6 +177,10 @@ class LibraryView extends StatefulWidget {
 
   /// Asks for folders to add to the library.
   final VoidCallback onAddMedia;
+
+  /// Shows the menu of a server's source (a long press on it in the list of
+  /// sources); without it such a source has none.
+  final ValueChanged<LibrarySource>? onServerMenu;
 
   /// Shows the context menu of the selected tracks (the one that was
   /// right-clicked, unless it is part of a larger selection), at the pointer.
@@ -1026,6 +1031,20 @@ class _LibraryViewState extends State<LibraryView> {
     });
   }
 
+  /// What a long press or right click on [source] in the list of sources
+  /// does, or null when it has no menu.
+  VoidCallback? _sourceMenu(LibrarySource source) {
+    if (source.playlistId case final id?) {
+      return () {
+        _pickSource(source.id);
+        widget.onPlaylistMenu?.call(id);
+      };
+    }
+    final menu = widget.onServerMenu;
+    if (source.type == null || menu == null) return null;
+    return () => menu(source);
+  }
+
   /// What an empty [source] says. Only the desktop's local library is filled
   /// with its Add media button.
   String _emptyText(LibrarySource? source) =>
@@ -1728,10 +1747,7 @@ class _LibraryViewState extends State<LibraryView> {
                                   source.playlistId!,
                                   drag.paths,
                                 ),
-                            onSourceMenu: (source) {
-                              _pickSource(source.id);
-                              widget.onPlaylistMenu?.call(source.playlistId!);
-                            },
+                            sourceMenu: _sourceMenu,
                           ),
                         );
                   final Widget treeDivider = compact
@@ -1746,11 +1762,6 @@ class _LibraryViewState extends State<LibraryView> {
                             _remember();
                           }),
                         );
-                  void sourceMenu(LibrarySource source) {
-                    _pickSource(source.id);
-                    widget.onPlaylistMenu?.call(source.playlistId!);
-                  }
-
                   Widget frame(Widget content) {
                     final body = Expanded(
                       child: KeyedSubtree(key: _contentKey, child: content),
@@ -1770,7 +1781,7 @@ class _LibraryViewState extends State<LibraryView> {
                           sections: _sections,
                           selectedId: _sourceId,
                           onSource: _pickSource,
-                          onSourceMenu: sourceMenu,
+                          sourceMenu: _sourceMenu,
                         ),
                         body,
                       ],
@@ -5297,7 +5308,7 @@ class _SourceTree extends StatelessWidget {
     required this.selectedId,
     required this.onSection,
     required this.onSource,
-    required this.onSourceMenu,
+    required this.sourceMenu,
     required this.onDrop,
   });
 
@@ -5309,7 +5320,9 @@ class _SourceTree extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSection;
   final ValueChanged<String> onSource;
-  final ValueChanged<LibrarySource> onSourceMenu;
+
+  /// What opens a source's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
 
   /// Tracks dropped on a playlist's row.
   final void Function(LibrarySource source, _TrackDrag drag) onDrop;
@@ -5335,9 +5348,7 @@ class _SourceTree extends StatelessWidget {
                 1,
                 source.id == selectedId,
                 () => onSource(source.id),
-                onSecondaryTap: source.playlistId == null
-                    ? null
-                    : () => onSourceMenu(source),
+                onSecondaryTap: sourceMenu(source),
                 // Dropping a playlist's own entries on it would only copy them.
                 acceptsDrag: source.playlistId == null
                     ? null

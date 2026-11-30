@@ -1497,7 +1497,11 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
     ];
     return [
       ...base,
-      ?section("remote", LibrarySourceKind.remote, (type) => !_isPodcast(type)),
+      ?section(
+        remoteSectionId,
+        LibrarySourceKind.remote,
+        (type) => !_isPodcast(type),
+      ),
       ?section("podcasts", LibrarySourceKind.podcasts, _isPodcast),
       if (books.isNotEmpty)
         LibrarySourceSection(

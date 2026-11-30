@@ -10,6 +10,7 @@ import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_preferences_page.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -331,6 +332,129 @@ void main() {
     await tap(tester, chip(other));
     expect(find.text(text.mlSourceEmpty), findsOneWidget);
     expect(find.text(text.mlEmpty), findsNothing);
+  });
+
+  testWidgets("Add source ends the servers, and opens their kinds", (
+    tester,
+  ) async {
+    await pump(tester);
+    final add = key("action:${text.mobileAddSourceRow}");
+    expect(
+      tester.getTopLeft(add).dx,
+      greaterThan(tester.getTopRight(chip(other)).dx - 1),
+    );
+    await tap(tester, add);
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(key("source:$home"), findsNothing);
+  });
+
+  testWidgets("with no server, the Remote tab still adds one", (tester) async {
+    await sources.remove(home);
+    await sources.remove(other);
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", const []),
+    );
+    await pump(tester);
+    await tap(tester, key("section:$remoteSectionId"));
+    expect(key("action:${text.mobileAddSourceRow}"), findsOneWidget);
+  });
+
+  testWidgets("a long press on a server edits it", (tester) async {
+    await pump(tester);
+    await tester.longPress(chip(other));
+    await wait(tester);
+    await tap(tester, find.text(text.libraryEditSource));
+    expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
+  });
+
+  testWidgets("a long press removes a server, once confirmed", (
+    tester,
+  ) async {
+    await pump(tester);
+    Future<void> remove() async {
+      await tester.longPress(chip(other));
+      await wait(tester);
+      await tap(tester, find.text(text.libraryRemoveSource));
+      expect(
+        find.text(text.libraryRemoveConfirm("Away")),
+        findsOneWidget,
+      );
+    }
+
+    await remove();
+    await tap(tester, find.text(text.cancel));
+    expect(chip(other), findsOneWidget);
+    await remove();
+    await tap(tester, key("source-remove-confirm"));
+    expect(chip(other), findsNothing);
+    expect(sources.remotes.map((server) => server.id), [home]);
+  });
+
+  testWidgets("in the tablet's tree too, a long press has the menu", (
+    tester,
+  ) async {
+    await pump(tester, size: _tablet);
+    await tester.longPress(find.text("Away"));
+    await wait(tester);
+    expect(find.text(text.libraryEditSource), findsOneWidget);
+    expect(find.text(text.libraryRemoveSource), findsOneWidget);
+  });
+
+  testWidgets("on Android, Add folder ends the Library tab", (tester) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: FolderMusic(bridge),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(key("action:${text.mobileAddFolderRow}"), findsOneWidget);
+  });
+
+  testWidgets("iOS offers no folders for its library", (tester) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester);
+    await tap(tester, key("section:$deviceSectionId"));
+    expect(key("action:${text.mobileAddFolderRow}"), findsNothing);
+  });
+
+  testWidgets("Preferences manages the device's and servers' sources", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await tester.runAsync(shell.music!.load);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MobilePreferencesPage(shell: shell),
+      ),
+    );
+    await tap(tester, key("preferences-sources"));
+    expect(find.text(text.mobileMusicLibrary), findsOneWidget);
+    expect(find.text("Home"), findsOneWidget);
+    expect(find.text("Away"), findsOneWidget);
+    expect(find.text(text.libraryAddSource), findsOneWidget);
   });
 
   testWidgets("a server's source wears its logo", (tester) async {

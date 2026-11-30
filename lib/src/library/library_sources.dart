@@ -154,6 +154,9 @@ List<LibrarySourceSection> librarySections(
   ...others,
 ];
 
+/// The id of the section of remote sources that aren't podcasts.
+const remoteSectionId = "remote";
+
 /// The id of the "Videos" section.
 const videosSectionId = "videos";
 

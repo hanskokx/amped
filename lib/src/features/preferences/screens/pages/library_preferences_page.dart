@@ -30,8 +30,20 @@ class RemoteSourcesView extends StatefulWidget {
     this.handheld = false,
     this.localSources = const [],
     this.localChoices = const [],
+    this.startPicking = false,
+    this.startEditing,
+    this.onClose,
     super.key,
   });
+
+  /// Whether it opens on the kinds of source to pick from.
+  final bool startPicking;
+
+  /// The source it opens editing, or null.
+  final RemoteSourceConfig? startEditing;
+
+  /// Where leaving a view goes; the list of sources when null.
+  final VoidCallback? onClose;
 
   final LibrarySourceManager sources;
 
@@ -50,21 +62,24 @@ class RemoteSourcesView extends StatefulWidget {
 class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// Whether the kinds of source are shown to pick from. With no sources they
   /// are part of the list instead.
-  bool _picking = false;
+  late bool _picking = widget.startPicking;
 
   /// The type of the source being added, or null when none is.
   RemoteSourceType? _adding;
 
   /// The source being edited, or null when none is.
-  RemoteSourceConfig? _editing;
+  late RemoteSourceConfig? _editing = widget.startEditing;
 
   LibrarySourceManager get _sources => widget.sources;
 
-  void _showList() => setState(() {
-    _picking = false;
-    _adding = null;
-    _editing = null;
-  });
+  void _showList() {
+    if (widget.onClose case final close?) return close();
+    setState(() {
+      _picking = false;
+      _adding = null;
+      _editing = null;
+    });
+  }
 
   void _pick(RemoteSourceType type) => setState(() => _adding = type);
 

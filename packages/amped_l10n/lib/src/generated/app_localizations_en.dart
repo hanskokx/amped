@@ -2673,6 +2673,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileOnThisDevice => 'Music on this device';
 
   @override
+  String get mobileAddSourceRow => 'Add source...';
+
+  @override
+  String get mobileAddFolderRow => 'Add folder...';
+
+  @override
+  String get mobileManageSources => 'Manage sources';
+
+  @override
+  String get mobileManageSourcesHint =>
+      'Add, edit or remove where your music, podcasts and audiobooks come from';
+
+  @override
   String get mobileMusicLibraryEmpty =>
       'There are no songs in this device\'s Music app yet.';
 
