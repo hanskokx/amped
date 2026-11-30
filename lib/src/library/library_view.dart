@@ -8,8 +8,10 @@ import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
+import "../features/remote_source/widgets/source_type_icon.dart";
 import "../player/tag_cache.dart";
 import "cover_grid.dart";
 import "description_text.dart";
@@ -753,16 +755,19 @@ class _LibraryViewState extends State<LibraryView> {
               LibrarySectionAction(
                 widget.localizations.mlNewPlaylistRow,
                 create,
+                icon: Icons.add,
               ),
             if (widget.onSavePlaylist case final save?)
               LibrarySectionAction(
                 widget.localizations.mlSavePlaylistRow,
                 save,
+                icon: Icons.save,
               ),
             if (widget.onImportPlaylists case final import?)
               LibrarySectionAction(
                 widget.localizations.mlImportPlaylistRow,
                 import,
+                icon: Icons.file_open,
               ),
           ],
         ),
@@ -1751,13 +1756,11 @@ class _LibraryViewState extends State<LibraryView> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SourceBar(
+                        _SourceTabs(
                           colors: colors,
                           localizations: widget.localizations,
                           sections: _sections,
-                          collapsed: _collapsed,
                           selectedId: _sourceId,
-                          onSection: _toggleSection,
                           onSource: _pickSource,
                           onSourceMenu: sourceMenu,
                         ),

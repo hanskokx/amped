@@ -30,6 +30,7 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
         id: musicSourceId,
         label: shell.localizations.mobileOnThisDevice,
         library: music.library,
+        icon: Icons.smartphone,
         onOpen: () => unawaited(music.load()),
       ),
     if (music is FolderMusic)
@@ -38,6 +39,7 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
           id: "$folderSourcePrefix$folder",
           label: folderName(folder),
           library: music.libraryOf(folder),
+          icon: Icons.folder,
         ),
   ];
   final denied = music is MusicAppLibrary && music.allowed == false;
@@ -53,6 +55,7 @@ List<LibrarySourceSection> mobileSections(MobileShell shell) {
             LibrarySectionAction(
               shell.localizations.mobileAllowMusic,
               () => unawaited(shell.bridge.openSettings()),
+              icon: Icons.lock_open,
             ),
         ],
       ),
@@ -103,8 +106,8 @@ const phoneLibrarySettings = LibraryViewSettings(
 /// The Media Library of a phone or tablet: the desktop's, for touch, in the
 /// skin's library window frame and colors. It fills the box it is given, wherever that is (it needs no page of its own, only a
 /// MaterialApp with the shell's navigator and messenger above it). In a box
-/// narrower than [tabletWidth] the sources are in a line above it, else in
-/// the tree beside it.
+/// narrower than [tabletWidth] the sections are tabs above it, with the
+/// sources of the open one below them, else both are in the tree beside it.
 class MobileLibraryView extends StatefulWidget {
   const MobileLibraryView({required this.shell, this.onClose, super.key});
 

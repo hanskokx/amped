@@ -23,34 +23,63 @@ class SourceTypeIcon extends StatelessWidget {
         color: theme.colorScheme.primary.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: switch (type) {
-        RemoteSourceType.navidrome => _logo("navidrome", 28),
-        RemoteSourceType.soundcloud => _logo("soundcloud", 32),
-        // Its lettering is the theme's text color.
-        RemoteSourceType.plex => _logo(
-          "plex",
-          30,
-          currentColor: theme.colorScheme.onSurface,
-        ),
-        RemoteSourceType.jellyfin => _logo("jellyfin", 26),
-        // Podcasts are no one product, so they have no logo.
-        RemoteSourceType.podcast => Icon(
-          Icons.podcasts,
-          size: 22,
-          color: theme.colorScheme.primary,
-        ),
-        RemoteSourceType.audiobookshelf => _logo("audiobookshelf", 28),
-      },
+      child: SourceTypeLogo(
+        type,
+        width: switch (type) {
+          RemoteSourceType.navidrome => 28,
+          RemoteSourceType.soundcloud => 32,
+          RemoteSourceType.plex => 30,
+          RemoteSourceType.jellyfin => 26,
+          RemoteSourceType.podcast => 22,
+          RemoteSourceType.audiobookshelf => 28,
+        },
+        textColor: theme.colorScheme.onSurface,
+        iconColor: theme.colorScheme.primary,
+      ),
     );
   }
+}
+
+/// The logo of a kind of source, or for podcasts an icon, as wide as
+/// [width].
+class SourceTypeLogo extends StatelessWidget {
+  const SourceTypeLogo(
+    this.type, {
+    required this.width,
+    required this.textColor,
+    required this.iconColor,
+    super.key,
+  });
+
+  final RemoteSourceType type;
+  final double width;
+
+  /// Fills a logo's lettering.
+  final Color textColor;
+
+  /// The color of the podcasts' icon.
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) => switch (type) {
+    RemoteSourceType.navidrome => _logo("navidrome"),
+    RemoteSourceType.soundcloud => _logo("soundcloud"),
+    // Its lettering is the color of the text around it.
+    RemoteSourceType.plex => _logo("plex", currentColor: textColor),
+    RemoteSourceType.jellyfin => _logo("jellyfin"),
+    // Podcasts are no one product, so they have no logo.
+    RemoteSourceType.podcast => Icon(
+      Icons.podcasts,
+      size: width,
+      color: iconColor,
+    ),
+    RemoteSourceType.audiobookshelf => _logo("audiobookshelf"),
+  };
 
   /// [currentColor] fills what the logo leaves to the app to color.
-  static Widget _logo(String name, double width, {Color? currentColor}) =>
-      SvgPicture.asset(
-        "assets/images/logos/$name.svg",
-        width: width,
-        theme: currentColor == null
-            ? null
-            : SvgTheme(currentColor: currentColor),
-      );
+  Widget _logo(String name, {Color? currentColor}) => SvgPicture.asset(
+    "assets/images/logos/$name.svg",
+    width: width,
+    theme: currentColor == null ? null : SvgTheme(currentColor: currentColor),
+  );
 }

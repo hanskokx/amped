@@ -31,8 +31,9 @@
 - On phones and tablets, the Media Library works like the desktop's: the same
   panels, layouts, columns, sorting, search, saved playlists and statistics, in
   the skin's library window. Tap to select, double-tap to play, press and hold
-  for the menu, and use Select to pick several. On a phone the sources are in a
-  line above the library.
+  for the menu, and use Select to pick several. On a phone each section of the
+  library is a tab above it, with an icon, and the open tab's sources are below
+  the tabs, each with its server's logo or an icon.
 - A phone held upright stacks the windows in one column, which scrolls. Turned,
   or on a tablet, the windows stand in columns that scroll sideways; what a
   column has no room for moves on to the next. On tablets the windows stop at

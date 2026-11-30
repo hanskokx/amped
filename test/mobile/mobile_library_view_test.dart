@@ -1,4 +1,7 @@
+import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
 import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
@@ -250,12 +253,57 @@ void main() {
     expect(track("Anthem"), findsOneWidget);
   });
 
-  testWidgets("a section's heading folds its sources away", (tester) async {
+  testWidgets("a tab shows its own sources below the tabs", (tester) async {
     await pump(tester);
-    await tap(tester, key("section:remote"));
+    final stats = chip("${statisticsSourcePrefix}mostPlayed");
+    expect(stats, findsNothing);
+    await tap(tester, key("section:$statisticsSectionId"));
+    expect(stats, findsOneWidget);
     expect(chip(home), findsNothing);
+    expect(
+      tester.getBottomLeft(key("section:remote")).dy,
+      lessThan(tester.getTopLeft(stats).dy),
+    );
+  });
+
+  testWidgets("a tab goes back to the source last picked in it", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, chip(other));
+    await tap(tester, key("section:$statisticsSectionId"));
+    await tap(tester, key("section:remote"));
+    expect(
+      shell.libraryViewSettings?.sourceId,
+      other,
+    );
+  });
+
+  testWidgets("a tab with nothing to pick keeps the library as it was", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
+    expect(key("action:${text.mlNewPlaylistRow}"), findsOneWidget);
+    expect(chip(home), findsNothing);
+    expect(track("Anthem"), findsOneWidget);
     await tap(tester, key("section:remote"));
     expect(chip(home), findsOneWidget);
+  });
+
+  testWidgets("a server's source wears its logo", (tester) async {
+    await pump(tester);
+    expect(
+      tester
+          .widget<SourceTypeLogo>(
+            find.descendant(
+              of: chip(home),
+              matching: find.byType(SourceTypeLogo),
+            ),
+          )
+          .type,
+      RemoteSourceType.navidrome,
+    );
   });
 
   testWidgets("a tap selects one track, and Enqueue takes it", (tester) async {
