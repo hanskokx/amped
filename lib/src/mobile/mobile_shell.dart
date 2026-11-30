@@ -15,6 +15,7 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/amped_menus.dart";
+import "../app/content_width.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../library/library_source_manager.dart";
@@ -310,19 +311,34 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     return sources.artwork(location);
   }
 
-  void _accessNeeded() {
+  void _accessNeeded() => _showBar(
+    localizations.mobileNeedsAccess,
+    action: SnackBarAction(
+      label: localizations.mobileSettings,
+      onPressed: () => unawaited(bridge.openSettings()),
+    ),
+  );
+
+  /// Shows [message] at the bottom, in place of the one that is there. On a
+  /// wide screen it floats, no wider than a dialog.
+  void _showBar(String message, {SnackBarAction? action}) {
+    final context = messengerKey.currentContext;
+    final wide =
+        context != null && MediaQuery.sizeOf(context).width > maxContentWidth;
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(localizations.mobileNeedsAccess),
-          action: SnackBarAction(
-            label: localizations.mobileSettings,
-            onPressed: () => unawaited(bridge.openSettings()),
-          ),
+          content: Text(message),
+          action: action,
+          behavior: wide ? SnackBarBehavior.floating : null,
+          width: wide ? maxSnackBarWidth : null,
         ),
       );
   }
+
+  /// The widest a message at the bottom gets.
+  static const maxSnackBarWidth = 560.0;
 
   /// Android's folder picker, once the app may read audio files.
   Future<String?> _pickAndroidFolder() async {
@@ -612,11 +628,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     super.dispose();
   }
 
-  void showMessage(String message) {
-    messengerKey.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  void showMessage(String message) => _showBar(message);
 
   void _notAvailable() => showMessage(localizations.mobileNotAvailable);
 
@@ -802,12 +814,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       return;
     }
     final isMain = menu == ClassicMenu.main || menu == ClassicMenu.options;
-    unawaited(showItems(menuItems(menu), icons: isMain ? menuIcons : const {}));
+    unawaited(
+      showItems(
+        menuItems(menu),
+        icons: isMain ? menuIcons : const {},
+        pages: isMain
+            ? {localizations.skins, localizations.preferences}
+            : const {},
+      ),
+    );
   }
 
   Future<void> showItems(
     List<NativeMenuItem> items, {
     Map<String, IconData> icons = const {},
+    Set<String> pages = const {},
     ({Color background, Color text})? colors,
   }) async {
     final context = _context;
@@ -816,7 +837,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _notAvailable();
       return;
     }
-    await showTouchMenu(context, items, icons: icons, colors: colors);
+    await showTouchMenu(
+      context,
+      items,
+      icons: icons,
+      pages: pages,
+      colors: colors,
+    );
   }
 
   /// What [menu] holds on a phone.
@@ -868,28 +895,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     };
   }
 
+  /// The main menu. Adding to the playlist, and saving and opening one, are
+  /// in the playlist window's own menus and the Media Library.
   List<NativeMenuItem> _mainMenu() {
     final text = localizations;
     return [
-      NativeMenuItem(
-        label: text.addFiles,
-        onSelected: () => unawaited(openFiles()),
-      ),
-      NativeMenuItem(
-        label: text.addFolder,
-        onSelected: () => unawaited(addFolder()),
-      ),
-      NativeMenuItem(label: text.addUrl, onSelected: () => unawaited(addUrl())),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: text.savePlaylist,
-        onSelected: () => unawaited(saveList()),
-      ),
-      NativeMenuItem(
-        label: text.openPlaylist,
-        onSelected: () => unawaited(loadList()),
-      ),
-      const NativeMenuItem.separator(),
       NativeMenuItem(
         label: text.equalizer,
         checked: player.eqOpen,
@@ -976,11 +986,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The main menu's icons, by label.
   Map<String, IconData> get menuIcons => {
-    localizations.addFiles: Icons.library_add,
-    localizations.addFolder: Icons.create_new_folder,
-    localizations.addUrl: Icons.add_link,
-    localizations.savePlaylist: Icons.save,
-    localizations.openPlaylist: Icons.folder_open,
     localizations.equalizer: Icons.equalizer,
     localizations.playlistEditor: Icons.queue_music,
     localizations.albumArt: Icons.album,

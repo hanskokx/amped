@@ -972,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The library is empty. Click Add media... to add folders.';
 
   @override
+  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
+
+  @override
   String mlScanning(int count, String dots) {
     return 'Scanning$dots $count files';
   }
@@ -2619,7 +2622,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileNoSavedPlaylists =>
-      'No saved playlists yet. Save the current one from the playlist\'s List button or the main menu.';
+      'No saved playlists yet. Save the current one from the playlist\'s List button or the Media Library\'s Playlists tab.';
 
   @override
   String get mobileImportPlaylist => 'Import file';
@@ -2668,6 +2671,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileOnThisDevice => 'Music on this device';
+
+  @override
+  String get mobileAddSourceRow => 'Add source...';
+
+  @override
+  String get mobileAddFolderRow => 'Add folder...';
+
+  @override
+  String mobileRemoveFolderConfirm(String name) {
+    return 'Remove $name from the Media Library? Its files stay on this device.';
+  }
+
+  @override
+  String get mobileManageSources => 'Manage sources';
+
+  @override
+  String get mobileManageSourcesHint =>
+      'Add, edit or remove where your music, podcasts and audiobooks come from';
+
+  @override
+  String get mobileMusicLibraryEmpty =>
+      'There are no songs in this device\'s Music app yet.';
 
   @override
   String get mobileAllowMusic => 'Allow access to your music';

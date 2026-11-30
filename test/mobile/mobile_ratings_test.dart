@@ -182,6 +182,20 @@ void main() {
     expect(store.stars, {"/music/a.mp3": 3});
   });
 
+  test("adding and playlist files are the playlist window's to offer", () {
+    List<String> labels(ClassicMenu menu) => [
+      for (final item in shell.menuItems(menu)) item.label,
+    ];
+    final add = [text.addFiles, text.addFolder, text.addUrl];
+    final files = [text.savePlaylist, text.openPlaylist];
+    for (final label in [...add, ...files]) {
+      expect(labels(ClassicMenu.main), isNot(contains(label)));
+    }
+    expect(labels(ClassicMenu.main), contains(text.mediaLibrary));
+    expect(labels(ClassicMenu.playlistAdd), add);
+    expect(labels(ClassicMenu.playlistList), containsAll(files));
+  });
+
   test("the playlist's track menu rates the selected tracks", () async {
     await shell.player.playlist.add(["/music/a.mp3", "/music/b.mp3"]);
     shell.player.playlist.select({1});

@@ -155,6 +155,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
             colors: skin.pledit,
             artworkAccent: skin.artworkAccent,
           ),
+          builder: (context, child) => MobileWidthLimits(child: child!),
           home: home,
         );
       },
@@ -162,6 +163,31 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
         onOpenMenu: widget.shell.showMainMenu,
         child: MobilePlayerScreen(shell: widget.shell),
       ),
+    );
+  }
+}
+
+/// Keeps dialogs from stretching across a wide screen.
+class MobileWidthLimits extends StatelessWidget {
+  const MobileWidthLimits({required this.child, super.key});
+
+  final Widget child;
+
+  static const maxDialogWidth = 560.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        dialogTheme: theme.dialogTheme.copyWith(
+          constraints: const BoxConstraints(
+            minWidth: 280,
+            maxWidth: maxDialogWidth,
+          ),
+        ),
+      ),
+      child: child,
     );
   }
 }

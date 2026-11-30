@@ -8,8 +8,10 @@ import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
+import "../features/remote_source/widgets/source_type_icon.dart";
 import "../player/tag_cache.dart";
 import "cover_grid.dart";
 import "description_text.dart";
@@ -42,7 +44,6 @@ class LibraryView extends StatefulWidget {
     required this.localizations,
     required this.onPlay,
     required this.onEnqueue,
-    required this.onAddMedia,
     required this.onContextMenu,
     this.buttonBuilder,
     this.sections,
@@ -69,6 +70,8 @@ class LibraryView extends StatefulWidget {
     this.onRefresh,
     this.onPlaylistTrackMenu,
     super.key,
+    this.onAddMedia = _addNothing,
+    this.onSourceMenu,
   });
 
   /// Whether the library is used by touch: rows and buttons are bigger,
@@ -172,8 +175,16 @@ class LibraryView extends StatefulWidget {
   /// Adds the files to the playlist.
   final void Function(List<String> paths) onEnqueue;
 
-  /// Asks for folders to add to the library.
+  /// Asks for folders to add to the library, from the desktop's button for
+  /// that; by touch there is none.
   final VoidCallback onAddMedia;
+
+  static void _addNothing() {}
+
+  /// Shows the menu of a server's source, or of one that
+  /// [LibrarySource.hasMenu] (a long press on it in the list of sources);
+  /// without it such a source has none.
+  final ValueChanged<LibrarySource>? onSourceMenu;
 
   /// Shows the context menu of the selected tracks (the one that was
   /// right-clicked, unless it is part of a larger selection), at the pointer.
@@ -753,16 +764,19 @@ class _LibraryViewState extends State<LibraryView> {
               LibrarySectionAction(
                 widget.localizations.mlNewPlaylistRow,
                 create,
+                icon: Icons.add,
               ),
             if (widget.onSavePlaylist case final save?)
               LibrarySectionAction(
                 widget.localizations.mlSavePlaylistRow,
                 save,
+                icon: Icons.save,
               ),
             if (widget.onImportPlaylists case final import?)
               LibrarySectionAction(
                 widget.localizations.mlImportPlaylistRow,
                 import,
+                icon: Icons.file_open,
               ),
           ],
         ),
@@ -1020,6 +1034,28 @@ class _LibraryViewState extends State<LibraryView> {
       _remember();
     });
   }
+
+  /// What a long press or right click on [source] in the list of sources
+  /// does, or null when it has no menu.
+  VoidCallback? _sourceMenu(LibrarySource source) {
+    if (source.playlistId case final id?) {
+      return () {
+        _pickSource(source.id);
+        widget.onPlaylistMenu?.call(id);
+      };
+    }
+    final menu = widget.onSourceMenu;
+    if (menu == null || (source.type == null && !source.hasMenu)) return null;
+    return () => menu(source);
+  }
+
+  /// What an empty [source] says. Only the desktop's local library is filled
+  /// with its Add media button.
+  String _emptyText(LibrarySource? source) =>
+      source?.emptyMessage ??
+      (!widget.touch && source?.id == localSourceId
+          ? widget.localizations.mlEmpty
+          : widget.localizations.mlSourceEmpty);
 
   void _toggleSection(String id) => setState(() {
     if (!_collapsed.remove(id)) _collapsed.add(id);
@@ -1715,10 +1751,7 @@ class _LibraryViewState extends State<LibraryView> {
                                   source.playlistId!,
                                   drag.paths,
                                 ),
-                            onSourceMenu: (source) {
-                              _pickSource(source.id);
-                              widget.onPlaylistMenu?.call(source.playlistId!);
-                            },
+                            sourceMenu: _sourceMenu,
                           ),
                         );
                   final Widget treeDivider = compact
@@ -1733,11 +1766,6 @@ class _LibraryViewState extends State<LibraryView> {
                             _remember();
                           }),
                         );
-                  void sourceMenu(LibrarySource source) {
-                    _pickSource(source.id);
-                    widget.onPlaylistMenu?.call(source.playlistId!);
-                  }
-
                   Widget frame(Widget content) {
                     final body = Expanded(
                       child: KeyedSubtree(key: _contentKey, child: content),
@@ -1751,15 +1779,13 @@ class _LibraryViewState extends State<LibraryView> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SourceBar(
+                        _SourceTabs(
                           colors: colors,
                           localizations: widget.localizations,
                           sections: _sections,
-                          collapsed: _collapsed,
                           selectedId: _sourceId,
-                          onSection: _toggleSection,
                           onSource: _pickSource,
-                          onSourceMenu: sourceMenu,
+                          sourceMenu: _sourceMenu,
                         ),
                         body,
                       ],
@@ -2259,6 +2285,7 @@ class _LibraryViewState extends State<LibraryView> {
                                   coverProvider: widget.coverProvider,
                                   scanning: browsed.scanning,
                                   empty: browsed.isEmpty,
+                                  emptyText: _emptyText(source),
                                 ),
                               ),
                               _StatusRow(
@@ -2497,7 +2524,7 @@ class _LibraryViewState extends State<LibraryView> {
                                         child: Text(
                                           library.scanning
                                               ? l.mlTrackCount(0)
-                                              : l.mlEmpty,
+                                              : _emptyText(source),
                                         ),
                                       )
                                     : _TrackList(
@@ -2616,7 +2643,7 @@ class _LibraryViewState extends State<LibraryView> {
                                             library.scanning
                                                 ? widget.localizations
                                                       .mlTrackCount(0)
-                                                : widget.localizations.mlEmpty,
+                                                : _emptyText(source),
                                           ),
                                         )
                                       : _TrackTable(
@@ -5285,7 +5312,7 @@ class _SourceTree extends StatelessWidget {
     required this.selectedId,
     required this.onSection,
     required this.onSource,
-    required this.onSourceMenu,
+    required this.sourceMenu,
     required this.onDrop,
   });
 
@@ -5297,7 +5324,9 @@ class _SourceTree extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSection;
   final ValueChanged<String> onSource;
-  final ValueChanged<LibrarySource> onSourceMenu;
+
+  /// What opens a source's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
 
   /// Tracks dropped on a playlist's row.
   final void Function(LibrarySource source, _TrackDrag drag) onDrop;
@@ -5323,9 +5352,7 @@ class _SourceTree extends StatelessWidget {
                 1,
                 source.id == selectedId,
                 () => onSource(source.id),
-                onSecondaryTap: source.playlistId == null
-                    ? null
-                    : () => onSourceMenu(source),
+                onSecondaryTap: sourceMenu(source),
                 // Dropping a playlist's own entries on it would only copy them.
                 acceptsDrag: source.playlistId == null
                     ? null
@@ -5860,6 +5887,7 @@ class _PodcastBrowser extends StatelessWidget {
     required this.coverProvider,
     required this.scanning,
     required this.empty,
+    required this.emptyText,
   });
 
   final ClassicSkinData? skin;
@@ -5941,6 +5969,9 @@ class _PodcastBrowser extends StatelessWidget {
   final bool scanning;
   final bool empty;
 
+  /// What is said when [empty].
+  final String emptyText;
+
   @override
   Widget build(BuildContext context) {
     // The episodes of several podcasts say which one each is from.
@@ -5956,7 +5987,7 @@ class _PodcastBrowser extends StatelessWidget {
         ? Padding(
             padding: const EdgeInsets.all(6),
             child: Text(
-              scanning ? localizations.mlTrackCount(0) : localizations.mlEmpty,
+              scanning ? localizations.mlTrackCount(0) : emptyText,
             ),
           )
         : _TrackTable(

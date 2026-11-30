@@ -24,11 +24,13 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 /// With [colors], a skin's list colors, the sheet wears them.
 ///
 /// With [icons], by label, each entry leads with its own and a checked one is
-/// ticked at its end; without, the tick leads.
+/// ticked at its end; without, the tick leads. The entries whose labels are in
+/// [pages] open a page, and end in a chevron, as a submenu's do.
 Future<void> showTouchMenu(
   BuildContext context,
   List<NativeMenuItem> items, {
   Map<String, IconData> icons = const {},
+  Set<String> pages = const {},
   ({Color background, Color text})? colors,
 }) async {
   final chosen = await showModalBottomSheet<NativeMenuItem>(
@@ -58,7 +60,7 @@ Future<void> showTouchMenu(
                     ? const Icon(Icons.remove)
                     : const SizedBox(width: 24),
                 title: Text(item.label),
-                trailing: item.children.isNotEmpty
+                trailing: item.children.isNotEmpty || pages.contains(item.label)
                     ? const Icon(Icons.chevron_right)
                     : item.checked && icons[item.label] != null
                     ? const Icon(Icons.check)
