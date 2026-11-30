@@ -34,6 +34,14 @@ It depends on other Amped packages:
   makes the plug-ins (`VisPluginFactory`), as plug-ins can't be sent between
   isolates.
 
+- Presets are visualizations users write in a small language, described in
+  [doc/preset-language.md](doc/preset-language.md). `Preset.parse` compiles
+  one (or throws a `PresetError` with the line and column), and
+  `PresetVisPlugin` runs it as a plug-in. Its `factory` builds it again in a
+  `VisWorker`'s isolate.
+- `limitVisSize` keeps a picture within 1080p, which the app does for every
+  visualization plug-in.
+
 ```sh
 flutter test
 ```

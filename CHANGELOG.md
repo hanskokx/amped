@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- You can now make and share visualizations as **presets**: short text files
+  that run on every system Amped does. **Preferences > Visualization** has
+  **Import preset...**, **Export preset...** and **Remove preset...**, and you
+  can drop a `.ampvis` file onto Amped. A preset with a mistake isn't added,
+  and Amped shows the line to fix.
+- Several presets come with Amped: new ones, a port of MilkDrop's classic warp
+  motion and waves, and preset versions of **Waveform** and of the four Tiny
+  Fullscreen visualizations. The originals are still there.
+- Visualizations now draw at 1080p at most. On a larger window or screen, the
+  picture is scaled up, which keeps the heavier ones running smoothly.
+
 ## 0.1.3
 
 - Tracks can be dragged from the Media Library onto the playlist when they're

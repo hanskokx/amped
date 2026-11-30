@@ -5,6 +5,9 @@ import "package:tiny_fullscreen_vis/tiny_fullscreen_vis.dart";
 /// build their own, so this is a top-level function.
 ///
 /// [WaveformVis] is always there. To build without `tiny_fullscreen_vis`,
-/// remove that dependency from `pubspec.yaml` and the import and the
-/// [TinyFullscreen] line here.
+/// remove that dependency from `pubspec.yaml`, the import, the
+/// [TinyFullscreen] line here and its presets below.
 List<VisPlugin> createVisPlugins() => [TinyFullscreen(), WaveformVis()];
+
+/// The presets that come with the plug-in packages, as their text by name.
+const Map<String, String> builtInVisPresets = tinyFullscreenPresets;

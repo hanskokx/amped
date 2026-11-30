@@ -10,18 +10,91 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
+import "preset_store.dart";
 import "vis_plugins.dart";
 
 /// Runs the selected visualization plug-in module (`vis_start`/`vis_stop`
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
 /// is playing and turns the picture it draws into an [image].
 class VisHost extends ChangeNotifier implements VisContext {
-  VisHost(this.player);
+  VisHost(this.player, {PresetStore? presets})
+    : presets = presets ?? PresetStore(builtIn: builtInVisPresets);
 
   final PlayerState player;
+  final PresetStore presets;
 
-  /// The available plug-ins.
+  /// The available plug-ins: those built into the app, then the presets.
   final List<VisPlugin> plugins = createVisPlugins();
+
+  /// Why the latest preset couldn't be added or exported, if it couldn't.
+  String? get presetProblem => _presetProblem;
+  String? _presetProblem;
+
+  /// Adds the preset file at [path] and selects it. Returns whether it
+  /// loaded; [presetProblem] says why not.
+  Future<bool> addPreset(String path) async {
+    final PresetVisPlugin added;
+    try {
+      added = await presets.add(path);
+    } on Object catch (error) {
+      reportPresetProblem(path, error);
+      return false;
+    }
+    _presetProblem = null;
+    var preset = plugins.where((p) => p.id == added.id).firstOrNull;
+    if (preset == null) {
+      plugins.add(added);
+      preset = added;
+      await _loadConfig(await SharedPreferences.getInstance(), preset);
+    }
+    select(preset, 0);
+    return true;
+  }
+
+  /// Deletes a preset the user added.
+  Future<void> removePreset(PresetVisPlugin preset) async {
+    if (!PresetStore.isUserPreset(preset)) return;
+    try {
+      await presets.remove(preset);
+    } on Object catch (error) {
+      reportPresetProblem(preset.description, error);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove("amped.vis_config.${preset.id}");
+    final selected = identical(plugin, preset);
+    if (selected) {
+      stop();
+      _plugin = null;
+      _module = 0;
+    }
+    plugins.remove(preset);
+    _presetProblem = null;
+    notifyListeners();
+  }
+
+  /// Shows why the preset file [path] couldn't be used.
+  void reportPresetProblem(String path, Object error) {
+    final name = path.split(RegExp(r"[/\\]")).last;
+    _presetProblem = "$name: ${error is PresetError ? error : "$error"}";
+    Arcane.log(
+      "Preset problem",
+      metadata: {"problem": _presetProblem},
+      level: Level.warning,
+      module: "VisHost",
+    );
+    notifyListeners();
+  }
+
+  Future<void> _loadConfig(SharedPreferences prefs, VisPlugin plugin) async {
+    final saved = prefs.getString("amped.vis_config.${plugin.id}");
+    if (saved == null) return;
+    try {
+      plugin.loadConfig(jsonDecode(saved));
+    } on FormatException {
+      // Keep the defaults.
+    }
+  }
 
   VisPlugin? _plugin;
   int _module = 0;
@@ -105,17 +178,13 @@ class VisHost extends ChangeNotifier implements VisContext {
   int get lengthSeconds =>
       player.playlist.currentEntry?.duration?.inSeconds ?? 0;
 
-  /// Restores the saved plug-in, module and plug-in configurations.
+  /// Loads the presets, then restores the saved plug-in, module and plug-in
+  /// configurations.
   Future<void> load() async {
+    plugins.addAll(await presets.load());
     final prefs = await SharedPreferences.getInstance();
     for (final plugin in plugins) {
-      final saved = prefs.getString("amped.vis_config.${plugin.id}");
-      if (saved == null) continue;
-      try {
-        plugin.loadConfig(jsonDecode(saved));
-      } on FormatException {
-        // Keep the defaults.
-      }
+      await _loadConfig(prefs, plugin);
     }
     final saved = prefs.getString("amped.vis_plugin")?.split(":");
     if (saved == null || saved.length != 2) return;
@@ -123,6 +192,7 @@ class VisHost extends ChangeNotifier implements VisContext {
       if (candidate.id == saved[0]) _plugin = candidate;
     }
     _module = int.tryParse(saved[1]) ?? 0;
+    notifyListeners();
   }
 
   /// Selects [module] of [plugin] (restarting it when one is running).
@@ -221,12 +291,12 @@ class VisHost extends ChangeNotifier implements VisContext {
   }
 
   /// Draws at the current mode's size, for modules without a fixed
-  /// resolution.
+  /// resolution, within 1080p.
   void _applySize() {
     final running = _running;
     final size = _fullscreen ? _screenSize : _windowSize;
     if (running == null || running.resolution != null || size == null) return;
-    _size = size;
+    _size = limitVisSize(size.$1, size.$2);
   }
 
   void start() {
@@ -234,7 +304,8 @@ class VisHost extends ChangeNotifier implements VisContext {
     final module = this.module;
     // Each start shows the window first, as the original's default.
     _fullscreen = false;
-    _size = module.resolution ?? _windowSize ?? (640, 480);
+    final (width, height) = module.resolution ?? _windowSize ?? (640, 480);
+    _size = limitVisSize(width, height);
     _running = module;
     final run = ++_run;
     player.engine.startVisualization();
@@ -254,7 +325,8 @@ class VisHost extends ChangeNotifier implements VisContext {
     VisWorker? worker;
     try {
       worker = await VisWorker.start(
-        plugins: createVisPlugins,
+        // A preset's isolate builds it from its source.
+        plugins: plugin is PresetVisPlugin ? plugin.factory : createVisPlugins,
         pluginId: plugin.id,
         module: module,
         config: plugin.saveConfig(),

@@ -1,6 +1,8 @@
 import "dart:async";
+import "dart:math";
 import "dart:ui" as ui;
 
+import "package:amped_vis/amped_vis.dart";
 import "package:flutter/widgets.dart";
 
 import "vis_host.dart";
@@ -83,13 +85,18 @@ class _VisPicturePainter extends CustomPainter {
       height: ih * scale,
     );
     // Enlarged pixels stay sharp; a picture shrunk into the small window
-    // is smoothed.
+    // is smoothed, and so is one held to 1080p on a larger screen, which is
+    // only a little enlarged and would otherwise show uneven pixels.
+    final limited =
+        max(iw, ih) >= visMaxLongSide || min(iw, ih) >= visMaxShortSide;
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, iw, ih),
       dest,
       Paint()
-        ..filterQuality = scale < 1 ? FilterQuality.medium : FilterQuality.none,
+        ..filterQuality = scale < 1
+            ? FilterQuality.medium
+            : (limited && scale > 1 ? FilterQuality.low : FilterQuality.none),
     );
     final title = this.title;
     if (title == null || title.isEmpty) return;

@@ -1507,6 +1507,39 @@
   "@visualizationPlugins": {
     "description": "Heading of the list of visualization plug-ins."
   },
+  "importVisPreset": "Import preset...",
+  "@importVisPreset": {
+    "description": "Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens."
+  },
+  "exportVisPreset": "Export preset...",
+  "@exportVisPreset": {
+    "description": "Button that saves a copy of the selected visualizer preset. The trailing ellipsis marks that a dialog opens."
+  },
+  "removeVisPreset": "Remove preset...",
+  "@removeVisPreset": {
+    "description": "Button that deletes a visualizer preset the user added, after asking."
+  },
+  "removeVisPresetQuestion": "Remove the preset \"{name}\"? Its file is deleted.",
+  "@removeVisPresetQuestion": {
+    "description": "Asks before deleting a visualizer preset.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importVisPresetTitle": "Import visualizer presets",
+  "@importVisPresetTitle": {
+    "description": "Title of the dialog that chooses visualizer preset files."
+  },
+  "exportVisPresetTitle": "Export visualizer preset",
+  "@exportVisPresetTitle": {
+    "description": "Title of the dialog that saves a visualizer preset."
+  },
+  "visPresetFiles": "Visualizer presets",
+  "@visPresetFiles": {
+    "description": "Name of the visualizer preset file type in file dialogs."
+  },
   "configureActivePlugin": "Configure active plug-in",
   "@configureActivePlugin": {
     "description": "Button that opens the configuration of the active plug-in."

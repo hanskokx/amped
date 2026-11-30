@@ -1,0 +1,19 @@
+amped-preset 1
+name: Spectrum Bars
+
+slider bars "Bars" 8..128 = 48
+color low "Low colour" = #20ff60
+color high "High colour" = #ff4020
+
+[shape bars]
+points: 256
+bar = floor(n / 2)
+top = n % 2
+at = bar / max(bars - 1, 1)
+level = spec(at ^ 2)
+visible = bar < bars
+move = not top
+x = mix(-xmax, xmax, (bar + 0.5) / bars)
+y = -ymax + top * level * 2 * ymax
+size = min(xmax / bars, 0.2)
+color = mix(low, high, level)

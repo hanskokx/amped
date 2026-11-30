@@ -1,0 +1,17 @@
+amped-preset 1
+name: Waveform (preset)
+author: Amped
+description: The waveform as one line.
+
+color line "Line colour" = #f4bb9a
+color behind "Background" = #20101a
+
+[frame]
+background = behind
+
+[shape wave]
+points: 576
+x = mix(-xmax, xmax, i)
+// A sample of 127 is the top row and -128 the bottom one.
+y = (wave(i) * 128 + 0.5) / 127.5 * ymax
+color = line

@@ -9,6 +9,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_update_checker/amped_update_checker.dart";
+import "package:amped_vis/amped_vis.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:amped_youtube/amped_youtube.dart" show YouTubeLink;
 import "package:amped_ytdlp/amped_ytdlp.dart" show YtDlp;
@@ -552,6 +553,7 @@ class AmpedShell extends ChangeNotifier {
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
     installSkin: (path) => skinInstaller.install(path),
+    addPreset: addVisPreset,
   );
 
   /// The dialog windows.
@@ -1785,6 +1787,45 @@ class AmpedShell extends ChangeNotifier {
   /// Visualization > Select plug-in... (Ctrl+K): Preferences on the
   /// Visualization page.
   void selectVisPlugin() => showPreferences(PreferencesPage.visualization);
+
+  /// Adds the preset at [path], showing the visualization's preferences when
+  /// it has errors.
+  Future<void> addVisPreset(String path) async {
+    if (!await vis.addPreset(path)) selectVisPlugin();
+  }
+
+  /// Lets the user pick preset files to add.
+  Future<void> importVisPresets() async {
+    final paths = await files.openPanel(
+      localizations.importVisPresetTitle,
+      types: [
+        (localizations.visPresetFiles, const [Preset.extension]),
+      ],
+    );
+    for (final path in paths) {
+      await vis.addPreset(path);
+    }
+  }
+
+  /// Saves a copy of [plugin]'s preset file where the user says.
+  Future<void> exportVisPreset(PresetVisPlugin plugin) async {
+    final name = plugin.preset.name.replaceAll(RegExp(r'[<>:"/\\|?*]'), "_");
+    final result = await files.dialogs.save(
+      title: localizations.exportVisPresetTitle,
+      formatLabel: localizations.visPresetFiles,
+      name: "$name.${Preset.extension}",
+      types: [
+        (localizations.visPresetFiles, const [Preset.extension]),
+      ],
+      owner: files.owner(),
+    );
+    if (result == null) return;
+    try {
+      await File(result.$1).writeAsString(plugin.preset.source);
+    } on Object catch (error) {
+      vis.reportPresetProblem(result.$1, error);
+    }
+  }
 
   /// Preferences on Skins > Browser: the online skin browser (the Webamp
   /// skin library). The entry point for the Skins menu.
