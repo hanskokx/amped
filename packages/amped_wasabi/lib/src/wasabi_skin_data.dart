@@ -3,6 +3,7 @@ import "dart:io";
 import "dart:math" as math;
 import "dart:ui" as ui;
 
+import "package:amped_skin/amped_skin.dart";
 import "package:custom_cursor/custom_cursor.dart";
 import "package:flutter/foundation.dart" show ValueNotifier;
 import "package:flutter/services.dart";
@@ -623,10 +624,7 @@ class WasabiSkinData {
     for (final id in colors.keys) {
       final color = this.color(id);
       if (color == null) continue;
-      final high = math.max(color.r, math.max(color.g, color.b));
-      final low = math.min(color.r, math.min(color.g, color.b));
-      // Chroma, discounted for colors near black or white.
-      final score = (high - low) * (1 - (high + low - 1).abs());
+      final score = skinColorVividness(color);
       if (score > bestScore) {
         best = color;
         bestScore = score;

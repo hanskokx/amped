@@ -26,6 +26,19 @@ void main() {
     }
   });
 
+  test("a muted accent from artwork keeps its hue", () {
+    const slate = Color(0xFF858597);
+    final fromList = dialogTheme(background: black, accent: slate).colorScheme;
+    final fromArtwork = dialogTheme(
+      background: black,
+      accent: slate,
+      accentFromArtwork: true,
+    ).colorScheme;
+
+    expect(fromList.primary, AppIconColors.accent);
+    expect(fromArtwork.primary, isNot(AppIconColors.accent));
+  });
+
   test("another skin's accent is kept", () {
     final scheme = dialogTheme(background: black, accent: blue).colorScheme;
 
