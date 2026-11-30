@@ -2398,6 +2398,12 @@ abstract class AppLocalizations {
   /// **'This plug-in has no configuration.'**
   String get pluginNoConfiguration;
 
+  /// Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Show song title'**
+  String get visShowSongTitle;
+
   /// Confirmation button of a dialog.
   ///
   /// In en, this message translates to:

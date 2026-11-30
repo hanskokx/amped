@@ -5,6 +5,7 @@ import "dart:typed_data";
 import "package:amped_vis_api/amped_vis_api.dart";
 
 import "classic_vis.dart";
+import "vis_title.dart";
 
 /// Makes the visualization plug-ins. The app and a [VisWorker]'s isolate each
 /// build their own (plug-ins hold state and callbacks, so they can't be sent
@@ -20,6 +21,7 @@ class VisWorkerFrame {
     required this.title,
     required this.titleOpaque,
     required this.keepRunning,
+    this.titleStyle,
   });
 
   /// RGBA bytes, [width] by [height].
@@ -28,6 +30,9 @@ class VisWorkerFrame {
   final int height;
   final String? title;
   final bool titleOpaque;
+
+  /// The title's look, from a [VisTitledModule].
+  final VisTitleStyle? titleStyle;
 
   /// False when the module asked to end the visualization.
   final bool keepRunning;
@@ -140,6 +145,8 @@ class VisWorker {
     required String title,
     required int positionSeconds,
     required int lengthSeconds,
+    double titleAge = double.infinity,
+    VisTitleMask? titleMask,
   }) async {
     final reply = await _request([
       "render",
@@ -152,6 +159,8 @@ class VisWorker {
       title,
       positionSeconds,
       lengthSeconds,
+      titleAge,
+      titleMask,
     ]);
     if (reply is String) throw StateError(reply);
     if (reply is! List) return null;
@@ -162,6 +171,7 @@ class VisWorker {
       title: reply[3] as String?,
       titleOpaque: reply[4] as bool,
       keepRunning: reply[5] as bool,
+      titleStyle: reply[6] as VisTitleStyle?,
     );
   }
 
@@ -293,6 +303,11 @@ void _entry(List<Object?> arguments) {
           ..title = m[8]! as String
           ..positionSeconds = m[9]! as int
           ..lengthSeconds = m[10]! as int;
+        if (running is VisTitledModule) {
+          running.titleAge = m[11]! as double;
+          // Sent only when it changes.
+          if (m[12] case final VisTitleMask mask) running.titleMask = mask;
+        }
         var target = surface;
         if (target == null ||
             target.width != width ||
@@ -322,6 +337,7 @@ void _entry(List<Object?> arguments) {
           target.title,
           target.titleOpaque,
           keepRunning,
+          running is VisTitledModule ? running.titleStyle : null,
         ]);
     }
   });

@@ -1606,6 +1606,10 @@
   "@pluginNoConfiguration": {
     "description": "Message shown when a plug-in has no configuration dialog."
   },
+  "visShowSongTitle": "Show song title",
+  "@visShowSongTitle": {
+    "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
+  },
   "ok": "OK",
   "@ok": {
     "description": "Confirmation button of a dialog."

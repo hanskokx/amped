@@ -1,4 +1,3 @@
-import "dart:async";
 import "dart:math";
 import "dart:ui" as ui;
 
@@ -6,6 +5,7 @@ import "package:amped_vis/amped_vis.dart";
 import "package:flutter/widgets.dart";
 
 import "vis_host.dart";
+import "vis_title_painter.dart";
 
 /// A visualization plug-in's picture, scaled to fit (keeping its shape) on
 /// black, with the title line over it: inside the skinned visualization
@@ -32,6 +32,7 @@ class VisWindowContent extends StatelessWidget {
           (constraints.maxHeight - top).toInt(),
           fullscreen: fullscreen,
         );
+        final ratio = MediaQuery.devicePixelRatioOf(context);
         return GestureDetector(
           onDoubleTap: host.toggleFullscreen,
           child: MouseRegion(
@@ -47,7 +48,8 @@ class VisWindowContent extends StatelessWidget {
                     painter: _VisPicturePainter(
                       image: image,
                       title: host.overlayTitle,
-                      opaque: host.overlayOpaque,
+                      style: host.overlayStyle,
+                      screenTransform: () => _screenTransform(context, ratio),
                     ),
                   ),
                 ),
@@ -60,16 +62,32 @@ class VisWindowContent extends StatelessWidget {
   }
 }
 
+/// How the paint coordinates of [context] map to the screen's own pixels:
+/// the scale, and where their origin is. A skinned window is drawn at the
+/// skin's size and scaled up, which this takes in.
+(double, Offset) _screenTransform(BuildContext context, double ratio) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached) return (ratio, Offset.zero);
+  final m = box.getTransformTo(null).storage;
+  final scale = sqrt(m[0] * m[0] + m[1] * m[1]);
+  return (
+    (scale > 0 ? scale : 1) * ratio,
+    Offset(m[12] * ratio, m[13] * ratio),
+  );
+}
+
 class _VisPicturePainter extends CustomPainter {
   const _VisPicturePainter({
     required this.image,
     required this.title,
-    required this.opaque,
+    required this.style,
+    required this.screenTransform,
   });
 
   final ui.Image? image;
   final String? title;
-  final bool opaque;
+  final VisTitleStyle style;
+  final (double, Offset) Function() screenTransform;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,20 +118,14 @@ class _VisPicturePainter extends CustomPainter {
     );
     final title = this.title;
     if (title == null || title.isEmpty) return;
-    // Drawn into the picture's own pixels and scaled with it, as the
-    // original draws it into its framebuffer. (Re-laying out large text
-    // every frame also trips Impeller's glyph cache.)
-    final line = _TitleCache.image(title, opaque: opaque, width: image.width);
-    canvas.drawImageRect(
-      line,
-      Rect.fromLTWH(0, 0, line.width.toDouble(), line.height.toDouble()),
-      Rect.fromLTWH(
-        dest.left,
-        dest.top,
-        line.width * scale,
-        line.height * scale,
-      ),
-      Paint()..filterQuality = FilterQuality.medium,
+    final (pixels, origin) = screenTransform();
+    paintVisTitle(
+      canvas,
+      dest.intersect(Offset.zero & size),
+      title,
+      style,
+      pixels: pixels,
+      origin: origin,
     );
   }
 
@@ -121,51 +133,5 @@ class _VisPicturePainter extends CustomPainter {
   bool shouldRepaint(_VisPicturePainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.title != title ||
-      oldDelegate.opaque != opaque;
-}
-
-/// The title line, rendered once per text: Arial bold 12 pt at 96 dpi
-/// (16 px), white, centred in the picture's top 32 rows (`DrawText(...,
-/// DT_CENTER|DT_TOP)`), on black when [opaque].
-abstract final class _TitleCache {
-  static String? _key;
-  static ui.Image? _image;
-
-  static ui.Image image(
-    String title, {
-    required bool opaque,
-    required int width,
-  }) {
-    final key = "$opaque|$width|$title";
-    final cached = _image;
-    if (key == _key && cached != null) return cached;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    final text = TextPainter(
-      text: TextSpan(
-        text: title,
-        style: TextStyle(
-          fontFamily: "Arial",
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-          color: const Color(0xFFFFFFFF),
-          backgroundColor: opaque ? const Color(0xFF000000) : null,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: "…",
-    )..layout(maxWidth: width.toDouble());
-    text.paint(canvas, Offset((width - text.width) / 2, 0));
-    text.dispose();
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(width, 32);
-    picture.dispose();
-    // The previous line may still be on screen this frame.
-    final old = _image;
-    if (old != null) scheduleMicrotask(old.dispose);
-    _key = key;
-    _image = image;
-    return image;
-  }
+      oldDelegate.style != style;
 }

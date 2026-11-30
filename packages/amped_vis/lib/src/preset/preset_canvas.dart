@@ -250,6 +250,30 @@ class PresetCanvas {
     }
   }
 
+  /// Blends [color] over the pixels that [mask] covers, [maskWidth] by
+  /// [maskHeight] of them with their top left corner at ([left], [top]), as
+  /// much as each is covered (0 to 255) times [alpha] (0..256). It doesn't
+  /// count toward the shapes' pixels.
+  void stamp(
+    Uint8List mask,
+    int maskWidth,
+    int maskHeight, {
+    required int left,
+    required int top,
+    required int color,
+    required int alpha,
+  }) {
+    if (alpha <= 0) return;
+    for (var y = max(0, -top); y < min(maskHeight, height - top); y++) {
+      for (var x = max(0, -left); x < min(maskWidth, width - left); x++) {
+        final covered = (mask[y * maskWidth + x] * alpha + 127) ~/ 255;
+        if (covered > 0) {
+          _paint((top + y) * width + left + x, color, covered, false);
+        }
+      }
+    }
+  }
+
   /// A line from ([x0], [y0]) to ([x1], [y1]) in pixels, [thickness] wide.
   /// The end is left to the next segment, so joints are painted once.
   void line(

@@ -244,10 +244,17 @@ void main() {
     final settings = plugin.modules.single.settings;
     expect(settings, hasLength(4));
     (settings[0] as VisSliderSetting).onChanged(4);
-    expect(plugin.saveConfig(), {"a": 4, "b": 1, "c": 1, "d": 0x102030});
+    Map<String, Object> config(int a, int b) => {
+      "a": a,
+      "b": b,
+      "c": 1,
+      "d": 0x102030,
+      PresetVisPlugin.titleKey: false,
+    };
+    expect(plugin.saveConfig(), config(4, 1));
     // A value that no longer fits gives way to the default.
     plugin.loadConfig({"a": 99, "b": 0, "c": "no"});
-    expect(plugin.saveConfig(), {"a": 1, "b": 0, "c": 1, "d": 0x102030});
+    expect(plugin.saveConfig(), config(1, 0));
   });
 
   group("drawing", () {
@@ -467,17 +474,268 @@ void main() {
 
     test("title: on asks for the track's title", () {
       VisSurface draw(String line) {
-        final module = PresetVisPlugin.parse(
-          "p",
-          _preset("$line$_minimalShape"),
-        ).modules.single..init(_Titled());
+        final module =
+            PresetVisPlugin.parse(
+                    "p",
+                    _preset("$line$_minimalShape"),
+                  ).modules.single
+                  as VisTitledModule
+              ..titleAge = 0
+              ..init(_Titled());
         final surface = VisSurface(10, 10)..title = "stale";
         module.render(VisFrame.silent(), surface);
         return surface;
       }
 
-      expect(draw("title: on\n").title, "3. Song [1:05 / 3:20]");
+      expect(draw("title: on\n").title, "3. Song");
       expect(draw("").title, isNull);
+    });
+
+    /// One frame of a preset with a title playing: its surface and style.
+    (VisSurface, VisTitleStyle) titled(
+      String body, {
+      Object? config,
+      VisContext? context,
+      double age = 0,
+    }) {
+      final plugin = PresetVisPlugin.parse("p", _preset("$body$_minimalShape"));
+      if (config != null) plugin.loadConfig(config);
+      final module = plugin.modules.single as VisTitledModule
+        ..titleAge = age
+        ..init(context ?? _Titled());
+      final surface = VisSurface(200, 100);
+      module.render(VisFrame.silent(), surface);
+      return (surface, module.titleStyle);
+    }
+
+    test("without outputs set, the title is white near the bottom", () {
+      for (final body in ["", "[frame]\nfade = 0\n"]) {
+        final (_, style) = titled("title: on\n$body");
+        // 0.16 of the 2 units up, from the bottom.
+        expect(style.y, closeTo(0.92, 1e-12), reason: body);
+        expect([style.x, style.align, style.alpha], [0.5, 0, 1], reason: body);
+        expect(style.color, 0xffffff, reason: body);
+      }
+    });
+
+    test("[frame] says where the title goes and how it looks", () {
+      final (surface, style) = titled(
+        'title: on\ncolor tint "Tint" = #ff8000\n'
+        "[frame]\ntitle_x = -xmax\ntitle_y = -ymax / 2\n"
+        "title_align = -1\ntitle_size = 0.1\ntitle_color = tint\n"
+        "title_alpha = 0.5\n",
+      );
+      expect(
+        style,
+        const VisTitleStyle(
+          x: 0,
+          y: 0.75,
+          align: -1,
+          size: 0.05,
+          color: 0xff8000,
+          alpha: 0.5,
+        ),
+      );
+      expect(surface.title, "3. Song");
+    });
+
+    test("title values can change each frame and return to their defaults", () {
+      final module =
+          PresetVisPlugin.parse(
+                  "p",
+                  _preset(
+                    "[frame]\ntitle_x += 0.5\n"
+                    "title_alpha = if(frame == 0, 0.25, title_alpha)\n"
+                    "title_size = 0.05 + frame * 0.05\n$_minimalShape",
+                  ),
+                ).modules.single
+                as VisTitledModule
+            ..titleAge = 0
+            ..init(_Titled());
+      final styles = [
+        for (var i = 0; i < 2; i++)
+          (module..render(VisFrame.silent(), VisSurface(200, 100))).titleStyle,
+      ];
+      // 0.5 of the 4 units across, from the middle, both times.
+      expect([for (final s in styles) s.x], [0.625, 0.625]);
+      expect([for (final s in styles) s.alpha], [0.25, 1]);
+      expect(styles[0].size, closeTo(0.025, 1e-12));
+      expect(styles[1].size, closeTo(0.05, 1e-12));
+    });
+
+    test("title values are held to their ranges", () {
+      final (_, style) = titled(
+        "[frame]\ntitle_x = 100\ntitle_y = 100\ntitle_align = -9\n"
+        "title_size = 5\ntitle_alpha = 7\n",
+      );
+      expect(style.x, 1);
+      expect(style.y, 0);
+      expect(style.align, -1);
+      expect(style.size, Preset.maxTitleSize / 2);
+      expect(style.alpha, 1);
+      expect(
+        titled("[frame]\ntitle_size = 0\n").$2.size,
+        Preset.minTitleSize / 2,
+      );
+    });
+
+    test("mistakes with the title's outputs give their line", () {
+      for (final (body, line, message) in [
+        ("[frame]\ntitle_color = 1\n", 4, "holds a color"),
+        ('color c "C" = #000000\n[frame]\ntitle_x = c\n', 5, "number"),
+        ('slider title_size "S" 0..1 = 0\n', 3, "can't be used"),
+        ("[init]\ntitle_x = 1\n", 4, "can't be used"),
+        ("[shape t]\npoints: 1\ntitle_y = 1\n", 5, "can't be used"),
+        ("[shape t]\npoints: 1\ny = title_y\n", 5, "can't be read here"),
+        ("title_color: red\n", 3, "There is no"),
+      ]) {
+        final error = _errorOf(_preset("$body$_minimalShape"));
+        expect(error.line, line, reason: "$body: $error");
+        expect(error.message, contains(message), reason: body);
+      }
+    });
+
+    test("the title shows as a song starts, then is gone", () {
+      for (final (age, shown, alpha) in [
+        (0.0, true, 1.0),
+        (1.9, true, 1.0),
+        (2.25, true, 0.5),
+        // The sharp line has gone; the letters in the picture still melt.
+        (3.0, true, 0.0),
+        (5.0, false, 0.0),
+        (double.infinity, false, 0.0),
+      ]) {
+        final (surface, style) = titled("title: on\n", age: age);
+        expect(surface.title, shown ? "3. Song" : null, reason: "$age");
+        if (shown) {
+          expect(style.alpha, closeTo(alpha, 1e-12), reason: "$age");
+        }
+      }
+    });
+
+    /// A title shaped like a square, 10 pixels a side.
+    VisTitleMask square(String title) => VisTitleMask(
+      title: title,
+      alpha: Uint8List(100)..fillRange(0, 100, 255),
+      width: 10,
+      height: 10,
+      margin: 2,
+    );
+
+    /// The red of the middle of that square's place, in the left half, after
+    /// frames at the given ages.
+    List<int> melting(
+      String frameCode,
+      List<double> ages, {
+      String of = "3. Song",
+    }) {
+      var time = Duration.zero;
+      final preset = Preset.parse(
+        _preset(
+          "title: on\n[frame]\ntitle_x = -xmax / 2\ntitle_y = 0\n"
+          "$frameCode$_minimalShape"
+          "visible = 0\n",
+        ),
+      );
+      final module =
+          PresetVisPlugin("p", preset, clock: () => time).modules.single
+              as VisTitledModule;
+      module
+        ..titleMask = square(of)
+        ..init(_Titled());
+      final reds = <int>[];
+      for (final age in ages) {
+        time += const Duration(microseconds: 16667);
+        final surface = VisSurface(100, 100);
+        module
+          ..titleAge = age
+          ..render(VisFrame.silent(), surface);
+        reds.add(_rgbAt(surface, 25, 50) >> 16);
+      }
+      return reds;
+    }
+
+    test("the letters go into the picture only once melting begins", () {
+      final reds = melting("", [1, 1.9, 2.1, 3.5, 4.9, 5.1]);
+      expect(reds.sublist(0, 2), [0, 0]);
+      expect(reds[2], greaterThan(200));
+      // Without trails they dissolve where they are.
+      expect(reds[3], inExclusiveRange(40, 100));
+      expect(reds[4], lessThan(5));
+      expect(reds[5], 0);
+    });
+
+    test("trails keep the melted letters after the title is gone", () {
+      expect(melting("fade = 1\n", [2.1, 5.1, 9]).last, greaterThan(200));
+      final worn = melting("fade = 0.9\n", [2.1, 5.1, 5.1, 5.1, 5.1]);
+      expect(worn.last, lessThan(worn.first));
+    });
+
+    test("a picture that keeps and moves everything isn't smeared", () {
+      // It moves 2 pixels right a frame: the one copy leaves where it was.
+      final reds = melting(
+        "fade = 1\n[warp]\ngrid: 2x2\nsx = x - 2 * pixel\n",
+        [for (var i = 0; i < 12; i++) 2.1 + i / 60],
+      );
+      expect(reds.first, greaterThan(200));
+      expect(reds.sublist(6), everyElement(0));
+    });
+
+    test("letters of another song aren't melted", () {
+      expect(melting("fade = 1\n", [2.1], of: "Another"), [0]);
+    });
+
+    test("every preset's title can be switched, apart from its controls", () {
+      for (final (line, byDefault) in [("title: on\n", true), ("", false)]) {
+        final plugin = PresetVisPlugin.parse(
+          "p",
+          _preset("$line$_minimalShape"),
+        );
+        final module = plugin.modules.single as VisTitledModule;
+        expect(module.showTitle, byDefault);
+        expect(module.settings, isEmpty);
+        expect(plugin.saveConfig(), {PresetVisPlugin.titleKey: byDefault});
+        module.showTitle = !byDefault;
+        expect(plugin.saveConfig(), {PresetVisPlugin.titleKey: !byDefault});
+        // Saved without it, or as something else: the preset's own say.
+        for (final saved in [
+          <String, Object>{},
+          {PresetVisPlugin.titleKey: 1},
+        ]) {
+          module.showTitle = !byDefault;
+          plugin.loadConfig(saved);
+          expect(module.showTitle, byDefault, reason: "$saved");
+        }
+      }
+      final (surface, _) = titled(
+        "title: on\n",
+        config: {PresetVisPlugin.titleKey: false},
+      );
+      expect(surface.title, isNull);
+      expect(
+        titled("", config: {PresetVisPlugin.titleKey: true}).$1.title,
+        "3. Song",
+      );
+    });
+
+    test("a preset with every control it can have still has the switch", () {
+      final plugin = PresetVisPlugin.parse(
+        "p",
+        _preset(
+          [
+            for (var i = 0; i < Preset.maxControls; i++)
+              'toggle title$i "Show song title" = off\n',
+            _minimalShape,
+          ].join(),
+        ),
+      );
+      final module = plugin.modules.single as VisTitledModule;
+      expect(module.settings, hasLength(Preset.maxControls));
+      module.showTitle = true;
+      final saved = plugin.saveConfig()! as Map;
+      expect(saved, hasLength(Preset.maxControls + 1));
+      expect(saved[PresetVisPlugin.titleKey], true);
+      expect(saved["title0"], 0);
     });
 
     test("refuses a kept name that is already taken", () {
@@ -610,6 +868,35 @@ void main() {
       time += const Duration(milliseconds: 16);
     }
     expect(source, contains("Copyright 2005-2013 Nullsoft"));
+  });
+
+  test("a worker passes on the title and its style", () async {
+    final plugin = PresetVisPlugin.parse(
+      "preset.test",
+      _preset("[frame]\ntitle_color = rgb(1, 0, 0)\n$_minimalShape"),
+    );
+    (plugin.modules.single as VisTitledModule).showTitle = true;
+    final worker = await VisWorker.start(
+      plugins: plugin.factory,
+      pluginId: plugin.id,
+      module: 0,
+      config: plugin.saveConfig(),
+    );
+    addTearDown(() => worker?.dispose());
+    final frame = await worker!.render(
+      left: null,
+      right: null,
+      spectrumChannels: 2,
+      waveformChannels: 2,
+      width: 32,
+      height: 24,
+      title: "3. Song",
+      positionSeconds: 5,
+      lengthSeconds: 100,
+      titleAge: 0,
+    );
+    expect(frame!.title, "3. Song");
+    expect(frame.titleStyle!.color, 0xff0000);
   });
 
   test("a preset runs in a worker's isolate from its source", () async {

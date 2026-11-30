@@ -10,6 +10,13 @@
   **Import preset...**, **Export preset...** and **Remove preset...**, and you
   can drop a `.ampvis` file onto Amped. A preset with a mistake isn't added,
   and Amped shows the line to fix.
+- When a song starts, visualizations show its name near the bottom for a couple
+  of seconds, without the playlist number or time, then melt the letters into
+  the picture. A preset chooses the title's place, size and color.
+- Every visualization's options now have **Show song title**, which Amped
+  remembers for each one. On phones and tablets it's in the visualizer's menu.
+- Changing the visualization while its options are open now updates the window,
+  so changes are no longer lost.
 - Amped's visualizations are now all presets, with four new ones:
   **Shapeshifter**, a wave that keeps changing shape on moving currents;
   **Harbor Lights**, a spectrum analyzer as a waterfront at night, under an
