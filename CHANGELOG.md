@@ -3,10 +3,10 @@
 ## Unreleased
 
 - You can now make and share visualizations as **presets**: short text files
-  that run on every system Amped does. **Preferences > Visualization** has
-  **Import preset...**, **Export preset...** and **Remove preset...**, and you
-  can drop a `.ampvis` file onto Amped. A preset with a mistake isn't added,
-  and Amped shows the line to fix.
+  that run on every system Amped does. In the desktop app, **Preferences >
+  Visualization** has **Import preset...**, **Export preset...** and **Remove
+  preset...**, and you can drop a `.ampvis` file onto Amped. A preset with a
+  mistake isn't added, and Amped shows the line to fix.
 - Amped's visualizations are now all presets, with four new ones:
   **Shapeshifter**, a wave that keeps changing shape on moving currents;
   **Harbor Lights**, a spectrum analyzer as a waterfront at night, under an
@@ -47,7 +47,8 @@
   the free height. The main window has no minimize or close button.
 - On phones and tablets, the menu opens and closes the Album Art, visualizer and
   Media Library windows, as it does the equalizer and playlist. The visualizer
-  can also run full screen.
+  can also run full screen, and its options button picks the preset. Adding
+  presets and changing their settings needs the desktop app.
 - On phones and tablets, long-press a playlist track to start selecting, and
   tap more to add them. A second long press on a selected track opens its menu.
   To deselect them all, use Android's Back gesture or the **SEL** button.
