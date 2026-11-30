@@ -1,0 +1,47 @@
+import "dart:io";
+
+import "package:amped_vis/amped_vis.dart";
+import "package:flutter_test/flutter_test.dart";
+
+void main() {
+  String read(String path) => File(path).readAsStringSync();
+
+  for (final extension in Preset.extensions) {
+    test(".$extension has its own file type and icons on every desktop", () {
+      final plist = read("macos/Runner/Info.plist");
+      expect(plist, contains("<string>$extension</string>"));
+      expect(plist, contains("org.hadak.amped.preset.$extension</string>"));
+      final icon = "AmpedPreset-$extension";
+      expect(plist, contains("<string>$icon</string>"));
+      expect(
+        read("macos/Runner.xcodeproj/project.pbxproj"),
+        contains("$icon.icns in Resources"),
+      );
+
+      final id = "IDI_PRESET_${extension.toUpperCase()}";
+      final number = RegExp(
+        "#define $id +([0-9]+)",
+      ).firstMatch(read("windows/runner/resource.h"))![1]!;
+      expect(
+        read("windows/runner/Runner.rc"),
+        contains(RegExp("$id +ICON .*preset_$extension\\.ico")),
+      );
+      // The registry names the icon by that number.
+      expect(
+        read("lib/src/platform/file_types.dart"),
+        contains(
+          RegExp('"$extension": \\("[^"]+", $number\\)'),
+        ),
+      );
+
+      for (final file in [
+        "macos/Runner/$icon.icns",
+        "windows/runner/resources/preset_$extension.ico",
+        "assets/icons/preset_${extension}_48.png",
+        "assets/icons/preset_${extension}_256.png",
+      ]) {
+        expect(File(file).existsSync(), isTrue, reason: file);
+      }
+    });
+  }
+}

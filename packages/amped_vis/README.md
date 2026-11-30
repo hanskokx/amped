@@ -34,7 +34,8 @@ It depends on other Amped packages:
 - Presets are visualizations users write in a small language, described in
   [doc/preset-language.md](doc/preset-language.md). `Preset.parse` compiles
   one (or throws a `PresetError` with the line and column), and
-  `PresetVisPlugin` runs it as a plug-in. Its `factory` builds it again in a
+  `PresetVisPlugin` runs it as a plug-in. `Preset.extensions` lists the
+  extensions a preset file can have. Its `factory` builds it again in a
   `VisWorker`'s isolate. The app's own visualizations are all presets, in
   [`assets/visualizers`](../../assets/visualizers).
 - `limitVisSize` keeps a picture within 1080p, which the app does for every

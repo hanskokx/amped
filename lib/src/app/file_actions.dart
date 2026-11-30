@@ -277,7 +277,7 @@ class FileActions {
   Future<void> openPaths(List<String> paths, {required bool play}) async {
     final tracks = <String>[];
     for (final path in paths) {
-      if (path.toLowerCase().endsWith(".${Preset.extension}")) {
+      if (Preset.extensionOf(path) != null) {
         await _addPreset(path);
       } else if (_isSkinPath(path)) {
         await _installSkin(path);
@@ -379,7 +379,7 @@ class FileActions {
         "tbz2",
         "gz",
         "bz2",
-        Preset.extension,
+        ...Preset.extensions,
         ...openableExtensions,
       ],
       directories: true,

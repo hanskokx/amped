@@ -232,6 +232,21 @@ void main() {
     });
   });
 
+  test("preset files are known by three extensions, .ampvis first", () {
+    expect(Preset.extensions, ["ampvis", "avz", "aviz"]);
+    expect(Preset.extensions.first, Preset.extension);
+    for (final extension in Preset.extensions) {
+      expect(Preset.extensionOf("/a b/c.$extension"), extension);
+      expect(
+        Preset.extensionOf("C:\\x\\Y.${extension.toUpperCase()}"),
+        extension,
+      );
+    }
+    for (final name in ["a.wsz", "avz", "a.avz.txt", "a.avzz", "a.xaviz"]) {
+      expect(Preset.extensionOf(name), isNull, reason: name);
+    }
+  });
+
   test("information keeps a web address", () {
     final preset = Preset.parse(
       _preset("description: See https://example.com\n$_minimalShape"),
@@ -755,6 +770,36 @@ void main() {
         );
       }
     });
+  });
+
+  test("each band answers to its own part of the spectrum", () {
+    // A tone at [bin] times the sample rate over the window's size.
+    List<int> bands(int bin) {
+      final samples = Float32List.fromList([
+        for (var i = 0; i < VisFrame.windowSize; i++)
+          0.2 * sin(2 * pi * bin * i / VisFrame.windowSize),
+      ]);
+      final rgb = _rgbAt(
+        _run(
+          _preset(
+            "[frame]\nbackground = rgb(bass * 4, mid * 40, treble * 200)\n"
+            "$_minimalShape",
+          ),
+          audio: VisFrame.analyze(samples, samples),
+        ),
+        0,
+        0,
+      );
+      return [rgb >> 16, rgb >> 8 & 0xff, rgb & 0xff];
+    }
+
+    for (final (bin, band) in [(3, 0), (40, 1), (300, 2)]) {
+      final levels = bands(bin);
+      expect(levels[band], greaterThan(0), reason: "bin $bin");
+      for (var other = 0; other < 3; other++) {
+        if (other != band) expect(levels[other], 0, reason: "bin $bin");
+      }
+    }
   });
 
   test("the audio inputs follow the sound", () {

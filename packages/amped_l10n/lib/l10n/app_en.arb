@@ -1538,7 +1538,7 @@
   "@exportVisPresetTitle": {
     "description": "Title of the dialog that saves a visualizer preset."
   },
-  "visPresetFiles": "Visualizer presets",
+  "visPresetFiles": "Visualizer presets (*.ampvis;*.avz;*.aviz)",
   "@visPresetFiles": {
     "description": "Name of the visualizer preset file type in file dialogs."
   },

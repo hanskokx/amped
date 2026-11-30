@@ -49,7 +49,9 @@ color = tint
 
 ## File layout
 
-The file is UTF-8, at most 64 KiB, with the extension `.ampvis`. Lines end in
+The file is UTF-8, at most 64 KiB, with the extension `.ampvis`, `.avz` or
+`.aviz`, in either case. The three differ in name alone: each holds this same
+language. Amped saves with `.ampvis` unless asked for another. Lines end in
 LF or CRLF. `//` starts a comment that runs to the end of the line, except
 inside a quoted string or an information value (which can hold a web
 address). Blank lines are ignored. Names, keywords and function
@@ -631,8 +633,11 @@ removes them.
 
 Sharing is the file itself: import it or drop it on Amped, export it, or copy
 and paste its text. A preset is added only after it loads without errors. The
-app keeps added presets in the `presets` folder of its support directory, and
-ships [its own](#bundled-presets) in `assets/visualizers`.
+app keeps added presets in the `presets` folder of its support directory, each
+with the extension it came with, and loads every `.ampvis`, `.avz` and
+`.aviz` file there. On macOS, Windows and Linux, each of the three extensions
+is a file type that opens in Amped. The app ships [its own](#bundled-presets)
+presets in `assets/visualizers`.
 
 ## Bundled presets
 

@@ -1850,7 +1850,7 @@ class AmpedShell extends ChangeNotifier {
     final paths = await files.openPanel(
       localizations.importVisPresetTitle,
       types: [
-        (localizations.visPresetFiles, const [Preset.extension]),
+        (localizations.visPresetFiles, Preset.extensions),
       ],
     );
     for (final path in paths) {
@@ -1866,7 +1866,8 @@ class AmpedShell extends ChangeNotifier {
       formatLabel: localizations.visPresetFiles,
       name: "$name.${Preset.extension}",
       types: [
-        (localizations.visPresetFiles, const [Preset.extension]),
+        // The first is what a name without one of them is given.
+        (localizations.visPresetFiles, Preset.extensions),
       ],
       owner: files.owner(),
     );
