@@ -1,0 +1,77 @@
+// core.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __CORE_MI
+#define __CORE_MI
+
+extern class @{2825A91B-D488-4245-AAF1-7059CF88437B}@ Object &Core;
+extern class @{F857BECA-8E19-41F1-973E-097E39649F03}@ Object _predecl CoreAdmin;
+
+extern Int Core.getCurPlaybackNumber();
+extern String Core.getCurrent();
+extern Int Core.getEqAuto();
+extern Int Core.getEqBand(Int p1);
+extern Int Core.getEqPreamp();
+extern Int Core.getEqStatus();
+extern Int Core.getLeftVuMeter();
+extern Int Core.getLength();
+extern Int Core.getMute();
+extern Int Core.getNumTracks();
+extern Int Core.getPan();
+extern Int Core.getPosition();
+extern Int Core.getPriority();
+extern Int Core.getRightVuMeter();
+extern Int Core.getStatus();
+extern Int Core.getVolume();
+extern Int Core.getWritePosition();
+extern Int Core.onAbortCurrentSong();
+extern Int Core.onConvertersChainRebuilt();
+extern Int Core.onCoreStatusMsg(String p1);
+extern Int Core.onEndOfDecode();
+extern Int Core.onEQAutoChange(Int p1);
+extern Int Core.onEQBandChange(Int p1, Int p2);
+extern Int Core.onEQPreampChange(Int p1);
+extern Int Core.onEQStatusChange(Int p1);
+extern Int Core.onErrorMsg(String p1);
+extern Int Core.onErrorOccured(Int p1, String p2);
+extern Int Core.onFileComplete(String p1);
+extern Int Core.onInfoChange(String p1);
+extern Int Core.onLengthChange(Int p1);
+extern Int Core.onMediaFamilyChange(String p1);
+extern Int Core.onNeedNextFile(Int p1);
+extern Int Core.onNextFile();
+extern Int Core.onPanChange(Int p1);
+extern Int Core.onPaused();
+extern Int Core.onSeeked(Int p1);
+extern Int Core.onSetNextFile(String p1);
+extern Int Core.onStarted();
+extern Int Core.onStopped();
+extern Int Core.onTitle2Change(String p1);
+extern Int Core.onTitleChange(String p1);
+extern Int Core.onUnpaused();
+extern Int Core.onUrlChange(String p1);
+extern Int Core.onVolumeChange(Int p1);
+extern Int Core.onWarningMsg(String p1);
+extern Core.playFile(String p1);
+extern Core.rebuildConvertersChain();
+extern Core.setCustomMsg(String p1);
+extern Core.setEqAuto(Int p1);
+extern Core.setEqBand(Int p1, Int p2);
+extern Core.setEqPreamp(Int p1);
+extern Core.setEqStatus(Int p1);
+extern Core.setMute(Int p1);
+extern Int Core.setNextFile(String p1);
+extern Core.setPan(Int p1);
+extern Int Core.setPosition(Int p1);
+extern Core.setPriority(Int p1);
+extern Core.setVolume(Int p1);
+extern Core.stop();
+extern Core.userButton(Int p1);
+extern Int CoreAdmin.freeCore(Core p1);
+extern Int CoreAdmin.freeCoreByName(String p1);
+extern Core CoreAdmin.getNamedCore(String p1);
+extern Core CoreAdmin.newNamedCore(String p1);
+
+#endif
