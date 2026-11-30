@@ -1,0 +1,20 @@
+// winampconfig.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __WINAMPCONFIG_MI
+#define __WINAMPCONFIG_MI
+
+extern class @{B2AD3F2B-31ED-4E31-BC6D-E9951CD555BB}@ Object _predecl WinampConfig;
+extern class @{FC17844E-C72B-4518-A068-A8F930A5BA80}@ Object WinampConfigGroup;
+
+extern WinampConfigGroup WinampConfig.getGroup(String p1);
+extern Boolean WinampConfigGroup.getBool(String p1);
+extern Int WinampConfigGroup.getInt(String p1);
+extern String WinampConfigGroup.getString(String p1);
+extern WinampConfigGroup.setBool(String p1, Boolean p2);
+extern WinampConfigGroup.setInt(String p1);
+extern WinampConfigGroup.setString(String p1);
+
+#endif

@@ -11,8 +11,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_update_checker/amped_update_checker.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:amped_youtube/amped_youtube.dart" show YouTubeLink;
-import "package:amped_ytdlp/amped_ytdlp.dart" show YtDlp;
 import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show EdgeInsets;
 import "package:flutter/services.dart";
@@ -274,28 +272,10 @@ class AmpedShell extends ChangeNotifier {
     onFinished: player.castFinished,
   );
 
-  /// Reads YouTube links for a single stream with picture and sound, which
-  /// a device plays (the player's own are two).
-  final YtDlp _castYtDlp = YtDlp(
-    log: (message, {metadata}) => Arcane.log(
-      message,
-      level: Level.info,
-      module: "AmpedShell",
-      metadata: metadata,
-    ),
-  );
-
   /// The address a device fetches for [location]: a media server's track
-  /// by its signed address, a YouTube video as one stream, anything else
-  /// as it is. `null` when none could be found.
+  /// by its signed address, anything else as it is. `null` when none could
+  /// be found.
   Future<String?> _castLocation(String location) async {
-    final youtube = YouTubeLink.tryParse(location)?.videoUrl;
-    if (youtube != null) {
-      return (await _castYtDlp.addresses(
-        youtube,
-        format: "b[ext=mp4]/b",
-      )).firstOrNull;
-    }
     if (SourceLocation.isSource(location)) {
       try {
         return await SourceLocation.resolve(location);
@@ -306,24 +286,21 @@ class AmpedShell extends ChangeNotifier {
     return location;
   }
 
-  /// The picture that goes with [location] to a device: a YouTube
-  /// video's thumbnail (an address), else the cover of a track or the one
-  /// beside a video, else a frame of the video playing.
-  Future<(Uint8List?, String?)> _castPicture(String location) async {
-    final id = YouTubeLink.tryParse(location)?.videoId;
-    if (id != null) return (null, "https://i.ytimg.com/vi/$id/hqdefault.jpg");
+  /// The picture that goes with [location] to a device: the cover of a
+  /// track or the one beside a video, else a frame of the video playing.
+  Future<Uint8List?> _castPicture(String location) async {
     try {
       final cover = await covers.readCoverBytes(location);
-      if (cover != null) return (cover, null);
+      if (cover != null) return cover;
       // A frame is only worth it from where the video plays, not from the
       // first frame of a track that follows.
       if (player.videoPlaying && !chromecast.holding) {
-        return (await player.video?.screenshot(), null);
+        return await player.video?.screenshot();
       }
     } on Object {
       // No picture, then.
     }
-    return (null, null);
+    return null;
   }
 
   /// Plays what is playing on [target], from where it is.
@@ -353,8 +330,7 @@ class AmpedShell extends ChangeNotifier {
       target,
       location,
       title: entry.playingTitle,
-      picture: picture.$1,
-      pictureUrl: picture.$2,
+      picture: picture,
       from: length > Duration.zero
           ? Duration(seconds: player.elapsedSec)
           : Duration.zero,

@@ -1,0 +1,17 @@
+name: amped_maki
+description: >-
+  MAKI, the scripting language of Wasabi 3 / Wasabi 5 modern skins: the table
+  of its classes, and makic, a compiler from `.m` source to `.maki` binaries
+  that amped's runtime (amped_wasabi) loads. Pure Dart.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+
+executables:
+  makic:
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0

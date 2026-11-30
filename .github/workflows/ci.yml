@@ -33,9 +33,6 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config \
             libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libmpv-dev mpv \
             libasound2-dev libayatana-appindicator3-dev
-      - name: Take YouTube out (YOUTUBE_ENABLED is false)
-        if: ${{ vars.YOUTUBE_ENABLED == 'false' }}
-        run: dart run tool/strip_youtube.dart
       - run: flutter pub get
       - name: App tests
         run: flutter test

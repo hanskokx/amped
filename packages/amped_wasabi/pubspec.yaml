@@ -13,8 +13,7 @@ dependencies:
   amped_logging:
     path: ../amped_logging
   amped_maki:
-    git:
-      url: https://git.hadak.org/Amped/amped_maki.git
+    path: ../amped_maki
   amped_skin:
     path: ../amped_skin
   amped_vis:

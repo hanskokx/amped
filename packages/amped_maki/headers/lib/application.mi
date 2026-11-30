@@ -1,0 +1,25 @@
+// application.mi
+//
+// Declarations of the MAKI script API, written for Amped so scripts can be compiled: class IDs, member
+// signatures and constants. Parameter names (p1, p2...) carry no meaning.
+
+#ifndef __APPLICATION_MI
+#define __APPLICATION_MI
+
+extern class @{B8E867B0-2715-4DA7-A5BA-53DBA1FCFEAC}@ Object _predecl Application;
+
+extern Application.CancelShutdown();
+extern String Application.GetApplicationName();
+extern String Application.GetApplicationPath();
+extern int Application.GetBuildNumber();
+extern String Application.GetCommandLine();
+extern String Application.GetGUID();
+extern String Application.GetSettingsPath();
+extern String Application.GetVersionNumberString();
+extern String Application.GetVersionString();
+extern String Application.GetWorkingPath();
+extern boolean Application.IsShuttingDown();
+extern Application.SetWorkingPath(String p1);
+extern Application.Shutdown();
+
+#endif

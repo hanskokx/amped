@@ -53,7 +53,6 @@ class _FakeDecoder extends VideoEngine {
     required double volume,
     required double balance,
     required VoidCallback onFinished,
-    String? audioLocation,
   }) async {
     opened.add(location);
     return null;

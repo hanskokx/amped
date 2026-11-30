@@ -729,6 +729,28 @@ footer a {
   translate: 0 0;
 }
 
+/* --- Legal pages ---------------------------------------------------------- */
+
+.legal {
+  max-width: 720px;
+  padding-block: 40px 72px;
+}
+
+.legal h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 6vw, 3.2rem);
+  line-height: 1.1;
+}
+
+.legal h2 {
+  margin: 40px 0 0;
+  font-size: 1.3rem;
+}
+
+.legal p {
+  color: var(--muted);
+}
+
 /* --- Motion --------------------------------------------------------------- */
 
 @keyframes float {

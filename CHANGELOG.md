@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- YouTube support has been removed, and with it the copy of yt-dlp that came
+  with Amped. YouTube links in saved playlists stay in the list, but no longer
+  play: Amped skips them, as it now does any link that answers with a web page.
 - You can now make and share visualizations as **presets**: short text files
   that run on every system Amped does. **Preferences > Visualization** has
   **Import preset...**, **Export preset...** and **Remove preset...**, and you

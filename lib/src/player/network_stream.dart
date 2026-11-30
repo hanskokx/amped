@@ -77,8 +77,8 @@ class NetworkStream {
     }
   }
 
-  /// Connects to [url]; throws when the server can't be reached or doesn't
-  /// answer 200.
+  /// Connects to [url]; throws when the server can't be reached, doesn't
+  /// answer 200 or answers with a web page.
   static Future<NetworkStream> open(String url, {HttpClient? client}) async {
     final http = client ?? HttpClient();
     http.userAgent = "amped";
@@ -90,12 +90,25 @@ class NetworkStream {
         unawaited(response.drain<void>().catchError((_) {}));
         throw HttpException("HTTP ${response.statusCode}", uri: Uri.parse(url));
       }
-      return NetworkStream._(http, response);
+      final stream = NetworkStream._(http, response);
+      if (stream._isWebPage) {
+        unawaited(response.drain<void>().catchError((_) {}));
+        throw HttpException("A web page, not audio", uri: Uri.parse(url));
+      }
+      return stream;
     } on Object {
       http.close(force: true);
       rethrow;
     }
   }
+
+  /// Whether the answer is a page for a browser. One often comes with no
+  /// length, so it would pass for a live stream and be played as one. A
+  /// station that mislabels its audio still sends `icy-*` headers.
+  bool get _isWebPage =>
+      _response.headers.contentType?.mimeType == "text/html" &&
+      _response.headers.value("icy-metaint") == null &&
+      _response.headers.value("icy-name") == null;
 
   /// How many audio bytes come between two metadata blocks (`icy-metaint`),
   /// or 0 when the server sends none.
