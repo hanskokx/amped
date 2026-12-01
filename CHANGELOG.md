@@ -2,17 +2,24 @@
 
 Each entry starts with the platforms it affects, as one or more tags:
 
-| Tag | Platforms |
-| --- | --- |
-| `[all]` | Every version of the app |
-| `[mobile]` | Android, iPhone and iPad |
-| `[desktop]` | macOS, Windows and Linux |
-| `[android]`, `[ios]` | One phone system; `[ios]` covers iPad too |
-| `[macos]`, `[windows]`, `[linux]` | One computer system |
-| `[web]` | The website |
+| Tag                               | Platforms                                 |
+| --------------------------------- | ----------------------------------------- |
+| `[all]`                           | Every version of the app                  |
+| `[mobile]`                        | Android, iPhone and iPad                  |
+| `[desktop]`                       | macOS, Windows and Linux                  |
+| `[android]`, `[ios]`              | One phone system; `[ios]` covers iPad too |
+| `[macos]`, `[windows]`, `[linux]` | One computer system                       |
+| `[web]`                           | The website                               |
 
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
+
+## 0.1.8
+
+- [macos] Switched to the Data Protection keychain on macOS to resolve issues
+  with re-authentication prompts on repeated app launches. This requires the
+  `keychain-access-groups` entitlement to be present in the application's
+  entitlements files.
 
 ## 0.1.7
 
