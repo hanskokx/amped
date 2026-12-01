@@ -1,0 +1,26 @@
+# Third-party material
+
+Amped's [license](LICENSE) applies to Amped's own work. It does not replace or
+limit the terms of third-party material, which stays under its owners' terms.
+
+## Included in this repository
+
+| Material | Where | Terms |
+|---|---|---|
+| ClassicPro, © Skin Consortium | `assets/plugins/ClassicPro.zip` | BSD, in [`ClassicPro-LICENSE.txt`](assets/plugins/ClassicPro-LICENSE.txt) |
+| Parts of MilkDrop 2's engine, © Nullsoft, Inc. | `assets/visualizers/milkdrop.ampvis` | BSD, in the [file's comments](assets/visualizers/milkdrop.ampvis) |
+| dart_cast, © AbdelazizMahdy | `packages/dart_cast` | MIT, in its [`LICENSE`](packages/dart_cast/LICENSE) |
+| miniaudio | `packages/pcm_decoder/src/third_party/miniaudio.h` | Public domain or MIT-0, in the file |
+| stb_image | `native/skin_preview/stb_image.h` | MIT or public domain, in the file |
+| Jellyfin icon, © Jellyfin contributors, adapted | `assets/images/logos/jellyfin.svg` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+## Names and logos
+
+The names and logos of Audiobookshelf, Jellyfin, Navidrome, Plex and SoundCloud
+(`assets/images/logos`) belong to their owners. Amped's license grants no rights
+to them.
+
+## Dependencies
+
+The packages and native libraries Amped depends on, among them libmpv and
+FFmpeg, are under their own licenses.

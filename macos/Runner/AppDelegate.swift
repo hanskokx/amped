@@ -21,7 +21,7 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     let first = 2026
     let year = Calendar.current.component(.year, from: Date())
     let years = year > first ? "\(first)–\(year)" : "\(first)"
-    return "Copyright © \(years) Hans Kokx. All rights reserved."
+    return "Copyright © \(years) Hans Kokx."
   }
 
   /// A small About window like the standard panel, but with selectable

@@ -118,3 +118,18 @@ On macOS the build stamps the short git commit into the app automatically. On Li
 ```shell
 flutter build linux --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)
 ```
+
+## License
+
+Amped is source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). You may use, change and share
+it for any noncommercial purpose, including personal use. The license does not
+permit commercial use, which includes selling Amped or a version of it. This is
+a summary; the license text is what applies. Because it restricts commercial
+use, it is not an open source license.
+
+Third-party material keeps its own terms: see
+[Third-party material](THIRD_PARTY_NOTICES.md).
+
+Contributions are accepted under the
+[contributor terms](CONTRIBUTING.md#contributor-terms).
