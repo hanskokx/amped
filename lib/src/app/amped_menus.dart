@@ -1390,11 +1390,6 @@ abstract final class AmpedMenus {
         onSelected: shell.toggleVisPlugin,
       ),
       NativeMenuItem(
-        label: shell.localizations.configurePlugin,
-        shortcut: "Alt+K",
-        onSelected: shell.configureVisPlugin,
-      ),
-      NativeMenuItem(
         label: shell.localizations.selectPlugin,
         shortcut: "Ctrl+K",
         onSelected: shell.selectVisPlugin,

@@ -14,7 +14,7 @@ import "../main_window/presets_window.dart";
 import "../skin/skin_views.dart";
 import "../tags/tag_io.dart";
 import "../tags/tag_lookup.dart";
-import "../vis/vis_config_page.dart";
+import "../vis/vis_studio_page.dart";
 import "../vis/vis_window.dart";
 import "about_window.dart";
 import "artwork_page.dart";
@@ -60,18 +60,17 @@ class DialogWindowContent extends StatelessWidget {
         host: shell.wasabiHost,
       ),
       AmpedDialog.vis || AmpedDialog.video => const SizedBox(),
-      // It follows the selected preset, which can change while it is open.
-      AmpedDialog.visConfig => ListenableBuilder(
-        listenable: shell.vis,
-        builder: (context, _) => switch (shell.vis.module) {
-          final module? => VisConfigPage(
-            key: ObjectKey(module),
-            module: module,
-            onClose: () => shell.dialogManager.close(AmpedDialog.visConfig),
-          ),
-          null => const SizedBox(),
-        },
-      ),
+      AmpedDialog.visStudio => switch (shell.visStudio) {
+        final studio? => VisStudioPage(
+          key: ObjectKey(studio),
+          studio: studio,
+          player: shell.player,
+          onOpenFile: () => unawaited(shell.openIntoVisStudio(studio)),
+          onExport: shell.exportVisPreset,
+          onOpenLink: shell.requests.openLink,
+        ),
+        null => const SizedBox(),
+      },
       AmpedDialog.editMetadata => EditMetadataPage(
         key: ObjectKey(shell.requests.editMetadataPaths),
         paths: shell.requests.editMetadataPaths,

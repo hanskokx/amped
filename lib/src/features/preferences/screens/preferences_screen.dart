@@ -52,6 +52,7 @@ class PreferencesScreen extends StatelessWidget {
                       ),
                       PreferencesPage.visualization => VisPage(
                         shell: shell,
+                        active: page == candidate,
                       ),
                       PreferencesPage.video => VideoPage(
                         player: shell.player,

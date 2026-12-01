@@ -63,6 +63,22 @@ list each, such as `[macos] [linux]`.
   windows to two columns.
 - [mobile] On phones and tablets, the first-run guide now has its own step on
   resizing windows, which shows where to touch and drag.
+- [desktop] On computers, **Preferences > Visualization** is now **Preferences >
+  Visualizers**: the visualizers on the left, by name, and beside them the
+  selected one running, its name, author and description, and its settings. Once
+  you have visualizers of your own, they're listed under **Custom**, after
+  Amped's under **Built-in**, and you can collapse either group. A check mark
+  shows which one is in use. Selecting another, or changing settings, only
+  changes the preview until you press **Apply**, which takes the place of the
+  **Start** button.
+- [desktop] The separate **Configure Visualization** window is gone, now that
+  settings are in Preferences. <kbd>Alt+K</kbd> opens them there, and the
+  **Select plug-in...** menu item is now **Visualizers...**.
+- [desktop] **Copy** makes your own version of a built-in visualizer, and
+  **Edit...** opens it in the new **Visualizer Studio** window: its code beside
+  the running picture, with errors shown at the line to fix, formatting, the
+  settings and the language reference. Presets you've imported can be edited
+  too.
 
 ## 0.1.6
 

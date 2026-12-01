@@ -1183,10 +1183,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startStopPlugin => 'Start/Stop plug-in';
 
   @override
-  String get configurePlugin => 'Configure plug-in...';
-
-  @override
-  String get selectPlugin => 'Select plug-in...';
+  String get selectPlugin => 'Visualizers...';
 
   @override
   String get mainWindow => 'Main Window';
@@ -1346,9 +1343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutAmpedTitle => 'About Amped';
 
   @override
-  String get configureVisualizationTitle => 'Configure Visualization';
-
-  @override
   String get fileTypes => 'File Types';
 
   @override
@@ -1392,16 +1386,119 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.';
 
   @override
-  String get visualizationPlugins => 'Visualization plug-ins';
+  String get visualizers => 'Visualizers';
+
+  @override
+  String get visBuiltInHeading => 'Built-in';
+
+  @override
+  String get visCustomHeading => 'Custom';
+
+  @override
+  String get visActive => 'Active';
+
+  @override
+  String visPresetAuthor(String author) {
+    return 'By $author';
+  }
+
+  @override
+  String get copyVisPreset => 'Copy';
+
+  @override
+  String visPresetCopyName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get editVisPreset => 'Edit...';
+
+  @override
+  String get visResetSettings => 'Reset settings';
+
+  @override
+  String get visStudioTitle => 'Visualizer Studio';
+
+  @override
+  String visStudioUnsavedName(String name) {
+    return '$name (not saved)';
+  }
+
+  @override
+  String get visStudioOpenFile => 'Open file...';
+
+  @override
+  String get visStudioFormat => 'Format';
+
+  @override
+  String get visStudioRevert => 'Revert';
+
+  @override
+  String get visStudioReference => 'Language reference';
+
+  @override
+  String visStudioLoads(int used, int most) {
+    final intl.NumberFormat usedNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String usedString = usedNumberFormat.format(used);
+    final intl.NumberFormat mostNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String mostString = mostNumberFormat.format(most);
+
+    return 'Loads. $usedString of $mostString operations a frame.';
+  }
+
+  @override
+  String get visStudioGoToLine => 'Go to the line';
+
+  @override
+  String get visStudioFormatNeedsNoErrors =>
+      'Only code without errors can be formatted.';
+
+  @override
+  String get visStudioAlreadyFormatted => 'Already formatted.';
+
+  @override
+  String get visStudioTabIndents =>
+      'Tab indents. Press Esc, then Tab, to leave the editor.';
+
+  @override
+  String get visStudioTabLeaves => 'Tab now moves to the next control.';
+
+  @override
+  String get visStudioRestart => 'Restart';
+
+  @override
+  String get visStudioSoundHint =>
+      'Follows what\'s playing. With nothing playing, uses a demo signal.';
+
+  @override
+  String get visStudioSampleTitle => 'Sample title';
+
+  @override
+  String get visStudioShowTitleAgain => 'Show again';
+
+  @override
+  String get visStudioUnsavedTitle => 'Save changes?';
+
+  @override
+  String visStudioUnsavedQuestion(String name) {
+    return '$name has unsaved changes.';
+  }
+
+  @override
+  String get visStudioDiscard => 'Discard';
 
   @override
   String get importVisPreset => 'Import preset...';
 
   @override
-  String get exportVisPreset => 'Export preset...';
+  String get exportVisPreset => 'Export...';
 
   @override
-  String get removeVisPreset => 'Remove preset...';
+  String get removeVisPreset => 'Remove...';
 
   @override
   String removeVisPresetQuestion(String name) {
@@ -1416,9 +1513,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
-
-  @override
-  String get configureActivePlugin => 'Configure active plug-in';
 
   @override
   String get start => 'Start';
@@ -2788,20 +2882,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobilePresetFailed => 'Something went wrong with the preset file.';
-
-  @override
-  String visPresetAuthor(String author) {
-    return 'By $author';
-  }
-
-  @override
-  String get visResetSettings => 'Reset settings';
-
-  @override
-  String get visBuiltInHeading => 'Built-in';
-
-  @override
-  String get visCustomHeading => 'Custom';
 
   @override
   String visShareNamed(String name) {

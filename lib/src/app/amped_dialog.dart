@@ -16,7 +16,9 @@ enum AmpedDialog {
 
   /// The playing video, filling the screen.
   video(Size(640, 480)),
-  visConfig(Size(420, 560)),
+
+  /// The visualizer studio: a preset's code beside it running.
+  visStudio(Size(1100, 720)),
 
   /// File Info (Alt+3), `IDD_FILEINFO`.
   fileInfo(Size(600, 440)),
@@ -63,6 +65,7 @@ enum AmpedDialog {
   /// whose layouts stop fitting below it; null where any size will do.
   Size? get minSize => switch (this) {
     preferences || fileInfo || editMetadata => size,
+    visStudio => const Size(1000, 600),
     _ => null,
   };
 }

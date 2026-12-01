@@ -259,7 +259,7 @@ Map<ShortcutActivator, VoidCallback> _playbackKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.keyK, control: true, shift: true):
         shell.toggleVisPlugin,
     _key(LogicalKeyboardKey.keyK, control: true): shell.selectVisPlugin,
-    _key(LogicalKeyboardKey.keyK, alt: true): shell.configureVisPlugin,
+    _key(LogicalKeyboardKey.keyK, alt: true): shell.selectVisPlugin,
     // EDIT_ID3: the current file's File Info.
     _key(LogicalKeyboardKey.digit3, alt: true):
         shell.requests.showCurrentFileInfo,

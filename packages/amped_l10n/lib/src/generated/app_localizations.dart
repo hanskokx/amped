@@ -1930,16 +1930,10 @@ abstract class AppLocalizations {
   /// **'Start/Stop plug-in'**
   String get startStopPlugin;
 
-  /// Menu entry that opens the selected plug-in's configuration. The trailing ellipsis marks that a window opens.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure plug-in...'**
-  String get configurePlugin;
-
   /// Menu entry that chooses the visualization plug-in. The trailing ellipsis marks that a window opens.
   ///
   /// In en, this message translates to:
-  /// **'Select plug-in...'**
+  /// **'Visualizers...'**
   String get selectPlugin;
 
   /// Name of the Main Window in the Windows menu.
@@ -2224,12 +2218,6 @@ abstract class AppLocalizations {
   /// **'About Amped'**
   String get aboutAmpedTitle;
 
-  /// Title of the visualization plug-in configuration dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure Visualization'**
-  String get configureVisualizationTitle;
-
   /// Preferences page that chooses which file types open with Amped.
   ///
   /// In en, this message translates to:
@@ -2314,11 +2302,173 @@ abstract class AppLocalizations {
   /// **'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.'**
   String get skinInstallHint;
 
-  /// Heading of the list of visualization plug-ins.
+  /// Heading and Preferences page of the visualizer presets.
   ///
   /// In en, this message translates to:
-  /// **'Visualization plug-ins'**
-  String get visualizationPlugins;
+  /// **'Visualizers'**
+  String get visualizers;
+
+  /// Heading over the visualizers that come with the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get visBuiltInHeading;
+
+  /// Heading over the visualizers the user imported or copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get visCustomHeading;
+
+  /// What a screen reader says for the check mark by the visualizer in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get visActive;
+
+  /// Who made a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'By {author}'**
+  String visPresetAuthor(String author);
+
+  /// Button that makes an editable copy of a built-in visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyVisPreset;
+
+  /// The name a copy of a visualizer is given.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String visPresetCopyName(String name);
+
+  /// Button that opens a visualizer in the studio window.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit...'**
+  String get editVisPreset;
+
+  /// Button that puts a visualizer's settings back to its own defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset settings'**
+  String get visResetSettings;
+
+  /// Title of the window that edits a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizer Studio'**
+  String get visStudioTitle;
+
+  /// The studio's heading while a visualizer has unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (not saved)'**
+  String visStudioUnsavedName(String name);
+
+  /// Button that puts a preset file's contents in the studio's editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file...'**
+  String get visStudioOpenFile;
+
+  /// Button that tidies the spacing of a visualizer's code.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get visStudioFormat;
+
+  /// Button that drops unsaved changes to a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert'**
+  String get visStudioRevert;
+
+  /// Button that shows or hides the visualizer language's documentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Language reference'**
+  String get visStudioReference;
+
+  /// Shown when a visualizer's code has no errors.
+  ///
+  /// In en, this message translates to:
+  /// **'Loads. {used} of {most} operations a frame.'**
+  String visStudioLoads(int used, int most);
+
+  /// Button that moves the cursor to the line with an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the line'**
+  String get visStudioGoToLine;
+
+  /// Shown when code with errors can't be formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only code without errors can be formatted.'**
+  String get visStudioFormatNeedsNoErrors;
+
+  /// Shown when formatting changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Already formatted.'**
+  String get visStudioAlreadyFormatted;
+
+  /// Says what the Tab key does in the code editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab indents. Press Esc, then Tab, to leave the editor.'**
+  String get visStudioTabIndents;
+
+  /// Shown after Esc is pressed in the code editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab now moves to the next control.'**
+  String get visStudioTabLeaves;
+
+  /// Tooltip of the button that starts the preview over.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get visStudioRestart;
+
+  /// Says what sound the studio's preview reacts to.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows what\'s playing. With nothing playing, uses a demo signal.'**
+  String get visStudioSoundHint;
+
+  /// Label of the song title the preview shows with the demo signal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample title'**
+  String get visStudioSampleTitle;
+
+  /// Button that shows the song title in the preview again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show again'**
+  String get visStudioShowTitleAgain;
+
+  /// Title of the question about unsaved changes to a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes?'**
+  String get visStudioUnsavedTitle;
+
+  /// Asks what to do with unsaved changes to a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has unsaved changes.'**
+  String visStudioUnsavedQuestion(String name);
+
+  /// Button that drops unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get visStudioDiscard;
 
   /// Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens.
   ///
@@ -2329,13 +2479,13 @@ abstract class AppLocalizations {
   /// Button that saves a copy of the selected visualizer preset. The trailing ellipsis marks that a dialog opens.
   ///
   /// In en, this message translates to:
-  /// **'Export preset...'**
+  /// **'Export...'**
   String get exportVisPreset;
 
   /// Button that deletes a visualizer preset the user added, after asking.
   ///
   /// In en, this message translates to:
-  /// **'Remove preset...'**
+  /// **'Remove...'**
   String get removeVisPreset;
 
   /// Asks before deleting a visualizer preset.
@@ -2361,12 +2511,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Visualizer presets (*.ampvis;*.avz;*.aviz)'**
   String get visPresetFiles;
-
-  /// Button that opens the configuration of the active plug-in.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure active plug-in'**
-  String get configureActivePlugin;
 
   /// Button that starts the selected plug-in.
   ///
@@ -4688,30 +4832,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong with the preset file.'**
   String get mobilePresetFailed;
-
-  /// Who made a visualizer.
-  ///
-  /// In en, this message translates to:
-  /// **'By {author}'**
-  String visPresetAuthor(String author);
-
-  /// Button that puts a visualizer's settings back to its own defaults.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset settings'**
-  String get visResetSettings;
-
-  /// Heading over the visualizers that come with the app.
-  ///
-  /// In en, this message translates to:
-  /// **'Built-in'**
-  String get visBuiltInHeading;
-
-  /// Heading over the visualizers the user imported or copied.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get visCustomHeading;
 
   /// Phone and tablet app: name of the share button beside a visualizer the user added.
   ///

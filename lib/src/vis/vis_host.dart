@@ -15,6 +15,16 @@ import "preset_store.dart";
 import "vis_song_clock.dart";
 import "vis_title_painter.dart";
 
+/// What a frame is drawn from, besides what [VisContext] tells the module:
+/// the latest samples, and how far along [song] is.
+typedef VisInput = ({
+  (Float32List, Float32List)? samples,
+  Object? song,
+  int elapsedSec,
+  bool playing,
+  bool paused,
+});
+
 /// Runs the selected visualization preset's module (`vis_start`/`vis_stop`
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
 /// is playing and turns the picture it draws into an [image].
@@ -59,6 +69,82 @@ class VisHost extends ChangeNotifier implements VisContext {
     }
     select(preset, 0);
     return true;
+  }
+
+  /// Makes a preset of the user's own from [original], called [name], with
+  /// its settings. What the visualization shows stays as it was. Returns null
+  /// when it couldn't be saved; [presetProblem] says why.
+  Future<PresetVisPlugin?> copyPreset(
+    PresetVisPlugin original,
+    String name,
+  ) async {
+    // Read before waiting, so that they are what the preset holds now.
+    final config = original.saveConfig();
+    final PresetVisPlugin copy;
+    try {
+      copy = await presets.create(
+        renamedPreset(original.preset.source, _freeName(name)),
+      );
+    } on Object catch (error) {
+      reportPresetProblem(original.description, error);
+      return null;
+    }
+    copy.loadConfig(config);
+    await _storeConfig(copy);
+    _presetProblem = null;
+    // With nothing chosen yet, the first is the one shown: it stays so even
+    // if the copy is the only preset after it.
+    _plugin ??= plugin;
+    plugins.add(copy);
+    notifyListeners();
+    return copy;
+  }
+
+  /// [name], numbered when a preset already has it.
+  String _freeName(String name) {
+    final taken = {for (final preset in plugins) preset.description};
+    var free = _numbered(name, "");
+    for (var n = 2; taken.contains(free); n++) {
+      free = _numbered(name, " $n");
+    }
+    return free;
+  }
+
+  /// [name] and [number], cut to the length a preset's name may have.
+  static String _numbered(String name, String number) {
+    final room = 80 - number.length;
+    final cut = name.length > room ? name.substring(0, room) : name;
+    return "${cut.trim()}$number";
+  }
+
+  /// [source], which loads, with its `name:` line saying [name].
+  @visibleForTesting
+  static String renamedPreset(String source, String name) =>
+      source.replaceFirstMapped(
+        RegExp(r"^([ \t]*name[ \t]*:[ \t]*)[^\r\n]*", multiLine: true),
+        // A comment in the name would cut it short.
+        (match) => "${match[1]}${name.replaceAll("//", "/ /")}",
+      );
+
+  /// Saves [source] over the preset [old] of the user's, which then has
+  /// [config]. Returns the preset as it now is, or throws a [PresetError] or
+  /// [FileSystemException].
+  Future<PresetVisPlugin> updatePreset(
+    PresetVisPlugin old,
+    String source,
+    Object? config,
+  ) async {
+    final updated = await presets.save(old, source)
+      ..loadConfig(config);
+    final selected = plugin?.id == old.id;
+    final at = plugins.indexWhere((preset) => preset.id == old.id);
+    at < 0 ? plugins.add(updated) : plugins[at] = updated;
+    if (selected) _plugin = updated;
+    _presetProblem = null;
+    // Starts a running visualization anew, with the new code.
+    await saveConfig(updated);
+    notifyListeners();
+    return updated;
   }
 
   /// Deletes a preset the user added.
@@ -260,6 +346,33 @@ class VisHost extends ChangeNotifier implements VisContext {
     if (song != null && _random && isRunning) next();
   }
 
+  /// Draws [plugin] in place of the one before, without making it the choice
+  /// that is saved.
+  @protected
+  void present(PresetVisPlugin plugin) {
+    final restart = isRunning;
+    if (restart) stop();
+    _plugin = plugin;
+    _module = 0;
+    if (restart) start();
+  }
+
+  /// What the next frame is drawn from, or null to leave the picture as it
+  /// is.
+  @protected
+  VisInput? input() => (
+    samples: player.engine.visualizationSamples,
+    song: player.playlist.currentEntry,
+    elapsedSec: player.elapsedSec,
+    playing: player.playing,
+    paused: player.paused,
+  );
+
+  /// Whether Escape and Alt+Enter work the visualization's fullscreen while
+  /// it runs.
+  @protected
+  bool get takesKeys => true;
+
   /// Selects [module] of [plugin] (restarting it when one is running,
   /// fullscreen or not as it was).
   void select(PresetVisPlugin plugin, int module) {
@@ -295,15 +408,14 @@ class VisHost extends ChangeNotifier implements VisContext {
     notifyListeners();
   }
 
-  /// [plugins] in the order they are listed and stepped through: those that
-  /// come with the app, then the user's, each by name.
+  /// [plugins] in the order they are listed and stepped through: built-ins
+  /// before the user's presets, each group by name.
   List<PresetVisPlugin> get listedPlugins => [...plugins]..sort(_listedOrder);
 
   static int _listedOrder(PresetVisPlugin a, PresetVisPlugin b) {
     final own = PresetStore.isUserPreset(a);
     if (own != PresetStore.isUserPreset(b)) return own ? 1 : -1;
     final byName = Playlist.compareLogical(a.description, b.description);
-    // Names alike but for case keep one order.
     return byName != 0 ? byName : a.id.compareTo(b.id);
   }
 
@@ -395,7 +507,7 @@ class VisHost extends ChangeNotifier implements VisContext {
     _fullscreen = false;
     _started = true;
     player.engine.startVisualization();
-    HardwareKeyboard.instance.addHandler(_onKey);
+    if (takesKeys) HardwareKeyboard.instance.addHandler(_onKey);
     if (plugin != null) _begin();
     notifyListeners();
   }
@@ -517,17 +629,19 @@ class VisHost extends ChangeNotifier implements VisContext {
     final worker = _worker;
     final size = _size;
     if (module == null || worker == null || size == null || _busy) return;
+    final input = this.input();
+    if (input == null) return;
     _busy = true;
     final run = _run;
-    final samples = player.engine.visualizationSamples;
-    final silent = samples == null || !player.playing || player.paused;
+    final samples = input.samples;
+    final silent = samples == null || !input.playing || input.paused;
     final VisWorkerFrame? frame;
     final titleAge = _songClock.update(
-      song: player.playlist.currentEntry,
+      song: input.song,
       title: title,
-      position: player.elapsedSec,
-      playing: player.playing,
-      paused: player.paused,
+      position: input.elapsedSec,
+      playing: input.playing,
+      paused: input.paused,
       now: _time.elapsed,
     );
     final mask = _newMask;

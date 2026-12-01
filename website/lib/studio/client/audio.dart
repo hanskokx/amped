@@ -6,9 +6,8 @@ library;
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:amped_preset/amped_preset.dart';
 import 'package:web/web.dart' as web;
-
-import '../demo_signal.dart';
 
 const int _window = 1024;
 

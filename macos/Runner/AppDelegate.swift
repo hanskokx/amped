@@ -298,12 +298,18 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
 
   /// Quitting from the menu bar or the Dock lets Dart save the playlist and
   /// window layout first (it exits the process when done); a safety timer
-  /// quits anyway if it does not answer.
+  /// quits anyway if it does not answer. It answers `false` to stay open, while
+  /// it asks about unsaved changes.
   override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard dartReady, let channel = ampedChannel else { return .terminateNow }
-    channel.invokeMethod("quit", arguments: nil)
+    var held = false
+    channel.invokeMethod("quit", arguments: nil) { result in
+      guard result as? Bool == false else { return }
+      held = true
+      NSApp.reply(toApplicationShouldTerminate: false)
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-      NSApp.reply(toApplicationShouldTerminate: true)
+      if !held { NSApp.reply(toApplicationShouldTerminate: true) }
     }
     return .terminateLater
   }
