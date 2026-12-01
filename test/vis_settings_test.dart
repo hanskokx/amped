@@ -1,4 +1,4 @@
-import "package:amped/src/vis/vis_config_page.dart";
+import "package:amped/src/vis/vis_settings.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -8,7 +8,7 @@ void main() {
   Future<void> show(
     WidgetTester tester,
     VisModule module, {
-    VoidCallback? onClose,
+    VoidCallback? onChanged,
   }) async {
     tester.view
       ..physicalSize = const Size(420, 560)
@@ -19,7 +19,9 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: VisConfigPage(module: module, onClose: onClose ?? () {}),
+          body: SingleChildScrollView(
+            child: VisSettings(module: module, onChanged: onChanged ?? () {}),
+          ),
         ),
       ),
     );
@@ -34,8 +36,8 @@ void main() {
               "amped-preset 1\nname: Bare\n[shape s]\npoints: 1\n",
             ).modules.single
             as VisTitledModule;
-    var closed = 0;
-    await show(tester, module, onClose: () => closed++);
+    var changes = 0;
+    await show(tester, module, onChanged: () => changes++);
     expect(find.byType(CheckboxListTile), findsOneWidget);
     await tester.tap(find.text("Show song title"));
     await tester.pump();
@@ -44,8 +46,7 @@ void main() {
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isTrue,
     );
-    await tester.tap(find.text("OK"));
-    expect(closed, 1);
+    expect(changes, 1);
   });
 
   testWidgets("each kind of control changes the preset's configuration", (

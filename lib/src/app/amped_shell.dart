@@ -14,6 +14,7 @@ import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show EdgeInsets;
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart" show WidgetsBinding;
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -46,6 +47,7 @@ import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
 import "../vis/classic_vis_clicks.dart";
 import "../vis/vis_host.dart";
+import "../vis/vis_studio.dart";
 import "amped_dialog.dart";
 import "amped_menus.dart";
 import "app_updates.dart";
@@ -562,6 +564,7 @@ class AmpedShell extends ChangeNotifier {
     changed: notifyListeners,
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
+    mayClose: _mayCloseDialog,
   );
 
   /// What the information dialogs show and how they are answered.
@@ -572,14 +575,26 @@ class AmpedShell extends ChangeNotifier {
 
   /// A dialog's window went away: what it was for ends with it.
   void _onDialogClosed(AmpedDialog dialog, {required bool current}) {
-    if (dialog == AmpedDialog.visConfig) {
-      if (vis.plugin case final plugin?) unawaited(vis.saveConfig(plugin));
+    if (dialog == AmpedDialog.visStudio &&
+        !dialogManager.windows.containsKey(dialog)) {
+      _endVisStudio();
     }
     if (!current) return;
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
     if (dialog == AmpedDialog.resume) requests.answerResume(resume: false);
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
+  }
+
+  /// Whether the user may close [dialog]'s window now: the studio's stays
+  /// while it asks about unsaved changes.
+  bool _mayCloseDialog(AmpedDialog dialog) {
+    final studio = visStudio;
+    if (dialog != AmpedDialog.visStudio || studio == null || !studio.dirty) {
+      return true;
+    }
+    studio.leave(() => dialogManager.close(AmpedDialog.visStudio));
+    return false;
   }
 
   /// A dialog is out of the open ones: a fullscreen window gives the screen
@@ -1756,8 +1771,19 @@ class AmpedShell extends ChangeNotifier {
   /// Minimizes the main window (`ShowWindow(SW_MINIMIZE)`).
   void minimize() => dock.nativeWindowOf(SkinWindow.main)?.minimize();
 
+  /// Whether quitting must wait: the studio has unsaved changes, which it
+  /// is then brought forward to ask about, quitting once that is answered.
+  bool holdQuit() {
+    final studio = visStudio;
+    if (studio == null || !studio.dirty) return false;
+    dialogManager.open(AmpedDialog.visStudio);
+    studio.leave(() => unawaited(quit()));
+    return true;
+  }
+
   /// Saves the window layout and the playlist, and quits.
   Future<void> quit() async {
+    if (holdQuit()) return;
     // A quit is not a crash, however soon after the start.
     await startupGuard?.finish();
     _scripts?.quitting();
@@ -1835,13 +1861,70 @@ class AmpedShell extends ChangeNotifier {
     toggleVisPlugin();
   }
 
-  /// Visualization > Configure plug-in... (Alt+K): the selected module's
-  /// options, saved when the dialog closes and used from its next start.
-  void configureVisPlugin() => dialogManager.open(AmpedDialog.visConfig);
-
-  /// Visualization > Select plug-in... (Ctrl+K): Preferences on the
-  /// Visualization page.
+  /// Visualization > Visualizers... (Ctrl+K, and Alt+K): Preferences on the
+  /// Visualizers page, which has the selected one's settings.
   void selectVisPlugin() => showPreferences(PreferencesPage.visualization);
+
+  /// The preset being edited, while the studio window is open.
+  VisStudio? visStudio;
+
+  /// Opens the studio window on [preset], one of the user's, or brings it
+  /// forward. Unsaved changes to another preset are asked about first.
+  void openVisStudio(PresetVisPlugin preset) {
+    final current = visStudio;
+    if (current == null) return _startVisStudio(preset);
+    dialogManager.open(AmpedDialog.visStudio);
+    if (current.saved.id != preset.id) {
+      current.leave(() => _startVisStudio(preset));
+    }
+  }
+
+  void _startVisStudio(PresetVisPlugin preset) {
+    _endVisStudio();
+    visStudio = VisStudio(vis: vis, preset: preset);
+    dialogManager.open(AmpedDialog.visStudio);
+  }
+
+  void _endVisStudio() {
+    final studio = visStudio;
+    if (studio == null) return;
+    visStudio = null;
+    // Its page is on screen until the next frame.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => studio.dispose())
+      ..scheduleFrame();
+  }
+
+  /// Puts the contents of a preset file the user picks in the studio's
+  /// editor.
+  Future<void> openIntoVisStudio(VisStudio studio) async {
+    final paths = await files.openPanel(
+      localizations.importVisPresetTitle,
+      types: [
+        (localizations.visPresetFiles, Preset.extensions),
+      ],
+    );
+    final path = paths.firstOrNull;
+    if (path == null || !identical(studio, visStudio)) return;
+    try {
+      final file = File(path);
+      if (await file.length() > Preset.maxBytes) {
+        throw const PresetError(1, 1, "A preset can be at most 64 KiB.");
+      }
+      studio.replaceText(await file.readAsString());
+    } on Object catch (error) {
+      vis.reportPresetProblem(path, error);
+    }
+  }
+
+  /// Deletes a preset the user added, and with it any editing of it.
+  Future<void> removeVisPreset(PresetVisPlugin preset) async {
+    if (visStudio?.saved.id == preset.id) {
+      dialogManager.close(AmpedDialog.visStudio);
+      _endVisStudio();
+    }
+    await vis.removePreset(preset);
+  }
 
   /// Adds the preset at [path], showing the visualization's preferences when
   /// it has errors.

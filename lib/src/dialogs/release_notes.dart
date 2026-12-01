@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:amped_update_checker/amped_update_checker.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
@@ -8,8 +10,8 @@ import "package:material_ui/material_ui.dart";
 /// addresses as links. Each is headed by its version when there is more than
 /// one.
 ///
-/// This covers what the changelog and GitHub's release pages use. Anything
-/// else, such as a table, stays as it is written.
+/// This covers what the changelog, GitHub's release pages and the visualizer
+/// language's reference use. Anything else stays as it is written.
 class ReleaseNotesView extends StatefulWidget {
   const ReleaseNotesView({
     required this.releases,
@@ -54,7 +56,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
         // The other HTML in the notes: comments are hidden, and keys are set
         // as code.
         extensionSet: md.ExtensionSet(
-          const [md.FencedCodeBlockSyntax()],
+          const [md.FencedCodeBlockSyntax(), md.TableSyntax()],
           [md.StrikethroughSyntax(), md.AutolinkExtensionSyntax()],
         ),
         encodeHtml: false,
@@ -144,6 +146,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
     "pre",
     "blockquote",
     "hr",
+    "table",
     "h1",
     "h2",
     "h3",
@@ -236,11 +239,51 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
         ]);
       case "hr":
         return const Divider();
+      case "table":
+        return _table(element);
       case "h1" || "h2" || "h3" || "h4" || "h5" || "h6":
         return _text(_spans(children), style: theme.textTheme.titleSmall);
       default:
         return _blocks(children);
     }
+  }
+
+  static List<md.Element> _elements(md.Element element) => [
+    ...?element.children?.whereType<md.Element>(),
+  ];
+
+  /// A table: its head in bold over its rows.
+  Widget _table(md.Element table) {
+    final rows = [
+      for (final part in _elements(table))
+        for (final row in _elements(part)) _elements(row),
+    ];
+    final columns = rows.fold(0, (most, row) => max(most, row.length));
+    if (columns == 0) return const SizedBox.shrink();
+    return Table(
+      border: TableBorder.all(color: Theme.of(context).dividerColor),
+      children: [
+        for (final row in rows)
+          TableRow(
+            children: [
+              for (var i = 0; i < columns; i++)
+                Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: i < row.length
+                      ? Text.rich(
+                          TextSpan(
+                            style: row[i].tag == "th"
+                                ? const TextStyle(fontWeight: FontWeight.bold)
+                                : null,
+                            children: _spans(row[i].children ?? const []),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+            ],
+          ),
+      ],
+    );
   }
 
   /// A block of text. What is copied from it ends its line.

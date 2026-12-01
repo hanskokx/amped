@@ -1,11 +1,11 @@
-/// The sound the studio starts with: a short loop made here, from sines and
-/// noise, so that no recording comes with the site.
+/// The sound a studio previews a preset with when it has no other: a short
+/// loop made here, from sines and noise, so that no recording comes with it.
 library;
 
-import 'dart:math';
-import 'dart:typed_data';
+import "dart:math";
+import "dart:typed_data";
 
-/// A sound's two channels.
+/// A sound"s two channels.
 class StereoSound {
   StereoSound(this.left, this.right, this.sampleRate);
 
@@ -18,14 +18,19 @@ class StereoSound {
 
 const int _rate = 44100;
 
-/// A beat's length at 120 beats a minute.
+/// A beat"s length at 120 beats a minute.
 const double _beat = 0.5;
 
 const int _bars = 8;
 
-/// The root of each bar's chord, in semitones from A, and whether it is
+/// The root of each bar"s chord, in semitones from A, and whether it is
 /// minor: A minor, F, C and G.
-const List<(int, bool)> _chords = [(0, true), (-4, false), (3, false), (-2, false)];
+const List<(int, bool)> _chords = [
+  (0, true),
+  (-4, false),
+  (3, false),
+  (-2, false),
+];
 
 double _pitch(num semitones) => 220 * pow(2, semitones / 12).toDouble();
 
@@ -39,7 +44,12 @@ StereoSound demoSignal() {
 
   /// Adds what [wave] gives for each of [seconds] from [start], placed from
   /// left (-1) to right (1) by [pan].
-  void play(double start, double seconds, double Function(double t) wave, {double pan = 0}) {
+  void play(
+    double start,
+    double seconds,
+    double Function(double t) wave, {
+    double pan = 0,
+  }) {
     final first = (start * _rate).round();
     final count = (seconds * _rate).round();
     final toLeft = min(1.0, 1 - pan), toRight = min(1.0, 1 + pan);
@@ -63,7 +73,10 @@ StereoSound demoSignal() {
       final frequency = _pitch(root + note);
       play(start, 4 * _beat, (t) {
         final swell = min(1.0, min(t / 0.3, (4 * _beat - t) / 0.2));
-        return (sin(2 * pi * frequency * t) + 0.3 * sin(4 * pi * frequency * t)) * 0.035 * swell;
+        return (sin(2 * pi * frequency * t) +
+                0.3 * sin(4 * pi * frequency * t)) *
+            0.035 *
+            swell;
       }, pan: (i - 1) * 0.5);
     }
 
@@ -78,7 +91,9 @@ StereoSound demoSignal() {
         // The snare, on the second and fourth beats.
         if (beat.isOdd) {
           play(at, 0.2, (t) {
-            return ((random.nextDouble() * 2 - 1) * 0.2 + sin(2 * pi * 185 * t) * 0.12) * exp(-t / 0.05);
+            return ((random.nextDouble() * 2 - 1) * 0.2 +
+                    sin(2 * pi * 185 * t) * 0.12) *
+                exp(-t / 0.05);
           });
         }
       }
@@ -98,9 +113,13 @@ StereoSound demoSignal() {
         play(at + _beat / 2, _beat / 2, (t) {
           var value = 0.0;
           for (var harmonic = 1; harmonic <= 6; harmonic++) {
-            value += sin(2 * pi * frequency * harmonic * t) / (harmonic * harmonic);
+            value +=
+                sin(2 * pi * frequency * harmonic * t) / (harmonic * harmonic);
           }
-          return value * 0.2 * min(1, t / 0.005) * min(1, (_beat / 2 - t) / 0.02);
+          return value *
+              0.2 *
+              min(1, t / 0.005) *
+              min(1, (_beat / 2 - t) / 0.02);
         });
       }
     }
@@ -111,7 +130,8 @@ StereoSound demoSignal() {
         final note = [0, third, 7, 12, 7, third][step % 6] + root + 24;
         final frequency = _pitch(note);
         play(start + step * _beat / 4, _beat / 4, (t) {
-          return (sin(2 * pi * frequency * t) + 0.25 * sin(6 * pi * frequency * t)) *
+          return (sin(2 * pi * frequency * t) +
+                  0.25 * sin(6 * pi * frequency * t)) *
               0.09 *
               min(1, t / 0.003) *
               exp(-t / 0.07);

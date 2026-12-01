@@ -7,6 +7,7 @@ export "package:amped_vis_api/amped_vis_api.dart";
 
 export "src/bundled_presets.dart";
 export "src/preset.dart" show Preset, PresetControl, PresetControlKind;
+export "src/preset_demo_signal.dart";
 export "src/preset_error.dart";
 export "src/preset_error_help.dart";
 export "src/preset_format.dart";

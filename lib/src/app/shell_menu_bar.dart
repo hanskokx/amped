@@ -83,6 +83,8 @@ class ShellMenuBar {
       case "about":
         shell.dialogManager.open(AmpedDialog.about);
       case "quit":
+        // Said at once: the runner quits by itself when nothing answers.
+        if (shell.holdQuit()) return false;
         await shell.quit();
     }
   }

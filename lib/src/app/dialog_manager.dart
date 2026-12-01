@@ -23,6 +23,7 @@ class DialogManager {
     required this._changed,
     required this._closedByUser,
     required this._removed,
+    required this._mayClose,
   });
 
   final PlayerState player;
@@ -38,6 +39,10 @@ class DialogManager {
 
   /// A dialog was taken out of [windows] after its window went away.
   final void Function(AmpedDialog dialog) _removed;
+
+  /// Whether a window the user asked to close may go: one with unsaved work
+  /// stays, and asks about it.
+  final bool Function(AmpedDialog dialog) _mayClose;
 
   /// The open dialog windows.
   final Map<AmpedDialog, AppWindowController> windows = {};
@@ -200,7 +205,7 @@ class DialogManager {
         AmpedDialog.about => localizations.aboutAmpedTitle,
         AmpedDialog.vis => localizations.ampedVisualizationWindow,
         AmpedDialog.video => localizations.ampedVideoWindow,
-        AmpedDialog.visConfig => localizations.configureVisualizationTitle,
+        AmpedDialog.visStudio => localizations.visStudioTitle,
         AmpedDialog.fileInfo => localizations.fileInfoTitle,
         AmpedDialog.editMetadata => localizations.editMetadataTitle,
         AmpedDialog.remoteLogin => localizations.remoteLoginTitle,
@@ -352,6 +357,7 @@ class _DialogDelegate with AppWindowDelegate {
   @override
   void onWindowCloseRequested(AppWindowController controller) {
     unawaited(shell.remember(dialog));
+    if (!shell._mayClose(dialog)) return;
     super.onWindowCloseRequested(controller);
   }
 

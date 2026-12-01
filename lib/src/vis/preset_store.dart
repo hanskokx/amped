@@ -130,6 +130,50 @@ class PresetStore {
     return PresetVisPlugin.parse(_userId(file.path), source);
   }
 
+  /// Saves [source], which must load, as a new preset of the user's, in a
+  /// file named after it that no other preset has. Throws a [PresetError] or
+  /// [FileSystemException].
+  Future<PresetVisPlugin> create(String source) async {
+    final preset = _parse(source);
+    final folder = await (await _folder()).create(recursive: true);
+    // A slash in the name is not a folder's.
+    final base = _fileName(
+      "${preset.name.replaceAll(RegExp(r"[/\\.]"), " ")}.${Preset.extension}",
+    );
+    var file = File("${folder.path}/$base.${Preset.extension}");
+    for (var n = 2; file.existsSync(); n++) {
+      file = File("${folder.path}/$base-$n.${Preset.extension}");
+    }
+    await file.writeAsString(source, flush: true);
+    return PresetVisPlugin.parse(_userId(file.path), source);
+  }
+
+  /// Writes [source], which must load, over the file of a preset the user
+  /// added. The preset keeps its ID. Throws a [PresetError] or
+  /// [FileSystemException].
+  Future<PresetVisPlugin> save(PresetVisPlugin plugin, String source) async {
+    if (!isUserPreset(plugin)) {
+      throw ArgumentError.value(plugin.id, "plugin", "Not the user's preset");
+    }
+    _parse(source);
+    final folder = await (await _folder()).create(recursive: true);
+    final path = "${folder.path}/${_fileOf(plugin.id)}";
+    // Written beside and moved into place, so that a failed write leaves the
+    // preset as it was.
+    final next = File("$path.saving");
+    await next.writeAsString(source, flush: true);
+    await next.rename(path);
+    return PresetVisPlugin.parse(plugin.id, source);
+  }
+
+  /// [source] compiled, once it is known to be small enough to load again.
+  static Preset _parse(String source) {
+    if (utf8.encode(source).length > Preset.maxBytes) {
+      throw const PresetError(1, 1, "A preset can be at most 64 KiB.");
+    }
+    return Preset.parse(source);
+  }
+
   /// Deletes the file of a preset the user added.
   Future<void> remove(PresetVisPlugin plugin) async {
     if (!isUserPreset(plugin)) return;

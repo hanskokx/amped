@@ -1281,11 +1281,7 @@
   "@startStopPlugin": {
     "description": "Menu entry that starts or stops the selected visualization plug-in."
   },
-  "configurePlugin": "Configure plug-in...",
-  "@configurePlugin": {
-    "description": "Menu entry that opens the selected plug-in's configuration. The trailing ellipsis marks that a window opens."
-  },
-  "selectPlugin": "Select plug-in...",
+  "selectPlugin": "Visualizers...",
   "@selectPlugin": {
     "description": "Menu entry that chooses the visualization plug-in. The trailing ellipsis marks that a window opens."
   },
@@ -1504,10 +1500,6 @@
   "@aboutAmpedTitle": {
     "description": "Title of the About dialog."
   },
-  "configureVisualizationTitle": "Configure Visualization",
-  "@configureVisualizationTitle": {
-    "description": "Title of the visualization plug-in configuration dialog."
-  },
   "fileTypes": "File Types",
   "@fileTypes": {
     "description": "Preferences page that chooses which file types open with Amped."
@@ -1564,19 +1556,157 @@
   "@skinInstallHint": {
     "description": "Instructions for installing a skin archive."
   },
-  "visualizationPlugins": "Visualization plug-ins",
-  "@visualizationPlugins": {
-    "description": "Heading of the list of visualization plug-ins."
+  "visualizers": "Visualizers",
+  "@visualizers": {
+    "description": "Heading and Preferences page of the visualizer presets."
+  },
+  "visBuiltInHeading": "Built-in",
+  "@visBuiltInHeading": {
+    "description": "Heading over the visualizers that come with the app."
+  },
+  "visCustomHeading": "Custom",
+  "@visCustomHeading": {
+    "description": "Heading over the visualizers the user imported or copied."
+  },
+  "visActive": "Active",
+  "@visActive": {
+    "description": "What a screen reader says for the check mark by the visualizer in use."
+  },
+  "visPresetAuthor": "By {author}",
+  "@visPresetAuthor": {
+    "description": "Who made a visualizer.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "copyVisPreset": "Copy",
+  "@copyVisPreset": {
+    "description": "Button that makes an editable copy of a built-in visualizer."
+  },
+  "visPresetCopyName": "{name} copy",
+  "@visPresetCopyName": {
+    "description": "The name a copy of a visualizer is given.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editVisPreset": "Edit...",
+  "@editVisPreset": {
+    "description": "Button that opens a visualizer in the studio window."
+  },
+  "visResetSettings": "Reset settings",
+  "@visResetSettings": {
+    "description": "Button that puts a visualizer's settings back to its own defaults."
+  },
+  "visStudioTitle": "Visualizer Studio",
+  "@visStudioTitle": {
+    "description": "Title of the window that edits a visualizer."
+  },
+  "visStudioUnsavedName": "{name} (not saved)",
+  "@visStudioUnsavedName": {
+    "description": "The studio's heading while a visualizer has unsaved changes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visStudioOpenFile": "Open file...",
+  "@visStudioOpenFile": {
+    "description": "Button that puts a preset file's contents in the studio's editor."
+  },
+  "visStudioFormat": "Format",
+  "@visStudioFormat": {
+    "description": "Button that tidies the spacing of a visualizer's code."
+  },
+  "visStudioRevert": "Revert",
+  "@visStudioRevert": {
+    "description": "Button that drops unsaved changes to a visualizer."
+  },
+  "visStudioReference": "Language reference",
+  "@visStudioReference": {
+    "description": "Button that shows or hides the visualizer language's documentation."
+  },
+  "visStudioLoads": "Loads. {used} of {most} operations a frame.",
+  "@visStudioLoads": {
+    "description": "Shown when a visualizer's code has no errors.",
+    "placeholders": {
+      "used": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "most": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "visStudioGoToLine": "Go to the line",
+  "@visStudioGoToLine": {
+    "description": "Button that moves the cursor to the line with an error."
+  },
+  "visStudioFormatNeedsNoErrors": "Only code without errors can be formatted.",
+  "@visStudioFormatNeedsNoErrors": {
+    "description": "Shown when code with errors can't be formatted."
+  },
+  "visStudioAlreadyFormatted": "Already formatted.",
+  "@visStudioAlreadyFormatted": {
+    "description": "Shown when formatting changes nothing."
+  },
+  "visStudioTabIndents": "Tab indents. Press Esc, then Tab, to leave the editor.",
+  "@visStudioTabIndents": {
+    "description": "Says what the Tab key does in the code editor."
+  },
+  "visStudioTabLeaves": "Tab now moves to the next control.",
+  "@visStudioTabLeaves": {
+    "description": "Shown after Esc is pressed in the code editor."
+  },
+  "visStudioRestart": "Restart",
+  "@visStudioRestart": {
+    "description": "Tooltip of the button that starts the preview over."
+  },
+  "visStudioSoundHint": "Follows what's playing. With nothing playing, uses a demo signal.",
+  "@visStudioSoundHint": {
+    "description": "Says what sound the studio's preview reacts to."
+  },
+  "visStudioSampleTitle": "Sample title",
+  "@visStudioSampleTitle": {
+    "description": "Label of the song title the preview shows with the demo signal."
+  },
+  "visStudioShowTitleAgain": "Show again",
+  "@visStudioShowTitleAgain": {
+    "description": "Button that shows the song title in the preview again."
+  },
+  "visStudioUnsavedTitle": "Save changes?",
+  "@visStudioUnsavedTitle": {
+    "description": "Title of the question about unsaved changes to a visualizer."
+  },
+  "visStudioUnsavedQuestion": "{name} has unsaved changes.",
+  "@visStudioUnsavedQuestion": {
+    "description": "Asks what to do with unsaved changes to a visualizer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visStudioDiscard": "Discard",
+  "@visStudioDiscard": {
+    "description": "Button that drops unsaved changes."
   },
   "importVisPreset": "Import preset...",
   "@importVisPreset": {
     "description": "Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens."
   },
-  "exportVisPreset": "Export preset...",
+  "exportVisPreset": "Export...",
   "@exportVisPreset": {
     "description": "Button that saves a copy of the selected visualizer preset. The trailing ellipsis marks that a dialog opens."
   },
-  "removeVisPreset": "Remove preset...",
+  "removeVisPreset": "Remove...",
   "@removeVisPreset": {
     "description": "Button that deletes a visualizer preset the user added, after asking."
   },
@@ -1600,10 +1730,6 @@
   "visPresetFiles": "Visualizer presets (*.ampvis;*.avz;*.aviz)",
   "@visPresetFiles": {
     "description": "Name of the visualizer preset file type in file dialogs."
-  },
-  "configureActivePlugin": "Configure active plug-in",
-  "@configureActivePlugin": {
-    "description": "Button that opens the configuration of the active plug-in."
   },
   "start": "Start",
   "@start": {
@@ -3244,27 +3370,6 @@
   "@mobileNotAPreset": {"description": "Phone and tablet app: message when a picked or opened file is no visualizer preset.", "placeholders": {"file": {"type": "String"}}},
   "mobilePresetFailed": "Something went wrong with the preset file.",
   "@mobilePresetFailed": {"description": "Phone and tablet app: message when importing, opening, exporting or sharing a visualizer preset fails."},
-  "visPresetAuthor": "By {author}",
-  "@visPresetAuthor": {
-    "description": "Who made a visualizer.",
-    "placeholders": {
-      "author": {
-        "type": "String"
-      }
-    }
-  },
-  "visResetSettings": "Reset settings",
-  "@visResetSettings": {
-    "description": "Button that puts a visualizer's settings back to its own defaults."
-  },
-  "visBuiltInHeading": "Built-in",
-  "@visBuiltInHeading": {
-    "description": "Heading over the visualizers that come with the app."
-  },
-  "visCustomHeading": "Custom",
-  "@visCustomHeading": {
-    "description": "Heading over the visualizers the user imported or copied."
-  },
   "visShareNamed": "Share {name}",
   "@visShareNamed": {"description": "Phone and tablet app: name of the share button beside a visualizer the user added.", "placeholders": {"name": {"type": "String"}}},
   "visSettingsFor": "Settings for {name}",

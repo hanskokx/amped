@@ -24,7 +24,7 @@ extension PreferencesPageX on PreferencesPage {
     PreferencesPage.skins => localizations.skins,
     PreferencesPage.skinsInstalled => localizations.skinsInstalled,
     PreferencesPage.skinsOnline => localizations.skinsOnline,
-    PreferencesPage.visualization => localizations.visualization,
+    PreferencesPage.visualization => localizations.visualizers,
     PreferencesPage.updates => localizations.updatePreferences,
   };
 

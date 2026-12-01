@@ -423,7 +423,7 @@ class ShellWasabiHost implements WasabiHost {
       case "VIS_MENU":
         shell.showMenu(AmpedMenus.visualizerOptions(shell), null);
       case "VIS_CFG":
-        shell.configureVisPlugin();
+        shell.selectVisPlugin();
       // The video's buttons.
       case "VID_FS":
         shell.toggleVideoFullscreen();
