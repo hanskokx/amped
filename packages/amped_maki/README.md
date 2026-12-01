@@ -51,5 +51,4 @@ dart test
 
 ## License
 
-No license has been chosen for this package yet, so all rights are reserved
-for now.
+This package is covered by the license of the Amped repository it is part of.

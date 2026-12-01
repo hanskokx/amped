@@ -110,7 +110,7 @@ BEGIN
             VALUE "FileDescription", "amped" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "amped" "\0"
-            VALUE "LegalCopyright", "Copyright (C) " AMPED_COPYRIGHT_YEARS " Hans Kokx. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) " AMPED_COPYRIGHT_YEARS " Hans Kokx." "\0"
             VALUE "OriginalFilename", "amped.exe" "\0"
             VALUE "ProductName", "amped" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
