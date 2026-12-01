@@ -16,7 +16,7 @@ doesn't depend on it directly.
   `VisFrame.analyze` works one out from the latest samples.
 - `VisModule` is one visualization: its settings, and `init`, `render` and
   `quit`. `VisPlugin` is a set of them with a configuration it can save and
-  load. In Amped, each [preset](../amped_vis/doc/preset-language.md) is one.
+  load. In Amped, each [preset](../amped_preset/doc/preset-language.md) is one.
 - `VisSurface` is the picture it draws into, with a line of text the host
   draws over it, and `VisContext` is what a running module can ask of the
   player (the song's name and the position).

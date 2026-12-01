@@ -21,9 +21,17 @@ handlers:
     secure: always
 
   # The other pages are each an index.html in a folder of their own.
-  - url: /(privacy|terms)/?
+  - url: /(privacy|terms|studio)/?
     static_files: build/jaspr/\1/index.html
-    upload: build/jaspr/(privacy|terms)/index\.html
+    upload: build/jaspr/(privacy|terms|studio)/index\.html
+    expiration: 5m
+    secure: always
+
+  # The studio's scripts and styles must match its page, so they are kept no
+  # longer than it is.
+  - url: /(studio\.dart\.js|studio_worker\.dart\.js|studio\.css)
+    static_files: build/jaspr/\1
+    upload: build/jaspr/(studio\.dart\.js|studio_worker\.dart\.js|studio\.css)
     expiration: 5m
     secure: always
 

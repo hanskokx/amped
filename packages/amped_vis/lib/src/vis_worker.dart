@@ -3,7 +3,6 @@ import "dart:isolate";
 import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
-import "package:amped_vis_api/amped_vis_api.dart";
 
 import "classic_vis.dart";
 

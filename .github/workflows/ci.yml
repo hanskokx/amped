@@ -41,6 +41,24 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The website compiles the preset engine to JavaScript, with Dart alone, so
+  # a change to it must not need Flutter. A change to the website alone is
+  # built when it is deployed.
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart analyze lib web
+      - run: dart pub global activate jaspr_cli 0.24.0-beta.2
+      - run: dart pub global run jaspr_cli:jaspr build
+
   # The tests build neither phone app, and the Release workflow can only be
   # tried by publishing, so each is built here as it builds them.
   android:

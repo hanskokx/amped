@@ -132,8 +132,13 @@ void renderCases(List<Case> cases, void Function(String line) print) {
   }
 }
 
-String _warp(String sx, String sy, {String grid = "32x24", String fade = "1"}) =>
-    '''
+String _warp(
+  String sx,
+  String sy, {
+  String grid = "32x24",
+  String fade = "1",
+}) =>
+    """
 amped-preset 1
 name: Warp
 [frame]
@@ -151,7 +156,7 @@ y = floor(n / 12) / 4 - 0.9
 size = 0.15
 color = hsv(i, 0.9, 1)
 visible = frame % 20 < 3
-''';
+""";
 
 /// Warps that send colors from far outside the picture, from just outside and
 /// just inside its edges, and from places too large for 32 bits once in the
@@ -184,7 +189,7 @@ List<Case> extremeCases() => [
       height: height,
       frames: 90,
     ),
-  Case("wild-shapes", '''
+  const Case("wild-shapes", """
 amped-preset 1
 name: Wild
 [init]
@@ -215,8 +220,8 @@ x = v % 1.7
 y = pow(-2, n % 5) / 17 + round(v - 0.5) / 9 + asin(2) + sqrt(-v)
 size = spec(i * 9 - 4) + wave(-i) * 0.1
 alpha = 0.5
-'''),
-  Case("wild-numbers", '''
+"""),
+  const Case("wild-numbers", """
 amped-preset 1
 name: Numbers
 [frame]
@@ -232,5 +237,5 @@ size = 0.04
 x = mix(-xmax, xmax, i)
 y = fract(m * i / 1000 + f * 0.01 + s * 0.001 + (-7 % 3) * 0.02 + round(-2.5 * i) * 0.01)
 color = hsv(m * i, 1, 1)
-'''),
+"""),
 ];
