@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
 - You can write presets in your browser with the new **Visualizer Studio** on
   Amped's website: the code beside the running picture, with errors shown at
