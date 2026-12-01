@@ -1,25 +1,18 @@
-# Amped visualizer presets: format 1
+# Make your own visualizer
 
-**Status: draft.** The core and motion stages are implemented in
-`packages/amped_preset`. Format 1 can still change until it ships in a release.
-Numbers marked *(provisional)* are to be tuned with real music and slower
-machines before then.
+A preset is a short text file that makes one visualization. You describe what
+to draw and how it should react to the music, and Amped does the drawing. There
+is nothing to install or compile, and the same file works on every system Amped
+runs on.
 
-A preset is a text file that describes one visualization. The preset says
-where to draw; Amped does the drawing. It runs on every platform Amped does,
-with nothing to compile.
+**New to this?** Load one of the built-in presets, change a number or a color,
+and watch what happens. Or start with the example below: it draws a ring that
+swells with the bass. This page explains everything a preset can say, so you
+can read it as you need it.
 
-## Goals
-
-- One short file per visualization, easy to read, edit and share.
-- Safe to open from a stranger: no files, no network, no open-ended loops, and
-  a fixed ceiling on the work one frame can ask for.
-- Every mistake is reported when the preset loads, with a line number. A
-  loaded preset has no runtime errors.
-- The same file is accepted or rejected the same way on every machine.
-
-Not goals: per-pixel code, user shaders, or reading other players' preset
-formats.
+**Sharing is safe.** A preset can't touch your files or use the network, and
+there are limits on how much work it can ask for. If it has a mistake, you're
+told which line to fix.
 
 ## A complete preset
 
@@ -477,8 +470,8 @@ pictures need not match pixel for pixel across versions.
 | Kept variables in a shape | 8 |
 | Nested parentheses, calls and prefix operators | 64 |
 | Operations deep in one expression, such as a long sum | 256 |
-| Operations per frame | 1,000,000 *(provisional)* |
-| Pixels painted by shapes per frame | 8 times the picture's pixels *(provisional)* |
+| Operations per frame | 1,000,000 |
+| Pixels painted by shapes per frame | 8 times the picture's pixels |
 
 **Operations** are counted from the source when it loads. Each operator,
 function call, variable or input read and assignment counts as 1, and a
@@ -497,10 +490,8 @@ happens; the app doesn't.
 
 ## Audio analysis
 
-Amped computes the audio inputs from a `VisFrame`
-([amped_vis_api](../../amped_vis_api)), which holds each channel's waveform
-and spectrum. It is made from the latest 1024 samples, as the decoder produced
-them: the volume doesn't change them. When nothing is playing or playback is
+Amped works out the audio inputs from each channel's waveform and spectrum.
+They come from the latest 1024 samples, as the decoder produced them: the volume doesn't change them. When nothing is playing or playback is
 paused, the frame is silent.
 
 - **Waveform:** the newest 576 samples of each channel, from -1 to 1.
@@ -519,8 +510,6 @@ them out), and in frequency, so music crowds toward low `f` (`spec(i ^ 2)`
 spreads it out).
 
 A band's raw level is the mean of its spectrum values over both channels.
-*(The bands and everything below are provisional.)*
-
 | Band | Values | At 44.1 kHz |
 |---|---|---|
 | bass | 0 to 5 | 43 to 258 Hz |
@@ -610,109 +599,3 @@ y = r * sin(i * tau)
 color = hsv(hue + i * 0.2, 0.8, 1)
 size = 0.008
 ```
-
-## How it fits the visualization API
-
-A preset runs as a `VisModule`, so the host, the visualization window,
-fullscreen and Random treat it like any other.
-
-| `VisModule` | Preset module |
-|---|---|
-| `description` | `name` |
-| `settings` | built from the controls |
-| `showTitle`, `titleStyle` | the [song title](#song-title); `VisTitledModule` in `amped_vis` adds them to `VisModule` |
-| `init` / `render` / `quit` | create state / run a frame / drop state |
-
-A preset's picture follows its window, which Amped keeps within 1080p, and a
-frame is drawn at most every 16 ms.
-
-The preset's source reaches the worker isolate, which builds its own
-plug-ins, through the plug-in's factory. Every plug-in the host lists is a
-preset: the list is empty while they load, and changes as the user adds and
-removes them.
-
-Sharing is the file itself: import it or drop it on Amped, export it, or copy
-and paste its text. A preset is added only after it loads without errors. The
-app keeps added presets in the `presets` folder of its support directory, each
-with the extension it came with, and loads every `.ampvis`, `.avz` and
-`.aviz` file there. On macOS, Windows and Linux, each of the three extensions
-is a file type that opens in Amped. The app ships [its own](#bundled-presets)
-presets in `assets/visualizers`.
-
-## Bundled presets
-
-The first is the one selected until the user picks another.
-
-| File | Name | What it shows, and what it uses |
-|---|---|---|
-| `shapeshifter.ampvis` | Shapeshifter | six wave forms and six warps that change on separate clocks and slide into each other: `select`, `mix`, `rand`, `beat`, kept particles |
-| `harbor_lights.ampvis` | Harbor Lights | an analyzer of lit windows with beacons and a reflection, under an oscilloscope: `move` for blocks, `keep` for falling levels, trails on the oscilloscope alone |
-| `sediment.ampvis` | Sediment | an analyzer over a voiceprint that sinks from it: a warp by whole pixels, `[palette]`, `repeat` |
-| `long_exposure.ampvis` | Long Exposure | a voiceprint rolling sideways, the channels together or mirrored: a warp by whole pixels, `dim`, `[palette]`, `specl` and `specr` |
-| `waveform.ampvis` | Waveform | the waveform as one line |
-| `milkdrop.ampvis` | MilkDrop (classic motion) | see [below](#what-porting-milkdrop-showed) |
-| `pulse_ring.ampvis` | Pulse Ring | the first example above |
-| `spectrum_bars.ampvis` | Spectrum Bars | the second example |
-| `beat_tunnel.ampvis` | Beat Tunnel | the third example |
-
-All but MilkDrop are Amped's own. MilkDrop's file carries the BSD notice of
-the source it ports from; Amped also lists that notice with its licenses.
-
-**Moving by whole pixels.** A warp that moves the picture by a fraction of a
-pixel blends neighboring pixels, which blurs a picture that is kept for long.
-Sediment and Long Exposure add up the distance in a shared variable, move
-only by its whole part (`sy = y + rows * pixel`), and draw the new row or
-column that thick.
-
-## Build stages
-
-1. **Core** (done): parsing, errors, limits, controls, audio inputs,
-   `[init]`, `[frame]`, shapes, `background`, import and export.
-2. **Motion** (done): `fade` and `[warp]`.
-3. **Editor** (done): the studio on Amped's website, with a live preview.
-4. **Gallery:** browsing and sharing on the website.
-
-## What porting MilkDrop showed
-
-`assets/visualizers/milkdrop.ampvis` ports MilkDrop 2's per-vertex warp, decay,
-and circle and spiral waves, from a mirror of its BSD-licensed source. The
-warp, with its zoom, zoom exponent, stretch, rotation, translation and
-time-varying ripple, is written out in full. `rad` and `ang` are taken to be
-measured after the aspect correction; the source that computes them was not
-read. The preset's per-frame motion is new.
-
-Where the port differs, or MilkDrop needs something format 1 lacks:
-
-| MilkDrop | In format 1 |
-|---|---|
-| Waveform smoothing, a filter running along the points | no value carries from point to point (a kept value is each point's own); the port weighs four samples |
-| The same calculation on several samples | no user functions; the port repeats it |
-| The picture wraps around at its edges | a source outside the picture is `background` |
-| Motion is per frame | the preset scales it by `dt * 60` |
-| `bass_att` and friends | the preset smooths `bass_rel` itself |
-| Its own waveform and band scaling | Amped's, so the response differs |
-| Video echo | the previous picture can only be read once |
-| Custom shapes | no filled shapes |
-| Custom waves that keep state | `keep` now covers a point's own state; not ported |
-| `megabuf` | no memory that any point can read |
-| MilkDrop 2 pixel shaders | not possible |
-| `.milk` files | not read |
-
-Motion vectors, borders, the other wave modes, blending between presets and
-the post-processing switches are not ported.
-
-## Left out of format 1
-
-Each can be added in a later version without changing what existing presets
-mean:
-
-- arrays, or memory that other points can read
-- shape blocks that change shared variables
-- smooth noise
-- wrapping the previous picture around its edges
-- filled shapes
-- user functions
-- values carried from one point to the next, as filters along a wave need
-- images and text, and a say in the title line's words or font
-- a live change of code that keeps variables and trails (editor behavior,
-  not part of the file)

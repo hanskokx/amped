@@ -9,7 +9,8 @@ The engine of Amped's visualizer presets. It is pure Dart, with no Flutter,
 - The preset language, described in
   [doc/preset-language.md](doc/preset-language.md). `Preset.parse` compiles
   one, or throws a `PresetError` with the line and column. `Preset.extensions`
-  lists the extensions a preset file can have.
+  lists the extensions a preset file can have. How it fits into Amped is in
+  [doc/implementation-notes.md](doc/implementation-notes.md).
 - `PresetVisPlugin` runs a preset as a visualization plug-in of
   [amped_vis_api](../amped_vis_api), which is re-exported here. In the app,
   [amped_vis](../amped_vis) runs it in an isolate.

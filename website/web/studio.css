@@ -552,6 +552,35 @@
   font-size: 1.2rem;
 }
 
+.studio .reference-text .contents {
+  margin-top: 24px;
+  padding: 4px 18px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.studio .reference-text .contents h2 {
+  margin-top: 12px;
+}
+
+.studio .reference-text .contents ul {
+  padding-left: 1.2em;
+  line-height: 1.7;
+}
+
+/* The sections in two columns, where the panel has room. */
+.studio .reference-text .contents > ul {
+  columns: 2 220px;
+}
+
+.studio .reference-text .contents li {
+  break-inside: avoid;
+}
+
+.studio .reference-text .contents a {
+  color: var(--accent-soft);
+}
+
 .studio .reference-text pre {
   padding: 12px;
   overflow-x: auto;
