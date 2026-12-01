@@ -2,6 +2,18 @@
 
 ## 0.1.6
 
+- On macOS, Windows and Linux, Amped can now download a new version to your
+  Downloads folder and open it. It picks the file that suits your computer and
+  how you installed Amped, and checks the download before opening it. You still
+  finish installing it yourself.
+- On computers, **Preferences > Updates** lets you choose to **Update
+  automatically**, **Only notify me** (the default) or **Don't check for
+  updates**.
+- On computers, the window that announces a new version now formats its release
+  notes, with lists, bold text and links, instead of showing the Markdown
+  they're written in.
+- On computers, Amped now sends you to its website to download a new version
+  yourself.
 - With the Amped Modern skin, **Playback Notifications** can be turned on again
   when the skin's own option is on **Never show**, as it is until you pick
   another.

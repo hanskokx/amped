@@ -35,8 +35,10 @@ class LegalPage extends StatelessComponent {
       'When Amped goes online',
       [
         'On computers, Amped checks this website for a new version when it '
-            'starts and every hour while it runs. The check sends nothing about '
-            'you or your library.',
+            'starts and every hour while it runs, unless you turn that off in '
+            'Preferences. The check sends nothing about you or your library. '
+            'If you have Amped download a new version, or let it update '
+            'automatically, it downloads it from GitHub.',
         'Otherwise, Amped connects to other services to do what you ask of it. '
             'These include the servers, shares, streams, podcasts and accounts '
             'you add (such as Plex, Jellyfin, Subsonic, Audiobookshelf and '

@@ -10,6 +10,7 @@ enum PreferencesPage {
   skinsInstalled,
   skinsOnline,
   visualization,
+  updates,
 }
 
 /// The label and tree depth of a [PreferencesPage].
@@ -24,6 +25,7 @@ extension PreferencesPageX on PreferencesPage {
     PreferencesPage.skinsInstalled => localizations.skinsInstalled,
     PreferencesPage.skinsOnline => localizations.skinsOnline,
     PreferencesPage.visualization => localizations.visualization,
+    PreferencesPage.updates => localizations.updatePreferences,
   };
 
   /// The indentation level in the sidebar: one for the children of Skins,

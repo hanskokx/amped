@@ -135,6 +135,6 @@ void main() {
       ],
     }, platform: "linux");
     expect(info?.buildNumber, 7);
-    expect(info?.notes, "• A\n• B");
+    expect(info?.notes, "- A\n- B");
   });
 }

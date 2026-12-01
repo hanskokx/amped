@@ -7,6 +7,7 @@ import "pages/library_preferences_page.dart";
 import "pages/notification_preferences_page.dart";
 import "pages/skin_browser_page.dart";
 import "pages/skins_pages.dart";
+import "pages/update_preferences_page.dart";
 import "pages/video_page.dart";
 import "pages/vis_page.dart";
 import "pages/watch_folders_page.dart";
@@ -63,6 +64,9 @@ class PreferencesScreen extends StatelessWidget {
                       ),
                       PreferencesPage.notifications =>
                         NotificationPreferencesPage(shell: shell),
+                      PreferencesPage.updates => UpdatePreferencesPage(
+                        updates: shell.updates,
+                      ),
                     },
                   )
                 else
