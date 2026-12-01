@@ -14,6 +14,12 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Fixes (Development)
+
+- [macos] Switched to the Data Protection keychain on macOS to resolve issues with
+  re-authentication prompts on repeated app launches. This requires the `keychain-access-groups`
+  entitlement to be present in the application's entitlements files.
+
 ## 0.1.7
 
 - [mobile] On phones and tablets, you can now drag the bottom edge of the

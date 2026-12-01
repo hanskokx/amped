@@ -62,7 +62,7 @@ class SecureCredentialStore implements RemoteCredentialStore {
           const FlutterSecureStorage(
             // The app isn't sandboxed, so it uses the login keychain
             // rather than one that needs a signed keychain group.
-            mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+            mOptions: MacOsOptions(usesDataProtectionKeychain: true),
           );
 
   final FlutterSecureStorage _storage;
