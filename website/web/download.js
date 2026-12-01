@@ -2,7 +2,8 @@
 // offers the installers that fit the visitor's operating system, here and in
 // the section about phones and tablets. Without it
 // (no JavaScript, release.json not published yet) the plain link to the
-// GitHub releases page in the markup stays.
+// GitHub releases page in the markup stays. Android is offered Google Play
+// first, and the APK from GitHub as the other way.
 (async () => {
   const root = document.getElementById('download');
   if (!root) return;
@@ -212,7 +213,7 @@
     const a = document.createElement('a');
     a.href = href;
     a.textContent = text;
-    // They all go to GitHub, which opens in a new tab.
+    // They all leave the site, so they open in a new tab.
     a.target = '_blank';
     a.rel = 'noopener';
     if (cls) a.className = cls;
@@ -225,7 +226,10 @@
     const asset = assets.find((a) => systemOf(a) === system);
     if (asset) {
       slot.replaceChildren(
-        link(system === 'android' ? 'Download APK' : 'Download IPA', asset.url, 'button'),
+        // Android's button is Google Play's, so the APK is a plain link.
+        system === 'android'
+          ? link('APK from GitHub', asset.url, 'how')
+          : link('Download IPA', asset.url, 'button'),
       );
     } else {
       const soon = document.createElement('p');
@@ -244,9 +248,20 @@
     p.textContent = text;
     return p;
   };
+  // Google Play's badge, as the page has it.
+  const play = document.querySelector('[data-play]');
   const offer = (system) => {
     const [first, ...rest] = offers(system);
-    if (first) {
+    if (system === 'android' && play) {
+      const badge = play.cloneNode(true);
+      badge.removeAttribute('data-play');
+      primary.replaceChildren(badge);
+      if (first) {
+        const other = paragraph('');
+        other.append(link('Or download the APK from GitHub', first[1].url));
+        primary.append(other);
+      }
+    } else if (first) {
       primary.replaceChildren(
         link(`Download for ${first[0]}`, first[1].url, 'button'),
       );

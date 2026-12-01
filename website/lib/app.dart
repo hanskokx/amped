@@ -22,6 +22,7 @@ class App extends StatelessComponent {
 
   static const _repository = 'https://github.com/hanskokx/amped';
   static const _releases = '$_repository/releases/latest';
+  static const _googlePlay = 'https://play.google.com/store/apps/details?id=com.ampedplayer.amped';
 
   static const _sources = [
     'Local files',
@@ -138,6 +139,7 @@ class App extends StatelessComponent {
       if (studio) const StudioPage() else if (legal != null) legal else ..._home(),
       footer([
         Component.text('© Amped'),
+        if (legal == null && !studio) span([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
         _external(_repository, 'Source'),
         _external('$_repository/issues', 'Report a bug'),
         a(href: '/privacy', [Component.text('Privacy')]),
@@ -377,10 +379,11 @@ class App extends StatelessComponent {
       ),
       _installHelp(
         'android',
-        title: 'Installing Amped on Android',
+        title: 'Installing the Amped APK on Android',
         why:
-            'Amped isn\'t on Google Play yet, so you install its APK file '
-            'yourself. Android asks you to allow that first.',
+            'Google Play is the simplest way to get Amped. If you install the '
+            'APK file from GitHub instead, Android asks you to allow that '
+            'first.',
         steps: [
           [_text('Download the APK on your phone or tablet and open it.')],
           [
@@ -495,7 +498,7 @@ class App extends StatelessComponent {
           ]),
         ]),
         div(classes: 'stores', [
-          _store('android', 'Android', 'APK download. You install it yourself.'),
+          _androidStore(),
           _store(
             'ios',
             'iPhone & iPad',
@@ -535,6 +538,29 @@ class App extends StatelessComponent {
           children: [Component.text('How to install')],
         ),
       ]);
+
+  /// Android comes from Google Play, or as the APK on GitHub. download.js
+  /// points the second link at the file, and copies the badge to the top of
+  /// the page. The badge is Google's own artwork, used as it is.
+  static Component _androidStore() => div(classes: 'store', [
+    h3([Component.text('Android')]),
+    p([Component.text('From Google Play, or install the APK yourself.')]),
+    a(
+      classes: 'play-badge',
+      href: _googlePlay,
+      attributes: {'data-play': '', 'target': '_blank', 'rel': 'noopener'},
+      [img(src: '/images/google-play-badge.svg', alt: 'Get it on Google Play', width: 162, height: 48)],
+    ),
+    div(attributes: {'data-download': 'android'}, [
+      _external(_releases, 'APK from GitHub', classes: 'how'),
+    ]),
+    Component.element(
+      tag: 'button',
+      classes: 'how',
+      attributes: {'type': 'button', 'data-help': 'android'},
+      children: [Component.text('How to install the APK')],
+    ),
+  ]);
 
   /// A phone with Amped playing: frames recorded on the phone itself. Like
   /// the desktop's players it floats and leans toward the pointer, and

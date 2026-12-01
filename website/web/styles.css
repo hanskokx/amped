@@ -215,6 +215,24 @@ a[target='_blank']::after {
   box-shadow: 0 16px 38px rgba(139, 77, 255, 0.5);
 }
 
+/* Google's badge: its artwork is left alone, with a quarter of its height
+   clear around it. */
+.play-badge {
+  display: inline-block;
+  margin-block: 2px 12px;
+}
+
+/* No mark beside the badge to say that it leaves the site. */
+a.play-badge[target='_blank']::after {
+  content: none;
+}
+
+.play-badge img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .meta,
 .all {
   color: var(--muted);
@@ -642,6 +660,7 @@ a[target='_blank']::after {
 .store .button {
   padding: 10px 18px;
 }
+
 
 .store .soon {
   padding: 9px 14px;
