@@ -1333,7 +1333,6 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   /// The classic player's "logical" string order: case-insensitive, with runs of digits
   /// compared by value, and a digit sorting before any other character.
-  @visibleForTesting
   static int compareLogical(String a, String b) =>
       _compareLowered(a.toLowerCase(), b.toLowerCase());
 

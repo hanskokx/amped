@@ -18,6 +18,22 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		3A32E12C303228640089E6CC /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 3A32E12B303228640089E6CC /* AppIcon.icon */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A1B2C3D4E5F60718290001B1 /* AmpedPreset-ampvis-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290001F1 /* AmpedPreset-ampvis-64.png */; };
+		A1B2C3D4E5F60718290002B1 /* AmpedPreset-ampvis-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */; };
+		A1B2C3D4E5F60718290003B1 /* AmpedPreset-ampvis-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */; };
+		A1B2C3D4E5F60718290004B1 /* AmpedPreset-ampvis-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */; };
+		A1B2C3D4E5F60718290005B1 /* AmpedPreset-avz-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */; };
+		A1B2C3D4E5F60718290006B1 /* AmpedPreset-avz-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */; };
+		A1B2C3D4E5F60718290007B1 /* AmpedPreset-avz-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */; };
+		A1B2C3D4E5F60718290008B1 /* AmpedPreset-avz-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */; };
+		A1B2C3D4E5F60718290009B1 /* AmpedPreset-aviz-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */; };
+		A1B2C3D4E5F6071829000AB1 /* AmpedPreset-aviz-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */; };
+		A1B2C3D4E5F6071829000BB1 /* AmpedPreset-aviz-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */; };
+		A1B2C3D4E5F6071829000CB1 /* AmpedPreset-aviz-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */; };
+		A1B2C3D4E5F60718290065B1 /* AmpedPlaylist-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */; };
+		A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */; };
+		A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */; };
+		A1B2C3D4E5F60718290068B1 /* AmpedPlaylist-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +79,22 @@
 		3A32E12B303228640089E6CC /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = ../macos/AppIcon.icon; sourceTree = SOURCE_ROOT; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290001F1 /* AmpedPreset-ampvis-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-64.png"; path = "DocumentIcons/AmpedPreset-ampvis-64.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-64@2x.png"; path = "DocumentIcons/AmpedPreset-ampvis-64@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-320.png"; path = "DocumentIcons/AmpedPreset-ampvis-320.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-320@2x.png"; path = "DocumentIcons/AmpedPreset-ampvis-320@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-64.png"; path = "DocumentIcons/AmpedPreset-avz-64.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-64@2x.png"; path = "DocumentIcons/AmpedPreset-avz-64@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-320.png"; path = "DocumentIcons/AmpedPreset-avz-320.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-320@2x.png"; path = "DocumentIcons/AmpedPreset-avz-320@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-64.png"; path = "DocumentIcons/AmpedPreset-aviz-64.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-64@2x.png"; path = "DocumentIcons/AmpedPreset-aviz-64@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-320.png"; path = "DocumentIcons/AmpedPreset-aviz-320.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-320@2x.png"; path = "DocumentIcons/AmpedPreset-aviz-320@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-64.png"; path = "DocumentIcons/AmpedPlaylist-64.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-64@2x.png"; path = "DocumentIcons/AmpedPlaylist-64@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-320.png"; path = "DocumentIcons/AmpedPlaylist-320.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-320@2x.png"; path = "DocumentIcons/AmpedPlaylist-320@2x.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -129,6 +161,22 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A1B2C3D4E5F60718293A4B02 /* AmpedDevicePlugin.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				A1B2C3D4E5F60718290001F1 /* AmpedPreset-ampvis-64.png */,
+				A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */,
+				A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */,
+				A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */,
+				A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */,
+				A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */,
+				A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */,
+				A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */,
+				A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */,
+				A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */,
+				A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */,
+				A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */,
+				A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */,
+				A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */,
+				A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */,
+				A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -235,6 +283,22 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				3A32E12C303228640089E6CC /* AppIcon.icon in Resources */,
+				A1B2C3D4E5F60718290001B1 /* AmpedPreset-ampvis-64.png in Resources */,
+				A1B2C3D4E5F60718290002B1 /* AmpedPreset-ampvis-64@2x.png in Resources */,
+				A1B2C3D4E5F60718290003B1 /* AmpedPreset-ampvis-320.png in Resources */,
+				A1B2C3D4E5F60718290004B1 /* AmpedPreset-ampvis-320@2x.png in Resources */,
+				A1B2C3D4E5F60718290005B1 /* AmpedPreset-avz-64.png in Resources */,
+				A1B2C3D4E5F60718290006B1 /* AmpedPreset-avz-64@2x.png in Resources */,
+				A1B2C3D4E5F60718290007B1 /* AmpedPreset-avz-320.png in Resources */,
+				A1B2C3D4E5F60718290008B1 /* AmpedPreset-avz-320@2x.png in Resources */,
+				A1B2C3D4E5F60718290009B1 /* AmpedPreset-aviz-64.png in Resources */,
+				A1B2C3D4E5F6071829000AB1 /* AmpedPreset-aviz-64@2x.png in Resources */,
+				A1B2C3D4E5F6071829000BB1 /* AmpedPreset-aviz-320.png in Resources */,
+				A1B2C3D4E5F6071829000CB1 /* AmpedPreset-aviz-320@2x.png in Resources */,
+				A1B2C3D4E5F60718290065B1 /* AmpedPlaylist-64.png in Resources */,
+				A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */,
+				A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */,
+				A1B2C3D4E5F60718290068B1 /* AmpedPlaylist-320@2x.png in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

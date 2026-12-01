@@ -1,5 +1,6 @@
 amped-preset 1
 name: Beat Tunnel
+author: Amped
 
 toggle swirl "Swirl" = on
 

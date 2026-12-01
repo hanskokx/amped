@@ -6,6 +6,153 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<!-- Visualizer presets open in Amped, which gets a copy of each. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Amped Visualizer Preset (.ampvis)</string>
+			<key>CFBundleTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-ampvis-64.png</string>
+				<string>AmpedPreset-ampvis-320.png</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.preset.ampvis</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Amped Visualizer Preset (.avz)</string>
+			<key>CFBundleTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-avz-64.png</string>
+				<string>AmpedPreset-avz-320.png</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.preset.avz</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Amped Visualizer Preset (.aviz)</string>
+			<key>CFBundleTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-aviz-64.png</string>
+				<string>AmpedPreset-aviz-320.png</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.preset.aviz</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Playlist</string>
+			<key>CFBundleTypeIconFiles</key>
+			<array>
+				<string>AmpedPlaylist-64.png</string>
+				<string>AmpedPlaylist-320.png</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.m3u-playlist</string>
+				<string>public.pls-playlist</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.preset.ampvis</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Visualizer Preset (.ampvis)</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-ampvis-64.png</string>
+				<string>AmpedPreset-ampvis-320.png</string>
+			</array>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ampvis</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.preset.avz</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Visualizer Preset (.avz)</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-avz-64.png</string>
+				<string>AmpedPreset-avz-320.png</string>
+			</array>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>avz</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.preset.aviz</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Visualizer Preset (.aviz)</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>AmpedPreset-aviz-64.png</string>
+				<string>AmpedPreset-aviz-320.png</string>
+			</array>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>aviz</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<!-- Opened files aren't pages for Flutter to go to. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
 	<string>Amped</string>
 	<key>CFBundleExecutable</key>

@@ -1961,7 +1961,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get artworkTypeVideoCapture => 'Video screen capture';
 
   @override
-  String get artworkTypeBrightFish => 'A bright coloured fish';
+  String get artworkTypeBrightFish => 'A bright colored fish';
 
   @override
   String get artworkTypeIllustration => 'Illustration';
@@ -2774,6 +2774,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileMoveDown => 'Move down';
 
   @override
+  String get shareVisPreset => 'Share preset...';
+
+  @override
+  String mobilePresetAdded(String name) {
+    return 'Added the preset \"$name\".';
+  }
+
+  @override
+  String mobilePresetExported(String name) {
+    return 'Saved the preset \"$name\".';
+  }
+
+  @override
+  String mobileNotAPreset(String file) {
+    return '$file isn\'t a visualizer preset.';
+  }
+
+  @override
+  String get mobilePresetFailed => 'Something went wrong with the preset file.';
+
+  @override
+  String get visSettings => 'Visualizer settings...';
+
+  @override
+  String visPresetAuthor(String author) {
+    return 'By $author';
+  }
+
+  @override
+  String get visResetSettings => 'Reset settings';
+
+  @override
+  String get visBuiltInHeading => 'Built-in';
+
+  @override
+  String get visCustomHeading => 'Custom';
+
+  @override
+  String visShareNamed(String name) {
+    return 'Share $name';
+  }
+
+  @override
+  String visSettingsFor(String name) {
+    return 'Settings for $name';
+  }
+
+  @override
   String get mobileMenuGuideTitle => 'Getting started';
 
   @override
@@ -2802,7 +2850,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileMenuGuideResize =>
-      'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.';
+      'Some windows, such as the playlist, have a resize grip in the bottom-right corner. Touch it, then drag to resize the window.';
 
   @override
   String get mobileMenuGuideNoCorner =>

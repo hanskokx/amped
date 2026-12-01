@@ -30,6 +30,12 @@ class PresetStore {
   static bool isUserPreset(VisPlugin plugin) =>
       plugin.id.startsWith(_userPrefix);
 
+  /// The extension of the file behind [plugin]: the one a user's preset was
+  /// added with, or else [Preset.extension].
+  static String extensionFor(VisPlugin plugin) => isUserPreset(plugin)
+      ? Preset.extensionOf(_fileOf(plugin.id)) ?? Preset.extension
+      : Preset.extension;
+
   static Future<Directory> _supportFolder() async {
     final support = await getApplicationSupportDirectory();
     return Directory("${support.path}/amped/presets");

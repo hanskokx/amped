@@ -16,7 +16,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -34,7 +34,78 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Opened files aren't pages for Flutter to go to. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false" />
+            <!-- Visualizer presets open in Amped. Android knows files by
+                 MIME type, and has none for these, so there are three ways
+                 in. First, for apps that name the types the desktop app
+                 registers. -->
+            <intent-filter android:label="Add to Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="application/x-amped-preset-ampvis"/>
+                <data android:mimeType="application/x-amped-preset-avz"/>
+                <data android:mimeType="application/x-amped-preset-aviz"/>
+            </intent-filter>
+            <!-- For file managers, whose addresses end in the file's name.
+                 A pattern stops at the first dot it can, so there is one
+                 for each number of dots before the extension. -->
+            <intent-filter android:label="Add to Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.ampvis"/>
+                <data android:pathPattern=".*\\..*\\.ampvis"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ampvis"/>
+                <data android:pathPattern=".*\\.avz"/>
+                <data android:pathPattern=".*\\..*\\.avz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.avz"/>
+                <data android:pathPattern=".*\\.aviz"/>
+                <data android:pathPattern=".*\\..*\\.aviz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.aviz"/>
+            </intent-filter>
+            <!-- For Downloads, mail and cloud storage, which hide the name
+                 and call any type they don't know a stream of bytes. Amped
+                 checks the name once it has the file. -->
+            <intent-filter android:label="Add to Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <!-- Playlists, which Android does know the types of. -->
+            <intent-filter android:label="Play in Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="audio/x-mpegurl"/>
+                <data android:mimeType="audio/mpegurl"/>
+                <data android:mimeType="application/x-mpegurl"/>
+                <data android:mimeType="application/vnd.apple.mpegurl"/>
+                <data android:mimeType="audio/x-scpls"/>
+            </intent-filter>
         </activity>
+        <!-- Hands the presets Amped shares to the app they are sent to. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files"/>
+        </provider>
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"

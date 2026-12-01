@@ -168,7 +168,13 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               height: SkinWindow.albumArt.defaultSize.height,
               minHeight: main.height,
             ),
-            SkinWindow.vis => const WindowSpec.fixed(PlayerLayout.visHeight),
+            SkinWindow.vis => WindowSpec.resizable(
+              minHeight: main.height,
+              height: PlayerLayout.visHeight,
+              resized: height(window),
+              fills: layout.fill,
+              width: width(window),
+            ),
             _ => WindowSpec.fixed(_shell.baseSize(window).height),
           },
     };
@@ -448,10 +454,12 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
           columnHeight: layout.height,
           columnWidth: main.width,
           sideWidth: layout.sideWidth,
-          // Only a large screen's windows can be widened.
-          maximumWidth: layout.large
-              ? (viewport.width / layout.scale).floorToDouble()
-              : null,
+          // Where columns go across, as on a tablet or a phone on its side,
+          // a window can be widened to as much as the screen shows. A hair
+          // more, so a width the scale was taken from doesn't round down.
+          maximumWidth: layout.singleColumn
+              ? null
+              : (viewport.width / layout.scale + 0.001).floorToDouble(),
           specs: _specs(layout),
         );
         // A window closed under the finger takes its gesture with it.
@@ -629,7 +637,9 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     final scale = _layout.scale;
     final shaded = window == SkinWindow.pl && _shell.player.plShade;
     final library = window == SkinWindow.library;
-    final resizable = library || window == SkinWindow.pl && !shaded;
+    // Their bottom edges have nothing else, so all of one takes a drag.
+    final wholeEdge = library || window == SkinWindow.vis;
+    final resizable = wholeEdge || window == SkinWindow.pl && !shaded;
     // The Media Library draws its own frame, which stops growing before the
     // player's windows do.
     final libraryScale = MobileLibraryFrame.scaleFor(size.width * scale);
@@ -689,16 +699,27 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               bottom: embedWindowInsets.bottom * scale,
               child: ClipRect(child: MobileAlbumArtContent(shell: _shell)),
             ),
+          // Where the first-run guide points on the visualizer's edge.
+          if (window == SkinWindow.vis)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              width: 22 * scale,
+              height: embedWindowInsets.bottom * scale,
+              child: _guided(
+                MobileGuideAnchors.maybeOf(context)?.visCorner,
+                const SizedBox.expand(),
+              ),
+            ),
           if (resizable)
             Positioned(
               right: 0,
               bottom: 0,
-              // The corner the skins draw their grip in. The Media Library's
-              // bottom edge has nothing else, so all of it takes a drag.
-              left: library ? 0 : null,
-              width: library ? null : 22 * scale,
-              height: library
-                  ? embedWindowInsets.bottom * libraryScale
+              // The corner the skins draw their grip in, or the whole edge.
+              left: wholeEdge ? 0 : null,
+              width: wholeEdge ? null : 22 * scale,
+              height: wholeEdge
+                  ? embedWindowInsets.bottom * (library ? libraryScale : scale)
                   : 24 * scale,
               child: _guided(
                 window == SkinWindow.pl

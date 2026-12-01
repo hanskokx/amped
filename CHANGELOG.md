@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.1.7
+
+- On phones and tablets, you can now drag the bottom edge of the Visualizer to
+  resize it. Until you do, it fills the space left below it when the playlist
+  editor is shaded or closed.
+- With the visualizer's **Random** button on, it now picks another
+  visualization each time the track changes.
+- Choosing another visualization no longer leaves fullscreen.
+- On phones and tablets, the visualizer's **Options** menu can now import,
+  export and share preset files (`.ampvis`, `.avz` and `.aviz`).
+- On phones and tablets, opening one of those files from another app can now
+  add it to Amped. On iPhone and iPad those files have the waveform icon, as on
+  computers. On Android, which can't always tell what such a file is,
+  Amped may also be offered for other files of unknown types.
+- On phones and tablets, opening an `.m3u`, `.m3u8` or `.pls` playlist from
+  another app now imports it into Amped and plays it. On iPhone and iPad,
+  playlist files use the same icon as on computers where the system lets an app
+  choose it. A playlist opened this way can play web addresses and files Amped
+  already has, not files that were stored beside it.
+- Saved and exported playlists now keep the titles of entries with no known
+  length, such as radio stations.
+- Preset settings that read "Colour" now read "Color".
+- On phones and tablets, the list of visualizers is now sorted by name, with
+  the built-in ones first. Once you've added one of your own, it's split into
+  **Built-in** and **Custom** categories, which you can fold away.
+- The visualizer's **Previous** and **Next** buttons now go through the
+  visualizers with the built-in ones first, each group by name.
+- On phones and tablets, every menu that slides up now has a handle at the
+  top. Drag it down or tap it to close the menu, even one that fills the screen.
+- On phones and tablets, **Fullscreen**, **Random** and **Show song title** in
+  that menu now have icons.
+- On phones and tablets, the list of visualizers now shows each one's author
+  and description, where its preset gives them, and has a cog for each, and
+  a share button for the ones you've added.
+- On phones and tablets, that cog opens a page with the visualizer's
+  author and description, and its settings, which you can now change there.
+  **Options > Visualizer settings** opens it for the one showing.
+- On tablets, and on phones held sideways, you can now widen resizable windows
+  to two columns.
+- On phones and tablets, the first-run guide now has its own step on resizing
+  windows, which shows where to touch and drag.
+
 ## 0.1.6
 
 - On macOS, Windows and Linux, Amped can now download a new version to your

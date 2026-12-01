@@ -5,13 +5,21 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// What the app asks of iOS itself, over the `amped/device` channel: the Music
-/// library, and the tracks of a folder picked in Files.
+/// library, the tracks of a folder picked in Files, and sharing, saving and
+/// opening files.
 final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   private let channel: FlutterMethodChannel
   private var folderResult: FlutterResult?
   private var folderDestination = ""
   private var folderExtensions: Set<String> = []
   private var libraryObserver: NSObjectProtocol?
+  private var exportResult: FlutterResult?
+  private weak var exportPicker: UIDocumentPickerViewController?
+
+  /// Copies of the files other apps asked Amped to open, until Dart takes
+  /// them. They can come before the engine does.
+  private static var openedFiles: [String] = []
+  private static weak var instance: AmpedDevicePlugin?
 
   private init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -20,7 +28,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "amped/device", binaryMessenger: registrar.messenger())
-    registrar.addMethodCallDelegate(AmpedDevicePlugin(channel: channel), channel: channel)
+    let plugin = AmpedDevicePlugin(channel: channel)
+    instance = plugin
+    registrar.addMethodCallDelegate(plugin, channel: channel)
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -41,6 +51,13 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         UIApplication.shared.open(url)
       }
       result(nil)
+    case "takeOpenedFiles":
+      result(Self.openedFiles)
+      Self.openedFiles = []
+    case "shareFile":
+      shareFile(path: arguments["path"] as? String ?? "", result)
+    case "exportFile":
+      exportFile(path: arguments["path"] as? String ?? "", result)
     case "pickFolder":
       pickFolder(
         destination: arguments["destination"] as? String ?? "",
@@ -152,6 +169,77 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     }
   }
 
+  // MARK: - Files
+
+  /// Copies the files at `urls`, which iOS lends only for now, and tells Dart
+  /// they are there to take.
+  static func open(_ urls: [URL]) {
+    let files = FileManager.default
+    var added = false
+    for url in urls where url.isFileURL {
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      // A folder each, so that files of one name don't meet.
+      let folder = files.temporaryDirectory
+        .appendingPathComponent("amped_opened")
+        .appendingPathComponent(UUID().uuidString)
+      let target = folder.appendingPathComponent(url.lastPathComponent)
+      do {
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        try files.copyItem(at: url, to: target)
+      } catch {
+        NSLog("Amped could not open %@: %@", url.lastPathComponent, "\(error)")
+        continue
+      }
+      // iOS leaves its own copy in the app's Inbox.
+      if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+        try? files.removeItem(at: url)
+      }
+      openedFiles.append(target.path)
+      added = true
+    }
+    if added { instance?.channel.invokeMethod("filesOpened", arguments: nil) }
+  }
+
+  private func shareFile(path: String, _ result: @escaping FlutterResult) {
+    guard let presenter = topController() else {
+      result(FlutterError(code: "no_window", message: nil, details: nil))
+      return
+    }
+    let sheet = UIActivityViewController(
+      activityItems: [URL(fileURLWithPath: path)], applicationActivities: nil)
+    // An iPad shows it in a popover, which needs somewhere to be.
+    if let popover = sheet.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = CGRect(
+        x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
+      popover.permittedArrowDirections = []
+    }
+    presenter.present(sheet, animated: true)
+    result(nil)
+  }
+
+  private func exportFile(path: String, _ result: @escaping FlutterResult) {
+    guard exportResult == nil, folderResult == nil, let presenter = topController() else {
+      result(false)
+      return
+    }
+    exportResult = result
+    let picker = UIDocumentPickerViewController(
+      forExporting: [URL(fileURLWithPath: path)], asCopy: true)
+    picker.delegate = self
+    exportPicker = picker
+    presenter.present(picker, animated: true)
+  }
+
+  /// Answers the save dialog's call when `controller` is it.
+  private func finishExport(_ controller: UIDocumentPickerViewController, saved: Bool) -> Bool {
+    guard controller === exportPicker, let result = exportResult else { return false }
+    exportResult = nil
+    result(saved)
+    return true
+  }
+
   // MARK: - Folders
 
   private func pickFolder(
@@ -180,6 +268,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    if finishExport(controller, saved: false) { return }
     folderResult?(nil)
     folderResult = nil
   }
@@ -189,6 +278,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPicker(
     _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
   ) {
+    if finishExport(controller, saved: true) { return }
     guard let result = folderResult else { return }
     folderResult = nil
     guard let folder = urls.first else {

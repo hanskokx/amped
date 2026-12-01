@@ -1,11 +1,16 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
+import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../vis/preset_store.dart";
 import "../vis/vis_window.dart";
+import "mobile_menu_sheet.dart";
 import "mobile_shell.dart";
+import "mobile_vis_page.dart";
 
 /// Runs the visualization while the phone shows it: in its window among the
 /// others, or over the whole screen. It rests while the app is out of sight.
@@ -81,10 +86,66 @@ class MobileVisualizer with WidgetsBindingObserver {
     );
   }
 
-  /// The choices of the window's options button.
-  List<NativeMenuItem> options() {
+  /// The icons of the options that aren't a visualization, by label.
+  Map<String, IconData> get optionIcons {
+    final text = shell.localizations;
+    return {
+      text.fullscreen: Icons.fullscreen,
+      text.random: Icons.shuffle,
+      text.visShowSongTitle: Icons.title,
+      text.visSettings: Icons.tune,
+      text.importVisPreset: Icons.file_open_outlined,
+      text.exportVisPreset: Icons.save_alt,
+      text.shareVisPreset: Icons.share,
+    };
+  }
+
+  static const _foldedKey = "amped.mobile_vis_folded";
+
+  /// Opens the menu of the window's options button.
+  Future<void> showOptions() async {
+    final prefs = await SharedPreferences.getInstance();
+    // The categories stay folded as they were left.
+    final folded = {...?prefs.getStringList(_foldedKey)};
+    final details = <NativeMenuItem, TouchMenuDetail>{};
+    final sections = <TouchMenuSection>[];
+    final items = options(details: details, sections: sections);
+    await shell.showItems(
+      items,
+      icons: optionIcons,
+      details: details,
+      sections: sections,
+      folded: folded,
+      onFold: () => unawaited(prefs.setStringList(_foldedKey, folded.toList())),
+    );
+  }
+
+  /// The choices of the window's options button. What the visualizations
+  /// among them show besides their names is put in [details]. Those that come
+  /// with the app are listed first, then the user's, each by name; once the
+  /// user has one, [sections] gets a category for each of the two.
+  List<NativeMenuItem> options({
+    Map<NativeMenuItem, TouchMenuDetail>? details,
+    List<TouchMenuSection>? sections,
+  }) {
     final text = shell.localizations;
     final vis = shell.vis;
+    List<NativeMenuItem> listed({required bool custom}) => [
+      for (final plugin in vis.listedPlugins)
+        if (PresetStore.isUserPreset(plugin) == custom)
+          for (var i = 0; i < plugin.modules.length; i++)
+            _entry(plugin, i, details),
+    ];
+
+    final builtIn = listed(custom: false);
+    final custom = listed(custom: true);
+    if (custom.isNotEmpty) {
+      sections?.addAll([
+        if (builtIn.isNotEmpty)
+          (id: "builtIn", title: text.visBuiltInHeading, items: builtIn),
+        (id: "custom", title: text.visCustomHeading, items: custom),
+      ]);
+    }
     return [
       NativeMenuItem(label: text.fullscreen, onSelected: vis.toggleFullscreen),
       NativeMenuItem(
@@ -99,15 +160,63 @@ class MobileVisualizer with WidgetsBindingObserver {
           checked: vis.showTitle,
           onSelected: () => unawaited(vis.setShowTitle(!vis.showTitle)),
         ),
+      if (vis.plugin case final preset?)
+        NativeMenuItem(
+          label: text.visSettings,
+          onSelected: () => unawaited(showVisPage(shell, preset)),
+        ),
       const NativeMenuItem.separator(),
-      for (final plugin in vis.plugins)
-        for (var i = 0; i < plugin.modules.length; i++)
-          NativeMenuItem(
-            label: plugin.modules[i].description,
-            checked: identical(plugin, vis.plugin) && i == vis.moduleIndex,
-            onSelected: () => vis.select(plugin, i),
-          ),
+      NativeMenuItem(
+        label: text.importVisPreset,
+        onSelected: () => unawaited(shell.presets.import()),
+      ),
+      if (vis.plugin case final preset?) ...[
+        NativeMenuItem(
+          label: text.exportVisPreset,
+          onSelected: () => unawaited(shell.presets.export(preset)),
+        ),
+        NativeMenuItem(
+          label: text.shareVisPreset,
+          onSelected: () => unawaited(shell.presets.share(preset)),
+        ),
+      ],
+      const NativeMenuItem.separator(),
+      ...builtIn,
+      ...custom,
     ];
+  }
+
+  /// The menu entry of [plugin]'s module [index], with who made it and what
+  /// it is, where its file says: it selects it, and its cog opens its page.
+  /// One the user added can be shared from here too.
+  NativeMenuItem _entry(
+    PresetVisPlugin plugin,
+    int index,
+    Map<NativeMenuItem, TouchMenuDetail>? details,
+  ) {
+    final text = shell.localizations;
+    final vis = shell.vis;
+    final name = plugin.modules[index].description;
+    final item = NativeMenuItem(
+      label: name,
+      checked: identical(plugin, vis.plugin) && index == vis.moduleIndex,
+      onSelected: () => vis.select(plugin, index),
+    );
+    // An empty line in a file says nothing.
+    String? said(String? words) => (words?.isEmpty ?? true) ? null : words;
+    details?[item] = (
+      chip: said(plugin.preset.author),
+      description: said(plugin.preset.description),
+      share: PresetStore.isUserPreset(plugin)
+          ? (
+              label: text.visShareNamed(name),
+              onPressed: () => unawaited(shell.presets.share(plugin)),
+            )
+          : null,
+      settingsLabel: text.visSettingsFor(name),
+      onSettings: () => unawaited(showVisPage(shell, plugin)),
+    );
+    return item;
   }
 }
 
@@ -139,8 +248,7 @@ class MobileVisWindow extends StatelessWidget {
         onNext: vis.next,
         onRandom: () => vis.setRandom(!vis.random),
         onFullscreen: vis.toggleFullscreen,
-        onOptions: (_) =>
-            unawaited(shell.showItems(shell.visualizer.options())),
+        onOptions: (_) => unawaited(shell.visualizer.showOptions()),
       ),
     );
   }

@@ -225,10 +225,11 @@ class SavedPlaylists extends ChangeNotifier {
       for (final (i, item) in items.indexed) {
         final n = i + 1;
         buffer.write("File$n=${item.location}\r\n");
-        if (item.duration case final duration?) {
+        // A station has a title and no length, which -1 says.
+        if (item.duration != null || (item.title?.isNotEmpty ?? false)) {
           buffer
             ..write("Title$n=${item.title ?? ""}\r\n")
-            ..write("Length$n=${duration.inSeconds}\r\n");
+            ..write("Length$n=${item.duration?.inSeconds ?? -1}\r\n");
         }
       }
       buffer
@@ -239,8 +240,10 @@ class SavedPlaylists extends ChangeNotifier {
     if (extension == "m3u8") buffer.write("﻿");
     buffer.write("#EXTM3U\n");
     for (final item in items) {
-      if (item.duration case final duration?) {
-        buffer.write("#EXTINF:${duration.inSeconds},${item.title ?? ""}\n");
+      if (item.duration != null || (item.title?.isNotEmpty ?? false)) {
+        buffer.write(
+          "#EXTINF:${item.duration?.inSeconds ?? -1},${item.title ?? ""}\n",
+        );
       }
       buffer.write("${item.location}\n");
     }

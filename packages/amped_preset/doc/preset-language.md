@@ -23,7 +23,7 @@ author: Example
 description: A ring that swells with the bass.
 
 slider ring_size "Ring size" 10..100 = 50
-color tint "Colour" = #40c0ff
+color tint "Color" = #40c0ff
 
 [init]
 spin = 0
@@ -548,10 +548,11 @@ meaning, so a new name cannot break a variable in an old preset.
 ```text
 amped-preset 1
 name: Spectrum Bars
+author: Amped
 
 slider bars "Bars" 8..128 = 48
-color low "Low colour" = #20ff60
-color high "High colour" = #ff4020
+color low "Low color" = #20ff60
+color high "High color" = #ff4020
 
 [shape bars]
 points: 256
@@ -572,6 +573,7 @@ color = mix(low, high, level)
 ```text
 amped-preset 1
 name: Beat Tunnel
+author: Amped
 
 toggle swirl "Swirl" = on
 

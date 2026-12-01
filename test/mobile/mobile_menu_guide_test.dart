@@ -278,6 +278,7 @@ void main() {
       tester.getRect(find.byKey(ValueKey("title-${window.name}")));
   Rect playlistCorner(WidgetTester tester) =>
       tester.getRect(find.byKey(const ValueKey("resize-pl")));
+  final drag = find.byKey(const ValueKey("menu-guide-drag"));
 
   /// The mark is drawn a little outside what it is about.
   void expectMarks(WidgetTester tester, Finder mark, Rect about) {
@@ -296,30 +297,50 @@ void main() {
     }
   }
 
-  /// Both of the playlist's places, marked and on the screen.
+  /// The playlist's title bar, marked and on the screen.
   void expectOnPlaylist(WidgetTester tester) {
     expectMarks(tester, spot, titleOf(tester, SkinWindow.pl));
-    expectMarks(tester, corner, playlistCorner(tester));
+    expect(corner, findsNothing);
     expectClear(tester);
   }
 
-  testWidgets("its three steps come in order, then it is done", (tester) async {
+  /// The playlist's grip, marked, with the drag shown from it upward and
+  /// nothing over either.
+  void expectOnGrip(WidgetTester tester) {
+    expectMarks(tester, corner, playlistCorner(tester));
+    expect(spot, findsNothing);
+    final area = tester.getRect(drag);
+    expect(area.center.dx, moreOrLessEquals(tester.getCenter(corner).dx));
+    expect(area.top, lessThan(tester.getRect(corner).top));
+    expect(tester.getRect(message).overlaps(area), isFalse);
+    expectClear(tester);
+  }
+
+  testWidgets("its four steps come in order, then it is done", (tester) async {
     await launch(tester);
-    expect(find.text(text.mobileMenuGuideStep(1, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(1, 4)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
     expect(spot, findsNothing);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(2, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(2, 4)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsOneWidget);
-    expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
-    expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
+    expect(find.text(text.mobileMenuGuideResize), findsNothing);
     expect(target, findsNothing);
     expect(demo, findsNothing);
+    expect(drag, findsNothing);
     expectOnPlaylist(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(3, 3)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(3, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMove), findsNothing);
+    expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
+    expect(demo, findsNothing);
+    expectOnGrip(tester);
+
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(find.text(text.mobileMenuGuideStep(4, 4)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShade), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShaded), findsOneWidget);
     expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
@@ -346,6 +367,7 @@ void main() {
     await launch(tester);
     for (final shown in [
       text.mobileMenuGuideMove,
+      text.mobileMenuGuideResize,
       text.mobileMenuGuideShade,
     ]) {
       await choose(tester, text.mobileMenuGuideNext);
@@ -362,7 +384,7 @@ void main() {
     expect(message, findsNothing);
   });
 
-  for (final reached in [1, 2]) {
+  for (final reached in [1, 2, 3]) {
     for (final (way, skip) in <(String, Future<void> Function(WidgetTester))>[
       ("a tap beside it", (t) => t.tapAt(const Offset(390, 200))),
       ("Back", (t) async => t.binding.handlePopRoute()),
@@ -391,8 +413,8 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    await choose(tester, text.mobileMenuGuideNext);
     for (final mark in [spot, corner]) {
+      await choose(tester, text.mobileMenuGuideNext);
       await tester.tap(mark);
       await tester.pumpAndSettle();
       expect(message, findsOneWidget);
@@ -419,24 +441,42 @@ void main() {
           (shell) => shell.toggleShade(SkinWindow.pl),
         ),
       ]) {
-    testWidgets("a $how playlist leaves the main title and says why", (
+    testWidgets("a $how playlist leaves no grip, and the guide says why", (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+      SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
       hide(shell);
       await launch(tester);
       expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
       expect(find.text(text.mobileMenuGuideNoCorner), findsOneWidget);
       expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
       expect(corner, findsNothing);
+      expect(drag, findsNothing);
       expectClear(tester);
 
       show(shell);
       await tester.pumpAndSettle();
       expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
-      expectOnPlaylist(tester);
+      expectOnGrip(tester);
     });
   }
+
+  testWidgets("without the playlist's grip, it points at the visualizer's", (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    shell
+      ..setOpen(SkinWindow.pl, false)
+      ..setOpen(SkinWindow.vis, true);
+    await launch(tester);
+    expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
+    final vis = tester.getRect(find.byKey(const ValueKey("window-vis")));
+    final mark = tester.getRect(corner);
+    expect(mark.right, moreOrLessEquals(vis.right + 4));
+    expect(mark.bottom, moreOrLessEquals(vis.bottom + 4));
+    expect(mark.width, lessThan(vis.width / 4));
+    expectClear(tester);
+  });
 
   testWidgets("it scrolls to a playlist moved off the screen", (tester) async {
     SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
@@ -454,6 +494,8 @@ void main() {
     await launch(tester);
     expect(titleOf(tester, SkinWindow.main).bottom, lessThan(0));
     expectOnPlaylist(tester);
+    await choose(tester, text.mobileMenuGuideNext);
+    expectOnGrip(tester);
 
     // And back up to the main window for the last step.
     await choose(tester, text.mobileMenuGuideNext);
@@ -481,6 +523,18 @@ void main() {
     expectOnPlaylist(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
+    for (final size in const [
+      Size(850, 400),
+      Size(820, 1180),
+      Size(1180, 820),
+      _phone,
+    ]) {
+      screen(tester, size);
+      await tester.pumpAndSettle();
+      expectOnGrip(tester);
+    }
+
+    await choose(tester, text.mobileMenuGuideNext);
     for (final size in const [Size(1180, 820), _phone]) {
       screen(tester, size);
       await tester.pumpAndSettle();
@@ -498,7 +552,8 @@ void main() {
     SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
     await launch(tester);
     for (final read in [
-      [text.mobileMenuGuideMove, text.mobileMenuGuideResize],
+      [text.mobileMenuGuideMove],
+      [text.mobileMenuGuideResize],
       [text.mobileMenuGuideShade, text.mobileMenuGuideShaded],
     ]) {
       for (final line in read) {
@@ -506,7 +561,7 @@ void main() {
       }
       // The menu button's own wrapper is only the first step's.
       expect(find.semantics.byLabel(text.mobileMainMenuButton), findsNothing);
-      if (read.first == text.mobileMenuGuideMove) {
+      if (read.first != text.mobileMenuGuideShade) {
         tester.semantics.tap(
           find.semantics.byLabel(text.mobileMenuGuideNext),
         );
@@ -522,7 +577,7 @@ void main() {
   testWidgets("the double tap is shown a few times, then rests", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 3});
     // Settling at all is what shows that it ends.
     await launch(tester);
     expect(demo, findsOneWidget);
@@ -535,10 +590,17 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 3});
     await launch(tester);
     expect(demo, findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets("the drag is shown a few times, then rests", (tester) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    await launch(tester);
+    expect(drag, findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets("what it says about shading is true", (tester) async {
@@ -674,7 +736,7 @@ void main() {
     // The step and what it says are read as one.
     expect(
       find.semantics.byLabel(
-        "${text.mobileMenuGuideStep(1, 3)}\n${text.mobileMenuGuideMessage}",
+        "${text.mobileMenuGuideStep(1, 4)}\n${text.mobileMenuGuideMessage}",
       ),
       findsOne,
     );
