@@ -17,6 +17,7 @@ import "../skin/skin_views.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
+import "mobile_opened_files.dart";
 import "mobile_player_screen.dart";
 import "mobile_shell.dart";
 
@@ -60,7 +61,17 @@ Future<void> runAmpedMobile() async {
   await _startMediaSession(shell);
   runApp(AmpedMobileApp(shell: shell, locale: locale));
   // After the first frame: reading the playlist's tags can take a while.
-  unawaited(shell.restore());
+  final Future<void> restored = shell.restore();
+  unawaited(restored);
+  // Files opened with Amped, whether that started it or it was running. They
+  // wait for what was restored, which would otherwise take a playlist's
+  // place.
+  void openFiles() => unawaited(
+    restored.whenComplete(() => openFilesFromOutside(shell)),
+  );
+  shell.bridge.onFilesOpened = openFiles;
+  // After the frame, so there is a screen to say how it went on.
+  WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
 }
 
 /// Hands the player to the system, which lets it play in the background with

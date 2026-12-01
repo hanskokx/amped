@@ -10,11 +10,24 @@ class DeviceBridge {
   /// Called when the iOS Music library changes.
   VoidCallback? onMusicChanged;
 
+  /// Called when another app asks Amped to open files while it runs.
+  VoidCallback? onFilesOpened;
+
   void listen() {
     channel.setMethodCallHandler((call) async {
       if (call.method == "musicChanged") onMusicChanged?.call();
+      if (call.method == "filesOpened") onFilesOpened?.call();
     });
   }
+
+  /// The copies of the files other apps asked Amped to open, each given only
+  /// once.
+  Future<List<String>> takeOpenedFiles() async =>
+      await channel.invokeListMethod<String>("takeOpenedFiles") ?? const [];
+
+  /// Shows the system's share sheet for the file at [path].
+  Future<void> shareFile(String path) =>
+      channel.invokeMethod<void>("shareFile", {"path": path});
 
   /// Android: asks to read audio files, the first time; whether it may.
   Future<bool> audioAccess() async =>

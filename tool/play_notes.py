@@ -5,9 +5,9 @@ whatsnew-<language> files the Release workflow uploads.
 Play takes 500 characters per language. Notes written by hand go in
 distribution/whatsnew/<version>/whatsnew-<language> and are used as they are.
 Without them, English notes are made from the version's section of
-CHANGELOG.md: the first sentence of as many entries as fit, those about phones
-and tablets first. Entries that name a computer system or the desktop app are
-left out, as are sentences about Apple's phones and tablets.
+CHANGELOG.md: the first sentence of as many entries as fit, of those whose
+platform tags include Android, those for phones first. Sentences about Apple's
+phones and tablets are left out.
 
     tool/play_notes.py <version> <output folder>
 """
@@ -18,9 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 500
 MORE = "• And more."
-MOBILE = re.compile(r"phones?|tablets?|Android", re.IGNORECASE)
-# "Windows" with its capital is the system; the app's windows have none.
-DESKTOP = re.compile(r"Linux|macOS|Windows\b|desktop|[Oo]n computers")
+# The platform tags an entry starts with, as CHANGELOG.md describes them.
+TAGS = re.compile(r"^(?:\[[a-z]+\] )+")
+PHONE_TAGS = {"android", "mobile"}
 APPLE = re.compile(r"iPhone|iPad|\bIPA\b")
 PHONES_LEAD = re.compile(r"^On phones and tablets, ")
 
@@ -49,12 +49,21 @@ def plain(text):
     return text.replace("**", "").replace("`", "")
 
 
+def tagged(entry):
+    """The entry's platform tags, and the entry without them."""
+    match = TAGS.match(entry)
+    if not match:
+        fail(f"A CHANGELOG.md entry has no platform tag: {entry}")
+    return set(re.findall(r"[a-z]+", match[0])), entry[match.end() :]
+
+
 def generated(version):
-    found = [plain(entry) for entry in entries(version)]
-    kept = [entry for entry in found if not DESKTOP.search(entry)]
-    kept.sort(key=lambda entry: not MOBILE.search(entry))  # A stable sort.
+    found = [tagged(entry) for entry in entries(version)]
+    kept = [item for item in found if item[0] & (PHONE_TAGS | {"all"})]
+    kept.sort(key=lambda item: not item[0] & PHONE_TAGS)  # A stable sort.
     lines = []
-    for entry in kept:
+    for _, text in kept:
+        entry = plain(text)
         sentence = re.split(r"(?<=[.!?]) (?=[A-Z])", entry)[0]
         if APPLE.search(sentence):
             continue
@@ -85,8 +94,9 @@ def main():
     for name, text in notes.items():
         if text in ("", MORE):
             fail(
-                f"No Google Play release notes for {version}: add a "
-                f"'## {version}' section to CHANGELOG.md, or write "
+                f"No Google Play release notes for {version}: its "
+                f"'## {version}' section in CHANGELOG.md needs an entry tagged "
+                f"[android], [mobile] or [all]. Or write "
                 f"distribution/whatsnew/{version}/{name}."
             )
         if len(text) > LIMIT:

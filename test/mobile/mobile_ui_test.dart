@@ -43,6 +43,38 @@ void main() {
     expect(layout.height, 400);
   });
 
+  test("a split screen's half has one column, filled across", () {
+    // Android's split screen on a phone: a little wider than it is tall.
+    for (final half in const [
+      Size(448, 440),
+      Size(448, 493),
+      Size(448, 300),
+      Size(549, 400),
+    ]) {
+      final layout = PlayerLayout.fit(half, width: 275);
+      expect(layout.singleColumn, isTrue, reason: "$half");
+      expect(layout.scale, half.width / 275, reason: "$half");
+      expect(layout.size.width, moreOrLessEquals(half.width), reason: "$half");
+    }
+    // Too short for the main window at the full width, it shrinks to fit.
+    final sliver = PlayerLayout.fit(const Size(448, 145), width: 275);
+    expect(sliver.singleColumn, isTrue);
+    expect(sliver.scale, 145 / 116);
+  });
+
+  test("phones on their sides keep two columns", () {
+    for (final turned in const [
+      Size(568, 320),
+      Size(667, 375),
+      Size(844, 369),
+      Size(932, 409),
+    ]) {
+      final layout = PlayerLayout.fit(turned, width: 275);
+      expect(layout.wide, isTrue, reason: "$turned");
+      expect(layout.singleColumn, isFalse, reason: "$turned");
+    }
+  });
+
   test("a large screen has two columns, whose windows stop growing", () {
     final upright = PlayerLayout.fit(
       const Size(1100, 1300),

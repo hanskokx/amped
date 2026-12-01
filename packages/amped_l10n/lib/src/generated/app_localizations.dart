@@ -3382,10 +3382,10 @@ abstract class AppLocalizations {
   /// **'Video screen capture'**
   String get artworkTypeVideoCapture;
 
-  /// Artwork type choice: a bright coloured fish (an ID3 standard picture type). Matches the ID3v2 picture types.
+  /// Artwork type choice: a bright colored fish (an ID3 standard picture type). Matches the ID3v2 picture types.
   ///
   /// In en, this message translates to:
-  /// **'A bright coloured fish'**
+  /// **'A bright colored fish'**
   String get artworkTypeBrightFish;
 
   /// Artwork type choice: illustration. Matches the ID3v2 picture types.
@@ -4665,6 +4665,66 @@ abstract class AppLocalizations {
   /// **'Move down'**
   String get mobileMoveDown;
 
+  /// Phone and tablet app: visualizer option that picks a preset file to add.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Visualizer Preset (.ampvis)...'**
+  String get mobileImportVisPreset;
+
+  /// Phone and tablet app: message after a visualizer preset file was added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added the preset \"{name}\".'**
+  String mobilePresetAdded(String name);
+
+  /// Phone and tablet app: message when a picked or opened file is no visualizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} isn\'t a visualizer preset.'**
+  String mobileNotAPreset(String file);
+
+  /// Phone and tablet app: message when importing, opening, exporting or sharing a visualizer preset fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong with the preset file.'**
+  String get mobilePresetFailed;
+
+  /// Who made a visualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'By {author}'**
+  String visPresetAuthor(String author);
+
+  /// Button that puts a visualizer's settings back to its own defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset settings'**
+  String get visResetSettings;
+
+  /// Heading over the visualizers that come with the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get visBuiltInHeading;
+
+  /// Heading over the visualizers the user imported or copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get visCustomHeading;
+
+  /// Phone and tablet app: name of the share button beside a visualizer the user added.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {name}'**
+  String visShareNamed(String name);
+
+  /// Phone and tablet app: name of the cog button beside a visualizer in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings for {name}'**
+  String visSettingsFor(String name);
+
   /// Phone and tablet app: name a screen reader announces for the first-run guide.
   ///
   /// In en, this message translates to:
@@ -4713,10 +4773,10 @@ abstract class AppLocalizations {
   /// **'Touch and hold a window\'s title bar, then drag to reorder the windows.'**
   String get mobileMenuGuideMove;
 
-  /// Phone and tablet app: first-run guide text about the corner that resizes the playlist.
+  /// Phone and tablet app: first-run guide text about the grip that resizes a window, beside the highlighted grip.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold the playlist\'s bottom-right corner, then drag to resize it.'**
+  /// **'Some windows, such as the playlist, have a resize grip in the bottom-right corner. Touch it, then drag to resize the window.'**
   String get mobileMenuGuideResize;
 
   /// Phone and tablet app: first-run guide text added when the closed or shaded playlist has no resize corner to point at.

@@ -33,6 +33,7 @@ import "../player/tag_cache.dart";
 import "../remote/remote_credentials.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_views.dart";
+import "../vis/preset_store.dart";
 import "../vis/vis_host.dart";
 import "device_bridge.dart";
 import "device_music.dart";
@@ -42,6 +43,7 @@ import "mobile_files.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
+import "mobile_presets.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
@@ -57,6 +59,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     LibrarySourceManager? sources,
     DeviceBridge? bridge,
     DeviceMusic? music,
+    this._presetStore,
   }) : bridge = bridge ?? DeviceBridge(),
        persistence = persistence ?? PlaylistPersistence.playlistOnly(player) {
     this.sources = sources ?? _makeSources();
@@ -65,6 +68,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.addListener(notifyListeners);
     player.addListener(_loadPlayingRating);
   }
+
+  /// Where the visualizer's presets are, when not the app's own folder.
+  final PresetStore? _presetStore;
 
   @override
   final PlayerState player;
@@ -219,8 +225,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Keeps the playlist file at [path], called [fileName], as a saved
   /// playlist and loads it (unless [load] is false). Of its entries, those
   /// that can be reached from here are kept: addresses, and files the app can
-  /// read.
-  Future<void> importPlaylist(
+  /// read. Returns whether there were any.
+  Future<bool> importPlaylist(
     String path,
     String fileName, {
     bool load = true,
@@ -237,7 +243,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     ];
     if (items.isEmpty) {
       showMessage(localizations.mobileNothingInPlaylist);
-      return;
+      return false;
     }
     final dot = fileName.lastIndexOf(".");
     final saved = await savedPlaylists.create(
@@ -250,6 +256,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         localizations.mobileSkippedEntries(listed.length - items.length),
       );
     }
+    return true;
   }
 
   /// The app's own folder, where its files are.
@@ -687,8 +694,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   /// The visualization presets, and when they run.
-  late final VisHost vis = VisHost(player);
+  late final VisHost vis = VisHost(player, presets: _presetStore);
   late final MobileVisualizer visualizer = MobileVisualizer(this);
+  late final MobilePresets presets = MobilePresets(this);
+
+  /// Goes back to the player and shows the visualizer's window.
+  void showVisualizer() {
+    navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setVisOpen(true);
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.vis;
+  }
 
   static const _visOpenKey = "amped.mobile_vis_open";
 
@@ -836,6 +853,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     List<NativeMenuItem> items, {
     Map<String, IconData> icons = const {},
     Set<String> pages = const {},
+    Map<NativeMenuItem, TouchMenuDetail> details = const {},
+    List<TouchMenuSection> sections = const [],
+    Set<String>? folded,
+    VoidCallback? onFold,
+    Listenable? changes,
+    TouchMenuContent Function()? latest,
     ({Color background, Color text})? colors,
   }) async {
     final context = _context;
@@ -849,6 +872,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       items,
       icons: icons,
       pages: pages,
+      details: details,
+      sections: sections,
+      folded: folded,
+      onFold: onFold,
+      changes: changes,
+      latest: latest,
       colors: colors,
     );
   }

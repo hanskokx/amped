@@ -4,7 +4,7 @@ author: Example
 description: A ring that swells with the bass.
 
 slider ring_size "Ring size" 10..100 = 50
-color tint "Colour" = #40c0ff
+color tint "Color" = #40c0ff
 
 [init]
 spin = 0

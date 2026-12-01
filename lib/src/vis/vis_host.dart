@@ -10,6 +10,7 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
+import "../player/playlist.dart";
 import "preset_store.dart";
 import "vis_song_clock.dart";
 import "vis_title_painter.dart";
@@ -19,7 +20,10 @@ import "vis_title_painter.dart";
 /// is playing and turns the picture it draws into an [image].
 class VisHost extends ChangeNotifier implements VisContext {
   VisHost(this.player, {PresetStore? presets})
-    : presets = presets ?? PresetStore();
+    : presets = presets ?? PresetStore() {
+    _song = player.playlist.currentEntry;
+    player.addListener(_playerChanged);
+  }
 
   final PlayerState player;
   final PresetStore presets;
@@ -244,7 +248,20 @@ class VisHost extends ChangeNotifier implements VisContext {
     notifyListeners();
   }
 
-  /// Selects [module] of [plugin] (restarting it when one is running).
+  /// The current track when the player last changed.
+  PlaylistEntry? _song;
+
+  /// With Random on, a running visualization takes another module for each
+  /// new track.
+  void _playerChanged() {
+    final song = player.playlist.currentEntry;
+    if (identical(song, _song)) return;
+    _song = song;
+    if (song != null && _random && isRunning) next();
+  }
+
+  /// Selects [module] of [plugin] (restarting it when one is running,
+  /// fullscreen or not as it was).
   void select(PresetVisPlugin plugin, int module) {
     // Its options may be open in the dialog, which saves only the preset
     // selected when it closes.
@@ -253,7 +270,10 @@ class VisHost extends ChangeNotifier implements VisContext {
       unawaited(_storeConfig(outgoing));
     }
     final restart = isRunning;
-    if (restart) stop();
+    if (restart) {
+      _halt();
+      _clearPicture();
+    }
     _plugin = plugin;
     _module = module;
     unawaited(
@@ -261,8 +281,8 @@ class VisHost extends ChangeNotifier implements VisContext {
         (prefs) => prefs.setString("amped.vis_plugin", "${plugin.id}:$module"),
       ),
     );
+    if (restart) _begin();
     notifyListeners();
-    if (restart) start();
   }
 
   /// Whether the next module is picked at random (the options' Random).
@@ -275,9 +295,21 @@ class VisHost extends ChangeNotifier implements VisContext {
     notifyListeners();
   }
 
-  /// Every (plug-in, module) pair, in order.
+  /// [plugins] in the order they are listed and stepped through: those that
+  /// come with the app, then the user's, each by name.
+  List<PresetVisPlugin> get listedPlugins => [...plugins]..sort(_listedOrder);
+
+  static int _listedOrder(PresetVisPlugin a, PresetVisPlugin b) {
+    final own = PresetStore.isUserPreset(a);
+    if (own != PresetStore.isUserPreset(b)) return own ? 1 : -1;
+    final byName = Playlist.compareLogical(a.description, b.description);
+    // Names alike but for case keep one order.
+    return byName != 0 ? byName : a.id.compareTo(b.id);
+  }
+
+  /// Every (plug-in, module) pair, in the listed order.
   List<(PresetVisPlugin, int)> get _allModules => [
-    for (final plugin in plugins)
+    for (final plugin in listedPlugins)
       for (var i = 0; i < plugin.modules.length; i++) (plugin, i),
   ];
 
@@ -312,10 +344,9 @@ class VisHost extends ChangeNotifier implements VisContext {
     // The module runs on a copy of the configuration, so it starts anew
     // with the saved one.
     if (isRunning && identical(plugin, this.plugin)) {
-      final fullscreen = _fullscreen;
-      stop();
-      start();
-      setFullscreen(fullscreen);
+      _halt();
+      _clearPicture();
+      _begin();
     }
   }
 
@@ -430,21 +461,30 @@ class VisHost extends ChangeNotifier implements VisContext {
   void stop() {
     if (!_started) return;
     _started = false;
-    _running = null;
     // Not left fullscreen for whatever shows it next.
     _fullscreen = false;
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    player.engine.stopVisualization();
+    _halt();
+    notifyListeners();
+    // Let the window go before its pictures.
+    _clearPicture();
+  }
+
+  /// Stops drawing the running module.
+  void _halt() {
+    _running = null;
     _timer?.cancel();
     _timer = null;
-    HardwareKeyboard.instance.removeHandler(_onKey);
     _run++;
     _worker?.dispose();
     _worker = null;
     _busy = false;
-    player.engine.stopVisualization();
     _size = null;
     _title = null;
-    notifyListeners();
-    // Let the window go before its pictures.
+  }
+
+  void _clearPicture() {
     final current = picture.value, previous = _previous;
     picture.value = null;
     _previous = null;
@@ -571,6 +611,7 @@ class VisHost extends ChangeNotifier implements VisContext {
 
   @override
   void dispose() {
+    player.removeListener(_playerChanged);
     stop();
     picture.dispose();
     super.dispose();

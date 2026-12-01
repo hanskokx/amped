@@ -1,9 +1,10 @@
 amped-preset 1
 name: Spectrum Bars
+author: Amped
 
 slider bars "Bars" 8..128 = 48
-color low "Low colour" = #20ff60
-color high "High colour" = #ff4020
+color low "Low color" = #20ff60
+color high "High color" = #ff4020
 
 [shape bars]
 points: 256

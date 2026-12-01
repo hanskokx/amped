@@ -3,7 +3,7 @@ name: Waveform
 author: Amped
 description: The waveform as one line.
 
-color line "Line colour" = #f4bb9a
+color line "Line color" = #f4bb9a
 color behind "Background" = #20101a
 
 [frame]

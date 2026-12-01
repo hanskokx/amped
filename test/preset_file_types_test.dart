@@ -7,10 +7,13 @@ void main() {
   String read(String path) => File(path).readAsStringSync();
 
   for (final extension in Preset.extensions) {
-    test(".$extension has its own file type and icons on every desktop", () {
+    test(".$extension has its own file type and icons where they show", () {
       final plist = read("macos/Runner/Info.plist");
       expect(plist, contains("<string>$extension</string>"));
-      expect(plist, contains("com.ampedplayer.amped.preset.$extension</string>"));
+      expect(
+        plist,
+        contains("com.ampedplayer.amped.preset.$extension</string>"),
+      );
       final icon = "AmpedPreset-$extension";
       expect(plist, contains("<string>$icon</string>"));
       expect(
@@ -34,6 +37,25 @@ void main() {
         ),
       );
 
+      final ios = read("ios/Runner/Info.plist");
+      expect(ios, contains("CFBundleTypeIconFiles"));
+      expect(ios, contains("UTTypeIconFiles"));
+      for (final size in ["64", "320"]) {
+        for (final scale in ["", "@2x"]) {
+          final png = "$icon-$size$scale.png";
+          expect(File("ios/Runner/DocumentIcons/$png").existsSync(), isTrue);
+          expect(
+            read("ios/Runner.xcodeproj/project.pbxproj"),
+            contains("$png in Resources"),
+          );
+        }
+        // Named once for the document type, and once for the type itself.
+        expect(
+          "<string>$icon-$size.png</string>".allMatches(ios),
+          hasLength(2),
+        );
+      }
+
       for (final file in [
         "macos/Runner/$icon.icns",
         "windows/runner/resources/preset_$extension.ico",
@@ -44,4 +66,21 @@ void main() {
       }
     });
   }
+
+  test("playlists have their icon on iOS", () {
+    final ios = read("ios/Runner/Info.plist");
+    expect(ios, contains("<string>public.m3u-playlist</string>"));
+    expect(ios, contains("<string>public.pls-playlist</string>"));
+    for (final size in ["64", "320"]) {
+      expect(ios, contains("<string>AmpedPlaylist-$size.png</string>"));
+      for (final scale in ["", "@2x"]) {
+        final png = "AmpedPlaylist-$size$scale.png";
+        expect(File("ios/Runner/DocumentIcons/$png").existsSync(), isTrue);
+        expect(
+          read("ios/Runner.xcodeproj/project.pbxproj"),
+          contains("$png in Resources"),
+        );
+      }
+    }
+  });
 }

@@ -72,6 +72,13 @@ WindowSpec _playlist({double? resized, double? width}) => WindowSpec.resizable(
   width: width,
 );
 
+WindowSpec _visualizer({double? resized}) => WindowSpec.resizable(
+  minHeight: 116,
+  height: 145,
+  resized: resized,
+  fills: 600,
+);
+
 WindowSpec _mediaLibrary({double? resized}) =>
     WindowSpec.resizable(minHeight: 232, height: 348, resized: resized);
 
@@ -169,6 +176,48 @@ void main() {
       }).arrange(WindowStack.defaultColumns);
       expect(shown.widths, [275, 400, 590]);
       expect(shown.lefts, [0, 275, 675]);
+    });
+
+    test("the visualizer fills what shaded windows leave", () {
+      const shaded = WindowSpec.fixed(14);
+      final specs = {_main: _small, _eq: shaded, _pl: shaded};
+      Rect vis(
+        Map<SkinWindow, WindowSpec> specs, [
+        List<List<SkinWindow>> columns = WindowStack.defaultColumns,
+      ]) => _phone(specs).arrange(columns).places[_vis]!.rect;
+
+      expect(vis({...specs, _vis: _visualizer()}).height, 600 - 116 - 14 - 14);
+      // A shaded playlist under it stays on the screen too.
+      final above = vis(
+        {...specs, _vis: _visualizer()},
+        [
+          [_main, _eq, _vis, _pl],
+        ],
+      );
+      expect(above.height, 600 - 116 - 14 - 14);
+      // So does a resized playlist above it, but not one given a size once.
+      expect(
+        vis({
+          ...specs,
+          _pl: _playlist(resized: 200),
+          _vis: _visualizer(),
+        }).height,
+        600 - 116 - 14 - 200,
+      );
+      expect(vis({...specs, _vis: _visualizer(resized: 150)}).height, 150);
+    });
+
+    test("an unsized playlist fills its column before the visualizer", () {
+      final shown =
+          _phone({
+            _main: _small,
+            _vis: _visualizer(),
+            _pl: _playlist(),
+          }).arrange([
+            [_main, _vis, _pl],
+          ]);
+      expect(shown.places[_vis]!.rect.height, 145);
+      expect(shown.places[_pl]!.rect.height, 232 - 116);
     });
 
     test("closed windows keep their places", () {
@@ -562,6 +611,31 @@ void main() {
       expect(rect(tester, _main).top, lessThan(0));
     });
 
+    testWidgets("with the rest shaded, the visualizer fills and resizes", (
+      tester,
+    ) async {
+      shell.setOpen(_vis, true);
+      await pump(tester);
+      shell
+        ..toggleShade(_eq)
+        ..toggleShade(_pl);
+      await tester.pumpAndSettle();
+      final scale = scaleOf(tester);
+      final filled = rect(tester, _vis);
+      expect(filled.top, moreOrLessEquals(rect(tester, _pl).bottom));
+      expect(filled.bottom, moreOrLessEquals(850, epsilon: scale));
+
+      await stretch(tester, _vis, const Offset(0, -150));
+      expect(
+        rect(tester, _vis).height,
+        moreOrLessEquals(filled.height - 150, epsilon: 2 * scale),
+      );
+      expect(shell.windows.sizeOf(_vis), isNotNull);
+      // No lower than the main window.
+      await stretch(tester, _vis, const Offset(0, -800));
+      expect(rect(tester, _vis).height, moreOrLessEquals(116 * scale));
+    });
+
     testWidgets("the library is at least twice as tall as the main window", (
       tester,
     ) async {
@@ -588,6 +662,71 @@ void main() {
       expect(after.height, before.height + 100);
       await stretch(tester, _pl, const Offset(-500, -500));
       expect(rect(tester, _pl).size, rect(tester, _main).size);
+    });
+
+    for (final (name, screen) in const [
+      ("a phone on its side", Size(850, 400)),
+      ("a tablet held upright", Size(820, 1180)),
+      ("a tablet on its side", tablet),
+    ]) {
+      testWidgets("on $name, windows widen to two columns", (tester) async {
+        shell.setOpen(_vis, true);
+        await pump(tester, screen: screen);
+        final column = rect(tester, _main).width;
+        for (final which in [_pl, _vis]) {
+          await tester.ensureVisible(
+            find.byKey(ValueKey("resize-${which.name}")),
+          );
+          await tester.pumpAndSettle();
+          final handle = find.byKey(ValueKey("resize-${which.name}"));
+          final corner =
+              tester.getRect(handle).bottomRight - const Offset(6, 6);
+          final gesture = await tester.startGesture(corner);
+          await gesture.moveBy(const Offset(30, 0));
+          await tester.pump();
+          // Held at the screen's edge, the windows scroll along under it.
+          await gesture.moveTo(Offset(screen.width - 2, corner.dy));
+          for (var i = 0; i < 100; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(
+            rect(tester, which).width,
+            greaterThanOrEqualTo(column * 2 - 1),
+            reason: which.name,
+          );
+        }
+      });
+    }
+
+    testWidgets("a split screen's half fills across, and resizes only down", (
+      tester,
+    ) async {
+      shell.setOpen(_vis, true);
+      // A width kept from where windows could be widened.
+      shell.windows.resize(_pl, const Size(550, 116));
+      const half = Size(448, 440);
+      await pump(tester, screen: half);
+      for (final which in [_main, _eq, _pl]) {
+        expect(
+          rect(tester, which).width,
+          moreOrLessEquals(half.width, epsilon: 1),
+          reason: which.name,
+        );
+      }
+      expect(
+        rect(tester, _eq).top,
+        moreOrLessEquals(rect(tester, _main).bottom),
+      );
+
+      await tester.ensureVisible(find.byKey(const ValueKey("resize-pl")));
+      await tester.pumpAndSettle();
+      final before = rect(tester, _pl);
+      await stretch(tester, _pl, const Offset(-200, 60));
+      expect(rect(tester, _pl).width, before.width);
+      expect(rect(tester, _pl).height, greaterThan(before.height));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets("a slow diagonal start still resizes, and scrolls nothing", (

@@ -24,7 +24,8 @@ class WindowStack extends ChangeNotifier {
   WindowStack();
 
   /// The playlist shares its column with the visualizer, which it makes room
-  /// for until it is given a size.
+  /// for until it is given a size. Without a playlist to fill the column, the
+  /// visualizer does.
   static const List<List<SkinWindow>> defaultColumns = [
     [SkinWindow.main, SkinWindow.eq],
     [SkinWindow.pl, SkinWindow.vis],
@@ -241,7 +242,8 @@ class StackMetrics {
   /// The least height [window] is packed into a column at.
   double _packed(SkinWindow window) {
     final spec = specs[window]!;
-    if (spec.flexible) return spec.minHeight;
+    // The visualizer moves on rather than start out lower than it is.
+    if (spec.flexible && window != SkinWindow.vis) return spec.minHeight;
     return _wanted(window);
   }
 
@@ -338,25 +340,29 @@ class StackMetrics {
       double heightOf(SkinWindow window) =>
           window == held && heldHeight != null ? heldHeight : _wanted(window);
 
-      // The first window with no size of its own takes what the others
-      // leave.
-      final flexible = column.where((w) => specs[w]!.flexible).firstOrNull;
+      // One window with no size of its own takes what the others leave: the
+      // playlist, or else the visualizer.
+      final unsized = column.where((w) => specs[w]!.flexible);
+      final flexible = unsized.contains(SkinWindow.pl)
+          ? SkinWindow.pl
+          : unsized.firstOrNull;
       double? filled;
       if (flexible != null) {
         final spec = specs[flexible]!;
+        // A single column scrolls, so only some windows take from the
+        // screen: those that stay at its top, a shaded playlist, and for the
+        // visualizer a playlist above it.
+        bool takes(SkinWindow window) =>
+            !singleColumn ||
+            window == SkinWindow.main ||
+            window == SkinWindow.eq ||
+            window == SkinWindow.pl &&
+                (specs[window]!.height == SkinWindow.shadeHeight ||
+                    flexible == SkinWindow.vis &&
+                        column.indexOf(window) < column.indexOf(flexible));
         var others = 0.0;
         for (final window in column) {
-          // A single column scrolls, so only the windows that stay at the
-          // top of the screen take from it.
-          if (window == flexible ||
-              singleColumn &&
-                  window != SkinWindow.main &&
-                  window != SkinWindow.eq) {
-            continue;
-          }
-          others += specs[window]!.flexible
-              ? specs[window]!.minHeight
-              : heightOf(window);
+          if (window != flexible && takes(window)) others += heightOf(window);
         }
         filled = max(
           spec.minHeight,

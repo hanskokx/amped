@@ -22,22 +22,26 @@ class PlayerLayout {
   });
 
   /// Fits windows as wide as [width] skin pixels into [available]. A phone
-  /// held upright has one column of them, as wide as the screen unless it is
-  /// too short for the main window, equalizer and least playlist. Turned, it
-  /// has two. A [large] screen, such as a tablet's, always has room for two
-  /// columns; its windows stop growing at [maximumScale], with room left
-  /// around them. The scale doesn't depend on what is open or shaded, so the
-  /// windows don't change size.
+  /// held upright has one column of them, as wide as the screen, which
+  /// scrolls. Turned, it has two. So does anything wider than it is tall only
+  /// if it is [leastTurnedWidth] across: a split screen's half is about
+  /// square, and has one column. A column shrinks only where there isn't the
+  /// height for the main window. A [large] screen, such as a tablet's, always
+  /// has room for two columns; its windows stop growing at [maximumScale],
+  /// with room left around them. The scale doesn't depend on what is open or
+  /// shaded, so the windows don't change size.
   factory PlayerLayout.fit(
     Size available, {
     required double width,
     bool large = false,
   }) {
-    final wide = available.width > available.height;
+    final wide =
+        available.width > available.height &&
+        (large || available.width >= leastTurnedWidth);
     // Both of the windows of a fixed size, one above the other.
     final pair = SkinWindow.main.defaultSize.height * 2;
     final columns = wide || large ? 2 : 1;
-    final tallest = wide || large ? pair : pair + minimumPlaylistHeight;
+    final tallest = wide || large ? pair : SkinWindow.main.defaultSize.height;
     var scale = min(
       available.width / (width * columns),
       available.height / tallest,
@@ -63,6 +67,10 @@ class PlayerLayout {
       fill: fill,
     );
   }
+
+  /// The narrowest a phone's screen gets two columns at: below it, each would
+  /// be smaller than the classic windows were drawn.
+  static final double leastTurnedWidth = SkinWindow.main.defaultSize.width * 2;
 
   /// How far the windows grow on a large screen: the classic double size.
   static const double maximumScale = 2;

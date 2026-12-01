@@ -265,6 +265,68 @@ void main() {
       expect((host.plugin, host.moduleIndex), isNot(before));
     }
   });
+
+  test("next and previous follow the listed order", () {
+    // One of the user's whose name would put it first among them all.
+    host.plugins.add(
+      PresetVisPlugin.parse(
+        "preset.user.aardvark",
+        host.plugins.first.preset.source.replaceFirst(
+          RegExp(r"^name:.*$", multiLine: true),
+          "name: Aardvark",
+        ),
+      ),
+    );
+    final listed = host.listedPlugins;
+    final builtIn = [
+      for (final plugin in listed.take(listed.length - 1))
+        plugin.description.toLowerCase(),
+    ];
+    expect(builtIn, [...builtIn]..sort());
+    expect(listed.last.description, "Aardvark");
+
+    host.select(listed.first, 0);
+    for (final plugin in [...listed.skip(1), listed.first]) {
+      host.next();
+      expect(host.plugin, same(plugin));
+    }
+    for (final plugin in listed.reversed) {
+      host.previous();
+      expect(host.plugin, same(plugin));
+    }
+  });
+
+  test("with Random on, each new track changes the module", () async {
+    (Object?, int) selected() => (host.plugin, host.moduleIndex);
+    await host.player.playlist.add([
+      for (final name in ["one", "two", "three"])
+        "https://example.com/$name.mp3",
+    ]);
+    host.player.playlist.setCurrent(0);
+    host
+      ..start()
+      ..setFullscreen(true);
+    var before = selected();
+    host.player.playlist.setCurrent(1);
+    expect(selected(), before, reason: "Random is off");
+
+    host.setRandom(true);
+    for (var i = 0; i < 20; i++) {
+      before = selected();
+      host.player.playlist.setCurrent(i.isEven ? 2 : 0);
+      expect(selected(), isNot(before));
+      expect(host.isRunning, isTrue);
+      expect(host.fullscreen, isTrue);
+    }
+
+    // The same track still playing, and a change while it is off.
+    before = selected();
+    host.player.playlist.setCurrent(host.player.playlist.current);
+    expect(selected(), before);
+    host.stop();
+    host.player.playlist.setCurrent(1);
+    expect(selected(), before);
+  });
 }
 
 /// An app without its assets, so that no bundled preset loads.

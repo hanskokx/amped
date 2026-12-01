@@ -98,6 +98,11 @@ class PlaylistEntry implements ClassicPlaylistEntry {
   /// from the cache. Streams have none.
   bool get hasTags => !isUrl || isSource;
 
+  /// Whether a saved list records [title]: always with a length, and without
+  /// one, as a station is, when it says more than the location does. A saved
+  /// title is kept over the tags, so a stand-in isn't saved.
+  bool get _savesTitle => duration != null || title != _defaultTitle(location);
+
   static String _defaultTitle(String location) {
     final remote = RemoteLocation.tryParse(location);
     if (remote != null && remote.name.isNotEmpty) {
@@ -1333,7 +1338,6 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   /// The classic player's "logical" string order: case-insensitive, with runs of digits
   /// compared by value, and a digit sorting before any other character.
-  @visibleForTesting
   static int compareLogical(String a, String b) =>
       _compareLowered(a.toLowerCase(), b.toLowerCase());
 
@@ -1534,11 +1538,11 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       for (final (i, entry) in _entries.indexed) {
         final n = i + 1;
         buffer.write("File$n=${relative(entry.location)}\r\n");
-        final duration = entry.duration;
-        if (duration != null) {
+        if (entry._savesTitle) {
+          // -1 says the length isn't known.
           buffer
             ..write("Title$n=${entry.title}\r\n")
-            ..write("Length$n=${duration.inSeconds}\r\n");
+            ..write("Length$n=${entry.duration?.inSeconds ?? -1}\r\n");
         }
       }
       buffer
@@ -1548,9 +1552,10 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       if (extensionOf(path) == "m3u8") buffer.write("\uFEFF");
       buffer.write("#EXTM3U\n");
       for (final entry in _entries) {
-        final duration = entry.duration;
-        if (duration != null) {
-          buffer.write("#EXTINF:${duration.inSeconds},${entry.title}\n");
+        if (entry._savesTitle) {
+          buffer.write(
+            "#EXTINF:${entry.duration?.inSeconds ?? -1},${entry.title}\n",
+          );
         }
         buffer.write("${entry.location}\n");
       }

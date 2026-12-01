@@ -1,6 +1,33 @@
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+/// What a menu entry shows besides its label: under it a chip, then a
+/// description, and at its end a share button, where it can be shared, and a cog.
+/// A line sets them apart: they leave the menu open, while the rest of the
+/// entry picks it.
+typedef TouchMenuDetail = ({
+  String? chip,
+  String? description,
+  ({String label, VoidCallback onPressed})? share,
+  String settingsLabel,
+  VoidCallback onSettings,
+});
+
+/// A run of a menu's entries under a heading, which a tap folds away and
+/// brings back.
+typedef TouchMenuSection = ({
+  String id,
+  String title,
+  List<NativeMenuItem> items,
+});
+
+/// What a menu lists, and what goes with its entries.
+typedef TouchMenuContent = ({
+  List<NativeMenuItem> items,
+  Map<NativeMenuItem, TouchMenuDetail> details,
+  List<TouchMenuSection> sections,
+});
+
 /// The entries of [items] a touch menu shows: those that do something, with
 /// no separator first, last or doubled. The desktop menus show what has no
 /// feature behind it yet as disabled; a phone has no room for that.
@@ -19,9 +46,20 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 }
 
 /// Shows a classic popup menu as a bottom sheet. A submenu replaces the
-/// sheet with its own. Completes when the menu is gone.
+/// sheet with its own. Completes when the menu is gone. A long menu fills the
+/// screen and its list only scrolls, so a handle at the top closes it.
 ///
 /// With [colors], a skin's list colors, the sheet wears them.
+///
+/// [details] are by entry, as two can have one label.
+///
+/// Each of [sections] gets its heading before its first entry. Those whose
+/// ids are in [folded] start folded; [onFold] hears when one is folded or
+/// unfolded, by which time [folded] says which.
+///
+/// A menu that can change while it shows, as when a page opened from it
+/// removes an entry, takes [changes] to hear of it and [latest] for what it
+/// then lists.
 ///
 /// With [icons], by label, each entry leads with its own and a checked one is
 /// ticked at its end; without, the tick leads. The entries whose labels are in
@@ -31,8 +69,15 @@ Future<void> showTouchMenu(
   List<NativeMenuItem> items, {
   Map<String, IconData> icons = const {},
   Set<String> pages = const {},
+  Map<NativeMenuItem, TouchMenuDetail> details = const {},
+  List<TouchMenuSection> sections = const [],
+  Set<String>? folded,
+  VoidCallback? onFold,
+  Listenable? changes,
+  TouchMenuContent Function()? latest,
   ({Color background, Color text})? colors,
 }) async {
+  final closed = folded ?? <String>{};
   final chosen = await showModalBottomSheet<NativeMenuItem>(
     context: context,
     isScrollControlled: true,
@@ -41,32 +86,93 @@ Future<void> showTouchMenu(
     builder: (context) => ListTileTheme.merge(
       textColor: colors?.text,
       iconColor: colors?.text,
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (final item in touchMenuItems(items))
-            if (item.separator)
-              const Divider(height: 8)
-            else
-              ListTile(
-                dense: true,
-                leading: icons[item.label] != null
-                    ? Icon(icons[item.label])
-                    : item.checked
-                    ? const Icon(Icons.check)
-                    // Some of what is picked has it.
-                    : item.mixed
-                    ? const Icon(Icons.remove)
-                    : const SizedBox(width: 24),
-                title: Text(item.label),
-                trailing: item.children.isNotEmpty || pages.contains(item.label)
-                    ? const Icon(Icons.chevron_right)
-                    : item.checked && icons[item.label] != null
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () => Navigator.of(context).pop(item),
-              ),
+          _DragHandle(color: colors?.text),
+          Flexible(
+            child: ListenableBuilder(
+              listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
+              builder: (context, _) {
+                final content =
+                    latest?.call() ??
+                    (items: items, details: details, sections: sections);
+                return StatefulBuilder(
+                  builder: (context, setState) => ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 8),
+                    children: [
+                      for (final item in touchMenuItems(content.items)) ...[
+                        if (_headed(content.sections, item) case final section?)
+                          _SectionHeading(
+                            title: section.title,
+                            folded: closed.contains(section.id),
+                            onTap: () {
+                              setState(() {
+                                if (!closed.remove(section.id)) {
+                                  closed.add(section.id);
+                                }
+                              });
+                              onFold?.call();
+                            },
+                          ),
+                        if (_folded(content.sections, closed, item))
+                          const SizedBox.shrink()
+                        else if (item.separator)
+                          const Divider(height: 8)
+                        else
+                          ListTile(
+                            dense: true,
+                            leading: icons[item.label] != null
+                                ? Icon(icons[item.label])
+                                : item.checked
+                                ? const Icon(Icons.check)
+                                // Some of what is picked has it.
+                                : item.mixed
+                                ? const Icon(Icons.remove)
+                                : const SizedBox(width: 24),
+                            title: switch (content.details[item]?.chip) {
+                              final chip? => Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 4,
+                                children: [
+                                  Text(item.label),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: _Chip(chip),
+                                  ),
+                                ],
+                              ),
+                              null => Text(item.label),
+                            },
+                            subtitle:
+                                switch (content.details[item]?.description) {
+                                  final description? => Text(
+                                    description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  null => null,
+                                },
+                            trailing:
+                                item.children.isNotEmpty ||
+                                    pages.contains(item.label)
+                                ? const Icon(Icons.chevron_right)
+                                : item.checked && icons[item.label] != null
+                                ? const Icon(Icons.check)
+                                : switch (content.details[item]) {
+                                    final detail? => _EntryButtons(detail),
+                                    null => null,
+                                  },
+                            onTap: () => Navigator.of(context).pop(item),
+                          ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     ),
@@ -82,4 +188,142 @@ Future<void> showTouchMenu(
       colors: colors,
     );
   }
+}
+
+/// The section that [item] is the first entry of, if any.
+TouchMenuSection? _headed(
+  List<TouchMenuSection> sections,
+  NativeMenuItem item,
+) => sections
+    .where((section) => identical(section.items.firstOrNull, item))
+    .firstOrNull;
+
+/// Whether [item] is out of sight in one of the [closed] sections.
+bool _folded(
+  List<TouchMenuSection> sections,
+  Set<String> closed,
+  NativeMenuItem item,
+) => sections.any(
+  (section) =>
+      closed.contains(section.id) &&
+      section.items.any((entry) => identical(entry, item)),
+);
+
+/// A section's heading, which folds and unfolds it.
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({
+    required this.title,
+    required this.folded,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool folded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    expanded: !folded,
+    child: ListTile(
+      dense: true,
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      trailing: Icon(folded ? Icons.expand_more : Icons.expand_less),
+      onTap: onTap,
+    ),
+  );
+}
+
+/// The bar a sheet is closed by: dragged down, which the sheet itself sees
+/// to as nothing here scrolls, or tapped.
+class _DragHandle extends StatelessWidget {
+  const _DragHandle({this.color});
+
+  /// The skin's text color, where the sheet wears the skin's colors.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    void close() => Navigator.of(context).pop();
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      onTap: close,
+      child: GestureDetector(
+        key: const ValueKey("menu-drag-handle"),
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: close,
+        child: SizedBox(
+          width: double.infinity,
+          height: 32,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: (color ?? Theme.of(context).colorScheme.onSurfaceVariant)
+                    .withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: const SizedBox(width: 36, height: 4),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A few words in a small colored pill, cut short where they don't fit: the
+/// desktop preferences' author chip.
+class _Chip extends StatelessWidget {
+  const _Chip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An entry's share button and cog, behind a vertical line.
+class _EntryButtons extends StatelessWidget {
+  const _EntryButtons(this.detail);
+
+  final TouchMenuDetail detail;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(height: 32, child: VerticalDivider(width: 9)),
+      if (detail.share case final share?)
+        IconButton(
+          icon: const Icon(Icons.share),
+          tooltip: share.label,
+          onPressed: share.onPressed,
+        ),
+      IconButton(
+        icon: const Icon(Icons.settings),
+        tooltip: detail.settingsLabel,
+        onPressed: detail.onSettings,
+      ),
+    ],
+  );
 }

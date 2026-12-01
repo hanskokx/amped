@@ -20,6 +20,10 @@ import "legacy_data.dart";
 //   macOS:   macos/Runner/AmpedPreset-<extension>.icns
 //   Windows: windows/runner/resources/preset_<extension>.ico
 //   Linux:   assets/icons/preset_<extension>_48.png and _256.png
+//   iOS:     ios/Runner/DocumentIcons/AmpedPreset-<extension>-64.png and
+//            -320.png, each also @2x; the picture alone, as iOS draws the
+//            page around it
+// Android shows no icons that apps give their file types.
 // Then raise [_registrationVersion], so that Windows and Linux take it up.
 //
 // The guitar and skull icons ship too, ready for another file type:

@@ -16,6 +16,7 @@ class MobileGuideAnchors extends InheritedWidget {
     required this.mainTitle,
     required this.playlistTitle,
     required this.playlistCorner,
+    required this.visCorner,
     required super.child,
     super.key,
   });
@@ -23,9 +24,9 @@ class MobileGuideAnchors extends InheritedWidget {
   /// Where a title bar is touched and held, or double-tapped.
   final GlobalKey mainTitle, playlistTitle;
 
-  /// The corner the playlist is resized by, which a closed or shaded one
-  /// doesn't have.
-  final GlobalKey playlistCorner;
+  /// The bottom-right corners with a resize grip: the playlist's, which a
+  /// closed or shaded one doesn't have, and the visualizer's.
+  final GlobalKey playlistCorner, visCorner;
 
   static MobileGuideAnchors? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MobileGuideAnchors>();
@@ -34,14 +35,15 @@ class MobileGuideAnchors extends InheritedWidget {
   bool updateShouldNotify(MobileGuideAnchors oldWidget) =>
       oldWidget.mainTitle != mainTitle ||
       oldWidget.playlistTitle != playlistTitle ||
-      oldWidget.playlistCorner != playlistCorner;
+      oldWidget.playlistCorner != playlistCorner ||
+      oldWidget.visCorner != visCorner;
 }
 
 /// The steps of the guide, in order.
-enum _Step { menu, arrange, shade }
+enum _Step { menu, arrange, resize, shade }
 
-/// What a step points at: where on the screen, and whether it is the corner
-/// the playlist is resized by.
+/// What a step points at: where on the screen, and whether it is a corner a
+/// window is resized by.
 @immutable
 class _Spot {
   const _Spot(this.rect, {this.corner = false});
@@ -57,9 +59,9 @@ class _Spot {
   int get hashCode => Object.hash(rect, corner);
 }
 
-/// The first-run guide over [child], in three steps: the main window's menu
-/// button and what it opens, then moving windows and resizing the playlist,
-/// then shading. Tapping the menu button opens the menu and goes on to the
+/// The first-run guide over [child], in four steps: the main window's menu
+/// button and what it opens, then moving windows, resizing them, and
+/// shading. Tapping the menu button opens the menu and goes on to the
 /// next step. The guide goes for good after its last step, or when it is
 /// skipped.
 ///
@@ -94,14 +96,15 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   final GlobalKey _mainTitle = GlobalKey(debugLabel: "main title bar");
   final GlobalKey _playlistTitle = GlobalKey(debugLabel: "playlist title");
   final GlobalKey _playlistCorner = GlobalKey(debugLabel: "playlist corner");
+  final GlobalKey _visCorner = GlobalKey(debugLabel: "visualizer corner");
 
   /// The step yet to be dismissed, or null once the guide is done.
   _Step? _step;
 
-  /// What of the step is in sight, in this widget.
-  List<_Spot> _spots = const [];
+  /// What the step points at while it is in sight, in this widget.
+  _Spot? _spot;
 
-  /// Whether the playlist has no corner to point at.
+  /// Whether there is no resize grip to point at.
   bool _noCorner = false;
 
   bool _watching = false;
@@ -135,12 +138,11 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
       _watching = false;
       final step = _step;
       if (!mounted || step == null) return;
-      final noCorner =
-          step == _Step.arrange && _playlistCorner.currentContext == null;
-      final spots = _find(step);
-      if (!listEquals(spots, _spots) || noCorner != _noCorner) {
+      final noCorner = step == _Step.resize && _corner == null;
+      final spot = _find(step);
+      if (spot != _spot || noCorner != _noCorner) {
         setState(() {
-          _spots = spots;
+          _spot = spot;
           _noCorner = noCorner;
         });
       }
@@ -148,78 +150,56 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
     });
   }
 
-  /// The places of [step], the corner last. Without a playlist to resize, the
-  /// main window's title bar stands for them all.
-  List<(GlobalKey, bool)> _places(_Step step) => switch (step) {
-    _Step.menu => [(_menuButton, false)],
-    _Step.arrange when _playlistCorner.currentContext != null => [
-      (_playlistTitle, false),
-      (_playlistCorner, true),
-    ],
-    _Step.arrange || _Step.shade => [(_mainTitle, false)],
+  /// The grip to point at, the playlist's before the visualizer's.
+  GlobalKey? get _corner => [
+    _playlistCorner,
+    _visCorner,
+  ].where((key) => key.currentContext != null).firstOrNull;
+
+  /// The place of [step], and whether it is a grip. The main window's title
+  /// bar stands in for what isn't there.
+  (GlobalKey, bool) _place(_Step step) => switch (step) {
+    _Step.menu => (_menuButton, false),
+    _Step.arrange when _playlistTitle.currentContext != null => (
+      _playlistTitle,
+      false,
+    ),
+    _Step.resize when _corner != null => (_corner!, true),
+    _Step.arrange || _Step.resize || _Step.shade => (_mainTitle, false),
   };
 
-  List<_Spot> _find(_Step step) {
+  _Spot? _find(_Step step) {
     final own = context.findRenderObject();
-    if (own is! RenderBox || !own.hasSize) return const [];
+    if (own is! RenderBox || !own.hasSize) return null;
     final inSight = MediaQuery.paddingOf(context).deflateRect(
       Offset.zero & own.size,
     );
-    final found = <_Spot>[];
-    final there = <(BuildContext, bool)>[];
-    var hidden = false;
-    for (final (key, corner) in _places(step)) {
-      final place = key.currentContext;
-      final box = place?.findRenderObject();
-      if (place == null || box is! RenderBox || !box.attached || !box.hasSize) {
-        continue;
-      }
-      there.add((place, corner));
-      final rect = MatrixUtils.transformRect(
-        box.getTransformTo(own),
-        Offset.zero & box.size,
-      );
-      if (inSight.contains(rect.center)) {
-        found.add(_Spot(rect, corner: corner));
-      } else {
-        hidden = true;
-      }
+    final (key, corner) = _place(step);
+    final place = key.currentContext;
+    final box = place?.findRenderObject();
+    if (place == null || box is! RenderBox || !box.attached || !box.hasSize) {
+      return null;
     }
-    if (!hidden) {
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(own),
+      Offset.zero & box.size,
+    );
+    if (inSight.contains(rect.center)) {
       _scrolledTo = false;
-    } else if (!_scrolledTo && (ModalRoute.isCurrentOf(context) ?? true)) {
+      return _Spot(rect, corner: corner);
+    }
+    if (!_scrolledTo && (ModalRoute.isCurrentOf(context) ?? true)) {
       // Scrolled away: bring it back, once.
       _scrolledTo = true;
-      _scrollTo(there);
-      // What shows now would only jump.
-      return const [];
+      unawaited(Scrollable.ensureVisible(place, alignment: 0.5));
     }
-    return found;
-  }
-
-  /// Scrolls as little as shows [places]. The first of them wins where there
-  /// isn't room for all.
-  void _scrollTo(List<(BuildContext, bool)> places) {
-    if (places.length == 1) {
-      unawaited(Scrollable.ensureVisible(places.single.$1, alignment: 0.5));
-      return;
-    }
-    for (final (place, corner) in places.reversed) {
-      unawaited(
-        Scrollable.ensureVisible(
-          place,
-          alignmentPolicy: corner
-              ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
-              : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        ),
-      );
-    }
+    return null;
   }
 
   void _goTo(_Step? step) {
     setState(() {
       _step = step;
-      _spots = const [];
+      _spot = null;
       _noCorner = false;
       _scrolledTo = false;
     });
@@ -255,7 +235,8 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
     final onTop = ModalRoute.isCurrentOf(context) ?? true;
     final step = _step;
     if (step != null) _watch();
-    final showing = onTop && step != null && _spots.isNotEmpty;
+    final spot = _spot;
+    final showing = onTop && step != null && spot != null;
     return PopScope(
       // Back skips the guide first.
       canPop: !showing,
@@ -275,6 +256,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
                 mainTitle: _mainTitle,
                 playlistTitle: _playlistTitle,
                 playlistCorner: _playlistCorner,
+                visCorner: _visCorner,
                 child: widget.child,
               ),
             ),
@@ -283,7 +265,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
             _Guide(
               key: ValueKey(step),
               step: step,
-              spots: _spots,
+              spot: spot,
               noCorner: _noCorner,
               onOpenMenu: _openMenu,
               onNext: _next,
@@ -295,11 +277,11 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   }
 }
 
-/// The dimmed screen with the step's places marked and the words by them.
+/// The dimmed screen with the step's place marked and the words by it.
 class _Guide extends StatelessWidget {
   const _Guide({
     required this.step,
-    required this.spots,
+    required this.spot,
     required this.noCorner,
     required this.onOpenMenu,
     required this.onNext,
@@ -308,7 +290,7 @@ class _Guide extends StatelessWidget {
   });
 
   final _Step step;
-  final List<_Spot> spots;
+  final _Spot spot;
   final bool noCorner;
   final VoidCallback onOpenMenu, onNext, onSkip;
 
@@ -316,7 +298,7 @@ class _Guide extends StatelessWidget {
   static const double _touchSize = 48;
 
   /// A round mark about the small menu button, and a box about the rest.
-  RRect _mark(_Spot spot) {
+  RRect get _mark {
     if (step != _Step.menu) {
       return RRect.fromRectAndRadius(
         spot.rect.inflate(4),
@@ -334,11 +316,15 @@ class _Guide extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final marks = [for (final spot in spots) _mark(spot)];
+    final mark = _mark;
+    // Where the finger shown dragging a grip goes.
+    final drag = spot.corner
+        ? _DragDemo.areaFor(mark.center)
+        : Rect.fromCenter(center: mark.center, width: 0, height: 0);
     final messages = switch (step) {
       _Step.menu => [text.mobileMenuGuideMessage],
-      _Step.arrange => [
-        text.mobileMenuGuideMove,
+      _Step.arrange => [text.mobileMenuGuideMove],
+      _Step.resize => [
         text.mobileMenuGuideResize,
         if (noCorner) text.mobileMenuGuideNoCorner,
       ],
@@ -365,30 +351,34 @@ class _Guide extends StatelessWidget {
             // A drag mustn't reach what is underneath.
             onPanStart: (_) {},
             child: CustomPaint(
-              painter: _SpotlightPainter(marks, theme.colorScheme.primary),
+              painter: _SpotlightPainter([mark], theme.colorScheme.primary),
             ),
           ),
           if (step != _Step.menu)
             // Trying what is shown on the spot must not skip the guide.
-            for (final (index, mark) in marks.indexed)
-              Positioned.fromRect(
-                rect: mark.outerRect,
-                child: GestureDetector(
-                  key: ValueKey(
-                    spots[index].corner
-                        ? "menu-guide-corner"
-                        : "menu-guide-spot",
-                  ),
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onTap: () {},
-                  onPanStart: (_) {},
+            Positioned.fromRect(
+              rect: mark.outerRect,
+              child: GestureDetector(
+                key: ValueKey(
+                  spot.corner ? "menu-guide-corner" : "menu-guide-spot",
                 ),
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: () {},
+                onPanStart: (_) {},
               ),
+            ),
+          if (spot.corner)
+            Positioned.fromRect(
+              rect: drag,
+              child: IgnorePointer(
+                child: _DragDemo(color: theme.colorScheme.primary),
+              ),
+            ),
           if (step == _Step.shade)
             Positioned.fromRect(
               rect: Rect.fromCircle(
-                center: marks.first.center,
+                center: mark.center,
                 radius: _DoubleTapDemo.radius,
               ),
               child: IgnorePointer(
@@ -397,7 +387,9 @@ class _Guide extends StatelessWidget {
             ),
           CustomSingleChildLayout(
             delegate: _CalloutPlacement(
-              marks: [for (final mark in marks) mark.outerRect],
+              mark: spot.corner
+                  ? mark.outerRect.expandToInclude(drag)
+                  : mark.outerRect,
               padding: MediaQuery.paddingOf(context),
             ),
             child: Material(
@@ -468,8 +460,8 @@ class _Guide extends StatelessWidget {
           if (step == _Step.menu)
             Positioned.fromRect(
               rect: Rect.fromCircle(
-                center: marks.first.center,
-                radius: max(marks.first.width, _touchSize) / 2,
+                center: mark.center,
+                radius: max(mark.width, _touchSize) / 2,
               ),
               child: Semantics(
                 container: true,
@@ -572,6 +564,104 @@ class _DoubleTapPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
+/// A finger dragging a grip up and back, a few times over, then resting. It
+/// stays still where animations are turned off.
+class _DragDemo extends StatefulWidget {
+  const _DragDemo({required this.color});
+
+  static const double travel = 72;
+  static const double radius = 14;
+
+  /// The room it takes, from a grip centered on [grip] upward.
+  static Rect areaFor(Offset grip) => Rect.fromLTRB(
+    grip.dx - radius,
+    grip.dy - travel - radius,
+    grip.dx + radius,
+    grip.dy + radius,
+  );
+
+  final Color color;
+
+  @override
+  State<_DragDemo> createState() => _DragDemoState();
+}
+
+class _DragDemoState extends State<_DragDemo>
+    with SingleTickerProviderStateMixin {
+  static const int _times = 3;
+
+  late final AnimationController _drags = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2000),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started || MediaQuery.disableAnimationsOf(context)) return;
+    _started = true;
+    unawaited(_drags.repeat(count: _times));
+  }
+
+  @override
+  void dispose() {
+    _drags.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: const ValueKey("menu-guide-drag"),
+    painter: _DragPainter(_drags, widget.color),
+  );
+}
+
+/// The finger, with the way it has come; at rest, an arrow up and down from
+/// the grip.
+class _DragPainter extends CustomPainter {
+  _DragPainter(this.drags, this.color) : super(repaint: drags);
+
+  final Animation<double> drags;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const radius = _DragDemo.radius;
+    final grip = Offset(size.width / 2, size.height - radius);
+    final top = Offset(size.width / 2, radius);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    final fill = Paint()..color = color;
+    if (!drags.isAnimating) {
+      canvas.drawLine(grip, top, line);
+      for (final (end, towards) in [(top, 1.0), (grip, -1.0)]) {
+        for (final side in const [-6.0, 6.0]) {
+          canvas.drawLine(end, end + Offset(side, 7 * towards), line);
+        }
+      }
+      return;
+    }
+    // Up, a rest, back down, a rest.
+    final t = drags.value;
+    final up = t < 0.5
+        ? Curves.easeInOut.transform(min(1, t / 0.4))
+        : 1 - Curves.easeInOut.transform(min(1, (t - 0.5) / 0.4));
+    final at = Offset.lerp(grip, top, up)!;
+    canvas
+      ..drawLine(grip, at, line)
+      ..drawCircle(at, 6, fill)
+      ..drawCircle(at, radius - 2, line);
+  }
+
+  @override
+  bool shouldRepaint(_DragPainter oldDelegate) => oldDelegate.color != color;
+}
+
 /// Dims everything but the insides of [marks], and draws them.
 class _SpotlightPainter extends CustomPainter {
   const _SpotlightPainter(this.marks, this.color);
@@ -604,12 +694,12 @@ class _SpotlightPainter extends CustomPainter {
       !listEquals(oldDelegate.marks, marks) || oldDelegate.color != color;
 }
 
-/// Puts the callout under or over one of [marks], where it covers none of
-/// them, and keeps it clear of the screen's edges.
+/// Puts the callout under, over or beside [mark], where it doesn't cover it,
+/// and keeps it clear of the screen's edges.
 class _CalloutPlacement extends SingleChildLayoutDelegate {
-  const _CalloutPlacement({required this.marks, required this.padding});
+  const _CalloutPlacement({required this.mark, required this.padding});
 
-  final List<Rect> marks;
+  final Rect mark;
   final EdgeInsets padding;
 
   static const double _margin = 12;
@@ -634,25 +724,24 @@ class _CalloutPlacement extends SingleChildLayoutDelegate {
     final room = _room(size);
     double within(double value, double low, double high) =>
         max(low, min(value, high));
-    Offset at(Rect mark, double top) => Offset(
-      within(mark.left, room.left, room.right - childSize.width),
+    Offset at(double left, double top) => Offset(
+      within(left, room.left, room.right - childSize.width),
       within(top, room.top, room.bottom - childSize.height),
     );
-    for (final mark in marks) {
-      for (final top in [
-        mark.bottom + _margin,
-        mark.top - _margin - childSize.height,
-      ]) {
-        final position = at(mark, top);
-        final callout = position & childSize;
-        if (!marks.any(callout.overlaps)) return position;
-      }
+    final under = at(mark.left, mark.bottom + _margin);
+    // Beside it where there is no room under or over, as on a short screen.
+    for (final position in [
+      under,
+      at(mark.left, mark.top - _margin - childSize.height),
+      at(mark.left - _margin - childSize.width, mark.top),
+      at(mark.right + _margin, mark.top),
+    ]) {
+      if (!mark.overlaps(position & childSize)) return position;
     }
-    // No room anywhere: under the first.
-    return at(marks.first, marks.first.bottom + _margin);
+    return under;
   }
 
   @override
   bool shouldRelayout(_CalloutPlacement oldDelegate) =>
-      !listEquals(oldDelegate.marks, marks) || oldDelegate.padding != padding;
+      oldDelegate.mark != mark || oldDelegate.padding != padding;
 }

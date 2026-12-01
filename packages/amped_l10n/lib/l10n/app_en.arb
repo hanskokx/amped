@@ -2347,9 +2347,9 @@
   "@artworkTypeVideoCapture": {
     "description": "Artwork type choice: video screen capture. Matches the ID3v2 picture types."
   },
-  "artworkTypeBrightFish": "A bright coloured fish",
+  "artworkTypeBrightFish": "A bright colored fish",
   "@artworkTypeBrightFish": {
-    "description": "Artwork type choice: a bright coloured fish (an ID3 standard picture type). Matches the ID3v2 picture types."
+    "description": "Artwork type choice: a bright colored fish (an ID3 standard picture type). Matches the ID3v2 picture types."
   },
   "artworkTypeIllustration": "Illustration",
   "@artworkTypeIllustration": {
@@ -3236,6 +3236,39 @@
   "@mobileMoveUp": {"description": "Phone and tablet app: menu entry that moves tracks up in a saved playlist."},
   "mobileMoveDown": "Move down",
   "@mobileMoveDown": {"description": "Phone and tablet app: menu entry that moves tracks down in a saved playlist."},
+  "mobileImportVisPreset": "Import Visualizer Preset (.ampvis)...",
+  "@mobileImportVisPreset": {"description": "Phone and tablet app: visualizer option that picks a preset file to add."},
+  "mobilePresetAdded": "Added the preset \"{name}\".",
+  "@mobilePresetAdded": {"description": "Phone and tablet app: message after a visualizer preset file was added.", "placeholders": {"name": {"type": "String"}}},
+  "mobileNotAPreset": "{file} isn't a visualizer preset.",
+  "@mobileNotAPreset": {"description": "Phone and tablet app: message when a picked or opened file is no visualizer preset.", "placeholders": {"file": {"type": "String"}}},
+  "mobilePresetFailed": "Something went wrong with the preset file.",
+  "@mobilePresetFailed": {"description": "Phone and tablet app: message when importing, opening, exporting or sharing a visualizer preset fails."},
+  "visPresetAuthor": "By {author}",
+  "@visPresetAuthor": {
+    "description": "Who made a visualizer.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "visResetSettings": "Reset settings",
+  "@visResetSettings": {
+    "description": "Button that puts a visualizer's settings back to its own defaults."
+  },
+  "visBuiltInHeading": "Built-in",
+  "@visBuiltInHeading": {
+    "description": "Heading over the visualizers that come with the app."
+  },
+  "visCustomHeading": "Custom",
+  "@visCustomHeading": {
+    "description": "Heading over the visualizers the user imported or copied."
+  },
+  "visShareNamed": "Share {name}",
+  "@visShareNamed": {"description": "Phone and tablet app: name of the share button beside a visualizer the user added.", "placeholders": {"name": {"type": "String"}}},
+  "visSettingsFor": "Settings for {name}",
+  "@visSettingsFor": {"description": "Phone and tablet app: name of the cog button beside a visualizer in the list.", "placeholders": {"name": {"type": "String"}}},
   "mobileMenuGuideTitle": "Getting started",
   "@mobileMenuGuideTitle": {"description": "Phone and tablet app: name a screen reader announces for the first-run guide."},
   "mobileMenuGuideMessage": "Tap this button to open the main menu.",
@@ -3252,8 +3285,8 @@
   "@mobileMenuGuideSkip": {"description": "Phone and tablet app: button that closes the first-run guide before its last step."},
   "mobileMenuGuideMove": "Touch and hold a window's title bar, then drag to reorder the windows.",
   "@mobileMenuGuideMove": {"description": "Phone and tablet app: first-run guide text about moving the player's windows."},
-  "mobileMenuGuideResize": "Touch and hold the playlist's bottom-right corner, then drag to resize it.",
-  "@mobileMenuGuideResize": {"description": "Phone and tablet app: first-run guide text about the corner that resizes the playlist."},
+  "mobileMenuGuideResize": "Some windows, such as the playlist, have a resize grip in the bottom-right corner. Touch it, then drag to resize the window.",
+  "@mobileMenuGuideResize": {"description": "Phone and tablet app: first-run guide text about the grip that resizes a window, beside the highlighted grip."},
   "mobileMenuGuideNoCorner": "The playlist has that corner while it is open and not shaded.",
   "@mobileMenuGuideNoCorner": {"description": "Phone and tablet app: first-run guide text added when the closed or shaded playlist has no resize corner to point at."},
   "mobileMenuGuideShade": "Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.",
