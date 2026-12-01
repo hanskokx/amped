@@ -96,9 +96,9 @@ class DialogWindowContent extends StatelessWidget {
         onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
       ),
       AmpedDialog.update => UpdatePage(
-        key: ObjectKey(shell.requests.update),
-        release: shell.requests.update,
-        onAnswer: (download) => shell.requests.answerUpdate(download: download),
+        key: ObjectKey(shell.updates.release),
+        updates: shell.updates,
+        onClose: shell.requests.closeUpdate,
         onOpenLink: shell.requests.openLink,
       ),
       AmpedDialog.fileInfo => FileInfoPage(

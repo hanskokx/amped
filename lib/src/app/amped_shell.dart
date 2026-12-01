@@ -48,6 +48,7 @@ import "../vis/classic_vis_clicks.dart";
 import "../vis/vis_host.dart";
 import "amped_dialog.dart";
 import "amped_menus.dart";
+import "app_updates.dart";
 import "cover_art.dart";
 import "dialog_manager.dart";
 import "dialog_requests.dart";
@@ -663,15 +664,18 @@ class AmpedShell extends ChangeNotifier {
     );
   }
 
-  /// Looks for a newer release at start and every hour after.
-  late final UpdateChecker _updates = UpdateChecker(
-    releaseUrl: Uri.parse("https://www.amped-player.com/release.json"),
-    interval: const Duration(hours: 1),
+  /// Looks for a newer release at start and every hour after, unless that is
+  /// turned off.
+  late final AppUpdates updates = AppUpdates(
+    checker: UpdateChecker(
+      releaseUrl: AppUpdates.website.resolve("release.json"),
+      interval: const Duration(hours: 1),
+    ),
+    announce: (_) => requests.showUpdate(),
   );
 
   void _init() {
-    _updates.updates.listen(requests.showUpdate);
-    _updates.start();
+    unawaited(updates.start());
     skins.followShades(isShaded);
     RemoteFiles.shared.prompt = requests.promptRemoteLogin;
     SourceLocation.resolver = sources.resolve;
@@ -750,7 +754,7 @@ class AmpedShell extends ChangeNotifier {
     albumArt.dispose();
     onlineArt.dispose();
     watchFolders.dispose();
-    _updates.dispose();
+    updates.dispose();
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();

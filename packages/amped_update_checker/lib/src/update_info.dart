@@ -1,6 +1,9 @@
 /// The notes of one release: its version and their text.
 typedef ReleaseNotes = ({String version, String notes});
 
+/// A file of a release: an installer or package.
+typedef UpdateAsset = ({String name, Uri url, int size, String sha256});
+
 /// A release published in a release.json.
 class UpdateInfo {
   const UpdateInfo({
@@ -9,6 +12,7 @@ class UpdateInfo {
     this.notes = "",
     this.downloadUrl,
     this.history = const [],
+    this.assets = const [],
   });
 
   /// `1.2.3`, without any `+build` part.
@@ -17,7 +21,7 @@ class UpdateInfo {
   /// The build number (`45` of `1.2.3+45`), when the release has one.
   final int? buildNumber;
 
-  /// The release notes as plain text; empty when the release has none.
+  /// The release notes in Markdown; empty when the release has none.
   final String notes;
 
   /// Where the release can be downloaded, when the file says.
@@ -27,6 +31,9 @@ class UpdateInfo {
   /// `releases`), in the order it lists them. [since] narrows them to those a
   /// running app has missed.
   final List<ReleaseNotes> history;
+
+  /// The release's files, as the file's `assets` lists them.
+  final List<UpdateAsset> assets;
 
   /// What there is to read about this release: its own notes, then those of
   /// [history], newest first.
@@ -45,6 +52,7 @@ class UpdateInfo {
     buildNumber: buildNumber,
     notes: notes,
     downloadUrl: downloadUrl,
+    assets: assets,
     history: [
       for (final release in history)
         if (compareVersions(release.version, running) > 0) release,
@@ -99,6 +107,7 @@ class UpdateInfo {
       notes: _notes(json),
       downloadUrl: url is String ? Uri.tryParse(url) : null,
       history: _history(json["releases"]),
+      assets: _assets(json["assets"]),
     );
   }
 
@@ -112,6 +121,30 @@ class UpdateInfo {
         })
           (version: version, notes: body.replaceAll("\r\n", "\n").trim()),
   ];
+
+  /// The files of [assets] that can be checked once downloaded: those with
+  /// a plain name, an HTTPS address, a size and a SHA-256 digest.
+  static List<UpdateAsset> _assets(Object? assets) => [
+    if (assets is List)
+      for (final asset in assets)
+        if (asset case {
+          "name": final String name,
+          "url": final String url,
+          "size": final int size,
+          "sha256": final String sha256,
+        } when !name.contains("/") && !name.contains(r"\") && size > 0)
+          if (Uri.tryParse(url) case final address?
+              when address.isScheme("https") &&
+                  _digest.hasMatch(sha256.toLowerCase()))
+            (
+              name: name,
+              url: address,
+              size: size,
+              sha256: sha256.toLowerCase(),
+            ),
+  ];
+
+  static final RegExp _digest = RegExp(r"^[0-9a-f]{64}$");
 
   static String _notes(Map json) {
     for (final key in const ["body", "notes", "releaseNotes", "changes"]) {
@@ -141,13 +174,13 @@ class UpdateInfo {
     return buffer.toString().trim();
   }
 
-  /// A list of strings, `{message}` or `{body}` maps as bullet lines.
+  /// A list of strings, `{message}` or `{body}` maps as a Markdown list.
   static String _lines(List items) => [
     for (final item in items)
       if (item is String)
-        "• $item"
+        "- $item"
       else if (item is Map && (item["message"] ?? item["body"]) is String)
-        "• ${item["message"] ?? item["body"]}",
+        "- ${item["message"] ?? item["body"]}",
   ].join("\n");
 
   /// Whether this release is newer than the one running: by build number

@@ -50,6 +50,12 @@ class UpdateChecker {
     unawaited(check());
   }
 
+  /// Stops checking until [start] is called again.
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
   /// Checks once. A failure (offline, a file that isn't a release) is
   /// logged and left for the next check.
   Future<void> check() async {

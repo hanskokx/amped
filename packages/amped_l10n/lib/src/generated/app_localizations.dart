@@ -2104,6 +2104,120 @@ abstract class AppLocalizations {
   /// **'Go to downloads'**
   String get updateDownload;
 
+  /// The Preferences page about new releases of Amped.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatePreferences;
+
+  /// Choice for what to do about new releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Update automatically'**
+  String get updateModeAutomatic;
+
+  /// Explains the automatic update choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Download each new version to your Downloads folder and open it.'**
+  String get updateModeAutomaticHint;
+
+  /// Shown instead when Amped can't tell how it was installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped can\'t update this copy of itself.'**
+  String get updateModeAutomaticUnavailable;
+
+  /// Choice for what to do about new releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Only notify me'**
+  String get updateModeNotify;
+
+  /// Explains the notify choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Say when a new version is available.'**
+  String get updateModeNotifyHint;
+
+  /// Choice for what to do about new releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t check for updates'**
+  String get updateModeOff;
+
+  /// Explains the choice not to check.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped never looks for new versions.'**
+  String get updateModeOffHint;
+
+  /// Above the button that opens Amped's website.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also download and install any new version yourself.'**
+  String get updateManualHint;
+
+  /// Button that opens Amped's website to download it by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it from the website'**
+  String get updateWebsite;
+
+  /// Button of the update window.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install'**
+  String get updateInstall;
+
+  /// Progress of the update's download.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading... {percent}%'**
+  String updateDownloading(int percent);
+
+  /// Shown when the update couldn't be downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The download failed. Try again, or get it from the website.'**
+  String get updateFailed;
+
+  /// Button that retries the update's download.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateRetry;
+
+  /// Button that opens the downloaded update.
+  ///
+  /// In en, this message translates to:
+  /// **'Open installer'**
+  String get updateOpenInstaller;
+
+  /// Button that opens the folder the downloaded update is in.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Downloads'**
+  String get updateShowFile;
+
+  /// Shown when the update is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is in your Downloads folder. Open it to install the update.'**
+  String updateReady(String file);
+
+  /// Shown on macOS when the update is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is in your Downloads folder. Quit Amped, then drag the new version into Applications.'**
+  String updateReadyMac(String file);
+
+  /// Shown when an AppImage update is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is in your Downloads folder. Quit Amped, then run it in place of your old AppImage.'**
+  String updateReadyAppImage(String file);
+
   /// Title of the About dialog.
   ///
   /// In en, this message translates to:

@@ -1400,6 +1400,106 @@
   "@updateDownload": {
     "description": "Button of the update window that opens the page to download the new release from."
   },
+  "updatePreferences": "Updates",
+  "@updatePreferences": {
+    "description": "The Preferences page about new releases of Amped."
+  },
+  "updateModeAutomatic": "Update automatically",
+  "@updateModeAutomatic": {
+    "description": "Choice for what to do about new releases."
+  },
+  "updateModeAutomaticHint": "Download each new version to your Downloads folder and open it.",
+  "@updateModeAutomaticHint": {
+    "description": "Explains the automatic update choice."
+  },
+  "updateModeAutomaticUnavailable": "Amped can't update this copy of itself.",
+  "@updateModeAutomaticUnavailable": {
+    "description": "Shown instead when Amped can't tell how it was installed."
+  },
+  "updateModeNotify": "Only notify me",
+  "@updateModeNotify": {
+    "description": "Choice for what to do about new releases."
+  },
+  "updateModeNotifyHint": "Say when a new version is available.",
+  "@updateModeNotifyHint": {
+    "description": "Explains the notify choice."
+  },
+  "updateModeOff": "Don't check for updates",
+  "@updateModeOff": {
+    "description": "Choice for what to do about new releases."
+  },
+  "updateModeOffHint": "Amped never looks for new versions.",
+  "@updateModeOffHint": {
+    "description": "Explains the choice not to check."
+  },
+  "updateManualHint": "You can also download and install any new version yourself.",
+  "@updateManualHint": {
+    "description": "Above the button that opens Amped's website."
+  },
+  "updateWebsite": "Get it from the website",
+  "@updateWebsite": {
+    "description": "Button that opens Amped's website to download it by hand."
+  },
+  "updateInstall": "Download and install",
+  "@updateInstall": {
+    "description": "Button of the update window."
+  },
+  "updateDownloading": "Downloading... {percent}%",
+  "@updateDownloading": {
+    "description": "Progress of the update's download.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "40"
+      }
+    }
+  },
+  "updateFailed": "The download failed. Try again, or get it from the website.",
+  "@updateFailed": {
+    "description": "Shown when the update couldn't be downloaded."
+  },
+  "updateRetry": "Try again",
+  "@updateRetry": {
+    "description": "Button that retries the update's download."
+  },
+  "updateOpenInstaller": "Open installer",
+  "@updateOpenInstaller": {
+    "description": "Button that opens the downloaded update."
+  },
+  "updateShowFile": "Show in Downloads",
+  "@updateShowFile": {
+    "description": "Button that opens the folder the downloaded update is in."
+  },
+  "updateReady": "{file} is in your Downloads folder. Open it to install the update.",
+  "@updateReady": {
+    "description": "Shown when the update is downloaded.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Amped-1.2.0-windows-x64-setup.exe"
+      }
+    }
+  },
+  "updateReadyMac": "{file} is in your Downloads folder. Quit Amped, then drag the new version into Applications.",
+  "@updateReadyMac": {
+    "description": "Shown on macOS when the update is downloaded.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Amped-1.2.0-macos-arm64.dmg"
+      }
+    }
+  },
+  "updateReadyAppImage": "{file} is in your Downloads folder. Quit Amped, then run it in place of your old AppImage.",
+  "@updateReadyAppImage": {
+    "description": "Shown when an AppImage update is downloaded.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Amped-1.2.0-x86_64.AppImage"
+      }
+    }
+  },
   "aboutAmpedTitle": "About Amped",
   "@aboutAmpedTitle": {
     "description": "Title of the About dialog."
