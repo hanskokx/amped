@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -28,16 +30,34 @@ android {
         versionName = flutter.versionName
     }
 
-    // The key releases are signed with (README.md, "Releasing the mobile
-    // builds"). Android only installs an update signed like the app it replaces.
-    val keystore = System.getenv("ANDROID_KEYSTORE")
-    if (!keystore.isNullOrEmpty()) {
+    // The key releases are signed with. Android only installs an update signed
+    // like the app it replaces, so the key must never change.
+    // Each setting is an environment variable, as CI sets them, or else a line
+    // in android/key.properties, which Git ignores.
+    val keyProperties = Properties()
+    val keyPropertiesFile = rootProject.file("key.properties")
+    if (keyPropertiesFile.exists()) {
+        keyPropertiesFile.reader().use { keyProperties.load(it) }
+    }
+
+    fun signingSetting(variable: String, property: String): String? =
+        System.getenv(variable)?.takeUnless { it.isEmpty() }
+            ?: keyProperties.getProperty(property)?.takeUnless { it.isEmpty() }
+
+    val keystore = signingSetting("ANDROID_KEYSTORE", "storeFile")
+    if (keystore != null) {
         signingConfigs {
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                storePassword =
+                    signingSetting("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias =
+                    signingSetting("ANDROID_KEY_ALIAS", "keyAlias") ?: "amped"
+                // keytool's default (PKCS12) keystore gives the key the
+                // keystore's own password.
+                keyPassword =
+                    signingSetting("ANDROID_KEY_PASSWORD", "keyPassword")
+                        ?: storePassword
             }
         }
     }
