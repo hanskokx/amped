@@ -591,10 +591,6 @@
   "@mlCancelPrompt": {
     "description": "Hint shown on the Add media button while a scan runs: pressing it again cancels the scan."
   },
-  "mlRemoveFromLibrary": "Remove item(s) from Library",
-  "@mlRemoveFromLibrary": {
-    "description": "Media Library menu entry that removes the selected items from the library without deleting files."
-  },
   "mlAddMediaButton": "Add media...",
   "@mlAddMediaButton": {
     "description": "Label of the Media Library button that adds folders. The trailing ellipsis marks that a dialog opens."
@@ -1305,14 +1301,6 @@
   "@skinWindow": {
     "description": "Generic name for a window a modern skin defines of its own."
   },
-  "skinSettings": "Skin Settings…",
-  "@skinSettings": {
-    "description": "Menu entry that opens the active skin's own settings window."
-  },
-  "skinWindows": "Skin Windows",
-  "@skinWindows": {
-    "description": "Heading of the windows the active modern skin defines of its own, in the Options menu and Preferences."
-  },
   "skinWindowsHint": "Panels this skin brings of its own, such as its color and opacity settings.",
   "@skinWindowsHint": {
     "description": "Explains the list of the skin's own windows in Skin Settings."
@@ -1420,19 +1408,6 @@
   "@configureVisualizationTitle": {
     "description": "Title of the visualization plug-in configuration dialog."
   },
-  "settingsUnavailable": "{page} settings are not available yet.",
-  "@settingsUnavailable": {
-    "description": "Placeholder shown on a Preferences page that is not built yet. {page} is the page name.",
-    "placeholders": {
-      "page": {
-        "type": "String"
-      }
-    }
-  },
-  "generalPreferences": "General Preferences",
-  "@generalPreferences": {
-    "description": "Preferences page for general options."
-  },
   "fileTypes": "File Types",
   "@fileTypes": {
     "description": "Preferences page that chooses which file types open with Amped."
@@ -1444,14 +1419,6 @@
   "titles": "Titles",
   "@titles": {
     "description": "Preferences page for how track titles are formatted."
-  },
-  "stationInfo": "Station Info",
-  "@stationInfo": {
-    "description": "Preferences page for internet radio station information."
-  },
-  "localization": "Localization",
-  "@localization": {
-    "description": "Preferences page for the interface language."
   },
   "skinsInstalled": "Installed",
   "@skinsInstalled": {
@@ -1477,14 +1444,6 @@
   "@output": {
     "description": "Plug-in category: output plug-ins that play audio."
   },
-  "dspEffect": "DSP/Effect",
-  "@dspEffect": {
-    "description": "Plug-in category: DSP and effect plug-ins that change the audio signal."
-  },
-  "generalPurpose": "General Purpose",
-  "@generalPurpose": {
-    "description": "Plug-in category: general purpose plug-ins."
-  },
   "modernSkin": "Modern skin",
   "@modernSkin": {
     "description": "Label that marks a skin as a modern (Wasabi 3 and 5, Wasabi) skin."
@@ -1504,10 +1463,6 @@
   "skinInstallHint": "You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.",
   "@skinInstallHint": {
     "description": "Instructions for installing a skin archive."
-  },
-  "addEllipsis": "Add...",
-  "@addEllipsis": {
-    "description": "Button that opens a chooser to add an item. The trailing ellipsis marks that a dialog opens."
   },
   "visualizationPlugins": "Visualization plug-ins",
   "@visualizationPlugins": {
@@ -2114,10 +2069,6 @@
   "@artworkTypeLabel": {
     "description": "Label of the selector that chooses what kind of picture an artwork is."
   },
-  "loadArtwork": "Load Artwork...",
-  "@loadArtwork": {
-    "description": "Button that loads an image file as artwork. The trailing ellipsis marks that a dialog opens."
-  },
   "uploadArtwork": "Choose...",
   "@uploadArtwork": {
     "description": "Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens."
@@ -2669,10 +2620,6 @@
   "@skinsSummaryHint": {
     "description": "Hint under the active skin summary."
   },
-  "skinPreview": "Preview",
-  "@skinPreview": {
-    "description": "Heading above a skin's preview image."
-  },
   "skinNotValid": "{name} is not a skin.",
   "@skinNotValid": {
     "description": "Error shown when a chosen file isn't a skin. {name} is the file name.",
@@ -2702,10 +2649,6 @@
   "@modernSettingsColorThemes": {
     "description": "Heading of the color themes group in the modern skin settings."
   },
-  "modernSettingsNeedsApply": "Apply this skin to change its options and color themes.",
-  "@modernSettingsNeedsApply": {
-    "description": "Message shown when the skin has to be applied before its settings can be changed."
-  },
   "modernSettingsNoOptions": "This skin has no options.",
   "@modernSettingsNoOptions": {
     "description": "Message shown when a modern skin has no options."
@@ -2717,10 +2660,6 @@
   "colorThemeClone": "Clone...",
   "@colorThemeClone": {
     "description": "Button that copies the selected color theme under a new name. The trailing ellipsis marks that a name is asked."
-  },
-  "colorThemeEdit": "Edit",
-  "@colorThemeEdit": {
-    "description": "Button that edits the selected color theme."
   },
   "colorThemeNewName": "Theme name",
   "@colorThemeNewName": {
@@ -3019,10 +2958,6 @@
   "libraryRemoveSource": "Remove",
   "@libraryRemoveSource": {
     "description": "Preferences > Library: button that removes a folder or remote source."
-  },
-  "librarySourceName": "Name",
-  "@librarySourceName": {
-    "description": "Preferences > Library: label of a remote source's name field."
   },
   "librarySourceServer": "Server address",
   "@librarySourceServer": {

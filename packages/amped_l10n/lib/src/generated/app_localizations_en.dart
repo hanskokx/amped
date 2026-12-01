@@ -450,9 +450,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlCancelPrompt => 'Press again to cancel';
 
   @override
-  String get mlRemoveFromLibrary => 'Remove item(s) from Library';
-
-  @override
   String get mlAddMediaButton => 'Add media...';
 
   @override
@@ -1201,12 +1198,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinWindow => 'Skin Window';
 
   @override
-  String get skinSettings => 'Skin Settings…';
-
-  @override
-  String get skinWindows => 'Skin Windows';
-
-  @override
   String get skinWindowsHint =>
       'Panels this skin brings of its own, such as its color and opacity settings.';
 
@@ -1289,14 +1280,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get configureVisualizationTitle => 'Configure Visualization';
 
   @override
-  String settingsUnavailable(String page) {
-    return '$page settings are not available yet.';
-  }
-
-  @override
-  String get generalPreferences => 'General Preferences';
-
-  @override
   String get fileTypes => 'File Types';
 
   @override
@@ -1304,12 +1287,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get titles => 'Titles';
-
-  @override
-  String get stationInfo => 'Station Info';
-
-  @override
-  String get localization => 'Localization';
 
   @override
   String get skinsInstalled => 'Installed';
@@ -1330,12 +1307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get output => 'Output';
 
   @override
-  String get dspEffect => 'DSP/Effect';
-
-  @override
-  String get generalPurpose => 'General Purpose';
-
-  @override
   String get modernSkin => 'Modern skin';
 
   @override
@@ -1350,9 +1321,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get skinInstallHint =>
       'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.';
-
-  @override
-  String get addEllipsis => 'Add...';
 
   @override
   String get visualizationPlugins => 'Visualization plug-ins';
@@ -1795,9 +1763,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get artworkTypeLabel => 'Artwork type:';
 
   @override
-  String get loadArtwork => 'Load Artwork...';
-
-  @override
   String get uploadArtwork => 'Choose...';
 
   @override
@@ -2209,9 +2174,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a skin in Browser. A modern skin also has its options and color themes there.';
 
   @override
-  String get skinPreview => 'Preview';
-
-  @override
   String skinNotValid(String name) {
     return '$name is not a skin.';
   }
@@ -2232,10 +2194,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modernSettingsColorThemes => 'Color Themes';
 
   @override
-  String get modernSettingsNeedsApply =>
-      'Apply this skin to change its options and color themes.';
-
-  @override
   String get modernSettingsNoOptions => 'This skin has no options.';
 
   @override
@@ -2243,9 +2201,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colorThemeClone => 'Clone...';
-
-  @override
-  String get colorThemeEdit => 'Edit';
 
   @override
   String get colorThemeNewName => 'Theme name';
@@ -2472,9 +2427,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryRemoveSource => 'Remove';
-
-  @override
-  String get librarySourceName => 'Name';
 
   @override
   String get librarySourceServer => 'Server address';

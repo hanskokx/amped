@@ -144,7 +144,6 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   override func applicationWillFinishLaunching(_ notification: Notification) {
     super.applicationWillFinishLaunching(notification)
     guard !activateExistingInstanceOrTerminate() else { return }
-    migrateFromOldBundleIdentifier()
     let engine = FlutterEngine(name: "amped", project: nil)
     RegisterGeneratedPlugins(registry: engine)
     // Register the menu channel before Dart starts so its startup menu-state
@@ -250,50 +249,6 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       front.makeKeyAndOrderFront(nil)
     }
     switcherAnchor?.orderBack(nil)
-  }
-
-  /// Up to 0.1.4 the app's bundle identifier was another one, which names
-  /// both the settings and the Application Support folder. Carry them over
-  /// once. The old ones are left alone, for anyone who goes back.
-  private func migrateFromOldBundleIdentifier() {
-    let oldId = "org.hadak.amped"
-    let defaults = UserDefaults.standard
-    let migratedKey = "amped.migratedBundleId"
-    guard !defaults.bool(forKey: migratedKey),
-      let bundleId = Bundle.main.bundleIdentifier, bundleId != oldId
-    else { return }
-    defaults.set(true, forKey: migratedKey)
-    if let old = defaults.persistentDomain(forName: oldId) {
-      for (key, value) in old
-      where key.hasPrefix("flutter.") && defaults.object(forKey: key) == nil {
-        defaults.set(value, forKey: key)
-      }
-    }
-    let files = FileManager.default
-    if let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-      copyMissing(
-        from: support.appendingPathComponent(oldId),
-        to: support.appendingPathComponent(bundleId))
-    }
-  }
-
-  /// Copies the files under [source] that [destination] does not have.
-  private func copyMissing(from source: URL, to destination: URL) {
-    let files = FileManager.default
-    var isDirectory: ObjCBool = false
-    guard files.fileExists(atPath: source.path, isDirectory: &isDirectory) else { return }
-    if !isDirectory.boolValue {
-      if !files.fileExists(atPath: destination.path) {
-        try? files.copyItem(at: source, to: destination)
-      }
-      return
-    }
-    try? files.createDirectory(at: destination, withIntermediateDirectories: true)
-    for name in (try? files.contentsOfDirectory(atPath: source.path)) ?? [] {
-      copyMissing(
-        from: source.appendingPathComponent(name),
-        to: destination.appendingPathComponent(name))
-    }
   }
 
   /// Quitting from the menu bar or the Dock lets Dart save the playlist and

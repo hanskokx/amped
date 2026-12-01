@@ -21,7 +21,6 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.0.0
-  path: ^1.9.0
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
