@@ -3,56 +3,50 @@
 Android can't read: run it again when that artwork changes. Needs Pillow.
 
 Android's adaptive icon is two 108 dp layers, of which the middle 72 dp show:
-that square is the whole of the macOS icon.
+that square is the whole of the macOS icon. A launcher's mask never cuts into
+the middle 66 dp circle, which holds all of the hand but the bare arm.
 """
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
-HAND = ROOT / "macos/AppIcon.icon/Assets/amped-10x.png"
+ASSETS = ROOT / "macos/AppIcon.icon/Assets"
+HAND = ASSETS / "amped-10x.png"
+BACKGROUND = ASSETS / "amped-background.png"
 
 # The icon's canvas, and where icon.json puts the hand on it.
 CANVAS = 1024
 HAND_SCALE = 2.25
 HAND_DOWN = 72
-
-# The background as the system draws the icon's default appearance: colors by
-# distance from the middle.
-STOPS = [
-    (0, (150, 127, 152)),
-    (254, (131, 109, 131)),
-    (332, (110, 89, 111)),
-    (417, (91, 72, 92)),
-    (500, (72, 55, 74)),
-]
+# A pixel of the pixel art, which has the arm end in an outline this tall.
+ART_PIXEL = 10
 
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
-def color_at(distance):
-    for (near, a), (far, b) in zip(STOPS, STOPS[1:]):
-        if distance <= far:
-            t = (distance - near) / (far - near)
-            return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-    return STOPS[-1][1]
-
-
 def background(size, span):
-    """A square of `size` pixels in which the icon takes the middle `span`."""
-    small = 256
-    image = Image.new("RGB", (small, small))
-    unit = CANVAS * size / span / small
-    image.putdata(
-        [
-            color_at(math.dist((x, y), (small / 2, small / 2)) * unit)
-            for y in range(small)
-            for x in range(small)
-        ]
-    )
-    return image.resize((size, size), Image.LANCZOS).convert("RGBA")
+    """A square of `size` pixels in which the icon takes the middle `span`.
+    Around it, the artwork's plain edge color carries on."""
+    art = Image.open(BACKGROUND).convert("RGBA")
+    # Worked out at the artwork's own scale, then shrunk in one step.
+    full = round(art.width * size / span)
+    image = Image.new("RGBA", (full, full), art.getpixel((0, 0)))
+    image.paste(art, ((full - art.width) // 2, (full - art.height) // 2))
+    return image.resize((size, size), Image.LANCZOS)
+
+
+def long_armed(source):
+    """The hand with its arm carried on, so that it runs off the icon instead
+    of ending where a mask or a launcher's motion could show it."""
+    end = source.height - ART_PIXEL  # Where the closing outline starts.
+    reach = source.height  # More than the layer has below the hand.
+    image = Image.new("RGBA", (source.width, end + reach))
+    image.paste(source.crop((0, 0, source.width, end)), (0, 0))
+    arm = source.crop((0, end - 1, source.width, end))
+    image.paste(arm.resize((source.width, reach), Image.NEAREST), (0, end))
+    return image
 
 
 def hand(size, span, source):
@@ -61,13 +55,15 @@ def hand(size, span, source):
     # even at sizes its pixels don't divide into.
     over = 4
     scale = HAND_SCALE * span * over / CANVAS
-    drawn = source.resize(
-        (round(source.width * scale), round(source.height * scale)),
+    arm = long_armed(source)
+    drawn = arm.resize(
+        (round(arm.width * scale), round(arm.height * scale)),
         Image.NEAREST,
     )
     layer = Image.new("RGBA", (size * over, size * over))
     left = (layer.width - drawn.width) // 2
-    top = (layer.height - drawn.height) // 2
+    # Placed by the artwork's own height, as icon.json does.
+    top = (layer.height - round(source.height * scale)) // 2
     top += round(HAND_DOWN * span * over / CANVAS)
     layer.alpha_composite(drawn, (left, top))
     return layer.resize((size, size), Image.LANCZOS)
