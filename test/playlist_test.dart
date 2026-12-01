@@ -350,6 +350,42 @@ void main() {
     );
   });
 
+  for (final extension in ["m3u", "m3u8", "pls"]) {
+    test(
+      "a station's title survives saving and restoring a .$extension",
+      () async {
+        const named = "https://example.com/one.mp3";
+        const unnamed = "https://example.com/two.mp3";
+        final source = File("${dir.path}/stations.m3u")
+          ..writeAsStringSync(
+            "#EXTM3U\n#EXTINF:-1,Radio One\n$named\n$unnamed\n",
+          );
+        final playlist = Playlist();
+        await playlist.load(source.path);
+        // What a station says is on now is never saved.
+        playlist.updateStreamEntry(playlist.entries.first, title: "A - Song");
+        final saved = "${dir.path}/saved.$extension";
+        await playlist.save(saved);
+        expect(File(saved).readAsStringSync(), contains("Radio One"));
+        expect(File(saved).readAsStringSync(), isNot(contains("A - Song")));
+        // An address standing in for a title isn't saved as one.
+        expect(
+          unnamed.allMatches(File(saved).readAsStringSync()),
+          hasLength(1),
+        );
+
+        // As the app restores its own list after a restart.
+        final restored = Playlist();
+        await restored.load(saved, trustListTitles: false);
+        expect(restored.entries.map((entry) => entry.title), [
+          "Radio One",
+          unnamed,
+        ]);
+        expect(restored.entries.first.duration, isNull);
+      },
+    );
+  }
+
   test("list titles survive loading; only edits mark it modified", () async {
     final list = File("${dir.path}/l.m3u")
       ..writeAsStringSync("#EXTM3U\n#EXTINF:3,Kept title\na.wav\nb.wav\n");

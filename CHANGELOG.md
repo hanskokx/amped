@@ -33,8 +33,8 @@ list each, such as `[macos] [linux]`.
   playlist files use the same icon as on computers where the system lets an app
   choose it. A playlist opened this way can play web addresses and files Amped
   already has, not files that were stored beside it.
-- [all] Saved and exported playlists now keep the titles of entries with no
-  known length, such as radio stations.
+- [all] Playlists now keep the titles of entries with no known length, such as
+  radio stations, when you save or export them, and after you restart Amped.
 - [all] Preset settings that read "Colour" now read "Color".
 - [mobile] On phones and tablets, the list of visualizers is now sorted by
   name, with the built-in ones first. Once you've added one of your own, it's
