@@ -1,0 +1,18 @@
+name: amped_preset
+description: >-
+  The engine of Amped's visualizer presets: the preset language, its
+  compiler and drawing, a formatter and a highlighter. Pure Dart, with
+  nothing that a web build can't have.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  amped_vis_api:
+    path: ../amped_vis_api
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0

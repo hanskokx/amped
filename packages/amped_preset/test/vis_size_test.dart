@@ -1,5 +1,5 @@
-import "package:amped_vis/amped_vis.dart";
-import "package:flutter_test/flutter_test.dart";
+import "package:amped_preset/amped_preset.dart";
+import "package:test/test.dart";
 
 void main() {
   test("a picture within 1080p keeps its size", () {
