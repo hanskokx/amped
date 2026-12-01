@@ -452,14 +452,20 @@ void main() {
     await playlist.add(paths);
     playlist.setCurrent(199);
     final entries = playlist.entries;
-    while (entries[199].sampleRate == null) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    // The track before it is in the last batch, still waiting.
-    expect(entries[198].sampleRate, isNull);
+    // Looked at as each batch is announced: polling could miss them all
+    // finishing between two looks on a busy machine.
+    bool? previousWaited;
+    playlist.addListener(() {
+      if (entries[199].sampleRate != null) {
+        previousWaited ??= entries[198].sampleRate == null;
+      }
+    });
     while (entries.any((entry) => entry.sampleRate == null)) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(entries.every((entry) => entry.sampleRate == 44100), isTrue);
+    // The track before the current one was in the last batch, still waiting
+    // when the current one's tags arrived.
+    expect(previousWaited, isTrue);
   });
 }
