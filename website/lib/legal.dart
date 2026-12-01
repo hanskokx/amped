@@ -6,12 +6,10 @@ typedef _Section = (String, List<String>);
 
 /// A page of legal text: the privacy policy or the terms and conditions.
 class LegalPage extends StatelessComponent {
-  const LegalPage._(this.title, this._sections);
+  const LegalPage._(this.title, this._updated, this._sections);
 
-  static const privacy = LegalPage._('Privacy Policy', _privacy);
-  static const terms = LegalPage._('Terms and Conditions', _terms);
-
-  static const _updated = 'November 30, 2026';
+  static const privacy = LegalPage._('Privacy Policy', 'December 1, 2026', _privacy);
+  static const terms = LegalPage._('Terms and Conditions', 'November 30, 2026', _terms);
 
   static const _privacy = <_Section>[
     (
@@ -76,6 +74,22 @@ class LegalPage extends StatelessComponent {
             'We don\'t use those logs to identify or track anyone.',
         'Downloads, source code and bug reports are on GitHub, and links to '
             'other sites leave this one. Their own privacy policies apply.',
+      ],
+    ),
+    (
+      'The Visualizer Studio',
+      [
+        'The studio on this website runs in your browser. There are no '
+            'accounts, and nothing you write or open there is uploaded. It '
+            'keeps your work, your settings for it and your sample song title '
+            'in your browser\'s local storage, so that it is still there when '
+            'you come back. Clearing this site\'s data in your browser removes '
+            'it.',
+        'Preset and audio files you open there are read by your browser and '
+            'stay on your device. If you choose to use your microphone, your '
+            'browser asks for your permission first. Its sound only moves the '
+            'picture: it isn\'t played back, recorded, stored or sent '
+            'anywhere.',
       ],
     ),
     (
@@ -161,6 +175,9 @@ class LegalPage extends StatelessComponent {
   ];
 
   final String title;
+
+  /// When the page's text last changed.
+  final String _updated;
   final List<_Section> _sections;
 
   @override

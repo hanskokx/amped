@@ -2,10 +2,9 @@ import "dart:async";
 import "dart:isolate";
 import "dart:typed_data";
 
-import "package:amped_vis_api/amped_vis_api.dart";
+import "package:amped_preset/amped_preset.dart";
 
 import "classic_vis.dart";
-import "vis_title.dart";
 
 /// Makes the visualization plug-ins. The app and a [VisWorker]'s isolate each
 /// build their own (plug-ins hold state and callbacks, so they can't be sent

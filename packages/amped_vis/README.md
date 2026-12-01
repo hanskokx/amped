@@ -1,6 +1,6 @@
 # amped_vis
 
-Visualizations for Amped: the classic spectrum analyzer and oscilloscope, the worker that runs visualizations, and the preset language.
+Visualizations for Amped: the classic spectrum analyzer and oscilloscope, and the worker that runs visualizations.
 
 ## Use
 
@@ -16,6 +16,7 @@ dependencies:
 It depends on other Amped packages:
 
 - [amped_logging](../amped_logging)
+- [amped_preset](../amped_preset)
 - [amped_vis_api](../amped_vis_api)
 
 ## What it provides
@@ -31,15 +32,9 @@ It depends on other Amped packages:
   makes the plug-ins (`VisPluginFactory`), as plug-ins can't be sent between
   isolates.
 
-- Presets are visualizations users write in a small language, described in
-  [doc/preset-language.md](doc/preset-language.md). `Preset.parse` compiles
-  one (or throws a `PresetError` with the line and column), and
-  `PresetVisPlugin` runs it as a plug-in. `Preset.extensions` lists the
-  extensions a preset file can have. Its `factory` builds it again in a
-  `VisWorker`'s isolate. The app's own visualizations are all presets, in
-  [`assets/visualizers`](../../assets/visualizers).
-- `limitVisSize` keeps a picture within 1080p, which the app does for every
-  visualization plug-in.
+- Presets, the visualizations users write in a small language, are in
+  [amped_preset](../amped_preset) and re-exported here. In this package, a
+  `PresetVisPlugin`'s `factory` builds it again in a `VisWorker`'s isolate.
 
 ```sh
 flutter test

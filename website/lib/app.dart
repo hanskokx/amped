@@ -1,9 +1,13 @@
+import 'package:amped_preset/amped_preset.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
 import 'legal.dart';
+import 'repository.dart';
+import 'studio/page.dart';
 
-/// The Amped website: the landing page, or one of the legal pages.
+/// The Amped website: the landing page, the visualizer studio, or one of the
+/// legal pages.
 class App extends StatelessComponent {
   const App({super.key});
 
@@ -12,6 +16,9 @@ class App extends StatelessComponent {
     '/privacy': LegalPage.privacy,
     '/terms': LegalPage.terms,
   };
+
+  /// Where the visualizer studio is served.
+  static const studioPath = '/studio';
 
   static const _repository = 'https://github.com/hanskokx/amped';
   static const _releases = '$_repository/releases/latest';
@@ -122,11 +129,13 @@ class App extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     final path = Uri.parse(context.url).path;
-    final legal = legalPages[path.startsWith('/') ? path : '/$path'];
+    final route = path.startsWith('/') ? path : '/$path';
+    final legal = legalPages[route];
+    final studio = route == studioPath || route == '$studioPath/';
     return div([
-      div(classes: 'glow', []),
-      _header(home: legal == null),
-      if (legal != null) legal else ..._home(),
+      if (!studio) div(classes: 'glow', []),
+      _header(home: legal == null && !studio),
+      if (studio) const StudioPage() else if (legal != null) legal else ..._home(),
       footer([
         Component.text('© Amped'),
         _external(_repository, 'Source'),
@@ -149,6 +158,7 @@ class App extends StatelessComponent {
         a(href: '$base#mobile', [Component.text('Mobile')]),
         a(href: '$base#skins', [Component.text('Skins')]),
         a(href: '$base#features', [Component.text('Features')]),
+        a(href: studioPath, [Component.text('Studio')]),
         _external(_repository, 'GitHub'),
       ]),
     ]);
@@ -283,6 +293,7 @@ class App extends StatelessComponent {
             ]),
         ]),
       ]),
+      _visualizers(),
       section(classes: 'wrap formats reveal', [
         h2([Component.text('Nearly every '), _shine('format.')]),
         _chips(_formats),
@@ -562,6 +573,85 @@ class App extends StatelessComponent {
       ]),
     ],
   );
+
+  /// The visualizations people can write, with the studio to write them in,
+  /// beside the start of one that comes with Amped.
+  static Component _visualizers() => section(id: 'visualizers', classes: 'wrap', [
+    div(classes: 'visualizers', [
+      div(classes: 'reveal', [
+        h2([Component.text('Make it '), _shine('move your way.')]),
+        p(classes: 'intro', [
+          Component.text(
+            'Amped\'s visualizations are presets: short text files that say '
+            'what to draw. Amped does the drawing, on every system it runs on, '
+            'with nothing to compile.',
+          ),
+        ]),
+        ul(classes: 'ticks', [
+          li([
+            Component.text(
+              'React to the waveform, the spectrum, the bass, mid and treble, '
+              'and the beat.',
+            ),
+          ]),
+          li([
+            Component.text(
+              'Draw lines and dots, leave trails, warp the picture into '
+              'tunnels and swirls, and color it with a palette.',
+            ),
+          ]),
+          li([
+            Component.text(
+              'Add your own sliders, switches, lists and colors, and choose '
+              'how the song title looks.',
+            ),
+          ]),
+          li([
+            Component.text(
+              'Share the file. On computers, Amped imports and exports '
+              'presets, and shows the line to fix in one with a mistake.',
+            ),
+          ]),
+        ]),
+        a(classes: 'button', href: studioPath, [Component.text('Open the Visualizer Studio')]),
+        p(classes: 'note', [
+          Component.text(
+            'The studio runs the same engine as Amped, right in your browser. '
+            'Preset files are new, and come to the app with its next release.',
+          ),
+        ]),
+      ]),
+      Component.element(
+        tag: 'figure',
+        classes: 'preset-code reveal',
+        children: [
+          Component.element(tag: 'pre', children: [RawText(_sampleCode())]),
+          Component.element(
+            tag: 'figcaption',
+            children: [Component.text('Pulse Ring, one of Amped\'s own presets: a ring that swells with the bass.')],
+          ),
+        ],
+      ),
+    ]),
+  ]);
+
+  /// The Pulse Ring preset as the app ships it, colored as the studio does.
+  static String _sampleCode() {
+    final source = repositoryFile('assets/visualizers/pulse_ring.ampvis').replaceAll('\r\n', '\n').trimRight();
+    String escape(String text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    final out = StringBuffer();
+    var at = 0;
+    for (final span in highlightPreset(source)) {
+      out
+        ..write(escape(source.substring(at, span.start)))
+        ..write('<span class="t-${span.kind.name}">')
+        ..write(escape(source.substring(span.start, span.end)))
+        ..write('</span>');
+      at = span.end;
+    }
+    out.write(escape(source.substring(at)));
+    return keepLines('$out');
+  }
 
   /// A link to another site, which opens in a new tab.
   static Component _external(String href, String label, {String? classes}) => a(

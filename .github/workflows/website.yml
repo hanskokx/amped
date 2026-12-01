@@ -4,11 +4,16 @@ name: Website
 # (https://www.amped-player.com). release.json, which the download button
 # reads, is generated from the latest GitHub release on every deploy, so a
 # new release only needs this workflow run again (the Release workflow does).
+# The studio is built from the preset engine, its reference and the bundled
+# presets, so changes to those deploy the site too.
 on:
   push:
     branches: [main]
     paths:
       - website/**
+      - packages/amped_preset/**
+      - packages/amped_vis_api/**
+      - assets/visualizers/**
       - tool/release_json.sh
       - .github/workflows/website.yml
   workflow_dispatch:

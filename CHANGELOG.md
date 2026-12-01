@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- You can write presets in your browser with the new **Visualizer Studio** on
+  Amped's website: the code beside the running picture, with errors shown at
+  the line to fix, formatting, and Amped's own presets to start from. It runs
+  the same engine as the app, and nothing you open there is uploaded.
 - Amped's app ID is now `com.ampedplayer.amped`. On macOS and Linux, your
   settings, skins and presets are copied over the first time you start this
   version. On Linux, sign in to your network shares and servers again. The

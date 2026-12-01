@@ -148,6 +148,13 @@ class PresetCanvas {
     // In 1/256ths of a pixel: the furthest a sample may lie outside the
     // outer pixels' centers and still be in the picture.
     final rightmost = (w - 1) * 256, lowest = (h - 1) * 256;
+    // The same limits for a place in 1/65536ths, before it is rounded to
+    // 1/256ths. Compiled to JavaScript, shifts only keep 32 bits and make
+    // negative numbers large positive ones, so a place is only shifted once
+    // it is known to be small and not negative.
+    const nearest = -128 * 256 - 128;
+    final rightEnd = (rightmost + 129) * 256 - 128;
+    final bottomEnd = (lowest + 129) * 256 - 128;
     final stride = (columns + 1) * 2;
     for (var row = 0; row < rows; row++) {
       final top = row * h ~/ rows, bottom = (row + 1) * h ~/ rows;
@@ -174,16 +181,12 @@ class PresetCanvas {
           final du = (stepX * 65536).round(), dv = (stepY * 65536).round();
           var at = y * w + left;
           for (var x = left; x < right; x++, at++, u += du, v += dv) {
-            var sx = (u + 128) >> 8, sy = (v + 128) >> 8;
-            if (sx < -128 ||
-                sy < -128 ||
-                sx > rightmost + 128 ||
-                sy > lowest + 128) {
+            if (u < nearest || v < nearest || u >= rightEnd || v >= bottomEnd) {
               pixels[at] = fill;
               continue;
             }
-            if (sx < 0) sx = 0;
-            if (sy < 0) sy = 0;
+            var sx = u < -128 ? 0 : (u + 128) >> 8;
+            var sy = v < -128 ? 0 : (v + 128) >> 8;
             if (sx > rightmost) sx = rightmost;
             if (sy > lowest) sy = lowest;
             final fx = sx & 255, fy = sy & 255;

@@ -959,6 +959,61 @@ footer a {
   translate: 0 0;
 }
 
+/* --- Visualizer presets --------------------------------------------------- */
+
+.visualizers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 48px;
+  padding-block: 72px;
+}
+
+.visualizers .intro {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.visualizers .button {
+  margin-top: 12px;
+}
+
+.preset-code {
+  min-width: 0;
+  margin: 0;
+}
+
+.preset-code pre {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #090710;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+  font: 12.5px / 1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: left;
+}
+
+.preset-code figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.preset-code .t-comment { color: #877fa0; }
+.preset-code .t-keyword { color: #c79bff; }
+.preset-code .t-header { color: #ffb23e; }
+.preset-code .t-property { color: #7fd4ff; }
+.preset-code .t-string { color: #a8e08f; }
+.preset-code .t-number,
+.preset-code .t-color { color: #ffd59a; }
+.preset-code .t-function { color: #6fbcff; }
+.preset-code .t-builtin { color: #ff9ec4; }
+.preset-code .t-control { color: #8ff0d0; }
+.preset-code .t-operator { color: #b4abcd; }
+
 /* --- Legal pages ---------------------------------------------------------- */
 
 .legal {
@@ -1058,6 +1113,13 @@ footer a {
     justify-content: center;
   }
 
+  .visualizers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-block: 48px;
+    text-align: center;
+  }
+
   .mobile {
     grid-template-columns: 1fr;
     padding-block: 64px 0;
@@ -1108,6 +1170,12 @@ footer a {
   .top {
     flex-direction: column;
     gap: 10px;
+  }
+
+  .top nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
   }
 
   .stores {

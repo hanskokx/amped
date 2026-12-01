@@ -21,17 +21,7 @@ class PresetStore {
 
   /// The files in `assets/visualizers`, in the order they are listed. The
   /// first is the one selected until the user picks another.
-  static const List<String> bundled = [
-    "shapeshifter",
-    "harbor_lights",
-    "sediment",
-    "long_exposure",
-    "waveform",
-    "milkdrop",
-    "pulse_ring",
-    "spectrum_bars",
-    "beat_tunnel",
-  ];
+  static const List<String> bundled = bundledPresets;
 
   static const String _bundledPrefix = "preset.bundled.";
   static const String _userPrefix = "preset.user.";

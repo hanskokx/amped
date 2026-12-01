@@ -3,13 +3,24 @@
 /// `amped_vis_api`, re-exported here) in an isolate, including users' presets.
 library;
 
+export "package:amped_preset/amped_preset.dart"
+    show
+        Preset,
+        PresetControl,
+        PresetControlKind,
+        PresetError,
+        PresetVisPlugin,
+        VisTitleMask,
+        VisTitleStyle,
+        VisTitledModule,
+        bundledPresets,
+        limitVisSize,
+        visMaxLongSide,
+        visMaxShortSide,
+        visTitlePlace;
 export "package:amped_vis_api/amped_vis_api.dart";
 
 export "src/classic_vis.dart";
 export "src/classic_vis_controller.dart";
-export "src/preset/preset.dart" show Preset, PresetControl, PresetControlKind;
-export "src/preset/preset_error.dart";
-export "src/preset/preset_vis.dart";
-export "src/vis_size.dart";
-export "src/vis_title.dart";
+export "src/preset_worker.dart";
 export "src/vis_worker.dart";

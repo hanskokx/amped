@@ -1,8 +1,8 @@
 name: amped_vis
 description: >-
   Visualizations for the amped desktop app: the classic
-  spectrum analyzer and oscilloscope, the visualization plug-in API, and the
-  preset language.
+  spectrum analyzer and oscilloscope, and the worker that runs
+  visualizations, presets among them.
 version: 0.1.0
 publish_to: "none"
 
@@ -12,6 +12,8 @@ environment:
 dependencies:
   amped_logging:
     path: ../amped_logging
+  amped_preset:
+    path: ../amped_preset
   amped_vis_api:
     path: ../amped_vis_api
   flutter:

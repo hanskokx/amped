@@ -1,7 +1,7 @@
 # Amped visualizer presets: format 1
 
 **Status: draft.** The core and motion stages are implemented in
-`lib/src/preset`. Format 1 can still change until it ships in a release.
+`packages/amped_preset`. Format 1 can still change until it ships in a release.
 Numbers marked *(provisional)* are to be tuned with real music and slower
 machines before then.
 
@@ -492,8 +492,8 @@ file, so it is the same on every machine.
 
 The operation count does not cover drawing, which depends on how long and
 wide the shapes turn out. Once a frame reaches the painted-pixel limit, the
-rest of its shapes are skipped. An editor should say when this happens, which
-the worker doesn't report yet.
+rest of its shapes are skipped. The studio on Amped's website says when this
+happens; the app doesn't.
 
 ## Audio analysis
 
@@ -669,7 +669,7 @@ column that thick.
 1. **Core** (done): parsing, errors, limits, controls, audio inputs,
    `[init]`, `[frame]`, shapes, `background`, import and export.
 2. **Motion** (done): `fade` and `[warp]`.
-3. **Editor:** live preview and a user guide.
+3. **Editor** (done): the studio on Amped's website, with a live preview.
 4. **Gallery:** browsing and sharing on the website.
 
 ## What porting MilkDrop showed

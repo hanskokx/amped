@@ -3,6 +3,7 @@ import "dart:math";
 
 import "preset_error.dart";
 import "preset_expression.dart";
+import "preset_source.dart";
 
 /// The kinds of option a preset puts in its settings dialog.
 enum PresetControlKind { slider, toggle, choice, color }
@@ -313,10 +314,7 @@ class _PresetParser {
 
   static final RegExp _identifier = RegExp(r"^[a-z_][a-z0-9_]{0,31}$");
   static final RegExp _version = RegExp(r"^amped-preset\s+(\d+)$");
-  static final RegExp _information = RegExp(r"^([a-z_]+)\s*:(.*)$");
   static final RegExp _control = RegExp(r"^(slider|toggle|choice|color)\b");
-  static final RegExp _header = RegExp(r"^\[\s*([a-z]+)(?:\s+(\S+))?\s*\]$");
-  static final RegExp _property = RegExp(r"^([a-z_]+)\s*:\s*(.*)$");
 
   final Map<String, String> _info = {};
   final List<PresetControl> _controls = [];
@@ -324,16 +322,6 @@ class _PresetParser {
 
   Never _fail(int line, String message, [int column = 1]) =>
       throw PresetError(line, column, message);
-
-  /// [line] without its `//` comment, which a quoted string can't start.
-  static String _uncommented(String line) {
-    var quoted = false;
-    for (var i = 0; i < line.length; i++) {
-      if (line[i] == '"') quoted = !quoted;
-      if (!quoted && line.startsWith("//", i)) return line.substring(0, i);
-    }
-    return line;
-  }
 
   Preset parse() {
     if (utf8.encode(source).length > Preset.maxBytes) {
@@ -347,7 +335,7 @@ class _PresetParser {
     var text = source;
     if (text.startsWith("﻿")) text = text.substring(1);
     final lines = text.split("\n");
-    final version = _version.firstMatch(_uncommented(lines.first).trim());
+    final version = _version.firstMatch(presetCode(lines.first).trim());
     if (version == null) {
       _fail(1, 'The first line must be "amped-preset 1".');
     }
@@ -366,14 +354,14 @@ class _PresetParser {
 
       // Information is read whole, so that it can hold a web address.
       if (block == null) {
-        final info = _information.firstMatch(trimmed);
+        final info = presetInformationLine.firstMatch(trimmed);
         if (info != null) {
           _readInformation(number, info[1]!, info[2]!.trim());
           continue;
         }
       }
 
-      final line = _uncommented(raw).trim();
+      final line = presetCode(raw).trim();
       if (line.startsWith("[")) {
         block = _readHeader(number, line);
         continue;
@@ -385,7 +373,7 @@ class _PresetParser {
         _readControl(number, line);
         continue;
       }
-      final property = _property.firstMatch(line);
+      final property = presetPropertyLine.firstMatch(line);
       if (property != null) {
         if (block.lines.isNotEmpty) {
           _fail(number, "A block's properties come before its code.");
@@ -399,7 +387,7 @@ class _PresetParser {
       var open = 0;
       var at = index;
       while (true) {
-        final code = _uncommented(lines[at].trimRight());
+        final code = presetCode(lines[at].trimRight());
         final more = tokenizePresetLine(code, at + 1);
         for (final token in more) {
           if (token.text == "(") open++;
@@ -437,7 +425,7 @@ class _PresetParser {
   }
 
   _Source _readHeader(int line, String text) {
-    final match = _header.firstMatch(text);
+    final match = presetHeaderLine.firstMatch(text);
     final kind = match?[1];
     final name = match?[2];
     if (match == null ||

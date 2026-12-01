@@ -3,16 +3,9 @@ import "dart:typed_data";
 
 import "package:amped_vis_api/amped_vis_api.dart";
 
-import "../vis_title.dart";
-import "../vis_worker.dart";
 import "preset.dart";
 import "preset_canvas.dart";
-
-/// Builds the plug-in of the preset [source] in a [VisWorker]'s isolate. A
-/// function of its own, so that the closure holds only the two strings and
-/// can be sent there.
-VisPluginFactory presetPluginFactory(String id, String source) =>
-    () => [PresetVisPlugin.parse(id, source)];
+import "vis_title.dart";
 
 /// A preset as a visualization plug-in of one module. Its configuration is
 /// the values of its controls, and whether the title shows.
@@ -29,8 +22,9 @@ class PresetVisPlugin implements VisPlugin {
   final Preset preset;
   final _PresetModule _module;
 
-  /// To run this plug-in in a [VisWorker].
-  VisPluginFactory get factory => presetPluginFactory(id, preset.source);
+  /// Whether the latest frame ran out of the pixels its shapes may paint,
+  /// and so left drawing out.
+  bool get overBudget => _module.canvas.overBudget;
 
   @override
   String get description => preset.name;

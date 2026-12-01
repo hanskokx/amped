@@ -109,7 +109,7 @@ Played through media_kit (the sound goes through SoLoud, the picture shows in th
 
 ### Visualizer presets
 
-`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_vis/doc/preset-language.md) under three names. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
+`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_preset/doc/preset-language.md) under three names. The engine is [`amped_preset`](packages/amped_preset), pure Dart, which the [website](website)'s Visualizer Studio (`/studio`) compiles to JavaScript. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
 
 ## Linux build setup
 
