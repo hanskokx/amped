@@ -1,8 +1,6 @@
 package com.ampedplayer.amped
 
 import android.Manifest
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,8 +23,6 @@ import java.util.UUID
 // when the activity is gone.
 class MainActivity : AudioServiceActivity() {
     private var accessResult: MethodChannel.Result? = null
-    private var exportResult: MethodChannel.Result? = null
-    private var exportSource: File? = null
 
     // What reading the audio in shared storage takes.
     private val audioPermission =
@@ -57,7 +53,6 @@ class MainActivity : AudioServiceActivity() {
                         openedFiles.clear()
                     }
                     "shareFile" -> shareFile(File(call.argument<String>("path")!!), result)
-                    "exportFile" -> exportFile(File(call.argument<String>("path")!!), result)
                     "openSettings" -> {
                         startActivity(
                             Intent(
@@ -143,50 +138,6 @@ class MainActivity : AudioServiceActivity() {
         result.success(null)
     }
 
-    private fun exportFile(file: File, result: MethodChannel.Result) {
-        if (exportResult != null) {
-            result.success(false)
-            return
-        }
-        exportResult = result
-        exportSource = file
-        try {
-            startActivityForResult(
-                Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/octet-stream")
-                    .putExtra(Intent.EXTRA_TITLE, file.name),
-                EXPORT_REQUEST,
-            )
-        } catch (error: ActivityNotFoundException) {
-            exportResult = null
-            result.error("no_picker", error.message, null)
-        }
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != EXPORT_REQUEST) {
-            super.onActivityResult(requestCode, resultCode, data)
-            return
-        }
-        val result = exportResult ?: return
-        exportResult = null
-        val uri = data?.data
-        val source = exportSource
-        if (resultCode != Activity.RESULT_OK || uri == null || source == null) {
-            result.success(false)
-            return
-        }
-        try {
-            contentResolver.openOutputStream(uri, "wt")!!.use { output ->
-                source.inputStream().use { it.copyTo(output) }
-            }
-            result.success(true)
-        } catch (error: Exception) {
-            result.error("export_failed", error.message, null)
-        }
-    }
-
     private fun audioAccess(result: MethodChannel.Result) {
         if (checkSelfPermission(audioPermission) == PackageManager.PERMISSION_GRANTED) {
             result.success(true)
@@ -213,7 +164,6 @@ class MainActivity : AudioServiceActivity() {
 
     private companion object {
         const val AUDIO_REQUEST = 7401
-        const val EXPORT_REQUEST = 7402
         const val MAX_OPENED_BYTES = 64 * 1024 + 1
         const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8", "pls")

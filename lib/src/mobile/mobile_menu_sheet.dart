@@ -21,6 +21,13 @@ typedef TouchMenuSection = ({
   List<NativeMenuItem> items,
 });
 
+/// What a menu lists, and what goes with its entries.
+typedef TouchMenuContent = ({
+  List<NativeMenuItem> items,
+  Map<NativeMenuItem, TouchMenuDetail> details,
+  List<TouchMenuSection> sections,
+});
+
 /// The entries of [items] a touch menu shows: those that do something, with
 /// no separator first, last or doubled. The desktop menus show what has no
 /// feature behind it yet as disabled; a phone has no room for that.
@@ -50,6 +57,10 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 /// ids are in [folded] start folded; [onFold] hears when one is folded or
 /// unfolded, by which time [folded] says which.
 ///
+/// A menu that can change while it shows, as when a page opened from it
+/// removes an entry, takes [changes] to hear of it and [latest] for what it
+/// then lists.
+///
 /// With [icons], by label, each entry leads with its own and a checked one is
 /// ticked at its end; without, the tick leads. The entries whose labels are in
 /// [pages] open a page, and end in a chevron, as a submenu's do.
@@ -62,6 +73,8 @@ Future<void> showTouchMenu(
   List<TouchMenuSection> sections = const [],
   Set<String>? folded,
   VoidCallback? onFold,
+  Listenable? changes,
+  TouchMenuContent Function()? latest,
   ({Color background, Color text})? colors,
 }) async {
   final closed = folded ?? <String>{};
@@ -78,77 +91,86 @@ Future<void> showTouchMenu(
         children: [
           _DragHandle(color: colors?.text),
           Flexible(
-            child: StatefulBuilder(
-              builder: (context, setState) => ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: 8),
-                children: [
-                  for (final item in touchMenuItems(items)) ...[
-                    if (_headed(sections, item) case final section?)
-                      _SectionHeading(
-                        title: section.title,
-                        folded: closed.contains(section.id),
-                        onTap: () {
-                          setState(() {
-                            if (!closed.remove(section.id)) {
-                              closed.add(section.id);
-                            }
-                          });
-                          onFold?.call();
-                        },
-                      ),
-                    if (_folded(sections, closed, item))
-                      const SizedBox.shrink()
-                    else if (item.separator)
-                      const Divider(height: 8)
-                    else
-                      ListTile(
-                        dense: true,
-                        leading: icons[item.label] != null
-                            ? Icon(icons[item.label])
-                            : item.checked
-                            ? const Icon(Icons.check)
-                            // Some of what is picked has it.
-                            : item.mixed
-                            ? const Icon(Icons.remove)
-                            : const SizedBox(width: 24),
-                        title: switch (details[item]?.chip) {
-                          final chip? => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
-                            children: [
-                              Text(item.label),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: _Chip(chip),
+            child: ListenableBuilder(
+              listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
+              builder: (context, _) {
+                final content =
+                    latest?.call() ??
+                    (items: items, details: details, sections: sections);
+                return StatefulBuilder(
+                  builder: (context, setState) => ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 8),
+                    children: [
+                      for (final item in touchMenuItems(content.items)) ...[
+                        if (_headed(content.sections, item) case final section?)
+                          _SectionHeading(
+                            title: section.title,
+                            folded: closed.contains(section.id),
+                            onTap: () {
+                              setState(() {
+                                if (!closed.remove(section.id)) {
+                                  closed.add(section.id);
+                                }
+                              });
+                              onFold?.call();
+                            },
+                          ),
+                        if (_folded(content.sections, closed, item))
+                          const SizedBox.shrink()
+                        else if (item.separator)
+                          const Divider(height: 8)
+                        else
+                          ListTile(
+                            dense: true,
+                            leading: icons[item.label] != null
+                                ? Icon(icons[item.label])
+                                : item.checked
+                                ? const Icon(Icons.check)
+                                // Some of what is picked has it.
+                                : item.mixed
+                                ? const Icon(Icons.remove)
+                                : const SizedBox(width: 24),
+                            title: switch (content.details[item]?.chip) {
+                              final chip? => Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 4,
+                                children: [
+                                  Text(item.label),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: _Chip(chip),
+                                  ),
+                                ],
                               ),
-                            ],
+                              null => Text(item.label),
+                            },
+                            subtitle:
+                                switch (content.details[item]?.description) {
+                                  final description? => Text(
+                                    description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  null => null,
+                                },
+                            trailing:
+                                item.children.isNotEmpty ||
+                                    pages.contains(item.label)
+                                ? const Icon(Icons.chevron_right)
+                                : item.checked && icons[item.label] != null
+                                ? const Icon(Icons.check)
+                                : switch (content.details[item]) {
+                                    final detail? => _EntryButtons(detail),
+                                    null => null,
+                                  },
+                            onTap: () => Navigator.of(context).pop(item),
                           ),
-                          null => Text(item.label),
-                        },
-                        subtitle: switch (details[item]?.description) {
-                          final description? => Text(
-                            description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          null => null,
-                        },
-                        trailing:
-                            item.children.isNotEmpty ||
-                                pages.contains(item.label)
-                            ? const Icon(Icons.chevron_right)
-                            : item.checked && icons[item.label] != null
-                            ? const Icon(Icons.check)
-                            : switch (details[item]) {
-                                final detail? => _EntryButtons(detail),
-                                null => null,
-                              },
-                        onTap: () => Navigator.of(context).pop(item),
-                      ),
-                  ],
-                ],
-              ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -29,10 +29,6 @@ class DeviceBridge {
   Future<void> shareFile(String path) =>
       channel.invokeMethod<void>("shareFile", {"path": path});
 
-  /// Lets the user save a copy of the file at [path]; whether they did.
-  Future<bool> exportFile(String path) async =>
-      await channel.invokeMethod<bool>("exportFile", {"path": path}) ?? false;
-
   /// Android: asks to read audio files, the first time; whether it may.
   Future<bool> audioAccess() async =>
       await channel.invokeMethod<bool>("audioAccess") ?? false;

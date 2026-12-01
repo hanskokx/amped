@@ -18,7 +18,7 @@ const _anyFile = XTypeGroup(
 );
 
 /// Visualizer presets on a phone or tablet: adding them from files, picked
-/// here or opened with Amped from elsewhere, and saving and sharing them.
+/// here or opened with Amped from elsewhere, and sharing them.
 class MobilePresets {
   MobilePresets(this.shell, {Future<Directory> Function()? temporary})
     : _temporary = temporary ?? getTemporaryDirectory;
@@ -57,16 +57,6 @@ class MobilePresets {
       await add([copy.path]);
     } finally {
       await copy.delete();
-    }
-  });
-
-  /// Saves a copy of [plugin]'s file where the user says.
-  Future<void> export(PresetVisPlugin plugin) => _guard("export", () async {
-    final copy = await _copyOf(plugin);
-    if (await shell.bridge.exportFile(copy.path)) {
-      shell.showMessage(
-        shell.localizations.mobilePresetExported(plugin.preset.name),
-      );
     }
   });
 

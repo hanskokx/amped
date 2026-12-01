@@ -92,11 +92,7 @@ class MobileVisualizer with WidgetsBindingObserver {
     return {
       text.fullscreen: Icons.fullscreen,
       text.random: Icons.shuffle,
-      text.visShowSongTitle: Icons.title,
-      text.visSettings: Icons.tune,
-      text.importVisPreset: Icons.file_open_outlined,
-      text.exportVisPreset: Icons.save_alt,
-      text.shareVisPreset: Icons.share,
+      text.mobileImportVisPreset: Icons.file_open_outlined,
     };
   }
 
@@ -107,14 +103,20 @@ class MobileVisualizer with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     // The categories stay folded as they were left.
     final folded = {...?prefs.getStringList(_foldedKey)};
-    final details = <NativeMenuItem, TouchMenuDetail>{};
-    final sections = <TouchMenuSection>[];
-    final items = options(details: details, sections: sections);
+    TouchMenuContent content() {
+      final details = <NativeMenuItem, TouchMenuDetail>{};
+      final sections = <TouchMenuSection>[];
+      final items = options(details: details, sections: sections);
+      return (items: items, details: details, sections: sections);
+    }
+
     await shell.showItems(
-      items,
+      content().items,
       icons: optionIcons,
-      details: details,
-      sections: sections,
+      // Anew as the visualizations change, as when one is removed from its
+      // page with the menu still open.
+      changes: shell.vis,
+      latest: content,
       folded: folded,
       onFold: () => unawaited(prefs.setStringList(_foldedKey, folded.toList())),
     );
@@ -153,33 +155,11 @@ class MobileVisualizer with WidgetsBindingObserver {
         checked: vis.random,
         onSelected: () => vis.setRandom(!vis.random),
       ),
-      // Phones have no options dialog, so the title's switch is here.
-      if (vis.plugin != null)
-        NativeMenuItem(
-          label: text.visShowSongTitle,
-          checked: vis.showTitle,
-          onSelected: () => unawaited(vis.setShowTitle(!vis.showTitle)),
-        ),
-      if (vis.plugin case final preset?)
-        NativeMenuItem(
-          label: text.visSettings,
-          onSelected: () => unawaited(showVisPage(shell, preset)),
-        ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
-        label: text.importVisPreset,
+        label: text.mobileImportVisPreset,
         onSelected: () => unawaited(shell.presets.import()),
       ),
-      if (vis.plugin case final preset?) ...[
-        NativeMenuItem(
-          label: text.exportVisPreset,
-          onSelected: () => unawaited(shell.presets.export(preset)),
-        ),
-        NativeMenuItem(
-          label: text.shareVisPreset,
-          onSelected: () => unawaited(shell.presets.share(preset)),
-        ),
-      ],
       const NativeMenuItem.separator(),
       ...builtIn,
       ...custom,

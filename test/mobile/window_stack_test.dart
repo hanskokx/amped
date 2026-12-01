@@ -700,6 +700,35 @@ void main() {
       });
     }
 
+    testWidgets("a split screen's half fills across, and resizes only down", (
+      tester,
+    ) async {
+      shell.setOpen(_vis, true);
+      // A width kept from where windows could be widened.
+      shell.windows.resize(_pl, const Size(550, 116));
+      const half = Size(448, 440);
+      await pump(tester, screen: half);
+      for (final which in [_main, _eq, _pl]) {
+        expect(
+          rect(tester, which).width,
+          moreOrLessEquals(half.width, epsilon: 1),
+          reason: which.name,
+        );
+      }
+      expect(
+        rect(tester, _eq).top,
+        moreOrLessEquals(rect(tester, _main).bottom),
+      );
+
+      await tester.ensureVisible(find.byKey(const ValueKey("resize-pl")));
+      await tester.pumpAndSettle();
+      final before = rect(tester, _pl);
+      await stretch(tester, _pl, const Offset(-200, 60));
+      expect(rect(tester, _pl).width, before.width);
+      expect(rect(tester, _pl).height, greaterThan(before.height));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets("a slow diagonal start still resizes, and scrolls nothing", (
       tester,
     ) async {

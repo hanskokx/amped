@@ -2774,16 +2774,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileMoveDown => 'Move down';
 
   @override
-  String get shareVisPreset => 'Share preset...';
+  String get mobileImportVisPreset => 'Import Visualizer Preset (.ampvis)...';
 
   @override
   String mobilePresetAdded(String name) {
     return 'Added the preset \"$name\".';
-  }
-
-  @override
-  String mobilePresetExported(String name) {
-    return 'Saved the preset \"$name\".';
   }
 
   @override
@@ -2793,9 +2788,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobilePresetFailed => 'Something went wrong with the preset file.';
-
-  @override
-  String get visSettings => 'Visualizer settings...';
 
   @override
   String visPresetAuthor(String author) {

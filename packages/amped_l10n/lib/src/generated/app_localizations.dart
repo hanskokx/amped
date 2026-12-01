@@ -4665,23 +4665,17 @@ abstract class AppLocalizations {
   /// **'Move down'**
   String get mobileMoveDown;
 
-  /// Phone and tablet app: visualizer option that opens the system's share sheet for the selected preset's file.
+  /// Phone and tablet app: visualizer option that picks a preset file to add.
   ///
   /// In en, this message translates to:
-  /// **'Share preset...'**
-  String get shareVisPreset;
+  /// **'Import Visualizer Preset (.ampvis)...'**
+  String get mobileImportVisPreset;
 
   /// Phone and tablet app: message after a visualizer preset file was added.
   ///
   /// In en, this message translates to:
   /// **'Added the preset \"{name}\".'**
   String mobilePresetAdded(String name);
-
-  /// Phone and tablet app: message after a copy of a visualizer preset file was saved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved the preset \"{name}\".'**
-  String mobilePresetExported(String name);
 
   /// Phone and tablet app: message when a picked or opened file is no visualizer preset.
   ///
@@ -4694,12 +4688,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong with the preset file.'**
   String get mobilePresetFailed;
-
-  /// Phone and tablet app: visualizer option that opens the selected visualizer's settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Visualizer settings...'**
-  String get visSettings;
 
   /// Who made a visualizer.
   ///

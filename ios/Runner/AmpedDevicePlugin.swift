@@ -5,16 +5,14 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// What the app asks of iOS itself, over the `amped/device` channel: the Music
-/// library, the tracks of a folder picked in Files, and sharing, saving and
-/// opening files.
+/// library, the tracks of a folder picked in Files, and sharing and opening
+/// files.
 final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   private let channel: FlutterMethodChannel
   private var folderResult: FlutterResult?
   private var folderDestination = ""
   private var folderExtensions: Set<String> = []
   private var libraryObserver: NSObjectProtocol?
-  private var exportResult: FlutterResult?
-  private weak var exportPicker: UIDocumentPickerViewController?
 
   /// Copies of the files other apps asked Amped to open, until Dart takes
   /// them. They can come before the engine does.
@@ -56,8 +54,6 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       Self.openedFiles = []
     case "shareFile":
       shareFile(path: arguments["path"] as? String ?? "", result)
-    case "exportFile":
-      exportFile(path: arguments["path"] as? String ?? "", result)
     case "pickFolder":
       pickFolder(
         destination: arguments["destination"] as? String ?? "",
@@ -219,27 +215,6 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     result(nil)
   }
 
-  private func exportFile(path: String, _ result: @escaping FlutterResult) {
-    guard exportResult == nil, folderResult == nil, let presenter = topController() else {
-      result(false)
-      return
-    }
-    exportResult = result
-    let picker = UIDocumentPickerViewController(
-      forExporting: [URL(fileURLWithPath: path)], asCopy: true)
-    picker.delegate = self
-    exportPicker = picker
-    presenter.present(picker, animated: true)
-  }
-
-  /// Answers the save dialog's call when `controller` is it.
-  private func finishExport(_ controller: UIDocumentPickerViewController, saved: Bool) -> Bool {
-    guard controller === exportPicker, let result = exportResult else { return false }
-    exportResult = nil
-    result(saved)
-    return true
-  }
-
   // MARK: - Folders
 
   private func pickFolder(
@@ -268,7 +243,6 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    if finishExport(controller, saved: false) { return }
     folderResult?(nil)
     folderResult = nil
   }
@@ -278,7 +252,6 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPicker(
     _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
   ) {
-    if finishExport(controller, saved: true) { return }
     guard let result = folderResult else { return }
     folderResult = nil
     guard let folder = urls.first else {

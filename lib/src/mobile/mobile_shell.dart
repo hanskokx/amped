@@ -857,6 +857,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     List<TouchMenuSection> sections = const [],
     Set<String>? folded,
     VoidCallback? onFold,
+    Listenable? changes,
+    TouchMenuContent Function()? latest,
     ({Color background, Color text})? colors,
   }) async {
     final context = _context;
@@ -874,6 +876,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       sections: sections,
       folded: folded,
       onFold: onFold,
+      changes: changes,
+      latest: latest,
       colors: colors,
     );
   }

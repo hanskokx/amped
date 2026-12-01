@@ -22,8 +22,9 @@ list each, such as `[macos] [linux]`.
 - [all] With the visualizer's **Random** button on, it now picks another
   visualization each time the track changes.
 - [all] Choosing another visualization no longer leaves fullscreen.
-- [mobile] On phones and tablets, the visualizer's **Options** menu can now
-  import, export and share preset files (`.ampvis`, `.avz` and `.aviz`).
+- [mobile] On phones and tablets, you can now import visualizer preset files
+  (`.ampvis`, `.avz` and `.aviz`) from the visualizer's **Options** menu, and
+  share the ones you've added.
 - [mobile] On phones and tablets, opening one of those files from another app
   can now add it to Amped. On iPhone and iPad those files have the waveform
   icon, as on computers. On Android, which can't always tell what such a file
@@ -44,14 +45,20 @@ list each, such as `[macos] [linux]`.
 - [mobile] On phones and tablets, every menu that slides up now has a handle at
   the top. Drag it down or tap it to close the menu, even one that fills the
   screen.
-- [mobile] On phones and tablets, **Fullscreen**, **Random** and **Show song
-  title** in that menu now have icons.
+- [mobile] On phones and tablets, **Fullscreen** and **Random** in that menu
+  now have icons.
 - [mobile] On phones and tablets, the list of visualizers now shows each one's
   author and description, where its preset gives them, and has a cog for each,
   and a share button for the ones you've added.
 - [mobile] On phones and tablets, that cog opens a page with the visualizer's
   author and description, and its settings, which you can now change there.
-  **Options > Visualizer settings** opens it for the one showing.
+  **Show song title** is now among them, instead of in the **Options** menu.
+- [mobile] On phones and tablets, you can now remove a visualizer you've added,
+  with **Remove preset...** at the bottom of its page. Amped asks first. If it
+  was the one showing, the next in the list takes its place.
+- [mobile] In split screen, and other views about as wide as they are tall, the
+  windows now fill the width in one column, which scrolls. Before, they could
+  stand in two columns at half the size.
 - [mobile] On tablets, and on phones held sideways, you can now widen resizable
   windows to two columns.
 - [mobile] On phones and tablets, the first-run guide now has its own step on

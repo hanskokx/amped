@@ -4,6 +4,7 @@ import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../app/content_width.dart";
+import "../vis/preset_store.dart";
 import "../vis/vis_about.dart";
 import "../vis/vis_settings.dart";
 import "mobile_shell.dart";
@@ -18,7 +19,8 @@ Future<void> showVisPage(MobileShell shell, PresetVisPlugin plugin) async {
 }
 
 /// What a visualizer says about itself, and its settings: the details beside
-/// the list in the desktop's preferences, without the preview.
+/// the list in the desktop's preferences, without the preview. One the user
+/// added can be removed at the bottom.
 class MobileVisPage extends StatefulWidget {
   const MobileVisPage({required this.shell, required this.plugin, super.key});
 
@@ -60,6 +62,51 @@ class _MobileVisPageState extends State<MobileVisPage> {
     super.dispose();
   }
 
+  /// Asks first, then deletes the preset's file and goes back to the player.
+  Future<void> _remove() async {
+    final text = widget.shell.localizations;
+    final plugin = widget.plugin;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(text.removeVisPresetQuestion(plugin.description)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(text.cancel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(text.removeAction),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    // A change still waiting to be saved has nothing left to be saved to.
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final shell = widget.shell;
+    final vis = shell.vis;
+    // The one showing gives way to the next in the list, before it goes:
+    // removing it while selected would stop the visualization.
+    final showing = identical(vis.plugin, plugin);
+    final listed = vis.listedPlugins;
+    if (showing && listed.length > 1) {
+      vis.select(listed[(listed.indexOf(plugin) + 1) % listed.length], 0);
+    }
+    await vis.removePreset(plugin);
+    if (vis.plugins.contains(plugin)) {
+      if (showing) vis.select(plugin, 0);
+      shell.showMessage(vis.presetProblem ?? text.mobilePresetFailed);
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = widget.shell.localizations;
@@ -92,6 +139,20 @@ class _MobileVisPageState extends State<MobileVisPage> {
                   label: Text(text.visResetSettings),
                 ),
               ),
+              if (PresetStore.isUserPreset(plugin)) ...[
+                const Divider(height: 24),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    onPressed: () => unawaited(_remove()),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(text.removeVisPreset),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

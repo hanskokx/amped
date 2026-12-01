@@ -74,11 +74,11 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       if (call.method == "takeOpenedFiles") return opened;
-      if (call.method == "shareFile" || call.method == "exportFile") {
+      if (call.method == "shareFile") {
         final path = (call.arguments as Map)["path"] as String;
         shared = File(path).readAsStringSync();
       }
-      return call.method == "exportFile" ? true : null;
+      return null;
     });
     shell = MobileShell(
       player: PlayerState(engine: AudioEngine()),
@@ -175,17 +175,12 @@ void main() {
     expect(File(path).existsSync(), isFalse);
   });
 
-  test("sharing and saving hand over the preset's own text", () async {
-    final plugin = shell.vis.plugin!;
+  test("sharing hands over the preset's own text", () async {
+    final plugin = shell.vis.plugins.first;
     await presets.share(plugin);
     expect(shared, plugin.preset.source);
-    shared = null;
-    await presets.export(plugin);
-    expect(shared, plugin.preset.source);
-    expect(calls.map((call) => call.method), ["shareFile", "exportFile"]);
-    for (final call in calls) {
-      expect((call.arguments as Map)["path"], endsWith(".ampvis"));
-    }
+    expect(calls.single.method, "shareFile");
+    expect((calls.single.arguments as Map)["path"], endsWith(".ampvis"));
   });
 
   test("a picked preset keeps its name, even as Android hands it over", () {
@@ -195,27 +190,22 @@ void main() {
     expect(MobilePresets.pickedName("a.wsz"), isNull);
   });
 
-  test("the options lead with icons, and offer the file actions", () {
+  test("the options are Fullscreen, Random, import and the list", () {
     final text = shell.localizations;
     final labels = [
       for (final item in shell.visualizer.options())
         if (!item.separator) item.label,
     ];
-    final icons = shell.visualizer.optionIcons;
-    for (final label in [
+    final actions = [
       text.fullscreen,
       text.random,
-      text.visShowSongTitle,
-      text.visSettings,
-      text.importVisPreset,
-      text.exportVisPreset,
-      text.shareVisPreset,
-    ]) {
-      if (label != text.visShowSongTitle || labels.contains(label)) {
-        expect(labels, contains(label));
-      }
-      expect(icons, contains(label));
-    }
+      text.mobileImportVisPreset,
+    ];
+    expect(labels, [
+      ...actions,
+      for (final plugin in shell.vis.listedPlugins) plugin.description,
+    ]);
+    expect(shell.visualizer.optionIcons.keys, actions);
   });
 
   testWidgets("the list shows who made each, what it is, and a cog", (
@@ -433,6 +423,104 @@ void main() {
       details.values.map((detail) => detail.chip),
       everyElement(isNotNull),
     );
+  });
+
+  testWidgets("only an added visualizer can be removed, once confirmed", (
+    tester,
+  ) async {
+    final text = shell.localizations;
+    final builtIn = shell.vis.plugins.first;
+    late PresetVisPlugin mine, after;
+    await tester.runAsync(() async {
+      // Next after it in the list, and before it among the added ones.
+      for (final name in ["Zed", "Mine"]) {
+        final file = openedFile(
+          "${name.toLowerCase()}.ampvis",
+          builtIn.preset.source.replaceFirst(
+            RegExp(r"^name:.*$", multiLine: true),
+            "name: $name",
+          ),
+        );
+        await shell.vis.addPreset(file);
+        if (name == "Zed") after = shell.vis.plugin!;
+      }
+      mine = shell.vis.plugin!;
+    });
+    final copy = File("${temp.path}/presets/mine.ampvis");
+    expect(copy.existsSync(), isTrue);
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: shell.navigatorKey,
+        scaffoldMessengerKey: shell.messengerKey,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(),
+      ),
+    );
+
+    unawaited(showVisPage(shell, builtIn));
+    await tester.pumpAndSettle();
+    expect(find.text(text.removeVisPreset), findsNothing);
+    shell.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    shell.vis
+      ..start()
+      ..setFullscreen(true);
+    addTearDown(shell.vis.stop);
+
+    // From the list, which stays open behind the page.
+    unawaited(shell.visualizer.showOptions());
+    await tester.pumpAndSettle();
+    unawaited(showVisPage(shell, mine));
+    await tester.pumpAndSettle();
+    final remove = find.text(text.removeVisPreset);
+    await tester.scrollUntilVisible(remove, 100);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(text.removeVisPresetQuestion("Mine")),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(text.cancel));
+    await tester.pumpAndSettle();
+    expect(shell.vis.plugins, contains(mine));
+    expect(copy.existsSync(), isTrue);
+
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text.removeAction));
+    // The file is deleted in real time, and what follows runs in the test's.
+    for (
+      var i = 0;
+      i < 50 && find.byType(MobileVisPage).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(shell.vis.plugins, isNot(contains(mine)));
+    expect(copy.existsSync(), isFalse);
+    expect(find.byType(MobileVisPage), findsNothing);
+    // The next in the list took its place, without stopping.
+    expect(shell.vis.plugin, same(after));
+    expect(shell.vis.isRunning, isTrue);
+    expect(shell.vis.fullscreen, isTrue);
+    // The list is still there, without it.
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ListTile, "Zed"),
+      200,
+      scrollable: list,
+    );
+    expect(find.widgetWithText(ListTile, "Mine"), findsNothing);
+    shell.vis.stop();
+    // A stopped visualization's worker is given a moment to leave.
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets("settings are saved as they change, and can be reset", (
