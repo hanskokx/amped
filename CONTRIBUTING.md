@@ -34,3 +34,31 @@ Amped to.
    license, and the maintainer may decline it.
 7. **No warranty.** You provide your contribution as is, without any warranty,
    except for what you confirm above. You don't have to support it.
+
+## Changelog
+
+Every entry in [CHANGELOG.md](CHANGELOG.md) starts with the platforms it
+affects, such as `- [mobile] ...` or `- [macos] [linux] ...`. This applies to
+every new or edited entry. The table at the top of the changelog lists the tags
+and is the one place they are defined.
+
+- Tag what the change affects, going by the code, not only the entry's wording.
+  Code shared between the phone and desktop apps usually means `[all]`.
+- Use the one tag that covers exactly those platforms. When none does, list
+  each one.
+- When one change differs enough between platforms to need separate
+  explanations, write separate entries, each with its own tags.
+
+Two things depend on the tags:
+
+- [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
+  unknown or repeated tag, and on tags that a single one could replace. It
+  can't tell whether a tag is the right one.
+- [tool/play_notes.py](tool/play_notes.py) writes Google Play's release notes
+  from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
+  tags. The first sentence of each should make sense on its own to an Android
+  user. A version with no such entry needs notes written by hand in
+  `distribution/whatsnew/<version>/`, or it can't be published to Google Play.
+
+To add or change a tag, update the changelog's table, the test and, if it
+affects Android, `play_notes.py` together.

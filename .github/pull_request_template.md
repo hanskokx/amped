@@ -1,3 +1,7 @@
+## Changelog
+
+- [ ] Each [changelog](https://github.com/hanskokx/amped/blob/main/CHANGELOG.md) entry I added or edited starts with its platform tags, or there are no entries to change.
+
 
 
 ## Contributor terms

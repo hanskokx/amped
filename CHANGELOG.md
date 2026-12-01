@@ -1,293 +1,322 @@
 # Changelog
 
+Each entry starts with the platforms it affects, as one or more tags:
+
+| Tag | Platforms |
+| --- | --- |
+| `[all]` | Every version of the app |
+| `[mobile]` | Android, iPhone and iPad |
+| `[desktop]` | macOS, Windows and Linux |
+| `[android]`, `[ios]` | One phone system; `[ios]` covers iPad too |
+| `[macos]`, `[windows]`, `[linux]` | One computer system |
+| `[web]` | The website |
+
+Use the one tag that covers exactly the platforms affected. When none does,
+list each, such as `[macos] [linux]`.
+
 ## 0.1.7
 
-- On phones and tablets, you can now drag the bottom edge of the Visualizer to
-  resize it. Until you do, it fills the space left below it when the playlist
-  editor is shaded or closed.
-- With the visualizer's **Random** button on, it now picks another
+- [mobile] On phones and tablets, you can now drag the bottom edge of the
+  Visualizer to resize it. Until you do, it fills the space left below it when
+  the playlist editor is shaded or closed.
+- [all] With the visualizer's **Random** button on, it now picks another
   visualization each time the track changes.
-- Choosing another visualization no longer leaves fullscreen.
-- On phones and tablets, the visualizer's **Options** menu can now import,
-  export and share preset files (`.ampvis`, `.avz` and `.aviz`).
-- On phones and tablets, opening one of those files from another app can now
-  add it to Amped. On iPhone and iPad those files have the waveform icon, as on
-  computers. On Android, which can't always tell what such a file is,
-  Amped may also be offered for other files of unknown types.
-- On phones and tablets, opening an `.m3u`, `.m3u8` or `.pls` playlist from
-  another app now imports it into Amped and plays it. On iPhone and iPad,
+- [all] Choosing another visualization no longer leaves fullscreen.
+- [mobile] On phones and tablets, the visualizer's **Options** menu can now
+  import, export and share preset files (`.ampvis`, `.avz` and `.aviz`).
+- [mobile] On phones and tablets, opening one of those files from another app
+  can now add it to Amped. On iPhone and iPad those files have the waveform
+  icon, as on computers. On Android, which can't always tell what such a file
+  is, Amped may also be offered for other files of unknown types.
+- [mobile] On phones and tablets, opening an `.m3u`, `.m3u8` or `.pls` playlist
+  from another app now imports it into Amped and plays it. On iPhone and iPad,
   playlist files use the same icon as on computers where the system lets an app
   choose it. A playlist opened this way can play web addresses and files Amped
   already has, not files that were stored beside it.
-- Saved and exported playlists now keep the titles of entries with no known
-  length, such as radio stations.
-- Preset settings that read "Colour" now read "Color".
-- On phones and tablets, the list of visualizers is now sorted by name, with
-  the built-in ones first. Once you've added one of your own, it's split into
-  **Built-in** and **Custom** categories, which you can fold away.
-- The visualizer's **Previous** and **Next** buttons now go through the
+- [all] Saved and exported playlists now keep the titles of entries with no
+  known length, such as radio stations.
+- [all] Preset settings that read "Colour" now read "Color".
+- [mobile] On phones and tablets, the list of visualizers is now sorted by
+  name, with the built-in ones first. Once you've added one of your own, it's
+  split into **Built-in** and **Custom** categories, which you can fold away.
+- [all] The visualizer's **Previous** and **Next** buttons now go through the
   visualizers with the built-in ones first, each group by name.
-- On phones and tablets, every menu that slides up now has a handle at the
-  top. Drag it down or tap it to close the menu, even one that fills the screen.
-- On phones and tablets, **Fullscreen**, **Random** and **Show song title** in
-  that menu now have icons.
-- On phones and tablets, the list of visualizers now shows each one's author
-  and description, where its preset gives them, and has a cog for each, and
-  a share button for the ones you've added.
-- On phones and tablets, that cog opens a page with the visualizer's
+- [mobile] On phones and tablets, every menu that slides up now has a handle at
+  the top. Drag it down or tap it to close the menu, even one that fills the
+  screen.
+- [mobile] On phones and tablets, **Fullscreen**, **Random** and **Show song
+  title** in that menu now have icons.
+- [mobile] On phones and tablets, the list of visualizers now shows each one's
+  author and description, where its preset gives them, and has a cog for each,
+  and a share button for the ones you've added.
+- [mobile] On phones and tablets, that cog opens a page with the visualizer's
   author and description, and its settings, which you can now change there.
   **Options > Visualizer settings** opens it for the one showing.
-- On tablets, and on phones held sideways, you can now widen resizable windows
-  to two columns.
-- On phones and tablets, the first-run guide now has its own step on resizing
-  windows, which shows where to touch and drag.
+- [mobile] On tablets, and on phones held sideways, you can now widen resizable
+  windows to two columns.
+- [mobile] On phones and tablets, the first-run guide now has its own step on
+  resizing windows, which shows where to touch and drag.
 
 ## 0.1.6
 
-- On macOS, Windows and Linux, Amped can now download a new version to your
-  Downloads folder and open it. It picks the file that suits your computer and
-  how you installed Amped, and checks the download before opening it. You still
-  finish installing it yourself.
-- On computers, **Preferences > Updates** lets you choose to **Update
+- [desktop] On macOS, Windows and Linux, Amped can now download a new version
+  to your Downloads folder and open it. It picks the file that suits your
+  computer and how you installed Amped, and checks the download before opening
+  it. You still finish installing it yourself.
+- [desktop] On computers, **Preferences > Updates** lets you choose to **Update
   automatically**, **Only notify me** (the default) or **Don't check for
   updates**.
-- On computers, the window that announces a new version now formats its release
-  notes, with lists, bold text and links, instead of showing the Markdown
-  they're written in.
-- On computers, Amped now sends you to its website to download a new version
-  yourself.
-- With the Amped Modern skin, **Playback Notifications** can be turned on again
-  when the skin's own option is on **Never show**, as it is until you pick
-  another.
-- On macOS, your settings, skins and presets from 0.1.4 and earlier are now
-  copied over. 0.1.5 left them behind. Anything you've set up since is kept.
+- [desktop] On computers, the window that announces a new version now formats
+  its release notes, with lists, bold text and links, instead of showing the
+  Markdown they're written in.
+- [desktop] On computers, Amped now sends you to its website to download a new
+  version yourself.
+- [desktop] With the Amped Modern skin, **Playback Notifications** can be
+  turned on again when the skin's own option is on **Never show**, as it is
+  until you pick another.
+- [macos] On macOS, your settings, skins and presets from 0.1.4 and earlier are
+  now copied over. 0.1.5 left them behind. Anything you've set up since is
+  kept.
 
 ## 0.1.5
 
-- You can write presets in your browser with the new **Visualizer Studio** on
-  Amped's website: the code beside the running picture, with errors shown at
-  the line to fix, formatting, and Amped's own presets to start from. It runs
-  the same engine as the app, and nothing you open there is uploaded.
-- Amped's app ID is now `com.ampedplayer.amped`. On macOS and Linux, your
-  settings, skins and presets are copied over the first time you start this
-  version. On Linux, sign in to your network shares and servers again. The
-  Linux Flatpak installs as a new app, so remove the old one once you've started
-  the new one.
-- On phones and tablets, the playlist editor's **MISC > FILE INF** button and
-  a double tap on the song title now open File Info for files on the device,
-  and show what is known of streams and library tracks. The File Info box fits
-  a narrow screen. **Misc > Rebuild titles** rebuilds every title when no
-  track is picked.
-- The playlist editor's small eject button now opens files.
-- On phones and tablets, each choice in the playlist editor's **Sort list** menu
-  has an icon.
-- YouTube support has been removed, and with it the copy of yt-dlp that came
-  with Amped. YouTube links in saved playlists stay in the list, but no longer
-  play: Amped skips them, as it now does any link that answers with a web page.
-- You can now make and share visualizations as **presets**: short text files
-  that run on every system Amped does. In the desktop app, **Preferences >
-  Visualization** has **Import preset...**, **Export preset...** and **Remove
-  preset...**, and you can drop a `.ampvis`, `.avz` or `.aviz` file onto
-  Amped. A preset with a mistake isn't added, and Amped shows the line to fix.
-  Export saves `.ampvis` unless you give the file one of the other two names.
-- On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files each have
-  their own file type, with a waveform icon, and open in Amped.
-- When a song starts, visualizations show its name near the bottom for a couple
-  of seconds, without the playlist number or time, then melt the letters into
-  the picture. A preset chooses the title's place, size and color.
-- Every visualization's options now have **Show song title**, which Amped
+- [web] You can write presets in your browser with the new **Visualizer
+  Studio** on Amped's website: the code beside the running picture, with errors
+  shown at the line to fix, formatting, and Amped's own presets to start from.
+  It runs the same engine as the app, and nothing you open there is uploaded.
+- [macos] [linux] Amped's app ID is now `com.ampedplayer.amped`. On macOS and
+  Linux, your settings, skins and presets are copied over the first time you
+  start this version. On Linux, sign in to your network shares and servers
+  again. The Linux Flatpak installs as a new app, so remove the old one once
+  you've started the new one.
+- [mobile] On phones and tablets, the playlist editor's **MISC > FILE INF**
+  button and a double tap on the song title now open File Info for files on the
+  device, and show what is known of streams and library tracks. The File Info
+  box fits a narrow screen. **Misc > Rebuild titles** rebuilds every title when
+  no track is picked.
+- [all] The playlist editor's small eject button now opens files.
+- [mobile] On phones and tablets, each choice in the playlist editor's **Sort
+  list** menu has an icon.
+- [all] YouTube support has been removed, and with it the copy of yt-dlp that
+  came with Amped. YouTube links in saved playlists stay in the list, but no
+  longer play: Amped skips them, as it now does any link that answers with a
+  web page.
+- [desktop] You can now make and share visualizations as **presets**: short
+  text files that run on every system Amped does. In the desktop app,
+  **Preferences > Visualization** has **Import preset...**, **Export
+  preset...** and **Remove preset...**, and you can drop a `.ampvis`, `.avz` or
+  `.aviz` file onto Amped. A preset with a mistake isn't added, and Amped shows
+  the line to fix. Export saves `.ampvis` unless you give the file one of the
+  other two names.
+- [desktop] On macOS, Windows and Linux, `.ampvis`, `.avz` and `.aviz` files
+  each have their own file type, with a waveform icon, and open in Amped.
+- [all] When a song starts, visualizations show its name near the bottom for a
+  couple of seconds, without the playlist number or time, then melt the letters
+  into the picture. A preset chooses the title's place, size and color.
+- [all] Every visualization's options now have **Show song title**, which Amped
   remembers for each one. On phones and tablets it's in the visualizer's menu.
-- Changing the visualization while its options are open now updates the window,
-  so changes are no longer lost.
-- Amped's visualizations are now all presets, with four new ones:
+- [desktop] Changing the visualization while its options are open now updates
+  the window, so changes are no longer lost.
+- [all] Amped's visualizations are now all presets, with four new ones:
   **Shapeshifter**, a wave that keeps changing shape on moving currents;
   **Harbor Lights**, a spectrum analyzer as a waterfront at night, under an
   oscilloscope; **Sediment**, an analyzer whose past sinks beneath it; and
   **Long Exposure**, a rolling voiceprint in one or two channels. Each has its
   own settings, and these four show the song title. **Waveform**, a port of
   MilkDrop's classic warp motion and waves, and a few simpler ones come too.
-- The Tiny Fullscreen visualizations have been removed. If you had one
+- [all] The Tiny Fullscreen visualizations have been removed. If you had one
   selected, Amped shows **Shapeshifter** instead. If you had **Waveform**
   selected, it stays selected.
-- Visualizations now draw at 1080p at most. On a larger window or screen, the
-  picture is scaled up, which keeps the heavier ones running smoothly.
-- Each release now includes its full source code as a `.tar.gz` file.
-- Releases now include an Android APK, and an unsigned IPA to sideload on
-  iPhone and iPad. The website shows how to install each.
-- First version of Amped for iPhone, iPad and Android: the main window,
-  equalizer and playlist editor, worked by touch. The main window's top-left
-  menu button leads to everything else. Files, folders, URLs and playlist files
-  are added, saved and opened from the playlist's own buttons.
-- On phones and tablets, a short guide on the first start points out that menu
-  button, then shows how to move windows, resize the playlist and shade
-  windows. It waits for any open dialog, can be skipped, and once finished or
-  skipped doesn't come back. Screen readers can find the button and the guide.
-- On phones and tablets, the main window and equalizer take the shape the skin
-  gives them (`region.txt`), so its see-through parts show what is behind.
-- On phones and tablets, the Media Library works like the desktop's: the same
-  panels, layouts, columns, sorting, search, saved playlists and statistics, in
-  the skin's library window. Tap to select, double-tap to play, press and hold
-  for the menu, and use Select to pick several. On a phone each section of the
-  library is a tab above it, with an icon, and the open tab's sources are below
-  the tabs, each with its server's logo or an icon. A list of servers ends in "Add
-  source...", and a press and hold on a server edits or removes it. On Android
-  the list of folders ends in "Add folder...", and a press and hold on a
-  folder removes it, leaving its files. Preferences has a "Media
-  sources" section, where the device's music and the servers are managed.
-- On tablets, and phones on their side, pages, dialogs and messages stay a
-  readable width in the middle of the screen.
-- A phone held upright stacks the windows in one column, which scrolls. Turned,
-  or on a tablet, the windows stand in columns that scroll sideways; what a
-  column has no room for moves on to the next. On tablets the windows stop at
-  double size, over the glow of the app's icon.
-- On phones and tablets, touch and hold a window's title bar to drag the window
-  somewhere else. The others spring out of its way, and a line shows where it
-  would go.
-- On phones and tablets, drag the bottom-right corner of the playlist or Media
-  Library to resize it: downward on a phone, down and to the right on a tablet.
-  The playlist stays at least as tall as the main window, the Media Library at
-  least twice as tall. The order, sizes and open windows are kept.
-- On phones and tablets, double-tap a title bar or use its button to shade a
-  window. The equalizer and playlist can be closed too, and the playlist takes
-  the free height. The main window has no minimize or close button.
-- On phones and tablets, the menu opens and closes the Album Art, visualizer and
-  Media Library windows, as it does the equalizer and playlist. The visualizer
-  can also run full screen, and its options button picks the preset. Adding
-  presets and changing their settings needs the desktop app.
-- On phones and tablets, long-press a playlist track to start selecting, and
-  tap more to add them. A second long press on a selected track opens its menu.
-  To deselect them all, use Android's Back gesture or the **SEL** button.
-- On phones and tablets, add files, whole folders or addresses to the playlist,
-  and save and open playlists.
-- On phones and tablets, the Media Library takes remote sources (Plex,
+- [all] Visualizations now draw at 1080p at most. On a larger window or screen,
+  the picture is scaled up, which keeps the heavier ones running smoothly.
+- [all] Each release now includes its full source code as a `.tar.gz` file.
+- [mobile] Releases now include an Android APK, and an unsigned IPA to sideload
+  on iPhone and iPad. The website shows how to install each.
+- [mobile] First version of Amped for iPhone, iPad and Android: the main
+  window, equalizer and playlist editor, worked by touch. The main window's
+  top-left menu button leads to everything else. Files, folders, URLs and
+  playlist files are added, saved and opened from the playlist's own buttons.
+- [mobile] On phones and tablets, a short guide on the first start points out
+  that menu button, then shows how to move windows, resize the playlist and
+  shade windows. It waits for any open dialog, can be skipped, and once
+  finished or skipped doesn't come back. Screen readers can find the button and
+  the guide.
+- [mobile] On phones and tablets, the main window and equalizer take the shape
+  the skin gives them (`region.txt`), so its see-through parts show what is
+  behind.
+- [mobile] On phones and tablets, the Media Library works like the desktop's:
+  the same panels, layouts, columns, sorting, search, saved playlists and
+  statistics, in the skin's library window. Tap to select, double-tap to play,
+  press and hold for the menu, and use Select to pick several. On a phone each
+  section of the library is a tab above it, with an icon, and the open tab's
+  sources are below the tabs, each with its server's logo or an icon. A list of
+  servers ends in "Add source...", and a press and hold on a server edits or
+  removes it. On Android the list of folders ends in "Add folder...", and a
+  press and hold on a folder removes it, leaving its files. Preferences has a
+  "Media sources" section, where the device's music and the servers are
+  managed.
+- [mobile] On tablets, and phones on their side, pages, dialogs and messages
+  stay a readable width in the middle of the screen.
+- [mobile] A phone held upright stacks the windows in one column, which
+  scrolls. Turned, or on a tablet, the windows stand in columns that scroll
+  sideways; what a column has no room for moves on to the next. On tablets the
+  windows stop at double size, over the glow of the app's icon.
+- [mobile] On phones and tablets, touch and hold a window's title bar to drag
+  the window somewhere else. The others spring out of its way, and a line shows
+  where it would go.
+- [mobile] On phones and tablets, drag the bottom-right corner of the playlist
+  or Media Library to resize it: downward on a phone, down and to the right on
+  a tablet. The playlist stays at least as tall as the main window, the Media
+  Library at least twice as tall. The order, sizes and open windows are kept.
+- [mobile] On phones and tablets, double-tap a title bar or use its button to
+  shade a window. The equalizer and playlist can be closed too, and the
+  playlist takes the free height. The main window has no minimize or close
+  button.
+- [mobile] On phones and tablets, the menu opens and closes the Album Art,
+  visualizer and Media Library windows, as it does the equalizer and playlist.
+  The visualizer can also run full screen, and its options button picks the
+  preset. Adding presets and changing their settings needs the desktop app.
+- [mobile] On phones and tablets, long-press a playlist track to start
+  selecting, and tap more to add them. A second long press on a selected track
+  opens its menu. To deselect them all, use Android's Back gesture or the
+  **SEL** button.
+- [mobile] On phones and tablets, add files, whole folders or addresses to the
+  playlist, and save and open playlists.
+- [mobile] On phones and tablets, the Media Library takes remote sources (Plex,
   Jellyfin, Subsonic/Navidrome, SoundCloud, Audiobookshelf and podcasts) and
   music on the device. iPhone and iPad list the Music library once you allow
   it. On Android, you add folders as sources. Both are kept up to date as they
   change.
-- On phones and tablets, you can rate tracks from one to five stars: long-press
-  one in the Media Library, or a selected one in the playlist. The Media
-  Library shows the stars and can list the best rated first. As on desktop,
-  Navidrome (and other Subsonic servers), Plex and Jellyfin keep their own
-  ratings.
-- On phones and tablets, music plays in the background, with the system's media
-  controls and the cover.
-- On phones and tablets, Amped's own screens, such as Preferences, take their
-  colors from the skin as the desktop app's own windows do.
-- On phones and tablets, skins can be classic or Bamp ones, from a file or from
-  the online skin browser. Modern and Audacious skins need the desktop app.
-  There is no video there.
+- [mobile] On phones and tablets, you can rate tracks from one to five stars:
+  long-press one in the Media Library, or a selected one in the playlist. The
+  Media Library shows the stars and can list the best rated first. As on
+  desktop, Navidrome (and other Subsonic servers), Plex and Jellyfin keep their
+  own ratings.
+- [mobile] On phones and tablets, music plays in the background, with the
+  system's media controls and the cover.
+- [mobile] On phones and tablets, Amped's own screens, such as Preferences,
+  take their colors from the skin as the desktop app's own windows do.
+- [mobile] On phones and tablets, skins can be classic or Bamp ones, from a
+  file or from the online skin browser. Modern and Audacious skins need the
+  desktop app. There is no video there.
 
 ## 0.1.4
 
-- Adding an archive full of skins, such as a download of one skin in several
-  colors, now installs every skin in it and switches to the first. This works
-  with the Add skins dialog and by dropping the file onto Amped, also when the
-  archive holds further archives of skins.
-- In Preferences, <kbd>Tab</kbd> now goes from field to field, such as when
-  adding a remote source. It no longer jumps to the page list in between.
-- You can now rate songs, videos and episodes from one to five stars, with
-  **Rate** in the right-click menu of the playlist and the Media Library. The
-  Media Library has a new **Rating** column that you can sort by.
-- Ratings of items on Navidrome (and other Subsonic servers), Plex and Jellyfin
-  are read from the server and saved there. Jellyfin needs version 10.9 or
-  newer to save them. Amped keeps the ratings of everything else, such as local
-  files and podcasts, in its own database; they aren't written into the files.
-- Modern skins that show or set ratings from their scripts now work with them.
-- If Amped doesn't finish starting, for example because it crashed, the next
-  start uses the Amped Classic skin and asks whether to try your skin again.
-  Your saved skin and settings are left as they were. If something is saved for
-  that skin, you can also reset its settings before trying it again.
-- The window that announces an update now shows the notes of every version
-  since yours, not only the newest.
-- Web addresses in those notes, such as the one that compares the changes on
-  GitHub, can now be clicked.
-- That window now has a fixed size, wide enough for the notes' lines.
-- Linux: in a Wayland session, such as Ubuntu's, windows can be moved and
-  docked again, and skins should be drawn at the right size on scaled
+- [desktop] Adding an archive full of skins, such as a download of one skin in
+  several colors, now installs every skin in it and switches to the first. This
+  works with the Add skins dialog and by dropping the file onto Amped, also
+  when the archive holds further archives of skins.
+- [desktop] In Preferences, <kbd>Tab</kbd> now goes from field to field, such
+  as when adding a remote source. It no longer jumps to the page list in
+  between.
+- [desktop] You can now rate songs, videos and episodes from one to five stars,
+  with **Rate** in the right-click menu of the playlist and the Media Library.
+  The Media Library has a new **Rating** column that you can sort by.
+- [desktop] Ratings of items on Navidrome (and other Subsonic servers), Plex
+  and Jellyfin are read from the server and saved there. Jellyfin needs version
+  10.9 or newer to save them. Amped keeps the ratings of everything else, such
+  as local files and podcasts, in its own database; they aren't written into
+  the files.
+- [desktop] Modern skins that show or set ratings from their scripts now work
+  with them.
+- [desktop] If Amped doesn't finish starting, for example because it crashed,
+  the next start uses the Amped Classic skin and asks whether to try your skin
+  again. Your saved skin and settings are left as they were. If something is
+  saved for that skin, you can also reset its settings before trying it again.
+- [desktop] The window that announces an update now shows the notes of every
+  version since yours, not only the newest.
+- [desktop] Web addresses in those notes, such as the one that compares the
+  changes on GitHub, can now be clicked.
+- [desktop] That window now has a fixed size, wide enough for the notes' lines.
+- [linux] Linux: in a Wayland session, such as Ubuntu's, windows can be moved
+  and docked again, and skins should be drawn at the right size on scaled
   displays. Amped now runs through XWayland.
-- Linux: Amped now follows fractional display scaling, such as KDE's 150%, so
-  skins and its other windows are no longer tiny.
-- Double-size skins are no longer unevenly pixelated at in-between display
-  scaling, such as 150%.
-- Classic and modern skins no longer show thin lines between their pieces, such
-  as around the playlist's frame, when drawn at in-between sizes like 150%.
-- Linux: Amped keeps its icon in the launcher and dock after its first start.
-  The AppImage's launcher entry now keeps working after you quit.
-- Closing the drawer that shows the visualization now stops it, also when it was
-  already running before the drawer opened. It no longer moves to a window of
-  its own.
-- Amped Modern: closing a detached visualizer's window now attaches it to the
-  drawer again, as does starting with it detached and not running. Before, the
-  visualizer could be left detached with no window, so it never showed in the
-  drawer. A drawer left on the video with none playing switches back to the
-  visualizer.
-- Amped Modern: the **Animate Video/Vis Drawer** check box in the config drawer
-  now works. It had no effect, so the drawer opened without sliding. If you
-  ticked it before, tick it again.
+- [linux] Linux: Amped now follows fractional display scaling, such as KDE's
+  150%, so skins and its other windows are no longer tiny.
+- [desktop] Double-size skins are no longer unevenly pixelated at in-between
+  display scaling, such as 150%.
+- [desktop] Classic and modern skins no longer show thin lines between their
+  pieces, such as around the playlist's frame, when drawn at in-between sizes
+  like 150%.
+- [linux] Linux: Amped keeps its icon in the launcher and dock after its first
+  start. The AppImage's launcher entry now keeps working after you quit.
+- [desktop] Closing the drawer that shows the visualization now stops it, also
+  when it was already running before the drawer opened. It no longer moves to a
+  window of its own.
+- [desktop] Amped Modern: closing a detached visualizer's window now attaches
+  it to the drawer again, as does starting with it detached and not running.
+  Before, the visualizer could be left detached with no window, so it never
+  showed in the drawer. A drawer left on the video with none playing switches
+  back to the visualizer.
+- [desktop] Amped Modern: the **Animate Video/Vis Drawer** check box in the
+  config drawer now works. It had no effect, so the drawer opened without
+  sliding. If you ticked it before, tick it again.
 
 ## 0.1.3
 
-- Tracks can be dragged from the Media Library onto the playlist when they're
-  in separate windows. The window under the pointer is outlined, and letting go
-  adds the tracks to the end of the playlist. Dropping on the main window adds
-  them too, without replacing the playlist.
-- **Skin Browser...**, **Online Skin Browser...**, **Media Library
+- [desktop] Tracks can be dragged from the Media Library onto the playlist when
+  they're in separate windows. The window under the pointer is outlined, and
+  letting go adds the tracks to the end of the playlist. Dropping on the main
+  window adds them too, without replacing the playlist.
+- [desktop] **Skin Browser...**, **Online Skin Browser...**, **Media Library
   Preferences...** and the visualization's **Select plug-in...** now open
   Preferences on their own page, also when it's already open. It's no longer
   closed and opened again, so what you were filling in is kept.
-- The Preferences window can no longer be made so small that its pages break. It
-  also opens larger, so the skin list under **Skins > Installed** has room for
-  the names.
-- With the Amped Classic skin, Preferences and the app's other windows now use
-  the app icon's plum and mauve colors. So do the accents of skins that give no
-  accent color, which could turn these windows pink.
-- Under **Skins > Installed**, the drop area now asks for a skin archive.
-- **Preferences > Remote sources** has a new look. Each source is a card showing
-  its logo and kind, its address and whether it failed to load. **Add source**
-  opens a list that says what each kind of source brings.
-- Removing a remote source now asks first.
-- The forms that add and edit a source keep **Cancel** and the save button in
-  view, and the save button stays unavailable until the needed fields are filled
-  in. Background refresh settings are tucked away until you open them, and
-  <kbd>Esc</kbd> leaves the form.
-- The tray icon can now appear when Amped is installed as a Flatpak.
-- The log now says whether the tray icon was set up, to help find out why it's
-  missing on some systems.
-- In ClassicPro skins, opening the visualizer now makes a compact player taller
-  so there is room for it, and the visualizer stays in the skin's own tab
-  instead of also opening an invisible window.
-- The visualizer in ClassicPro skins' VIS tab no longer shows a black screen
-  or a single large square.
-- In modern skins that draw their window with click-through artwork, such as
-  ClassicPro's compact strip, clicking the artwork no longer goes through to
-  the window behind.
-- ClassicPro skins' tabs now open their panels in a player that started as the
-  compact strip. Before, only the highlighted tab changed.
-- The ClassicPro Widgets Manager now opens wide enough to read, and lists the
-  widgets.
-- Modern skins' flat color images now show. This fixes skins whose beat
-  visualizers, such as D-Reliction's, stayed blank.
+- [desktop] The Preferences window can no longer be made so small that its
+  pages break. It also opens larger, so the skin list under **Skins >
+  Installed** has room for the names.
+- [desktop] With the Amped Classic skin, Preferences and the app's other
+  windows now use the app icon's plum and mauve colors. So do the accents of
+  skins that give no accent color, which could turn these windows pink.
+- [desktop] Under **Skins > Installed**, the drop area now asks for a skin
+  archive.
+- [desktop] **Preferences > Remote sources** has a new look. Each source is a
+  card showing its logo and kind, its address and whether it failed to load.
+  **Add source** opens a list that says what each kind of source brings.
+- [desktop] Removing a remote source now asks first.
+- [desktop] The forms that add and edit a source keep **Cancel** and the save
+  button in view, and the save button stays unavailable until the needed fields
+  are filled in. Background refresh settings are tucked away until you open
+  them, and <kbd>Esc</kbd> leaves the form.
+- [linux] The tray icon can now appear when Amped is installed as a Flatpak.
+- [desktop] The log now says whether the tray icon was set up, to help find out
+  why it's missing on some systems.
+- [desktop] In ClassicPro skins, opening the visualizer now makes a compact
+  player taller so there is room for it, and the visualizer stays in the skin's
+  own tab instead of also opening an invisible window.
+- [desktop] The visualizer in ClassicPro skins' VIS tab no longer shows a black
+  screen or a single large square.
+- [desktop] In modern skins that draw their window with click-through artwork,
+  such as ClassicPro's compact strip, clicking the artwork no longer goes
+  through to the window behind.
+- [desktop] ClassicPro skins' tabs now open their panels in a player that
+  started as the compact strip. Before, only the highlighted tab changed.
+- [desktop] The ClassicPro Widgets Manager now opens wide enough to read, and
+  lists the widgets.
+- [desktop] Modern skins' flat color images now show. This fixes skins whose
+  beat visualizers, such as D-Reliction's, stayed blank.
 
 ## 0.1.2
 
-- In the Amped Modern skin, clicking the lightning bolt in the main window's
-  bottom right corner now opens the About window, like the logo in a classic
-  skin.
-- With a modern skin that has a panel about itself, like Amped Modern's
-  animated credits, the About window shows it on a **Skin** tab.
-- The About window has a fixed size that fits everything in it.
+- [desktop] In the Amped Modern skin, clicking the lightning bolt in the main
+  window's bottom right corner now opens the About window, like the logo in a
+  classic skin.
+- [desktop] With a modern skin that has a panel about itself, like Amped
+  Modern's animated credits, the About window shows it on a **Skin** tab.
+- [desktop] The About window has a fixed size that fits everything in it.
 
 ## 0.1.1
 
-- Added a **Report a bug** button to the About window. It opens a new issue on
-  the GitHub issue tracker with your Amped version, system and the latest log
-  lines filled in, and puts the whole log on your clipboard to paste in. Nothing
-  is sent until you submit the issue.
-- The About window links to the website, <https://www.amped-player.com/>.
-- The website now uses the Amped logo as its icon.
-- Linux builds for arm64 (deb, rpm, AppImage and Flatpak), and the Flatpak shows
-  its name, author and version in software centers.
+- [desktop] Added a **Report a bug** button to the About window. It opens a new
+  issue on the GitHub issue tracker with your Amped version, system and the
+  latest log lines filled in, and puts the whole log on your clipboard to paste
+  in. Nothing is sent until you submit the issue.
+- [desktop] The About window links to the website,
+  <https://www.amped-player.com/>.
+- [web] The website now uses the Amped logo as its icon.
+- [linux] Linux builds for arm64 (deb, rpm, AppImage and Flatpak), and the
+  Flatpak shows its name, author and version in software centers.
 
 ## 0.1.0
 
-- The first release.
+- [desktop] The first release.
