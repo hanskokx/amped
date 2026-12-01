@@ -106,7 +106,7 @@ jobs:
       - run: flutter pub get
       - name: Build
         run: |
-          flutter build windows --release \
+          tool/retry.sh flutter build windows --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: Inno Setup
@@ -154,7 +154,7 @@ jobs:
           fi
       - name: Build (universal)
         run: |
-          flutter build macos --release \
+          tool/retry.sh flutter build macos --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: Disk images
@@ -231,7 +231,7 @@ jobs:
       - run: flutter pub get
       - name: Build
         run: |
-          flutter build linux --release \
+          tool/retry.sh flutter build linux --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: DEB and RPM
@@ -291,7 +291,7 @@ jobs:
           export ANDROID_KEYSTORE="$RUNNER_TEMP/amped.keystore"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE"
           # The version code Android compares releases by: it only ever rises.
-          flutter build apk --release \
+          tool/retry.sh flutter build apk --release \
             --build-number=${{ github.run_number }} \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
@@ -318,7 +318,7 @@ jobs:
       - run: flutter pub get
       - name: Build
         run: |
-          flutter build ios --release --no-codesign \
+          tool/retry.sh flutter build ios --release --no-codesign \
             --build-number=${{ github.run_number }} \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
