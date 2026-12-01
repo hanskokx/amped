@@ -76,7 +76,7 @@ jobs:
           cache: true
       - run: flutter pub get
       # Signed with the debug key: pull requests are not given the real one.
-      - run: flutter build apk --release
+      - run: tool/retry.sh flutter build apk --release
 
   ios:
     runs-on: macos-latest
@@ -87,4 +87,4 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
+      - run: tool/retry.sh flutter build ios --release --no-codesign
