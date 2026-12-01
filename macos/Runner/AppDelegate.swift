@@ -166,6 +166,7 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       NSWindow.didChangeOcclusionStateNotification,
       NSWindow.didMiniaturizeNotification,
       NSWindow.didDeminiaturizeNotification,
+      NSApplication.didUnhideNotification,
     ] {
       NotificationCenter.default.addObserver(
         self, selector: #selector(windowsChanged(_:)), name: name, object: nil)
@@ -193,6 +194,10 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   }
 
   private func updateSwitcherAnchor() {
+    // Ordering a window of a hidden app makes AppKit unhide the whole app,
+    // without activating it: Cmd-H would show the windows again. Recompute
+    // the anchor when the app comes back (didUnhide is observed above).
+    guard !NSApp.isHidden else { return }
     let windows = NSApp.windows.filter {
       $0.isVisible && !$0.isMiniaturized && !($0 is SwitcherAnchorWindow) && !($0 is NSPanel)
     }
@@ -220,16 +225,21 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     // Activating through Cmd-Tab is not finished when this notification
     // arrives: windows ordered front now still end up below the app that
     // was in front, and AppKit then keeps bringing the switcher anchor
-    // forward for a moment. Raise again once that has settled.
+    // forward for a moment. Raise again once that has settled. `isActive`
+    // stays true briefly after Cmd-H, so check `isHidden` as well: a late
+    // raise must not show the windows of an app the user just hid.
+    /*
     for delay in [0.1, 0.3] {
       DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-        guard NSApp.isActive else { return }
+        guard NSApp.isActive, !NSApp.isHidden else { return }
         self?.raiseWindows()
       }
     }
+    */
   }
 
   private func raiseWindows() {
+    guard !NSApp.isHidden else { return }
     // Front to back; ordering front from the back keeps the relative order.
     // Minimized windows stay minimized.
     let windows = NSApp.orderedWindows.filter {

@@ -20,6 +20,8 @@ list each, such as `[macos] [linux]`.
   with re-authentication prompts on repeated app launches. This requires the
   `keychain-access-groups` entitlement to be present in the application's
   entitlements files.
+- [macos] When hiding the application in macOS, the application would
+  immediately re-activate.
 
 ## 0.1.7
 
