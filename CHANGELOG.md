@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+
+- With the Amped Modern skin, **Playback Notifications** can be turned on again
+  when the skin's own option is on **Never show**, as it is until you pick
+  another.
+- On macOS, your settings, skins and presets from 0.1.4 and earlier are now
+  copied over. 0.1.5 left them behind. Anything you've set up since is kept.
+
 ## 0.1.5
 
 - You can write presets in your browser with the new **Visualizer Studio** on

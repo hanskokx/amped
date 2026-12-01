@@ -268,11 +268,13 @@ class Notifications {
   bool _wasPlaying = false;
 
   void toggle() => setEnabled(
-    enabled: !_enabled,
+    enabled: !this.enabled,
   );
 
   void setEnabled({required bool enabled}) {
-    if (enabled == _enabled) return;
+    // Compared with what shows, not the saved setting: a skin's "Never show"
+    // reads as off while that setting is still on.
+    if (enabled == this.enabled) return;
     _enabled = enabled;
     if (skinHasNotifier) {
       // The skin's option is the switch: off is "Never show", on brings
