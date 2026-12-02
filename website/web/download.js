@@ -6,6 +6,7 @@
 // first, and the APK from GitHub as the other way.
 (async () => {
   const root = document.getElementById('download');
+  console.log("download.js: root", root);
   if (!root) return;
 
   document.querySelectorAll('[data-help]').forEach((button) => {
@@ -53,7 +54,7 @@
     try {
       const h = await uaData.getHighEntropyValues(['architecture']);
       arm = h.architecture === 'arm';
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // What each file runs on, read from its name. The package formats spell the

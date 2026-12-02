@@ -1,4 +1,6 @@
 import 'package:amped_preset/amped_preset.dart';
+import 'package:amped_website/common/shine.dart';
+import 'package:amped_website/home/mobile/mobile.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -12,19 +14,19 @@ class App extends StatelessComponent {
   const App({super.key});
 
   /// The legal pages, by the path each is served at.
-  static const legalPages = {
+  static const Map<String, LegalPage> legalPages = {
     '/privacy': LegalPage.privacy,
     '/terms': LegalPage.terms,
   };
 
   /// Where the visualizer studio is served.
-  static const studioPath = '/studio';
+  static const String studioPath = '/studio';
 
-  static const _repository = 'https://github.com/hanskokx/amped';
-  static const _releases = '$_repository/releases/latest';
-  static const _googlePlay = 'https://play.google.com/store/apps/details?id=com.ampedplayer.amped';
+  static const String _repository = 'https://github.com/hanskokx/amped';
+  static const String _releases = '$_repository/releases/latest';
+  static const String _googlePlay = 'https://play.google.com/store/apps/details?id=com.ampedplayer.amped';
 
-  static const _sources = [
+  static const List<String> _mediaSources = [
     'Local files',
     'Plex',
     'Jellyfin',
@@ -37,7 +39,7 @@ class App extends StatelessComponent {
     'Internet streams',
   ];
 
-  static const _features = [
+  static const List<(String, String)> _features = [
     (
       'Every source',
       'Your files, your servers, your podcasts and your radio streams, '
@@ -71,7 +73,7 @@ class App extends StatelessComponent {
 
   /// The skin families Amped wears: name, where each comes from, and a link
   /// to find out more or get skins.
-  static const _skinFormats = [
+  static const List<(String, String, String, String)> _skinFormats = [
     (
       'Classic',
       'The skins of the desktop player that defined the late 1990s. People '
@@ -109,7 +111,7 @@ class App extends StatelessComponent {
     ),
   ];
 
-  static const _formats = [
+  static const List<String> _formats = [
     'MP3',
     'FLAC',
     'Ogg Vorbis',
@@ -129,17 +131,18 @@ class App extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    final path = Uri.parse(context.url).path;
-    final route = path.startsWith('/') ? path : '/$path';
-    final legal = legalPages[route];
-    final studio = route == studioPath || route == '$studioPath/';
+    final String path = Uri.parse(context.url).path;
+    final String route = path.startsWith('/') ? path : '/$path';
+    final LegalPage? legal = legalPages[route];
+    final bool studio = route == studioPath || route == '$studioPath/';
     return div([
       if (!studio) div(classes: 'glow', []),
       _header(home: legal == null && !studio),
       if (studio) const StudioPage() else if (legal != null) legal else ..._home(),
       footer([
-        Component.text('© Amped'),
-        if (legal == null && !studio) span([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
+        Component.text('©${DateTime.now().year} Amped.'),
+        if (legal == null && !studio)
+          span([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
         _external(_repository, 'Source'),
         _external('$_repository/issues', 'Report a bug'),
         a(href: '/privacy', [Component.text('Privacy')]),
@@ -168,290 +171,302 @@ class App extends StatelessComponent {
 
   /// Everything on the landing page between the top bar and the footer.
   static List<Component> _home() => [
-      section(classes: 'wrap hero', [
-        div([
-          h1([
-            Component.text('Crank '),
-            _shine('it up.'),
-          ]),
-          p(classes: 'lead', [
-            Component.text(
-              'A music player for your computer, phone and tablet that plays '
-              'from anywhere and wears any skin.',
-            ),
-          ]),
-          _platforms(),
-          // download.js swaps this for the installers that fit the visitor's OS.
-          div(id: 'download', [
-            _external(_releases, 'Download', classes: 'button'),
-            p(classes: 'meta', [_external(_releases, 'All downloads')]),
-          ]),
+    section(classes: 'wrap hero', [
+      div([
+        h1([
+          Component.text('Crank '),
+          Shine('it up.'),
         ]),
-        _player(
-          'classic',
-          'Amped\'s classic skin, with its player, equalizer and playlist '
-              'windows',
-          width: 1100,
-          height: 1856,
-          skinWidth: 275,
-        ),
-      ]),
-      div(classes: 'ticker', [
-        ul([
-          for (final s in _sources) li([Component.text(s)]),
-          // Seen only by the scrolling ticker, which needs it to loop.
-          for (final s in _sources)
-            li(
-              classes: 'copy',
-              attributes: {'aria-hidden': 'true'},
-              [Component.text(s)],
-            ),
-        ]),
-      ]),
-      _mobile(),
-      section(id: 'skins', classes: 'wrap', [
-        div(classes: 'skins', [
-          div(classes: 'reveal', [
-            h2([Component.text('Wear any '), _shine('skin.')]),
-            p([
-              Component.text(
-                'Bring the skins you already love, from four families. Amped '
-                'ships with a classic and a modern one to get you started.',
-              ),
-            ]),
-            p(classes: 'note', [
-              Component.text('Phones and tablets wear classic and BAMP skins.'),
-            ]),
-          ]),
-          div(classes: 'reveal', [_modernPlayer()]),
-        ]),
-        div(classes: 'skin-formats', [
-          for (final f in _skinFormats)
-            div(classes: 'feature reveal', [
-              h3([Component.text(f.$1)]),
-              p([Component.text(f.$2)]),
-              _external(f.$4, f.$3, classes: 'more'),
-            ]),
-        ]),
-        div(classes: 'make-your-own reveal', [
-          div([
-            h3([Component.text('Make your own.')]),
-            p([
-              Component.text(
-                'Your artwork doesn\'t have to be .bmp anymore. Draw a '
-                'classic-style skin in PNG, JPG or GIF: keep the classic file '
-                'names and change the extension, so main.png stands in for '
-                'main.bmp.',
-              ),
-            ]),
-            _external(
-              'https://winampskins.neocities.org/',
-              'Read the classic skin tutorial',
-              classes: 'more',
-            ),
-          ]),
-          _chips(['.png', '.jpg', '.jpeg', '.gif', '.bmp']),
-        ]),
-      ]),
-      section(id: 'radio', classes: 'wrap', [
-        div(classes: 'radio reveal', [
-          div([
-            h2([Component.text('Tune in to '), _shine('internet radio.')]),
-            p([
-              Component.text(
-                'Amped plays streaming playlists. Add a station\'s .pls, .m3u '
-                'or .m3u8 link and it plays the stream inside. SHOUTcast and '
-                'Icecast stations that send song titles show you what\'s on '
-                'right now.',
-              ),
-            ]),
-            _chips(['.pls', '.m3u', '.m3u8']),
-            _external(
-              'https://directory.shoutcast.com/',
-              'Find stations on SHOUTcast',
-              classes: 'button',
-            ),
-          ]),
-          // A station on the air, for decoration.
-          div(classes: 'on-air', attributes: {'aria-hidden': 'true'}, [
-            for (var i = 0; i < 3; i++) Component.element(tag: 'i'),
-            span([Component.text('ON AIR')]),
-          ]),
-        ]),
-      ]),
-      section(id: 'features', classes: 'wrap', [
-        h2(classes: 'reveal', [
-          _shine('Plays'),
-          Component.text(' what you have.'),
-        ]),
-        div(classes: 'features', [
-          for (final f in _features)
-            div(classes: 'feature reveal', [
-              div(classes: 'bars', attributes: {'aria-hidden': 'true'}, [
-                for (var i = 0; i < 4; i++) Component.element(tag: 'i'),
-              ]),
-              h3([Component.text(f.$1)]),
-              p([Component.text(f.$2)]),
-            ]),
-        ]),
-      ]),
-      _visualizers(),
-      section(classes: 'wrap formats reveal', [
-        h2([Component.text('Nearly every '), _shine('format.')]),
-        _chips(_formats),
-        p(classes: 'note', [
+        p(classes: 'lead', [
           Component.text(
-            'Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and '
-            'AAC (M4A and M4B) files.',
+            'A music player for your computer, phone and tablet that plays '
+            'from anywhere and wears any skin.',
           ),
         ]),
+        _platforms(),
+        // download.js swaps this for the installers that fit the visitor's OS.
+        div(id: 'download', [
+          a(
+            href: _releases,
+            classes: 'button',
+            [Component.text('Download')],
+          ),
+          p(classes: 'meta', [_external(_releases, 'All downloads')]),
+        ]),
       ]),
-      section(classes: 'wrap closing reveal', [
-        h2([_shine('Ready'), Component.text(' when you are.')]),
-        _external(_releases, 'Get Amped', classes: 'button'),
+      _player(
+        'classic',
+        'Amped\'s classic skin, with its player, equalizer and playlist '
+            'windows',
+        width: 1100,
+        height: 1856,
+        skinWidth: 275,
+      ),
+    ]),
+    div(classes: 'ticker', [
+      ul([
+        for (final String s in _mediaSources) li([Component.text(s)]),
+        // Seen only by the scrolling ticker, which needs it to loop.
+        for (final String s in _mediaSources)
+          li(
+            classes: 'copy',
+            attributes: {'aria-hidden': 'true'},
+            [Component.text(s)],
+          ),
       ]),
-      // download.js opens the one that fits the download.
-      _installHelp(
-        'macos',
-        title: 'Opening Amped on macOS',
-        why:
-            'Amped isn\'t signed with an Apple developer certificate, so macOS '
-            'stops it the first time you open it.',
-        steps: [
-          [_text('Open the downloaded disk image and drag Amped to Applications.')],
-          [
-            _text('Open Amped. When macOS says it can\'t verify it, click '),
-            _name('Done'),
-            _text('.'),
-          ],
-          [
-            _text('Open '),
-            _name('System Settings'),
-            _text(', click '),
-            _name('Privacy & Security'),
-            _text(' and scroll down to '),
-            _name('Security'),
-            _text('.'),
-          ],
-          [
-            _text('Click '),
-            _name('Open Anyway'),
-            _text(
-              '. The button is there for about an hour after you try to open '
-              'Amped.',
+    ]),
+    Mobile(),
+    section(id: 'skins', classes: 'wrap', [
+      div(classes: 'skins', [
+        div(classes: 'reveal', [
+          h2([Component.text('Wear any '), Shine('skin.')]),
+          p([
+            Component.text(
+              'Bring the skins you already love, from four families. Amped '
+              'ships with a classic and a modern one to get you started.',
             ),
-          ],
+          ]),
+          p(classes: 'note', [
+            Component.text('Phones and tablets wear classic and BAMP skins.'),
+          ]),
+        ]),
+        div(classes: 'reveal', [_modernPlayer()]),
+      ]),
+      div(classes: 'skin-formats', [
+        for (final f in _skinFormats)
+          div(classes: 'feature reveal', [
+            h3([Component.text(f.$1)]),
+            p([Component.text(f.$2)]),
+            _external(f.$4, f.$3, classes: 'more'),
+          ]),
+      ]),
+      div(classes: 'make-your-own reveal', [
+        div([
+          h3([Component.text('Make your own.')]),
+          p([
+            Component.text(
+              'Your artwork doesn\'t have to be .bmp anymore. Draw a '
+              'classic-style skin in PNG, JPG or GIF: keep the classic file '
+              'names and change the extension, so main.png stands in for '
+              'main.bmp.',
+            ),
+          ]),
+          _external(
+            'https://winampskins.neocities.org/',
+            'Read the classic skin tutorial',
+            classes: 'more',
+          ),
+        ]),
+        _chips(['.png', '.jpg', '.jpeg', '.gif', '.bmp']),
+      ]),
+    ]),
+    section(id: 'radio', classes: 'wrap', [
+      div(classes: 'radio reveal', [
+        div([
+          h2([Component.text('Tune in to '), Shine('internet radio.')]),
+          p([
+            Component.text(
+              'Amped plays streaming playlists. Add a station\'s .pls, .m3u '
+              'or .m3u8 link and it plays the stream inside. SHOUTcast and '
+              'Icecast stations that send song titles show you what\'s on '
+              'right now.',
+            ),
+          ]),
+          _chips(['.pls', '.m3u', '.m3u8']),
+          _external(
+            'https://directory.shoutcast.com/',
+            'Find stations on SHOUTcast',
+            classes: 'button',
+          ),
+        ]),
+        // A station on the air, for decoration.
+        div(
+          classes: 'on-air',
+          attributes: {'aria-hidden': 'true'},
           [
-            _text('Click '),
-            _name('Open'),
-            _text(', and enter your password if you\'re asked for it.'),
+            for (var i = 0; i < 3; i++) Component.element(tag: 'i'),
+            span([Component.text('ON AIR')]),
           ],
-        ],
-        after: 'After that, Amped opens like any other app.',
-        more: _external(
-          'https://support.apple.com/en-us/102445',
-          'Apple\'s instructions',
-          classes: 'more',
         ),
-      ),
-      _installHelp(
-        'windows',
-        title: 'Installing Amped on Windows',
-        why:
-            'Amped\'s installer isn\'t code signed, so Microsoft Defender '
-            'SmartScreen may warn you about it.',
-        steps: [
-          [_text('If your browser warns about the download, choose to keep it.')],
-          [_text('Open the setup file you downloaded.')],
-          [
-            _text('When you see '),
-            _name('Windows protected your PC'),
-            _text(', click '),
-            _name('More info'),
-            _text('.'),
-          ],
-          [
-            _text('Click '),
-            _name('Run anyway'),
-            _text(', then follow the installer.'),
-          ],
-        ],
-      ),
-      _installHelp(
-        'android',
-        title: 'Installing the Amped APK on Android',
-        why:
-            'Google Play is the simplest way to get Amped. If you install the '
-            'APK file from GitHub instead, Android asks you to allow that '
-            'first.',
-        steps: [
-          [_text('Download the APK on your phone or tablet and open it.')],
-          [
-            _text('If Android says it can\'t install unknown apps, tap '),
-            _name('Settings'),
-            _text(' and allow your browser or file app to install them.'),
-          ],
-          [
-            _text('Tap '),
-            _name('Install'),
-            _text(
-              '. If Google Play Protect asks about the app, you can choose '
-              'to install it anyway.',
+      ]),
+    ]),
+    section(id: 'features', classes: 'wrap', [
+      h2(classes: 'reveal', [
+        Shine('Plays'),
+        Component.text(' what you have.'),
+      ]),
+      div(classes: 'features', [
+        for (final (String title, String description) f in _features)
+          div(classes: 'feature reveal', [
+            div(
+              classes: 'bars',
+              attributes: {'aria-hidden': 'true'},
+              [
+                for (var i = 0; i < 4; i++) Component.element(tag: 'i'),
+              ],
             ),
-          ],
+            h3([Component.text(f.$1)]),
+            p([Component.text(f.$2)]),
+          ]),
+      ]),
+    ]),
+    _visualizers(),
+    section(classes: 'wrap formats reveal', [
+      h2([Component.text('Nearly every '), Shine('format.')]),
+      _chips(_formats),
+      p(classes: 'note', [
+        Component.text(
+          'Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and '
+          'AAC (M4A and M4B) files.',
+        ),
+      ]),
+    ]),
+    section(classes: 'wrap closing reveal', [
+      h2([Shine('Ready'), Component.text(' when you are.')]),
+      _external(_releases, 'Get Amped', classes: 'button'),
+    ]),
+    // download.js opens the one that fits the download.
+    _installHelp(
+      'macos',
+      title: 'Opening Amped on macOS',
+      why:
+          'Amped isn\'t signed with an Apple developer certificate, so macOS '
+          'stops it the first time you open it.',
+      steps: [
+        [_text('Open the downloaded disk image and drag Amped to Applications.')],
+        [
+          _text('Open Amped. When macOS says it can\'t verify it, click '),
+          _name('Done'),
+          _text('.'),
         ],
-        after:
-            'To update, install the newer APK over the old one. Your settings '
-            'stay.',
-      ),
-      _installHelp(
-        'ios',
-        title: 'Sideloading Amped on iPhone and iPad',
-        why:
-            'Amped isn\'t in the App Store. The download is an unsigned IPA '
-            'file, which a sideloading tool signs with your own Apple account. '
-            'You need a computer to set it up.',
-        steps: [
-          [
-            _text('On your computer, set up a sideloading tool such as '),
-            _external('https://altstore.io/', 'AltStore'),
-            _text(' or '),
-            _external('https://sideloadly.io/', 'Sideloadly'),
-            _text('.'),
-          ],
-          [
-            _text(
-              'Download the IPA file, and use the tool to install it on your '
-              'iPhone or iPad.',
-            ),
-          ],
-          [
-            _text('If your device asks for it, turn on '),
-            _name('Developer Mode'),
-            _text(' in '),
-            _name('Settings'),
-            _text(' under '),
-            _name('Privacy & Security'),
-            _text('.'),
-          ],
-          [
-            _text(
-              'If iOS says the developer isn\'t trusted, trust your Apple '
-              'account in ',
-            ),
-            _name('Settings'),
-            _text(' under '),
-            _name('General'),
-            _text(' and '),
-            _name('VPN & Device Management'),
-            _text('.'),
-          ],
+        [
+          _text('Open '),
+          _name('System Settings'),
+          _text(', click '),
+          _name('Privacy & Security'),
+          _text(' and scroll down to '),
+          _name('Security'),
+          _text('.'),
         ],
-        after:
-            'With a free Apple account, the app stops opening after 7 days '
-            'until the tool signs it again. These tools aren\'t ours, and '
-            'their own instructions are the ones to follow.',
+        [
+          _text('Click '),
+          _name('Open Anyway'),
+          _text(
+            '. The button is there for about an hour after you try to open '
+            'Amped.',
+          ),
+        ],
+        [
+          _text('Click '),
+          _name('Open'),
+          _text(', and enter your password if you\'re asked for it.'),
+        ],
+      ],
+      after: 'After that, Amped opens like any other app.',
+      more: _external(
+        'https://support.apple.com/en-us/102445',
+        'Apple\'s instructions',
+        classes: 'more',
       ),
+    ),
+    _installHelp(
+      'windows',
+      title: 'Installing Amped on Windows',
+      why:
+          'Amped\'s installer isn\'t code signed, so Microsoft Defender '
+          'SmartScreen may warn you about it.',
+      steps: [
+        [_text('If your browser warns about the download, choose to keep it.')],
+        [_text('Open the setup file you downloaded.')],
+        [
+          _text('When you see '),
+          _name('Windows protected your PC'),
+          _text(', click '),
+          _name('More info'),
+          _text('.'),
+        ],
+        [
+          _text('Click '),
+          _name('Run anyway'),
+          _text(', then follow the installer.'),
+        ],
+      ],
+    ),
+    _installHelp(
+      'android',
+      title: 'Installing the Amped APK on Android',
+      why:
+          'Google Play is the simplest way to get Amped. If you install the '
+          'APK file from GitHub instead, Android asks you to allow that '
+          'first.',
+      steps: [
+        [_text('Download the APK on your phone or tablet and open it.')],
+        [
+          _text('If Android says it can\'t install unknown apps, tap '),
+          _name('Settings'),
+          _text(' and allow your browser or file app to install them.'),
+        ],
+        [
+          _text('Tap '),
+          _name('Install'),
+          _text(
+            '. If Google Play Protect asks about the app, you can choose '
+            'to install it anyway.',
+          ),
+        ],
+      ],
+      after:
+          'To update, install the newer APK over the old one. Your settings '
+          'stay.',
+    ),
+    _installHelp(
+      'ios',
+      title: 'Sideloading Amped on iPhone and iPad',
+      why:
+          'Amped isn\'t in the App Store. The download is an unsigned IPA '
+          'file, which a sideloading tool signs with your own Apple account. '
+          'You need a computer to set it up.',
+      steps: [
+        [
+          _text('On your computer, set up a sideloading tool such as '),
+          _external('https://altstore.io/', 'AltStore'),
+          _text(' or '),
+          _external('https://sideloadly.io/', 'Sideloadly'),
+          _text('.'),
+        ],
+        [
+          _text(
+            'Download the IPA file, and use the tool to install it on your '
+            'iPhone or iPad.',
+          ),
+        ],
+        [
+          _text('If your device asks for it, turn on '),
+          _name('Developer Mode'),
+          _text(' in '),
+          _name('Settings'),
+          _text(' under '),
+          _name('Privacy & Security'),
+          _text('.'),
+        ],
+        [
+          _text(
+            'If iOS says the developer isn\'t trusted, trust your Apple '
+            'account in ',
+          ),
+          _name('Settings'),
+          _text(' under '),
+          _name('General'),
+          _text(' and '),
+          _name('VPN & Device Management'),
+          _text('.'),
+        ],
+      ],
+      after:
+          'With a free Apple account, the app stops opening after 7 days '
+          'until the tool signs it again. These tools aren\'t ours, and '
+          'their own instructions are the ones to follow.',
+    ),
   ];
 
   /// The systems Amped runs on. download.js marks the visitor's.
@@ -466,78 +481,23 @@ class App extends StatelessComponent {
       li(attributes: {'data-system': system}, [Component.text(name)]),
   ]);
 
-  /// Amped on phones and tablets: pictures of it, and where to get it.
-  static Component _mobile() => section(id: 'mobile', classes: 'wrap', [
-    div(classes: 'mobile', [
-      div(classes: 'reveal', [
-        h2([Component.text('Now in your '), _shine('pocket.')]),
-        p(classes: 'intro', [
-          Component.text(
-            'Amped for Android, iPhone and iPad brings your skins with you, '
-            'with a player, equalizer and playlist made for touch.',
-          ),
-        ]),
-        ul(classes: 'ticks', [
-          li([
-            Component.text(
-              'The music on your device, next to Plex, Jellyfin, Subsonic, '
-              'SoundCloud, Audiobookshelf and podcasts.',
-            ),
-          ]),
-          li([
-            Component.text(
-              'Windows you can move, resize and shade, with the Media Library '
-              'among them.',
-            ),
-          ]),
-          li([
-            Component.text(
-              'Music keeps playing in the background, with your system\'s '
-              'media controls and cover art.',
-            ),
-          ]),
-        ]),
-        div(classes: 'stores', [
-          _androidStore(),
-          _store(
-            'ios',
-            'iPhone & iPad',
-            'Unsigned IPA. Sideloading needs a computer.',
-          ),
-        ]),
-      ]),
-      div(classes: 'phones reveal', [
-        _phone(
-          'phone-classic',
-          'Amped playing on an iPhone: the player, equalizer and playlist '
-              'stacked in its classic skin',
-          height: 1311,
-        ),
-        _phone(
-          'phone-android',
-          'Amped playing on an Android phone, wearing a silver and blue skin',
-          height: 1342,
-        ),
-      ]),
-    ]),
-  ]);
-
   /// One mobile download. The button leads to the releases until download.js
   /// points it at the file, or says that no release has one yet.
-  static Component _store(String system, String name, String how) =>
-      div(classes: 'store', [
-        h3([Component.text(name)]),
-        p([Component.text(how)]),
-        div(attributes: {'data-download': system}, [
-          _external(_releases, 'See releases', classes: 'button'),
-        ]),
-        Component.element(
-          tag: 'button',
-          classes: 'how',
-          attributes: {'type': 'button', 'data-help': system},
-          children: [Component.text('How to install')],
-        ),
-      ]);
+  static Component _store(String system, String name, String how) => div(classes: 'store', [
+    h3([Component.text(name)]),
+    p([Component.text(how)]),
+    div(
+      attributes: {'data-download': system},
+      [
+        _external(_releases, 'See releases', classes: 'button'),
+      ],
+    ),
+    button(
+      classes: 'how',
+      attributes: {'type': 'button', 'data-help': system},
+      [Component.text('How to install')],
+    ),
+  ]);
 
   /// Android comes from Google Play, or as the APK on GitHub. download.js
   /// points the second link at the file, and copies the badge to the top of
@@ -551,14 +511,16 @@ class App extends StatelessComponent {
       attributes: {'data-play': '', 'target': '_blank', 'rel': 'noopener'},
       [img(src: '/images/google-play-badge.svg', alt: 'Get it on Google Play', width: 162, height: 48)],
     ),
-    div(attributes: {'data-download': 'android'}, [
-      _external(_releases, 'APK from GitHub', classes: 'how'),
-    ]),
-    Component.element(
-      tag: 'button',
+    div(
+      attributes: {'data-download': 'android'},
+      [
+        _external(_releases, 'APK from GitHub', classes: 'how'),
+      ],
+    ),
+    button(
       classes: 'how',
       attributes: {'type': 'button', 'data-help': 'android'},
-      children: [Component.text('How to install the APK')],
+      [Component.text('How to install the APK')],
     ),
   ]);
 
@@ -578,8 +540,7 @@ class App extends StatelessComponent {
           Component.element(
             tag: 'picture',
             children: [
-              Component.element(
-                tag: 'source',
+              source(
                 attributes: {
                   'srcset': 'images/$name.webp',
                   'type': 'image/webp',
@@ -605,7 +566,7 @@ class App extends StatelessComponent {
   static Component _visualizers() => section(id: 'visualizers', classes: 'wrap', [
     div(classes: 'visualizers', [
       div(classes: 'reveal', [
-        h2([Component.text('Make it '), _shine('move your way.')]),
+        h2([Component.text('Make it '), Shine('move your way.')]),
         p(classes: 'intro', [
           Component.text(
             'Amped\'s visualizations are presets: short text files that say '
@@ -642,19 +603,16 @@ class App extends StatelessComponent {
         a(classes: 'button', href: studioPath, [Component.text('Open the Visualizer Studio')]),
         p(classes: 'note', [
           Component.text(
-            'The studio runs the same engine as Amped, right in your browser. '
-            'Preset files are new, and come to the app with its next release.',
+            'The studio runs the same engine as Amped, right in your browser.',
           ),
         ]),
       ]),
-      Component.element(
-        tag: 'figure',
+      figure(
         classes: 'preset-code reveal',
-        children: [
-          Component.element(tag: 'pre', children: [RawText(_sampleCode())]),
-          Component.element(
-            tag: 'figcaption',
-            children: [Component.text('Pulse Ring, one of Amped\'s own presets: a ring that swells with the bass.')],
+        [
+          pre([RawText(_sampleCode())]),
+          figcaption(
+            [Component.text('Pulse Ring, one of Amped\'s own presets: a ring that swells with the bass.')],
           ),
         ],
       ),
@@ -696,12 +654,11 @@ class App extends StatelessComponent {
     required List<List<Component>> steps,
     String? after,
     Component? more,
-  }) => Component.element(
-    tag: 'dialog',
+  }) => dialog(
     id: 'help-$system',
     classes: 'install-help',
     attributes: {'aria-labelledby': 'help-$system-title'},
-    children: [
+    [
       // Padded inside, so that only a click outside lands on the dialog.
       div([
         h2(id: 'help-$system-title', [Component.text(title)]),
@@ -715,14 +672,12 @@ class App extends StatelessComponent {
           ),
         ]),
         ?more,
-        Component.element(
-          tag: 'form',
+        form(
           attributes: {'method': 'dialog'},
-          children: [
-            Component.element(
-              tag: 'button',
+          [
+            button(
               classes: 'button',
-              children: [Component.text('Got it')],
+              [Component.text('Got it')],
             ),
           ],
         ),
@@ -733,12 +688,7 @@ class App extends StatelessComponent {
   static Component _text(String words) => Component.text(words);
 
   /// The name of a button, menu or message, as the system shows it.
-  static Component _name(String words) =>
-      Component.element(tag: 'strong', children: [Component.text(words)]);
-
-  /// The words of a heading whose colors shift.
-  static Component _shine(String words) =>
-      span(classes: 'shine', [Component.text(words)]);
+  static Component _name(String words) => strong([Component.text(words)]);
 
   static Component _chips(List<String> labels) => ul(classes: 'chips', [
     for (final label in labels) li([Component.text(label)]),
@@ -755,8 +705,7 @@ class App extends StatelessComponent {
           Component.element(
             tag: 'picture',
             children: [
-              Component.element(
-                tag: 'source',
+              source(
                 attributes: {
                   'srcset': 'images/modern.webp',
                   'type': 'image/webp',
@@ -765,7 +714,8 @@ class App extends StatelessComponent {
               ),
               img(
                 src: 'images/modern.png',
-                alt: 'The Amped Modern skin, with its player and playlist '
+                alt:
+                    'The Amped Modern skin, with its player and playlist '
                     'windows',
                 width: 1062,
                 height: 1134,

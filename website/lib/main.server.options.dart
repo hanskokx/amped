@@ -5,6 +5,7 @@
 // Generated with jaspr_builder
 
 import 'package:jaspr/server.dart';
+import 'package:amped_website/common/shine.dart' as _shine;
 
 /// Default [ServerOptions] for use with your Jaspr project.
 ///
@@ -22,4 +23,5 @@ import 'package:jaspr/server.dart';
 ///   runApp(...);
 /// }
 /// ```
-ServerOptions get defaultServerOptions => ServerOptions();
+ServerOptions get defaultServerOptions =>
+    ServerOptions(styles: () => [..._shine.Shine.styles]);
