@@ -31,3 +31,6 @@ migrate_working_dir/
 
 # Written by the deploy workflow from the latest GitHub release.
 /web/release.json
+
+# Jaspr
+main.server.options.dart
