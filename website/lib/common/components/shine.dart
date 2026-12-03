@@ -1,5 +1,5 @@
-import 'package:amped_website/common/image_style/linear_gradient_style.dart';
 import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/common/styles/linear_gradient.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 

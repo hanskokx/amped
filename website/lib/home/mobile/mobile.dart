@@ -1,5 +1,5 @@
 import 'package:amped_website/common/components/music_note_list.dart';
-import 'package:amped_website/common/shine.dart';
+import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/common/styles/reveal.dart';
 import 'package:amped_website/common/styles/wrap.dart';

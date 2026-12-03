@@ -1,5 +1,5 @@
 import 'package:amped_preset/amped_preset.dart';
-import 'package:amped_website/common/shine.dart';
+import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/home/mobile/mobile.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
