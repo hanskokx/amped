@@ -34,3 +34,4 @@ migrate_working_dir/
 
 # Jaspr
 main.server.options.dart
+main.client.options.dart

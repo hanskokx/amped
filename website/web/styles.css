@@ -600,7 +600,7 @@ a.play-badge[target='_blank']::after {
   font-size: 1.1rem;
 }
 
-.ticks {
+/* .ticks {
   padding: 0;
   list-style: none;
   color: var(--muted);
@@ -618,7 +618,7 @@ a.play-badge[target='_blank']::after {
   left: 0;
   color: var(--accent);
   font-weight: 700;
-}
+} */
 
 .stores {
   display: grid;
@@ -956,19 +956,6 @@ footer a {
   margin-inline: 10px;
 }
 
-.animate .reveal {
-  opacity: 0;
-  translate: 0 28px;
-  transition:
-    opacity 0.7s ease,
-    translate 0.7s ease,
-    border-color 0.2s;
-}
-
-.animate .reveal.seen {
-  opacity: 1;
-  translate: 0 0;
-}
 
 /* --- Visualizer presets --------------------------------------------------- */
 
@@ -1164,9 +1151,9 @@ footer a {
     text-align: center;
   }
 
-  .ticks {
+  /* .ticks {
     text-align: left;
-  }
+  } */
 
   .store {
     align-items: center;
