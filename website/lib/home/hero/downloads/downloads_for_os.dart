@@ -9,6 +9,7 @@ import 'package:amped_website/common/styles/reveal.dart';
 import 'package:amped_website/home/hero/downloads/modals/android_instructions_modal.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
+import 'package:universal_web/web.dart';
 
 class DownloadsForOS extends StatelessComponent {
   final List<Download?> downloads;
@@ -103,7 +104,7 @@ class _DownloadLinkState extends State<DownloadLink> {
             default:
           }
 
-          // window.open(component.url.toString(), '_blank', 'noopener,noreferrer');
+          window.open(component.url.toString(), '_blank', 'noopener,noreferrer');
         },
         [Component.text(component.name)],
       ),
