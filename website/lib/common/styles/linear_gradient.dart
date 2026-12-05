@@ -1,22 +1,19 @@
 import 'package:jaspr/dom.dart';
 
 class LinearGradientStyle implements ImageStyle {
-  /// e.g., 'to bottom right' or '135deg'
-  final String? directionOrAngle;
-
-  /// e.g., ['#00c6ff 0%', '#0072ff 100%']
-  final List<String> stops;
+  final Angle? angle;
+  final List<Color> stops;
 
   const LinearGradientStyle({
-    this.directionOrAngle,
+    this.angle,
     required this.stops,
   });
 
   @override
   String get value {
     final parts = [
-      if (directionOrAngle != null && directionOrAngle!.isNotEmpty) directionOrAngle!,
-      ...stops,
+      if (angle case final a?) a.value,
+      ...stops.map((stop) => stop.value),
     ];
     return 'linear-gradient(${parts.join(', ')})';
   }

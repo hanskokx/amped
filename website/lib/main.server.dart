@@ -25,8 +25,6 @@ void main() {
         link(href: '/icon-192.png', rel: 'icon', type: 'image/png', attributes: {'sizes': '192x192'}),
         link(href: '/apple-touch-icon.png', rel: 'apple-touch-icon'),
         link(href: '/styles.css', rel: 'stylesheet'),
-        script(src: 'download.js', defer: true),
-        script(src: 'player.js', defer: true),
       ],
       body: const App(),
     ),

@@ -184,27 +184,6 @@ a[target='_blank']::after {
   color: var(--text);
 }
 
-/* download.js fills this in. */
-#download {
-  margin-top: 28px;
-}
-
-.button {
-  display: inline-block;
-  padding: 14px 32px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), #6a2ee0);
-  box-shadow: 0 10px 30px rgba(139, 77, 255, 0.35);
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
-  transition: transform 0.18s, box-shadow 0.18s;
-}
-
-.button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 38px rgba(139, 77, 255, 0.5);
-}
 
 /* Google's badge: its artwork is left alone, with a quarter of its height
    clear around it. */

@@ -7,16 +7,13 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
-  # The engine the app runs presets with, which is pure Dart.
   amped_preset:
     path: ../packages/amped_preset
+  arcane_helper_utils: ^1.4.9
   jaspr: ^0.24.0-beta.2
-  # Turns the preset language's reference into HTML while the site is built.
   markdown: ^7.3.0
-  # The browser's own interfaces, for the studio.
-  web: ^1.1.0
+  universal_web: ^1.1.1+2
 
-  universal_web: any
 dev_dependencies:
   build_runner: ^2.15.1
   build_web_compilers: ^4.8.11

@@ -1,5 +1,4 @@
-import 'package:amped_website/common/observers/visibility_observer.dart'
-    if (dart.library.js_interop) 'package:amped_website/common/observers/visibility_observer_web.dart';
+import 'package:amped_website/common/observers/visibility_observer.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -55,7 +54,7 @@ class _RevealState extends State<Reveal> {
       styles: Styles(
         opacity: _seen ? 1 : 0,
         transition: transition,
-        transform: Transform.translate(x: 0.px, y: _seen ? 0.px : 28.px),
+        transform: _seen ? Transform.none : Transform.translate(x: 0.px, y: 28.px),
       ),
       [component.child],
     );

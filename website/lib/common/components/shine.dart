@@ -13,6 +13,29 @@ class Shine extends StatelessComponent {
   Component build(BuildContext context) {
     return span(
       classes: 'shine',
+      styles: Styles(
+        display: Display.inlineBlock,
+        animation: Animation(
+          name: 'shine',
+          duration: Duration(seconds: 7),
+          curve: Curve.linear,
+          direction: AnimationDirection.normal,
+        ),
+        color: Colors.transparent,
+        backgroundImage: LinearGradientStyle(
+          angle: 100.deg,
+          stops: [
+            AppColors.accentSoft,
+            AppColors.hot,
+            AppColors.accentSoft,
+          ],
+        ),
+        backgroundSize: BackgroundSize.sides(
+          Unit.percent(200),
+          Unit.percent(100),
+        ),
+        backgroundClip: BackgroundClip.text,
+      ),
       [Component.text(words)],
     );
   }
@@ -33,28 +56,5 @@ class Shine extends StatelessComponent {
         ),
       ),
     }),
-    css('.shine').styles(
-      display: Display.inlineBlock,
-      animation: Animation(
-        name: 'shine',
-        duration: Duration(seconds: 7),
-        curve: Curve.linear,
-        direction: AnimationDirection.normal,
-      ),
-      color: Colors.transparent,
-      backgroundImage: LinearGradientStyle(
-        directionOrAngle: '100deg',
-        stops: [
-          AppColors.accentSoft.value,
-          AppColors.hot.value,
-          AppColors.accentSoft.value,
-        ],
-      ),
-      backgroundSize: BackgroundSize.sides(
-        Unit.percent(200),
-        Unit.percent(100),
-      ),
-      backgroundClip: BackgroundClip.text,
-    ),
   ];
 }

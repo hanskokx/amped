@@ -3,7 +3,7 @@ library;
 
 import 'dart:js_interop';
 
-import 'package:web/web.dart' as web;
+import 'package:universal_web/web.dart' as web;
 
 /// The element the page has with [id].
 T byId<T extends web.Element>(String id) => web.document.getElementById(id)! as T;

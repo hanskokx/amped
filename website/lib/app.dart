@@ -1,5 +1,10 @@
 import 'package:amped_preset/amped_preset.dart';
+import 'package:amped_website/common/components/music_note_list.dart';
 import 'package:amped_website/common/components/shine.dart';
+import 'package:amped_website/common/links.dart';
+import 'package:amped_website/common/styles/button.dart';
+import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/home/hero/hero.dart';
 import 'package:amped_website/home/mobile/mobile.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
@@ -21,10 +26,6 @@ class App extends StatelessComponent {
 
   /// Where the visualizer studio is served.
   static const String studioPath = '/studio';
-
-  static const String _repository = 'https://github.com/hanskokx/amped';
-  static const String _releases = '$_repository/releases/latest';
-  static const String _googlePlay = 'https://play.google.com/store/apps/details?id=com.ampedplayer.amped';
 
   static const List<String> _mediaSources = [
     'Local files',
@@ -143,8 +144,8 @@ class App extends StatelessComponent {
         Component.text('©${DateTime.now().year} Amped.'),
         if (legal == null && !studio)
           span([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
-        _external(_repository, 'Source'),
-        _external('$_repository/issues', 'Report a bug'),
+        a(href: Links.repository, target: Target.blank, [Component.text('Source')]),
+        a(href: '${Links.repository}/issues', target: Target.blank, [Component.text('Report a bug')]),
         a(href: '/privacy', [Component.text('Privacy')]),
         a(href: '/terms', [Component.text('Terms')]),
       ]),
@@ -164,45 +165,14 @@ class App extends StatelessComponent {
         a(href: '$base#skins', [Component.text('Skins')]),
         a(href: '$base#features', [Component.text('Features')]),
         a(href: studioPath, [Component.text('Studio')]),
-        _external(_repository, 'GitHub'),
+        a(href: Links.repository, target: Target.blank, [Component.text('GitHub')]),
       ]),
     ]);
   }
 
   /// Everything on the landing page between the top bar and the footer.
   static List<Component> _home() => [
-    section(classes: 'wrap hero', [
-      div([
-        h1([
-          Component.text('Crank '),
-          Shine('it up.'),
-        ]),
-        p(classes: 'lead', [
-          Component.text(
-            'A music player for your computer, phone and tablet that plays '
-            'from anywhere and wears any skin.',
-          ),
-        ]),
-        _platforms(),
-        // download.js swaps this for the installers that fit the visitor's OS.
-        div(id: 'download', [
-          a(
-            href: _releases,
-            classes: 'button',
-            [Component.text('Download')],
-          ),
-          p(classes: 'meta', [_external(_releases, 'All downloads')]),
-        ]),
-      ]),
-      _player(
-        'classic',
-        'Amped\'s classic skin, with its player, equalizer and playlist '
-            'windows',
-        width: 1100,
-        height: 1856,
-        skinWidth: 275,
-      ),
-    ]),
+    Hero(),
     div(classes: 'ticker', [
       ul([
         for (final String s in _mediaSources) li([Component.text(s)]),
@@ -237,7 +207,7 @@ class App extends StatelessComponent {
           div(classes: 'feature reveal', [
             h3([Component.text(f.$1)]),
             p([Component.text(f.$2)]),
-            _external(f.$4, f.$3, classes: 'more'),
+            a(href: f.$4, target: Target.blank, classes: 'more', [Component.text(f.$3)]),
           ]),
       ]),
       div(classes: 'make-your-own reveal', [
@@ -251,10 +221,11 @@ class App extends StatelessComponent {
               'main.bmp.',
             ),
           ]),
-          _external(
-            'https://winampskins.neocities.org/',
-            'Read the classic skin tutorial',
+          a(
+            href: 'https://winampskins.neocities.org/',
+            target: Target.blank,
             classes: 'more',
+            [Component.text('Read the classic skin tutorial')],
           ),
         ]),
         _chips(['.png', '.jpg', '.jpeg', '.gif', '.bmp']),
@@ -273,10 +244,12 @@ class App extends StatelessComponent {
             ),
           ]),
           _chips(['.pls', '.m3u', '.m3u8']),
-          _external(
-            'https://directory.shoutcast.com/',
-            'Find stations on SHOUTcast',
-            classes: 'button',
+          Button.primary(
+            [
+              a(href: 'https://directory.shoutcast.com/', styles: Styles(color: AppColors.text), target: Target.blank, [
+                Component.text('Find stations on SHOUTcast'),
+              ]),
+            ],
           ),
         ]),
         // A station on the air, for decoration.
@@ -323,7 +296,13 @@ class App extends StatelessComponent {
     ]),
     section(classes: 'wrap closing reveal', [
       h2([Shine('Ready'), Component.text(' when you are.')]),
-      _external(_releases, 'Get Amped', classes: 'button'),
+      Button.primary(
+        [
+          a(href: Links.releases, styles: Styles(color: AppColors.text), target: Target.blank, [
+            Component.text('Get Amped'),
+          ]),
+        ],
+      ),
     ]),
     // download.js opens the one that fits the download.
     _installHelp(
@@ -363,10 +342,11 @@ class App extends StatelessComponent {
         ],
       ],
       after: 'After that, Amped opens like any other app.',
-      more: _external(
-        'https://support.apple.com/en-us/102445',
-        'Apple\'s instructions',
+      more: a(
+        href: 'https://support.apple.com/en-us/102445',
+        target: Target.blank,
         classes: 'more',
+        [Component.text('Apple\'s instructions')],
       ),
     ),
     _installHelp(
@@ -429,9 +409,9 @@ class App extends StatelessComponent {
       steps: [
         [
           _text('On your computer, set up a sideloading tool such as '),
-          _external('https://altstore.io/', 'AltStore'),
+          a(href: 'https://altstore.io/', target: Target.blank, [Component.text('AltStore')]),
           _text(' or '),
-          _external('https://sideloadly.io/', 'Sideloadly'),
+          a(href: 'https://sideloadly.io/', target: Target.blank, [Component.text('Sideloadly')]),
           _text('.'),
         ],
         [
@@ -469,18 +449,6 @@ class App extends StatelessComponent {
     ),
   ];
 
-  /// The systems Amped runs on. download.js marks the visitor's.
-  static Component _platforms() => ul(classes: 'platforms', [
-    for (final (system, name) in const [
-      ('macos', 'macOS'),
-      ('windows', 'Windows'),
-      ('linux', 'Linux'),
-      ('android', 'Android'),
-      ('ios', 'iPhone & iPad'),
-    ])
-      li(attributes: {'data-system': system}, [Component.text(name)]),
-  ]);
-
   /// One mobile download. The button leads to the releases until download.js
   /// points it at the file, or says that no release has one yet.
   static Component _store(String system, String name, String how) => div(classes: 'store', [
@@ -489,7 +457,13 @@ class App extends StatelessComponent {
     div(
       attributes: {'data-download': system},
       [
-        _external(_releases, 'See releases', classes: 'button'),
+        Button.primary(
+          [
+            a(href: Links.releases, styles: Styles(color: AppColors.text), target: Target.blank, [
+              Component.text('See releases'),
+            ]),
+          ],
+        ),
       ],
     ),
     button(
@@ -507,14 +481,14 @@ class App extends StatelessComponent {
     p([Component.text('From Google Play, or install the APK yourself.')]),
     a(
       classes: 'play-badge',
-      href: _googlePlay,
+      href: Links.googlePlay,
       attributes: {'data-play': '', 'target': '_blank', 'rel': 'noopener'},
       [img(src: '/images/google-play-badge.svg', alt: 'Get it on Google Play', width: 162, height: 48)],
     ),
     div(
       attributes: {'data-download': 'android'},
       [
-        _external(_releases, 'APK from GitHub', classes: 'how'),
+        a(href: Links.releases, target: Target.blank, classes: 'how', [Component.text('APK from GitHub')]),
       ],
     ),
     button(
@@ -574,31 +548,23 @@ class App extends StatelessComponent {
             'with nothing to compile.',
           ),
         ]),
-        ul(classes: 'ticks', [
-          li([
-            Component.text(
-              'React to the waveform, the spectrum, the bass, mid and treble, '
-              'and the beat.',
-            ),
-          ]),
-          li([
-            Component.text(
-              'Draw lines and dots, leave trails, warp the picture into '
-              'tunnels and swirls, and color it with a palette.',
-            ),
-          ]),
-          li([
-            Component.text(
-              'Add your own sliders, switches, lists and colors, and choose '
-              'how the song title looks.',
-            ),
-          ]),
-          li([
-            Component.text(
-              'Share the file. On computers, Amped imports and exports '
-              'presets, and shows the line to fix in one with a mistake.',
-            ),
-          ]),
+        MusicNoteList([
+          Component.text(
+            'React to the waveform, the spectrum, the bass, mid and treble, '
+            'and the beat.',
+          ),
+          Component.text(
+            'Draw lines and dots, leave trails, warp the picture into '
+            'tunnels and swirls, and color it with a palette.',
+          ),
+          Component.text(
+            'Add your own sliders, switches, lists and colors, and choose '
+            'how the song title looks.',
+          ),
+          Component.text(
+            'Share the file. On computers, Amped imports and exports '
+            'presets, and shows the line to fix in one with a mistake.',
+          ),
         ]),
         a(classes: 'button', href: studioPath, [Component.text('Open the Visualizer Studio')]),
         p(classes: 'note', [
@@ -636,14 +602,6 @@ class App extends StatelessComponent {
     out.write(escape(source.substring(at)));
     return keepLines('$out');
   }
-
-  /// A link to another site, which opens in a new tab.
-  static Component _external(String href, String label, {String? classes}) => a(
-    classes: classes,
-    href: href,
-    attributes: {'target': '_blank', 'rel': 'noopener'},
-    [Component.text(label)],
-  );
 
   /// The steps for getting past a system's warning about an unsigned app, in
   /// a dialog that stays closed until a download opens it.
@@ -727,37 +685,15 @@ class App extends StatelessComponent {
     ],
   );
 
-  /// A picture of a skin, with the canvas player.js animates over it.
-  static Component _player(
-    String name,
-    String description, {
-    required int width,
-    required int height,
-    required int skinWidth,
-  }) => div(
-    classes: 'stage',
-    attributes: {'data-tilt': ''},
-    [
-      div(classes: 'tilt', [
-        div(classes: 'player', [
-          img(
-            src: 'images/$name.png',
-            alt: description,
-            width: width,
-            height: height,
-          ),
-          Component.element(
-            tag: 'canvas',
-            attributes: {
-              'width': '$width',
-              'height': '$height',
-              'data-player': name,
-              'data-skin-width': '$skinWidth',
-              'aria-hidden': 'true',
-            },
-          ),
-        ]),
-      ]),
-    ],
-  );
+  @css
+  static List<StyleRule> get styleRules => [
+    css('ol li').styles(
+      color: AppColors.text,
+      fontWeight: FontWeight.normal,
+    ),
+    css('ol li::marker').styles(
+      color: AppColors.accentSoft,
+      fontWeight: FontWeight.w700,
+    ),
+  ];
 }

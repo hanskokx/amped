@@ -10,7 +10,7 @@ import 'package:jaspr/jaspr.dart';
 class Mobile extends StatelessComponent {
   @override
   Component build(BuildContext context) {
-    return Wrap(
+    return Wrap([
       section(id: 'mobile', [
         div(classes: 'mobile', [
           Reveal(
@@ -57,7 +57,7 @@ class Mobile extends StatelessComponent {
           ),
         ]),
       ]),
-    );
+    ]);
   }
 
   @css

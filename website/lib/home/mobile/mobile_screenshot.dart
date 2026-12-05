@@ -27,8 +27,7 @@ class MobileScreenshot extends StatelessComponent {
             Component.element(
               tag: 'picture',
               children: [
-                Component.element(
-                  tag: 'source',
+                source(
                   attributes: {
                     'srcset': 'images/$name.webp',
                     'type': 'image/webp',

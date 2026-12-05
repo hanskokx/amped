@@ -3,7 +3,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:web/web.dart' as web;
+import 'package:universal_web/web.dart' as web;
 
 const String draftKey = 'amped.studio.draft';
 

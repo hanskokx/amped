@@ -1,0 +1,128 @@
+import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/common/styles/linear_gradient.dart';
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+import 'package:universal_web/web.dart';
+
+class Button extends StatelessComponent {
+  final List<Component> children;
+  final String? classes;
+  final Map<String, void Function(Event event)>? events;
+  final Styles? styles;
+  final Map<String, String>? attributes;
+
+  const Button(this.children, {this.events, this.styles, this.classes, this.attributes, super.key});
+
+  factory Button.primary(
+    List<Component> children, {
+    Map<String, void Function(Event event)>? events,
+    Styles? styles,
+  }) {
+    return Button(
+      events: events,
+      classes: 'button-primary',
+      styles: Styles(
+        display: Display.inlineBlock,
+        padding: Padding.symmetric(
+          vertical: 14.px,
+          horizontal: 32.px,
+        ),
+        margin: Margin.only(top: 28.px),
+        border: Border.none,
+        radius: BorderRadius.circular(10.px),
+        cursor: Cursor.pointer,
+        color: AppColors.text,
+        fontWeight: FontWeight.w700,
+        textDecoration: TextDecoration.none,
+        backgroundImage: LinearGradientStyle(
+          angle: 135.deg,
+          stops: ButtonColors.background,
+        ),
+      ).combine(styles ?? Styles()),
+      children,
+    );
+  }
+
+  factory Button.toggle(
+    List<Component> children, {
+    Map<String, void Function(Event event)>? events,
+    required bool expanded,
+    Styles? styles,
+  }) {
+    return Button(
+      events: events,
+      classes: 'button-toggle',
+      attributes: {'aria-expanded': '$expanded'},
+      styles: Styles(
+        display: Display.inlineBlock,
+        border: Border.none,
+        cursor: Cursor.pointer,
+        textDecoration: TextDecoration.none,
+        backgroundColor: Color.unset,
+      ).combine(styles ?? Styles()),
+      [
+        span(
+          classes: 'toggle-arrow',
+          [Component.text('\u25B8')],
+        ),
+        ...children,
+      ],
+    );
+  }
+
+  @css
+  static List<StyleRule> get styleRules => [
+    // Primary button
+    css('.button-primary').styles(
+      shadow: BoxShadow(
+        color: ButtonColors.shadow,
+        offsetX: 0.px,
+        offsetY: 10.px,
+        blur: 30.px,
+      ),
+      transition: Transition.combine([
+        Transition('transform', duration: Duration(milliseconds: 180)),
+        Transition('box-shadow', duration: Duration(milliseconds: 180)),
+      ]),
+    ),
+    css('.button-primary:hover').styles(
+      shadow: BoxShadow(
+        color: ButtonColors.shadowHover,
+        offsetX: 0.px,
+        offsetY: 16.px,
+        blur: 38.px,
+      ),
+      transform: Transform.translate(x: 0.px, y: (-2).px),
+    ),
+
+    // Toggle button
+    css('.button-toggle').styles(
+      color: AppColors.muted,
+    ),
+    css('.button-toggle:hover').styles(
+      color: AppColors.text,
+    ),
+    css('.button-toggle .toggle-arrow').styles(
+      display: Display.inlineBlock,
+      margin: Margin.only(right: 8.px),
+      transition: Transition(
+        'transform',
+        duration: Duration(milliseconds: 180),
+      ),
+    ),
+    css('.button-toggle[aria-expanded="true"] .toggle-arrow').styles(
+      transform: Transform.rotate(90.deg),
+    ),
+  ];
+
+  @override
+  Component build(BuildContext context) {
+    return button(
+      events: events,
+      styles: styles,
+      classes: classes,
+      attributes: attributes,
+      children,
+    );
+  }
+}
