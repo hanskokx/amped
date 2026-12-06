@@ -5,7 +5,8 @@ import 'package:amped_website/home/hero/player.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-/// Text and downloads on the left, the player on the right. When the row is too
+/// Text and downloads on the left, the player on the right, their tops level
+/// so that the player stays put as the downloads change height. When the row is too
 /// narrow for both at their minimum widths, the player wraps below.
 ///
 /// There is no breakpoint: the wrap is decided by the flex bases below, so it
@@ -27,7 +28,7 @@ class Hero extends StatelessComponent {
           display: Display.flex,
           padding: Padding.only(top: 40.px, bottom: 72.px),
           flexWrap: FlexWrap.wrap,
-          alignItems: AlignItems.center,
+          alignItems: AlignItems.start,
           gap: Gap.all(48.px),
         ),
         [

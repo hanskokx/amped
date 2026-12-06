@@ -4,6 +4,7 @@ import 'package:amped_website/common/platform/arch.dart';
 import 'package:amped_website/common/platform/os.dart';
 import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/home/hero/downloads/downloads_for_os.dart';
+import 'package:amped_website/home/hero/downloads/downloads_sizer.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -26,18 +27,30 @@ class AlternativeDownloads extends StatelessComponent {
 
     if (downloads.isEmpty) return Component.empty();
 
-    return ul(
-      styles: Styles(
-        padding: Spacing.zero,
-        listStyle: ListStyle.none,
-      ),
-      [
-        small(styles: Styles(color: AppColors.muted), [Component.text("Alternative downloads")]),
-        DownloadsForOS(
-          downloads: downloads,
-          useAltBadges: true,
+    return div([
+      small(styles: Styles(color: AppColors.muted), [Component.text("Alternative downloads")]),
+      // As wide as its widest row, and centered, so the rows stay lined up
+      // with each other.
+      div(
+        styles: Styles(
+          width: Unit.fitContent,
+          maxWidth: 100.percent,
+          margin: Margin.symmetric(horizontal: Unit.auto),
+          textAlign: TextAlign.left,
         ),
-      ],
-    );
+        [
+          DownloadsForOS(
+            downloads: downloads,
+            useAltBadges: true,
+          ),
+          // The width of the longest, whichever system is chosen, so the list
+          // doesn't shift sideways when it changes.
+          DownloadsSizer(
+            [...?release?.downloads].where((d) => d.os != null).toList(),
+            useAltBadges: true,
+          ),
+        ],
+      ),
+    ]);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:amped_website/common/components/external_link_badge.dart';
 import 'package:amped_website/common/components/platform_info_provider.dart';
+import 'package:amped_website/common/components/smooth_size.dart';
 import 'package:amped_website/common/download/download.dart';
 import 'package:amped_website/common/download/release.dart';
 import 'package:amped_website/common/links.dart';
@@ -67,65 +68,73 @@ class _DownloadPickerState extends State<DownloadPicker> {
         textAlign: TextAlign.center,
       ),
       [
-        // Release notes
-        ReleaseNotes(release),
-        // OS Selectors
-        OsSelector(release: release),
-        // Primary download
-        ...switch (best is Download && release != null) {
-          true => [
-            switch (best!.os) {
-              Os.android || Os.chromeos => div(
-                styles: Styles(
-                  margin: Margin.only(top: 24.px, bottom: 16.px),
+        // The content changes size with the system chosen, so its height
+        // glides rather than jumps.
+        SmoothSize(height: true, [
+          // Release notes
+          ReleaseNotes(release),
+          // OS Selectors
+          OsSelector(release: release),
+          // Primary download
+          ...switch (best is Download && release != null) {
+            true => [
+              switch (best!.os) {
+                Os.android || Os.chromeos => div(
+                  styles: Styles(
+                    margin: Margin.only(top: 24.px, bottom: 16.px),
+                  ),
+                  [GooglePlay()],
                 ),
-                [GooglePlay()],
-              ),
-              _ => Button.primary(
+                _ => Button.primary(
+                animateWidth: true,
+                  events: events(
+                    onClick: () {
+                      if (!kIsWeb) return;
+                      window.open(best.url.toString(), '_blank');
+                      final InstallHelp? osHelp = InstallHelp.forOs(best.os);
+                      if (osHelp != null) setState(() => help = osHelp);
+                    },
+                  ),
+
+                  [
+                    Component.text(
+                      [
+                        'Download for ${os.platform}',
+                        os == Os.linux ? " .${best.format.label}" : "",
+                        archString.isNotEmpty ? "($archString)" : "",
+                      ].join(" "),
+                    ),
+                    ExternalLinkBadge(),
+                  ],
+                ),
+              },
+
+              // Alternative downloads for the platform
+              if ([...?release?.alternatives(os, arch)].isNotEmpty || [Os.android, Os.chromeos].contains(os))
+                AlternativeDownloads(release, os: os, arch: arch),
+            ],
+            // Releases loading or failed to load
+            false => [
+              Button.primary(
+                animateWidth: true,
                 events: events(
                   onClick: () {
                     if (!kIsWeb) return;
-                    window.open(best.url.toString(), '_blank');
-                    final InstallHelp? osHelp = InstallHelp.forOs(best.os);
-                    if (osHelp != null) setState(() => help = osHelp);
+                    window.open(Links.releases.toString(), '_blank');
                   },
                 ),
-
                 [
-                  Component.text(
-                    [
-                      'Download for ${os.platform}',
-                      os == Os.linux ? " .${best.format.label}" : "",
-                      archString.isNotEmpty ? "($archString)" : "",
-                    ].join(" "),
-                  ),
+                  Component.text('Download latest'),
                   ExternalLinkBadge(),
                 ],
               ),
-            },
+            ],
+          },
 
-            // Alternative downloads for the platform
-            if ([...?release?.alternatives(os, arch)].isNotEmpty || [Os.android, Os.chromeos].contains(os))
-              AlternativeDownloads(release, os: os, arch: arch),
-          ],
-          // Releases loading or failed to load
-          false => [
-            Button.primary(
-              events: events(
-                onClick: () {
-                  if (!kIsWeb) return;
-                  window.open(Links.releases.toString(), '_blank');
-                },
-              ),
-              [
-                Component.text('Download latest'),
-                ExternalLinkBadge(),
-              ],
-            ),
-          ],
-        },
+        ]),
 
-        // All Downloads
+        // All Downloads opens and closes with an animation of its own, which
+        // the height above would only fight with.
         AllDownloads(
           release: release,
         ),

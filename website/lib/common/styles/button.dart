@@ -1,3 +1,4 @@
+import 'package:amped_website/common/components/smooth_size.dart';
 import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/common/styles/linear_gradient.dart';
 import 'package:jaspr/dom.dart';
@@ -12,15 +13,30 @@ class Button extends StatelessComponent {
   final Styles? styles;
   final Map<String, String>? attributes;
 
-  const Button(this.children, {this.onClick, this.events, this.styles, this.classes, this.attributes, super.key});
+  /// Whether the button's width glides to fit a label that changes. Only
+  /// where the button is inside a client component.
+  final bool animateWidth;
+
+  const Button(
+    this.children, {
+    this.onClick,
+    this.events,
+    this.styles,
+    this.classes,
+    this.attributes,
+    this.animateWidth = false,
+    super.key,
+  });
 
   factory Button.primary(
     List<Component> children, {
     Map<String, void Function(Event event)>? events,
     VoidCallback? onClick,
     Styles? styles,
+    bool animateWidth = false,
   }) {
     return Button(
+      animateWidth: animateWidth,
       events: events,
       onClick: onClick,
       classes: 'button-primary',
@@ -75,6 +91,11 @@ class Button extends StatelessComponent {
     );
   }
 
+  static const List<Transition> _primaryTransitions = [
+    Transition('transform', duration: Duration(milliseconds: 180)),
+    Transition('box-shadow', duration: Duration(milliseconds: 180)),
+  ];
+
   @css
   static List<StyleRule> get styleRules => [
     // Primary button
@@ -85,10 +106,7 @@ class Button extends StatelessComponent {
         offsetY: 10.px,
         blur: 30.px,
       ),
-      transition: Transition.combine([
-        Transition('transform', duration: Duration(milliseconds: 180)),
-        Transition('box-shadow', duration: Duration(milliseconds: 180)),
-      ]),
+      transition: Transition.combine(_primaryTransitions),
     ),
     css('.button-primary:hover').styles(
       shadow: BoxShadow(
@@ -126,6 +144,19 @@ class Button extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
+    if (animateWidth) {
+      return SmoothSize(
+        tag: 'button',
+        width: true,
+        // What the stylesheet gives the button, which this would replace.
+        otherTransitions: classes == 'button-primary' ? _primaryTransitions : const [],
+        events: events ?? (onClick == null ? null : {'click': (_) => onClick!()}),
+        styles: styles,
+        classes: classes,
+        attributes: attributes,
+        children,
+      );
+    }
     return button(
       events: events,
       onClick: onClick,

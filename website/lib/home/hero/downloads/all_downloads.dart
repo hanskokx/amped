@@ -3,6 +3,7 @@ import 'package:amped_website/common/platform/os.dart';
 import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/home/hero/downloads/download_platform_selector.dart';
 import 'package:amped_website/home/hero/downloads/downloads_for_os.dart';
+import 'package:amped_website/home/hero/downloads/downloads_sizer.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -17,6 +18,9 @@ class AllDownloads extends StatefulComponent {
 
 class _AllDownloadsState extends State<AllDownloads> {
   bool open = false;
+
+  /// How long the list takes to open and to close.
+  static const Duration _duration = Duration(milliseconds: 400);
 
   @override
   void initState() {
@@ -48,6 +52,9 @@ class _AllDownloadsState extends State<AllDownloads> {
       });
 
     return div(
+      // Keeps clear of the download button above, which may have no
+      // alternatives listed under it.
+      styles: Styles(margin: Margin.only(top: 16.px)),
       [
         Button.toggle(
           expanded: open,
@@ -56,41 +63,79 @@ class _AllDownloadsState extends State<AllDownloads> {
           ),
           [Component.text("All Downloads")],
         ),
-        if (open)
-          ul(
-            styles: Styles(
-              padding: Padding.zero,
-              listStyle: ListStyle.none,
-            ),
-            [
-              // Mobile OSes
-              for (final Os o in mobileOses) ...[
-                DownloadsForOS(downloads: [...?component.release?.forOs(o)]),
-              ],
-
-              // Desktop OSes
-              for (final Os o in otherOses) ...[
-                div(
+        // Always there, so that it can fold away: closed, it has no height
+        // and can't be reached.
+        div(
+          styles: Styles(
+            display: Display.grid,
+            transition: Transition('grid-template-rows', duration: _duration, curve: Curve.easeInOut),
+            gridTemplate: GridTemplate(rows: GridTracks([GridTrack(TrackSize.fr(open ? 1 : 0))])),
+          ),
+          [
+            div(
+              attributes: {if (!open) 'inert': ''},
+              styles: Styles(
+                minHeight: Unit.zero,
+                opacity: open ? 1 : 0,
+                visibility: open ? Visibility.visible : Visibility.hidden,
+                overflow: Overflow.hidden,
+                transition: Transition.combine([
+                  Transition('opacity', duration: _duration, curve: Curve.easeInOut),
+                  Transition('transform', duration: _duration, curve: Curve.easeInOut),
+                  // Hidden only once it has faded and folded.
+                  Transition('visibility', duration: _duration),
+                ]),
+                transform: Transform.translate(y: open ? Unit.zero : (-12).px),
+              ),
+              [
+                ul(
                   styles: Styles(
-                    margin: Margin.only(top: 16.px),
+                    // As wide as its widest row, and centered, so the rows stay
+                    // lined up with each other.
+                    width: Unit.fitContent,
+                    maxWidth: 100.percent,
+                    padding: Padding.zero,
+                    margin: Margin.symmetric(horizontal: Unit.auto),
+                    listStyle: ListStyle.none,
+                    textAlign: TextAlign.left,
                   ),
                   [
-                    DownloadsForOS(downloads: [...?component.release?.forOs(o)]),
+                    // Mobile OSes
+                    for (final Os o in mobileOses) ...[
+                      DownloadsForOS(downloads: [...?component.release?.forOs(o)]),
+                    ],
+
+                    // Desktop OSes
+                    for (final Os o in otherOses) ...[
+                      div(
+                        styles: Styles(
+                          margin: Margin.only(top: 16.px),
+                        ),
+                        [
+                          DownloadsForOS(downloads: [...?component.release?.forOs(o)]),
+                        ],
+                      ),
+                    ],
+
+                    // Holds the list's width at that of its widest row, even though the
+                    // system chosen is left out of it.
+                    DownloadsSizer([...?component.release?.downloads, component.release?.source]),
+
+                    // Source Code
+                    div(
+                      styles: Styles(
+                        margin: Margin.only(top: 16.px),
+                      ),
+                      [
+                        DownloadsForOS(downloads: [component.release?.source]),
+                      ],
+                    ),
                   ],
                 ),
               ],
-
-              // Source Code
-              div(
-                styles: Styles(
-                  margin: Margin.only(top: 16.px),
-                ),
-                [
-                  DownloadsForOS(downloads: [component.release?.source]),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
       ],
     );
   }
