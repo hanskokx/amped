@@ -55,8 +55,8 @@ class SiteHeader extends StatelessComponent {
     css('.site-header').styles(
       position: Position.sticky(top: Unit.zero),
       zIndex: ZIndex(20),
-      backgroundColor: AppColors.background.withOpacity(0.62),
       backdropFilter: Filter.list([Filter.blur(16.px), Filter.saturate(1.4)]),
+      backgroundColor: AppColors.background.withOpacity(0.62),
     ),
     css('.site-header .top').styles(
       display: Display.flex,
