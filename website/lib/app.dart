@@ -30,19 +30,6 @@ class App extends StatelessComponent {
   /// Where the visualizer studio is served.
   static const String studioPath = '/studio';
 
-  static const List<String> _mediaSources = [
-    'Local files',
-    'Plex',
-    'Jellyfin',
-    'Subsonic',
-    'Navidrome',
-    'SoundCloud',
-    'Audiobookshelf',
-    'Podcasts',
-    'SMB & WebDAV',
-    'Internet streams',
-  ];
-
   static const List<(String, String)> _features = [
     (
       'Every source',
@@ -250,10 +237,7 @@ class App extends StatelessComponent {
         div(
           classes: 'on-air',
           attributes: {'aria-hidden': 'true'},
-          [
-            for (var i = 0; i < 3; i++) Component.element(tag: 'i'),
-            span([Component.text('ON AIR')]),
-          ],
+          List<Component>.generate(3, (_) => i([])),
         ),
       ]),
     ]),
@@ -268,9 +252,7 @@ class App extends StatelessComponent {
             div(
               classes: 'bars',
               attributes: {'aria-hidden': 'true'},
-              [
-                for (var i = 0; i < 4; i++) Component.element(tag: 'i'),
-              ],
+              List<Component>.generate(4, (_) => i([])),
             ),
             h3([Component.text(f.$1)]),
             p([Component.text(f.$2)]),
