@@ -237,7 +237,10 @@ class App extends StatelessComponent {
         div(
           classes: 'on-air',
           attributes: {'aria-hidden': 'true'},
-          List<Component>.generate(3, (_) => i([])),
+          [
+            ...List<Component>.generate(3, (_) => i([])),
+            span([Component.text('ON AIR')]),
+          ],
         ),
       ]),
     ]),
