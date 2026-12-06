@@ -1,7 +1,6 @@
 import 'package:amped_website/common/components/music_note_list.dart';
 import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/reveal.dart';
 import 'package:amped_website/common/styles/wrap.dart';
 import 'package:amped_website/home/mobile/mobile_screenshot.dart';
 import 'package:jaspr/dom.dart';
@@ -39,21 +38,19 @@ class Mobile extends StatelessComponent {
             ]),
           ]),
 
-          Reveal(
-            div(classes: 'phones', [
-              MobileScreenshot(
-                'phone-classic',
-                'Amped playing on an iPhone: the player, equalizer and playlist '
-                    'stacked in its classic skin',
-                height: 1311,
-              ),
-              MobileScreenshot(
-                'phone-android',
-                'Amped playing on an Android phone, wearing a silver and blue skin',
-                height: 1342,
-              ),
-            ]),
-          ),
+          div(classes: 'phones', [
+            MobileScreenshot(
+              'phone-classic',
+              'Amped playing on an iPhone: the player, equalizer and playlist '
+                  'stacked in its classic skin',
+              height: 1311,
+            ),
+            MobileScreenshot(
+              'phone-android',
+              'Amped playing on an Android phone, wearing a silver and blue skin',
+              height: 1342,
+            ),
+          ]),
         ]),
       ]),
     ]);
