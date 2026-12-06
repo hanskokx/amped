@@ -420,58 +420,6 @@ a.play-badge[target='_blank']::after {
   max-width: 400px;
 }
 
-/* --- Sources ticker ------------------------------------------------------- */
-
-.ticker {
-  overflow: hidden;
-  border-block: 1px solid var(--line);
-  padding-block: 16px;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-
-.ticker ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 40px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ticker li::before {
-  content: '♪ ';
-  color: var(--accent);
-}
-
-.ticker .copy {
-  display: none;
-}
-
-/* The scrolling version needs a second copy of the list to loop on. */
-.animate .ticker ul {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: 0;
-  width: max-content;
-  animation: scroll 34s linear infinite;
-}
-
-.animate .ticker li {
-  padding-right: 40px;
-}
-
-.animate .ticker .copy {
-  display: list-item;
-}
-
-.animate .ticker:hover ul {
-  animation-play-state: paused;
-}
-
 /* --- Internet radio ------------------------------------------------------- */
 
 .radio {

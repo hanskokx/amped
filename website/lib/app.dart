@@ -5,6 +5,7 @@ import 'package:amped_website/common/links.dart';
 import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/home/hero/hero.dart';
+import 'package:amped_website/home/media_ticker.dart';
 import 'package:amped_website/home/mobile/mobile.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
@@ -173,18 +174,7 @@ class App extends StatelessComponent {
   /// Everything on the landing page between the top bar and the footer.
   static List<Component> _home() => [
     Hero(),
-    div(classes: 'ticker', [
-      ul([
-        for (final String s in _mediaSources) li([Component.text(s)]),
-        // Seen only by the scrolling ticker, which needs it to loop.
-        for (final String s in _mediaSources)
-          li(
-            classes: 'copy',
-            attributes: {'aria-hidden': 'true'},
-            [Component.text(s)],
-          ),
-      ]),
-    ]),
+    MediaTicker(),
     Mobile(),
     section(id: 'skins', classes: 'wrap', [
       div(classes: 'skins', [

@@ -2,6 +2,7 @@ import 'package:amped_website/common/download/download.dart';
 import 'package:amped_website/common/download/release.dart';
 import 'package:amped_website/common/platform/arch.dart';
 import 'package:amped_website/common/platform/os.dart';
+import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/home/hero/downloads/downloads_for_os.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
@@ -31,7 +32,7 @@ class AlternativeDownloads extends StatelessComponent {
         listStyle: ListStyle.none,
       ),
       [
-        Component.text("Alternative downloads"),
+        small(styles: Styles(color: AppColors.muted), [Component.text("Alternative downloads")]),
         DownloadsForOS(
           downloads: downloads,
           useAltBadges: true,
