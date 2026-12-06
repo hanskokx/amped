@@ -261,7 +261,7 @@ class _SiteNavState extends State<SiteNav> {
 
     return [
       for (final (id, label) in _sections) link(label, '$base#$id', section: id),
-      link('Studio', component.studioPath, page: component.studio),
+      link('Studio', component.studioPath, page: component.studio, external: true),
       link('GitHub', Links.repository, external: true),
     ];
   }
