@@ -14,6 +14,7 @@ class Draft {
     required this.saved,
     required this.label,
     this.file,
+    this.bundled,
     Map<String, int>? values,
     this.sampleTitle = 'Sample Artist - Sample Song',
   }) : values = values ?? {};
@@ -31,6 +32,10 @@ class Draft {
   /// The name to download it under, once it has one.
   String? file;
 
+  /// The file of the preset that comes with Amped which this began as, if it
+  /// did.
+  String? bundled;
+
   /// The settings the user has changed, by control ID, and the title's switch.
   final Map<String, int> values;
 
@@ -44,6 +49,7 @@ class Draft {
     'saved': saved,
     'label': label,
     'file': file,
+    'bundled': bundled,
     'values': values,
     'sampleTitle': sampleTitle,
   });
@@ -58,6 +64,7 @@ class Draft {
         saved: data['saved']! as String,
         label: data['label']! as String,
         file: data['file'] as String?,
+        bundled: data['bundled'] as String?,
         values: {
           for (final MapEntry(:key, :value) in (data['values']! as Map<String, Object?>).entries)
             key: (value! as num).toInt(),

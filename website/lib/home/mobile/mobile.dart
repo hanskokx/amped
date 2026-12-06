@@ -75,6 +75,28 @@ class Mobile extends StatelessComponent {
       color: AppColors.muted,
       fontSize: 1.1.rem,
     ),
+    // Two phones, the second set a little lower.
+    css('.phones').styles(
+      display: Display.flex,
+      justifyContent: JustifyContent.center,
+      alignItems: AlignItems.start,
+      gap: Gap.all(22.px),
+    ),
+    css('.phones .stage').styles(
+      minWidth: Unit.zero,
+      flex: Flex(grow: 0, shrink: 1, basis: 240.px),
+      // The phones' frames are measured in the phone's width (cqw), to keep
+      // their shape at every size. No typed `container-type`.
+      raw: {'container-type': 'inline-size'},
+    ),
+    css('.phones .stage:last-child').styles(margin: Margin.only(top: 48.px)),
+    // The two float out of step.
+    css('.phones .stage:last-child .player').styles(
+      raw: {'animation-delay': '-3.5s'},
+    ),
+    css.media(MediaQuery.all(maxWidth: 480.px), [
+      css('.phones').styles(gap: Gap.all(10.px)),
+    ]),
     css.media(MediaQuery.raw('(max-width: 860px)'), [
       css('.mobile').styles(
         padding: Padding.only(top: 64.px, bottom: 0.px),

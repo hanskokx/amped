@@ -1,4 +1,6 @@
 import 'package:amped_website/common/components/shine.dart';
+import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/common/styles/wrap.dart';
 import 'package:amped_website/home/hero/downloads/downloads_section.dart';
 import 'package:amped_website/home/hero/hero_provider.dart';
 import 'package:amped_website/home/hero/player.dart';
@@ -23,13 +25,15 @@ class Hero extends StatelessComponent {
   Component build(BuildContext context) {
     return HeroProvider(
       section(
-        classes: 'wrap hero',
-        styles: Styles(
-          display: Display.flex,
-          padding: Padding.only(top: 40.px, bottom: 72.px),
-          flexWrap: FlexWrap.wrap,
-          alignItems: AlignItems.start,
-          gap: Gap.all(48.px),
+        classes: 'hero',
+        styles: Wrap.styles.combine(
+          Styles(
+            display: Display.flex,
+            padding: Padding.only(top: 40.px, bottom: 72.px),
+            flexWrap: FlexWrap.wrap,
+            alignItems: AlignItems.start,
+            gap: Gap.all(48.px),
+          ),
         ),
         [
           div(
@@ -38,16 +42,32 @@ class Hero extends StatelessComponent {
               flex: Flex(grow: 1.15, shrink: 1, basis: _textBasis.px),
             ),
             [
-              h1([
-                Component.text('Crank '),
-                Shine('it up.'),
-              ]),
-              p(classes: 'lead', [
-                Component.text(
-                  'A music player for your computer, phone and tablet that plays '
-                  'from anywhere and wears any skin.',
+              h1(
+                styles: Styles(
+                  margin: Margin.zero,
+                  fontSize: Unit.expression('clamp(3rem, 8vw, 5.6rem)'),
+                  letterSpacing: (-0.035).em,
+                  lineHeight: Unit.expression('0.98'),
                 ),
-              ]),
+                [
+                  Component.text('Crank '),
+                  Shine('it up.'),
+                ],
+              ),
+              p(
+                classes: 'lead',
+                styles: Styles(
+                  maxWidth: 32.em,
+                  color: AppColors.muted,
+                  fontSize: 1.2.rem,
+                ),
+                [
+                  Component.text(
+                    'A music player for your computer, phone and tablet that plays '
+                    'from anywhere and wears any skin.',
+                  ),
+                ],
+              ),
 
               DownloadsSection(),
             ],
@@ -75,4 +95,13 @@ class Hero extends StatelessComponent {
       ),
     );
   }
+
+  @css
+  static List<StyleRule> get styles => [
+    // On a narrow screen the text and the player are centered together.
+    css.media(MediaQuery.all(maxWidth: 860.px), [
+      css('.hero').styles(textAlign: TextAlign.center),
+      css('.hero .lead').styles(margin: Margin.symmetric(horizontal: Unit.auto)),
+    ]),
+  ];
 }

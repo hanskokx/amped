@@ -66,6 +66,7 @@ class Player extends StatefulComponent {
       ),
       lineHeight: Unit.zero,
     ),
+    css('.player picture').styles(display: Display.block),
     css('.player img, .player canvas').styles(
       width: 100.percent,
       height: Unit.auto,

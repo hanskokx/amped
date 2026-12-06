@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:amped_website/common/components/pause_overlay.dart';
 import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
 import 'package:amped_website/home/visualizers/preset_preview_stub.dart'
     if (dart.library.js_interop) 'package:amped_website/home/visualizers/preset_preview_web.dart'
     as impl;
@@ -29,8 +29,6 @@ class PresetPreview extends StatefulComponent {
   @override
   State<PresetPreview> createState() => _PresetPreviewState();
 
-  static const Duration _fade = Duration(milliseconds: 250);
-
   @css
   static List<StyleRule> get styles => [
     css('.preset-stage').styles(
@@ -55,66 +53,6 @@ class PresetPreview extends StatefulComponent {
       width: 100.percent,
       height: 100.percent,
     ),
-
-    // The cover over the picture: all of it is the button, so a tap anywhere
-    // pauses.
-    css('.preset-overlay').styles(
-      display: Display.flex,
-      position: Position.absolute(top: Unit.zero, right: Unit.zero, bottom: Unit.zero, left: Unit.zero),
-      padding: Spacing.zero,
-      border: Border.none,
-      opacity: 0,
-      backdropFilter: Filter.blur(8.px),
-      cursor: Cursor.pointer,
-      transition: Transition('opacity', duration: _fade, curve: Curve.ease),
-      justifyContent: JustifyContent.center,
-      alignItems: AlignItems.center,
-      backgroundColor: AppColors.background.withOpacity(0.45),
-    ),
-    // Shown while pointed at or focused, and for as long as it is paused.
-    css(
-      '.preset-stage:hover .preset-overlay, '
-      '.preset-overlay:focus-visible, '
-      '.preset-overlay[aria-pressed="true"]',
-    ).styles(opacity: 1),
-
-    // The round button, colored like the equalizer bars.
-    css('.preset-button').styles(
-      display: Display.flex,
-      width: 76.px,
-      height: 76.px,
-      radius: BorderRadius.circular(50.percent),
-      shadow: BoxShadow(
-        offsetX: Unit.zero,
-        offsetY: 10.px,
-        blur: 36.px,
-        color: Color.rgba(139, 77, 255, 0.55),
-      ),
-      transition: Transition('transform', duration: _fade, curve: Curve.ease),
-      justifyContent: JustifyContent.center,
-      alignItems: AlignItems.center,
-      gap: Gap.all(7.px),
-      backgroundImage: LinearGradientStyle(angle: 135.deg, stops: [AppColors.hot, AppColors.accent]),
-    ),
-    css('.preset-overlay:hover .preset-button, .preset-overlay:focus-visible .preset-button').styles(
-      transform: Transform.scale(1.08),
-    ),
-    // Pause is two bars...
-    css('.preset-button i').styles(
-      width: 7.px,
-      height: 26.px,
-      radius: BorderRadius.circular(3.px),
-      backgroundColor: Colors.white,
-    ),
-    // ...and play is a triangle cut from one.
-    css('.preset-overlay[aria-pressed="true"] .preset-button i:first-child').styles(
-      width: 24.px,
-      height: 28.px,
-      margin: Margin.only(left: 5.px),
-      radius: BorderRadius.circular(Unit.zero),
-      raw: {'clip-path': 'polygon(0 0, 100% 50%, 0 100%)'},
-    ),
-    css('.preset-overlay[aria-pressed="true"] .preset-button i:last-child').styles(display: Display.none),
   ];
 }
 
@@ -199,16 +137,7 @@ class _PresetPreviewState extends State<PresetPreview> {
               : 'The ${component.name} visualizer running',
         },
       ),
-      if (!_still)
-        button(
-          classes: 'preset-overlay',
-          type: ButtonType.button,
-          attributes: {'aria-pressed': '$_paused', 'aria-label': 'Pause the visualizer'},
-          onClick: _toggle,
-          [
-            span(classes: 'preset-button', attributes: {'aria-hidden': 'true'}, [i([]), i([])]),
-          ],
-        ),
+      if (!_still) PauseOverlay(paused: _paused, onClick: _toggle),
     ]);
   }
 }

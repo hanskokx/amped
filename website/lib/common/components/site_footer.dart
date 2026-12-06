@@ -31,8 +31,12 @@ class SiteFooter extends StatelessComponent {
           ]),
         ul(
           styles: Styles(
-            display: Display.inlineFlex,
-            gap: Gap.column(20.px),
+            display: Display.flex,
+            padding: Padding.zero,
+            margin: Margin.symmetric(vertical: 16.px),
+            flexWrap: FlexWrap.wrap,
+            justifyContent: JustifyContent.center,
+            gap: Gap(row: 8.px, column: 20.px),
             listStyle: ListStyle.none,
           ),
           [

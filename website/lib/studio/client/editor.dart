@@ -8,12 +8,18 @@ import 'dart:js_interop';
 import 'package:amped_preset/amped_preset.dart';
 import 'package:universal_web/web.dart' as web;
 
+import '../classes.dart';
 import 'dom.dart';
 
 const String _indent = '  ';
 
 class StudioEditor {
-  StudioEditor({required this.input, required this.colored, required this.numbers, required this.hint}) {
+  StudioEditor({
+    required this.box,
+    required this.input,
+    required this.colored,
+    required this.numbers,
+  }) {
     listen(input, 'input', (_) {
       _paint();
       onInput?.call();
@@ -21,19 +27,37 @@ class StudioEditor {
     listen(input, 'scroll', (_) => _follow());
     listen(input, 'keydown', (event) => _key(event as web.KeyboardEvent));
     listen(input, 'blur', (_) => _leave(false));
+    // A narrower box wraps the lines differently.
+    web.ResizeObserver(
+      ((JSArray<web.ResizeObserverEntry> _, web.ResizeObserver _) => _layout()).toJS,
+    ).observe(input);
   }
+
+  /// What holds the text and its numbers.
+  final web.HTMLElement box;
 
   final web.HTMLTextAreaElement input;
   final web.HTMLElement colored;
   final web.HTMLElement numbers;
 
-  /// Where the editor says what Tab does.
-  final web.HTMLElement hint;
-
   void Function()? onInput;
 
   /// The line and column to mark, both from 1.
   (int, int)? _error;
+
+  bool _wrapped = false;
+
+  bool get wrap => _wrapped;
+
+  /// Whether long lines wrap, rather than run on past the edge.
+  set wrap(bool value) {
+    _wrapped = value;
+    box.classList.toggle(StudioClasses.wrapped, value);
+    input.setAttribute('wrap', value ? 'soft' : 'off');
+    input.scrollLeft = 0;
+    _layout();
+    _follow();
+  }
 
   /// Whether Escape was just pressed, so that Tab moves on.
   bool _leaving = false;
@@ -87,7 +111,7 @@ class StudioEditor {
     final at = _offsetOf(line, column);
     input.setSelectionRange(at, at);
     final height = _lineHeight;
-    final top = (line - 1) * height;
+    final top = _wrapped ? _heightAbove(line) : (line - 1) * height;
     if (top < input.scrollTop || top > input.scrollTop + input.clientHeight - 2 * height) {
       input.scrollTop = top - input.clientHeight / 3;
     }
@@ -97,6 +121,37 @@ class StudioEditor {
   }
 
   double get _lineHeight => double.tryParse(web.window.getComputedStyle(input).lineHeight.replaceAll('px', '')) ?? 20;
+
+  /// How far down the text [line] starts, where lines can take several rows.
+  double _heightAbove(int line) {
+    var top = 0.0;
+    for (var i = 0; i < line - 1; i++) {
+      final row = colored.children.item(i);
+      if (row == null) break;
+      top += row.getBoundingClientRect().height;
+    }
+    return top;
+  }
+
+  /// Lays out the text for wrapping, or for the lack of it. A wrapped line is
+  /// taller than one row, so its number is made as tall, and the colored copy
+  /// leaves room for the scrollbar that the text box has, so that both wrap
+  /// in the same places.
+  void _layout() {
+    final numbered = numbers.children;
+    if (!_wrapped) {
+      colored.style.removeProperty('padding-right');
+      for (var i = 0; i < numbered.length; i++) {
+        (numbered.item(i) as web.HTMLElement).style.removeProperty('height');
+      }
+      return;
+    }
+    colored.style.paddingRight = '${12 + input.offsetWidth - input.clientWidth}px';
+    final rows = colored.children;
+    for (var i = 0; i < numbered.length && i < rows.length; i++) {
+      (numbered.item(i) as web.HTMLElement).style.height = '${rows.item(i)!.getBoundingClientRect().height}px';
+    }
+  }
 
   void _follow() {
     colored.style.transform = 'translate(${-input.scrollLeft}px, ${-input.scrollTop}px)';
@@ -119,13 +174,15 @@ class StudioEditor {
         if (column <= 0) column = line.length - line.trimLeft().length;
         column = column.clamp(0, line.length);
       }
-      out.write(error ? '<div class="line bad">' : '<div class="line">');
+      out.write(
+        error ? '<div class="${StudioClasses.line} ${StudioClasses.bad}">' : '<div class="${StudioClasses.line}">',
+      );
       var at = offset;
 
       /// Writes the text up to [to] in the color [kind], marking [column].
       void write(int to, PresetSpanKind? kind) {
         if (to <= at) return;
-        if (kind != null) out.write('<span class="t-${kind.name}">');
+        if (kind != null) out.write('<span class="${StudioClasses.tokenPrefix}${kind.name}">');
         final mark = offset + column;
         if (column >= 0 && mark >= at && mark < to) {
           out
@@ -150,11 +207,12 @@ class StudioEditor {
       // An empty line needs something to have a height.
       if (line.isEmpty && !error) out.write('​');
       out.write('</div>');
-      margin.write(error ? '<div class="bad">$number</div>' : '<div>$number</div>');
+      margin.write(error ? '<div class="${StudioClasses.bad}">$number</div>' : '<div>$number</div>');
       offset = end + 1;
     }
     colored.innerHTML = out.toString().toJS;
     numbers.innerHTML = margin.toString().toJS;
+    _layout();
     _follow();
   }
 
@@ -173,10 +231,6 @@ class StudioEditor {
 
   void _leave(bool value) {
     _leaving = value;
-    hint.textContent = value
-        ? 'Tab now moves to the next control.'
-        : 'Tab indents. Press Esc, then Tab, to leave the editor.';
-    hint.classList.toggle('active', value);
   }
 
   void _key(web.KeyboardEvent event) {

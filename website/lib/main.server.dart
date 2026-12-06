@@ -25,7 +25,6 @@ void main() {
         link(href: '/favicon.ico', rel: 'icon', attributes: {'sizes': 'any'}),
         link(href: '/icon-192.png', rel: 'icon', type: 'image/png', attributes: {'sizes': '192x192'}),
         link(href: '/apple-touch-icon.png', rel: 'apple-touch-icon'),
-        link(href: '/styles.css', rel: 'stylesheet'),
         // Before the first paint, so content waiting to be revealed never flashes.
         script(content: RevealObserver.headScript),
       ],

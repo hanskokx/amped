@@ -5,7 +5,7 @@ import 'package:jaspr/jaspr.dart';
 /// Visitors who ask for less motion get one still frame.
 ///
 /// The `stage`, `tilt` and `player` classes are shared with the hero's player
-/// and the phones, whose styles still live in styles.css.
+/// and the phones, whose styles are `Player`'s.
 class ModernPlayer extends StatelessComponent {
   const ModernPlayer({super.key});
 
