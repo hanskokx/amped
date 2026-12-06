@@ -1,12 +1,10 @@
-import 'package:amped_website/common/components/modal.dart';
 import 'package:amped_website/common/download/download.dart';
 import 'package:amped_website/common/platform/badges/arch_badge.dart';
 import 'package:amped_website/common/platform/badges/os/source_code.dart';
 import 'package:amped_website/common/platform/badges/package_badge.dart';
 import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/common/styles/reveal.dart';
-import 'package:amped_website/home/hero/downloads/modals/android_instructions_modal.dart';
+import 'package:amped_website/home/hero/downloads/install_help/install_help.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:universal_web/web.dart';
@@ -85,8 +83,10 @@ class DownloadLink extends StatefulComponent {
 class _DownloadLinkState extends State<DownloadLink> {
   bool modalOpen = false;
 
-  Component modalTitle = Component.empty();
-  Component modalBody = Component.empty();
+  /// The help for this download's system, or `null` when it needs none.
+  late final InstallHelp? help = InstallHelp.forOs(Os.values.asNameMap()[component.os]);
+
+  void _close() => setState(() => modalOpen = false);
 
   @override
   Component build(BuildContext context) {
@@ -95,40 +95,12 @@ class _DownloadLinkState extends State<DownloadLink> {
         href: component.url,
         target: Target.blank,
         onClick: () {
-          switch (component.os) {
-            case "android" || "chromeos":
-              modalOpen = true;
-              modalTitle = Component.text('Installing the Amped APK on Android');
-              modalBody = AndroidInstructionsModal();
-              setState(() {});
-            default:
-          }
-
+          if (help != null) setState(() => modalOpen = true);
           window.open(component.url.toString(), '_blank', 'noopener,noreferrer');
         },
         [Component.text(component.name)],
       ),
-
-      Modal(
-        open: modalOpen,
-        onClose: () {
-          modalOpen = false;
-          setState(() {});
-        },
-        title: modalTitle,
-        children: [modalBody],
-        actions: [
-          Button.primary(
-            events: events(
-              onClick: () {
-                modalOpen = false;
-                setState(() {});
-              },
-            ),
-            [Component.text('Got it')],
-          ),
-        ],
-      ),
+      ?help?.modal(open: modalOpen, onClose: _close),
     ]);
   }
 }

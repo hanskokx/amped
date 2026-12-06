@@ -11,6 +11,7 @@ import 'package:amped_website/home/hero/downloads/all_downloads.dart';
 import 'package:amped_website/home/hero/downloads/alternative_downloads.dart';
 import 'package:amped_website/home/hero/downloads/download_platform_selector.dart';
 import 'package:amped_website/home/hero/downloads/google_play.dart';
+import 'package:amped_website/home/hero/downloads/install_help/install_help.dart';
 import 'package:amped_website/home/hero/downloads/os_selector.dart';
 import 'package:amped_website/home/hero/downloads/release_notes.dart';
 import 'package:arcane_helper_utils/arcane_helper_utils.dart';
@@ -30,6 +31,9 @@ class DownloadPicker extends StatefulComponent {
 
 class _DownloadPickerState extends State<DownloadPicker> {
   Release? release;
+
+  /// The install help being shown, or `null` while it's closed.
+  InstallHelp? help;
 
   @override
   void initState() {
@@ -82,25 +86,8 @@ class _DownloadPickerState extends State<DownloadPicker> {
                   onClick: () {
                     if (!kIsWeb) return;
                     window.open(best.url.toString(), '_blank');
-                    switch (best.os) {
-                      case Os.windows:
-                        print("Provide Windows instructions");
-                        break;
-                      case Os.macos:
-                        print("Provide macOS instructions");
-                        break;
-                      case Os.ios:
-                        print("Provide iOS instructions");
-                        break;
-                      case Os.chromeos:
-                        print("Provide ChromeOS instructions");
-                        break;
-                      case Os.linux:
-                      case Os.android:
-                      case Os.unknown:
-                      case null:
-                        break;
-                    }
+                    final InstallHelp? osHelp = InstallHelp.forOs(best.os);
+                    if (osHelp != null) setState(() => help = osHelp);
                   },
                 ),
 
@@ -142,6 +129,9 @@ class _DownloadPickerState extends State<DownloadPicker> {
         AllDownloads(
           release: release,
         ),
+
+        // Install help for the primary download
+        ?help?.modal(open: true, onClose: () => setState(() => help = null)),
       ],
     );
   }
