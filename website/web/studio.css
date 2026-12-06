@@ -141,11 +141,12 @@
 .studio .editor {
   grid-area: editor;
   position: sticky;
-  top: 12px;
+  /* Below the pinned site header. */
+  top: calc(var(--header-height, 0px) + 12px);
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 24px);
-  height: calc(100dvh - 24px);
+  height: calc(100vh - var(--header-height, 0px) - 24px);
+  height: calc(100dvh - var(--header-height, 0px) - 24px);
   min-height: 420px;
 }
 

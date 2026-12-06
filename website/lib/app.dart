@@ -2,6 +2,7 @@ import 'package:amped_preset/amped_preset.dart';
 import 'package:amped_website/common/components/music_note_list.dart';
 import 'package:amped_website/common/components/note.dart';
 import 'package:amped_website/common/components/shine.dart';
+import 'package:amped_website/common/components/site_header.dart';
 import 'package:amped_website/common/links.dart';
 import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/common/styles/colors.dart';
@@ -129,7 +130,7 @@ class App extends StatelessComponent {
     final bool studio = route == studioPath || route == '$studioPath/';
     return div([
       if (!studio) div(classes: 'glow', []),
-      _header(home: legal == null && !studio),
+      SiteHeader(home: legal == null && !studio, studio: studio, studioPath: studioPath),
       if (studio) const StudioPage() else if (legal != null) legal else ..._home(),
       footer([
         Component.text('©${DateTime.now().year} Amped.'),
@@ -139,24 +140,6 @@ class App extends StatelessComponent {
         a(href: '${Links.repository}/issues', target: Target.blank, [Component.text('Report a bug')]),
         a(href: '/privacy', [Component.text('Privacy')]),
         a(href: '/terms', [Component.text('Terms')]),
-      ]),
-    ]);
-  }
-
-  static Component _header({required bool home}) {
-    // From another page, the section links go back to the homepage.
-    final base = home ? '' : '/';
-    return header(classes: 'wrap top', [
-      a(classes: 'brand', href: '/', [
-        img(src: 'images/amped.png', alt: '', width: 36, height: 36),
-        Component.text('Amped'),
-      ]),
-      nav([
-        a(href: '$base#mobile', [Component.text('Mobile')]),
-        a(href: '$base#skins', [Component.text('Skins')]),
-        a(href: '$base#features', [Component.text('Features')]),
-        a(href: studioPath, [Component.text('Studio')]),
-        a(href: Links.repository, target: Target.blank, [Component.text('GitHub')]),
       ]),
     ]);
   }
