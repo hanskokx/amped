@@ -1,5 +1,6 @@
 import 'package:amped_preset/amped_preset.dart';
 import 'package:amped_website/common/components/music_note_list.dart';
+import 'package:amped_website/common/components/note.dart';
 import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/links.dart';
 import 'package:amped_website/common/styles/button.dart';
@@ -176,9 +177,11 @@ class App extends StatelessComponent {
                 'ships with a classic and a modern one to get you started.',
               ),
             ]),
-            p(classes: 'note', [
-              Component.text('Phones and tablets wear classic and BAMP skins.'),
-            ]),
+            Note(
+              p([
+                Component.text('Phones and tablets wear classic and BAMP skins.'),
+              ]),
+            ),
           ]),
         ),
         div(classes: 'reveal', [_modernPlayer()]),
@@ -227,7 +230,7 @@ class App extends StatelessComponent {
           _chips(['.pls', '.m3u', '.m3u8']),
           Button.primary(
             [
-              a(href: 'https://directory.shoutcast.com/', styles: Styles(color: AppColors.text), target: Target.blank, [
+              a(href: 'https://directory.shoutcast.com/', target: Target.blank, [
                 Component.text('Find stations on SHOUTcast'),
               ]),
             ],
@@ -279,10 +282,6 @@ class App extends StatelessComponent {
         [
           a(
             href: ['#', DownloadsSection.id].join(),
-            styles: Styles(
-              color: AppColors.text,
-              textDecoration: TextDecoration.none,
-            ),
             [
               Component.text('Get Amped'),
             ],
@@ -302,7 +301,7 @@ class App extends StatelessComponent {
       [
         Button.primary(
           [
-            a(href: Links.releases, styles: Styles(color: AppColors.text), target: Target.blank, [
+            a(href: Links.releases, target: Target.blank, [
               Component.text('See releases'),
             ]),
           ],

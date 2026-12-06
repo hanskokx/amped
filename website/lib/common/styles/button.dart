@@ -99,6 +99,10 @@ class Button extends StatelessComponent {
       ),
       transform: Transform.translate(x: 0.px, y: (-2).px),
     ),
+    css('.button-primary a').styles(
+      color: AppColors.text,
+      textDecoration: TextDecoration.none,
+    ),
 
     // Toggle button
     css('.button-toggle').styles(
