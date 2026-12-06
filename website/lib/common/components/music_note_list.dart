@@ -18,18 +18,17 @@ class MusicNoteList extends StatelessComponent {
         textAlign: TextAlign.left,
       ),
       [
-        for (final Component tick in ticks)
+        for (final (int i, Component tick) in ticks.indexed)
           Reveal(
-            delayMs: 120 * ticks.indexOf(tick) + 50,
-            li(
-              classes: "music-note-list-item",
-              styles: Styles(
-                position: Position.relative(),
-                padding: Padding.only(left: 1.6.em),
-                margin: Margin.symmetric(vertical: 10.px),
-              ),
-              [tick],
+            tag: 'li',
+            delayMs: 120 * i + 50,
+            classes: 'music-note-list-item',
+            styles: Styles(
+              position: Position.relative(),
+              padding: Padding.only(left: 1.6.em),
+              margin: Margin.symmetric(vertical: 10.px),
             ),
+            [tick],
           ),
       ],
     );

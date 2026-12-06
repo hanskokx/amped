@@ -26,41 +26,40 @@ class DownloadsForOS extends StatelessComponent {
         for (final Download? d in downloads)
           if (d != null) ...[
             Reveal(
+              tag: 'li',
               delayMs: (120 * downloads.indexOf(d)) + 120,
-              li(
-                styles: Styles(
-                  display: Display.flex,
-                  alignItems: AlignItems.center,
-                  gap: Gap.all(8.px),
-                ),
-                [
-                  // Package type badge
-                  switch (useAltBadges) {
-                    // Above "all downloads"
-                    true => switch (d.os == Os.linux) {
-                      // Linux
-                      true => PackageBadge(d.format),
-                      // All other OSes
-                      false => Component.empty(),
-                    },
-                    // Below "all downloads"
-                    false => span(
-                      styles: Styles(
-                        display: Display.flex,
-                        width: 24.px,
-                        justifyContent: JustifyContent.center,
-                        alignItems: AlignItems.center,
-                      ),
-                      [d.os?.badge ?? SourceCode()],
-                    ),
-                  },
-
-                  // Architecture badge
-                  ArchBadge(d.arch, d.os),
-
-                  DownloadLink(d.url.toString(), d.name, d.os?.name),
-                ],
+              styles: Styles(
+                display: Display.flex,
+                alignItems: AlignItems.center,
+                gap: Gap.all(8.px),
               ),
+              [
+                // Package type badge
+                switch (useAltBadges) {
+                  // Above "all downloads"
+                  true => switch (d.os == Os.linux) {
+                    // Linux
+                    true => PackageBadge(d.format),
+                    // All other OSes
+                    false => Component.empty(),
+                  },
+                  // Below "all downloads"
+                  false => span(
+                    styles: Styles(
+                      display: Display.flex,
+                      width: 24.px,
+                      justifyContent: JustifyContent.center,
+                      alignItems: AlignItems.center,
+                    ),
+                    [d.os?.badge ?? SourceCode()],
+                  ),
+                },
+
+                // Architecture badge
+                ArchBadge(d.arch, d.os),
+
+                DownloadLink(d.url.toString(), d.name, d.os?.name),
+              ],
             ),
           ],
       ],

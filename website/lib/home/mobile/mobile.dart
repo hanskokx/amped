@@ -13,33 +13,31 @@ class Mobile extends StatelessComponent {
     return Wrap([
       section(id: 'mobile', [
         div(classes: 'mobile', [
-          Reveal(
-            div([
-              h2([Component.text('Also in your '), Shine('pocket.')]),
-              p(classes: 'intro', [
-                Component.text(
-                  'Amped for Android, iPhone and iPad brings your skins with you, '
-                  'with a player, equalizer and playlist made for touch.',
-                ),
-              ]),
-              MusicNoteList([
-                Component.text(
-                  'The music on your device, next to Plex, Jellyfin, Subsonic, '
-                  'SoundCloud, Audiobookshelf and podcasts.',
-                ),
-
-                Component.text(
-                  'Windows you can move, resize and shade, with the Media Library '
-                  'among them.',
-                ),
-
-                Component.text(
-                  'Classic and BAMP skins, with the same player, equalizer and '
-                  'playlist as on computers, and the same media controls and cover art.',
-                ),
-              ]),
+          Reveal([
+            h2([Component.text('Also in your '), Shine('pocket.')]),
+            p(classes: 'intro', [
+              Component.text(
+                'Amped for Android, iPhone and iPad brings your skins with you, '
+                'with a player, equalizer and playlist made for touch.',
+              ),
             ]),
-          ),
+            MusicNoteList([
+              Component.text(
+                'The music on your device, next to Plex, Jellyfin, Subsonic, '
+                'SoundCloud, Audiobookshelf and podcasts.',
+              ),
+
+              Component.text(
+                'Windows you can move, resize and shade, with the Media Library '
+                'among them.',
+              ),
+
+              Component.text(
+                'Classic and BAMP skins, with the same player, equalizer and '
+                'playlist as on computers, and the same media controls and cover art.',
+              ),
+            ]),
+          ]),
 
           div(classes: 'phones', [
             MobileScreenshot(
@@ -47,11 +45,13 @@ class Mobile extends StatelessComponent {
               'Amped playing on an iPhone: the player, equalizer and playlist '
                   'stacked in its classic skin',
               height: 1311,
+              delayMs: 240,
             ),
             MobileScreenshot(
               'phone-android',
               'Amped playing on an Android phone, wearing a silver and blue skin',
               height: 1342,
+              delayMs: 420,
             ),
           ]),
         ]),

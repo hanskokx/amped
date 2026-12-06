@@ -135,11 +135,17 @@ class App extends StatelessComponent {
       footer([
         Component.text('©${DateTime.now().year} Amped.'),
         if (legal == null && !studio)
-          span([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
-        a(href: Links.repository, target: Target.blank, [Component.text('Source')]),
-        a(href: '${Links.repository}/issues', target: Target.blank, [Component.text('Report a bug')]),
-        a(href: '/privacy', [Component.text('Privacy')]),
-        a(href: '/terms', [Component.text('Terms')]),
+          small(
+            [
+              p([Component.text('Google Play and the Google Play logo are trademarks of Google LLC.')]),
+            ],
+          ),
+        p([
+          a(href: Links.repository, target: Target.blank, [Component.text('Source')]),
+          a(href: '${Links.repository}/issues', target: Target.blank, [Component.text('Report a bug')]),
+          a(href: '/privacy', [Component.text('Privacy')]),
+          a(href: '/terms', [Component.text('Terms')]),
+        ]),
       ]),
     ]);
   }
@@ -151,33 +157,31 @@ class App extends StatelessComponent {
     Mobile(),
     section(id: 'skins', classes: 'wrap', [
       div(classes: 'skins', [
-        Reveal(
-          div([
-            h2([Component.text('Wear any '), Shine('skin.')]),
-            p([
-              Component.text(
-                'Bring the skins you already love, from four families. Amped '
-                'ships with a classic and a modern one to get you started.',
-              ),
-            ]),
-            Note(
-              p([
-                Component.text('Phones and tablets wear classic and BAMP skins.'),
-              ]),
+        Reveal([
+          h2([Component.text('Wear any '), Shine('skin.')]),
+          p([
+            Component.text(
+              'Bring the skins you already love, from four families. Amped '
+              'ships with a classic and a modern one to get you started.',
             ),
           ]),
-        ),
-        div(classes: 'reveal', [_modernPlayer()]),
+          Note(
+            p([
+              Component.text('Phones and tablets wear classic and BAMP skins.'),
+            ]),
+          ),
+        ]),
+        Reveal(delayMs: 240, [_modernPlayer()]),
       ]),
       div(classes: 'skin-formats', [
-        for (final f in _skinFormats)
-          div(classes: 'feature reveal', [
+        for (final (int i, f) in _skinFormats.indexed)
+          Reveal(classes: 'feature', delayMs: 120 + 120 * (i % 2), [
             h3([Component.text(f.$1)]),
             p([Component.text(f.$2)]),
             a(href: f.$4, target: Target.blank, classes: 'more', [Component.text(f.$3)]),
           ]),
       ]),
-      div(classes: 'make-your-own reveal', [
+      Reveal(classes: 'make-your-own', [
         div([
           h3([Component.text('Make your own.')]),
           p([
@@ -198,8 +202,9 @@ class App extends StatelessComponent {
         _chips(['.png', '.jpg', '.jpeg', '.gif', '.bmp']),
       ]),
     ]),
-    section(id: 'radio', classes: 'wrap', [
-      div(classes: 'radio reveal', [
+
+    section(id: 'features', classes: 'wrap', [
+      Reveal(classes: 'radio', [
         div([
           h2([Component.text('Tune in to '), Shine('internet radio.')]),
           p([
@@ -229,15 +234,14 @@ class App extends StatelessComponent {
           ],
         ),
       ]),
-    ]),
-    section(id: 'features', classes: 'wrap', [
-      h2(classes: 'reveal', [
+
+      Reveal(tag: 'h2', [
         Shine('Plays'),
         Component.text(' what you have.'),
       ]),
       div(classes: 'features', [
-        for (final (String title, String description) f in _features)
-          div(classes: 'feature reveal', [
+        for (final (int n, f) in _features.indexed)
+          Reveal(classes: 'feature', delayMs: 120 + 120 * (n % 3), [
             div(
               classes: 'bars',
               attributes: {'aria-hidden': 'true'},
@@ -249,7 +253,7 @@ class App extends StatelessComponent {
       ]),
     ]),
     _visualizers(),
-    section(classes: 'wrap formats reveal', [
+    Reveal(tag: 'section', classes: 'wrap formats', [
       h2([Component.text('Nearly every '), Shine('format.')]),
       _chips(_formats),
       p(classes: 'note', [
@@ -259,7 +263,7 @@ class App extends StatelessComponent {
         ),
       ]),
     ]),
-    section(classes: 'wrap closing reveal', [
+    Reveal(tag: 'section', classes: 'wrap closing', [
       h2([Shine('Ready'), Component.text(' when you are.')]),
       Button.primary(
         [
@@ -364,7 +368,7 @@ class App extends StatelessComponent {
   /// beside the start of one that comes with Amped.
   static Component _visualizers() => section(id: 'visualizers', classes: 'wrap', [
     div(classes: 'visualizers', [
-      div(classes: 'reveal', [
+      Reveal([
         h2([Component.text('Make it '), Shine('move your way.')]),
         p(classes: 'intro', [
           Component.text(
@@ -398,8 +402,10 @@ class App extends StatelessComponent {
           ),
         ]),
       ]),
-      figure(
-        classes: 'preset-code reveal',
+      Reveal(
+        tag: 'figure',
+        classes: 'preset-code',
+        delayMs: 240,
         [
           pre([RawText(_sampleCode())]),
           figcaption(

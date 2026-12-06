@@ -1,3 +1,4 @@
+import 'package:amped_website/common/styles/reveal.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -9,18 +10,25 @@ class MobileScreenshot extends StatelessComponent {
   final String description;
   final int height;
 
+  /// How long after it scrolls into view the phone starts to reveal.
+  final int delayMs;
+
   MobileScreenshot(
     this.name,
     this.description, {
     required this.height,
+    this.delayMs = 120,
     super.key,
   });
 
   @override
   Component build(BuildContext context) {
-    return div(
+    // The phone's stage reveals itself, rather than sitting in a wrapper,
+    // so `.phones .stage` keeps matching it.
+    return Reveal(
       classes: 'stage',
       attributes: {'data-tilt': ''},
+      delayMs: delayMs,
       [
         div(classes: 'tilt', [
           div(classes: 'player phone', [
