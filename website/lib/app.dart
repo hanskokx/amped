@@ -4,6 +4,7 @@ import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/links.dart';
 import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/common/styles/reveal.dart';
 import 'package:amped_website/home/hero/downloads/downloads_section.dart';
 import 'package:amped_website/home/hero/hero.dart';
 import 'package:amped_website/home/media_ticker.dart';
@@ -179,18 +180,20 @@ class App extends StatelessComponent {
     Mobile(),
     section(id: 'skins', classes: 'wrap', [
       div(classes: 'skins', [
-        div(classes: 'reveal', [
-          h2([Component.text('Wear any '), Shine('skin.')]),
-          p([
-            Component.text(
-              'Bring the skins you already love, from four families. Amped '
-              'ships with a classic and a modern one to get you started.',
-            ),
+        Reveal(
+          div([
+            h2([Component.text('Wear any '), Shine('skin.')]),
+            p([
+              Component.text(
+                'Bring the skins you already love, from four families. Amped '
+                'ships with a classic and a modern one to get you started.',
+              ),
+            ]),
+            p(classes: 'note', [
+              Component.text('Phones and tablets wear classic and BAMP skins.'),
+            ]),
           ]),
-          p(classes: 'note', [
-            Component.text('Phones and tablets wear classic and BAMP skins.'),
-          ]),
-        ]),
+        ),
         div(classes: 'reveal', [_modernPlayer()]),
       ]),
       div(classes: 'skin-formats', [

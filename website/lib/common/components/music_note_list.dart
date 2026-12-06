@@ -1,5 +1,4 @@
 import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/reveal.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -19,20 +18,16 @@ class MusicNoteList extends StatelessComponent {
       ),
       [
         for (final Component tick in ticks)
-          div([
-            Reveal(
-              delayMs: 120 * ticks.indexOf(tick) + 50,
-              li(
-                classes: "music-note-list-item",
-                styles: Styles(
-                  position: Position.relative(),
-                  padding: Padding.only(left: 1.6.em),
-                  margin: Margin.symmetric(vertical: 10.px),
-                ),
-                [tick],
-              ),
+          // delayMs: 120 * ticks.indexOf(tick) + 50,
+          li(
+            classes: "music-note-list-item",
+            styles: Styles(
+              position: Position.relative(),
+              padding: Padding.only(left: 1.6.em),
+              margin: Margin.symmetric(vertical: 10.px),
             ),
-          ]),
+            [tick],
+          ),
       ],
     );
   }
