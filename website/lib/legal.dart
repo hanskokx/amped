@@ -1,3 +1,5 @@
+import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/common/styles/wrap.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -186,24 +188,52 @@ class LegalPage extends StatelessComponent {
   Component build(BuildContext context) {
     return Component.fragment([
       Document.head(title: 'Amped - $title'),
-      article(classes: 'wrap legal', [
-        h1([Component.text(title)]),
-        p(classes: 'meta', [Component.text('Last updated $_updated')]),
-        for (final (heading, paragraphs) in _sections) ...[
-          h2([Component.text(heading)]),
-          for (final words in paragraphs) p([Component.text(words)]),
-        ],
-        h2([Component.text('Questions')]),
-        p([
-          Component.text('Open an issue on '),
-          a(
-            href: 'https://github.com/hanskokx/amped/issues',
-            attributes: {'target': '_blank', 'rel': 'noopener'},
-            [Component.text('GitHub')],
+      article(
+        styles: Wrap.styles.combine(
+          Styles(
+            maxWidth: 720.px,
+            padding: Padding.only(top: 40.px, bottom: 72.px),
           ),
-          Component.text('.'),
-        ]),
-      ]),
+        ),
+        [
+          h1(
+            styles: Styles(
+              margin: Margin.zero,
+              fontSize: Unit.expression('clamp(2.2rem, 6vw, 3.2rem)'),
+              lineHeight: Unit.expression('1.1'),
+            ),
+            [Component.text(title)],
+          ),
+          p(
+            styles: Styles(color: AppColors.muted, fontSize: 0.9.rem),
+            [Component.text('Last updated $_updated')],
+          ),
+          for (final (heading, paragraphs) in _sections) ...[
+            _heading(heading),
+            for (final words in paragraphs) _paragraph([Component.text(words)]),
+          ],
+          _heading('Questions'),
+          _paragraph([
+            Component.text('Open an issue on '),
+            a(
+              href: 'https://github.com/hanskokx/amped/issues',
+              attributes: {'target': '_blank', 'rel': 'noopener'},
+              [Component.text('GitHub')],
+            ),
+            Component.text('.'),
+          ]),
+        ],
+      ),
     ]);
   }
+
+  Component _heading(String words) => h2(
+    styles: Styles(
+      margin: Margin.only(top: 40.px, bottom: Unit.zero),
+      fontSize: 1.3.rem,
+    ),
+    [Component.text(words)],
+  );
+
+  Component _paragraph(List<Component> children) => p(styles: Styles(color: AppColors.muted), children);
 }

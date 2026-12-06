@@ -2,6 +2,7 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 
 import 'app.dart';
+import 'common/observers/reveal_observer.dart';
 import 'main.server.options.dart';
 
 void main() {
@@ -24,11 +25,10 @@ void main() {
         link(href: '/favicon.ico', rel: 'icon', attributes: {'sizes': 'any'}),
         link(href: '/icon-192.png', rel: 'icon', type: 'image/png', attributes: {'sizes': '192x192'}),
         link(href: '/apple-touch-icon.png', rel: 'apple-touch-icon'),
-        link(href: '/styles.css', rel: 'stylesheet'),
-        script(src: 'download.js', defer: true),
-        script(src: 'player.js', defer: true),
+        // Before the first paint, so content waiting to be revealed never flashes.
+        script(content: RevealObserver.headScript),
       ],
-      body: const App(),
+      body: Component.fragment([const App(), const RevealObserver()]),
     ),
   );
 }
