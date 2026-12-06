@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 
 import 'download_picker.dart';
@@ -7,11 +8,16 @@ import 'download_picker.dart';
 class DownloadsSection extends AsyncStatelessComponent {
   const DownloadsSection({super.key});
 
+  static const String id = "downloads-section";
+
   @override
   Future<Component> build(BuildContext context) async {
     final String? raw = await _readRelease();
 
-    return DownloadPicker(releaseJson: raw);
+    return section(
+      id: id,
+      [DownloadPicker(releaseJson: raw)],
+    );
   }
 
   Future<String?> _readRelease() async {

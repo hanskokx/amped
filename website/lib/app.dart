@@ -4,6 +4,7 @@ import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/links.dart';
 import 'package:amped_website/common/styles/button.dart';
 import 'package:amped_website/common/styles/colors.dart';
+import 'package:amped_website/home/hero/downloads/downloads_section.dart';
 import 'package:amped_website/home/hero/hero.dart';
 import 'package:amped_website/home/media_ticker.dart';
 import 'package:amped_website/home/mobile/mobile.dart';
@@ -288,9 +289,16 @@ class App extends StatelessComponent {
       h2([Shine('Ready'), Component.text(' when you are.')]),
       Button.primary(
         [
-          a(href: Links.releases, styles: Styles(color: AppColors.text), target: Target.blank, [
-            Component.text('Get Amped'),
-          ]),
+          a(
+            href: ['#', DownloadsSection.id].join(),
+            styles: Styles(
+              color: AppColors.text,
+              textDecoration: TextDecoration.none,
+            ),
+            [
+              Component.text('Get Amped'),
+            ],
+          ),
         ],
       ),
     ]),

@@ -8,18 +8,21 @@ class Button extends StatelessComponent {
   final List<Component> children;
   final String? classes;
   final Map<String, void Function(Event event)>? events;
+  final VoidCallback? onClick;
   final Styles? styles;
   final Map<String, String>? attributes;
 
-  const Button(this.children, {this.events, this.styles, this.classes, this.attributes, super.key});
+  const Button(this.children, {this.onClick, this.events, this.styles, this.classes, this.attributes, super.key});
 
   factory Button.primary(
     List<Component> children, {
     Map<String, void Function(Event event)>? events,
+    VoidCallback? onClick,
     Styles? styles,
   }) {
     return Button(
       events: events,
+      onClick: onClick,
       classes: 'button-primary',
       styles: Styles(
         display: Display.inlineBlock,
@@ -46,11 +49,13 @@ class Button extends StatelessComponent {
   factory Button.toggle(
     List<Component> children, {
     Map<String, void Function(Event event)>? events,
+    VoidCallback? onClick,
     required bool expanded,
     Styles? styles,
   }) {
     return Button(
       events: events,
+      onClick: onClick,
       classes: 'button-toggle',
       attributes: {'aria-expanded': '$expanded'},
       styles: Styles(
@@ -119,6 +124,7 @@ class Button extends StatelessComponent {
   Component build(BuildContext context) {
     return button(
       events: events,
+      onClick: onClick,
       styles: styles,
       classes: classes,
       attributes: attributes,
