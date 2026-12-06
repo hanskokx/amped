@@ -104,16 +104,16 @@ class _ModalState extends State<Modal> {
           left: Unit.zero,
         ),
         zIndex: ZIndex(1_000_000),
+        padding: Padding.all(32.px),
         boxSizing: BoxSizing.borderBox,
-        justifyContent: JustifyContent.center,
-        alignItems: AlignItems.center,
+        overflow: Overflow.only(y: Overflow.auto),
       ),
       [
         // Blurred + dimmed backdrop. Click to close.
         div(
           events: events(onClick: component.onClose),
           styles: Styles(
-            position: Position.absolute(
+            position: Position.fixed(
               top: Unit.zero,
               right: Unit.zero,
               bottom: Unit.zero,
@@ -138,6 +138,7 @@ class _ModalState extends State<Modal> {
             width: 100.percent,
             maxWidth: component.maxWidth.px,
             padding: Padding.all(32.px),
+            margin: Margin.all(Unit.auto),
             boxSizing: BoxSizing.borderBox,
             border: Border.all(width: 1.px, color: Color('#4b3f8a')),
             radius: BorderRadius.circular(24.px),
