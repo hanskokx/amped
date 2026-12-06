@@ -3,8 +3,16 @@
 # itself through `document` and so can't start in a worker. The worker is
 # therefore taken away from build_web_compilers' entrypoint builder and given
 # to a copy of it below that always uses dart2js, under `jaspr serve` as well
-# as `jaspr build`. Jaspr's --define flags name build_web_compilers:entrypoint,
-# so they don't reach the copy.
+# as `jaspr build`.
+#
+# The studio's own script (web/studio.dart) goes the same way. The page also
+# loads Jaspr's main.client.dart.js, and under dartdevc each of the two scripts
+# declares the same top-level names (`_currentDirectory`...), so the second one
+# fails with "Identifier '_currentDirectory' has already been declared".
+# dart2js output is self-contained, so the two can sit on one page.
+#
+# Jaspr's --define flags name build_web_compilers:entrypoint, so they don't
+# reach the copy.
 #
 # Don't compile the worker by hand into web/: build_runner treats a
 # web/studio_worker.dart.js there as a clash with its own output and deletes it.
@@ -18,9 +26,11 @@ targets:
             - web/**
           exclude:
             - web/studio_worker.dart
-      amped_website:worker_entrypoint:
+            - web/studio.dart
+      amped_website:dart2js_entrypoint:
         generate_for:
           - web/studio_worker.dart
+          - web/studio.dart
         dev_options:
           compiler: dart2js
           dart2js_args:
@@ -31,7 +41,7 @@ targets:
             - -O2
 
 builders:
-  worker_entrypoint:
+  dart2js_entrypoint:
     import: "package:build_web_compilers/builders.dart"
     builder_factories:
       - webEntrypointBuilder
@@ -55,3 +65,4 @@ builders:
     defaults:
       generate_for:
         - web/studio_worker.dart
+        - web/studio.dart
