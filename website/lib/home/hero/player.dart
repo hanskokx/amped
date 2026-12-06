@@ -94,12 +94,16 @@ class Player extends StatefulComponent {
 }
 
 class _PlayerState extends State<Player> {
-  String get _id => 'player-canvas-${component.name}';
+  // One key per instance, so several Players (even with the same skin) never
+  // share a canvas.
+  final _canvasKey = GlobalNodeKey<HTMLCanvasElement>();
 
   bool _still = false;
   double _tiltX = 0;
   double _tiltY = 0;
   Timer? _rest;
+  Timer? _watch;
+  int _missing = 0;
 
   IntersectionObserver? _observer;
   bool _visible = false;
@@ -118,10 +122,6 @@ class _PlayerState extends State<Player> {
     _still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     unawaited(_start());
   }
-
-  Timer? _watch;
-  // Identifies this instance. A hot restart leaves the previous instance
-  late final String _token = '${DateTime.now().microsecondsSinceEpoch}-$hashCode';
 
   @override
   void dispose() {
@@ -150,7 +150,7 @@ class _PlayerState extends State<Player> {
     for (var i = 0; i < 60 && canvas == null; i++) {
       await _nextFrame();
       if (_disposed) return;
-      canvas = document.getElementById(_id) as HTMLCanvasElement?;
+      canvas = _canvasKey.currentNode;
     }
     final loader = _skins[component.name];
     if (canvas == null || loader == null) {
@@ -166,7 +166,7 @@ class _PlayerState extends State<Player> {
     }
     if (_disposed) return;
 
-    _attach(document.getElementById(_id) as HTMLCanvasElement? ?? canvas);
+    _attach(_canvasKey.currentNode ?? canvas);
     _watch = Timer.periodic(const Duration(milliseconds: 500), (_) => _check());
   }
 
@@ -175,7 +175,6 @@ class _PlayerState extends State<Player> {
     _observer?.disconnect();
     _canvas = canvas;
     _ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    canvas.setAttribute('data-owner', _token);
 
     if (_still) {
       _render(1.3);
@@ -194,21 +193,17 @@ class _PlayerState extends State<Player> {
     )..observe(canvas);
   }
 
-  /// Catches the canvas being replaced (hydration, hot restart) and instances
-  /// that a newer one has taken over from.
+  /// Catches the canvas being replaced (hydration, hot restart), and lets an
+  /// instance whose component has gone away stop itself.
   void _check() {
     if (_disposed) return;
-    final current = document.getElementById(_id);
-    if (current == null || !current.isConnected) return;
-
-    final owner = current.getAttribute('data-owner');
-    if (owner != null && owner != _token) {
-      _retire(); // A newer instance has claimed this canvas.
+    final current = _canvasKey.currentNode;
+    if (current == null) {
+      if (++_missing > 10) _retire();
       return;
     }
-    if (!identical(current, _canvas)) {
-      _attach(current as HTMLCanvasElement);
-    }
+    _missing = 0;
+    if (!identical(current, _canvas)) _attach(current);
   }
 
   void _render(double t) {
@@ -292,7 +287,7 @@ class _PlayerState extends State<Player> {
               ),
               Component.element(
                 tag: 'canvas',
-                id: _id,
+                key: _canvasKey,
                 attributes: {
                   'width': '${component.width}',
                   'height': '${component.height}',
