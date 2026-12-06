@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart' hide Element;
 import 'package:universal_web/js_interop.dart';
-import 'package:universal_web/web.dart';
+import 'package:universal_web/web.dart' hide Animation;
 
 /// A picture of a skin, with a canvas animated over it in pure Dart.
 ///
@@ -30,15 +30,75 @@ class Player extends StatefulComponent {
 
   @override
   State<Player> createState() => _PlayerState();
+
+  // --- Styles --------------------------------------------------------------
+
+  /// Everything the player needs to look right. Where it sits (width limits,
+  /// grid placement) is up to the page, e.g. `.hero .stage { max-width: 400px }`.
+  @css
+  static List<StyleRule> get styles => [
+    css('.stage').styles(
+      width: 100.percent,
+      justifySelf: JustifySelf.center,
+    ),
+    // The perspective lives in the transform itself, so the tilt can be
+    // typed and driven straight from state.
+    css('.tilt').styles(
+      transition: Transition(
+        'transform',
+        duration: Duration(milliseconds: 250),
+        curve: Curve.easeOut,
+      ),
+    ),
+    css('.player').styles(
+      position: Position.relative(),
+      filter: Filter.dropShadow(
+        offsetX: Unit.zero,
+        offsetY: 30.px,
+        spread: 45.px,
+        color: Color.rgba(0, 0, 0, 0.6),
+      ),
+      animation: Animation(
+        name: 'player-float',
+        duration: Duration(seconds: 7),
+        curve: Curve.easeInOut,
+        count: double.infinity,
+      ),
+      lineHeight: Unit.zero,
+    ),
+    css('.player img, .player canvas').styles(
+      width: 100.percent,
+      height: Unit.auto,
+      // No typed `image-rendering` in Styles.
+      raw: {'image-rendering': 'pixelated'},
+    ),
+    css('.player canvas').styles(
+      position: Position.absolute(
+        top: Unit.zero,
+        left: Unit.zero,
+        right: Unit.zero,
+        bottom: Unit.zero,
+      ),
+      height: 100.percent,
+    ),
+    StyleRule.keyframes(
+      name: 'player-float',
+      styles: {
+        '50%': Styles(transform: Transform.translate(y: (-12).px)),
+      },
+    ),
+    css('@media (prefers-reduced-motion: reduce)', [
+      css('.player').styles(animation: Animation.none),
+    ]),
+  ];
 }
 
 class _PlayerState extends State<Player> {
-  static int _counter = 0;
-  final String _id = 'player-canvas-${_counter++}';
+  String get _id => 'player-canvas-${component.name}';
 
   bool _still = false;
-  String? _tiltX;
-  String? _tiltY;
+  double _tiltX = 0;
+  double _tiltY = 0;
   Timer? _rest;
 
   IntersectionObserver? _observer;
@@ -56,35 +116,66 @@ class _PlayerState extends State<Player> {
     super.initState();
     if (!kIsWeb) return;
     _still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Wait one frame so the canvas is in the DOM.
-    window.requestAnimationFrame(((double _) => _start()).toJS);
+    unawaited(_start());
   }
+
+  Timer? _watch;
+  // Identifies this instance. A hot restart leaves the previous instance
+  late final String _token = '${DateTime.now().microsecondsSinceEpoch}-$hashCode';
 
   @override
   void dispose() {
+    _retire();
+    super.dispose();
+  }
+
+  void _retire() {
     _disposed = true;
     _rest?.cancel();
+    _watch?.cancel();
     _observer?.disconnect();
-    super.dispose();
   }
 
   // --- Running the skin ----------------------------------------------------
 
+  Future<void> _nextFrame() {
+    final done = Completer<void>();
+    window.requestAnimationFrame(((double _) => done.complete()).toJS);
+    return done.future;
+  }
+
   Future<void> _start() async {
-    if (_disposed) return;
-    final canvas = document.getElementById(_id) as HTMLCanvasElement?;
+    // Hydration may not have settled yet, so keep looking for a few frames.
+    HTMLCanvasElement? canvas;
+    for (var i = 0; i < 60 && canvas == null; i++) {
+      await _nextFrame();
+      if (_disposed) return;
+      canvas = document.getElementById(_id) as HTMLCanvasElement?;
+    }
     final loader = _skins[component.name];
-    if (canvas == null || loader == null) return;
+    if (canvas == null || loader == null) {
+      console.error('Player "${component.name}": canvas or skin not found'.toJS);
+      return;
+    }
 
     try {
       _draw = await loader();
-    } catch (_) {
+    } catch (e) {
+      console.error('Player "${component.name}": $e'.toJS);
       return; // The picture underneath stays.
     }
     if (_disposed) return;
 
+    _attach(document.getElementById(_id) as HTMLCanvasElement? ?? canvas);
+    _watch = Timer.periodic(const Duration(milliseconds: 500), (_) => _check());
+  }
+
+  /// Points the drawing at [canvas], replacing whatever it drew to before.
+  void _attach(HTMLCanvasElement canvas) {
+    _observer?.disconnect();
     _canvas = canvas;
     _ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    canvas.setAttribute('data-owner', _token);
 
     if (_still) {
       _render(1.3);
@@ -101,6 +192,23 @@ class _PlayerState extends State<Player> {
         }
       }).toJS,
     )..observe(canvas);
+  }
+
+  /// Catches the canvas being replaced (hydration, hot restart) and instances
+  /// that a newer one has taken over from.
+  void _check() {
+    if (_disposed) return;
+    final current = document.getElementById(_id);
+    if (current == null || !current.isConnected) return;
+
+    final owner = current.getAttribute('data-owner');
+    if (owner != null && owner != _token) {
+      _retire(); // A newer instance has claimed this canvas.
+      return;
+    }
+    if (!identical(current, _canvas)) {
+      _attach(current as HTMLCanvasElement);
+    }
   }
 
   void _render(double t) {
@@ -137,8 +245,8 @@ class _PlayerState extends State<Player> {
     final x = (pointer.clientX - box.left) / box.width - 0.5;
     final y = (pointer.clientY - box.top) / box.height - 0.5;
     setState(() {
-      _tiltX = '${(-y * 7).toStringAsFixed(2)}deg';
-      _tiltY = '${(x * 9).toStringAsFixed(2)}deg';
+      _tiltX = -y * 7;
+      _tiltY = x * 9;
     });
   }
 
@@ -149,8 +257,8 @@ class _PlayerState extends State<Player> {
     _rest = Timer(Duration(milliseconds: touch ? 450 : 0), () {
       if (_disposed) return;
       setState(() {
-        _tiltX = null;
-        _tiltY = null;
+        _tiltX = 0;
+        _tiltY = 0;
       });
     });
   }
@@ -160,42 +268,42 @@ class _PlayerState extends State<Player> {
     return div(
       classes: 'stage',
       attributes: {'data-tilt': ''},
-      styles: Styles(
-        raw: {
-          '--tilt-x': ?_tiltX,
-          '--tilt-y': ?_tiltY,
-        },
-      ),
       events: {
         'pointermove': _lean,
         'pointerdown': _lean,
         'pointerleave': _release,
       },
       [
-        // The component's own styles; a <style> is display: none, so it takes
-        // no part in whatever layout the stage sits in.
-        Component.element(tag: 'style', children: [Component.text(_css)]),
-        div(classes: 'tilt', [
-          div(classes: 'player', [
-            img(
-              src: 'images/${component.name}.png',
-              alt: component.description,
-              width: component.width,
-              height: component.height,
-            ),
-            Component.element(
-              tag: 'canvas',
-              id: _id,
-              attributes: {
-                'width': '${component.width}',
-                'height': '${component.height}',
-                'data-player': component.name,
-                'data-skin-width': '${component.skinWidth}',
-                'aria-hidden': 'true',
-              },
-            ),
-          ]),
-        ]),
+        div(
+          classes: 'tilt',
+          styles: Styles(
+            transform: Transform.combine([
+              Transform.perspective(1200.px),
+              Transform.rotateAxis(x: _tiltX.deg, y: _tiltY.deg),
+            ]),
+          ),
+          [
+            div(classes: 'player', [
+              img(
+                src: 'images/${component.name}.png',
+                alt: component.description,
+                width: component.width,
+                height: component.height,
+              ),
+              Component.element(
+                tag: 'canvas',
+                id: _id,
+                attributes: {
+                  'width': '${component.width}',
+                  'height': '${component.height}',
+                  'data-player': component.name,
+                  'data-skin-width': '${component.skinWidth}',
+                  'aria-hidden': 'true',
+                },
+              ),
+            ]),
+          ],
+        ),
       ],
     );
   }
@@ -397,55 +505,3 @@ Future<_Draw> _classic() async {
     write(ctx, '${_clock(now.position)}/26:44', 133, 436);
   };
 }
-
-// --- Styles ----------------------------------------------------------------
-
-/// Everything the player needs to look right, so it works without a
-/// stylesheet. Where it sits (width limits, grid placement) is up to the page,
-/// e.g. `.hero .stage { max-width: 400px }`.
-const _css = r'''
-.stage {
-  perspective: 1200px;
-  justify-self: center;
-  width: 100%;
-}
-
-.tilt {
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.25s ease-out;
-}
-
-.player {
-  position: relative;
-  line-height: 0;
-  filter: drop-shadow(0 30px 45px rgba(0, 0, 0, 0.6));
-  animation: player-float 7s ease-in-out infinite;
-}
-
-.player img,
-.player canvas {
-  width: 100%;
-  height: auto;
-  image-rendering: pixelated;
-}
-
-.player canvas {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-}
-
-@keyframes player-float {
-  50% {
-    translate: 0 -12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage,
-  .stage * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-''';
