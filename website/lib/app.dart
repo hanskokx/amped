@@ -250,19 +250,20 @@ class App extends StatelessComponent {
             h3([Component.text(f.$1)]),
             p([Component.text(f.$2)]),
           ]),
+        Reveal(tag: 'section', classes: 'wrap formats', [
+          h2([Component.text('Nearly every '), Shine('format.')]),
+          _chips(_formats),
+          p(classes: 'note', [
+            Component.text(
+              'Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and '
+              'AAC (M4A and M4B) files.',
+            ),
+          ]),
+        ]),
       ]),
     ]),
+
     _visualizers(),
-    Reveal(tag: 'section', classes: 'wrap formats', [
-      h2([Component.text('Nearly every '), Shine('format.')]),
-      _chips(_formats),
-      p(classes: 'note', [
-        Component.text(
-          'Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and '
-          'AAC (M4A and M4B) files.',
-        ),
-      ]),
-    ]),
     Reveal(tag: 'section', classes: 'wrap closing', [
       h2([Shine('Ready'), Component.text(' when you are.')]),
       Button.primary(
@@ -281,7 +282,7 @@ class App extends StatelessComponent {
   /// The visualizations people can write, with the studio to write them in,
   /// beside the start of one that comes with Amped.
   static Component _visualizers() => section(id: 'visualizers', classes: 'wrap', [
-    div(classes: 'visualizers', [
+    div(id: 'visualizers', classes: 'visualizers', [
       Reveal([
         h2([Component.text('Make it '), Shine('move your way.')]),
         p(classes: 'intro', [
@@ -309,7 +310,7 @@ class App extends StatelessComponent {
             'presets, and shows the line to fix in one with a mistake.',
           ),
         ]),
-        a(classes: 'button', href: studioPath, [Component.text('Open the Visualizer Studio')]),
+        a(classes: 'button', target: Target.blank, href: studioPath, [Component.text('Open the Visualizer Studio')]),
         p(classes: 'note', [
           Component.text(
             'The studio runs the same engine as Amped, right in your browser.',

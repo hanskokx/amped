@@ -185,6 +185,7 @@ class _SiteNavState extends State<SiteNav> {
     ('mobile', 'Mobile'),
     ('skins', 'Skins'),
     ('features', 'Features'),
+    ('visualizers', 'Visualizers'),
   ];
 
   /// The section on screen, which the header marks as where you are.
@@ -236,7 +237,7 @@ class _SiteNavState extends State<SiteNav> {
   /// The links, in order. [menu] staggers them as the menu opens.
   List<Component> _links({bool menu = false}) {
     final base = component.home ? '' : '/';
-    var index = 0;
+    int index = 0;
     Component link(String label, String href, {String? section, bool page = false, bool external = false}) {
       final delay = Duration(milliseconds: 40 * index++);
       return a(

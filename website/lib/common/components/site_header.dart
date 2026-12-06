@@ -30,18 +30,51 @@ class SiteHeader extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return header(classes: 'site-header', [
-      Wrap([
-        div(classes: 'top', [
-          a(classes: 'brand', href: '/', [
-            img(src: 'images/amped.png', alt: '', width: 28, height: 28),
-            Component.text('Amped'),
-          ]),
-          SiteNav(home: home, studio: studio, studioPath: studioPath),
+    return header(
+      styles: Styles(
+        position: Position.sticky(top: Unit.zero),
+        zIndex: ZIndex(20),
+        backdropFilter: Filter.list([Filter.blur(16.px), Filter.saturate(1.4)]),
+        backgroundColor: AppColors.background.withOpacity(0.62),
+      ),
+      [
+        Wrap([
+          div(
+            styles: Styles(
+              display: Display.flex,
+              height: Unit.expression(_height),
+              justifyContent: JustifyContent.spaceBetween,
+              alignItems: AlignItems.center,
+              gap: Gap.all(24.px),
+            ),
+            [
+              a(
+                styles: Styles(
+                  display: Display.flex,
+                  alignItems: AlignItems.center,
+                  gap: Gap.all(10.px),
+                  color: AppColors.text,
+                  fontSize: 1.15.rem,
+                  fontWeight: FontWeight.w800,
+                  textDecoration: TextDecoration.none,
+                ),
+                href: '/',
+                [
+                  img(src: 'images/amped.png', alt: 'Amped logo', width: 28, height: 28),
+                  Component.text('Amped'),
+                ],
+              ),
+              SiteNav(
+                home: home,
+                studio: studio,
+                studioPath: studioPath,
+              ),
+            ],
+          ),
         ]),
-      ]),
-      const HeaderEdge(),
-    ]);
+        const HeaderEdge(),
+      ],
+    );
   }
 
   @css
@@ -51,28 +84,5 @@ class SiteHeader extends StatelessComponent {
     css(':root').styles(raw: {'--header-height': _clearance}),
     // Links to a section stop below the bar instead of under it.
     css('html').styles(raw: {'scroll-padding-top': 'var(--header-height)'}),
-
-    css('.site-header').styles(
-      position: Position.sticky(top: Unit.zero),
-      zIndex: ZIndex(20),
-      backdropFilter: Filter.list([Filter.blur(16.px), Filter.saturate(1.4)]),
-      backgroundColor: AppColors.background.withOpacity(0.62),
-    ),
-    css('.site-header .top').styles(
-      display: Display.flex,
-      height: Unit.expression(_height),
-      justifyContent: JustifyContent.spaceBetween,
-      alignItems: AlignItems.center,
-      gap: Gap.all(24.px),
-    ),
-    css('.site-header .brand').styles(
-      display: Display.flex,
-      alignItems: AlignItems.center,
-      gap: Gap.all(10.px),
-      color: AppColors.text,
-      fontSize: 1.15.rem,
-      fontWeight: FontWeight.w800,
-      textDecoration: TextDecoration.none,
-    ),
   ];
 }
