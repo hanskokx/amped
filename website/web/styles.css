@@ -51,23 +51,6 @@ a[target='_blank']::after {
   margin-inline: auto;
 }
 
-/* --- Hero ----------------------------------------------------------------- */
-
-.glow {
-  position: absolute;
-  z-index: -1;
-  top: -180px;
-  left: 50%;
-  width: min(1200px, 100%);
-  height: 900px;
-  transform: translateX(-50%);
-  background:
-    radial-gradient(closest-side at 30% 40%, rgba(139, 77, 255, 0.34), transparent),
-    radial-gradient(closest-side at 74% 55%, rgba(255, 130, 50, 0.16), transparent);
-  animation: drift 14s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
 .hero {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
@@ -83,7 +66,6 @@ a[target='_blank']::after {
   letter-spacing: -0.035em;
 }
 
-
 .hero {
   display: block;
 }
@@ -92,195 +74,6 @@ a[target='_blank']::after {
   max-width: 32em;
   color: var(--muted);
   font-size: 1.2rem;
-}
-
-/* download.js adds the version above the systems. */
-.version {
-  margin: 20px 0 0;
-}
-
-.version+.platforms {
-  margin-top: 8px;
-}
-
-/* The systems Amped runs on; download.js marks the visitor's. */
-.platforms {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.platforms li {
-  padding: 3px 12px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-/* Once download.js makes them buttons, the button is the pill. */
-.platforms.pickable li {
-  padding: 0;
-  border: 0;
-}
-
-.platforms button {
-  padding: 3px 12px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 0.18s, background-color 0.18s, color 0.18s;
-}
-
-.platforms button:hover {
-  border-color: rgba(181, 140, 255, 0.55);
-  color: var(--text);
-}
-
-/* The visitor's own until they choose another. */
-.platforms li.yours,
-.platforms button[aria-pressed='true'] {
-  border-color: var(--accent-soft);
-  background: rgba(139, 77, 255, 0.18);
-  color: var(--text);
-}
-
-
-/* Google's badge: its artwork is left alone, with a quarter of its height
-   clear around it. */
-.play-badge {
-  display: inline-block;
-  margin-block: 2px 12px;
-}
-
-/* No mark beside the badge to say that it leaves the site. */
-a.play-badge[target='_blank']::after {
-  content: none;
-}
-
-.play-badge img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
-.meta,
-.all {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.all {
-  margin-top: 12px;
-}
-
-.all-toggle {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-/* A triangle that turns down once the list is open. */
-.all-toggle::before {
-  content: '▸';
-  display: inline-block;
-  width: 1.1em;
-  text-align: left;
-}
-
-.all-toggle[aria-expanded='true']::before {
-  content: '▾';
-}
-
-.all-toggle:hover {
-  color: var(--text);
-}
-
-.all ul {
-  padding: 0;
-  list-style: none;
-}
-
-/* Logo, architecture, then the file, in columns. */
-.all li {
-  display: grid;
-  grid-template-columns: 30px 5.6em minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding-block: 3px;
-}
-
-/* A gap between one system's files and the next's. */
-.all li.next-system {
-  margin-top: 12px;
-}
-
-.all li a {
-  overflow-wrap: anywhere;
-}
-
-.logo {
-  justify-self: center;
-  width: 18px;
-  height: 18px;
-}
-
-.logo.android {
-  width: 22px;
-}
-
-/* A wordmark rather than a logo, so wider than the rest. */
-.logo.ios {
-  width: 30px;
-}
-
-.logo.macos {
-  color: #d9d4e8;
-}
-
-.logo.windows {
-  color: #6fbcff;
-}
-
-.logo.linux,
-.logo.ios {
-  color: var(--text);
-}
-
-.logo.android {
-  color: #78d98b;
-}
-
-.badge {
-  padding: 1px 0;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--card);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.5;
-  text-align: center;
-  white-space: nowrap;
-}
-
-@media (max-width: 860px) {
-
-  /* The list is centered; its columns stay lined up. */
-  .all ul {
-    width: fit-content;
-    max-width: 100%;
-    margin-inline: auto;
-    text-align: left;
-  }
 }
 
 /* --- Players -------------------------------------------------------------- */
@@ -322,98 +115,6 @@ a.play-badge[target='_blank']::after {
 
 .hero .stage {
   max-width: 400px;
-}
-
-/* --- Internet radio ------------------------------------------------------- */
-
-.radio {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  align-items: center;
-  gap: 32px;
-  margin-bottom: 96px;
-  padding: 48px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--card);
-}
-
-.radio h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.9rem, 4vw, 2.8rem);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.radio p {
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-
-.radio .button {
-  margin-top: 28px;
-}
-
-/* Rings spreading from a transmitter. */
-.on-air {
-  position: relative;
-  display: grid;
-  place-items: center;
-  justify-self: center;
-  width: 100%;
-  max-width: 260px;
-  aspect-ratio: 1;
-}
-
-.on-air i {
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--accent-soft);
-  border-radius: 50%;
-  animation: broadcast 3s ease-out infinite;
-}
-
-/* Where each ring rests when nothing moves. */
-.on-air i:nth-child(1) {
-  scale: 0.55;
-  opacity: 0.55;
-}
-
-.on-air i:nth-child(2) {
-  scale: 0.775;
-  opacity: 0.35;
-  animation-delay: -1s;
-}
-
-.on-air i:nth-child(3) {
-  opacity: 0.18;
-  animation-delay: -2s;
-}
-
-.on-air span {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  width: 38%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--hot), var(--accent));
-  box-shadow: 0 0 40px rgba(139, 77, 255, 0.55);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-/* A broadcast mast: a dot sending waves both ways. */
-.on-air span::before {
-  content: '';
-  width: 42px;
-  height: 42px;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='2' fill='black'/%3E%3Cpath d='M8.5 12.5a5 5 0 0 1 0-7M15.5 5.5a5 5 0 0 1 0 7M5.7 15.3a9 9 0 0 1 0-12.6M18.3 2.7a9 9 0 0 1 0 12.6M12 11l-4 11M12 11l4 11M9.5 18h5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* --- Phones and tablets --------------------------------------------------- */
@@ -484,7 +185,6 @@ a.play-badge[target='_blank']::after {
   padding: 10px 18px;
 }
 
-
 .store .soon {
   padding: 9px 14px;
   border: 1px dashed rgba(181, 140, 255, 0.55);
@@ -553,325 +253,6 @@ a.play-badge[target='_blank']::after {
   image-rendering: auto;
 }
 
-.note {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-.formats .note {
-  max-width: 760px;
-  margin: 20px auto 0;
-}
-
-/* --- Sections ------------------------------------------------------------- */
-
-section h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.9rem, 4vw, 2.8rem);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.skins {
-  display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  align-items: center;
-  gap: 48px;
-  padding-block: 96px;
-}
-
-.skins>div>p {
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-
-.skins .stage {
-  max-width: 480px;
-}
-
-/* Side by side, the picture goes on the left. In the markup it follows the
-   text, which is the order narrow screens stack them in. */
-@media (min-width: 861px) {
-  .skins> :last-child {
-    order: -1;
-  }
-}
-
-.skin-formats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
-
-/* The link sits at the bottom, level with its neighbor's. */
-.skin-formats .feature {
-  display: flex;
-  flex-direction: column;
-}
-
-.skin-formats .more {
-  margin-top: auto;
-  padding-top: 14px;
-  align-self: flex-start;
-}
-
-/* Links out to other sites. */
-.more {
-  display: inline-block;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.more:hover {
-  text-decoration: underline;
-}
-
-.skin-formats h3 {
-  margin: 0 0 6px;
-}
-
-.skin-formats p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.make-your-own {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px 40px;
-  margin-block: 18px 96px;
-  padding: 28px;
-  border: 1px solid rgba(181, 140, 255, 0.45);
-  border-radius: 16px;
-  background: linear-gradient(120deg, rgba(139, 77, 255, 0.18), rgba(255, 178, 62, 0.08));
-}
-
-.make-your-own>div {
-  flex: 1 1 380px;
-}
-
-.make-your-own h3 {
-  margin: 0 0 4px;
-  font-size: 1.4rem;
-}
-
-.make-your-own p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.make-your-own .more {
-  margin-top: 14px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chips li {
-  padding: 4px 14px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--card);
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-}
-
-.features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  margin-top: 32px;
-}
-
-.feature {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-}
-
-.feature h3 {
-  margin: 14px 0 4px;
-}
-
-.feature p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.feature:hover {
-  border-color: rgba(181, 140, 255, 0.55);
-}
-
-/* A little equalizer on each card, which dances when pointed at. */
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 22px;
-}
-
-.bars i {
-  width: 5px;
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(var(--hot), var(--accent));
-  transform-origin: bottom;
-  transform: scaleY(0.45);
-}
-
-.bars i:nth-child(2) {
-  transform: scaleY(0.9);
-}
-
-.bars i:nth-child(3) {
-  transform: scaleY(0.65);
-}
-
-.bars i:nth-child(4) {
-  transform: scaleY(0.3);
-}
-
-.animate .feature:hover .bars i {
-  animation: bounce 0.7s ease-in-out infinite alternate;
-}
-
-.animate .feature:hover .bars i:nth-child(2) {
-  animation-delay: -0.5s;
-}
-
-.animate .feature:hover .bars i:nth-child(3) {
-  animation-delay: -0.25s;
-}
-
-.animate .feature:hover .bars i:nth-child(4) {
-  animation-delay: -0.6s;
-}
-
-.formats {
-  padding-block: 96px 0;
-  text-align: center;
-}
-
-.formats .chips {
-  justify-content: center;
-  max-width: 760px;
-  margin: 24px auto 0;
-}
-
-.closing {
-  padding-block: 112px 72px;
-  text-align: center;
-}
-
-.closing .button {
-  margin-top: 20px;
-}
-
-footer {
-  border-top: 1px solid var(--line);
-  padding-block: 32px 48px;
-  color: var(--muted);
-  text-align: center;
-}
-
-footer a {
-  margin-inline: 10px;
-}
-
-
-/* --- Visualizer presets --------------------------------------------------- */
-
-.visualizers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 48px;
-  padding-block: 72px;
-}
-
-.visualizers .intro {
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-
-.visualizers .button {
-  margin-top: 12px;
-}
-
-.preset-code {
-  min-width: 0;
-  margin: 0;
-}
-
-.preset-code pre {
-  margin: 0;
-  padding: 20px;
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #090710;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
-  font: 12.5px / 1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  text-align: left;
-}
-
-.preset-code figcaption {
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  text-align: center;
-}
-
-.preset-code .t-comment {
-  color: #877fa0;
-}
-
-.preset-code .t-keyword {
-  color: #c79bff;
-}
-
-.preset-code .t-header {
-  color: #ffb23e;
-}
-
-.preset-code .t-property {
-  color: #7fd4ff;
-}
-
-.preset-code .t-string {
-  color: #a8e08f;
-}
-
-.preset-code .t-number,
-.preset-code .t-color {
-  color: #ffd59a;
-}
-
-.preset-code .t-function {
-  color: #6fbcff;
-}
-
-.preset-code .t-builtin {
-  color: #ff9ec4;
-}
-
-.preset-code .t-control {
-  color: #8ff0d0;
-}
-
-.preset-code .t-operator {
-  color: #b4abcd;
-}
-
 /* --- Legal pages ---------------------------------------------------------- */
 
 .legal {
@@ -902,38 +283,9 @@ footer a {
   }
 }
 
-@keyframes drift {
-  to {
-    transform: translateX(-50%) translateY(40px) scale(1.08);
-  }
-}
-
-
 @keyframes scroll {
   to {
     transform: translateX(-50%);
-  }
-}
-
-@keyframes broadcast {
-  from {
-    scale: 0.4;
-    opacity: 0.75;
-  }
-
-  to {
-    scale: 1;
-    opacity: 0;
-  }
-}
-
-@keyframes bounce {
-  from {
-    transform: scaleY(0.2);
-  }
-
-  to {
-    transform: scaleY(1);
   }
 }
 
@@ -948,12 +300,12 @@ footer a {
     animation: none !important;
     transition: none !important;
   }
+
 }
 
 @media (max-width: 860px) {
 
-  .hero,
-  .skins {
+  .hero {
     grid-template-columns: 1fr;
   }
 
@@ -963,17 +315,6 @@ footer a {
 
   .lead {
     margin-inline: auto;
-  }
-
-  .platforms {
-    justify-content: center;
-  }
-
-  .visualizers {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding-block: 48px;
-    text-align: center;
   }
 
   .mobile {
@@ -990,35 +331,6 @@ footer a {
     align-items: center;
   }
 
-  .skins {
-    padding-block: 64px;
-  }
-
-  .features,
-  .skin-formats {
-    grid-template-columns: 1fr;
-  }
-
-  .make-your-own {
-    margin-bottom: 64px;
-  }
-
-  .radio {
-    grid-template-columns: 1fr;
-    margin-bottom: 64px;
-    padding: 28px 22px;
-    text-align: center;
-  }
-
-  .radio .chips {
-    justify-content: center;
-  }
-
-  /* Keeps the label and its new-tab icon on one line. */
-  .radio .button {
-    padding-inline: 12px;
-    font-size: 0.9rem;
-  }
 }
 
 @media (max-width: 480px) {
@@ -1029,4 +341,5 @@ footer a {
   .phones {
     gap: 10px;
   }
+
 }

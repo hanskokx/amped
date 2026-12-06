@@ -62,7 +62,7 @@ class _DownloadPickerState extends State<DownloadPicker> {
     return div(
       styles: Styles(
         display: Display.inlineBlock,
-        maxWidth: 480.px,
+        maxWidth: 640.px,
         margin: Spacing.symmetric(horizontal: Unit.auto),
         textAlign: TextAlign.center,
       ),

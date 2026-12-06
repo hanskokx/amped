@@ -1,3 +1,4 @@
+import 'package:amped_website/common/styles/colors.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -7,10 +8,12 @@ class IOS extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return svg(
-      classes: 'logo ios',
       viewBox: '0 0 30 18',
       styles: Styles(
         display: Display.inlineBlock,
+        width: 30.px,
+        height: 18.px,
+        color: AppColors.text,
       ),
       attributes: {
         'fill': 'currentColor',

@@ -58,6 +58,7 @@ abstract class InstallHelp {
     [
       p([Component.text(intro)]),
       ol(
+        classes: 'install-steps',
         styles: Styles(
           padding: Spacing.only(left: 1.4.em),
           boxSizing: BoxSizing.borderBox,
@@ -68,7 +69,11 @@ abstract class InstallHelp {
         [
           for (final step in steps)
             li(
-              styles: Styles(margin: Margin.symmetric(vertical: 8.px)),
+              styles: Styles(
+                margin: Margin.symmetric(vertical: 8.px),
+                color: AppColors.text,
+                fontWeight: FontWeight.normal,
+              ),
               step,
             ),
         ],
@@ -86,6 +91,14 @@ abstract class InstallHelp {
       ?more,
     ],
   );
+
+  @css
+  static List<StyleRule> get styles => [
+    css('.install-steps li::marker').styles(
+      color: AppColors.accentSoft,
+      fontWeight: FontWeight.w700,
+    ),
+  ];
 
   /// Plain words in a step.
   static Component text(String words) => Component.text(words);

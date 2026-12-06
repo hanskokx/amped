@@ -7,10 +7,11 @@ class SourceCode extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return svg(
-      classes: 'logo source',
       viewBox: '0 0 24 24',
       styles: Styles(
         display: Display.inlineBlock,
+        width: 18.px,
+        height: 18.px,
       ),
       attributes: {
         'fill': 'currentColor',

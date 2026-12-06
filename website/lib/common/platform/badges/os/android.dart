@@ -7,10 +7,12 @@ class Android extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return svg(
-      classes: 'logo android',
       viewBox: '2 5 20 15',
       styles: Styles(
         display: Display.inlineBlock,
+        width: 22.px,
+        height: 18.px,
+        color: Color.rgba(120, 217, 139, 1),
       ),
       attributes: {
         'fill': 'currentColor',

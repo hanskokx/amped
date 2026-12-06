@@ -57,7 +57,7 @@ class _OsSelectorState extends State<OsSelector> {
     return div([
       for (final Os os in availableOs)
         SelectableOs(
-          os.platform,
+          os,
           isSelected: activeOs == os,
           onSelect: () {
             setState(() {

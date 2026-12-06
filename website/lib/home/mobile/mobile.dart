@@ -1,4 +1,5 @@
 import 'package:amped_website/common/components/music_note_list.dart';
+import 'package:amped_website/common/components/section_title.dart';
 import 'package:amped_website/common/components/shine.dart';
 import 'package:amped_website/common/styles/colors.dart';
 import 'package:amped_website/common/styles/reveal.dart';
@@ -14,7 +15,7 @@ class Mobile extends StatelessComponent {
       section(id: 'mobile', [
         div(classes: 'mobile', [
           Reveal([
-            h2([Component.text('Also in your '), Shine('pocket.')]),
+            SectionTitle([Component.text('Also in your '), Shine('pocket.')]),
             p(classes: 'intro', [
               Component.text(
                 'Amped for Android, iPhone and iPad brings your skins with you, '

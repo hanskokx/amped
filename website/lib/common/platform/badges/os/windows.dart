@@ -7,10 +7,12 @@ class Windows extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return svg(
-      classes: 'logo windows',
       viewBox: '0 0 24 24',
       styles: Styles(
         display: Display.inlineBlock,
+        width: 18.px,
+        height: 18.px,
+        color: Color.rgba(111, 188, 255, 1),
       ),
       attributes: {
         'fill': 'currentColor',

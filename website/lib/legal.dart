@@ -1,3 +1,4 @@
+import 'package:amped_website/common/styles/colors.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -188,7 +189,10 @@ class LegalPage extends StatelessComponent {
       Document.head(title: 'Amped - $title'),
       article(classes: 'wrap legal', [
         h1([Component.text(title)]),
-        p(classes: 'meta', [Component.text('Last updated $_updated')]),
+        p(
+          styles: Styles(color: AppColors.muted, fontSize: 0.9.rem),
+          [Component.text('Last updated $_updated')],
+        ),
         for (final (heading, paragraphs) in _sections) ...[
           h2([Component.text(heading)]),
           for (final words in paragraphs) p([Component.text(words)]),
