@@ -23,8 +23,8 @@ list each, such as `[macos] [linux]`.
   in a sheet from a bar under the list, so the list keeps its room. The tabs,
   sources and buttons are bigger, a tab with no sources no longer shows the
   tracks of the one before, and a long press on a track or source says what
-  its menu is of. The artists and albums are a page beside the tracks, one
-  swipe or tap away, instead of a third of the width; picking one goes back
+  its menu is of. The artists and albums (and the covers of them) are pages beside the
+  tracks, one swipe or tap away, instead of a third of the width; picking one goes back
   to the tracks. Tablets get the same layout.
 - [all] Fixed a track sometimes playing on, out of reach of Stop, when another
   track was started or the track was stopped while it was still loading.

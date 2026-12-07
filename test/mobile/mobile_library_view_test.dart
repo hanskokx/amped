@@ -816,6 +816,22 @@ void main() {
     expect(track("Anthem").hitTestable(), findsOneWidget);
   });
 
+  testWidgets("covers are pages too: an artist, then an album, then tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-layout:covers"));
+    expect(key("library-page-browse"), findsOneWidget);
+    expect(key("library-page-1"), findsOneWidget);
+    expect(key("library-page-tracks"), findsOneWidget);
+    await tap(tester, key("library-page-browse"));
+    await tap(tester, find.text("Choir").first);
+    // On to the albums, not the tracks.
+    expect(find.text(text.mlAllAlbums), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("a tablet keeps the artists beside the tracks", (tester) async {
     await pump(tester, size: _tablet);
     expect(key("library-page-browse"), findsNothing);

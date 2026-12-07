@@ -1276,7 +1276,11 @@ class _LibraryViewState extends State<LibraryView> {
           final first = group.first;
           final count = {for (final t in group) t.album}.length;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
-          void tap() => _pickArtist(name, names);
+          void tap() {
+            _pickArtist(name, names);
+            _browsePage.advance();
+          }
+
           final picked = _artists.contains(name);
           return CoverItem(
             key: "artist:$name",
@@ -1318,7 +1322,11 @@ class _LibraryViewState extends State<LibraryView> {
           final first = group.first;
           final title = first.album!;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
-          void tap() => _pickAlbumOnly(title, titles);
+          void tap() {
+            _pickAlbumOnly(title, titles);
+            _browsePage.advance();
+          }
+
           final picked = _albums.contains(title);
           return CoverItem(
             key: "album:${entry.key}",
@@ -1360,28 +1368,45 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// Panels side by side with a bar between them, sharing the width as
   /// [flex] says.
+  /// [pages] as swipeable pages under tabs, for a phone's width.
+  Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
+      _BrowsePages(
+        key: _browsePages,
+        pager: _browsePage,
+        colors: colors,
+        pages: pages,
+        labels: labels,
+      );
+
+  /// What the filter is on a page: what is picked, or [all].
+  String _pickedOr(Set<String> picked, String all) =>
+      picked.isEmpty ? all : picked.join(" · ");
+
   Widget _coverColumns(
     List<Widget> panes,
     PlEditConfig colors, {
     List<int>? flex,
-  }) => Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, pane) in panes.indexed) ...[
-        if (i > 0)
-          SizedBox(
-            width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
-            child: Center(
-              child: SizedBox(
-                width: _dividerLine,
-                child: ColoredBox(color: colors.normal.withAlpha(215)),
-              ),
-            ),
-          ),
-        Expanded(flex: flex?[i] ?? 1, child: pane),
-      ],
-    ],
-  );
+    List<String>? labels,
+  }) => labels != null
+      ? _paged(colors, panes, labels)
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, pane) in panes.indexed) ...[
+              if (i > 0)
+                SizedBox(
+                  width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
+                  child: Center(
+                    child: SizedBox(
+                      width: _dividerLine,
+                      child: ColoredBox(color: colors.normal.withAlpha(215)),
+                    ),
+                  ),
+                ),
+              Expanded(flex: flex?[i] ?? 1, child: pane),
+            ],
+          ],
+        );
 
   /// The grid of covers for [items], with the scroll and keys of its panel.
   Widget _coverGrid(
@@ -2925,6 +2950,15 @@ class _LibraryViewState extends State<LibraryView> {
                                         ? "tracks"
                                         : _panes.last;
                                   }
+                                  List<String>? pagedLabels(
+                                    String a,
+                                    String b,
+                                    String c,
+                                  ) =>
+                                      widget.sourcesOnTop &&
+                                          constraints.maxWidth < _pagedBelow
+                                      ? [a, b, c]
+                                      : null;
                                   final Widget browserPane = _PaneFocus(
                                     key: _keyOf("browser"),
                                     id: "browser",
@@ -3029,41 +3063,57 @@ class _LibraryViewState extends State<LibraryView> {
                                         ),
                                       ),
                                     MusicLayout.covers when video =>
-                                      _coverColumns([
-                                        _coverGrid(
-                                          _artistTiles(
-                                            everything,
-                                            shows: true,
+                                      _coverColumns(
+                                        [
+                                          _coverGrid(
+                                            _artistTiles(
+                                              everything,
+                                              shows: true,
+                                            ),
+                                            colors,
+                                            id: "showCovers",
+                                            tileWidth: _coverSize(
+                                              "shows",
+                                              92,
+                                            ),
                                           ),
-                                          colors,
-                                          id: "showCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
+                                          _coverGrid(
+                                            _albumTiles(
+                                              everything,
+                                              shows: true,
+                                            ),
+                                            colors,
+                                            id: "seasonCovers",
+                                            tileWidth: _coverSize(
+                                              "shows",
+                                              92,
+                                            ),
                                           ),
+                                          _coverGrid(
+                                            _episodeTiles(tracks, paths),
+                                            colors,
+                                            id: "episodeCovers",
+                                            tileWidth: _coverSize(
+                                              "shows",
+                                              92,
+                                            ),
+                                          ),
+                                        ],
+                                        colors,
+                                        labels: pagedLabels(
+                                          _pickedOr(
+                                            _artists,
+                                            widget.localizations.mlColumnShow,
+                                          ),
+                                          _pickedOr(
+                                            _albums,
+                                            widget
+                                                .localizations
+                                                .mlColumnSeasons,
+                                          ),
+                                          widget.localizations.mlColumnEpisodes,
                                         ),
-                                        _coverGrid(
-                                          _albumTiles(
-                                            everything,
-                                            shows: true,
-                                          ),
-                                          colors,
-                                          id: "seasonCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
-                                          ),
-                                        ),
-                                        _coverGrid(
-                                          _episodeTiles(tracks, paths),
-                                          colors,
-                                          id: "episodeCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
-                                          ),
-                                        ),
-                                      ], colors),
+                                      ),
                                     MusicLayout.covers => _coverColumns(
                                       [
                                         _coverGrid(
@@ -3094,25 +3144,41 @@ class _LibraryViewState extends State<LibraryView> {
                                       ],
                                       colors,
                                       flex: const [2, 2, 3],
+                                      labels: pagedLabels(
+                                        _pickedOr(
+                                          _artists,
+                                          widget.localizations.mlAllArtists,
+                                        ),
+                                        _pickedOr(
+                                          _albums,
+                                          widget.localizations.mlAllAlbums,
+                                        ),
+                                        widget.localizations.mlTrackCount(
+                                          tracks.length,
+                                        ),
+                                      ),
                                     ),
                                     MusicLayout.browser =>
                                       widget.sourcesOnTop &&
                                               constraints.maxWidth < _pagedBelow
-                                          ? _BrowsePages(
-                                              key: _browsePages,
-                                              pager: _browsePage,
-                                              colors: colors,
-                                              browse: browserPane,
-                                              tracks: content,
-                                              filter: [
-                                                ..._artists,
-                                                ..._albums,
-                                              ].join(" · "),
-                                              allLabel: widget
-                                                  .localizations
-                                                  .mlAllArtists,
-                                              trackCount: widget.localizations
-                                                  .mlTrackCount(tracks.length),
+                                          ? _paged(
+                                              colors,
+                                              [browserPane, content],
+                                              [
+                                                _pickedOr(
+                                                  {
+                                                    ..._artists,
+                                                    ..._albums,
+                                                  },
+                                                  widget
+                                                      .localizations
+                                                      .mlAllArtists,
+                                                ),
+                                                widget.localizations
+                                                    .mlTrackCount(
+                                                      tracks.length,
+                                                    ),
+                                              ],
                                             )
                                           : Row(
                                               crossAxisAlignment:

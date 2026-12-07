@@ -895,6 +895,9 @@ class _Pager {
 
   /// Turns to [page]: 0 the artists and albums, 1 the tracks.
   void show(int page) => _state?._settle(page);
+
+  /// Turns to the page after the one shown, for what a pick there narrows.
+  void advance() => _state?._advance();
 }
 
 /// The artists and albums, and the tracks, as two pages to swipe between, under
@@ -906,23 +909,19 @@ class _BrowsePages extends StatefulWidget {
   const _BrowsePages({
     required this.pager,
     required this.colors,
-    required this.browse,
-    required this.tracks,
-    required this.filter,
-    required this.allLabel,
-    required this.trackCount,
+    required this.pages,
+    required this.labels,
     super.key,
   });
 
   final _Pager pager;
   final PlEditConfig colors;
-  final Widget browse;
-  final Widget tracks;
 
-  /// What is picked, or empty for everything.
-  final String filter;
-  final String allLabel;
-  final String trackCount;
+  /// The pages, the last of them the tracks, which it opens on.
+  final List<Widget> pages;
+
+  /// What each page's tab says: what is picked on it, or what it lists.
+  final List<String> labels;
 
   @override
   State<_BrowsePages> createState() => _BrowsePagesState();
@@ -933,7 +932,7 @@ class _BrowsePagesState extends State<_BrowsePages>
   /// The page shown, 0 to 1, between two while it moves.
   late final AnimationController _page = AnimationController.unbounded(
     vsync: this,
-    value: 1,
+    value: (widget.pages.length - 1).toDouble(),
   );
 
   @override
@@ -955,6 +954,10 @@ class _BrowsePagesState extends State<_BrowsePages>
     super.dispose();
   }
 
+  int get _shown => _page.value.round();
+
+  void _advance() => _settle(min(_shown + 1, widget.pages.length - 1));
+
   void _settle(int page) => unawaited(
     _page.animateTo(
       page.toDouble(),
@@ -972,18 +975,17 @@ class _BrowsePagesState extends State<_BrowsePages>
           animation: _page,
           builder: (context, _) => Row(
             children: [
-              _tab(
-                key: "library-page-browse",
-                text: widget.filter.isEmpty ? widget.allLabel : widget.filter,
-                on: _page.value < 0.5,
-                index: 0,
-              ),
-              _tab(
-                key: "library-page-tracks",
-                text: widget.trackCount,
-                on: _page.value >= 0.5,
-                index: 1,
-              ),
+              for (final (i, label) in widget.labels.indexed)
+                _tab(
+                  key: i == widget.pages.length - 1
+                      ? "library-page-tracks"
+                      : i == 0
+                      ? "library-page-browse"
+                      : "library-page-$i",
+                  text: label,
+                  on: _shown == i,
+                  index: i,
+                ),
             ],
           ),
         ),
@@ -997,15 +999,15 @@ class _BrowsePagesState extends State<_BrowsePages>
                   if (width <= 0) return;
                   _page.value = (_page.value - details.delta.dx / width).clamp(
                     0.0,
-                    1.0,
+                    (widget.pages.length - 1).toDouble(),
                   );
                 },
                 onHorizontalDragEnd: (details) {
                   final flick = -(details.primaryVelocity ?? 0);
                   _settle(
                     flick.abs() > 300
-                        ? (flick > 0 ? 1 : 0)
-                        : (_page.value >= 0.5 ? 1 : 0),
+                        ? (flick > 0 ? _page.value.ceil() : _page.value.floor())
+                        : _shown,
                   );
                 },
                 child: ClipRect(
@@ -1014,14 +1016,11 @@ class _BrowsePagesState extends State<_BrowsePages>
                     builder: (context, _) => Stack(
                       fit: StackFit.expand,
                       children: [
-                        Transform.translate(
-                          offset: Offset(-_page.value * width, 0),
-                          child: widget.browse,
-                        ),
-                        Transform.translate(
-                          offset: Offset((1 - _page.value) * width, 0),
-                          child: widget.tracks,
-                        ),
+                        for (final (i, page) in widget.pages.indexed)
+                          Transform.translate(
+                            offset: Offset((i - _page.value) * width, 0),
+                            child: page,
+                          ),
                       ],
                     ),
                   ),
