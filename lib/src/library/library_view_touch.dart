@@ -121,6 +121,9 @@ class _TouchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? colors.current : colors.normal;
+    final height = (_Touch.maybeOf(context)?.compact ?? false)
+        ? _compactTarget
+        : _touchButtonHeight;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -138,10 +141,10 @@ class _TouchButton extends StatelessWidget {
             ),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
+            constraints: BoxConstraints(
               minWidth: 36,
-              minHeight: _touchButtonHeight,
-              maxHeight: _touchButtonHeight,
+              minHeight: height,
+              maxHeight: height,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 7),

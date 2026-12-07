@@ -48,6 +48,7 @@ class LibraryView extends StatefulWidget {
     required this.onEnqueue,
     required this.onContextMenu,
     this.buttonBuilder,
+    this.searchController,
     this.sections,
     this.skin,
     this.playlists,
@@ -75,6 +76,11 @@ class LibraryView extends StatefulWidget {
     this.onAddMedia = _addNothing,
     this.onSourceMenu,
   });
+
+  /// The text of the search box, kept by whoever builds the view (which may be
+  /// built anew, as a window changes size) so that the search is not lost;
+  /// the view has its own without one.
+  final TextEditingController? searchController;
 
   /// Whether the library is used by touch: rows and buttons are bigger,
   /// lists are swiped, a long press opens the menu a right-click does, and a
@@ -202,7 +208,8 @@ class LibraryView extends StatefulWidget {
 }
 
 class _LibraryViewState extends State<LibraryView> {
-  final TextEditingController _query = TextEditingController();
+  late final TextEditingController _query =
+      widget.searchController ?? TextEditingController();
   final FocusNode _queryFocus = FocusNode();
 
   /// The artists and albums picked on the left; none of either shows
@@ -498,9 +505,9 @@ class _LibraryViewState extends State<LibraryView> {
   void dispose() {
     LibraryView.searchRequest.removeListener(_takeSearchRequest);
     _cancelPrompt?.cancel();
-    _query
-      ..removeListener(_changed)
-      ..dispose();
+    _query.removeListener(_changed);
+    // One that was given outlives the view: the owner keeps the search.
+    if (widget.searchController == null) _query.dispose();
     _queryFocus.dispose();
     _playlistScroll.dispose();
     _compactScroll.dispose();
@@ -5338,7 +5345,11 @@ class _VideoControls extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: SizedBox(
-                  height: _Touch.of(context) ? _touchButtonHeight - 2 : 14,
+                  height: (_Touch.maybeOf(context)?.compact ?? false)
+                      ? _compactTarget
+                      : _Touch.of(context)
+                      ? _touchButtonHeight - 2
+                      : 14,
                   child: Center(
                     widthFactor: 1,
                     child: Text(

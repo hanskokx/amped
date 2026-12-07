@@ -331,6 +331,20 @@ void main() {
     expect(key("library-view"), findsNothing);
   });
 
+  testWidgets("a search survives a tablet shrinking to a phone and back", (
+    tester,
+  ) async {
+    await pump(tester, size: _tablet);
+    await tester.enterText(find.byType(EditableText), "ballad");
+    await wait(tester);
+    await pump(tester);
+    expect(searchText(tester), "ballad");
+    expect(find.text("Anthem"), findsNothing);
+    await pump(tester, size: _tablet);
+    expect(searchText(tester), "ballad");
+    expect(find.text("Anthem"), findsNothing);
+  });
+
   testWidgets("crossing the breakpoint keeps the state of the view", (
     tester,
   ) async {

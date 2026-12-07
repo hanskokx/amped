@@ -748,20 +748,24 @@ class _DetailsBar extends StatelessWidget {
           child: SafeArea(
             child: SizedBox(
               height: height,
-              child: _DetailsPanel(
-                key: ValueKey(panel.details.cover?.key),
-                inSheet: true,
-                details: panel.details,
-                colors: colors,
-                label: panel.label,
-                maxHeight: height / 2,
-                totalMax: height,
-                collapsed: false,
-                onToggle: () => Navigator.of(sheet).pop(),
-                extra: 0,
-                onGrow: (_, _) {},
-                onOpenArtwork: panel.onOpenArtwork,
-                onSeek: panel.onSeek,
+              // The text takes all the sheet there is, beside the picture.
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _DetailsPanel(
+                  key: ValueKey(panel.details.cover?.key),
+                  inSheet: true,
+                  details: panel.details,
+                  colors: colors,
+                  label: panel.label,
+                  maxHeight: min(160, height / 3),
+                  totalMax: height,
+                  collapsed: false,
+                  onToggle: () => Navigator.of(sheet).pop(),
+                  extra: max(0, height - min(160, height / 3) - 56),
+                  onGrow: (_, _) {},
+                  onOpenArtwork: panel.onOpenArtwork,
+                  onSeek: panel.onSeek,
+                ),
               ),
             ),
           ),

@@ -189,6 +189,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// Whether the box was last laid out as a tablet's.
   bool _tablet = false;
 
+  /// The search, kept here so that it outlives the view inside, which a
+  /// change of the window's size may build anew.
+  final TextEditingController _search = TextEditingController();
+
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
     tagsOf: _tagsOf,
@@ -207,6 +211,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     // The Music library is part of the Media Library without being added:
     // the system asks whether it may be, the first time.
     if (shell.music case final MusicAppLibrary music) unawaited(music.load());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   TrackTags? _tagsOf(String location) {
@@ -513,6 +523,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   ) {
     final text = shell.localizations;
     return LibraryView(
+      searchController: _search,
       touch: true,
       sourcesOnTop: phone,
       // Where a phone has no local library of its own, the view
@@ -544,9 +555,14 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           unawaited(shell.savedPlaylists.removeAt(id, indices)),
       onMoveInPlaylist: (id, indices, to) =>
           unawaited(shell.savedPlaylists.move(id, indices, to)),
-      onPlaylistMenu: (id) => _menu(_actions.playlistMenu(id)),
-      onPlaylistTrackMenu: (id, indices, paths) =>
-          _menu(_actions.playlistTrackMenu(id, indices, paths)),
+      onPlaylistMenu: (id) => _menu(
+        _actions.playlistMenu(id),
+        title: shell.savedPlaylists.byId(id)?.name,
+      ),
+      onPlaylistTrackMenu: (id, indices, paths) => _menu(
+        _actions.playlistTrackMenu(id, indices, paths),
+        title: _tracksTitle(paths),
+      ),
     );
   }
 }
