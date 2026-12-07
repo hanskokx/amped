@@ -17,6 +17,8 @@ list each, such as `[macos] [linux]`.
 ## Unreleased
 
 - [mobile] The Media Library is easier to use on phones and tablets.
+- [mobile] Adding or editing a media source no longer shows two back buttons;
+  the page's own steps back from a form to the kinds, and from there out.
 - [all] The Media Library has a new layout, now the default for music: pick an
   artist to list their albums, then an album to list its tracks. An artist with
   one album goes straight to the tracks. Layouts you chose before are kept.

@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped/src/app/content_width.dart";
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/preferences_subpage_header.dart";
 import "package:amped/src/features/remote_source/widgets/source_panel.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
@@ -423,6 +424,30 @@ void main() {
     await tap(tester, add);
     expect(find.text(text.libraryChooseSourceType), findsOneWidget);
     expect(key("source:$home"), findsNothing);
+  });
+
+  testWidgets("the kinds and the form have one back button, the page's", (
+    tester,
+  ) async {
+    await pump(tester);
+    final inHeader = find.descendant(
+      of: find.byType(PreferencesSubpageHeader),
+      matching: find.byType(IconButton),
+    );
+    final add = key("action:${text.mobileAddSourceRow}");
+    await tester.ensureVisible(add);
+    await tap(tester, add);
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    expect(inHeader, findsNothing);
+    // On to a form, which has no arrow either; back goes to the kinds first.
+    await tap(tester, find.text("Jellyfin").first);
+    expect(inHeader, findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text(text.libraryChooseSourceType), findsNothing);
   });
 
   testWidgets("with no server, the Remote tab still adds one", (tester) async {
