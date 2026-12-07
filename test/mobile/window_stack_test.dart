@@ -72,12 +72,14 @@ WindowSpec _playlist({double? resized, double? width}) => WindowSpec.resizable(
   width: width,
 );
 
-WindowSpec _visualizer({double? resized}) => WindowSpec.resizable(
-  minHeight: 116,
-  height: 145,
-  resized: resized,
-  fills: 600,
-);
+WindowSpec _visualizer({double? resized, double? width}) =>
+    WindowSpec.resizable(
+      minHeight: 116,
+      height: 145,
+      resized: resized,
+      fills: 600,
+      width: width,
+    );
 
 WindowSpec _mediaLibrary({double? resized}) =>
     WindowSpec.resizable(minHeight: 232, height: 348, resized: resized);
@@ -164,18 +166,103 @@ void main() {
       expect(shown.places[_library]!.rect.height, 232);
     });
 
-    test("a widened window widens its column, within the screen", () {
-      final shown = _tablet({
-        _main: _small,
-        _pl: _playlist(width: 400),
-        _library: const WindowSpec.resizable(
-          minHeight: 232,
-          height: 232,
-          width: 900,
-        ),
-      }).arrange(WindowStack.defaultColumns);
-      expect(shown.widths, [275, 400, 590]);
+    test("a widened window pushes aside what it would cover", () {
+      // Each sits at the top of its column, so none can span another.
+      final shown =
+          _tablet({
+            _main: _small,
+            _pl: _playlist(width: 400),
+            _library: const WindowSpec.resizable(
+              minHeight: 232,
+              height: 232,
+              width: 900,
+            ),
+          }).arrange([
+            [_main],
+            [_pl],
+            [_library],
+          ]);
       expect(shown.lefts, [0, 275, 675]);
+      expect(shown.places[_library]!.rect.width, 590);
+    });
+
+    test("a widened window spans the column beside it where that has room", () {
+      // The library ends above the playlist, which is under it.
+      final shown =
+          _tablet({
+            _main: _small,
+            _eq: _small,
+            _pl: _playlist(resized: 150, width: 550),
+            _library: const WindowSpec.resizable(
+              minHeight: 116,
+              height: 116,
+              width: 0,
+            ),
+          }).arrange([
+            [_main, _eq, _pl],
+            [_library],
+          ]);
+      expect(shown.lefts, [0, 275]);
+      expect(shown.places[_pl]!.rect.width, 550);
+      expect(shown.places[_library]!.rect.left, 275);
+      expect(shown.size.width, 550);
+    });
+
+    test("the media library and visualizer span the next column too", () {
+      const short = WindowSpec.resizable(
+        minHeight: 116,
+        height: 116,
+        width: 0,
+      );
+      final library =
+          _tablet({
+            _main: _small,
+            _eq: _small,
+            _library: const WindowSpec.resizable(
+              minHeight: 116,
+              height: 116,
+              resized: 150,
+              width: 550,
+            ),
+            _vis: _visualizer(resized: 116),
+          }).arrange([
+            [_main, _eq, _library],
+            [_vis],
+          ]);
+      expect(library.places[_library]!.rect.width, 550);
+      expect(library.places[_vis]!.rect.left, 275);
+      expect(library.size.width, 550);
+
+      final vis =
+          _tablet({
+            _main: _small,
+            _eq: _small,
+            _vis: _visualizer(resized: 150, width: 550),
+            _library: short,
+          }).arrange([
+            [_main, _eq, _vis],
+            [_library],
+          ]);
+      expect(vis.places[_vis]!.rect.width, 550);
+      expect(vis.places[_library]!.rect.left, 275);
+      expect(vis.size.width, 550);
+
+      // A window that reaches the height of the span is pushed aside by it.
+      final pushed =
+          _tablet({
+            _main: _small,
+            _eq: _small,
+            _vis: _visualizer(resized: 150, width: 550),
+            _library: const WindowSpec.resizable(
+              minHeight: 232,
+              height: 300,
+              width: 0,
+            ),
+          }).arrange([
+            [_main, _eq, _vis],
+            [_library],
+          ]);
+      expect(pushed.places[_library]!.rect.left, 550);
     });
 
     test("the visualizer fills what shaded windows leave", () {

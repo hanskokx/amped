@@ -198,7 +198,10 @@ class StackArrangement {
   final List<double> lefts, widths;
 
   Size get size => Size(
-    widths.isEmpty ? 0 : lefts.last + widths.last,
+    max(
+      widths.isEmpty ? 0 : lefts.last + widths.last,
+      places.values.fold(0, (widest, p) => max(widest, p.rect.right)),
+    ),
     places.values.fold(0, (tallest, p) => max(tallest, p.rect.bottom)),
   );
 }
@@ -321,6 +324,8 @@ class StackMetrics {
     final lefts = <double>[];
     final widths = <double>[];
     var left = 0.0;
+    // The windows widened past their columns, which reach over the ones after.
+    final spans = <Rect>[];
     for (var i = 0; i < flowed.length; i++) {
       final column = flowed[i];
       final base = column.contains(SkinWindow.main)
@@ -370,21 +375,37 @@ class StackMetrics {
         );
       }
 
+      final heights = [
+        for (final window in column)
+          window == flexible ? filled! : heightOf(window),
+      ];
+      // A window widened past its column spans the columns after it, which
+      // only make way where they have windows at the same height.
+      var at = 0.0;
+      for (final height in heights) {
+        for (final span in spans) {
+          if (span.top < at + height && at < span.bottom) {
+            left = max(left, span.right);
+          }
+        }
+        at += height;
+      }
+
       var top = 0.0;
-      var widest = column.isEmpty ? base : 0.0;
+      var widest = 0.0;
       for (var j = 0; j < column.length; j++) {
         final window = column[j];
-        final height = window == flexible ? filled! : heightOf(window);
         final width = widthOf(window);
-        places[window] = PlacedWindow(
-          window,
-          i,
-          j,
-          Rect.fromLTWH(left, top, width, height),
-        );
-        top += height;
-        widest = max(widest, width);
+        final rect = Rect.fromLTWH(left, top, width, heights[j]);
+        places[window] = PlacedWindow(window, i, j, rect);
+        top += heights[j];
+        if (width > base) {
+          spans.add(rect);
+        } else {
+          widest = max(widest, width);
+        }
       }
+      if (widest == 0) widest = base;
       lefts.add(left);
       widths.add(widest);
       left += widest;
