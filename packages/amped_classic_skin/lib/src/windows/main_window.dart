@@ -77,7 +77,13 @@ class _Sprite extends StatelessWidget {
 }
 
 /// A [SkinButton] at a fixed position.
-class _Button extends StatelessWidget {
+/// How far a double tap on Previous or Next moves the playback.
+const Duration skipJump = Duration(seconds: 15);
+
+/// How long after a tap a second one still counts as a double tap.
+const Duration _doubleTapWindow = Duration(milliseconds: 300);
+
+class _Button extends StatefulWidget {
   const _Button({
     required this.left,
     required this.top,
@@ -86,6 +92,8 @@ class _Button extends StatelessWidget {
     required this.pressedSrc,
     required this.onPressed,
     required this.cursor,
+    this.jump,
+    this.onJump,
   });
 
   final double left;
@@ -96,17 +104,52 @@ class _Button extends StatelessWidget {
   final VoidCallback? onPressed;
   final MouseCursor cursor;
 
+  /// Where a double tap moves the playback, on a phone; null for a button
+  /// that has no double tap.
+  final Duration? jump;
+  final void Function(Duration delta)? onJump;
+
+  @override
+  State<_Button> createState() => _ButtonState();
+}
+
+class _ButtonState extends State<_Button> {
+  Timer? _pending;
+
+  @override
+  void dispose() {
+    _pending?.cancel();
+    super.dispose();
+  }
+
+  /// The first tap waits for a second one; alone, it does what the button
+  /// does.
+  void _tapped() {
+    final pending = _pending;
+    if (pending != null) {
+      pending.cancel();
+      _pending = null;
+      widget.onJump?.call(widget.jump!);
+      return;
+    }
+    _pending = Timer(_doubleTapWindow, () {
+      _pending = null;
+      widget.onPressed?.call();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final doubleTap = widget.jump != null && ClassicHandheld.of(context);
     return Positioned(
-      left: left,
-      top: top,
+      left: widget.left,
+      top: widget.top,
       child: SkinButton(
-        image: image,
-        src: src,
-        pressedSrc: pressedSrc,
-        onPressed: onPressed,
-        cursor: cursor,
+        image: widget.image,
+        src: widget.src,
+        pressedSrc: widget.pressedSrc,
+        onPressed: doubleTap ? _tapped : widget.onPressed,
+        cursor: widget.cursor,
       ),
     );
   }
@@ -211,6 +254,13 @@ class _NormalLayout extends StatelessWidget {
               player.stop,
               player.next,
             ][i],
+            // On a phone a second tap skips 15 seconds instead.
+            jump: switch (i) {
+              0 => -skipJump,
+              4 => skipJump,
+              _ => null,
+            },
+            onJump: player.seekBy,
             cursor: normal,
           ),
         _Button(

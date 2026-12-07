@@ -123,6 +123,9 @@ abstract interface class ClassicPlayer implements Listenable {
   void stop();
   void next();
   void prev();
+
+  /// Moves the playback position by [delta] (negative goes back).
+  void seekBy(Duration delta);
   Future<void> playIndex(int index);
   void setSeek(int value);
   void setVolume(int value);

@@ -937,6 +937,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   /// Left/Right arrows (`FFWD5S`/`REW5S`): seek by [delta].
+  @override
   void seekBy(Duration delta) {
     final total = playlist.currentEntry?.duration;
     if (!(playing || paused) || total == null || total == Duration.zero) return;

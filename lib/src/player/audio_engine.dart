@@ -122,12 +122,17 @@ class AudioEngine {
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
+    // Taken before anything is awaited: a later play or stop supersedes
+    // this one, which then leaves nothing of its own playing.
+    final token = ++_playToken;
     if (!await init()) return null;
+    if (token != _playToken) return null;
     if (crossfade != null && crossfade > Duration.zero && _playing) {
       await _fadeOutCurrent(crossfade);
     } else {
-      await stop();
+      await _release();
     }
+    if (token != _playToken) return null;
     final AudioSource source;
     NetworkStream? stream;
     try {
@@ -150,12 +155,19 @@ class AudioEngine {
           : await _soloud.loadFile(location, mode: LoadMode.disk);
     } on Object catch (error) {
       stream?.close();
+      if (token != _playToken) return null;
       Arcane.log(
         "Could not open the stream",
         level: Level.warning,
         module: "AudioEngine",
         metadata: {"location": location, "error": "$error"},
       );
+      return null;
+    }
+    if (token != _playToken) {
+      // Another track (or a stop) came while this one loaded: it must not
+      // start, or it would play on, unknown to the engine, over the other.
+      await _closeLoaded(source, stream);
       return null;
     }
     _source = source;
@@ -178,6 +190,23 @@ class AudioEngine {
     }
     // A live stream has no length; the player then shows no seek position.
     return stream != null ? Duration.zero : _soloud.getLength(source);
+  }
+
+  /// Incremented by every [play] and [stop]; a [play] whose number is no
+  /// longer current has been superseded.
+  int _playToken = 0;
+
+  /// Drops a source that was loaded but will not play.
+  Future<void> _closeLoaded(AudioSource source, NetworkStream? stream) async {
+    await _streamData?.cancel();
+    _streamData = null;
+    if (identical(_stream, stream)) _stream = null;
+    stream?.close();
+    try {
+      await _soloud.disposeSource(source);
+    } on Object {
+      // Already gone.
+    }
   }
 
   /// A buffer stream that plays [stream] (from [location]) as it arrives.
@@ -325,6 +354,12 @@ class AudioEngine {
 
   /// Stops playback and releases the track (both tracks while crossfading).
   Future<void> stop() async {
+    _playToken++;
+    await _release();
+  }
+
+  /// Releases what plays, without superseding a [play] that is starting.
+  Future<void> _release() async {
     _fadeIn = null;
     await _stopOutgoing();
     final source = _source;
@@ -346,7 +381,17 @@ class AudioEngine {
 
   void seek(Duration position) {
     // A live stream can't seek.
-    if (_playing && !_isLiveStream) _soloud.seek(_handle!, position);
+    if (!_playing || _isLiveStream) return;
+    try {
+      _soloud.seek(_handle!, position);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not seek",
+        level: Level.warning,
+        module: "AudioEngine",
+        metadata: {"error": "$error"},
+      );
+    }
   }
 
   /// [volume] is 0..1.
