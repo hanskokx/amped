@@ -50,7 +50,9 @@ void main() {
   Future<void> show(
     WidgetTester tester,
     MediaLibrary library, {
-    LibraryViewSettings settings = const LibraryViewSettings(),
+    LibraryViewSettings settings = const LibraryViewSettings(
+      musicLayout: MusicLayout.browser,
+    ),
     ValueChanged<LibraryViewSettings>? onChanged,
     Future<Uint8List?> Function(String path)? covers,
     void Function(List<String>)? onPlay,
@@ -1234,7 +1236,7 @@ void main() {
     expect(LibraryViewSettings.load(await _empty()).musicSortColumn, isNull);
     expect(
       LibraryViewSettings.load(await _empty()).musicLayout,
-      MusicLayout.browser,
+      MusicLayout.drill,
     );
     await const LibraryViewSettings(
       musicLayout: MusicLayout.split,
