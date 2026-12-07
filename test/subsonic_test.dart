@@ -193,6 +193,28 @@ void main() {
     );
 
     test(
+      "a lost password asks for a new one, and signing in loads it",
+      () async {
+        final config = await add();
+        store.logins.clear();
+        await manager.open(config.id);
+        expect(manager.errorOf(config.id), contains("No saved password"));
+        expect(manager.needsLogin(config.id), isTrue);
+        // A wrong password changes nothing.
+        await expectLater(
+          manager.reauthenticate(config.id, secret: "nope"),
+          throwsA(isA<RemoteAuthException>()),
+        );
+        expect(manager.needsLogin(config.id), isTrue);
+        await manager.reauthenticate(config.id, secret: "secret");
+        expect(manager.needsLogin(config.id), isFalse);
+        expect(manager.errorOf(config.id), isNull);
+        expect(store.logins.values.single.password, "secret");
+        expect(manager.nameOf(config.id), "Home");
+      },
+    );
+
+    test(
       "adding checks the server, and a refused sign-in adds nothing",
       () async {
         await expectLater(

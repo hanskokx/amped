@@ -1,11 +1,13 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../features/remote_source/classes/remote_source_type.dart";
 import "../library/library_sources.dart";
 import "../library/library_view.dart";
 import "../library/library_view_settings.dart";
@@ -361,6 +363,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   /// Reads the source [id] anew: the phone's music, or from its server.
   Future<void> _refresh(String id) async {
+    final isBooks = id.startsWith(bookSourcePrefix);
+    final server = isBooks ? id.substring(bookSourcePrefix.length) : id;
     if (id == musicSourceId || id.startsWith(folderSourcePrefix)) {
       final music = shell.music;
       if (music is MusicAppLibrary && !(music.allowed ?? false)) {
@@ -368,12 +372,48 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       } else {
         await music?.rescan();
       }
-    } else if (id.startsWith(bookSourcePrefix)) {
-      final server = id.substring(bookSourcePrefix.length);
+    } else if (shell.sources.needsLogin(server)) {
+      await _reauthenticate(server);
+      if (isBooks) await shell.sources.openBooks(server);
+    } else if (isBooks) {
       await shell.sources.reload(server);
       await shell.sources.openBooks(server);
     } else {
       await shell.sources.reload(id);
+    }
+  }
+
+  /// Signs the source [id] in again: in the browser for the ones that signed
+  /// in there (Plex), else with a secret asked for here.
+  Future<void> _reauthenticate(String id) async {
+    final text = shell.localizations;
+    String? secret;
+    if (!await shell.sources.reauthenticatesInBrowser(id)) {
+      if (!mounted) return;
+      final label = switch (shell.sources.typeOf(id)) {
+        RemoteSourceType.soundcloud => text.librarySoundCloudClientSecret,
+        RemoteSourceType.audiobookshelf => text.librarySourceApiToken,
+        _ => text.remoteLoginPassword,
+      };
+      secret = await showDialog<String>(
+        context: shell.navigatorKey.currentContext ?? context,
+        builder: (_) => _SecretDialog(
+          title: shell.sources.nameOf(id) ?? "",
+          label: label,
+          text: text,
+        ),
+      );
+      if (secret == null || secret.isEmpty) return;
+    }
+    try {
+      await shell.sources.reauthenticate(id, secret: secret);
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(
+        SnackBar(content: Text(text.remoteLoginFailed("$error"))),
+      );
     }
   }
 
@@ -548,4 +588,54 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ),
     );
   }
+}
+
+/// Asks for the password, token or client secret of a remote source.
+class _SecretDialog extends StatefulWidget {
+  const _SecretDialog({
+    required this.title,
+    required this.label,
+    required this.text,
+  });
+
+  final String title;
+  final String label;
+  final AppLocalizations text;
+
+  @override
+  State<_SecretDialog> createState() => _SecretDialogState();
+}
+
+class _SecretDialogState extends State<_SecretDialog> {
+  final TextEditingController _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      key: const ValueKey("source-password"),
+      controller: _password,
+      autofocus: true,
+      obscureText: true,
+      decoration: InputDecoration(labelText: widget.label),
+      onSubmitted: (value) => Navigator.of(context).pop(value),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(widget.text.cancel),
+      ),
+      FilledButton(
+        key: const ValueKey("source-password-confirm"),
+        onPressed: () => Navigator.of(context).pop(_password.text),
+        child: Text(widget.text.remoteLoginSignIn),
+      ),
+    ],
+  );
 }

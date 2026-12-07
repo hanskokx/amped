@@ -965,6 +965,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlSectionNoSources => 'None added';
 
   @override
+  String get mlSourceSignInAgain => 'Sign in again';
+
+  @override
   String get mlSourceUnavailable => 'This source can\'t be browsed yet.';
 
   @override

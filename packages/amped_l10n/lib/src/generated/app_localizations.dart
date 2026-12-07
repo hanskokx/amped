@@ -1744,6 +1744,12 @@ abstract class AppLocalizations {
   /// **'None added'**
   String get mlSectionNoSources;
 
+  /// Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get mlSourceSignInAgain;
+
   /// Message in the Media Library's track pane when the selected source has no tracks to list.
   ///
   /// In en, this message translates to:
