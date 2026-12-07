@@ -22,30 +22,15 @@ list each, such as `[macos] [linux]`.
   entitlements files.
 - [macos] When hiding the application in macOS, the application would
   immediately re-activate.
+- [web] The website's Visualizer Studio is rebuilt with the same code as the
+  app's.
 - [desktop] The Visualizer Studio is now part of the app. **Launch
   Visualization Studio**, in the Visualizer settings, opens it in a window of
-  its own, with a tab for each preset you're editing. A tab is named for the
-  preset, shows a dot while it has unsaved changes, and asks before closing
-  with edits unsaved. Tabs you aren't looking at stop drawing.
-- [desktop] Each visualizer in Preferences now has an edit button, which opens
-  it in the studio, in a new tab if the studio is already open. The ones you
-  added also have a delete button.
-- [desktop] Dropping a visualizer file on the studio opens it in a new tab.
-  Saving adds it to your visualizers under the name in its code.
-- [desktop] The studio's preview follows what Amped is playing, and its sound
-  panel offers the demo signal or the current track.
+  its own, with a tab for each preset you're editing.
 - [desktop] Preferences and the app's other windows now share the website's
   look, with colors taken from the skin.
-- [web] The website's Visualizer Studio is rebuilt with the same code as the
-  app's. It has a right-click menu with Cut, Copy and Paste, text you can
-  select in the editor and the language reference, and panels that glide to the
-  side when the studio fills the window.
 - [web] The studio's new **Open in Amped** button opens the preset in the app's
   studio. When Amped doesn't answer, it says so and points to the download.
-- [web] Code samples in the language reference no longer show quotes and
-  angle brackets as codes such as `&quot;`.
-- [web] An error message beside the editor now follows your edits, instead of
-  quoting code you've already fixed.
 
 ## 0.1.7
 
