@@ -194,6 +194,8 @@ void main() {
       SourceLocation.parse(entry.location)!.itemId,
   ];
 
+  String trackPath(String item) => SourceLocation.build(home, item);
+
   /// Past the wait in which a second tap is a double tap.
   Future<void> wait(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 1));
@@ -226,10 +228,11 @@ void main() {
       tester.getBottomLeft(chip(home)).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
     );
-    // The desktop's panes: the artists beside the tracks, under their
-    // headings.
+    // The desktop's panes: the artists beside the tracks. The tracks have
+    // no headings on a phone: each is a row of two lines.
     expect(find.text(text.mlAllArtists), findsOneWidget);
-    expect(find.text(text.mlColumnTitle), findsOneWidget);
+    expect(find.text(text.mlColumnTitle), findsNothing);
+    expect(find.textContaining("Band"), findsWidgets);
   });
 
   testWidgets("on a tablet the sources are in a tree beside the library", (
@@ -670,6 +673,33 @@ void main() {
     await tap(tester, track("Ballad"));
     await enqueue(tester);
     expect(queued(), ["b"]);
+  });
+
+  testWidgets("a phone's rows say the artist and album under the title", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text("Band · Band Record"), findsWidgets);
+    // A tablet keeps its table, with the headings.
+    await pump(tester, size: _tablet);
+    expect(find.text(text.mlColumnTitle), findsOneWidget);
+    expect(find.text("Band · Band Record"), findsNothing);
+  });
+
+  testWidgets("on a phone, selecting has boxes, a count and Done", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(key("check:${trackPath("a")}"), findsNothing);
+    await tap(tester, key("library-select"));
+    expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
+    expect(key("check:${trackPath("a")}"), findsOneWidget);
+    await tap(tester, track("Anthem"));
+    await tap(tester, track("Chorale"));
+    expect(find.text(text.mlTouchSelectedCount(2)), findsOneWidget);
+    await tap(tester, find.text(text.mlTouchDone));
+    expect(key("check:${trackPath("a")}"), findsNothing);
+    expect(find.text(text.mlTouchSelect), findsOneWidget);
   });
 
   testWidgets("while selecting, taps pick several", (tester) async {

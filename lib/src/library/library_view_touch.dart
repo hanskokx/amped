@@ -41,7 +41,16 @@ class _Touch extends InheritedWidget {
     required this.onSelecting,
     required this.onSelectAll,
     required super.child,
+    this.compact = false,
+    this.selectedCount = 0,
   });
+
+  /// Whether the library is as narrow as a phone: two-line rows, bigger
+  /// targets, and the layout, sort and filters in the View sheet.
+  final bool compact;
+
+  /// How many rows are selected.
+  final int selectedCount;
 
   /// Whether the library has little height.
   final bool short;
@@ -60,11 +69,16 @@ class _Touch extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_Touch old) =>
-      old.selecting != selecting || old.short != short;
+      old.selecting != selecting ||
+      old.short != short ||
+      old.compact != compact ||
+      old.selectedCount != selectedCount;
 }
 
 double _rowHeightOf(BuildContext context) => switch (_Touch.maybeOf(context)) {
   null => _SkinList.rowHeight,
+  _Touch(compact: true, short: true) => _compactShortRowHeight,
+  _Touch(compact: true) => _compactRowHeight,
   _Touch(short: true) => _shortRowHeight,
   _ => _touchRowHeight,
 };
@@ -166,6 +180,7 @@ class _TouchStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (touch.compact) return _compactStatusRow(row, touch);
     final l = row.localizations;
     final buttons = [
       _TouchButton(

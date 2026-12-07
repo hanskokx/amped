@@ -343,3 +343,319 @@ class _ViewButton extends StatelessWidget {
     ),
   );
 }
+
+/// How tall a phone's two-line row is, and in a short window.
+const double _compactRowHeight = 60;
+const double _compactShortRowHeight = 52;
+
+/// What a row says under its title on a phone: the artist, the album, the
+/// date, the length and the rating of a track or episode, as the columns shown
+/// order them, without those a row has no room for (the number).
+String _compactSubtitle(
+  BuildContext context,
+  TrackTags track,
+  List<LibraryColumn>? columns,
+) {
+  final parts = <String>[];
+  void add(String? text) {
+    if (text != null && text.trim().isNotEmpty) parts.add(text);
+  }
+
+  for (final column
+      in columns ?? const [LibraryColumn.artist, LibraryColumn.length]) {
+    switch (column) {
+      case LibraryColumn.title:
+      case LibraryColumn.number:
+      case LibraryColumn.season:
+      case LibraryColumn.episode:
+        break;
+      case LibraryColumn.artist:
+      case LibraryColumn.showName:
+        add(track.artist);
+      case LibraryColumn.album:
+        add(track.album);
+      case LibraryColumn.genre:
+        add(track.genres.join(", "));
+      case LibraryColumn.year:
+        add(track.year?.toString());
+      case LibraryColumn.published:
+      case LibraryColumn.aired:
+        add(_TrackItem.date(track.published));
+      case LibraryColumn.added:
+        add(_TrackItem.date(track.added));
+      case LibraryColumn.lastWatched:
+        add(_TrackItem.date(track.lastWatched));
+      case LibraryColumn.length:
+        add(_TrackItem.time(track.duration));
+      case LibraryColumn.progress:
+        final fraction = track.progress;
+        if (fraction != null && fraction > 0) {
+          add("${(fraction * 100).round()}%");
+        }
+      case LibraryColumn.rating:
+        final stars =
+            _RatingScope.of(context)?.ratingOf(track.path) ?? track.rating ?? 0;
+        if (stars > 0) add("★" * stars);
+    }
+  }
+  return parts.join(" · ");
+}
+
+/// A track or episode on a phone: its title, and under it what the columns
+/// would have shown. While selecting, a box on the left says which are.
+class _CompactTrackRow extends StatelessWidget {
+  const _CompactTrackRow({
+    required this.track,
+    required this.colors,
+    required this.columns,
+    required this.selected,
+    required this.selecting,
+    required this.color,
+    required this.onSelect,
+    required this.onPlay,
+    required this.onContextMenu,
+  });
+
+  final TrackTags track;
+  final PlEditConfig colors;
+  final List<LibraryColumn>? columns;
+  final bool selected;
+  final bool selecting;
+
+  /// The text color of the row.
+  final Color color;
+  final VoidCallback onSelect;
+  final VoidCallback onPlay;
+  final VoidCallback onContextMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = _compactSubtitle(context, track, columns);
+    final dim = color.withAlpha(selected ? 210 : 170);
+    return _Tap(
+      behavior: HitTestBehavior.opaque,
+      onTap: onSelect,
+      onDoubleTap: onPlay,
+      onSecondaryTap: onContextMenu,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? colors.selectedBg : colors.normalBg,
+          border: Border(
+            bottom: BorderSide(color: colors.normal.withAlpha(40)),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              if (selecting) ...[
+                ExcludeSemantics(
+                  child: DecoratedBox(
+                    key: ValueKey("check:${track.path}"),
+                    decoration: BoxDecoration(
+                      color: selected ? colors.current : null,
+                      border: Border.all(color: color, width: 2),
+                    ),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: selected
+                          ? Icon(
+                              Icons.check,
+                              size: 16,
+                              color: colors.selectedBg,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title ?? _TrackItem.label(track),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        height: 1.2,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: dim, fontSize: 12, height: 1.3),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The strip under the library on a phone: how many are listed or selected,
+/// and 48 point buttons. While selecting, the first button is Done and there
+/// is one that selects all.
+Widget _compactStatusRow(_StatusRow row, _Touch touch) =>
+    _CompactStatusRow(row: row, touch: touch);
+
+class _CompactStatusRow extends StatelessWidget {
+  const _CompactStatusRow({required this.row, required this.touch});
+
+  final _StatusRow row;
+  final _Touch touch;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = row.localizations;
+    final colors = row.colors;
+    Widget button(
+      Key key,
+      String label,
+      VoidCallback onTap, {
+      bool enabled = true,
+      bool primary = false,
+      String? semanticLabel,
+    }) {
+      final color = primary ? colors.current : colors.normal;
+      return Semantics(
+        button: true,
+        enabled: enabled,
+        label: semanticLabel,
+        excludeSemantics: semanticLabel != null,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: enabled ? onTap : null,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.4,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: primary ? colors.selectedBg : colors.normalBg,
+                border: Border.all(
+                  color: colors.normal.withAlpha(primary ? 200 : 90),
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: _compactTarget,
+                  minHeight: _compactTarget,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final buttons = [
+      if (touch.selecting) ...[
+        button(
+          const ValueKey("library-select-all"),
+          l.mlTouchAll,
+          touch.onSelectAll,
+          semanticLabel: l.selectAll,
+        ),
+        button(
+          const ValueKey("library-select"),
+          l.mlTouchDone,
+          touch.onSelecting,
+        ),
+      ] else
+        button(
+          const ValueKey("library-select"),
+          l.mlTouchSelect,
+          touch.onSelecting,
+        ),
+      button(
+        const ValueKey("library-enqueue"),
+        row.enqueueLabel,
+        row.onEnqueue,
+        enabled: row.enabled,
+      ),
+      button(
+        const ValueKey("library-play"),
+        row.playLabel,
+        row.onPlay,
+        enabled: row.enabled,
+        primary: true,
+      ),
+    ];
+    final status = touch.selecting
+        ? DefaultTextStyle.merge(
+            style: TextStyle(
+              color: colors.current,
+              fontWeight: FontWeight.bold,
+            ),
+            child: Text(
+              l.mlTouchSelectedCount(touch.selectedCount),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        : row.status;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              Expanded(child: status),
+              const SizedBox(width: 4),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: max(0, box.maxWidth - 4 - 56),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, button) in buttons.indexed) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        button,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

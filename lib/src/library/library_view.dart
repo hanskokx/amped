@@ -3184,6 +3184,8 @@ class _LibraryViewState extends State<LibraryView> {
       child: LayoutBuilder(
         builder: (context, box) => _Touch(
           short: _short = box.maxHeight < _touchShortBelow,
+          compact: widget.sourcesOnTop,
+          selectedCount: _selected.length,
           selecting: _selecting,
           onSelecting: _toggleSelecting,
           onSelectAll: _selectAll,
@@ -6711,19 +6713,47 @@ class _TrackTableState extends State<_TrackTable> {
 
   /// Scrolls the rows; the library reads it (by the table's key) to keep the
   /// track the arrow keys reach in view.
-  ScrollController get scroll => _rows;
+  ScrollController get scroll => _compact ? _compactRows : _rows;
 
   ScrollController get _rows => _ownRows ??= ScrollController();
+
+  /// The phone's rows have a controller of their own: crossing the
+  /// breakpoint swaps the lists, and none may be on the other's controller
+  /// meanwhile.
+  late final ScrollController _compactRows = ScrollController();
+  bool _compact = false;
 
   @override
   void dispose() {
     _sideways.dispose();
     _ownRows?.dispose();
+    _compactRows.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    // A phone: rows of two lines, which need no headings or sideways swipe;
+    // the View sheet sorts.
+    _compact = _Touch.maybeOf(context)?.compact ?? false;
+    if (_compact) {
+      return _TrackList(
+        skin: widget.skin,
+        tracks: widget.tracks,
+        colors: widget.colors,
+        selected: widget.selected,
+        onSelect: widget.onSelect,
+        onPlay: widget.onPlay,
+        onContextMenu: widget.onContextMenu,
+        columns: widget.columns,
+        widths: widget.widths,
+        controller: _compactRows,
+      );
+    }
+    return _wide();
+  }
+
+  Widget _wide() => LayoutBuilder(
     builder: (context, constraints) {
       final minWidth = _episodesMinWidth(widget.columns, widget.widths);
       final viewport = constraints.maxWidth - SkinScrollbar.width;
@@ -7292,6 +7322,19 @@ class _TrackItem extends StatelessWidget {
         ? shown.withAlpha(110)
         : shown;
     final order = columns;
+    if (_Touch.maybeOf(context) case final touch? when touch.compact) {
+      return _CompactTrackRow(
+        track: track,
+        colors: colors,
+        columns: columns,
+        selected: selected,
+        selecting: touch.selecting,
+        color: color,
+        onSelect: onSelect,
+        onPlay: onPlay,
+        onContextMenu: onContextMenu,
+      );
+    }
     Widget cell(LibraryColumn column) {
       final style = TextStyle(color: color, fontSize: 11);
       final Widget content = switch (column) {
