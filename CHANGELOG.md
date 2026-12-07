@@ -14,7 +14,7 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## Unreleased
+## 0.2.0
 
 - [mobile] On tablets, the playlist, Media Library and visualizer can be
   widened across the column beside them without pushing it away, as long as
