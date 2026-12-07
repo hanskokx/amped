@@ -741,13 +741,14 @@ class _DetailsBar extends StatelessWidget {
       backgroundColor: colors.normalBg,
       shape: Border(top: BorderSide(color: colors.normal, width: 2)),
       builder: (sheet) {
-        final height = MediaQuery.sizeOf(sheet).height * 0.6;
+        // As tall as what it shows, up to most of the screen.
+        final height = MediaQuery.sizeOf(sheet).height * 0.8;
         final content = Material(
           color: colors.normalBg,
           textStyle: TextStyle(color: colors.normal, fontFamily: font),
           child: SafeArea(
-            child: SizedBox(
-              height: height,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: height),
               child: Padding(
                 padding: EdgeInsets.zero,
                 child: _DetailsPanel(
@@ -817,11 +818,10 @@ extension on _DetailsPanelState {
               button: true,
               label: widget.label,
               child: Center(
-                child: Text(
-                  "▾ ${widget.label}",
-                  maxLines: 1,
-                  softWrap: false,
-                  style: style(size: 11),
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 32,
+                  color: colors.normal,
                 ),
               ),
             ),

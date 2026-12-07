@@ -893,12 +893,17 @@ void main() {
     await tap(tester, track("Anthem"));
     expect(key("library-details"), findsOneWidget);
     // Only the bar: the details themselves are not laid out under the list.
-    expect(find.text("▾ ${text.mlDetails}"), findsNothing);
+    expect(key("library-details-close"), findsNothing);
     await tap(tester, key("library-details"));
-    expect(find.text("▾ ${text.mlDetails}"), findsOneWidget);
+    expect(key("library-details-close"), findsOneWidget);
+    // The sheet is as tall as what it holds, not most of the screen.
+    expect(
+      tester.getSize(find.byType(BottomSheet)).height,
+      lessThan(tester.view.physicalSize.height * 0.5),
+    );
     // Folding it closes the sheet.
-    await tap(tester, find.text("▾ ${text.mlDetails}"));
-    expect(find.text("▾ ${text.mlDetails}"), findsNothing);
+    await tap(tester, key("library-details-close"));
+    expect(key("library-details-close"), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
