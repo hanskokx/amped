@@ -30,6 +30,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -112,6 +113,12 @@ class _Server implements RemoteLibrarySource {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A phone that may not read its Music library.
+class _DeniedBridge extends _Bridge {
+  @override
+  Future<bool> musicAccess() async => false;
 }
 
 const _phone = Size(390, 700);
@@ -235,33 +242,28 @@ void main() {
     expect(find.textContaining("Band"), findsWidgets);
   });
 
-  testWidgets("on a tablet the sources are in a tree beside the library", (
-    tester,
-  ) async {
+  testWidgets("a tablet has the phone's layout too", (tester) async {
     await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
-    expect(
-      tester.getTopRight(find.text("Home")).dx,
-      lessThan(tester.getTopLeft(track("Anthem")).dx),
-    );
-    expect(find.text(text.mlColumnArtist), findsOneWidget);
+    expect(chip(home), findsOneWidget);
+    expect(chip(other), findsOneWidget);
+    expect(key("library-view"), findsOneWidget);
+    expect(find.text(text.mlColumnTitle), findsNothing);
   });
 
-  testWidgets("the layout follows the box, not the screen", (tester) async {
-    await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
-    await pump(tester);
-    expect(chip(home), findsOneWidget);
-    expect(track("Anthem"), findsOneWidget);
-    await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
+  testWidgets("a box of any size has the same layout", (tester) async {
+    for (final size in const [_tablet, _phone, _tablet, _phone]) {
+      await pump(tester, size: size);
+      expect(chip(home), findsOneWidget, reason: "$size");
+      expect(key("library-view"), findsOneWidget, reason: "$size");
+      expect(track("Anthem"), findsOneWidget, reason: "$size");
+    }
     expect(tester.takeException(), isNull);
   });
 
   testWidgets("every layout fits a box as small as a phone's window", (
     tester,
   ) async {
-    for (final size in const [Size(320, 330), Size(390, 330)]) {
+    for (final size in const [Size(320, 330), Size(390, 330), _tablet]) {
       await pump(tester, size: size);
       for (final layout in ["browser", "split", "covers", "tracks"]) {
         await tap(tester, key("library-view"));
@@ -272,31 +274,6 @@ void main() {
       expect(tester.takeException(), isNull, reason: "selecting at $size");
       await tap(tester, key("library-select"));
     }
-  });
-
-  testWidgets("every layout fits a tablet's window", (tester) async {
-    await pump(tester, size: _tablet);
-    for (final glyph in ["≡", "▤", "▦", "◧"]) {
-      final button = find.text(glyph);
-      await tester.ensureVisible(button);
-      await tap(tester, button);
-      expect(tester.takeException(), isNull, reason: glyph);
-    }
-    await tap(tester, key("library-select"));
-    expect(tester.takeException(), isNull, reason: "selecting");
-  });
-
-  testWidgets("a phone has one View button, a tablet the buttons", (
-    tester,
-  ) async {
-    await pump(tester);
-    expect(key("library-view"), findsOneWidget);
-    expect(key("library-sort"), findsNothing);
-    expect(find.text("≡"), findsNothing);
-    await pump(tester, size: _tablet);
-    expect(key("library-view"), findsNothing);
-    expect(key("library-sort"), findsOneWidget);
-    expect(find.text("≡"), findsOneWidget);
   });
 
   testWidgets("the View sheet names the layouts, the sorts and refresh", (
@@ -312,28 +289,7 @@ void main() {
     expect(key("view-refresh"), findsOneWidget);
   });
 
-  testWidgets("a width at the edge doesn't flip the layout back and forth", (
-    tester,
-  ) async {
-    // The skin's frame takes about 30 of the width (the breakpoints are of
-    // what is inside it).
-    await pump(tester, size: const Size(640, 700));
-    expect(key("library-view"), findsNothing);
-    // Just under the breakpoint, coming from above: still the tablet's.
-    await pump(tester, size: const Size(600, 700));
-    expect(key("library-view"), findsNothing);
-    await pump(tester, size: const Size(560, 700));
-    expect(key("library-view"), findsOneWidget);
-    // Coming from below, it takes the full breakpoint.
-    await pump(tester, size: const Size(620, 700));
-    expect(key("library-view"), findsOneWidget);
-    await pump(tester, size: const Size(640, 700));
-    expect(key("library-view"), findsNothing);
-  });
-
-  testWidgets("a search survives a tablet shrinking to a phone and back", (
-    tester,
-  ) async {
+  testWidgets("a search survives the window changing size", (tester) async {
     await pump(tester, size: _tablet);
     await tester.enterText(find.byType(EditableText), "ballad");
     await wait(tester);
@@ -342,26 +298,6 @@ void main() {
     expect(find.text("Anthem"), findsNothing);
     await pump(tester, size: _tablet);
     expect(searchText(tester), "ballad");
-    expect(find.text("Anthem"), findsNothing);
-  });
-
-  testWidgets("crossing the breakpoint keeps the state of the view", (
-    tester,
-  ) async {
-    await pump(tester);
-    await tap(tester, chip(other));
-    await tester.enterText(find.byType(EditableText), "ballad");
-    await wait(tester);
-    await tap(tester, key("library-view"));
-    await tap(tester, key("view-layout:tracks"));
-    await pump(tester, size: _tablet);
-    expect(searchText(tester), "ballad");
-    expect(shell.libraryViewSettings?.sourceId, other);
-    expect(track("Ballad"), findsOneWidget);
-    expect(find.text("Anthem"), findsNothing);
-    await pump(tester);
-    expect(searchText(tester), "ballad");
-    expect(track("Ballad"), findsOneWidget);
     expect(find.text("Anthem"), findsNothing);
   });
 
@@ -434,6 +370,30 @@ void main() {
     expect(find.text(text.mlEmpty), findsNothing);
   });
 
+  testWidgets("the chip that asks for the Music library is read in full", (
+    tester,
+  ) async {
+    final bridge = _DeniedBridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester, size: const Size(320, 700));
+    await tap(tester, key("section:$deviceSectionId"));
+    final label = find.text(text.mobileAllowMusic);
+    expect(label, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    // Whole, not cut with an ellipsis.
+    expect(tester.getSize(label).width, greaterThan(100));
+  });
+
   testWidgets("an empty server doesn't offer to add folders", (tester) async {
     _Server.empty = true;
     addTearDown(() => _Server.empty = false);
@@ -452,6 +412,7 @@ void main() {
       tester.getTopLeft(add).dx,
       greaterThan(tester.getTopRight(chip(other)).dx - 1),
     );
+    await tester.ensureVisible(add);
     await tap(tester, add);
     expect(find.text(text.libraryChooseSourceType), findsOneWidget);
     expect(key("source:$home"), findsNothing);
@@ -725,10 +686,8 @@ void main() {
   ) async {
     await pump(tester);
     expect(find.text("Band · Band Record"), findsWidgets);
-    // A tablet keeps its table, with the headings.
     await pump(tester, size: _tablet);
-    expect(find.text(text.mlColumnTitle), findsOneWidget);
-    expect(find.text("Band · Band Record"), findsNothing);
+    expect(find.text("Band · Band Record"), findsWidgets);
   });
 
   testWidgets("on a phone, selecting has boxes, a count and Done", (
@@ -851,25 +810,10 @@ void main() {
     expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
   });
 
-  testWidgets("on a tablet, Sort is a button of its own", (tester) async {
-    await pump(tester, size: _tablet);
-    await tap(tester, key("library-sort"));
-    await tap(tester, find.widgetWithText(ListTile, text.mlColumnRating));
-    expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
-  });
-
   testWidgets("Refresh reads the source anew", (tester) async {
     await pump(tester);
     await tap(tester, key("library-view"));
     await tap(tester, key("view-refresh"));
-    expect(_Server.loads, 2);
-  });
-
-  testWidgets("on a tablet, Refresh is a button of its own", (tester) async {
-    await pump(tester, size: _tablet);
-    final refresh = key("library-refresh");
-    await tester.ensureVisible(refresh);
-    await tap(tester, refresh);
     expect(_Server.loads, 2);
   });
 
@@ -904,11 +848,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("on a tablet the details stay under the list", (tester) async {
-    await pump(tester, size: _tablet);
-    expect(key("library-details"), findsNothing);
-  });
-
   testWidgets("a phone first shows the title, with the details folded", (
     tester,
   ) async {
@@ -938,7 +877,8 @@ void main() {
         const SavedPlaylistItem("/x/two.mp3", title: "Two"),
       ]),
     );
-    await pump(tester, size: _tablet);
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
     await tap(tester, find.text("Mine"));
     await tester.longPress(find.text("One"));
     await wait(tester);
@@ -972,7 +912,8 @@ void main() {
   });
 
   testWidgets("the statistics are among the sources", (tester) async {
-    await pump(tester, size: _tablet);
+    await pump(tester);
+    await tap(tester, key("section:$statisticsSectionId"));
     expect(find.text(text.mlStatsMostPlayed), findsOneWidget);
   });
 

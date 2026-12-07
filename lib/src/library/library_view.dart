@@ -6503,6 +6503,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
     unawaited(_load());
   }
 
+  /// The picture could not be shown.
+  void _markFailed() {
+    if (mounted) setState(() => _failed = true);
+  }
+
   Future<void> _load() async {
     final key = widget.details.cover?.key;
     try {
@@ -6526,6 +6531,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
     if (!widget.inSheet && (_Touch.maybeOf(context)?.compact ?? false)) {
       return _DetailsBar(panel: widget);
     }
+    if (widget.inSheet) return _sheetBody();
     final colors = widget.colors;
     final details = widget.details;
     final image = _image;

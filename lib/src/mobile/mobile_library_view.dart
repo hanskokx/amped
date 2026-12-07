@@ -156,10 +156,11 @@ const phoneLibrarySettings = LibraryViewSettings(
 );
 
 /// The Media Library of a phone or tablet: the desktop's, for touch, in the
-/// skin's library window frame and colors. It fills the box it is given, wherever that is (it needs no page of its own, only a
-/// MaterialApp with the shell's navigator and messenger above it). In a box
-/// narrower than [tabletWidth] the sections are tabs above it, with the
-/// sources of the open one below them, else both are in the tree beside it.
+/// skin's library window frame and colors. It fills the box it is given,
+/// wherever that is (it needs no page of its own, only a MaterialApp with the
+/// shell's navigator and messenger above it). The sections are tabs above it,
+/// with the sources of the open one below them, in a box of any size: a
+/// tablet has the phone's layout too.
 class MobileLibraryView extends StatefulWidget {
   const MobileLibraryView({required this.shell, this.onClose, super.key});
 
@@ -169,12 +170,6 @@ class MobileLibraryView extends StatefulWidget {
   /// library window.
   final VoidCallback? onClose;
 
-  /// From this wide on, the box is laid out as the desktop's window is, and
-  /// back to a phone's only below [tabletWidth] less [hysteresis], so that a
-  /// window at the edge doesn't flip back and forth.
-  static const double tabletWidth = 600;
-  static const double hysteresis = 40;
-
   @override
   State<MobileLibraryView> createState() => _MobileLibraryViewState();
 }
@@ -182,12 +177,8 @@ class MobileLibraryView extends StatefulWidget {
 class _MobileLibraryViewState extends State<MobileLibraryView> {
   MobileShell get shell => widget.shell;
 
-  /// The settings the view starts with, which depend on the width it first
-  /// has when none were saved.
+  /// The settings the view starts with, when none were saved.
   LibraryViewSettings? _settings;
-
-  /// Whether the box was last laid out as a tablet's.
-  bool _tablet = false;
 
   /// The search, kept here so that it outlives the view inside, which a
   /// change of the window's size may build anew.
@@ -443,15 +434,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   Widget _library(BoxConstraints box, PlEditConfig colors) {
     final text = shell.localizations;
-    _tablet =
-        box.maxWidth >= MobileLibraryView.tabletWidth ||
-        (_tablet &&
-            box.maxWidth >=
-                MobileLibraryView.tabletWidth - MobileLibraryView.hysteresis);
-    final phone = !_tablet;
     final settings = _settings ??=
-        shell.libraryViewSettings ??
-        (phone ? phoneLibrarySettings : const LibraryViewSettings());
+        shell.libraryViewSettings ?? phoneLibrarySettings;
     final sections = mobileSections(
       shell,
       onAddSource: _addSource,
@@ -507,16 +491,15 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           child: music is FolderMusic
               ? OfflineFolders(
                   notifier: music.watched,
-                  child: _view(phone, settings, sections, colors),
+                  child: _view(settings, sections, colors),
                 )
-              : _view(phone, settings, sections, colors),
+              : _view(settings, sections, colors),
         ),
       ],
     );
   }
 
   Widget _view(
-    bool phone,
     LibraryViewSettings settings,
     List<LibrarySourceSection> sections,
     PlEditConfig colors,
@@ -525,7 +508,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     return LibraryView(
       searchController: _search,
       touch: true,
-      sourcesOnTop: phone,
+      sourcesOnTop: true,
       // Where a phone has no local library of its own, the view
       // never shows this one: it lists the sources of [sections].
       library: shell.sources.local,

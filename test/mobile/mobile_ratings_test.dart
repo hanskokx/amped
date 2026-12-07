@@ -272,11 +272,11 @@ void main() {
     tester,
   ) async {
     await pumpLibrary(tester);
-    expect(find.text("★★★★"), findsOneWidget);
+    expect(find.textContaining("★★★★"), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey("library-sort")));
+    await tester.tap(find.byKey(const ValueKey("library-view")));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, text.mlColumnRating));
+    await tester.tap(find.byKey(ValueKey("view-sort:${text.mlColumnRating}")));
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text("Favorite")).dy,
@@ -299,7 +299,7 @@ void main() {
     await tester.runAsync(pumpEventQueue);
     await tester.pump();
     expect(_Server.saved, [("a", 5)]);
-    expect(find.text("★★★★★"), findsOneWidget);
+    expect(find.textContaining("★★★★★"), findsOneWidget);
   });
 
   testWidgets("a rating the server refuses is taken back, and said", (

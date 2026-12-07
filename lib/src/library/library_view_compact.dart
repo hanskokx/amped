@@ -748,9 +748,8 @@ class _DetailsBar extends StatelessWidget {
           child: SafeArea(
             child: SizedBox(
               height: height,
-              // The text takes all the sheet there is, beside the picture.
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: EdgeInsets.zero,
                 child: _DetailsPanel(
                   key: ValueKey(panel.details.cover?.key),
                   inSheet: true,
@@ -781,6 +780,106 @@ class _DetailsBar extends StatelessWidget {
           child: content,
         );
       },
+    );
+  }
+}
+
+/// The body of the Details sheet.
+extension on _DetailsPanelState {
+  Widget _sheetBody() {
+    final colors = widget.colors;
+    final details = widget.details;
+    final image = _image;
+    final cover = image != null && !_failed;
+    TextStyle style({bool bold = false, double size = 14}) => TextStyle(
+      color: colors.normal,
+      fontSize: size,
+      fontWeight: bold ? FontWeight.bold : null,
+      height: 1.3,
+    );
+    final heading = Row(
+      children: [
+        Expanded(
+          child: Text(
+            details.title,
+            style: style(bold: true, size: 18).copyWith(color: colors.current),
+          ),
+        ),
+        // Folding it is closing it.
+        GestureDetector(
+          key: const ValueKey("library-details-close"),
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onToggle,
+          child: SizedBox(
+            width: _compactTarget,
+            height: _compactTarget,
+            child: Semantics(
+              button: true,
+              label: widget.label,
+              child: Center(
+                child: Text(
+                  "▾ ${widget.label}",
+                  maxLines: 1,
+                  softWrap: false,
+                  style: style(size: 11),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading,
+          if (details.meta.isNotEmpty)
+            Text(
+              details.meta,
+              style: style().copyWith(color: colors.normal.withAlpha(190)),
+            ),
+          if (cover) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 240,
+                  maxHeight: 240,
+                ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onOpenArtwork == null
+                      ? null
+                      : () => widget.onOpenArtwork!(image),
+                  child: Image(
+                    image: image,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => _markFailed(),
+                      );
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (details.text case final text?) ...[
+            const SizedBox(height: 12),
+            DescriptionText(
+              text: text,
+              style: style(),
+              linkColor: _linkColor(colors),
+              selectionColor: colors.selectedBg.withAlpha(160),
+              length: details.length,
+              onSeek: widget.onSeek,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

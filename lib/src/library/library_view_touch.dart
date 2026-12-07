@@ -507,7 +507,8 @@ class _SourceTabsState extends State<_SourceTabs> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minWidth: compact ? 48 : 40,
-                  maxWidth: 200,
+                  // The line is swiped through: a name is read in full.
+                  maxWidth: compact ? double.infinity : 200,
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 8),
