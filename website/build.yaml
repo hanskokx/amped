@@ -1,15 +1,9 @@
-# The studio's preview runs in a web worker (web/studio_worker.dart). Jaspr's
+# The home page's visualizers run in a web worker (web/studio_worker.dart). Jaspr's
 # dev server compiles everything in web/ with dartdevc, whose output loads
 # itself through `document` and so can't start in a worker. The worker is
 # therefore taken away from build_web_compilers' entrypoint builder and given
 # to a copy of it below that always uses dart2js, under `jaspr serve` as well
 # as `jaspr build`.
-#
-# The studio's own script (web/studio.dart) goes the same way. The page also
-# loads Jaspr's main.client.dart.js, and under dartdevc each of the two scripts
-# declares the same top-level names (`_currentDirectory`...), so the second one
-# fails with "Identifier '_currentDirectory' has already been declared".
-# dart2js output is self-contained, so the two can sit on one page.
 #
 # Jaspr's --define flags name build_web_compilers:entrypoint, so they don't
 # reach the copy.
@@ -26,11 +20,9 @@ targets:
             - web/**
           exclude:
             - web/studio_worker.dart
-            - web/studio.dart
       amped_website:dart2js_entrypoint:
         generate_for:
           - web/studio_worker.dart
-          - web/studio.dart
         dev_options:
           compiler: dart2js
           dart2js_args:
@@ -65,4 +57,3 @@ builders:
     defaults:
       generate_for:
         - web/studio_worker.dart
-        - web/studio.dart

@@ -986,10 +986,11 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   /// Finder "Open", double-clicking a skin, track or playlist, and dropping
   /// files on the dock icon all arrive here; Dart decides what to do by type.
   override func application(_ application: NSApplication, open urls: [URL]) {
-    let files = urls.filter { $0.isFileURL }
-    let others = urls.filter { !$0.isFileURL }
+    // amped:// links (the website's "Open in Amped") go to Dart like files.
+    let files = urls.filter { $0.isFileURL || $0.scheme == "amped" }
+    let others = urls.filter { !$0.isFileURL && $0.scheme != "amped" }
     if !others.isEmpty { super.application(application, open: others) }
-    let paths = files.map { $0.path }
+    let paths = files.map { $0.isFileURL ? $0.path : $0.absoluteString }
     if paths.isEmpty { return }
     if dartReady {
       send("openFiles", paths)

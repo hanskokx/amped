@@ -131,14 +131,15 @@ class PresetStore {
   }
 
   /// Saves [source], which must load, as a new preset of the user's, in a
-  /// file named after it that no other preset has. Throws a [PresetError] or
-  /// [FileSystemException].
-  Future<PresetVisPlugin> create(String source) async {
+  /// file named after [fileName] or else after the preset, that no other
+  /// preset has. Throws a [PresetError] or [FileSystemException].
+  Future<PresetVisPlugin> create(String source, {String? fileName}) async {
     final preset = _parse(source);
     final folder = await (await _folder()).create(recursive: true);
     // A slash in the name is not a folder's.
     final base = _fileName(
-      "${preset.name.replaceAll(RegExp(r"[/\\.]"), " ")}.${Preset.extension}",
+      "${(fileName ?? preset.name).replaceAll(RegExp(r"[/\\.]"), " ")}"
+      ".${Preset.extension}",
     );
     var file = File("${folder.path}/$base.${Preset.extension}");
     for (var n = 2; file.existsSync(); n++) {
@@ -164,6 +165,36 @@ class PresetStore {
     await next.writeAsString(source, flush: true);
     await next.rename(path);
     return PresetVisPlugin.parse(plugin.id, source);
+  }
+
+  /// Writes [source], which must load, to a file called [base] in place of
+  /// the file of the preset [plugin], which the user added. The preset gets
+  /// the ID of its new file. Throws a [PresetError] or [FileSystemException],
+  /// as when another file has that name.
+  Future<PresetVisPlugin> saveAs(
+    PresetVisPlugin plugin,
+    String base,
+    String source,
+  ) async {
+    if (!isUserPreset(plugin)) {
+      throw ArgumentError.value(plugin.id, "plugin", "Not the user's preset");
+    }
+    _parse(source);
+    final folder = await (await _folder()).create(recursive: true);
+    final extension = extensionFor(plugin);
+    final target = File("${folder.path}/${_fileName(base)}.$extension");
+    final old = File("${folder.path}/${_fileOf(plugin.id)}");
+    if (target.path != old.path && target.existsSync()) {
+      throw FileSystemException(
+        "A preset with that file name already exists",
+        target.path,
+      );
+    }
+    final next = File("${target.path}.saving");
+    await next.writeAsString(source, flush: true);
+    await next.rename(target.path);
+    if (target.path != old.path && old.existsSync()) await old.delete();
+    return PresetVisPlugin.parse(_userId(target.path), source);
   }
 
   /// [source] compiled, once it is known to be small enough to load again.

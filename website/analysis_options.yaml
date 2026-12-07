@@ -14,8 +14,10 @@
 include: package:lints/recommended.yaml
 
 analyzer:
-#   exclude:
-#     - path/to/excluded/files/**
+  exclude:
+    # A Flutter app of its own.
+    - studio_app/**
+    - web/studio_app/**
 
 # Jaspr has a custom analyzer plugin 'jaspr_lints', which is enabled here.
 #

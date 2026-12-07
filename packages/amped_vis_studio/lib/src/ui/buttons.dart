@@ -1,0 +1,144 @@
+import "package:flutter/widgets.dart";
+
+import "../theme/colors.dart";
+import "../theme/icons.dart";
+import "../theme/text.dart";
+import "pressable.dart";
+
+/// How a button of the studio looks: a box that rests, is pointed at, is
+/// switched on, or is unavailable.
+class StudioBox extends StatelessWidget {
+  const StudioBox({
+    required this.state,
+    required this.child,
+    this.on = false,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+    this.minHeight = 36,
+    this.radius = 9,
+    super.key,
+  });
+
+  final PressState state;
+  final Widget child;
+
+  /// Whether the button is switched on, or its menu is open.
+  final bool on;
+  final EdgeInsets padding;
+  final double minHeight;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = state.hovered || on;
+    final box = Container(
+      constraints: BoxConstraints(minHeight: minHeight),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: on
+            ? AmpedColors.controlOn
+            : (state.hovered ? AmpedColors.controlHover : AmpedColors.control),
+        border: Border.all(
+          color: lit ? AmpedColors.accentSoft : AmpedColors.controlLine,
+        ),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: child,
+    );
+    return Opacity(
+      opacity: state.enabled ? 1 : 0.45,
+      child: state.focused ? _ring(box, radius) : box,
+    );
+  }
+}
+
+Widget _ring(Widget child, double radius) => Stack(
+  clipBehavior: Clip.none,
+  children: [
+    child,
+    Positioned(
+      left: -4,
+      top: -4,
+      right: -4,
+      bottom: -4,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: AmpedColors.hot, width: 2),
+            borderRadius: BorderRadius.circular(radius + 4),
+          ),
+        ),
+      ),
+    ),
+  ],
+);
+
+/// A button: an icon, then a label.
+class StudioButton extends StatelessWidget {
+  const StudioButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.pressedIcon,
+    this.pressed,
+    this.iconOnly = false,
+    this.compact = false,
+    this.autofocus = false,
+    this.focusNode,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final StudioIcon? icon;
+
+  /// The icon a toggle shows while it is on.
+  final StudioIcon? pressedIcon;
+
+  /// Whether a toggle is on; null for a button that isn't one.
+  final bool? pressed;
+  final bool iconOnly;
+
+  /// A button that fits in a panel's heading.
+  final bool compact;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onPressed: onPressed,
+      autofocus: autofocus,
+      focusNode: focusNode,
+      semanticLabel: label,
+      toggled: pressed,
+      builder: (context, state) {
+        final shown = (pressed ?? false) ? (pressedIcon ?? icon) : icon;
+        return StudioBox(
+          state: state,
+          on: pressed ?? false,
+          minHeight: compact ? 28 : 36,
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
+              : (iconOnly
+                    ? const EdgeInsets.symmetric(horizontal: 9, vertical: 6)
+                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
+          child: DefaultTextStyle(
+            style: compact
+                ? AmpedText.button.copyWith(fontSize: 12.8)
+                : AmpedText.button,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (shown != null)
+                  StudioIconView(shown, color: AmpedColors.text),
+                if (shown != null && !iconOnly) const SizedBox(width: 8),
+                if (!iconOnly) Flexible(child: Text(label)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

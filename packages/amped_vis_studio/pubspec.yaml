@@ -1,0 +1,31 @@
+name: amped_vis_studio
+description: >-
+  The visualizer studio: a preset's code beside the preset running, with
+  tabs, settings and sound. Flutter on the web, where it is Amped's website,
+  and on the desktop, where it is a window of the app.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_preset:
+    path: ../amped_preset
+  amped_theme:
+    path: ../amped_theme
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.2.0
+  markdown: ^7.3.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/preset-file.png
+    - assets/amped-logo.png

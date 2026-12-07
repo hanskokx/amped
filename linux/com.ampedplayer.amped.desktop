@@ -2,8 +2,9 @@
 Type=Application
 Name=Amped
 Comment=Crank it up.
-Exec=amped %F
+Exec=amped %U
 Icon=com.ampedplayer.amped
 Terminal=false
 Categories=AudioVideo;Audio;Player;
+MimeType=x-scheme-handler/amped;
 StartupWMClass=com.ampedplayer.amped

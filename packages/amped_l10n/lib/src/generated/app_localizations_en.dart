@@ -1411,85 +1411,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get editVisPreset => 'Edit...';
+  String get editVisPreset => 'Edit in the studio';
+
+  @override
+  String get launchVisStudio => 'Launch Visualization Studio';
 
   @override
   String get visResetSettings => 'Reset settings';
 
   @override
   String get visStudioTitle => 'Visualizer Studio';
-
-  @override
-  String visStudioUnsavedName(String name) {
-    return '$name (not saved)';
-  }
-
-  @override
-  String get visStudioOpenFile => 'Open file...';
-
-  @override
-  String get visStudioFormat => 'Format';
-
-  @override
-  String get visStudioRevert => 'Revert';
-
-  @override
-  String get visStudioReference => 'Language reference';
-
-  @override
-  String visStudioLoads(int used, int most) {
-    final intl.NumberFormat usedNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String usedString = usedNumberFormat.format(used);
-    final intl.NumberFormat mostNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String mostString = mostNumberFormat.format(most);
-
-    return 'Loads. $usedString of $mostString operations a frame.';
-  }
-
-  @override
-  String get visStudioGoToLine => 'Go to the line';
-
-  @override
-  String get visStudioFormatNeedsNoErrors =>
-      'Only code without errors can be formatted.';
-
-  @override
-  String get visStudioAlreadyFormatted => 'Already formatted.';
-
-  @override
-  String get visStudioTabIndents =>
-      'Tab indents. Press Esc, then Tab, to leave the editor.';
-
-  @override
-  String get visStudioTabLeaves => 'Tab now moves to the next control.';
-
-  @override
-  String get visStudioRestart => 'Restart';
-
-  @override
-  String get visStudioSoundHint =>
-      'Follows what\'s playing. With nothing playing, uses a demo signal.';
-
-  @override
-  String get visStudioSampleTitle => 'Sample title';
-
-  @override
-  String get visStudioShowTitleAgain => 'Show again';
-
-  @override
-  String get visStudioUnsavedTitle => 'Save changes?';
-
-  @override
-  String visStudioUnsavedQuestion(String name) {
-    return '$name has unsaved changes.';
-  }
-
-  @override
-  String get visStudioDiscard => 'Discard';
 
   @override
   String get importVisPreset => 'Import preset...';

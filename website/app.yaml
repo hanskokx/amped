@@ -27,11 +27,18 @@ handlers:
     expiration: 5m
     secure: always
 
-  # The studio's scripts and styles must match its page, so they are kept no
-  # longer than it is.
-  - url: /(studio\.dart\.js|studio_worker\.dart\.js|studio\.css)
+  # The studio's script, its worker and the Flutter app must match its page, so
+  # they are kept no longer than it is. The app's own files are named by
+  # version where it matters, and are large, so they are kept a day.
+  - url: /(studio_worker\.dart\.js|studio\.css)
     static_files: build/jaspr/\1
-    upload: build/jaspr/(studio\.dart\.js|studio_worker\.dart\.js|studio\.css)
+    upload: build/jaspr/(studio_worker\.dart\.js|studio\.css)
+    expiration: 5m
+    secure: always
+
+  - url: /studio_app/(studio_boot\.js|main\.dart\.js|flutter\.js|version\.json)
+    static_files: build/jaspr/studio_app/\1
+    upload: build/jaspr/studio_app/(studio_boot\.js|main\.dart\.js|flutter\.js|version\.json)
     expiration: 5m
     secure: always
 

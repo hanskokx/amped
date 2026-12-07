@@ -29,6 +29,7 @@ class FileActions {
     required this.owner,
     required this._installSkin,
     required this._addPreset,
+    this._appLink,
   }) : _channel = channel,
        dialogs = FileDialogs(channel);
 
@@ -37,6 +38,9 @@ class FileActions {
   final MethodChannel _channel;
   final Future<void> Function(String path) _installSkin;
   final Future<void> Function(String path) _addPreset;
+
+  /// Opens an `amped://` link, which a web page or another program made.
+  final Future<void> Function(Uri link)? _appLink;
 
   /// The window the native dialogs attach to.
   final AppWindowController? Function() owner;
@@ -277,7 +281,10 @@ class FileActions {
   Future<void> openPaths(List<String> paths, {required bool play}) async {
     final tracks = <String>[];
     for (final path in paths) {
-      if (Preset.extensionOf(path) != null) {
+      if (path.startsWith("amped:")) {
+        final link = Uri.tryParse(path);
+        if (link != null) await _appLink?.call(link);
+      } else if (Preset.extensionOf(path) != null) {
         await _addPreset(path);
       } else if (_isSkinPath(path)) {
         await _installSkin(path);

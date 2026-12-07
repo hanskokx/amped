@@ -30,7 +30,9 @@ class DlnaDeviceDescription {
 
   DlnaDeviceDescription({
     required this.friendlyName,
-    required this.udn, required this.locationUrl, this.manufacturer,
+    required this.udn,
+    required this.locationUrl,
+    this.manufacturer,
     this.modelName,
     this.avTransportControlUrl,
     this.renderingControlUrl,

@@ -14,7 +14,7 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## 0.1.8
+## Unreleased
 
 - [macos] Switched to the Data Protection keychain on macOS to resolve issues
   with re-authentication prompts on repeated app launches. This requires the
@@ -22,6 +22,15 @@ list each, such as `[macos] [linux]`.
   entitlements files.
 - [macos] When hiding the application in macOS, the application would
   immediately re-activate.
+- [web] The website's Visualizer Studio is rebuilt with the same code as the
+  app's.
+- [desktop] The Visualizer Studio is now part of the app. **Launch
+  Visualization Studio**, in the Visualizer settings, opens it in a window of
+  its own, with a tab for each preset you're editing.
+- [desktop] Preferences and the app's other windows now share the website's
+  look, with colors taken from the skin.
+- [web] The studio's new **Open in Amped** button opens the preset in the app's
+  studio. When Amped doesn't answer, it says so and points to the download.
 
 ## 0.1.7
 
