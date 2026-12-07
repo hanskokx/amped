@@ -439,6 +439,13 @@ void main() {
     await pump(tester);
     await tester.longPress(chip(other));
     await wait(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Away"),
+      ),
+      findsOneWidget,
+    );
     await tap(tester, find.text(text.libraryEditSource));
     expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
   });
@@ -763,6 +770,14 @@ void main() {
     await wait(tester);
     expect(find.text(text.mlMenuPlay(1)), findsOneWidget);
     expect(find.text(text.mlMenuAddToPlaylist), findsOneWidget);
+    // It says what it is of.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Anthem"),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text(text.mlMenuEnqueue(1)));
     await tester.runAsync(pumpEventQueue);
     await wait(tester);

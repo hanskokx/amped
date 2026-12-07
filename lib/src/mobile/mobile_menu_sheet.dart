@@ -76,6 +76,7 @@ Future<void> showTouchMenu(
   Listenable? changes,
   TouchMenuContent Function()? latest,
   ({Color background, Color text})? colors,
+  String? title,
 }) async {
   final closed = folded ?? <String>{};
   final chosen = await showModalBottomSheet<NativeMenuItem>(
@@ -90,6 +91,24 @@ Future<void> showTouchMenu(
         mainAxisSize: MainAxisSize.min,
         children: [
           _DragHandle(color: colors?.text),
+          // What the menu is of, where that isn't plain.
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors?.text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
           Flexible(
             child: ListenableBuilder(
               listenable: changes ?? const AlwaysStoppedAnimation<double>(0),

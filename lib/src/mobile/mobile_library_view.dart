@@ -210,15 +210,30 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     return null;
   }
 
-  /// A menu in the skin's list colors.
-  void _menu(List<NativeMenuItem> items) {
+  /// A menu in the skin's list colors, headed by [title] (what it is of).
+  void _menu(List<NativeMenuItem> items, {String? title}) {
     final colors = _colors;
     unawaited(
       shell.showItems(
         items,
         colors: (background: colors.normalBg, text: colors.normal),
+        title: title,
       ),
     );
+  }
+
+  /// What a menu of the tracks at [paths] says it is of: the track, or how
+  /// many there are.
+  String _tracksTitle(List<String> paths) {
+    if (paths.length != 1) {
+      return shell.localizations.mlSelectedTrackCount(paths.length);
+    }
+    final path = paths.single;
+    final title = _tagsOf(path)?.title;
+    if (title != null && title.trim().isNotEmpty) return title;
+    final name = path.split(RegExp(r"[\\/]")).last;
+    final dot = name.lastIndexOf(".");
+    return dot > 0 ? name.substring(0, dot) : name;
   }
 
   PlEditConfig get _colors => shell.skin?.pledit ?? const PlEditConfig();
@@ -284,7 +299,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
             ),
           ),
         ),
-      ]);
+      ], title: source.label);
       return;
     }
     // A server's audiobooks are a source of their own.
@@ -308,7 +323,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           ),
         ),
       ),
-    ]);
+    ], title: source.label);
   }
 
   /// Asks [question], and calls [remove] once it is confirmed.
@@ -504,7 +519,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
       onSourceMenu: _sourceMenu,
-      onContextMenu: (paths) => _menu(_actions.trackMenu(paths)),
+      onContextMenu: (paths) =>
+          _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
       onShowChoices: _menu,
       onRefresh: (id) => unawaited(_refresh(id)),
       playlists: shell.savedPlaylists,
