@@ -205,6 +205,9 @@ void main() {
     await wait(tester);
   }
 
+  String searchText(WidgetTester tester) =>
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+
   /// Taps a button that adds to the playlist, which reads tags off the
   /// test's clock.
   Future<void> enqueue(WidgetTester tester) async {
@@ -255,18 +258,75 @@ void main() {
   testWidgets("every layout fits a box as small as a phone's window", (
     tester,
   ) async {
-    for (final size in const [Size(320, 330), Size(390, 330), _tablet]) {
+    for (final size in const [Size(320, 330), Size(390, 330)]) {
       await pump(tester, size: size);
-      for (final glyph in ["≡", "▤", "▦", "◧"]) {
-        final button = find.text(glyph);
-        await tester.ensureVisible(button);
-        await tap(tester, button);
-        expect(tester.takeException(), isNull, reason: "$glyph at $size");
+      for (final layout in ["browser", "split", "covers", "tracks"]) {
+        await tap(tester, key("library-view"));
+        await tap(tester, key("view-layout:$layout"));
+        expect(tester.takeException(), isNull, reason: "$layout at $size");
       }
       await tap(tester, key("library-select"));
       expect(tester.takeException(), isNull, reason: "selecting at $size");
       await tap(tester, key("library-select"));
     }
+  });
+
+  testWidgets("every layout fits a tablet's window", (tester) async {
+    await pump(tester, size: _tablet);
+    for (final glyph in ["≡", "▤", "▦", "◧"]) {
+      final button = find.text(glyph);
+      await tester.ensureVisible(button);
+      await tap(tester, button);
+      expect(tester.takeException(), isNull, reason: glyph);
+    }
+    await tap(tester, key("library-select"));
+    expect(tester.takeException(), isNull, reason: "selecting");
+  });
+
+  testWidgets("a phone has one View button, a tablet the buttons", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(key("library-view"), findsOneWidget);
+    expect(key("library-sort"), findsNothing);
+    expect(find.text("≡"), findsNothing);
+    await pump(tester, size: _tablet);
+    expect(key("library-view"), findsNothing);
+    expect(key("library-sort"), findsOneWidget);
+    expect(find.text("≡"), findsOneWidget);
+  });
+
+  testWidgets("the View sheet names the layouts, the sorts and refresh", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-view"));
+    expect(find.text(text.mlTouchViewLayout.toUpperCase()), findsOneWidget);
+    expect(find.text(text.mlLayoutTracks), findsOneWidget);
+    expect(find.text(text.mlLayoutBrowser), findsOneWidget);
+    expect(find.text(text.mlTouchViewSort.toUpperCase()), findsOneWidget);
+    expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
+    expect(key("view-refresh"), findsOneWidget);
+  });
+
+  testWidgets("crossing the breakpoint keeps the state of the view", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, chip(other));
+    await tester.enterText(find.byType(EditableText), "ballad");
+    await wait(tester);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-layout:tracks"));
+    await pump(tester, size: _tablet);
+    expect(searchText(tester), "ballad");
+    expect(shell.libraryViewSettings?.sourceId, other);
+    expect(track("Ballad"), findsOneWidget);
+    expect(find.text("Anthem"), findsNothing);
+    await pump(tester);
+    expect(searchText(tester), "ballad");
+    expect(track("Ballad"), findsOneWidget);
+    expect(find.text("Anthem"), findsNothing);
   });
 
   testWidgets("picking another source loads it", (tester) async {
@@ -699,8 +759,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tap(tester, key("library-sort"));
-    await tap(tester, find.widgetWithText(ListTile, text.mlColumnRating));
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-sort:${text.mlColumnRating}"));
     expect(
       tester.getTopLeft(track("Chorale")).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
@@ -708,8 +768,22 @@ void main() {
     expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
   });
 
+  testWidgets("on a tablet, Sort is a button of its own", (tester) async {
+    await pump(tester, size: _tablet);
+    await tap(tester, key("library-sort"));
+    await tap(tester, find.widgetWithText(ListTile, text.mlColumnRating));
+    expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
+  });
+
   testWidgets("Refresh reads the source anew", (tester) async {
     await pump(tester);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-refresh"));
+    expect(_Server.loads, 2);
+  });
+
+  testWidgets("on a tablet, Refresh is a button of its own", (tester) async {
+    await pump(tester, size: _tablet);
     final refresh = key("library-refresh");
     await tester.ensureVisible(refresh);
     await tap(tester, refresh);

@@ -2790,6 +2790,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchRefresh => 'Refresh';
 
   @override
+  String get mlTouchView => 'View';
+
+  @override
+  String get mlTouchViewLayout => 'Layout';
+
+  @override
+  String get mlTouchViewSort => 'Sort by';
+
+  @override
+  String get mlTouchViewFilters => 'Filters';
+
+  @override
+  String mlTouchSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get mlTouchDone => 'Done';
+
+  @override
   String get mobileRemoveFromPlaylist => 'Remove from playlist';
 
   @override

@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4688,6 +4685,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get mlTouchRefresh;
+
+  /// Phone app: Media Library button, beside the search field, that opens the sheet with the layout, sort and filters.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get mlTouchView;
+
+  /// Phone app: heading in the Media Library's View sheet above the ways to lay the library out.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get mlTouchViewLayout;
+
+  /// Phone app: heading in the Media Library's View sheet above the columns to sort by.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get mlTouchViewSort;
+
+  /// Phone app: heading in the Media Library's View sheet above the filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get mlTouchViewFilters;
+
+  /// Phone app: Media Library bar that says how many rows are selected while selecting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String mlTouchSelectedCount(int count);
+
+  /// Phone app: Media Library button that ends selecting several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mlTouchDone;
 
   /// Phone and tablet app: menu entry for tracks of a saved playlist.
   ///

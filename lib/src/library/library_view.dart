@@ -8,7 +8,8 @@ import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons;
+import "package:material_ui/material_ui.dart"
+    show Icons, Material, showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
 import "../features/remote_source/widgets/source_type_icon.dart";
@@ -25,6 +26,7 @@ import "source_settings.dart";
 import "track_drag_out.dart";
 import "watch_folders.dart";
 
+part "library_view_compact.dart";
 part "library_view_touch.dart";
 
 ImageProvider _networkImage(String url) => NetworkImage(url);
@@ -888,7 +890,31 @@ class _LibraryViewState extends State<LibraryView> {
   void _selectAll() => setState(() => _selected = _navPaths.toSet());
 
   /// What to sort by, as the headings do, for where they are swiped out of
-  /// sight.
+  /// sight: the columns, with the direction on the one sorted by.
+  List<NativeMenuItem> _sortChoices(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  }) => [
+    for (final column in columns)
+      NativeMenuItem(
+        label: [
+          _columnLabel(
+            widget.localizations,
+            column,
+            music: music,
+            audiobooks: audiobooks,
+          ),
+          if (column == sorted) ascending ? "▲" : "▼",
+        ].join(" "),
+        checked: column == sorted,
+        onSelected: () => onSort(column),
+      ),
+  ];
+
   Widget _sortButton(
     List<LibraryColumn> columns,
     LibraryColumn? sorted,
@@ -900,22 +926,16 @@ class _LibraryViewState extends State<LibraryView> {
     key: const ValueKey("library-sort"),
     colors: widget.colors,
     label: widget.localizations.sort,
-    onTap: () => widget.onShowChoices?.call([
-      for (final column in columns)
-        NativeMenuItem(
-          label: [
-            _columnLabel(
-              widget.localizations,
-              column,
-              music: music,
-              audiobooks: audiobooks,
-            ),
-            if (column == sorted) ascending ? "▲" : "▼",
-          ].join(" "),
-          checked: column == sorted,
-          onSelected: () => onSort(column),
-        ),
-    ]),
+    onTap: () => widget.onShowChoices?.call(
+      _sortChoices(
+        columns,
+        sorted,
+        ascending,
+        onSort,
+        music: music,
+        audiobooks: audiobooks,
+      ),
+    ),
   );
 
   /// By touch: the buttons beside the layout buttons of the source shown.
@@ -2122,6 +2142,22 @@ class _LibraryViewState extends State<LibraryView> {
                                 clearLabel:
                                     widget.localizations.mlTouchClearSearch,
                                 short: outer.maxHeight < _touchShortBelow,
+                                compact: widget.sourcesOnTop,
+                                localizations: widget.localizations,
+                                onRefresh: widget.onRefresh == null
+                                    ? null
+                                    : () => widget.onRefresh!(_sourceId),
+                                sortChoices: widget.onShowChoices == null
+                                    ? const []
+                                    : _sortChoices(
+                                        books ? _bookColumns : _columns,
+                                        books ? _bookSortColumn : _sortColumn,
+                                        books
+                                            ? _bookSortAscending
+                                            : _sortAscending,
+                                        books ? _sortBooksBy : _sortBy,
+                                        audiobooks: books,
+                                      ),
                                 tools: _tools(
                                   _sortButton(
                                     books ? _bookColumns : _columns,
@@ -2553,6 +2589,24 @@ class _LibraryViewState extends State<LibraryView> {
                               clearLabel:
                                   widget.localizations.mlTouchClearSearch,
                               short: outer.maxHeight < _touchShortBelow,
+                              compact: widget.sourcesOnTop,
+                              localizations: widget.localizations,
+                              onRefresh: widget.onRefresh == null
+                                  ? null
+                                  : () => widget.onRefresh!(_sourceId),
+                              sortChoices: widget.onShowChoices == null
+                                  ? const []
+                                  : _sortChoices(
+                                      isMovies
+                                          ? _movieColumns
+                                          : video
+                                          ? _showColumns
+                                          : _musicColumns,
+                                      _musicSortColumn,
+                                      _musicSortAscending,
+                                      _sortMusicBy,
+                                      music: true,
+                                    ),
                               tools: _tools(
                                 _sortButton(
                                   isMovies
@@ -3618,11 +3672,15 @@ class _LayoutButtons extends StatelessWidget {
     this.kind = _LayoutKind.music,
     this.coverSize,
     this.onCoverSize,
+    this.onPicked,
   });
 
   final PlEditConfig colors;
   final AppLocalizations localizations;
   final MusicLayout layout;
+
+  /// In the View sheet: called after a layout was picked, to close it.
+  final VoidCallback? onPicked;
 
   /// The layouts there is a button for.
   final List<MusicLayout> layouts;
@@ -3636,8 +3694,51 @@ class _LayoutButtons extends StatelessWidget {
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
 
+  /// These buttons for the View sheet: one labeled row for each layout, and
+  /// [onPicked] called after one was picked.
+  _LayoutButtons forSheet(VoidCallback onPicked) => _LayoutButtons(
+    colors: colors,
+    localizations: localizations,
+    layout: layout,
+    onLayout: onLayout,
+    layouts: layouts,
+    kind: kind,
+    coverSize: coverSize,
+    onCoverSize: onCoverSize,
+    onPicked: onPicked,
+  );
+
+  /// What a layout is called.
+  String _labelOf(MusicLayout own) => switch (own) {
+    MusicLayout.tracks => switch (kind) {
+      _LayoutKind.movies => localizations.mlLayoutMovies,
+      _LayoutKind.shows => localizations.mlLayoutEpisodes,
+      _ => localizations.mlLayoutTracks,
+    },
+    MusicLayout.browser => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksList,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+      _LayoutKind.shows => localizations.mlLayoutShowsList,
+      _ => localizations.mlLayoutBrowser,
+    },
+    MusicLayout.split => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksSplit,
+      _LayoutKind.shows => localizations.mlLayoutShowsSplit,
+      _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+      _ => localizations.mlLayoutSplit,
+    },
+    MusicLayout.covers => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBookCovers,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+      _LayoutKind.movies => localizations.mlLayoutMovieCovers,
+      _LayoutKind.shows => localizations.mlLayoutShowCovers,
+      _LayoutKind.music => localizations.mlLayoutCovers,
+    },
+  };
+
   @override
   Widget build(BuildContext context) {
+    if (onPicked != null) return _layoutSheetRows(this);
     final touch = _Touch.of(context);
     Widget button(MusicLayout own, String glyph, String label) {
       final on = layout == own;
@@ -4705,7 +4806,18 @@ class _SearchRow extends StatelessWidget {
     this.trailing,
     this.tools = const [],
     this.short = false,
+    this.compact = false,
+    this.localizations,
+    this.sortChoices = const [],
+    this.onRefresh,
   });
+
+  /// On a phone: the layout, sort, filters and refresh are in the View sheet
+  /// behind one button, with [localizations] for its words.
+  final bool compact;
+  final AppLocalizations? localizations;
+  final List<NativeMenuItem> sortChoices;
+  final VoidCallback? onRefresh;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -4741,7 +4853,7 @@ class _SearchRow extends StatelessWidget {
           color: colors.normalBg,
         ),
         child: SizedBox(
-          height: _touchButtonHeight,
+          height: compact ? _compactTarget : _touchButtonHeight,
           child: Row(
             children: [
               Expanded(
@@ -4790,6 +4902,30 @@ class _SearchRow extends StatelessWidget {
           ),
         ),
       );
+      if (compact && localizations != null) {
+        return Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: 6),
+              _ViewButton(
+                colors: colors,
+                spec: _ViewSpec(
+                  localizations: localizations!,
+                  colors: colors,
+                  layouts: leading is _LayoutButtons
+                      ? leading as _LayoutButtons
+                      : null,
+                  sortChoices: sortChoices,
+                  filters: trailing,
+                  onRefresh: onRefresh,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
       final buttons = [
         ?leading,
         ...tools,
