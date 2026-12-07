@@ -55,10 +55,12 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub get
-      - run: dart analyze lib web
       - run: tool/build_studio.sh
       - run: dart pub global activate jaspr_cli 0.24.0-beta.2
+      # Writes lib/main.client.options.dart and lib/main.server.options.dart,
+      # which the analyzer needs, so it comes after the build.
       - run: dart pub global run jaspr_cli:jaspr build
+      - run: dart analyze lib web
 
   # The tests build neither phone app, and the Release workflow can only be
   # tried by publishing, so each is built here as it builds them.
