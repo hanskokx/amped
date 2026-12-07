@@ -34,6 +34,7 @@ class LibrarySource {
     this.library,
     this.playlistId,
     this.error,
+    this.needsLogin = false,
     this.onOpen,
     this.podcast = false,
     this.completion = const PodcastCompletion(),
@@ -61,6 +62,10 @@ class LibrarySource {
 
   /// Why [library] couldn't be loaded, shown in place of the tracks.
   final String? error;
+
+  /// Whether [error] is a login that was lost or refused, which loading again
+  /// can't mend: the user has to sign in again.
+  final bool needsLogin;
 
   /// Called when the source is picked in the tree, to load its tracks the
   /// first time.

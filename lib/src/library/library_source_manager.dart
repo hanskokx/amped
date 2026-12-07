@@ -142,6 +142,11 @@ class _Remote {
   bool booksLoaded = false;
   String? error;
 
+  /// Whether the last load failed for want of a login: none is saved, or the
+  /// server turned the saved one down. Retrying is useless until a new
+  /// password is given.
+  bool needsLogin = false;
+
   /// What is known of the track at [location], in the library or the
   /// audiobooks.
   TrackTags? tagsOf(String location) =>
@@ -285,6 +290,63 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
 
   /// The reason the source with [id] couldn't load, or null.
   String? errorOf(String id) => _find(id)?.error;
+
+  /// The name of the source with [id], or null.
+  String? nameOf(String id) => _find(id)?.config.name;
+
+  /// The kind of the source with [id], or null.
+  RemoteSourceType? typeOf(String id) => _find(id)?.config.type;
+
+  /// Whether the source with [id] can't load until it is given a password
+  /// again, see [reauthenticate].
+  bool needsLogin(String id) => _find(id)?.needsLogin ?? false;
+
+  /// Whether the source with [id] signs in again in the user's browser (Plex,
+  /// and SoundCloud when it was signed in that way) rather than with a typed
+  /// secret.
+  Future<bool> reauthenticatesInBrowser(String id) async {
+    final remote = _find(id);
+    if (remote == null) return false;
+    switch (remote.config.type) {
+      case RemoteSourceType.plex:
+        return true;
+      case RemoteSourceType.soundcloud:
+        final login = await credentials.read(_credentialKey(id));
+        return login != null &&
+            SoundCloudCredentials.parse(login.password).tokens != null;
+      case _:
+        return false;
+    }
+  }
+
+  /// Signs the source with [id] in again and loads it anew: in the browser
+  /// when [reauthenticatesInBrowser], else with [secret] (the password, token
+  /// or client secret). Throws when the server doesn't accept it, and then
+  /// changes nothing.
+  Future<void> reauthenticate(String id, {String? secret}) async {
+    final remote = _find(id);
+    if (remote == null) return;
+    var password = secret;
+    if (await reauthenticatesInBrowser(id)) {
+      if (remote.config.type == RemoteSourceType.plex) {
+        password = (await signInToPlex()).token;
+      } else {
+        final login = await credentials.read(_credentialKey(id));
+        final saved = SoundCloudCredentials.parse(login!.password);
+        final tokens = await pkceFor(
+          remote.config.user,
+          saved.secret,
+        ).signIn(browserOpener);
+        password = SoundCloudCredentials(saved.secret, tokens: tokens).encode();
+      }
+    }
+    if (password == null || password.isEmpty) {
+      throw StateError("Signing in needs a ${remote.config.type.name} secret.");
+    }
+    await edit(id, password: password);
+    remote.needsLogin = false;
+    await reload(id);
+  }
 
   _Remote? _find(String id) {
     for (final remote in _remotes) {
@@ -711,9 +773,11 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
     final id = remote.config.id;
     if (remote.loaded || remote.library.scanning) return;
     remote.error = null;
+    remote.needsLogin = false;
     final login = await credentials.read(_credentialKey(id));
     if (login == null) {
       remote.error = "No saved password for ${remote.config.name}.";
+      remote.needsLogin = true;
       notifyListeners();
       return;
     }
@@ -736,6 +800,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
       );
       remote.loaded = true;
     } on Object catch (error) {
+      remote.needsLogin = error is RemoteAuthException;
       remote.error = error is RemoteAuthException
           ? error.message
           : error is SubsonicException
@@ -1481,6 +1546,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
               label: remote.config.name,
               library: remote.error == null ? remote.library : null,
               error: remote.error,
+              needsLogin: remote.needsLogin,
               type: remote.config.type,
               onOpen: () => unawaited(open(remote.config.id)),
               podcast: kind == LibrarySourceKind.podcasts,
@@ -1514,6 +1580,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
                 label: remote.config.name,
                 library: remote.error == null ? remote.books : null,
                 error: remote.error,
+                needsLogin: remote.needsLogin,
                 type: remote.config.type,
                 podcast: true,
                 audiobooks: true,

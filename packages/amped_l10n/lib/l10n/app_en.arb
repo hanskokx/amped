@@ -1077,6 +1077,10 @@
   "@mlSectionNoSources": {
     "description": "Shown under a Media Library source tree section that has no sources yet."
   },
+  "mlSourceSignInAgain": "Sign in again",
+  "@mlSourceSignInAgain": {
+    "description": "Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again."
+  },
   "mlSourceUnavailable": "This source can't be browsed yet.",
   "@mlSourceUnavailable": {
     "description": "Message in the Media Library's track pane when the selected source has no tracks to list."

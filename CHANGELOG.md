@@ -14,6 +14,13 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [mobile] When a remote source can't load because its login was lost or
+  refused, the Media Library now offers Sign in again instead of a Retry that
+  could not work. Plex and SoundCloud sign in again in the browser; the others
+  ask for the password, token or client secret.
+
 ## 0.2.0
 
 - [mobile] On tablets, the playlist, Media Library and visualizer can be

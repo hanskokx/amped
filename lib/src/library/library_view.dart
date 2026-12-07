@@ -2099,7 +2099,9 @@ class _LibraryViewState extends State<LibraryView> {
                                 const SizedBox(height: 8),
                                 _TouchButton(
                                   colors: colors,
-                                  label: widget.localizations.skinBrowserRetry,
+                                  label: source!.needsLogin
+                                      ? widget.localizations.mlSourceSignInAgain
+                                      : widget.localizations.skinBrowserRetry,
                                   onTap: () => refresh(_sourceId),
                                 ),
                               ],
