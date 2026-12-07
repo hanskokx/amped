@@ -16,6 +16,15 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] The Media Library is easier to use on a phone. Tracks are rows of
+  two lines instead of a wide table, and the layout, sort and filters are in
+  one **View** button, with names instead of symbols. Selecting rows shows a
+  box on each, how many are selected and a **Done** button. The details open
+  in a sheet from a bar under the list, so the list keeps its room. The tabs,
+  sources and buttons are bigger, a tab with no sources no longer shows the
+  tracks of the one before, and a long press on a track or source says what
+  its menu is of. Tablets and windows wider than a phone keep the library as
+  it was, and moving between the two keeps the source, search, sort and layout.
 - [all] Fixed a track sometimes playing on, out of reach of Stop, when another
   track was started or the track was stopped while it was still loading.
 - [mobile] Tapping Previous or Next twice in quick succession in the main

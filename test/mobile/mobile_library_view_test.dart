@@ -312,6 +312,25 @@ void main() {
     expect(key("view-refresh"), findsOneWidget);
   });
 
+  testWidgets("a width at the edge doesn't flip the layout back and forth", (
+    tester,
+  ) async {
+    // The skin's frame takes about 30 of the width (the breakpoints are of
+    // what is inside it).
+    await pump(tester, size: const Size(640, 700));
+    expect(key("library-view"), findsNothing);
+    // Just under the breakpoint, coming from above: still the tablet's.
+    await pump(tester, size: const Size(600, 700));
+    expect(key("library-view"), findsNothing);
+    await pump(tester, size: const Size(560, 700));
+    expect(key("library-view"), findsOneWidget);
+    // Coming from below, it takes the full breakpoint.
+    await pump(tester, size: const Size(620, 700));
+    expect(key("library-view"), findsOneWidget);
+    await pump(tester, size: const Size(640, 700));
+    expect(key("library-view"), findsNothing);
+  });
+
   testWidgets("crossing the breakpoint keeps the state of the view", (
     tester,
   ) async {

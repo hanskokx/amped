@@ -169,8 +169,11 @@ class MobileLibraryView extends StatefulWidget {
   /// library window.
   final VoidCallback? onClose;
 
-  /// From this wide on, the box is laid out as the desktop's window is.
+  /// From this wide on, the box is laid out as the desktop's window is, and
+  /// back to a phone's only below [tabletWidth] less [hysteresis], so that a
+  /// window at the edge doesn't flip back and forth.
   static const double tabletWidth = 600;
+  static const double hysteresis = 40;
 
   @override
   State<MobileLibraryView> createState() => _MobileLibraryViewState();
@@ -182,6 +185,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// The settings the view starts with, which depend on the width it first
   /// has when none were saved.
   LibraryViewSettings? _settings;
+
+  /// Whether the box was last laid out as a tablet's.
+  bool _tablet = false;
 
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
@@ -427,7 +433,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   Widget _library(BoxConstraints box, PlEditConfig colors) {
     final text = shell.localizations;
-    final phone = box.maxWidth < MobileLibraryView.tabletWidth;
+    _tablet =
+        box.maxWidth >= MobileLibraryView.tabletWidth ||
+        (_tablet &&
+            box.maxWidth >=
+                MobileLibraryView.tabletWidth - MobileLibraryView.hysteresis);
+    final phone = !_tablet;
     final settings = _settings ??=
         shell.libraryViewSettings ??
         (phone ? phoneLibrarySettings : const LibraryViewSettings());
