@@ -6437,8 +6437,13 @@ class _DetailsPanel extends StatefulWidget {
     required this.onGrow,
     required this.onOpenArtwork,
     required this.onSeek,
+    this.inSheet = false,
     super.key,
   });
+
+  /// Whether this is the panel in the Details sheet of a phone, rather than
+  /// the one under the library.
+  final bool inSheet;
 
   final _Details details;
 
@@ -6506,6 +6511,10 @@ class _DetailsPanelState extends State<_DetailsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    // A phone has no room for it under the library: a bar opens it in a sheet.
+    if (!widget.inSheet && (_Touch.maybeOf(context)?.compact ?? false)) {
+      return _DetailsBar(panel: widget);
+    }
     final colors = widget.colors;
     final details = widget.details;
     final image = _image;

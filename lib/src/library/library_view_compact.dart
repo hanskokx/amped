@@ -139,6 +139,8 @@ class _ViewSpec {
           selecting: touch.selecting,
           onSelecting: touch.onSelecting,
           onSelectAll: touch.onSelectAll,
+          compact: touch.compact,
+          selectedCount: touch.selectedCount,
           child: content,
         );
       },
@@ -656,6 +658,125 @@ class _CompactStatusRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What a phone has in place of the Details panel under the library: a bar
+/// with the title of what is selected, which opens the details in a sheet.
+class _DetailsBar extends StatelessWidget {
+  const _DetailsBar({required this.panel});
+
+  final _DetailsPanel panel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = panel.colors;
+    return Semantics(
+      button: true,
+      label: panel.label,
+      child: GestureDetector(
+        key: const ValueKey("library-details"),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => unawaited(_show(context)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
+          ),
+          child: SizedBox(
+            height: _compactTarget,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: colors.normal,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    panel.label,
+                    style: TextStyle(
+                      color: colors.normal,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      panel.details.title,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.normal.withAlpha(170)),
+                    ),
+                  ),
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.expand_less,
+                      size: 22,
+                      color: colors.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _show(BuildContext context) {
+    final touch = _Touch.maybeOf(context);
+    final colors = panel.colors;
+    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: colors.normalBg,
+      shape: Border(top: BorderSide(color: colors.normal, width: 2)),
+      builder: (sheet) {
+        final height = MediaQuery.sizeOf(sheet).height * 0.6;
+        final content = Material(
+          color: colors.normalBg,
+          textStyle: TextStyle(color: colors.normal, fontFamily: font),
+          child: SafeArea(
+            child: SizedBox(
+              height: height,
+              child: _DetailsPanel(
+                key: ValueKey(panel.details.cover?.key),
+                inSheet: true,
+                details: panel.details,
+                colors: colors,
+                label: panel.label,
+                maxHeight: height / 2,
+                totalMax: height,
+                collapsed: false,
+                onToggle: () => Navigator.of(sheet).pop(),
+                extra: 0,
+                onGrow: (_, _) {},
+                onOpenArtwork: panel.onOpenArtwork,
+                onSeek: panel.onSeek,
+              ),
+            ),
+          ),
+        );
+        if (touch == null) return content;
+        return _Touch(
+          short: touch.short,
+          selecting: touch.selecting,
+          onSelecting: touch.onSelecting,
+          onSelectAll: touch.onSelectAll,
+          compact: touch.compact,
+          selectedCount: touch.selectedCount,
+          child: content,
+        );
+      },
     );
   }
 }

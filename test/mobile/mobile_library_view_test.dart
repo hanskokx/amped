@@ -840,6 +840,27 @@ void main() {
     expect(next.libraryViewSettings?.sourceId, other);
   });
 
+  testWidgets("on a phone the details open in a sheet, not under the list", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, track("Anthem"));
+    expect(key("library-details"), findsOneWidget);
+    // Only the bar: the details themselves are not laid out under the list.
+    expect(find.text("▾ ${text.mlDetails}"), findsNothing);
+    await tap(tester, key("library-details"));
+    expect(find.text("▾ ${text.mlDetails}"), findsOneWidget);
+    // Folding it closes the sheet.
+    await tap(tester, find.text("▾ ${text.mlDetails}"));
+    expect(find.text("▾ ${text.mlDetails}"), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("on a tablet the details stay under the list", (tester) async {
+    await pump(tester, size: _tablet);
+    expect(key("library-details"), findsNothing);
+  });
+
   testWidgets("a phone first shows the title, with the details folded", (
     tester,
   ) async {
