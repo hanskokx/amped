@@ -303,6 +303,14 @@ class _LibraryViewState extends State<LibraryView> {
   /// Scrolls the track list of the compact layout.
   final ScrollController _compactScroll = ScrollController();
 
+  /// A phone's artists and albums are a page beside the tracks, which it opens
+  /// on.
+  final _Pager _browsePage = _Pager();
+  final GlobalKey _browsePages = GlobalKey();
+
+  /// Back to the tracks once something is picked in the paged artists.
+  void _showTracks() => _browsePage.show(1);
+
   /// Narrower than this, the library shows only a track list, a search field
   /// and a menu: the rest has no room.
   static const double _compactBelow = 300;
@@ -2917,6 +2925,65 @@ class _LibraryViewState extends State<LibraryView> {
                                         ? "tracks"
                                         : _panes.last;
                                   }
+                                  final Widget browserPane = _PaneFocus(
+                                    key: _keyOf("browser"),
+                                    id: "browser",
+                                    focus: _focusPane,
+                                    onFocus: _focusOn,
+                                    colors: colors,
+                                    child: _BrowserList(
+                                      controller: _scrollOf(
+                                        "browser",
+                                      ),
+                                      onRows: (rows) => _paneRows["browser"] = [
+                                        for (final row in rows)
+                                          (
+                                            selected: row.selected,
+                                            pick: row.onTap,
+                                          ),
+                                      ],
+                                      skin: widget.skin,
+                                      colors: colors,
+                                      allArtists:
+                                          widget.localizations.mlAllArtists,
+                                      allAlbums:
+                                          widget.localizations.mlAllAlbums,
+                                      library: library,
+                                      query: _query.text,
+                                      artists: _artists,
+                                      albums: _albums,
+                                      onAll: () {
+                                        _pickAll();
+                                        _showTracks();
+                                      },
+                                      onArtist: (name, names) {
+                                        _pickArtist(name, names);
+                                        _showTracks();
+                                      },
+                                      onAlbum: (artist, title, titles) {
+                                        _pickAlbum(artist, title, titles);
+                                        _showTracks();
+                                      },
+                                      onArtistMenu: (artist) =>
+                                          widget.onContextMenu([
+                                            for (final t in everything)
+                                              if (t.artist == artist) t.path,
+                                          ]),
+                                      onAlbumMenu:
+                                          (
+                                            artist,
+                                            album,
+                                          ) => widget.onContextMenu(
+                                            [
+                                              for (final t in everything)
+                                                if (t.album == album &&
+                                                    (artist == null ||
+                                                        t.artist == artist))
+                                                  t.path,
+                                            ],
+                                          ),
+                                    ),
+                                  );
                                   final Widget row = switch (layout) {
                                     MusicLayout.tracks => content,
                                     MusicLayout.covers when isMovies =>
@@ -3028,92 +3095,57 @@ class _LibraryViewState extends State<LibraryView> {
                                       colors,
                                       flex: const [2, 2, 3],
                                     ),
-                                    MusicLayout.browser => Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        SizedBox(
-                                          width: browserWidth,
-                                          child: _PaneFocus(
-                                            key: _keyOf("browser"),
-                                            id: "browser",
-                                            focus: _focusPane,
-                                            onFocus: _focusOn,
-                                            colors: colors,
-                                            child: _BrowserList(
-                                              controller: _scrollOf(
-                                                "browser",
-                                              ),
-                                              onRows: (rows) =>
-                                                  _paneRows["browser"] = [
-                                                    for (final row in rows)
-                                                      (
-                                                        selected: row.selected,
-                                                        pick: row.onTap,
-                                                      ),
-                                                  ],
-                                              skin: widget.skin,
+                                    MusicLayout.browser =>
+                                      widget.sourcesOnTop &&
+                                              constraints.maxWidth < _pagedBelow
+                                          ? _BrowsePages(
+                                              key: _browsePages,
+                                              pager: _browsePage,
                                               colors: colors,
-                                              allArtists: widget
+                                              browse: browserPane,
+                                              tracks: content,
+                                              filter: [
+                                                ..._artists,
+                                                ..._albums,
+                                              ].join(" · "),
+                                              allLabel: widget
                                                   .localizations
                                                   .mlAllArtists,
-                                              allAlbums: widget
-                                                  .localizations
-                                                  .mlAllAlbums,
-                                              library: library,
-                                              query: _query.text,
-                                              artists: _artists,
-                                              albums: _albums,
-                                              onAll: _pickAll,
-                                              onArtist: _pickArtist,
-                                              onAlbum: _pickAlbum,
-                                              onArtistMenu: (artist) =>
-                                                  widget.onContextMenu([
-                                                    for (final t in everything)
-                                                      if (t.artist == artist)
-                                                        t.path,
-                                                  ]),
-                                              onAlbumMenu:
-                                                  (
-                                                    artist,
-                                                    album,
-                                                  ) => widget.onContextMenu(
-                                                    [
-                                                      for (final t
-                                                          in everything)
-                                                        if (t.album == album &&
-                                                            (artist == null ||
-                                                                t.artist ==
-                                                                    artist))
-                                                          t.path,
-                                                    ],
-                                                  ),
+                                              trackCount: widget.localizations
+                                                  .mlTrackCount(tracks.length),
+                                            )
+                                          : Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                SizedBox(
+                                                  width: browserWidth,
+                                                  child: browserPane,
+                                                ),
+                                                _PaneDivider(
+                                                  color: colors.normal
+                                                      .withAlpha(
+                                                        90,
+                                                      ),
+                                                  onDrag: (dx) => setState(() {
+                                                    // From the width as it is now: several moves
+                                                    // can arrive before the next build.
+                                                    _browserWidth =
+                                                        (_browserWidth.clamp(
+                                                                  _minPaneWidth,
+                                                                  widest,
+                                                                ) +
+                                                                dx)
+                                                            .clamp(
+                                                              _minPaneWidth,
+                                                              widest,
+                                                            );
+                                                    _remember();
+                                                  }),
+                                                ),
+                                                Expanded(child: content),
+                                              ],
                                             ),
-                                          ),
-                                        ),
-                                        _PaneDivider(
-                                          color: colors.normal.withAlpha(
-                                            90,
-                                          ),
-                                          onDrag: (dx) => setState(() {
-                                            // From the width as it is now: several moves
-                                            // can arrive before the next build.
-                                            _browserWidth =
-                                                (_browserWidth.clamp(
-                                                          _minPaneWidth,
-                                                          widest,
-                                                        ) +
-                                                        dx)
-                                                    .clamp(
-                                                      _minPaneWidth,
-                                                      widest,
-                                                    );
-                                            _remember();
-                                          }),
-                                        ),
-                                        Expanded(child: content),
-                                      ],
-                                    ),
                                     MusicLayout.split => _SplitPanels(
                                       skin: widget.skin,
                                       colors: colors,

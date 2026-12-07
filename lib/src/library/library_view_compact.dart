@@ -883,3 +883,202 @@ extension on _DetailsPanelState {
     );
   }
 }
+
+/// Narrower than this, a phone's artists and albums are a page of their own
+/// beside the tracks, not a pane taking a third of the width.
+const double _pagedBelow = 600;
+
+/// Which page [_BrowsePages] shows, for what picks something there to turn it
+/// to the tracks.
+class _Pager {
+  _BrowsePagesState? _state;
+
+  /// Turns to [page]: 0 the artists and albums, 1 the tracks.
+  void show(int page) => _state?._settle(page);
+}
+
+/// The artists and albums, and the tracks, as two pages to swipe between, under
+/// a header that says what is picked and jumps to either. It is not a
+/// scrollable: the tracks move between this and the side-by-side panes (their
+/// table keeps its state by a global key) and a scrollable parent they leave
+/// breaks the semantics of the table's own scrolling.
+class _BrowsePages extends StatefulWidget {
+  const _BrowsePages({
+    required this.pager,
+    required this.colors,
+    required this.browse,
+    required this.tracks,
+    required this.filter,
+    required this.allLabel,
+    required this.trackCount,
+    super.key,
+  });
+
+  final _Pager pager;
+  final PlEditConfig colors;
+  final Widget browse;
+  final Widget tracks;
+
+  /// What is picked, or empty for everything.
+  final String filter;
+  final String allLabel;
+  final String trackCount;
+
+  @override
+  State<_BrowsePages> createState() => _BrowsePagesState();
+}
+
+class _BrowsePagesState extends State<_BrowsePages>
+    with SingleTickerProviderStateMixin {
+  /// The page shown, 0 to 1, between two while it moves.
+  late final AnimationController _page = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pager._state = this;
+  }
+
+  @override
+  void didUpdateWidget(_BrowsePages old) {
+    super.didUpdateWidget(old);
+    widget.pager._state = this;
+  }
+
+  @override
+  void dispose() {
+    if (widget.pager._state == this) widget.pager._state = null;
+    _page.dispose();
+    super.dispose();
+  }
+
+  void _settle(int page) => unawaited(
+    _page.animateTo(
+      page.toDouble(),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnimatedBuilder(
+          animation: _page,
+          builder: (context, _) => Row(
+            children: [
+              _tab(
+                key: "library-page-browse",
+                text: widget.filter.isEmpty ? widget.allLabel : widget.filter,
+                on: _page.value < 0.5,
+                index: 0,
+              ),
+              _tab(
+                key: "library-page-tracks",
+                text: widget.trackCount,
+                on: _page.value >= 0.5,
+                index: 1,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              return GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragUpdate: (details) {
+                  if (width <= 0) return;
+                  _page.value = (_page.value - details.delta.dx / width).clamp(
+                    0.0,
+                    1.0,
+                  );
+                },
+                onHorizontalDragEnd: (details) {
+                  final flick = -(details.primaryVelocity ?? 0);
+                  _settle(
+                    flick.abs() > 300
+                        ? (flick > 0 ? 1 : 0)
+                        : (_page.value >= 0.5 ? 1 : 0),
+                  );
+                },
+                child: ClipRect(
+                  child: AnimatedBuilder(
+                    animation: _page,
+                    builder: (context, _) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Transform.translate(
+                          offset: Offset(-_page.value * width, 0),
+                          child: widget.browse,
+                        ),
+                        Transform.translate(
+                          offset: Offset((1 - _page.value) * width, 0),
+                          child: widget.tracks,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tab({
+    required String key,
+    required String text,
+    required bool on,
+    required int index,
+  }) {
+    final colors = widget.colors;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          key: ValueKey(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _settle(index),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: on ? colors.normal : colors.normal.withAlpha(60),
+                  width: on ? 2 : 1,
+                ),
+              ),
+            ),
+            child: SizedBox(
+              height: _compactTarget,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: on ? colors.normal : colors.normal.withAlpha(160),
+                      fontWeight: on ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

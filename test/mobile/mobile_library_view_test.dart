@@ -235,9 +235,10 @@ void main() {
       tester.getBottomLeft(chip(home)).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
     );
-    // The desktop's panes: the artists beside the tracks. The tracks have
-    // no headings on a phone: each is a row of two lines.
-    expect(find.text(text.mlAllArtists), findsOneWidget);
+    // The artists are a page beside the tracks, which it opens on. The tracks
+    // have no headings on a phone: each is a row of two lines.
+    expect(key("library-page-browse"), findsOneWidget);
+    expect(key("library-page-tracks"), findsOneWidget);
     expect(find.text(text.mlColumnTitle), findsNothing);
     expect(find.textContaining("Band"), findsWidgets);
   });
@@ -780,9 +781,46 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    await tap(tester, key("library-page-browse"));
     await tap(tester, find.text("Choir").first);
     expect(find.text("Anthem"), findsNothing);
     expect(track("Chorale"), findsOneWidget);
+    // It went back to the tracks, and the header says what is picked.
+    expect(
+      tester.getTopLeft(track("Chorale")).dx,
+      lessThan(_phone.width),
+    );
+    expect(
+      find.descendant(
+        of: key("library-page-browse"),
+        matching: find.text("Choir"),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("the artists page is a swipe away, and the header turns it", (
+    tester,
+  ) async {
+    await pump(tester);
+    // The browse list is off to the left, out of reach and not hit.
+    expect(tester.getTopLeft(track("Anthem")).dx, lessThan(_phone.width));
+    await tester.drag(track("Anthem"), const Offset(300, 0));
+    await wait(tester);
+    expect(find.text(text.mlAllArtists), findsWidgets);
+    expect(
+      tester.getTopLeft(find.text("Choir").first).dx,
+      lessThan(_phone.width),
+    );
+    await tap(tester, key("library-page-tracks"));
+    expect(track("Anthem").hitTestable(), findsOneWidget);
+  });
+
+  testWidgets("a tablet keeps the artists beside the tracks", (tester) async {
+    await pump(tester, size: _tablet);
+    expect(key("library-page-browse"), findsNothing);
+    expect(find.text(text.mlAllArtists), findsOneWidget);
+    expect(track("Anthem"), findsOneWidget);
   });
 
   testWidgets("the search box narrows the tracks, and empties", (
