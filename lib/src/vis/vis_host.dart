@@ -100,6 +100,53 @@ class VisHost extends ChangeNotifier implements VisContext {
     return copy;
   }
 
+  /// Makes a preset of the user's own from [source], which loads, with the
+  /// settings of [config] and a file named [fileName] (or after the preset).
+  /// What the visualization shows stays as it was. Throws a [PresetError] or
+  /// [FileSystemException].
+  Future<PresetVisPlugin> createPreset(
+    String source,
+    Object? config, {
+    String? fileName,
+  }) async {
+    final created = await presets.create(source, fileName: fileName)
+      ..loadConfig(config);
+    await _storeConfig(created);
+    _presetProblem = null;
+    _plugin ??= plugin;
+    plugins.add(created);
+    notifyListeners();
+    return created;
+  }
+
+  /// Saves [source] and [config] as the preset [old] of the user's, in a file
+  /// called [base]. Returns the preset as it now is, which has another ID.
+  /// Throws a [PresetError] or [FileSystemException].
+  Future<PresetVisPlugin> renamePreset(
+    PresetVisPlugin old,
+    String base,
+    String source,
+    Object? config,
+  ) async {
+    final updated = await presets.saveAs(old, base, source)
+      ..loadConfig(config);
+    final selected = plugin?.id == old.id;
+    final at = plugins.indexWhere((preset) => preset.id == old.id);
+    at < 0 ? plugins.add(updated) : plugins[at] = updated;
+    final prefs = await SharedPreferences.getInstance();
+    if (updated.id != old.id) {
+      await prefs.remove("amped.vis_config.${old.id}");
+    }
+    if (selected) {
+      _plugin = updated;
+      await prefs.setString("amped.vis_plugin", "${updated.id}:0");
+    }
+    _presetProblem = null;
+    await saveConfig(updated);
+    notifyListeners();
+    return updated;
+  }
+
   /// [name], numbered when a preset already has it.
   String _freeName(String name) {
     final taken = {for (final preset in plugins) preset.description};

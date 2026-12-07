@@ -140,9 +140,20 @@ class _VisPageState extends State<VisPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(
-                localizations.visualizers,
-                style: theme.textTheme.titleMedium,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      localizations.visualizers,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: shell.openVisStudio,
+                    icon: const Icon(Icons.code, size: 18),
+                    label: Text(localizations.launchVisStudio),
+                  ),
+                ],
               ),
             ),
             const Divider(height: 1),
@@ -150,7 +161,7 @@ class _VisPageState extends State<VisPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(width: 220, child: _list(context, selected, active)),
+                  SizedBox(width: 250, child: _list(context, selected, active)),
                   const VerticalDivider(width: 1),
                   Expanded(
                     child: selected == null
@@ -261,13 +272,30 @@ class _VisPageState extends State<VisPage> {
           plugin.description,
           style: const TextStyle(fontWeight: FontWeight.normal),
         ),
-        trailing: active
-            ? Icon(
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (active)
+              Icon(
                 Icons.check,
                 size: 18,
                 semanticLabel: AppLocalizations.of(context).visActive,
-              )
-            : null,
+              ),
+            IconButton(
+              onPressed: () => shell.openVisStudio(plugin),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              tooltip: AppLocalizations.of(context).editVisPreset,
+              visualDensity: VisualDensity.compact,
+            ),
+            if (PresetStore.isUserPreset(plugin))
+              IconButton(
+                onPressed: () => _confirmRemoval(context, plugin),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                tooltip: AppLocalizations.of(context).removeVisPreset,
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
         onTap: () => setState(() {
           // Picking the one that is shown goes back to following it.
           final unchanged = _configOf(_draftOf(plugin)) == _configOf(plugin);
@@ -341,13 +369,7 @@ class _VisPageState extends State<VisPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (own)
-                    OutlinedButton.icon(
-                      onPressed: () => shell.openVisStudio(plugin),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: Text(localizations.editVisPreset),
-                    )
-                  else
+                  if (!own)
                     OutlinedButton.icon(
                       onPressed: () => unawaited(_copy(plugin)),
                       icon: const Icon(Icons.copy, size: 18),

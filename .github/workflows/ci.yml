@@ -41,9 +41,8 @@ jobs:
             echo "::endgroup::"
           done
 
-  # The website compiles the preset engine to JavaScript, with Dart alone, so
-  # a change to it must not need Flutter. A change to the website alone is
-  # built when it is deployed.
+  # The website's studio is a Flutter web app, built into the site. A change to
+  # the website alone is built when it is deployed.
   website:
     runs-on: ubuntu-latest
     defaults:
@@ -51,11 +50,13 @@ jobs:
         working-directory: website
     steps:
       - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
         with:
-          sdk: stable
+          channel: stable
+          cache: true
       - run: dart pub get
       - run: dart analyze lib web
+      - run: tool/build_studio.sh
       - run: dart pub global activate jaspr_cli 0.24.0-beta.2
       - run: dart pub global run jaspr_cli:jaspr build
 

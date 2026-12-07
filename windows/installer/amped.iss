@@ -46,5 +46,11 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdi
 Name: "{group}\Amped"; Filename: "{app}\amped.exe"
 Name: "{autodesktop}\Amped"; Filename: "{app}\amped.exe"; Tasks: desktopicon
 
+[Registry]
+; amped://studio?... opens the visualizer studio, from the website's.
+Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueData: "URL:Amped"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\amped\shell\open\command"; ValueType: string; ValueData: """{app}\amped.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\amped.exe"; Description: "Start Amped"; Flags: nowait postinstall skipifsilent

@@ -24,6 +24,15 @@ void main() {
     expect(parseLaunchArguments([track.path]).add, isFalse);
   });
 
+  test("reads file: URLs as paths and keeps amped: links", () {
+    final track = File("${dir.path}/b.mp3")..createSync();
+    final request = parseLaunchArguments([
+      track.uri.toString(),
+      "amped://studio?name=x",
+    ]);
+    expect(request.paths, [track.path, "amped://studio?name=x"]);
+  });
+
   test("a second launch hands its files to the first", () async {
     final file = File("${dir.path}/instance");
     final first = await SingleInstance.claim((

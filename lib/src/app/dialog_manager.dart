@@ -4,6 +4,8 @@ import "dart:ui";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_vis/amped_vis.dart" show Preset;
+import "package:file_drop/file_drop.dart";
 import "package:flutter/rendering.dart" show BoxConstraints;
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
@@ -24,6 +26,7 @@ class DialogManager {
     required this._closedByUser,
     required this._removed,
     required this._mayClose,
+    required this._studioDropped,
   });
 
   final PlayerState player;
@@ -43,6 +46,10 @@ class DialogManager {
   /// Whether a window the user asked to close may go: one with unsaved work
   /// stays, and asks about it.
   final bool Function(AmpedDialog dialog) _mayClose;
+
+  /// A preset file was dropped on the studio's window, which opens it
+  /// rather than adding it to the presets.
+  final void Function(String path) _studioDropped;
 
   /// The open dialog windows.
   final Map<AmpedDialog, AppWindowController> windows = {};
@@ -227,7 +234,15 @@ class DialogManager {
     if (!dialog.resizable) native.setResizable(false);
     // Flutter's window constraints aren't enforced on every platform.
     if (dialog.minSize case final least?) native.setMinSize(least);
-    _files.acceptDrops(controller, playDropped: false);
+    if (dialog == AmpedDialog.visStudio) {
+      FileDrop.enable(
+        controller,
+        extensions: Preset.extensions,
+        onDrop: _studioDropped,
+      );
+    } else {
+      _files.acceptDrops(controller, playDropped: false);
+    }
     var saved = _frames[dialog];
     if (saved != null && dialog.skinned) {
       // The size it was left at, in skin pixels, and not below the least.

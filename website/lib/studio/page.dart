@@ -1,23 +1,19 @@
-import 'package:amped_website/studio/classes.dart';
-import 'package:amped_website/studio/components/banner.dart';
-import 'package:amped_website/studio/components/drop_note.dart';
-import 'package:amped_website/studio/components/studio_button.dart';
-import 'package:amped_website/studio/components/toast_stack.dart';
-import 'package:amped_website/studio/data/bundled_presets.dart';
-import 'package:amped_website/studio/dialogs/replace_dialog.dart';
-import 'package:amped_website/studio/editor/code_editor.dart';
-import 'package:amped_website/studio/layout/studio_layout.dart';
-import 'package:amped_website/studio/panels/side_panels.dart';
-import 'package:amped_website/studio/preview/preview_pane.dart';
-import 'package:amped_website/studio/reference/language_reference.dart';
-import 'package:amped_website/studio/toolbar/toolbar.dart';
+import 'package:amped_website/common/styles/colors.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
 /// The visualizer studio: a preset's code beside the preset running. This is
-/// the page as it is served; `web/studio.dart` brings it to life.
+/// the page as it is served. The studio itself is a Flutter app, shared with
+/// Amped's own window of it (`packages/amped_vis_studio`), which
+/// `tool/build_studio.sh` builds into `web/studio_app/`; its script puts it
+/// in the host element below.
 class StudioPage extends StatelessComponent {
   const StudioPage({super.key});
+
+  /// The class the page's root wears while the studio fills the window.
+  static const String expanded = 'studio-expanded';
+
+  static const String _host = 'studio-host';
 
   @override
   Component build(BuildContext context) {
@@ -30,51 +26,43 @@ class StudioPage extends StatelessComponent {
               'run as you type.',
         },
         children: [
-          script(src: '/studio.dart.js', defer: true),
+          script(src: '/studio_app/studio_boot.js', defer: true),
         ],
       ),
       main_(
-        classes: StudioClasses.root,
         id: 'studio-root',
         [
-          const Toolbar(),
-          Banner(
-            id: 'studio-elsewhere',
-            hidden: true,
-            [
-              span([Component.text('This draft changed in another tab, so this one has stopped saving it.')]),
-              const StudioButton('studio-keep-mine', 'Keep this tab’s version'),
-              const StudioButton('studio-take-theirs', 'Load the other one'),
-            ],
-          ),
-          Banner(
-            id: 'studio-no-storage',
-            hidden: true,
-            [
-              span([Component.text('This browser isn’t keeping your work. Download it before you leave.')]),
-            ],
-          ),
-          Component.element(
-            tag: 'noscript',
-            children: [
-              Banner(tag: 'p', [Component.text('The studio needs JavaScript.')]),
-            ],
-          ),
-          StudioLayout([
-            CodeEditor(presets: [for (final preset in BundledPresets.all()) (preset.file, preset.name)]),
-            const PreviewPane(),
-            const SidePanels(),
+          div(id: 'studio-title', [
+            h1(
+              styles: Styles(
+                margin: Margin.zero,
+                fontSize: 1.6.rem,
+                letterSpacing: (-0.02).em,
+                lineHeight: Unit.expression('1.2'),
+              ),
+              [Component.text('Visualizer Studio')],
+            ),
           ]),
-          const ReplaceDialog(),
-          const LanguageReference(),
-          const DropNote(),
-          const ToastStack(),
+          div(
+            id: _host,
+            [
+              Component.element(
+                tag: 'noscript',
+                children: [
+                  p(
+                    styles: Styles(
+                      padding: Padding.symmetric(vertical: 10.px, horizontal: 14.px),
+                      margin: Margin.symmetric(vertical: 8.px),
+                      border: Border.all(color: AppColors.hot, width: 1.px),
+                      radius: BorderRadius.circular(10.px),
+                    ),
+                    [Component.text('The studio needs JavaScript.')],
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
-      ),
-      script(
-        id: 'studio-presets',
-        attributes: {'type': 'application/json'},
-        content: BundledPresets.json(),
       ),
     ]);
   }
@@ -87,5 +75,26 @@ class StudioPage extends StatelessComponent {
       margin: Margin.symmetric(horizontal: Unit.auto),
       raw: {'color-scheme': 'dark'},
     ),
+    // The studio's view is as tall as the studio is. Until it is there, the
+    // page holds the room it will take.
+    css('#$_host').styles(
+      position: Position.relative(),
+      minHeight: 640.px,
+      overflow: Overflow.hidden,
+    ),
+    // The studio fills the window: the site's header, title and footer make
+    // way, and the view is the window's size.
+    css.media(MediaQuery.all(minWidth: 901.px), [
+      css('html.$expanded').styles(overflow: Overflow.hidden),
+      css('html.$expanded header, html.$expanded footer, html.$expanded #studio-title').styles(display: Display.none),
+      css('html.$expanded #$_host').styles(
+        position: Position.fixed(top: Unit.zero, left: Unit.zero, right: Unit.zero, bottom: Unit.zero),
+        zIndex: ZIndex(100),
+        width: 100.percent,
+        minHeight: Unit.zero,
+        backgroundColor: AppColors.background,
+        raw: {'height': '100dvh !important'},
+      ),
+    ]),
   ];
 }

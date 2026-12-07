@@ -1594,9 +1594,13 @@
       }
     }
   },
-  "editVisPreset": "Edit...",
+  "editVisPreset": "Edit in the studio",
   "@editVisPreset": {
-    "description": "Button that opens a visualizer in the studio window."
+    "description": "Tooltip of the button, by a visualizer in the list, that opens it in the studio window."
+  },
+  "launchVisStudio": "Launch Visualization Studio",
+  "@launchVisStudio": {
+    "description": "Button that opens the visualizer studio window."
   },
   "visResetSettings": "Reset settings",
   "@visResetSettings": {
@@ -1605,98 +1609,6 @@
   "visStudioTitle": "Visualizer Studio",
   "@visStudioTitle": {
     "description": "Title of the window that edits a visualizer."
-  },
-  "visStudioUnsavedName": "{name} (not saved)",
-  "@visStudioUnsavedName": {
-    "description": "The studio's heading while a visualizer has unsaved changes.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "visStudioOpenFile": "Open file...",
-  "@visStudioOpenFile": {
-    "description": "Button that puts a preset file's contents in the studio's editor."
-  },
-  "visStudioFormat": "Format",
-  "@visStudioFormat": {
-    "description": "Button that tidies the spacing of a visualizer's code."
-  },
-  "visStudioRevert": "Revert",
-  "@visStudioRevert": {
-    "description": "Button that drops unsaved changes to a visualizer."
-  },
-  "visStudioReference": "Language reference",
-  "@visStudioReference": {
-    "description": "Button that shows or hides the visualizer language's documentation."
-  },
-  "visStudioLoads": "Loads. {used} of {most} operations a frame.",
-  "@visStudioLoads": {
-    "description": "Shown when a visualizer's code has no errors.",
-    "placeholders": {
-      "used": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "most": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "visStudioGoToLine": "Go to the line",
-  "@visStudioGoToLine": {
-    "description": "Button that moves the cursor to the line with an error."
-  },
-  "visStudioFormatNeedsNoErrors": "Only code without errors can be formatted.",
-  "@visStudioFormatNeedsNoErrors": {
-    "description": "Shown when code with errors can't be formatted."
-  },
-  "visStudioAlreadyFormatted": "Already formatted.",
-  "@visStudioAlreadyFormatted": {
-    "description": "Shown when formatting changes nothing."
-  },
-  "visStudioTabIndents": "Tab indents. Press Esc, then Tab, to leave the editor.",
-  "@visStudioTabIndents": {
-    "description": "Says what the Tab key does in the code editor."
-  },
-  "visStudioTabLeaves": "Tab now moves to the next control.",
-  "@visStudioTabLeaves": {
-    "description": "Shown after Esc is pressed in the code editor."
-  },
-  "visStudioRestart": "Restart",
-  "@visStudioRestart": {
-    "description": "Tooltip of the button that starts the preview over."
-  },
-  "visStudioSoundHint": "Follows what's playing. With nothing playing, uses a demo signal.",
-  "@visStudioSoundHint": {
-    "description": "Says what sound the studio's preview reacts to."
-  },
-  "visStudioSampleTitle": "Sample title",
-  "@visStudioSampleTitle": {
-    "description": "Label of the song title the preview shows with the demo signal."
-  },
-  "visStudioShowTitleAgain": "Show again",
-  "@visStudioShowTitleAgain": {
-    "description": "Button that shows the song title in the preview again."
-  },
-  "visStudioUnsavedTitle": "Save changes?",
-  "@visStudioUnsavedTitle": {
-    "description": "Title of the question about unsaved changes to a visualizer."
-  },
-  "visStudioUnsavedQuestion": "{name} has unsaved changes.",
-  "@visStudioUnsavedQuestion": {
-    "description": "Asks what to do with unsaved changes to a visualizer.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "visStudioDiscard": "Discard",
-  "@visStudioDiscard": {
-    "description": "Button that drops unsaved changes."
   },
   "importVisPreset": "Import preset...",
   "@importVisPreset": {

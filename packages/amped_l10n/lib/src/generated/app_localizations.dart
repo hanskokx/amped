@@ -2344,11 +2344,17 @@ abstract class AppLocalizations {
   /// **'{name} copy'**
   String visPresetCopyName(String name);
 
-  /// Button that opens a visualizer in the studio window.
+  /// Tooltip of the button, by a visualizer in the list, that opens it in the studio window.
   ///
   /// In en, this message translates to:
-  /// **'Edit...'**
+  /// **'Edit in the studio'**
   String get editVisPreset;
+
+  /// Button that opens the visualizer studio window.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Visualization Studio'**
+  String get launchVisStudio;
 
   /// Button that puts a visualizer's settings back to its own defaults.
   ///
@@ -2361,114 +2367,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Visualizer Studio'**
   String get visStudioTitle;
-
-  /// The studio's heading while a visualizer has unsaved changes.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (not saved)'**
-  String visStudioUnsavedName(String name);
-
-  /// Button that puts a preset file's contents in the studio's editor.
-  ///
-  /// In en, this message translates to:
-  /// **'Open file...'**
-  String get visStudioOpenFile;
-
-  /// Button that tidies the spacing of a visualizer's code.
-  ///
-  /// In en, this message translates to:
-  /// **'Format'**
-  String get visStudioFormat;
-
-  /// Button that drops unsaved changes to a visualizer.
-  ///
-  /// In en, this message translates to:
-  /// **'Revert'**
-  String get visStudioRevert;
-
-  /// Button that shows or hides the visualizer language's documentation.
-  ///
-  /// In en, this message translates to:
-  /// **'Language reference'**
-  String get visStudioReference;
-
-  /// Shown when a visualizer's code has no errors.
-  ///
-  /// In en, this message translates to:
-  /// **'Loads. {used} of {most} operations a frame.'**
-  String visStudioLoads(int used, int most);
-
-  /// Button that moves the cursor to the line with an error.
-  ///
-  /// In en, this message translates to:
-  /// **'Go to the line'**
-  String get visStudioGoToLine;
-
-  /// Shown when code with errors can't be formatted.
-  ///
-  /// In en, this message translates to:
-  /// **'Only code without errors can be formatted.'**
-  String get visStudioFormatNeedsNoErrors;
-
-  /// Shown when formatting changes nothing.
-  ///
-  /// In en, this message translates to:
-  /// **'Already formatted.'**
-  String get visStudioAlreadyFormatted;
-
-  /// Says what the Tab key does in the code editor.
-  ///
-  /// In en, this message translates to:
-  /// **'Tab indents. Press Esc, then Tab, to leave the editor.'**
-  String get visStudioTabIndents;
-
-  /// Shown after Esc is pressed in the code editor.
-  ///
-  /// In en, this message translates to:
-  /// **'Tab now moves to the next control.'**
-  String get visStudioTabLeaves;
-
-  /// Tooltip of the button that starts the preview over.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart'**
-  String get visStudioRestart;
-
-  /// Says what sound the studio's preview reacts to.
-  ///
-  /// In en, this message translates to:
-  /// **'Follows what\'s playing. With nothing playing, uses a demo signal.'**
-  String get visStudioSoundHint;
-
-  /// Label of the song title the preview shows with the demo signal.
-  ///
-  /// In en, this message translates to:
-  /// **'Sample title'**
-  String get visStudioSampleTitle;
-
-  /// Button that shows the song title in the preview again.
-  ///
-  /// In en, this message translates to:
-  /// **'Show again'**
-  String get visStudioShowTitleAgain;
-
-  /// Title of the question about unsaved changes to a visualizer.
-  ///
-  /// In en, this message translates to:
-  /// **'Save changes?'**
-  String get visStudioUnsavedTitle;
-
-  /// Asks what to do with unsaved changes to a visualizer.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} has unsaved changes.'**
-  String visStudioUnsavedQuestion(String name);
-
-  /// Button that drops unsaved changes.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard'**
-  String get visStudioDiscard;
 
   /// Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens.
   ///

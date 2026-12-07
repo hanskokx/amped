@@ -26,6 +26,11 @@ LaunchRequest parseLaunchArguments(List<String> arguments) {
       case "/PLAY":
         add = false;
       default:
+        // A launcher may hand local files over as file: URLs.
+        if (argument.startsWith("file://")) {
+          paths.add(Uri.parse(argument).toFilePath());
+          continue;
+        }
         final exists =
             FileSystemEntity.typeSync(argument) !=
             FileSystemEntityType.notFound;

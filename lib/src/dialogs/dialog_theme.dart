@@ -1,5 +1,6 @@
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_skin/amped_skin.dart" show baseSkinName, skinColorHasHue;
+import "package:amped_theme/amped_theme.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show wasabiLegible;
 import "package:material_ui/material_ui.dart";
 
@@ -76,9 +77,14 @@ ThemeData dialogTheme({
     primary: primary,
     onPrimary: wasabiLegible(base.onPrimary, primary),
   );
-  return ThemeData(
-    brightness: Brightness.dark,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: surface,
+  // The site's styling, in the skin's colors.
+  return ampedTheme(
+    scheme: scheme,
+    palette: AmpedPalette.derive(
+      surface: surface,
+      accent: primary,
+      text: scheme.onSurface,
+      muted: scheme.onSurfaceVariant,
+    ),
   );
 }

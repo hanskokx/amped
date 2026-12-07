@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
 import "package:material_ui/material_ui.dart";
 
 import "../app/amped_dialog.dart";
@@ -14,7 +15,6 @@ import "../main_window/presets_window.dart";
 import "../skin/skin_views.dart";
 import "../tags/tag_io.dart";
 import "../tags/tag_lookup.dart";
-import "../vis/vis_studio_page.dart";
 import "../vis/vis_window.dart";
 import "about_window.dart";
 import "artwork_page.dart";
@@ -60,14 +60,10 @@ class DialogWindowContent extends StatelessWidget {
         host: shell.wasabiHost,
       ),
       AmpedDialog.vis || AmpedDialog.video => const SizedBox(),
-      AmpedDialog.visStudio => switch (shell.visStudio) {
-        final studio? => VisStudioPage(
+      AmpedDialog.visStudio => switch (shell.studio) {
+        final studio? => StudioView(
           key: ObjectKey(studio),
-          studio: studio,
-          player: shell.player,
-          onOpenFile: () => unawaited(shell.openIntoVisStudio(studio)),
-          onExport: shell.exportVisPreset,
-          onOpenLink: shell.requests.openLink,
+          controller: studio,
         ),
         null => const SizedBox(),
       },

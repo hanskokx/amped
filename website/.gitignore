@@ -35,3 +35,8 @@ migrate_working_dir/
 # Jaspr
 main.server.options.dart
 main.client.options.dart
+
+# The studio, a Flutter web app built by tool/build_studio.sh.
+/web/studio_app/
+/studio_app/build/
+/studio_app/assets/visualizers/

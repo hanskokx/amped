@@ -1,0 +1,27 @@
+name: amped_studio_web
+description: >-
+  The visualizer studio as a Flutter web app, which the website's studio page
+  embeds.
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  amped_preset:
+    path: ../../packages/amped_preset
+  amped_vis_studio:
+    path: ../../packages/amped_vis_studio
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+
+flutter:
+  uses-material-design: false
+  # The presets that come with Amped, which tool/build_studio.sh copies
+  # here from the app's own files.
+  assets:
+    - assets/visualizers/
