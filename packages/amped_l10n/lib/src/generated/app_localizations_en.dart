@@ -726,6 +726,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlLayoutTracks => 'Tracks only';
 
   @override
+  String get mlLayoutDrill => 'Artists, then albums, then tracks';
+
+  @override
   String get mlLayoutBrowser => 'Artists and albums beside the tracks';
 
   @override

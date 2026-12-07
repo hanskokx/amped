@@ -232,6 +232,7 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
 
   static const _icons = {
     MusicLayout.tracks: Icons.view_list,
+    MusicLayout.drill: Icons.view_column,
     MusicLayout.browser: Icons.view_sidebar,
     MusicLayout.split: Icons.view_agenda,
     MusicLayout.covers: Icons.grid_view,
@@ -246,6 +247,7 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
       children: [
         for (final own in [
           MusicLayout.tracks,
+          MusicLayout.drill,
           MusicLayout.browser,
           MusicLayout.split,
           MusicLayout.covers,

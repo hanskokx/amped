@@ -92,19 +92,25 @@ class _Server implements RemoteLibrarySource {
   ) async {
     loads++;
     if (empty) return;
-    TrackTags song(String item, String artist, String title, int number) =>
-        TrackTags(
-          SourceLocation.build(id, item),
-          artist: artist,
-          album: "$artist Record",
-          title: title,
-          trackNumber: number,
-          rating: item == "c" ? 5 : null,
-        );
+    TrackTags song(
+      String item,
+      String artist,
+      String title,
+      int number, {
+      String? album,
+    }) => TrackTags(
+      SourceLocation.build(id, item),
+      artist: artist,
+      album: album ?? "$artist Record",
+      title: title,
+      trackNumber: number,
+      rating: item == "c" ? 5 : null,
+    );
     add([
       song("a", "Band", "Anthem", 1),
       song("b", "Band", "Ballad", 2),
       song("c", "Choir", "Chorale", 3),
+      song("d", "Band", "Encore", 4, album: "Band Live"),
     ]);
   }
 
@@ -722,7 +728,7 @@ void main() {
     await tap(tester, key("library-select"));
     await tap(tester, key("library-select-all"));
     await enqueue(tester);
-    expect(queued(), ["a", "b", "c"]);
+    expect(queued(), ["d", "a", "b", "c"]);
   });
 
   testWidgets("while selecting, a long press selects up to there", (
@@ -831,6 +837,36 @@ void main() {
     // tracks.
     expect(key("library-page-1"), findsNothing);
     expect(track("Chorale"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    "the default drills down: an artist, then an album, then tracks",
+    (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(key("library-page-browse"), findsOneWidget);
+      await tap(tester, key("library-page-browse"));
+      await tap(tester, find.text("Band").first);
+      // Band has two albums: on to the albums, not to every track of Band.
+      expect(find.text("Band Live"), findsOneWidget);
+      expect(find.text("Chorale"), findsNothing);
+      await tap(tester, find.text("Band Live"));
+      expect(track("Encore"), findsOneWidget);
+      expect(find.text("Anthem"), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets("an artist with one album goes straight to the tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-page-browse"));
+    await tap(tester, find.text("Choir").first);
+    expect(track("Chorale"), findsOneWidget);
+    expect(find.text("Choir Record"), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

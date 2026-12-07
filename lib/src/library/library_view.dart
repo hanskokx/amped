@@ -354,7 +354,7 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// How music is laid out, and how much of the height the artist and album
   /// panels have in the split layout.
-  MusicLayout _musicLayout = MusicLayout.browser;
+  MusicLayout _musicLayout = MusicLayout.drill;
   double _splitFraction = 0.4;
 
   /// The columns of music, in order, and how music is sorted (null: as the
@@ -2467,10 +2467,13 @@ class _LibraryViewState extends State<LibraryView> {
                       builder: (context, _) {
                         final library = browsed;
                         // Movies are a plain list; the rest, as chosen.
+                        final video = source?.shows ?? false;
+                        // Shows have no albums to drill through: their list.
                         final layout = (source?.movies ?? false)
                             ? _movieLayout
+                            : video && _musicLayout == MusicLayout.drill
+                            ? MusicLayout.browser
                             : _musicLayout;
-                        final video = source?.shows ?? false;
                         final isMovies = source?.movies ?? false;
                         // Tags edited since may have renamed what is picked away: back
                         // to everything, rather than an empty list.
@@ -2748,6 +2751,13 @@ class _LibraryViewState extends State<LibraryView> {
                                         MusicLayout.split,
                                         MusicLayout.covers,
                                       ]
+                                    : video
+                                    ? const [
+                                        MusicLayout.tracks,
+                                        MusicLayout.browser,
+                                        MusicLayout.split,
+                                        MusicLayout.covers,
+                                      ]
                                     : MusicLayout.values,
                                 kind: isMovies
                                     ? _LayoutKind.movies
@@ -2922,8 +2932,38 @@ class _LibraryViewState extends State<LibraryView> {
                                         )
                                       : null;
                                   // The panels the arrow keys move between.
+                                  // The drill-down's panels: the artists, the albums
+                                  // of those picked (when there is more than one to
+                                  // pick from) and the tracks.
+                                  final drillArtists =
+                                      layout == MusicLayout.drill
+                                      ? library.artistsMatching(_query.text)
+                                      : const <String>[];
+                                  final drillAlbums =
+                                      layout == MusicLayout.drill
+                                      ? [
+                                          if (_artists.isEmpty)
+                                            ...library.albums(
+                                              query: _query.text,
+                                            )
+                                          else
+                                            for (final name in drillArtists)
+                                              if (_artists.contains(name))
+                                                ...library.albums(
+                                                  artist: name,
+                                                  query: _query.text,
+                                                ),
+                                        ]
+                                      : const <String>[];
+                                  final drillHasAlbums =
+                                      drillAlbums.toSet().length > 1;
                                   _panes = switch (layout) {
                                     MusicLayout.tracks => const ["tracks"],
+                                    MusicLayout.drill => [
+                                      "artists",
+                                      if (drillHasAlbums) "albums",
+                                      "tracks",
+                                    ],
                                     MusicLayout.browser => const [
                                       "browser",
                                       "tracks",
@@ -3043,8 +3083,138 @@ class _LibraryViewState extends State<LibraryView> {
                                           ),
                                     ),
                                   );
+                                  Widget drillPane(
+                                    String id,
+                                    List<_BrowserRow> rows,
+                                  ) {
+                                    _paneRows[id] = [
+                                      for (final row in rows)
+                                        (
+                                          selected: row.selected,
+                                          pick: row.onTap,
+                                        ),
+                                    ];
+                                    return _PaneFocus(
+                                      key: _keyOf(id),
+                                      id: id,
+                                      focus: _focusPane,
+                                      onFocus: _focusOn,
+                                      colors: colors,
+                                      child: _SkinList(
+                                        skin: widget.skin,
+                                        colors: colors,
+                                        controller: _scrollOf(id),
+                                        itemCount: rows.length,
+                                        itemBuilder: (context, i) =>
+                                            _BrowserItem(
+                                              row: rows[i],
+                                              colors: colors,
+                                            ),
+                                      ),
+                                    );
+                                  }
+
                                   final Widget row = switch (layout) {
                                     MusicLayout.tracks => content,
+                                    MusicLayout.drill => _coverColumns(
+                                      [
+                                        drillPane("artists", [
+                                          _BrowserRow(
+                                            widget.localizations.mlAllArtists,
+                                            0,
+                                            _artists.isEmpty,
+                                            () {
+                                              _pickAll();
+                                              _showTracks();
+                                            },
+                                          ),
+                                          for (final name in drillArtists)
+                                            _BrowserRow(
+                                              name,
+                                              0,
+                                              _artists.contains(name),
+                                              () {
+                                                _pickArtist(name, drillArtists);
+                                                _browsePage.advance();
+                                              },
+                                              onSecondaryTap: () {
+                                                if (!_artists.contains(name)) {
+                                                  _pickArtist(
+                                                    name,
+                                                    drillArtists,
+                                                  );
+                                                }
+                                                widget.onContextMenu([
+                                                  for (final t in everything)
+                                                    if (t.artist == name)
+                                                      t.path,
+                                                ]);
+                                              },
+                                            ),
+                                        ]),
+                                        if (drillHasAlbums)
+                                          drillPane("albums", [
+                                            _BrowserRow(
+                                              widget.localizations.mlAllAlbums,
+                                              0,
+                                              _albums.isEmpty,
+                                              () {
+                                                _pickNoAlbums();
+                                                _showTracks();
+                                              },
+                                            ),
+                                            for (final title
+                                                in drillAlbums.toSet())
+                                              _BrowserRow(
+                                                title,
+                                                0,
+                                                _albums.contains(title),
+                                                () {
+                                                  _pickAlbumOnly(
+                                                    title,
+                                                    drillAlbums,
+                                                  );
+                                                  _browsePage.advance();
+                                                },
+                                                onSecondaryTap: () {
+                                                  if (!_albums.contains(
+                                                    title,
+                                                  )) {
+                                                    _pickAlbumOnly(
+                                                      title,
+                                                      drillAlbums,
+                                                    );
+                                                  }
+                                                  widget.onContextMenu([
+                                                    for (final t in everything)
+                                                      if (t.album == title &&
+                                                          (_artists.isEmpty ||
+                                                              _artists.contains(
+                                                                t.artist,
+                                                              )))
+                                                        t.path,
+                                                  ]);
+                                                },
+                                              ),
+                                          ]),
+                                        content,
+                                      ],
+                                      colors,
+                                      flex: const [2, 2, 3],
+                                      labels: pagedLabels(
+                                        _pickedOr(
+                                          _artists,
+                                          widget.localizations.mlAllArtists,
+                                        ),
+                                        _pickedOr(
+                                          _albums,
+                                          widget.localizations.mlAllAlbums,
+                                        ),
+                                        widget.localizations.mlTrackCount(
+                                          tracks.length,
+                                        ),
+                                      ),
+                                    ),
                                     MusicLayout.covers when isMovies =>
                                       _SplitPanels(
                                         skin: widget.skin,
@@ -3868,6 +4038,7 @@ class _LayoutButtons extends StatelessWidget {
 
   /// What a layout is called.
   String _labelOf(MusicLayout own) => switch (own) {
+    MusicLayout.drill => localizations.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
       _LayoutKind.movies => localizations.mlLayoutMovies,
       _LayoutKind.shows => localizations.mlLayoutEpisodes,
@@ -3942,6 +4113,7 @@ class _LayoutButtons extends StatelessWidget {
         for (final (i, own) in [
           for (final candidate in [
             MusicLayout.tracks,
+            MusicLayout.drill,
             MusicLayout.browser,
             MusicLayout.split,
             MusicLayout.covers,
@@ -3958,6 +4130,11 @@ class _LayoutButtons extends StatelessWidget {
                 _LayoutKind.shows => localizations.mlLayoutEpisodes,
                 _ => localizations.mlLayoutTracks,
               },
+            ),
+            MusicLayout.drill => button(
+              own,
+              "▥",
+              localizations.mlLayoutDrill,
             ),
             MusicLayout.browser => button(
               own,
@@ -5897,9 +6074,10 @@ class _BrowserItem extends StatelessWidget {
   }
 }
 
-/// How the Media Library lays out music: the artists and albums in one list
+/// How the Media Library lays out music: the artists, their albums and the
+/// tracks as panels to drill down through, the artists and albums in one list
 /// beside the tracks, in two panels above the tracks, or the tracks alone.
-enum MusicLayout { browser, split, tracks, covers }
+enum MusicLayout { drill, browser, split, tracks, covers }
 
 /// How movies and shows are ordered: by name, or the most recent first by
 /// when they were last watched, came out or were added.
