@@ -177,10 +177,10 @@ class _SheetRow extends StatelessWidget {
         onTap: onTap,
         child: ColoredBox(
           color: on ? colors.selectedBg : colors.normalBg,
-          child: SizedBox(
-            height: _compactTarget,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _compactTarget),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 children: [
                   if (icon != null) ...[
@@ -190,7 +190,7 @@ class _SheetRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       label,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: color,
