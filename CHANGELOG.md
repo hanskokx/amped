@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Fixed a track sometimes playing on, out of reach of Stop, when another
+  track was started or the track was stopped while it was still loading.
+- [mobile] Tapping Previous or Next twice in quick succession in the main
+  window now skips 15 seconds back or forward instead of changing the track.
+  A single tap waits a moment to be sure it isn't the first of two.
 - [macos] Switched to the Data Protection keychain on macOS to resolve issues
   with re-authentication prompts on repeated app launches. This requires the
   `keychain-access-groups` entitlement to be present in the application's
