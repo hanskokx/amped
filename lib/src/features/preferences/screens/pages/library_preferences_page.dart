@@ -84,8 +84,35 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
 
   void _pick(RemoteSourceType type) => setState(() => _adding = type);
 
+  /// Whether the back button of the page around this steps back within it:
+  /// from a form to the kinds, or from the kinds or an edit to the list.
+  bool get _stepsBack =>
+      _adding != null ||
+      (widget.onClose == null && (_picking || _editing != null));
+
+  void _back() {
+    if (_adding != null && _editing == null) {
+      setState(() => _adding = null);
+    } else {
+      _showList();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final inner = _buildStep(context);
+    if (!widget.handheld) return inner;
+    // The page's own back button is the only one: it steps back here first.
+    return PopScope(
+      canPop: !_stepsBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: inner,
+    );
+  }
+
+  Widget _buildStep(BuildContext context) {
     final editing = _editing;
     final type = editing?.type ?? _adding;
     if (type != null) {
@@ -99,6 +126,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
             ? () => setState(() => _adding = null)
             : _showList,
         onDone: _showList,
+        showBack: !widget.handheld,
       );
     }
     return ListenableBuilder(
@@ -115,6 +143,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           child: PreferencesSubpageHeader(
             title: AppLocalizations.of(context).libraryChooseSourceType,
             onBack: _showList,
+            showBack: !widget.handheld,
           ),
         ),
         Expanded(

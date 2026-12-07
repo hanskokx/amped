@@ -4,6 +4,7 @@ import "dart:ui" as ui;
 
 import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
+import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
 import "package:amped/src/library/track_drag_out.dart";
 import "package:amped/src/player/tag_cache.dart";
@@ -56,6 +57,9 @@ void main() {
             height: 300,
             child: LibraryView(
               library: library,
+              settings: const LibraryViewSettings(
+                musicLayout: MusicLayout.browser,
+              ),
               skin: skin,
               colors: skin.pledit,
               localizations: localizations,

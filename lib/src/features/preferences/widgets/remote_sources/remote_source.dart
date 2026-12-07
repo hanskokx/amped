@@ -28,10 +28,15 @@ class SourceForm extends StatefulWidget {
     this.onBack,
     this.type = RemoteSourceType.navidrome,
     this.editing,
+    this.showBack = true,
     super.key,
   });
 
   final LibrarySourceManager sources;
+
+  /// Whether the header draws a back arrow: not where the page has a back
+  /// button of its own.
+  final bool showBack;
 
   /// The source being edited; null adds a new one.
   final RemoteSourceConfig? editing;
@@ -301,6 +306,7 @@ class _SourceFormState extends State<SourceForm> {
                     )
                   : localizations.libraryEditSourceTitle(editing.name),
               leading: SourceTypeIcon(widget.type),
+              showBack: widget.showBack,
               onBack: _busy ? null : widget.onBack ?? widget.onDone,
             ),
           ),

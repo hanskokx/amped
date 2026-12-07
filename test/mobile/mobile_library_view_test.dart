@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped/src/app/content_width.dart";
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/preferences_subpage_header.dart";
 import "package:amped/src/features/remote_source/widgets/source_panel.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
@@ -30,6 +31,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -91,19 +93,25 @@ class _Server implements RemoteLibrarySource {
   ) async {
     loads++;
     if (empty) return;
-    TrackTags song(String item, String artist, String title, int number) =>
-        TrackTags(
-          SourceLocation.build(id, item),
-          artist: artist,
-          album: "$artist Record",
-          title: title,
-          trackNumber: number,
-          rating: item == "c" ? 5 : null,
-        );
+    TrackTags song(
+      String item,
+      String artist,
+      String title,
+      int number, {
+      String? album,
+    }) => TrackTags(
+      SourceLocation.build(id, item),
+      artist: artist,
+      album: album ?? "$artist Record",
+      title: title,
+      trackNumber: number,
+      rating: item == "c" ? 5 : null,
+    );
     add([
       song("a", "Band", "Anthem", 1),
       song("b", "Band", "Ballad", 2),
       song("c", "Choir", "Chorale", 3),
+      song("d", "Band", "Encore", 4, album: "Band Live"),
     ]);
   }
 
@@ -112,6 +120,12 @@ class _Server implements RemoteLibrarySource {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A phone that may not read its Music library.
+class _DeniedBridge extends _Bridge {
+  @override
+  Future<bool> musicAccess() async => false;
 }
 
 const _phone = Size(390, 700);
@@ -194,6 +208,8 @@ void main() {
       SourceLocation.parse(entry.location)!.itemId,
   ];
 
+  String trackPath(String item) => SourceLocation.build(home, item);
+
   /// Past the wait in which a second tap is a double tap.
   Future<void> wait(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 1));
@@ -204,6 +220,9 @@ void main() {
     await tester.tap(finder);
     await wait(tester);
   }
+
+  String searchText(WidgetTester tester) =>
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text;
 
   /// Taps a button that adds to the playlist, which reads tags off the
   /// test's clock.
@@ -223,32 +242,29 @@ void main() {
       tester.getBottomLeft(chip(home)).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
     );
-    // The desktop's panes: the artists beside the tracks, under their
-    // headings.
-    expect(find.text(text.mlAllArtists), findsOneWidget);
-    expect(find.text(text.mlColumnTitle), findsOneWidget);
+    // The artists are a page beside the tracks, which it opens on. The tracks
+    // have no headings on a phone: each is a row of two lines.
+    expect(key("library-page-browse"), findsOneWidget);
+    expect(key("library-page-tracks"), findsOneWidget);
+    expect(find.text(text.mlColumnTitle), findsNothing);
+    expect(find.textContaining("Band"), findsWidgets);
   });
 
-  testWidgets("on a tablet the sources are in a tree beside the library", (
-    tester,
-  ) async {
+  testWidgets("a tablet has the phone's layout too", (tester) async {
     await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
-    expect(
-      tester.getTopRight(find.text("Home")).dx,
-      lessThan(tester.getTopLeft(track("Anthem")).dx),
-    );
-    expect(find.text(text.mlColumnArtist), findsOneWidget);
-  });
-
-  testWidgets("the layout follows the box, not the screen", (tester) async {
-    await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
-    await pump(tester);
     expect(chip(home), findsOneWidget);
-    expect(track("Anthem"), findsOneWidget);
-    await pump(tester, size: _tablet);
-    expect(chip(home), findsNothing);
+    expect(chip(other), findsOneWidget);
+    expect(key("library-view"), findsOneWidget);
+    expect(find.text(text.mlColumnTitle), findsNothing);
+  });
+
+  testWidgets("a box of any size has the same layout", (tester) async {
+    for (final size in const [_tablet, _phone, _tablet, _phone]) {
+      await pump(tester, size: size);
+      expect(chip(home), findsOneWidget, reason: "$size");
+      expect(key("library-view"), findsOneWidget, reason: "$size");
+      expect(track("Anthem"), findsOneWidget, reason: "$size");
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -257,16 +273,40 @@ void main() {
   ) async {
     for (final size in const [Size(320, 330), Size(390, 330), _tablet]) {
       await pump(tester, size: size);
-      for (final glyph in ["≡", "▤", "▦", "◧"]) {
-        final button = find.text(glyph);
-        await tester.ensureVisible(button);
-        await tap(tester, button);
-        expect(tester.takeException(), isNull, reason: "$glyph at $size");
+      for (final layout in ["browser", "split", "covers", "tracks"]) {
+        await tap(tester, key("library-view"));
+        await tap(tester, key("view-layout:$layout"));
+        expect(tester.takeException(), isNull, reason: "$layout at $size");
       }
       await tap(tester, key("library-select"));
       expect(tester.takeException(), isNull, reason: "selecting at $size");
       await tap(tester, key("library-select"));
     }
+  });
+
+  testWidgets("the View sheet names the layouts, the sorts and refresh", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-view"));
+    expect(find.text(text.mlTouchViewLayout.toUpperCase()), findsOneWidget);
+    expect(find.text(text.mlLayoutTracks), findsOneWidget);
+    expect(find.text(text.mlLayoutBrowser), findsOneWidget);
+    expect(find.text(text.mlTouchViewSort.toUpperCase()), findsOneWidget);
+    expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
+    expect(key("view-refresh"), findsOneWidget);
+  });
+
+  testWidgets("a search survives the window changing size", (tester) async {
+    await pump(tester, size: _tablet);
+    await tester.enterText(find.byType(EditableText), "ballad");
+    await wait(tester);
+    await pump(tester);
+    expect(searchText(tester), "ballad");
+    expect(find.text("Anthem"), findsNothing);
+    await pump(tester, size: _tablet);
+    expect(searchText(tester), "ballad");
+    expect(find.text("Anthem"), findsNothing);
   });
 
   testWidgets("picking another source loads it", (tester) async {
@@ -303,16 +343,21 @@ void main() {
     );
   });
 
-  testWidgets("a tab with nothing to pick keeps the library as it was", (
+  testWidgets("a tab with nothing to pick shows nothing of the one before", (
     tester,
   ) async {
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
     expect(key("action:${text.mlNewPlaylistRow}"), findsOneWidget);
     expect(chip(home), findsNothing);
-    expect(track("Anthem"), findsOneWidget);
+    // Not the tracks of the Remote tab, which it was opened from.
+    expect(find.text("Anthem"), findsNothing);
+    expect(key("library-empty-section"), findsOneWidget);
+    // Back to a tab with sources: the library is there as it was.
     await tap(tester, key("section:remote"));
     expect(chip(home), findsOneWidget);
+    expect(track("Anthem"), findsOneWidget);
+    expect(key("library-empty-section"), findsNothing);
   });
 
   testWidgets("an empty Music library says where its songs come from", (
@@ -333,6 +378,30 @@ void main() {
     expect(find.text(text.mlEmpty), findsNothing);
   });
 
+  testWidgets("the chip that asks for the Music library is read in full", (
+    tester,
+  ) async {
+    final bridge = _DeniedBridge();
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      sources: sources,
+      music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
+      bridge: bridge,
+    );
+    await pump(tester, size: const Size(320, 700));
+    await tap(tester, key("section:$deviceSectionId"));
+    final label = find.text(text.mobileAllowMusic);
+    expect(label, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    // Whole, not cut with an ellipsis.
+    expect(tester.getSize(label).width, greaterThan(100));
+  });
+
   testWidgets("an empty server doesn't offer to add folders", (tester) async {
     _Server.empty = true;
     addTearDown(() => _Server.empty = false);
@@ -351,9 +420,34 @@ void main() {
       tester.getTopLeft(add).dx,
       greaterThan(tester.getTopRight(chip(other)).dx - 1),
     );
+    await tester.ensureVisible(add);
     await tap(tester, add);
     expect(find.text(text.libraryChooseSourceType), findsOneWidget);
     expect(key("source:$home"), findsNothing);
+  });
+
+  testWidgets("the kinds and the form have one back button, the page's", (
+    tester,
+  ) async {
+    await pump(tester);
+    final inHeader = find.descendant(
+      of: find.byType(PreferencesSubpageHeader),
+      matching: find.byType(IconButton),
+    );
+    final add = key("action:${text.mobileAddSourceRow}");
+    await tester.ensureVisible(add);
+    await tap(tester, add);
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    expect(inHeader, findsNothing);
+    // On to a form, which has no arrow either; back goes to the kinds first.
+    await tap(tester, find.text("Jellyfin").first);
+    expect(inHeader, findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text(text.libraryChooseSourceType), findsNothing);
   });
 
   testWidgets("with no server, the Remote tab still adds one", (tester) async {
@@ -371,6 +465,13 @@ void main() {
     await pump(tester);
     await tester.longPress(chip(other));
     await wait(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Away"),
+      ),
+      findsOneWidget,
+    );
     await tap(tester, find.text(text.libraryEditSource));
     expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
   });
@@ -612,6 +713,31 @@ void main() {
     expect(queued(), ["b"]);
   });
 
+  testWidgets("a phone's rows say the artist and album under the title", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text("Band · Band Record"), findsWidgets);
+    await pump(tester, size: _tablet);
+    expect(find.text("Band · Band Record"), findsWidgets);
+  });
+
+  testWidgets("on a phone, selecting has boxes, a count and Done", (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(key("check:${trackPath("a")}"), findsNothing);
+    await tap(tester, key("library-select"));
+    expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
+    expect(key("check:${trackPath("a")}"), findsOneWidget);
+    await tap(tester, track("Anthem"));
+    await tap(tester, track("Chorale"));
+    expect(find.text(text.mlTouchSelectedCount(2)), findsOneWidget);
+    await tap(tester, find.text(text.mlTouchDone));
+    expect(key("check:${trackPath("a")}"), findsNothing);
+    expect(find.text(text.mlTouchSelect), findsOneWidget);
+  });
+
   testWidgets("while selecting, taps pick several", (tester) async {
     await pump(tester);
     await tap(tester, key("library-select"));
@@ -627,7 +753,7 @@ void main() {
     await tap(tester, key("library-select"));
     await tap(tester, key("library-select-all"));
     await enqueue(tester);
-    expect(queued(), ["a", "b", "c"]);
+    expect(queued(), ["d", "a", "b", "c"]);
   });
 
   testWidgets("while selecting, a long press selects up to there", (
@@ -668,6 +794,14 @@ void main() {
     await wait(tester);
     expect(find.text(text.mlMenuPlay(1)), findsOneWidget);
     expect(find.text(text.mlMenuAddToPlaylist), findsOneWidget);
+    // It says what it is of.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Anthem"),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text(text.mlMenuEnqueue(1)));
     await tester.runAsync(pumpEventQueue);
     await wait(tester);
@@ -678,9 +812,94 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    await tap(tester, key("library-page-browse"));
     await tap(tester, find.text("Choir").first);
     expect(find.text("Anthem"), findsNothing);
     expect(track("Chorale"), findsOneWidget);
+    // It went back to the tracks, and the header says what is picked.
+    expect(
+      tester.getTopLeft(track("Chorale")).dx,
+      lessThan(_phone.width),
+    );
+    expect(
+      find.descendant(
+        of: key("library-page-browse"),
+        matching: find.text("Choir"),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("the artists page is a swipe away, and the header turns it", (
+    tester,
+  ) async {
+    await pump(tester);
+    // The browse list is off to the left, out of reach and not hit.
+    expect(tester.getTopLeft(track("Anthem")).dx, lessThan(_phone.width));
+    await tester.drag(track("Anthem"), const Offset(300, 0));
+    await wait(tester);
+    expect(find.text(text.mlAllArtists), findsWidgets);
+    expect(
+      tester.getTopLeft(find.text("Choir").first).dx,
+      lessThan(_phone.width),
+    );
+    await tap(tester, key("library-page-tracks"));
+    expect(track("Anthem").hitTestable(), findsOneWidget);
+  });
+
+  testWidgets("covers are pages too: an artist, then an album, then tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-layout:covers"));
+    expect(key("library-page-browse"), findsOneWidget);
+    expect(key("library-page-1"), findsOneWidget);
+    expect(key("library-page-tracks"), findsOneWidget);
+    await tap(tester, key("library-page-browse"));
+    await tap(tester, find.text("Choir").first);
+    // Choir has one album: no page of albums to pick it from, so on to the
+    // tracks.
+    expect(key("library-page-1"), findsNothing);
+    expect(track("Chorale"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    "the default drills down: an artist, then an album, then tracks",
+    (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(key("library-page-browse"), findsOneWidget);
+      await tap(tester, key("library-page-browse"));
+      await tap(tester, find.text("Band").first);
+      // Band has two albums: on to the albums, not to every track of Band.
+      expect(find.text("Band Live"), findsOneWidget);
+      expect(find.text("Chorale"), findsNothing);
+      await tap(tester, find.text("Band Live"));
+      expect(track("Encore"), findsOneWidget);
+      expect(find.text("Anthem"), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets("an artist with one album goes straight to the tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-page-browse"));
+    await tap(tester, find.text("Choir").first);
+    expect(track("Chorale"), findsOneWidget);
+    expect(find.text("Choir Record"), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a tablet keeps the artists beside the tracks", (tester) async {
+    await pump(tester, size: _tablet);
+    expect(key("library-page-browse"), findsNothing);
+    expect(find.text(text.mlAllArtists), findsOneWidget);
+    expect(track("Anthem"), findsOneWidget);
   });
 
   testWidgets("the search box narrows the tracks, and empties", (
@@ -699,8 +918,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tap(tester, key("library-sort"));
-    await tap(tester, find.widgetWithText(ListTile, text.mlColumnRating));
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-sort:${text.mlColumnRating}"));
     expect(
       tester.getTopLeft(track("Chorale")).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
@@ -710,9 +929,8 @@ void main() {
 
   testWidgets("Refresh reads the source anew", (tester) async {
     await pump(tester);
-    final refresh = key("library-refresh");
-    await tester.ensureVisible(refresh);
-    await tap(tester, refresh);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-refresh"));
     expect(_Server.loads, 2);
   });
 
@@ -729,6 +947,27 @@ void main() {
     );
     await tester.runAsync(next.readLibraryViewSettings);
     expect(next.libraryViewSettings?.sourceId, other);
+  });
+
+  testWidgets("on a phone the details open in a sheet, not under the list", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, track("Anthem"));
+    expect(key("library-details"), findsOneWidget);
+    // Only the bar: the details themselves are not laid out under the list.
+    expect(key("library-details-close"), findsNothing);
+    await tap(tester, key("library-details"));
+    expect(key("library-details-close"), findsOneWidget);
+    // The sheet is as tall as what it holds, not most of the screen.
+    expect(
+      tester.getSize(find.byType(BottomSheet)).height,
+      lessThan(tester.view.physicalSize.height * 0.5),
+    );
+    // Folding it closes the sheet.
+    await tap(tester, key("library-details-close"));
+    expect(key("library-details-close"), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("a phone first shows the title, with the details folded", (
@@ -760,7 +999,8 @@ void main() {
         const SavedPlaylistItem("/x/two.mp3", title: "Two"),
       ]),
     );
-    await pump(tester, size: _tablet);
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
     await tap(tester, find.text("Mine"));
     await tester.longPress(find.text("One"));
     await wait(tester);
@@ -794,7 +1034,8 @@ void main() {
   });
 
   testWidgets("the statistics are among the sources", (tester) async {
-    await pump(tester, size: _tablet);
+    await pump(tester);
+    await tap(tester, key("section:$statisticsSectionId"));
     expect(find.text(text.mlStatsMostPlayed), findsOneWidget);
   });
 

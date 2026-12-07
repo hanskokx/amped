@@ -27,7 +27,7 @@ class LibraryViewSettings {
     this.bookSortAscending = true,
     this.musicSortColumn,
     this.musicSortAscending = true,
-    this.musicLayout = MusicLayout.browser,
+    this.musicLayout = MusicLayout.drill,
     this.bookLayout = MusicLayout.split,
     this.movieLayout = MusicLayout.tracks,
     this.podcastLayout = MusicLayout.browser,
@@ -197,7 +197,7 @@ class LibraryViewSettings {
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         musicLayout: MusicLayout.values.firstWhere(
           (layout) => layout.name == json["musicLayout"],
-          orElse: () => MusicLayout.browser,
+          orElse: () => MusicLayout.drill,
         ),
         bookLayout: MusicLayout.values.firstWhere(
           (layout) => layout.name == json["bookLayout"],

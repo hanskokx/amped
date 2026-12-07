@@ -8,6 +8,7 @@ class PreferencesSubpageHeader extends StatelessWidget {
     required this.title,
     required this.onBack,
     this.leading,
+    this.showBack = true,
     super.key,
   });
 
@@ -15,6 +16,10 @@ class PreferencesSubpageHeader extends StatelessWidget {
 
   /// Null while going back isn't possible.
   final VoidCallback? onBack;
+
+  /// Whether the arrow is drawn: not where the page has a back button of its
+  /// own, which steps back the same way.
+  final bool showBack;
 
   /// Shown before the title.
   final Widget? leading;
@@ -25,12 +30,15 @@ class PreferencesSubpageHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back, size: 20),
-            tooltip: AppLocalizations.of(context).libraryBack,
-            onPressed: onBack,
-          ),
-          const SizedBox(width: 4),
+          if (showBack) ...[
+            IconButton(
+              icon: const Icon(Icons.arrow_back, size: 20),
+              tooltip: AppLocalizations.of(context).libraryBack,
+              onPressed: onBack,
+            ),
+            const SizedBox(width: 4),
+          ] else
+            const SizedBox(width: 12),
           if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(
             child: Text(

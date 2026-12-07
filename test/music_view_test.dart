@@ -423,9 +423,10 @@ void main() {
       // An artist narrows the albums and the tracks.
       await tester.tap(inGrid(0, "Beta"));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(inGrid(1, "First"), findsNothing);
       expect(find.text("Dawn"), findsNothing);
       expect(find.text("Moonset"), findsOneWidget);
+      // One album left: no column of albums to pick it from.
+      expect(find.byType(CoverGrid), findsOneWidget);
     });
 
     testWidgets("changing the layout keeps the one track selected picked in "

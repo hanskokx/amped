@@ -156,10 +156,11 @@ const phoneLibrarySettings = LibraryViewSettings(
 );
 
 /// The Media Library of a phone or tablet: the desktop's, for touch, in the
-/// skin's library window frame and colors. It fills the box it is given, wherever that is (it needs no page of its own, only a
-/// MaterialApp with the shell's navigator and messenger above it). In a box
-/// narrower than [tabletWidth] the sections are tabs above it, with the
-/// sources of the open one below them, else both are in the tree beside it.
+/// skin's library window frame and colors. It fills the box it is given,
+/// wherever that is (it needs no page of its own, only a MaterialApp with the
+/// shell's navigator and messenger above it). The sections are tabs above it,
+/// with the sources of the open one below them, in a box of any size: a
+/// tablet has the phone's layout too.
 class MobileLibraryView extends StatefulWidget {
   const MobileLibraryView({required this.shell, this.onClose, super.key});
 
@@ -169,9 +170,6 @@ class MobileLibraryView extends StatefulWidget {
   /// library window.
   final VoidCallback? onClose;
 
-  /// From this wide on, the box is laid out as the desktop's window is.
-  static const double tabletWidth = 600;
-
   @override
   State<MobileLibraryView> createState() => _MobileLibraryViewState();
 }
@@ -179,9 +177,12 @@ class MobileLibraryView extends StatefulWidget {
 class _MobileLibraryViewState extends State<MobileLibraryView> {
   MobileShell get shell => widget.shell;
 
-  /// The settings the view starts with, which depend on the width it first
-  /// has when none were saved.
+  /// The settings the view starts with, when none were saved.
   LibraryViewSettings? _settings;
+
+  /// The search, kept here so that it outlives the view inside, which a
+  /// change of the window's size may build anew.
+  final TextEditingController _search = TextEditingController();
 
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
@@ -203,6 +204,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     if (shell.music case final MusicAppLibrary music) unawaited(music.load());
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   TrackTags? _tagsOf(String location) {
     for (final source in mobileSources(shell)) {
       if (source.library?.tagsOf(location) case final tags?) return tags;
@@ -210,15 +217,30 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     return null;
   }
 
-  /// A menu in the skin's list colors.
-  void _menu(List<NativeMenuItem> items) {
+  /// A menu in the skin's list colors, headed by [title] (what it is of).
+  void _menu(List<NativeMenuItem> items, {String? title}) {
     final colors = _colors;
     unawaited(
       shell.showItems(
         items,
         colors: (background: colors.normalBg, text: colors.normal),
+        title: title,
       ),
     );
+  }
+
+  /// What a menu of the tracks at [paths] says it is of: the track, or how
+  /// many there are.
+  String _tracksTitle(List<String> paths) {
+    if (paths.length != 1) {
+      return shell.localizations.mlSelectedTrackCount(paths.length);
+    }
+    final path = paths.single;
+    final title = _tagsOf(path)?.title;
+    if (title != null && title.trim().isNotEmpty) return title;
+    final name = path.split(RegExp(r"[\\/]")).last;
+    final dot = name.lastIndexOf(".");
+    return dot > 0 ? name.substring(0, dot) : name;
   }
 
   PlEditConfig get _colors => shell.skin?.pledit ?? const PlEditConfig();
@@ -284,7 +306,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
             ),
           ),
         ),
-      ]);
+      ], title: source.label);
       return;
     }
     // A server's audiobooks are a source of their own.
@@ -308,7 +330,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           ),
         ),
       ),
-    ]);
+    ], title: source.label);
   }
 
   /// Asks [question], and calls [remove] once it is confirmed.
@@ -412,10 +434,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   Widget _library(BoxConstraints box, PlEditConfig colors) {
     final text = shell.localizations;
-    final phone = box.maxWidth < MobileLibraryView.tabletWidth;
     final settings = _settings ??=
-        shell.libraryViewSettings ??
-        (phone ? phoneLibrarySettings : const LibraryViewSettings());
+        shell.libraryViewSettings ?? phoneLibrarySettings;
     final sections = mobileSections(
       shell,
       onAddSource: _addSource,
@@ -471,24 +491,24 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           child: music is FolderMusic
               ? OfflineFolders(
                   notifier: music.watched,
-                  child: _view(phone, settings, sections, colors),
+                  child: _view(settings, sections, colors),
                 )
-              : _view(phone, settings, sections, colors),
+              : _view(settings, sections, colors),
         ),
       ],
     );
   }
 
   Widget _view(
-    bool phone,
     LibraryViewSettings settings,
     List<LibrarySourceSection> sections,
     PlEditConfig colors,
   ) {
     final text = shell.localizations;
     return LibraryView(
+      searchController: _search,
       touch: true,
-      sourcesOnTop: phone,
+      sourcesOnTop: true,
       // Where a phone has no local library of its own, the view
       // never shows this one: it lists the sources of [sections].
       library: shell.sources.local,
@@ -504,7 +524,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
       onSourceMenu: _sourceMenu,
-      onContextMenu: (paths) => _menu(_actions.trackMenu(paths)),
+      onContextMenu: (paths) =>
+          _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
       onShowChoices: _menu,
       onRefresh: (id) => unawaited(_refresh(id)),
       playlists: shell.savedPlaylists,
@@ -517,9 +538,14 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           unawaited(shell.savedPlaylists.removeAt(id, indices)),
       onMoveInPlaylist: (id, indices, to) =>
           unawaited(shell.savedPlaylists.move(id, indices, to)),
-      onPlaylistMenu: (id) => _menu(_actions.playlistMenu(id)),
-      onPlaylistTrackMenu: (id, indices, paths) =>
-          _menu(_actions.playlistTrackMenu(id, indices, paths)),
+      onPlaylistMenu: (id) => _menu(
+        _actions.playlistMenu(id),
+        title: shell.savedPlaylists.byId(id)?.name,
+      ),
+      onPlaylistTrackMenu: (id, indices, paths) => _menu(
+        _actions.playlistTrackMenu(id, indices, paths),
+        title: _tracksTitle(paths),
+      ),
     );
   }
 }

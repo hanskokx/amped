@@ -1378,6 +1378,12 @@ abstract class AppLocalizations {
   /// **'Tracks only'**
   String get mlLayoutTracks;
 
+  /// Tooltip of the Media Library button that lists the artists, then the albums of the artist picked, then the tracks of the album picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists, then albums, then tracks'**
+  String get mlLayoutDrill;
+
   /// Tooltip of the Media Library button that lists the artists and their albums beside the tracks.
   ///
   /// In en, this message translates to:
@@ -4688,6 +4694,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get mlTouchRefresh;
+
+  /// Phone app: Media Library button, beside the search field, that opens the sheet with the layout, sort and filters.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get mlTouchView;
+
+  /// Phone app: heading in the Media Library's View sheet above the ways to lay the library out.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get mlTouchViewLayout;
+
+  /// Phone app: heading in the Media Library's View sheet above the columns to sort by.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get mlTouchViewSort;
+
+  /// Phone app: heading in the Media Library's View sheet above the filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get mlTouchViewFilters;
+
+  /// Phone app: Media Library bar that says how many rows are selected while selecting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String mlTouchSelectedCount(int count);
+
+  /// Phone app: Media Library button that ends selecting several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mlTouchDone;
 
   /// Phone and tablet app: menu entry for tracks of a saved playlist.
   ///

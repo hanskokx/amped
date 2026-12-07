@@ -8,7 +8,8 @@ import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons;
+import "package:material_ui/material_ui.dart"
+    show Icons, Material, showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
 import "../features/remote_source/widgets/source_type_icon.dart";
@@ -25,6 +26,7 @@ import "source_settings.dart";
 import "track_drag_out.dart";
 import "watch_folders.dart";
 
+part "library_view_compact.dart";
 part "library_view_touch.dart";
 
 ImageProvider _networkImage(String url) => NetworkImage(url);
@@ -46,6 +48,7 @@ class LibraryView extends StatefulWidget {
     required this.onEnqueue,
     required this.onContextMenu,
     this.buttonBuilder,
+    this.searchController,
     this.sections,
     this.skin,
     this.playlists,
@@ -73,6 +76,11 @@ class LibraryView extends StatefulWidget {
     this.onAddMedia = _addNothing,
     this.onSourceMenu,
   });
+
+  /// The text of the search box, kept by whoever builds the view (which may be
+  /// built anew, as a window changes size) so that the search is not lost;
+  /// the view has its own without one.
+  final TextEditingController? searchController;
 
   /// Whether the library is used by touch: rows and buttons are bigger,
   /// lists are swiped, a long press opens the menu a right-click does, and a
@@ -200,7 +208,8 @@ class LibraryView extends StatefulWidget {
 }
 
 class _LibraryViewState extends State<LibraryView> {
-  final TextEditingController _query = TextEditingController();
+  late final TextEditingController _query =
+      widget.searchController ?? TextEditingController();
   final FocusNode _queryFocus = FocusNode();
 
   /// The artists and albums picked on the left; none of either shows
@@ -294,6 +303,14 @@ class _LibraryViewState extends State<LibraryView> {
   /// Scrolls the track list of the compact layout.
   final ScrollController _compactScroll = ScrollController();
 
+  /// A phone's artists and albums are a page beside the tracks, which it opens
+  /// on.
+  final _Pager _browsePage = _Pager();
+  final GlobalKey _browsePages = GlobalKey();
+
+  /// Back to the tracks once something is picked in the paged artists.
+  void _showTracks() => _browsePage.show(1);
+
   /// Narrower than this, the library shows only a track list, a search field
   /// and a menu: the rest has no room.
   static const double _compactBelow = 300;
@@ -337,7 +354,7 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// How music is laid out, and how much of the height the artist and album
   /// panels have in the split layout.
-  MusicLayout _musicLayout = MusicLayout.browser;
+  MusicLayout _musicLayout = MusicLayout.drill;
   double _splitFraction = 0.4;
 
   /// The columns of music, in order, and how music is sorted (null: as the
@@ -496,9 +513,9 @@ class _LibraryViewState extends State<LibraryView> {
   void dispose() {
     LibraryView.searchRequest.removeListener(_takeSearchRequest);
     _cancelPrompt?.cancel();
-    _query
-      ..removeListener(_changed)
-      ..dispose();
+    _query.removeListener(_changed);
+    // One that was given outlives the view: the owner keeps the search.
+    if (widget.searchController == null) _query.dispose();
     _queryFocus.dispose();
     _playlistScroll.dispose();
     _compactScroll.dispose();
@@ -824,8 +841,13 @@ class _LibraryViewState extends State<LibraryView> {
     return null;
   }
 
+  /// On a phone: the section opened though it has no source (so no tab has
+  /// the library of the one before).
+  String? _emptySection;
+
   void _pickSource(String id) {
     _awaited = null;
+    if (_emptySection != null) setState(() => _emptySection = null);
     if (id == _sourceId) return;
     setState(() {
       _selecting = false;
@@ -888,7 +910,31 @@ class _LibraryViewState extends State<LibraryView> {
   void _selectAll() => setState(() => _selected = _navPaths.toSet());
 
   /// What to sort by, as the headings do, for where they are swiped out of
-  /// sight.
+  /// sight: the columns, with the direction on the one sorted by.
+  List<NativeMenuItem> _sortChoices(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  }) => [
+    for (final column in columns)
+      NativeMenuItem(
+        label: [
+          _columnLabel(
+            widget.localizations,
+            column,
+            music: music,
+            audiobooks: audiobooks,
+          ),
+          if (column == sorted) ascending ? "▲" : "▼",
+        ].join(" "),
+        checked: column == sorted,
+        onSelected: () => onSort(column),
+      ),
+  ];
+
   Widget _sortButton(
     List<LibraryColumn> columns,
     LibraryColumn? sorted,
@@ -900,22 +946,16 @@ class _LibraryViewState extends State<LibraryView> {
     key: const ValueKey("library-sort"),
     colors: widget.colors,
     label: widget.localizations.sort,
-    onTap: () => widget.onShowChoices?.call([
-      for (final column in columns)
-        NativeMenuItem(
-          label: [
-            _columnLabel(
-              widget.localizations,
-              column,
-              music: music,
-              audiobooks: audiobooks,
-            ),
-            if (column == sorted) ascending ? "▲" : "▼",
-          ].join(" "),
-          checked: column == sorted,
-          onSelected: () => onSort(column),
-        ),
-    ]),
+    onTap: () => widget.onShowChoices?.call(
+      _sortChoices(
+        columns,
+        sorted,
+        ascending,
+        onSort,
+        music: music,
+        audiobooks: audiobooks,
+      ),
+    ),
   );
 
   /// By touch: the buttons beside the layout buttons of the source shown.
@@ -1236,7 +1276,11 @@ class _LibraryViewState extends State<LibraryView> {
           final first = group.first;
           final count = {for (final t in group) t.album}.length;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
-          void tap() => _pickArtist(name, names);
+          void tap() {
+            _pickArtist(name, names);
+            _browsePage.advance();
+          }
+
           final picked = _artists.contains(name);
           return CoverItem(
             key: "artist:$name",
@@ -1278,7 +1322,11 @@ class _LibraryViewState extends State<LibraryView> {
           final first = group.first;
           final title = first.album!;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
-          void tap() => _pickAlbumOnly(title, titles);
+          void tap() {
+            _pickAlbumOnly(title, titles);
+            _browsePage.advance();
+          }
+
           final picked = _albums.contains(title);
           return CoverItem(
             key: "album:${entry.key}",
@@ -1320,11 +1368,53 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// Panels side by side with a bar between them, sharing the width as
   /// [flex] says.
+  /// [pages] as swipeable pages under tabs, for a phone's width.
+  Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
+      _BrowsePages(
+        key: _browsePages,
+        pager: _browsePage,
+        colors: colors,
+        pages: pages,
+        labels: labels,
+      );
+
+  /// What the filter is on a page: what is picked, or [all].
+  String _pickedOr(Set<String> picked, String all) =>
+      picked.isEmpty ? all : picked.join(" · ");
+
+  /// The grid of albums or seasons, or none when there is one or no album to
+  /// pick from: the column would only be empty.
+  Widget? _albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  }) {
+    final tiles = _albumTiles(all, shows: shows);
+    if (tiles.length <= 1) return null;
+    return _coverGrid(tiles, colors, id: id, tileWidth: size);
+  }
+
   Widget _coverColumns(
-    List<Widget> panes,
+    List<Widget?> all,
     PlEditConfig colors, {
     List<int>? flex,
-  }) => Row(
+    List<String>? labels,
+  }) {
+    // Without a pane (no albums), its flex and label go too.
+    final panes = [for (final pane in all) ?pane];
+    final kept = [
+      for (final (i, pane) in all.indexed)
+        if (pane != null) i,
+    ];
+    if (labels != null) {
+      return _paged(colors, panes, [for (final i in kept) labels[i]]);
+    }
+    return _rowOf(colors, panes, [for (final i in kept) flex?[i] ?? 1]);
+  }
+
+  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final (i, pane) in panes.indexed) ...[
@@ -1338,7 +1428,7 @@ class _LibraryViewState extends State<LibraryView> {
               ),
             ),
           ),
-        Expanded(flex: flex?[i] ?? 1, child: pane),
+        Expanded(flex: flex[i], child: pane),
       ],
     ],
   );
@@ -1767,8 +1857,37 @@ class _LibraryViewState extends State<LibraryView> {
                           }),
                         );
                   Widget frame(Widget content) {
+                    // A tab with nothing to pick shows nothing of the source
+                    // of the tab before (which is kept, out of sight).
+                    final empty = widget.sourcesOnTop && _emptySection != null;
                     final body = Expanded(
-                      child: KeyedSubtree(key: _contentKey, child: content),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Offstage(
+                            offstage: empty,
+                            child: KeyedSubtree(
+                              key: _contentKey,
+                              child: content,
+                            ),
+                          ),
+                          if (empty)
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Text(
+                                    key: const ValueKey(
+                                      "library-empty-section",
+                                    ),
+                                    widget.localizations.mlSectionNoSources,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     );
                     if (!widget.sourcesOnTop) {
                       return Row(
@@ -1786,6 +1905,8 @@ class _LibraryViewState extends State<LibraryView> {
                           selectedId: _sourceId,
                           onSource: _pickSource,
                           sourceMenu: _sourceMenu,
+                          onEmptySection: (id) =>
+                              setState(() => _emptySection = id),
                         ),
                         body,
                       ],
@@ -2122,6 +2243,22 @@ class _LibraryViewState extends State<LibraryView> {
                                 clearLabel:
                                     widget.localizations.mlTouchClearSearch,
                                 short: outer.maxHeight < _touchShortBelow,
+                                compact: widget.sourcesOnTop,
+                                localizations: widget.localizations,
+                                onRefresh: widget.onRefresh == null
+                                    ? null
+                                    : () => widget.onRefresh!(_sourceId),
+                                sortChoices: widget.onShowChoices == null
+                                    ? const []
+                                    : _sortChoices(
+                                        books ? _bookColumns : _columns,
+                                        books ? _bookSortColumn : _sortColumn,
+                                        books
+                                            ? _bookSortAscending
+                                            : _sortAscending,
+                                        books ? _sortBooksBy : _sortBy,
+                                        audiobooks: books,
+                                      ),
                                 tools: _tools(
                                   _sortButton(
                                     books ? _bookColumns : _columns,
@@ -2330,10 +2467,13 @@ class _LibraryViewState extends State<LibraryView> {
                       builder: (context, _) {
                         final library = browsed;
                         // Movies are a plain list; the rest, as chosen.
+                        final video = source?.shows ?? false;
+                        // Shows have no albums to drill through: their list.
                         final layout = (source?.movies ?? false)
                             ? _movieLayout
+                            : video && _musicLayout == MusicLayout.drill
+                            ? MusicLayout.browser
                             : _musicLayout;
-                        final video = source?.shows ?? false;
                         final isMovies = source?.movies ?? false;
                         // Tags edited since may have renamed what is picked away: back
                         // to everything, rather than an empty list.
@@ -2553,6 +2693,24 @@ class _LibraryViewState extends State<LibraryView> {
                               clearLabel:
                                   widget.localizations.mlTouchClearSearch,
                               short: outer.maxHeight < _touchShortBelow,
+                              compact: widget.sourcesOnTop,
+                              localizations: widget.localizations,
+                              onRefresh: widget.onRefresh == null
+                                  ? null
+                                  : () => widget.onRefresh!(_sourceId),
+                              sortChoices: widget.onShowChoices == null
+                                  ? const []
+                                  : _sortChoices(
+                                      isMovies
+                                          ? _movieColumns
+                                          : video
+                                          ? _showColumns
+                                          : _musicColumns,
+                                      _musicSortColumn,
+                                      _musicSortAscending,
+                                      _sortMusicBy,
+                                      music: true,
+                                    ),
                               tools: _tools(
                                 _sortButton(
                                   isMovies
@@ -2590,6 +2748,13 @@ class _LibraryViewState extends State<LibraryView> {
                                 layouts: isMovies
                                     ? const [
                                         MusicLayout.tracks,
+                                        MusicLayout.split,
+                                        MusicLayout.covers,
+                                      ]
+                                    : video
+                                    ? const [
+                                        MusicLayout.tracks,
+                                        MusicLayout.browser,
                                         MusicLayout.split,
                                         MusicLayout.covers,
                                       ]
@@ -2767,8 +2932,38 @@ class _LibraryViewState extends State<LibraryView> {
                                         )
                                       : null;
                                   // The panels the arrow keys move between.
+                                  // The drill-down's panels: the artists, the albums
+                                  // of those picked (when there is more than one to
+                                  // pick from) and the tracks.
+                                  final drillArtists =
+                                      layout == MusicLayout.drill
+                                      ? library.artistsMatching(_query.text)
+                                      : const <String>[];
+                                  final drillAlbums =
+                                      layout == MusicLayout.drill
+                                      ? [
+                                          if (_artists.isEmpty)
+                                            ...library.albums(
+                                              query: _query.text,
+                                            )
+                                          else
+                                            for (final name in drillArtists)
+                                              if (_artists.contains(name))
+                                                ...library.albums(
+                                                  artist: name,
+                                                  query: _query.text,
+                                                ),
+                                        ]
+                                      : const <String>[];
+                                  final drillHasAlbums =
+                                      drillAlbums.toSet().length > 1;
                                   _panes = switch (layout) {
                                     MusicLayout.tracks => const ["tracks"],
+                                    MusicLayout.drill => [
+                                      "artists",
+                                      if (drillHasAlbums) "albums",
+                                      "tracks",
+                                    ],
                                     MusicLayout.browser => const [
                                       "browser",
                                       "tracks",
@@ -2820,8 +3015,206 @@ class _LibraryViewState extends State<LibraryView> {
                                         ? "tracks"
                                         : _panes.last;
                                   }
+                                  List<String>? pagedLabels(
+                                    String a,
+                                    String b,
+                                    String c,
+                                  ) =>
+                                      widget.sourcesOnTop &&
+                                          constraints.maxWidth < _pagedBelow
+                                      ? [a, b, c]
+                                      : null;
+                                  final Widget browserPane = _PaneFocus(
+                                    key: _keyOf("browser"),
+                                    id: "browser",
+                                    focus: _focusPane,
+                                    onFocus: _focusOn,
+                                    colors: colors,
+                                    child: _BrowserList(
+                                      controller: _scrollOf(
+                                        "browser",
+                                      ),
+                                      onRows: (rows) => _paneRows["browser"] = [
+                                        for (final row in rows)
+                                          (
+                                            selected: row.selected,
+                                            pick: row.onTap,
+                                          ),
+                                      ],
+                                      skin: widget.skin,
+                                      colors: colors,
+                                      allArtists:
+                                          widget.localizations.mlAllArtists,
+                                      allAlbums:
+                                          widget.localizations.mlAllAlbums,
+                                      library: library,
+                                      query: _query.text,
+                                      artists: _artists,
+                                      albums: _albums,
+                                      onAll: () {
+                                        _pickAll();
+                                        _showTracks();
+                                      },
+                                      onArtist: (name, names) {
+                                        _pickArtist(name, names);
+                                        _showTracks();
+                                      },
+                                      onAlbum: (artist, title, titles) {
+                                        _pickAlbum(artist, title, titles);
+                                        _showTracks();
+                                      },
+                                      onArtistMenu: (artist) =>
+                                          widget.onContextMenu([
+                                            for (final t in everything)
+                                              if (t.artist == artist) t.path,
+                                          ]),
+                                      onAlbumMenu:
+                                          (
+                                            artist,
+                                            album,
+                                          ) => widget.onContextMenu(
+                                            [
+                                              for (final t in everything)
+                                                if (t.album == album &&
+                                                    (artist == null ||
+                                                        t.artist == artist))
+                                                  t.path,
+                                            ],
+                                          ),
+                                    ),
+                                  );
+                                  Widget drillPane(
+                                    String id,
+                                    List<_BrowserRow> rows,
+                                  ) {
+                                    _paneRows[id] = [
+                                      for (final row in rows)
+                                        (
+                                          selected: row.selected,
+                                          pick: row.onTap,
+                                        ),
+                                    ];
+                                    return _PaneFocus(
+                                      key: _keyOf(id),
+                                      id: id,
+                                      focus: _focusPane,
+                                      onFocus: _focusOn,
+                                      colors: colors,
+                                      child: _SkinList(
+                                        skin: widget.skin,
+                                        colors: colors,
+                                        controller: _scrollOf(id),
+                                        itemCount: rows.length,
+                                        itemBuilder: (context, i) =>
+                                            _BrowserItem(
+                                              row: rows[i],
+                                              colors: colors,
+                                            ),
+                                      ),
+                                    );
+                                  }
+
                                   final Widget row = switch (layout) {
                                     MusicLayout.tracks => content,
+                                    MusicLayout.drill => _coverColumns(
+                                      [
+                                        drillPane("artists", [
+                                          _BrowserRow(
+                                            widget.localizations.mlAllArtists,
+                                            0,
+                                            _artists.isEmpty,
+                                            () {
+                                              _pickAll();
+                                              _showTracks();
+                                            },
+                                          ),
+                                          for (final name in drillArtists)
+                                            _BrowserRow(
+                                              name,
+                                              0,
+                                              _artists.contains(name),
+                                              () {
+                                                _pickArtist(name, drillArtists);
+                                                _browsePage.advance();
+                                              },
+                                              onSecondaryTap: () {
+                                                if (!_artists.contains(name)) {
+                                                  _pickArtist(
+                                                    name,
+                                                    drillArtists,
+                                                  );
+                                                }
+                                                widget.onContextMenu([
+                                                  for (final t in everything)
+                                                    if (t.artist == name)
+                                                      t.path,
+                                                ]);
+                                              },
+                                            ),
+                                        ]),
+                                        if (drillHasAlbums)
+                                          drillPane("albums", [
+                                            _BrowserRow(
+                                              widget.localizations.mlAllAlbums,
+                                              0,
+                                              _albums.isEmpty,
+                                              () {
+                                                _pickNoAlbums();
+                                                _showTracks();
+                                              },
+                                            ),
+                                            for (final title
+                                                in drillAlbums.toSet())
+                                              _BrowserRow(
+                                                title,
+                                                0,
+                                                _albums.contains(title),
+                                                () {
+                                                  _pickAlbumOnly(
+                                                    title,
+                                                    drillAlbums,
+                                                  );
+                                                  _browsePage.advance();
+                                                },
+                                                onSecondaryTap: () {
+                                                  if (!_albums.contains(
+                                                    title,
+                                                  )) {
+                                                    _pickAlbumOnly(
+                                                      title,
+                                                      drillAlbums,
+                                                    );
+                                                  }
+                                                  widget.onContextMenu([
+                                                    for (final t in everything)
+                                                      if (t.album == title &&
+                                                          (_artists.isEmpty ||
+                                                              _artists.contains(
+                                                                t.artist,
+                                                              )))
+                                                        t.path,
+                                                  ]);
+                                                },
+                                              ),
+                                          ]),
+                                        content,
+                                      ],
+                                      colors,
+                                      flex: const [2, 2, 3],
+                                      labels: pagedLabels(
+                                        _pickedOr(
+                                          _artists,
+                                          widget.localizations.mlAllArtists,
+                                        ),
+                                        _pickedOr(
+                                          _albums,
+                                          widget.localizations.mlAllAlbums,
+                                        ),
+                                        widget.localizations.mlTrackCount(
+                                          tracks.length,
+                                        ),
+                                      ),
+                                    ),
                                     MusicLayout.covers when isMovies =>
                                       _SplitPanels(
                                         skin: widget.skin,
@@ -2865,41 +3258,52 @@ class _LibraryViewState extends State<LibraryView> {
                                         ),
                                       ),
                                     MusicLayout.covers when video =>
-                                      _coverColumns([
-                                        _coverGrid(
-                                          _artistTiles(
-                                            everything,
+                                      _coverColumns(
+                                        [
+                                          _coverGrid(
+                                            _artistTiles(
+                                              everything,
+                                              shows: true,
+                                            ),
+                                            colors,
+                                            id: "showCovers",
+                                            tileWidth: _coverSize(
+                                              "shows",
+                                              92,
+                                            ),
+                                          ),
+                                          ?_albumGrid(
+                                            colors,
+                                            all: everything,
                                             shows: true,
+                                            id: "seasonCovers",
+                                            size: _coverSize("shows", 92),
                                           ),
-                                          colors,
-                                          id: "showCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
+                                          _coverGrid(
+                                            _episodeTiles(tracks, paths),
+                                            colors,
+                                            id: "episodeCovers",
+                                            tileWidth: _coverSize(
+                                              "shows",
+                                              92,
+                                            ),
                                           ),
+                                        ],
+                                        colors,
+                                        labels: pagedLabels(
+                                          _pickedOr(
+                                            _artists,
+                                            widget.localizations.mlColumnShow,
+                                          ),
+                                          _pickedOr(
+                                            _albums,
+                                            widget
+                                                .localizations
+                                                .mlColumnSeasons,
+                                          ),
+                                          widget.localizations.mlColumnEpisodes,
                                         ),
-                                        _coverGrid(
-                                          _albumTiles(
-                                            everything,
-                                            shows: true,
-                                          ),
-                                          colors,
-                                          id: "seasonCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
-                                          ),
-                                        ),
-                                        _coverGrid(
-                                          _episodeTiles(tracks, paths),
-                                          colors,
-                                          id: "episodeCovers",
-                                          tileWidth: _coverSize(
-                                            "shows",
-                                            92,
-                                          ),
-                                        ),
-                                      ], colors),
+                                      ),
                                     MusicLayout.covers => _coverColumns(
                                       [
                                         _coverGrid(
@@ -2914,109 +3318,85 @@ class _LibraryViewState extends State<LibraryView> {
                                             92,
                                           ),
                                         ),
-                                        _coverGrid(
-                                          _albumTiles(
-                                            everything,
-                                            shows: false,
-                                          ),
+                                        ?_albumGrid(
                                           colors,
+                                          all: everything,
+                                          shows: false,
                                           id: "albumCovers",
-                                          tileWidth: _coverSize(
-                                            "music",
-                                            92,
-                                          ),
+                                          size: _coverSize("music", 92),
                                         ),
                                         content,
                                       ],
                                       colors,
                                       flex: const [2, 2, 3],
+                                      labels: pagedLabels(
+                                        _pickedOr(
+                                          _artists,
+                                          widget.localizations.mlAllArtists,
+                                        ),
+                                        _pickedOr(
+                                          _albums,
+                                          widget.localizations.mlAllAlbums,
+                                        ),
+                                        widget.localizations.mlTrackCount(
+                                          tracks.length,
+                                        ),
+                                      ),
                                     ),
-                                    MusicLayout.browser => Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        SizedBox(
-                                          width: browserWidth,
-                                          child: _PaneFocus(
-                                            key: _keyOf("browser"),
-                                            id: "browser",
-                                            focus: _focusPane,
-                                            onFocus: _focusOn,
-                                            colors: colors,
-                                            child: _BrowserList(
-                                              controller: _scrollOf(
-                                                "browser",
-                                              ),
-                                              onRows: (rows) =>
-                                                  _paneRows["browser"] = [
-                                                    for (final row in rows)
-                                                      (
-                                                        selected: row.selected,
-                                                        pick: row.onTap,
+                                    MusicLayout.browser =>
+                                      widget.sourcesOnTop &&
+                                              constraints.maxWidth < _pagedBelow
+                                          ? _paged(
+                                              colors,
+                                              [browserPane, content],
+                                              [
+                                                _pickedOr(
+                                                  {
+                                                    ..._artists,
+                                                    ..._albums,
+                                                  },
+                                                  widget
+                                                      .localizations
+                                                      .mlAllArtists,
+                                                ),
+                                                widget.localizations
+                                                    .mlTrackCount(
+                                                      tracks.length,
+                                                    ),
+                                              ],
+                                            )
+                                          : Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                SizedBox(
+                                                  width: browserWidth,
+                                                  child: browserPane,
+                                                ),
+                                                _PaneDivider(
+                                                  color: colors.normal
+                                                      .withAlpha(
+                                                        90,
                                                       ),
-                                                  ],
-                                              skin: widget.skin,
-                                              colors: colors,
-                                              allArtists: widget
-                                                  .localizations
-                                                  .mlAllArtists,
-                                              allAlbums: widget
-                                                  .localizations
-                                                  .mlAllAlbums,
-                                              library: library,
-                                              query: _query.text,
-                                              artists: _artists,
-                                              albums: _albums,
-                                              onAll: _pickAll,
-                                              onArtist: _pickArtist,
-                                              onAlbum: _pickAlbum,
-                                              onArtistMenu: (artist) =>
-                                                  widget.onContextMenu([
-                                                    for (final t in everything)
-                                                      if (t.artist == artist)
-                                                        t.path,
-                                                  ]),
-                                              onAlbumMenu:
-                                                  (
-                                                    artist,
-                                                    album,
-                                                  ) => widget.onContextMenu(
-                                                    [
-                                                      for (final t
-                                                          in everything)
-                                                        if (t.album == album &&
-                                                            (artist == null ||
-                                                                t.artist ==
-                                                                    artist))
-                                                          t.path,
-                                                    ],
-                                                  ),
+                                                  onDrag: (dx) => setState(() {
+                                                    // From the width as it is now: several moves
+                                                    // can arrive before the next build.
+                                                    _browserWidth =
+                                                        (_browserWidth.clamp(
+                                                                  _minPaneWidth,
+                                                                  widest,
+                                                                ) +
+                                                                dx)
+                                                            .clamp(
+                                                              _minPaneWidth,
+                                                              widest,
+                                                            );
+                                                    _remember();
+                                                  }),
+                                                ),
+                                                Expanded(child: content),
+                                              ],
                                             ),
-                                          ),
-                                        ),
-                                        _PaneDivider(
-                                          color: colors.normal.withAlpha(
-                                            90,
-                                          ),
-                                          onDrag: (dx) => setState(() {
-                                            // From the width as it is now: several moves
-                                            // can arrive before the next build.
-                                            _browserWidth =
-                                                (_browserWidth.clamp(
-                                                          _minPaneWidth,
-                                                          widest,
-                                                        ) +
-                                                        dx)
-                                                    .clamp(
-                                                      _minPaneWidth,
-                                                      widest,
-                                                    );
-                                            _remember();
-                                          }),
-                                        ),
-                                        Expanded(child: content),
-                                      ],
-                                    ),
                                     MusicLayout.split => _SplitPanels(
                                       skin: widget.skin,
                                       colors: colors,
@@ -3130,6 +3510,8 @@ class _LibraryViewState extends State<LibraryView> {
       child: LayoutBuilder(
         builder: (context, box) => _Touch(
           short: _short = box.maxHeight < _touchShortBelow,
+          compact: widget.sourcesOnTop,
+          selectedCount: _selected.length,
           selecting: _selecting,
           onSelecting: _toggleSelecting,
           onSelectAll: _selectAll,
@@ -3618,11 +4000,15 @@ class _LayoutButtons extends StatelessWidget {
     this.kind = _LayoutKind.music,
     this.coverSize,
     this.onCoverSize,
+    this.onPicked,
   });
 
   final PlEditConfig colors;
   final AppLocalizations localizations;
   final MusicLayout layout;
+
+  /// In the View sheet: called after a layout was picked, to close it.
+  final VoidCallback? onPicked;
 
   /// The layouts there is a button for.
   final List<MusicLayout> layouts;
@@ -3636,8 +4022,52 @@ class _LayoutButtons extends StatelessWidget {
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
 
+  /// These buttons for the View sheet: one labeled row for each layout, and
+  /// [onPicked] called after one was picked.
+  _LayoutButtons forSheet(VoidCallback onPicked) => _LayoutButtons(
+    colors: colors,
+    localizations: localizations,
+    layout: layout,
+    onLayout: onLayout,
+    layouts: layouts,
+    kind: kind,
+    coverSize: coverSize,
+    onCoverSize: onCoverSize,
+    onPicked: onPicked,
+  );
+
+  /// What a layout is called.
+  String _labelOf(MusicLayout own) => switch (own) {
+    MusicLayout.drill => localizations.mlLayoutDrill,
+    MusicLayout.tracks => switch (kind) {
+      _LayoutKind.movies => localizations.mlLayoutMovies,
+      _LayoutKind.shows => localizations.mlLayoutEpisodes,
+      _ => localizations.mlLayoutTracks,
+    },
+    MusicLayout.browser => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksList,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+      _LayoutKind.shows => localizations.mlLayoutShowsList,
+      _ => localizations.mlLayoutBrowser,
+    },
+    MusicLayout.split => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksSplit,
+      _LayoutKind.shows => localizations.mlLayoutShowsSplit,
+      _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+      _ => localizations.mlLayoutSplit,
+    },
+    MusicLayout.covers => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBookCovers,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+      _LayoutKind.movies => localizations.mlLayoutMovieCovers,
+      _LayoutKind.shows => localizations.mlLayoutShowCovers,
+      _LayoutKind.music => localizations.mlLayoutCovers,
+    },
+  };
+
   @override
   Widget build(BuildContext context) {
+    if (onPicked != null) return _layoutSheetRows(this);
     final touch = _Touch.of(context);
     Widget button(MusicLayout own, String glyph, String label) {
       final on = layout == own;
@@ -3683,6 +4113,7 @@ class _LayoutButtons extends StatelessWidget {
         for (final (i, own) in [
           for (final candidate in [
             MusicLayout.tracks,
+            MusicLayout.drill,
             MusicLayout.browser,
             MusicLayout.split,
             MusicLayout.covers,
@@ -3699,6 +4130,11 @@ class _LayoutButtons extends StatelessWidget {
                 _LayoutKind.shows => localizations.mlLayoutEpisodes,
                 _ => localizations.mlLayoutTracks,
               },
+            ),
+            MusicLayout.drill => button(
+              own,
+              "▥",
+              localizations.mlLayoutDrill,
             ),
             MusicLayout.browser => button(
               own,
@@ -4705,7 +5141,18 @@ class _SearchRow extends StatelessWidget {
     this.trailing,
     this.tools = const [],
     this.short = false,
+    this.compact = false,
+    this.localizations,
+    this.sortChoices = const [],
+    this.onRefresh,
   });
+
+  /// On a phone: the layout, sort, filters and refresh are in the View sheet
+  /// behind one button, with [localizations] for its words.
+  final bool compact;
+  final AppLocalizations? localizations;
+  final List<NativeMenuItem> sortChoices;
+  final VoidCallback? onRefresh;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -4741,7 +5188,7 @@ class _SearchRow extends StatelessWidget {
           color: colors.normalBg,
         ),
         child: SizedBox(
-          height: _touchButtonHeight,
+          height: compact ? _compactTarget : _touchButtonHeight,
           child: Row(
             children: [
               Expanded(
@@ -4790,6 +5237,30 @@ class _SearchRow extends StatelessWidget {
           ),
         ),
       );
+      if (compact && localizations != null) {
+        return Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: 6),
+              _ViewButton(
+                colors: colors,
+                spec: _ViewSpec(
+                  localizations: localizations!,
+                  colors: colors,
+                  layouts: leading is _LayoutButtons
+                      ? leading as _LayoutButtons
+                      : null,
+                  sortChoices: sortChoices,
+                  filters: trailing,
+                  onRefresh: onRefresh,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
       final buttons = [
         ?leading,
         ...tools,
@@ -5164,7 +5635,11 @@ class _VideoControls extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: SizedBox(
-                  height: _Touch.of(context) ? _touchButtonHeight - 2 : 14,
+                  height: (_Touch.maybeOf(context)?.compact ?? false)
+                      ? _compactTarget
+                      : _Touch.of(context)
+                      ? _touchButtonHeight - 2
+                      : 14,
                   child: Center(
                     widthFactor: 1,
                     child: Text(
@@ -5599,9 +6074,10 @@ class _BrowserItem extends StatelessWidget {
   }
 }
 
-/// How the Media Library lays out music: the artists and albums in one list
+/// How the Media Library lays out music: the artists, their albums and the
+/// tracks as panels to drill down through, the artists and albums in one list
 /// beside the tracks, in two panels above the tracks, or the tracks alone.
-enum MusicLayout { browser, split, tracks, covers }
+enum MusicLayout { drill, browser, split, tracks, covers }
 
 /// How movies and shows are ordered: by name, or the most recent first by
 /// when they were last watched, came out or were added.
@@ -6263,8 +6739,13 @@ class _DetailsPanel extends StatefulWidget {
     required this.onGrow,
     required this.onOpenArtwork,
     required this.onSeek,
+    this.inSheet = false,
     super.key,
   });
+
+  /// Whether this is the panel in the Details sheet of a phone, rather than
+  /// the one under the library.
+  final bool inSheet;
 
   final _Details details;
 
@@ -6313,6 +6794,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
     unawaited(_load());
   }
 
+  /// The picture could not be shown.
+  void _markFailed() {
+    if (mounted) setState(() => _failed = true);
+  }
+
   Future<void> _load() async {
     final key = widget.details.cover?.key;
     try {
@@ -6332,6 +6818,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    // A phone has no room for it under the library: a bar opens it in a sheet.
+    if (!widget.inSheet && (_Touch.maybeOf(context)?.compact ?? false)) {
+      return _DetailsBar(panel: widget);
+    }
+    if (widget.inSheet) return _sheetBody();
     final colors = widget.colors;
     final details = widget.details;
     final image = _image;
@@ -6575,19 +7066,47 @@ class _TrackTableState extends State<_TrackTable> {
 
   /// Scrolls the rows; the library reads it (by the table's key) to keep the
   /// track the arrow keys reach in view.
-  ScrollController get scroll => _rows;
+  ScrollController get scroll => _compact ? _compactRows : _rows;
 
   ScrollController get _rows => _ownRows ??= ScrollController();
+
+  /// The phone's rows have a controller of their own: crossing the
+  /// breakpoint swaps the lists, and none may be on the other's controller
+  /// meanwhile.
+  late final ScrollController _compactRows = ScrollController();
+  bool _compact = false;
 
   @override
   void dispose() {
     _sideways.dispose();
     _ownRows?.dispose();
+    _compactRows.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    // A phone: rows of two lines, which need no headings or sideways swipe;
+    // the View sheet sorts.
+    _compact = _Touch.maybeOf(context)?.compact ?? false;
+    if (_compact) {
+      return _TrackList(
+        skin: widget.skin,
+        tracks: widget.tracks,
+        colors: widget.colors,
+        selected: widget.selected,
+        onSelect: widget.onSelect,
+        onPlay: widget.onPlay,
+        onContextMenu: widget.onContextMenu,
+        columns: widget.columns,
+        widths: widget.widths,
+        controller: _compactRows,
+      );
+    }
+    return _wide();
+  }
+
+  Widget _wide() => LayoutBuilder(
     builder: (context, constraints) {
       final minWidth = _episodesMinWidth(widget.columns, widget.widths);
       final viewport = constraints.maxWidth - SkinScrollbar.width;
@@ -7156,6 +7675,19 @@ class _TrackItem extends StatelessWidget {
         ? shown.withAlpha(110)
         : shown;
     final order = columns;
+    if (_Touch.maybeOf(context) case final touch? when touch.compact) {
+      return _CompactTrackRow(
+        track: track,
+        colors: colors,
+        columns: columns,
+        selected: selected,
+        selecting: touch.selecting,
+        color: color,
+        onSelect: onSelect,
+        onPlay: onPlay,
+        onContextMenu: onContextMenu,
+      );
+    }
     Widget cell(LibraryColumn column) {
       final style = TextStyle(color: color, fontSize: 11);
       final Widget content = switch (column) {
