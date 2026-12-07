@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] On tablets, the playlist, Media Library and visualizer can be
+  widened across the column beside them without pushing it away, as long as
+  that column has nothing at the same height.
 - [mobile] The Media Library is easier to use on phones and tablets.
 - [mobile] Adding or editing a media source no longer shows two back buttons;
   the page's own steps back from a form to the kinds, and from there out.
