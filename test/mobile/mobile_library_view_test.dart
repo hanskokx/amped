@@ -366,16 +366,21 @@ void main() {
     );
   });
 
-  testWidgets("a tab with nothing to pick keeps the library as it was", (
+  testWidgets("a tab with nothing to pick shows nothing of the one before", (
     tester,
   ) async {
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
     expect(key("action:${text.mlNewPlaylistRow}"), findsOneWidget);
     expect(chip(home), findsNothing);
-    expect(track("Anthem"), findsOneWidget);
+    // Not the tracks of the Remote tab, which it was opened from.
+    expect(find.text("Anthem"), findsNothing);
+    expect(key("library-empty-section"), findsOneWidget);
+    // Back to a tab with sources: the library is there as it was.
     await tap(tester, key("section:remote"));
     expect(chip(home), findsOneWidget);
+    expect(track("Anthem"), findsOneWidget);
+    expect(key("library-empty-section"), findsNothing);
   });
 
   testWidgets("an empty Music library says where its songs come from", (

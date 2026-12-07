@@ -279,10 +279,16 @@ class _SourceTabs extends StatefulWidget {
     required this.selectedId,
     required this.onSource,
     required this.sourceMenu,
+    this.onEmptySection,
   });
 
   static const double tabHeight = 40;
   static const double optionsHeight = 40;
+
+  /// Called with a section opened though it has no source to pick, and with
+  /// null once a source is picked: the library shows nothing of the one it
+  /// had before.
+  final ValueChanged<String?>? onEmptySection;
 
   /// The least width of a tab, and of its icon and name.
   static const double minTabWidth = 56;
@@ -348,7 +354,12 @@ class _SourceTabsState extends State<_SourceTabs> {
         ? last
         : section.sources.firstOrNull?.id;
     setState(() => _opened = section.id);
-    if (source != null) widget.onSource(source);
+    if (source != null) {
+      widget.onEmptySection?.call(null);
+      widget.onSource(source);
+    } else {
+      widget.onEmptySection?.call(section.id);
+    }
   }
 
   /// Brings the open tab and the picked source into view, once for each: only
@@ -373,7 +384,9 @@ class _SourceTabsState extends State<_SourceTabs> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final short = _Touch.maybeOf(context)?.short ?? false;
+    final touch = _Touch.maybeOf(context);
+    final short = touch?.short ?? false;
+    final compact = touch?.compact ?? false;
     final open = _open;
     if (open == null) return const SizedBox.shrink();
     if (_has(open, widget.selectedId)) _last[open.id] = widget.selectedId;
@@ -435,7 +448,7 @@ class _SourceTabsState extends State<_SourceTabs> {
                       children: [
                         Icon(
                           _sectionIcon(section.kind),
-                          size: short ? 14 : 17,
+                          size: short ? 14 : (compact ? 20 : 17),
                           color: color,
                         ),
                         const SizedBox(height: 2),
@@ -445,7 +458,7 @@ class _SourceTabsState extends State<_SourceTabs> {
                           softWrap: false,
                           style: TextStyle(
                             color: color,
-                            fontSize: short ? 9 : 10,
+                            fontSize: short ? 9 : (compact ? 12 : 10),
                             height: 1.1,
                             fontWeight: active ? FontWeight.bold : null,
                           ),
@@ -489,9 +502,12 @@ class _SourceTabsState extends State<_SourceTabs> {
                 ),
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 40, maxWidth: 200),
+                constraints: BoxConstraints(
+                  minWidth: compact ? 48 : 40,
+                  maxWidth: 200,
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -510,7 +526,10 @@ class _SourceTabsState extends State<_SourceTabs> {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: color, fontSize: 11),
+                          style: TextStyle(
+                            color: color,
+                            fontSize: compact ? 14 : 11,
+                          ),
                         ),
                       ),
                     ],
@@ -561,7 +580,9 @@ class _SourceTabsState extends State<_SourceTabs> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: short ? _shortTabHeight : _SourceTabs.tabHeight,
+          height: short
+              ? _shortTabHeight
+              : (compact ? _compactTarget : _SourceTabs.tabHeight),
           // The tabs share the width; where their names don't fit in it, they
           // are swiped through.
           child: LayoutBuilder(
@@ -588,7 +609,9 @@ class _SourceTabsState extends State<_SourceTabs> {
             border: Border(bottom: line),
           ),
           child: SizedBox(
-            height: short ? _shortOptionsHeight : _SourceTabs.optionsHeight,
+            height: short
+                ? _shortOptionsHeight
+                : (compact ? _compactTarget + 8 : _SourceTabs.optionsHeight),
             child: scrolling(
               // Each section starts at its own start.
               key: ValueKey("options:${open.id}"),

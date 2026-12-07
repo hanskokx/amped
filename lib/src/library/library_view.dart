@@ -826,8 +826,13 @@ class _LibraryViewState extends State<LibraryView> {
     return null;
   }
 
+  /// On a phone: the section opened though it has no source (so no tab has
+  /// the library of the one before).
+  String? _emptySection;
+
   void _pickSource(String id) {
     _awaited = null;
+    if (_emptySection != null) setState(() => _emptySection = null);
     if (id == _sourceId) return;
     setState(() {
       _selecting = false;
@@ -1787,8 +1792,37 @@ class _LibraryViewState extends State<LibraryView> {
                           }),
                         );
                   Widget frame(Widget content) {
+                    // A tab with nothing to pick shows nothing of the source
+                    // of the tab before (which is kept, out of sight).
+                    final empty = widget.sourcesOnTop && _emptySection != null;
                     final body = Expanded(
-                      child: KeyedSubtree(key: _contentKey, child: content),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Offstage(
+                            offstage: empty,
+                            child: KeyedSubtree(
+                              key: _contentKey,
+                              child: content,
+                            ),
+                          ),
+                          if (empty)
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Text(
+                                    key: const ValueKey(
+                                      "library-empty-section",
+                                    ),
+                                    widget.localizations.mlSectionNoSources,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     );
                     if (!widget.sourcesOnTop) {
                       return Row(
@@ -1806,6 +1840,8 @@ class _LibraryViewState extends State<LibraryView> {
                           selectedId: _sourceId,
                           onSource: _pickSource,
                           sourceMenu: _sourceMenu,
+                          onEmptySection: (id) =>
+                              setState(() => _emptySection = id),
                         ),
                         body,
                       ],
