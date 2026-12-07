@@ -827,8 +827,10 @@ void main() {
     expect(key("library-page-tracks"), findsOneWidget);
     await tap(tester, key("library-page-browse"));
     await tap(tester, find.text("Choir").first);
-    // On to the albums, not the tracks.
-    expect(find.text(text.mlAllAlbums), findsWidgets);
+    // Choir has one album: no page of albums to pick it from, so on to the
+    // tracks.
+    expect(key("library-page-1"), findsNothing);
+    expect(track("Chorale"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

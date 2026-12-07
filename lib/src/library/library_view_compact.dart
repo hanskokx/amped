@@ -945,6 +945,14 @@ class _BrowsePagesState extends State<_BrowsePages>
   void didUpdateWidget(_BrowsePages old) {
     super.didUpdateWidget(old);
     widget.pager._state = this;
+    // A page gone (the albums, with one album) leaves the last one shown.
+    final count = widget.pages.length;
+    if (old.pages.length != count) {
+      final onLast = _page.value.round() >= old.pages.length - 1;
+      _page.value = onLast
+          ? (count - 1).toDouble()
+          : min(_page.value, (count - 1).toDouble());
+    }
   }
 
   @override

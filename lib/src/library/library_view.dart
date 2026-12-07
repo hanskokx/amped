@@ -1382,31 +1382,56 @@ class _LibraryViewState extends State<LibraryView> {
   String _pickedOr(Set<String> picked, String all) =>
       picked.isEmpty ? all : picked.join(" · ");
 
+  /// The grid of albums or seasons, or none when there is one or no album to
+  /// pick from: the column would only be empty.
+  Widget? _albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  }) {
+    final tiles = _albumTiles(all, shows: shows);
+    if (tiles.length <= 1) return null;
+    return _coverGrid(tiles, colors, id: id, tileWidth: size);
+  }
+
   Widget _coverColumns(
-    List<Widget> panes,
+    List<Widget?> all,
     PlEditConfig colors, {
     List<int>? flex,
     List<String>? labels,
-  }) => labels != null
-      ? _paged(colors, panes, labels)
-      : Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, pane) in panes.indexed) ...[
-              if (i > 0)
-                SizedBox(
-                  width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
-                  child: Center(
-                    child: SizedBox(
-                      width: _dividerLine,
-                      child: ColoredBox(color: colors.normal.withAlpha(215)),
-                    ),
-                  ),
-                ),
-              Expanded(flex: flex?[i] ?? 1, child: pane),
-            ],
-          ],
-        );
+  }) {
+    // Without a pane (no albums), its flex and label go too.
+    final panes = [for (final pane in all) ?pane];
+    final kept = [
+      for (final (i, pane) in all.indexed)
+        if (pane != null) i,
+    ];
+    if (labels != null) {
+      return _paged(colors, panes, [for (final i in kept) labels[i]]);
+    }
+    return _rowOf(colors, panes, [for (final i in kept) flex?[i] ?? 1]);
+  }
+
+  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, pane) in panes.indexed) ...[
+        if (i > 0)
+          SizedBox(
+            width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
+            child: Center(
+              child: SizedBox(
+                width: _dividerLine,
+                child: ColoredBox(color: colors.normal.withAlpha(215)),
+              ),
+            ),
+          ),
+        Expanded(flex: flex[i], child: pane),
+      ],
+    ],
+  );
 
   /// The grid of covers for [items], with the scroll and keys of its panel.
   Widget _coverGrid(
@@ -3077,17 +3102,12 @@ class _LibraryViewState extends State<LibraryView> {
                                               92,
                                             ),
                                           ),
-                                          _coverGrid(
-                                            _albumTiles(
-                                              everything,
-                                              shows: true,
-                                            ),
+                                          ?_albumGrid(
                                             colors,
+                                            all: everything,
+                                            shows: true,
                                             id: "seasonCovers",
-                                            tileWidth: _coverSize(
-                                              "shows",
-                                              92,
-                                            ),
+                                            size: _coverSize("shows", 92),
                                           ),
                                           _coverGrid(
                                             _episodeTiles(tracks, paths),
@@ -3128,17 +3148,12 @@ class _LibraryViewState extends State<LibraryView> {
                                             92,
                                           ),
                                         ),
-                                        _coverGrid(
-                                          _albumTiles(
-                                            everything,
-                                            shows: false,
-                                          ),
+                                        ?_albumGrid(
                                           colors,
+                                          all: everything,
+                                          shows: false,
                                           id: "albumCovers",
-                                          tileWidth: _coverSize(
-                                            "music",
-                                            92,
-                                          ),
+                                          size: _coverSize("music", 92),
                                         ),
                                         content,
                                       ],
