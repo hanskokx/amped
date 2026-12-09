@@ -3329,5 +3329,15 @@
   "mobileMenuGuideShade": "Double-tap a title bar to shade the window down to that bar, and again to bring it back. This works on the main window, equalizer and playlist.",
   "@mobileMenuGuideShade": {"description": "Phone and tablet app: first-run guide text about shading, beside the highlighted title bar of the main window."},
   "mobileMenuGuideShaded": "On a shaded window, double-tap near the left end of its bar.",
-  "@mobileMenuGuideShaded": {"description": "Phone and tablet app: first-run guide text about where a shaded window takes the double tap."}
+  "@mobileMenuGuideShaded": {"description": "Phone and tablet app: first-run guide text about where a shaded window takes the double tap."},
+  "mobileFileInfoProgress": "File Info ({current} of {total})",
+  "@mobileFileInfoProgress": {
+    "description": "Phone and tablet app: title of the file info page when several tracks are picked. {current} is the position of this track among the {total} picked.",
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "mobileFileInfoNext": "Next",
+  "@mobileFileInfoNext": {"description": "Phone and tablet app: button on a track's details page that goes on to the next picked track."}
 }
