@@ -542,6 +542,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     if (position == null || position < const Duration(seconds: 10)) {
       return null;
     }
+    if (player.autoResume) return position;
     final context = _context;
     // In the background there is nobody to ask, and the music must go on:
     // it continues where it was left.
