@@ -20,6 +20,7 @@ import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
 import "mobile_player_screen.dart";
 import "mobile_shell.dart";
+import "mobile_system_volume.dart";
 
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
@@ -106,6 +107,7 @@ Future<void> _startMediaSession(MobileShell shell) async {
     );
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
+    await MobileSystemVolume(shell.player).start();
   } on Object catch (error) {
     Arcane.log(
       "Could not start the media session",
