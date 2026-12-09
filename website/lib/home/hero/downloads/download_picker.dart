@@ -63,7 +63,9 @@ class _DownloadPickerState extends State<DownloadPicker> {
     return div(
       styles: Styles(
         display: Display.inlineBlock,
-        maxWidth: 640.px,
+        // Never wider than the screen, however wide the unseen copies of the
+        // rows (which hold the list's width) would like it to be.
+        maxWidth: Unit.expression('min(640px, 100%)'),
         margin: Spacing.symmetric(horizontal: Unit.auto),
         textAlign: TextAlign.center,
       ),
