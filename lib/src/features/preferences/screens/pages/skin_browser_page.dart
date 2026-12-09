@@ -1142,7 +1142,7 @@ class _FullScreenSkin extends StatelessWidget {
         child: InteractiveViewer(
           maxScale: 6,
           child: SizedBox.expand(
-            child: _SkinImage(model: model, skin: skin, fit: BoxFit.fill),
+            child: _SkinImage(model: model, skin: skin),
           ),
         ),
       ),
