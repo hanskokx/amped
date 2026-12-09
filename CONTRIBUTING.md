@@ -59,6 +59,9 @@ Two things depend on the tags:
   tags. The first sentence of each should make sense on its own to an Android
   user. A version with no such entry needs notes written by hand in
   `distribution/whatsnew/<version>/`, or it can't be published to Google Play.
+  The notes cover every version since the one Google Play already has on the
+  track being published to, so a version that never went to Google Play is
+  rolled into the next one that does.
 
 To add or change a tag, update the changelog's table, the test and, if it
 affects Android, `play_notes.py` together.
