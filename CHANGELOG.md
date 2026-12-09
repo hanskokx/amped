@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] Tapping the fullscreen visualizer now fades in playback controls:
+  previous and next track, back and forward 15 seconds, play/pause and exit
+  fullscreen. They fade out again after a few seconds or another tap.
 - [mobile] When a remote source can't load because its login was lost or
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others
