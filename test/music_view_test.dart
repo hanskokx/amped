@@ -9,6 +9,7 @@ import "package:amped/src/library/media_library.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -60,6 +61,7 @@ void main() {
     void Function(List<String>)? onEnqueue,
     void Function(String title, ImageProvider image)? onArtwork,
     void Function(List<String>)? onMenu,
+    void Function(List<NativeMenuItem>)? onChoices,
     KeyEventResult Function(FocusNode, KeyEvent)? parentKeys,
   }) async {
     Widget wrap(Widget child) => parentKeys == null
@@ -88,6 +90,7 @@ void main() {
                   onEnqueue: onEnqueue ?? (_) {},
                   onAddMedia: () {},
                   onContextMenu: onMenu ?? (_) {},
+                  onShowChoices: onChoices,
                 ),
               ),
             ),
@@ -111,6 +114,42 @@ void main() {
 
   double y(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text).first).dy;
+
+  testWidgets("right-clicking the headings hides and shows columns", (
+    tester,
+  ) async {
+    List<NativeMenuItem>? menu;
+    LibraryViewSettings? saved;
+    await show(
+      tester,
+      await filled(),
+      onChoices: (items) => menu = items,
+      onChanged: (s) => saved = s,
+    );
+    await tester.tapAt(
+      tester.getCenter(find.textContaining(l.mlColumnGenre).first),
+      buttons: kSecondaryButton,
+    );
+    await tester.pump();
+    expect(menu, isNotNull);
+    final genre = menu!.firstWhere((i) => i.label == l.mlColumnGenre);
+    expect(genre.checked, isTrue);
+    // The title is always there.
+    expect(
+      menu!.firstWhere((i) => i.label == l.mlColumnTitle).enabled,
+      isFalse,
+    );
+
+    genre.onSelected!();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+    expect(find.text("Folk, Rock"), findsNothing);
+    expect(saved?.hiddenColumns, {LibraryColumn.genre});
+
+    // And back, from the settings it was left with.
+    await show(tester, await filled(), settings: saved!, onChoices: (_) {});
+    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+  });
 
   testWidgets("music is listed in columns under their headings", (
     tester,

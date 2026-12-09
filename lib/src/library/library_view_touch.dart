@@ -518,6 +518,7 @@ class _SourceTabsState extends State<_SourceTabs> {
             onSecondaryTap: onLongPress,
             child: DecoratedBox(
               decoration: BoxDecoration(
+                borderRadius: _barRadius,
                 color: picked ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(picked ? 200 : 90),
@@ -530,7 +531,7 @@ class _SourceTabsState extends State<_SourceTabs> {
                   maxWidth: compact ? double.infinity : 200,
                 ),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 8),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,

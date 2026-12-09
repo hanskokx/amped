@@ -40,6 +40,8 @@ list each, such as `[macos] [linux]`.
 - [all] Podcast episodes and audiobooks now continue where you left off without
   asking. A new **Resume podcasts and audiobooks automatically** setting in
   Preferences turns it off, which brings the question back.
+- [all] Right-click the headings of the Media Library to hide or
+  show its columns. The choice is remembered.
 - [all] Podcasts and audiobooks have an **Episodes only** / **Parts only**
   layout: one list, each row with the picture of its podcast or book, rounded
   at the corners. A phone starts with it, as the panels of the audiobook

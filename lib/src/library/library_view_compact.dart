@@ -904,7 +904,9 @@ class _CompactStatusRow extends StatelessWidget {
                   minHeight: _compactTarget,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _TouchStatusRow._statusButtonPadding,
+                  ),
                   child: Center(
                     widthFactor: 1,
                     child: Text(

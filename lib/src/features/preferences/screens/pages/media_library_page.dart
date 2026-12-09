@@ -60,9 +60,9 @@ class MediaLibraryPage extends StatelessWidget {
             Expanded(child: Text(label)),
             DropdownButton<T>(
               value: value,
-              onChanged: (picked) {
-                if (picked != null) onChanged(picked);
-              },
+              // A choice may be null ("as in the library"): picking it comes
+              // here too.
+              onChanged: (picked) => onChanged(picked as T),
               items: [
                 for (final v in values)
                   DropdownMenuItem(value: v, child: Text(text(v))),

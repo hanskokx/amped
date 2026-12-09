@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
+import "package:flutter/foundation.dart" show setEquals;
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -381,6 +382,9 @@ class _LibraryViewState extends State<LibraryView> {
   /// The widths columns were dragged to; the others have their usual one.
   Map<LibraryColumn, double> _columnWidths = {};
 
+  /// The columns hidden, in every table.
+  Set<LibraryColumn> _hiddenColumns = {};
+
   /// Whether the cover under the podcasts is folded away.
   bool _coverCollapsed = false;
 
@@ -441,6 +445,7 @@ class _LibraryViewState extends State<LibraryView> {
     _musicSortColumn = saved.musicSortColumn;
     _musicSortAscending = saved.musicSortAscending;
     _columnWidths = {...saved.columnWidths};
+    _hiddenColumns = {...saved.hiddenColumns};
     _coverCollapsed = saved.coverCollapsed;
     _detailsExtra = saved.detailsExtra;
     _collapsed.addAll(saved.collapsed);
@@ -525,6 +530,7 @@ class _LibraryViewState extends State<LibraryView> {
       collapsed: {..._collapsed},
       coverCollapsed: _coverCollapsed,
       detailsExtra: _detailsExtra,
+      hiddenColumns: {..._hiddenColumns},
     ),
   );
 
@@ -1833,7 +1839,7 @@ class _LibraryViewState extends State<LibraryView> {
       fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,
       height: 1.2,
     );
-    final view = _WithOverlay(
+    final inner = _WithOverlay(
       child: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
@@ -3593,6 +3599,17 @@ class _LibraryViewState extends State<LibraryView> {
           ),
         ),
       ),
+    );
+    final view = _ColumnMenu(
+      hidden: _hiddenColumns,
+      toggle: (column) => setState(() {
+        _hiddenColumns = _hiddenColumns.contains(column)
+            ? ({..._hiddenColumns}..remove(column))
+            : {..._hiddenColumns, column};
+        _remember();
+      }),
+      show: widget.onShowChoices,
+      child: inner,
     );
     if (!widget.touch) return view;
     final media = MediaQuery.of(context);
@@ -7489,6 +7506,46 @@ const double _titleMinWidth = 160;
 /// The episodes: the headings and rows scroll sideways together when the
 /// window is narrower than the columns, while the vertical scrollbar stays
 /// at the right edge, and a horizontal one shows below.
+/// What the headings of the tables need to hide and show columns: which are
+/// hidden, how to hide or show one, and how to show a menu (null where there
+/// is none to show, so that the columns are not offered).
+class _ColumnMenu extends InheritedWidget {
+  const _ColumnMenu({
+    required this.hidden,
+    required this.toggle,
+    required this.show,
+    required super.child,
+  });
+
+  final Set<LibraryColumn> hidden;
+  final ValueChanged<LibraryColumn> toggle;
+  final void Function(List<NativeMenuItem> items)? show;
+
+  static _ColumnMenu? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ColumnMenu>();
+
+  /// Shows the menu of [columns]: each checked when shown. The title stays.
+  void showFor(
+    List<LibraryColumn> columns,
+    String Function(LibraryColumn) name,
+  ) {
+    show?.call([
+      for (final column in columns)
+        NativeMenuItem(
+          label: name(column),
+          checkable: true,
+          checked: !hidden.contains(column),
+          enabled: column != LibraryColumn.title,
+          onSelected: () => toggle(column),
+        ),
+    ]);
+  }
+
+  @override
+  bool updateShouldNotify(_ColumnMenu old) =>
+      !setEquals(hidden, old.hidden) || show != old.show;
+}
+
 class _TrackTable extends StatefulWidget {
   const _TrackTable({
     required this.music,
@@ -7587,7 +7644,12 @@ class _TrackTableState extends State<_TrackTable> {
 
   Widget _wide() => LayoutBuilder(
     builder: (context, constraints) {
-      final minWidth = _episodesMinWidth(widget.columns, widget.widths);
+      final menu = _ColumnMenu.maybeOf(context);
+      final columns = [
+        for (final column in widget.columns)
+          if (!(menu?.hidden.contains(column) ?? false)) column,
+      ];
+      final minWidth = _episodesMinWidth(columns, widget.widths);
       final viewport = constraints.maxWidth - SkinScrollbar.width;
       final scrolls = viewport < minWidth;
       final bar = scrolls ? SkinScrollbar.width : 0.0;
@@ -7617,20 +7679,35 @@ class _TrackTableState extends State<_TrackTable> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _EpisodeHeader(
-                              music: widget.music,
-                              audiobooks: widget.audiobooks,
-                              skin: widget.skin,
-                              colors: widget.colors,
-                              localizations: widget.localizations,
-                              column: widget.sortColumn,
-                              ascending: widget.sortAscending,
-                              onSort: widget.onSort,
-                              columns: widget.columns,
-                              widths: widget.widths,
-                              onMoveColumn: widget.onMoveColumn,
-                              onResizeColumn: widget.onResizeColumn,
-                              onResetColumn: widget.onResetColumn,
+                            GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              // Right-click a heading: which columns show.
+                              onSecondaryTap: menu?.show == null
+                                  ? null
+                                  : () => menu!.showFor(
+                                      widget.columns,
+                                      (column) => libraryColumnLabel(
+                                        widget.localizations,
+                                        column,
+                                        music: widget.music,
+                                        audiobooks: widget.audiobooks,
+                                      ),
+                                    ),
+                              child: _EpisodeHeader(
+                                music: widget.music,
+                                audiobooks: widget.audiobooks,
+                                skin: widget.skin,
+                                colors: widget.colors,
+                                localizations: widget.localizations,
+                                column: widget.sortColumn,
+                                ascending: widget.sortAscending,
+                                onSort: widget.onSort,
+                                columns: columns,
+                                widths: widget.widths,
+                                onMoveColumn: widget.onMoveColumn,
+                                onResizeColumn: widget.onResizeColumn,
+                                onResetColumn: widget.onResetColumn,
+                              ),
                             ),
                             Expanded(
                               child: _TrackList(
@@ -7641,7 +7718,7 @@ class _TrackTableState extends State<_TrackTable> {
                                 onSelect: widget.onSelect,
                                 onPlay: widget.onPlay,
                                 onContextMenu: widget.onContextMenu,
-                                columns: widget.columns,
+                                columns: columns,
                                 widths: widget.widths,
                                 controller: _rows,
                                 showScrollbar: false,
