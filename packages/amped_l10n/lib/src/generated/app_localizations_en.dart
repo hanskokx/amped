@@ -2892,4 +2892,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobileMenuGuideShaded =>
       'On a shaded window, double-tap near the left end of its bar.';
+
+  @override
+  String mobileFileInfoProgress(int current, int total) {
+    return 'File Info ($current of $total)';
+  }
+
+  @override
+  String get mobileFileInfoNext => 'Next';
 }

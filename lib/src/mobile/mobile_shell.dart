@@ -831,6 +831,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       unawaited(_showEqPresets());
       return;
     }
+    if (menu == ClassicMenu.playlistFileInfo) {
+      unawaited(showSelectedFileInfo());
+      return;
+    }
     final isMain = menu == ClassicMenu.main || menu == ClassicMenu.options;
     final icons = switch (menu) {
       ClassicMenu.main || ClassicMenu.options => menuIcons,
@@ -912,12 +916,22 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         text,
       ),
       ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(playlist, text),
-      ClassicMenu.playlistMisc => AmpedMenus.playlistMisc(
-        playlist,
-        text,
-        onFileInfo: () => unawaited(showSelectedFileInfo()),
-        onRebuildTitles: _rebuildTitles,
-      ),
+      // File info has nothing to choose from on a phone: it opens at once.
+      ClassicMenu.playlistMisc => [
+        for (final item
+            in AmpedMenus.playlistMisc(
+              playlist,
+              text,
+              onFileInfo: () => unawaited(showSelectedFileInfo()),
+              onRebuildTitles: _rebuildTitles,
+            ))
+          item.label == text.fileInfo
+              ? NativeMenuItem(
+                  label: text.fileInfoEllipsis,
+                  onSelected: () => unawaited(showSelectedFileInfo()),
+                )
+              : item,
+      ],
       ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
         text,
         onFileInfo: () => unawaited(showSelectedFileInfo()),
@@ -1041,32 +1055,35 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     );
   }
 
-  /// One entry after another, until one is cancelled.
+  /// One entry after another, until one is cancelled or backed out of.
   Future<void> _showFileInfoOf(List<PlaylistEntry> entries) async {
     if (entries.isEmpty) {
       showMessage(localizations.mobilePlaylistEmpty);
       return;
     }
-    for (final entry in entries) {
+    for (final (index, entry) in entries.indexed) {
       final navigator = navigatorKey.currentState;
       if (navigator == null) return;
-      if (entry.isUrl) {
-        await showDialog<void>(
-          context: navigator.context,
-          builder: (_) => MobileTrackDetails(
-            entry: entry,
-            localizations: localizations,
-          ),
-        );
-      } else {
-        final ok = await navigator.push(
-          MaterialPageRoute<bool>(
-            builder: (_) =>
-                MobileFileInfoPage(shell: this, path: entry.location),
-          ),
-        );
-        if (ok != true) return;
-      }
+      final position = index + 1;
+      final ok = await navigator.push(
+        MaterialPageRoute<bool>(
+          builder: (_) => entry.isUrl
+              ? MobileTrackDetails(
+                  entry: entry,
+                  localizations: localizations,
+                  readCover: readCover,
+                  position: position,
+                  total: entries.length,
+                )
+              : MobileFileInfoPage(
+                  shell: this,
+                  path: entry.location,
+                  position: position,
+                  total: entries.length,
+                ),
+        ),
+      );
+      if (ok != true) return;
     }
   }
 

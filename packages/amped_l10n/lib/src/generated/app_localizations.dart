@@ -4862,6 +4862,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On a shaded window, double-tap near the left end of its bar.'**
   String get mobileMenuGuideShaded;
+
+  /// Phone and tablet app: title of the file info page when several tracks are picked. {current} is the position of this track among the {total} picked.
+  ///
+  /// In en, this message translates to:
+  /// **'File Info ({current} of {total})'**
+  String mobileFileInfoProgress(int current, int total);
+
+  /// Phone and tablet app: button on a track's details page that goes on to the next picked track.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get mobileFileInfoNext;
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_file_info.dart";
@@ -112,6 +114,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MobileTrackDetails), findsOneWidget);
     expect(find.text("http://radio.example/live"), findsOneWidget);
+    await tester.tap(find.text(text.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(MobileTrackDetails), findsNothing);
+  });
+
+  testWidgets("MISC has File info as one item, with no menu behind it", (
+    tester,
+  ) async {
+    await pump(tester);
+    final misc = shell.menuItems(ClassicMenu.playlistMisc);
+    final info = misc.firstWhere((i) => i.label == text.fileInfoEllipsis);
+    expect(info.children, isEmpty);
+    expect(info.onSelected, isNotNull);
+  });
+
+  testWidgets("File info of several streams goes through them in turn", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.runAsync(
+      () => shell.player.playlist.add([
+        "http://radio.example/one",
+        "http://radio.example/two",
+      ]),
+    );
+    shell.player.playlist.selectAll();
+    unawaited(shell.showSelectedFileInfo());
+    await tester.pumpAndSettle();
+    expect(find.text(text.mobileFileInfoProgress(1, 2)), findsOneWidget);
+    await tester.tap(find.text(text.mobileFileInfoNext));
+    await tester.pumpAndSettle();
+    expect(find.text(text.mobileFileInfoProgress(2, 2)), findsOneWidget);
     await tester.tap(find.text(text.close));
     await tester.pumpAndSettle();
     expect(find.byType(MobileTrackDetails), findsNothing);

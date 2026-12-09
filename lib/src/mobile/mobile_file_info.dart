@@ -20,6 +20,8 @@ class MobileFileInfoPage extends StatelessWidget {
   const MobileFileInfoPage({
     required this.shell,
     required this.path,
+    this.position = 1,
+    this.total = 1,
     this.read = readFileTagsInBackground,
     this.readPictures = readFilePicturesInBackground,
     super.key,
@@ -27,6 +29,10 @@ class MobileFileInfoPage extends StatelessWidget {
 
   final MobileShell shell;
   final String path;
+
+  /// This file's place among the [total] being looked at, from 1.
+  final int position;
+  final int total;
   final TagReader read;
   final PictureReader readPictures;
 
@@ -34,7 +40,13 @@ class MobileFileInfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = shell.localizations;
     return Scaffold(
-      appBar: AppBar(title: Text(text.fileInfoTitle)),
+      appBar: AppBar(
+        title: Text(
+          total > 1
+              ? text.mobileFileInfoProgress(position, total)
+              : text.fileInfoTitle,
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: FileInfoPage(
@@ -102,20 +114,45 @@ class MobileFileInfoPage extends StatelessWidget {
 }
 
 /// What is known of an entry that is no file on the device (a stream, or a
-/// track of the Music library or a server): there are no tags to edit.
-class MobileTrackDetails extends StatelessWidget {
+/// track of the Music library or a server): there are no tags to edit. A page
+/// that pops with true after Next or Close, and with null when left.
+class MobileTrackDetails extends StatefulWidget {
   const MobileTrackDetails({
     required this.entry,
     required this.localizations,
+    required this.readCover,
+    this.position = 1,
+    this.total = 1,
     super.key,
   });
 
   final PlaylistEntry entry;
   final AppLocalizations localizations;
 
+  /// The cover of a location, or null when it has none.
+  final Future<Uint8List?> Function(String location) readCover;
+  final int position;
+  final int total;
+
+  @override
+  State<MobileTrackDetails> createState() => _MobileTrackDetailsState();
+}
+
+class _MobileTrackDetailsState extends State<MobileTrackDetails> {
+  late final Future<Uint8List?> _cover = _loadCover();
+
+  Future<Uint8List?> _loadCover() async {
+    try {
+      return await widget.readCover(widget.entry.location);
+    } on Object {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final text = localizations;
+    final text = widget.localizations;
+    final entry = widget.entry;
     final length = entry.duration;
     final title = entry.trackTitle ?? entry.playingTitle;
     final rows = [
@@ -127,30 +164,62 @@ class MobileTrackDetails extends StatelessWidget {
       // A source's own address says nothing to a person.
       (text.fileInfoAddress, entry.isSource ? null : entry.location),
     ];
-    return AlertDialog(
-      title: Text(text.fileInfoTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final last = widget.position >= widget.total;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.total > 1
+              ? text.mobileFileInfoProgress(widget.position, widget.total)
+              : text.fileInfoTitle,
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
+            FutureBuilder<Uint8List?>(
+              future: _cover,
+              builder: (context, snapshot) {
+                final bytes = snapshot.data;
+                if (bytes == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(
+                          bytes,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             for (final (label, value) in rows)
               if (value != null && value.isNotEmpty) ...[
                 Text(label, style: Theme.of(context).textTheme.labelSmall),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: SelectableText(value),
                 ),
               ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(last ? text.close : text.mobileFileInfoNext),
+              ),
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(text.close),
-        ),
-      ],
     );
   }
 

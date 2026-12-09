@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] MISC > File info now opens the info page at once instead of a
+  sheet with one item. With several tracks picked, the title shows which one
+  you are on ("2 of 5"), and Next goes on to the following track. A stream or
+  library track's details are a page too, now with its album artwork.
 - [mobile] When a remote source can't load because its login was lost or
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others
