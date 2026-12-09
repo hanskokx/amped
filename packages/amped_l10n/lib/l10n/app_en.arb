@@ -1835,6 +1835,10 @@
   "@eqPresetSpace": {
     "description": "Name of the built-in \"Space\" equalizer preset, as in the classic player's preset list."
   },
+  "eqPresetSpokenWord": "Spoken Word",
+  "@eqPresetSpokenWord": {
+    "description": "Name of the built-in \"Spoken Word\" equalizer preset, tuned for audiobooks and podcasts."
+  },
   "addSkinsTitle": "Add Skins",
   "@addSkinsTitle": {
     "description": "Title of the dialog for choosing skin files to install."
