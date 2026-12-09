@@ -4839,6 +4839,12 @@ abstract class AppLocalizations {
   /// **'Open the main menu'**
   String get mobileMainMenuButton;
 
+  /// Phone and tablet app: About screen entry that shows the first-run guide again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show feature guide'**
+  String get mobileShowFeatureGuide;
+
   /// Phone and tablet app: button that closes the first-run guide after its last step.
   ///
   /// In en, this message translates to:

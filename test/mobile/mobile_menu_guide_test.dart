@@ -107,10 +107,25 @@ void main() {
     expect(callout.contains(picture(tester)), isFalse);
   }
 
-  Future<bool?> saved() async =>
-      (await SharedPreferences.getInstance()).getBool(
-        MobileMenuGuide.seenKey,
-      );
+  Future<Set<String>> seen() async => {
+    ...?(await SharedPreferences.getInstance()).getStringList(
+      MobileMenuGuide.seenStepsKey,
+    ),
+  };
+
+  // What is saved for each step; these never change once released.
+  const menuId = "f31621a2-22f3-4edf-a40e-4ed303ab5c22";
+  const arrangeId = "ca2e2d2c-334a-4d9a-8635-3a8e7ef81b0c";
+  const resizeId = "75b3bfcc-3c8f-43b9-9f20-c0fb46a08778";
+  const shadeId = "41490323-cc85-4f98-b435-89314696f179";
+  const speedId = "0b0c1e56-8f0e-4b0e-9c61-5a9d5f0f6a52";
+  const allSteps = {menuId, arrangeId, resizeId, shadeId, speedId};
+
+  /// Null when nothing was saved, true when every step is seen.
+  Future<bool?> saved() async {
+    final steps = await seen();
+    return steps.isEmpty ? null : steps.containsAll(allSteps);
+  }
 
   testWidgets("the first start points at the menu button", (tester) async {
     await launch(tester);
@@ -136,7 +151,7 @@ void main() {
     expect(menuEntry, findsOneWidget);
     // The rest waits behind the menu.
     expect(message, findsNothing);
-    expect(await saved(), isNull);
+    expect(await saved(), isNot(true));
 
     shell.navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
@@ -350,7 +365,7 @@ void main() {
       lessThan(0.5),
     );
     expectClear(tester);
-    expect(await saved(), isNull);
+    expect(await saved(), isNot(true));
 
     await choose(tester, text.mobileMenuGuideNext);
     expect(find.text(text.mobileMenuGuideStep(5, 5)), findsOneWidget);
@@ -363,6 +378,7 @@ void main() {
     // The last has nothing left to skip.
     expect(find.text(text.mobileMenuGuideSkip), findsNothing);
     expect(find.text(text.mobileMenuGuideNext), findsNothing);
+    expect(await saved(), isNot(true));
 
     await choose(tester, text.mobileMenuGuideDismiss);
     expect(message, findsNothing);
@@ -386,10 +402,81 @@ void main() {
     }
   });
 
-  testWidgets("one who finished the first guide sees none of it", (
+  testWidgets("the first guide's progress carries over, once", (tester) async {
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
+    await launch(tester);
+    expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList(MobileMenuGuide.seenStepsKey), [
+      menuId,
+      arrangeId,
+    ]);
+    expect(prefs.containsKey(MobileMenuGuide.legacyStepKey), isFalse);
+  });
+
+  testWidgets("each step is saved as seen once it is left", (tester) async {
+    await launch(tester);
+    expect(await seen(), isEmpty);
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(await seen(), {menuId});
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(await seen(), {menuId, arrangeId});
+  });
+
+  testWidgets("skipping marks the steps after it as seen too", (tester) async {
+    await launch(tester);
+    await choose(tester, text.mobileMenuGuideNext);
+    await choose(tester, text.mobileMenuGuideSkip);
+    expect(await seen(), allSteps);
+  });
+
+  testWidgets("a step that is new shows by itself", (tester) async {
+    // As if the guide had one more step than this one has seen.
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: [menuId, arrangeId, resizeId, shadeId],
+    });
+    await launch(tester);
+    expect(find.text(text.mobileMenuGuideStep(1, 1)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMove), findsNothing);
+  });
+
+  testWidgets("it can be shown again from the About screen", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
+    });
+    await launch(tester);
+    expect(message, findsNothing);
+
+    shell.showAbout();
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+    await tester.tap(find.text(text.mobileShowFeatureGuide));
+    await tester.pumpAndSettle();
+    expect(find.text(text.mobileMenuGuideStep(1, 5)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
+
+    await choose(tester, text.mobileMenuGuideSkip);
+    expect(message, findsNothing);
+    expect(await saved(), isTrue);
+  });
+
+  testWidgets("one who finished the first guide sees only the new step", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.legacySeenKey: true,
+    });
+    await launch(tester);
+    expect(find.text(text.mobileMenuGuideStep(1, 1)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMessage), findsNothing);
+  });
+
+  testWidgets("one who has seen every step sees none of it", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
+    });
     await launch(tester);
     expect(message, findsNothing);
   });
@@ -404,7 +491,7 @@ void main() {
         tester,
       ) async {
         SharedPreferences.setMockInitialValues({
-          MobileMenuGuide.stepKey: reached,
+          MobileMenuGuide.legacyStepKey: reached,
         });
         await launch(tester);
         expect(message, findsOneWidget);
@@ -454,7 +541,9 @@ void main() {
     testWidgets("a $how playlist leaves no grip, and the guide says why", (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+      SharedPreferences.setMockInitialValues({
+        MobileMenuGuide.legacyStepKey: 2,
+      });
       hide(shell);
       await launch(tester);
       expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
@@ -474,7 +563,7 @@ void main() {
   testWidgets("without the playlist's grip, it points at the visualizer's", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
     shell
       ..setOpen(SkinWindow.pl, false)
       ..setOpen(SkinWindow.vis, true);
@@ -489,7 +578,7 @@ void main() {
   });
 
   testWidgets("it scrolls to a playlist moved off the screen", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
     shell
       ..setOpen(SkinWindow.library, true)
       ..setOpen(SkinWindow.albumArt, true)
@@ -514,7 +603,7 @@ void main() {
   });
 
   testWidgets("its marks follow other screens and orders", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
     await launch(tester);
     for (final size in const [
       Size(850, 400),
@@ -559,7 +648,7 @@ void main() {
 
   testWidgets("each step is read out, with its buttons", (tester) async {
     final semantics = tester.ensureSemantics();
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 1});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
     await launch(tester);
     for (final read in [
       [text.mobileMenuGuideMove],
@@ -588,7 +677,7 @@ void main() {
   testWidgets("the double tap is shown a few times, then rests", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 3});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 3});
     // Settling at all is what shows that it ends.
     await launch(tester);
     expect(demo, findsOneWidget);
@@ -601,21 +690,23 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 3});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 3});
     await launch(tester);
     expect(demo, findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets("the drag is shown a few times, then rests", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.stepKey: 2});
+    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
     await launch(tester);
     expect(drag, findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets("what it says about shading is true", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
+    });
     await launch(tester);
     Future<void> doubleTap(Offset at) async {
       await tester.tapAt(at);
@@ -771,10 +862,7 @@ void main() {
     tester.semantics.tap(button);
     await tester.pumpAndSettle();
     expect(menuEntry, findsOneWidget);
-    expect(
-      (await SharedPreferences.getInstance()).getInt(MobileMenuGuide.stepKey),
-      1,
-    );
+    expect(await seen(), {menuId});
     semantics.dispose();
   });
 
@@ -782,7 +870,9 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.seenKey: true});
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
+    });
     await launch(tester);
     for (final shaded in [false, true]) {
       if (shaded) {

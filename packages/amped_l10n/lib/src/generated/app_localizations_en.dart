@@ -2878,6 +2878,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileMainMenuButton => 'Open the main menu';
 
   @override
+  String get mobileShowFeatureGuide => 'Show feature guide';
+
+  @override
   String get mobileMenuGuideDismiss => 'Got it';
 
   @override

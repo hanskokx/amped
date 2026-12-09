@@ -21,8 +21,14 @@ list each, such as `[macos] [linux]`.
   you drag, and double-tapping it goes back to 1x. The pitch stays the same at
   any speed. In the Equalizer window, the left and right arrow keys step through
   the speeds.
-- [mobile] The first-run guide has a last step that points out the speed
-  slider.
+- [mobile] The feature guide has a new last step that points out the speed
+  slider. If you have already been through the guide, you are shown only that
+  step.
+- [mobile] The feature guide now remembers which steps you have seen, so after
+  an update it shows only the steps that are new. Skipping it counts the
+  steps still to come as seen.
+- [mobile] The About screen has a new "Show feature guide" entry that plays the
+  whole guide again.
 - [all] Podcast episodes and audiobooks now continue where you left off without
   asking. A new **Resume podcasts and audiobooks automatically** setting in
   Preferences turns it off, which brings the question back.
