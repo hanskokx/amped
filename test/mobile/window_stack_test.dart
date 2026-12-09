@@ -977,11 +977,37 @@ void main() {
         shell.setOpen(which, true);
         await pump(tester, screen: const Size(1900, 820));
         final frame = rect(tester, which);
-        // Well left of and below the skin's nine-pixel button.
-        await tester.tapAt(frame.topRight + const Offset(-30, 24));
+        // Below the skin's nine-pixel button, and, where nothing is beside
+        // it, well left of it too.
+        final beside = which == _eq || which == _pl;
+        await tester.tapAt(
+          frame.topRight + Offset(beside ? -4 : -30, 24),
+        );
         await tester.pumpAndSettle();
         expect(window(which), findsNothing, reason: which.name);
         expect(shell.isWindowVisible(which), isFalse);
+      }
+    });
+
+    testWidgets("a close target leaves the shade button beside it alone", (
+      tester,
+    ) async {
+      for (final which in [_eq, _pl]) {
+        shell.setOpen(which, true);
+        await pump(tester, screen: const Size(1900, 820));
+        bool shaded() =>
+            which == _eq ? shell.player.eqShade : shell.player.plShade;
+        for (final wasShaded in [false, true]) {
+          expect(shaded(), wasShaded, reason: which.name);
+          final frame = rect(tester, which);
+          // The skin's shade button, left of its close button.
+          await tester.tapAt(
+            frame.topRight + const Offset(-16, 7) * scaleOf(tester),
+          );
+          await tester.pumpAndSettle();
+          expect(shaded(), !wasShaded, reason: which.name);
+          expect(window(which), findsOneWidget, reason: which.name);
+        }
       }
     });
 

@@ -705,13 +705,18 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
             Positioned(
               top: 0,
               right: 0,
-              // The equalizer's and playlist's shade button is beside theirs.
+              // The equalizer's and playlist's windowshade button is right
+              // beside theirs: the skin's own width, to its edge, is left.
               width: window == SkinWindow.eq || window == SkinWindow.pl
-                  ? 20 * scale
+                  ? 11 * scale
                   : MobileLibraryFrame.closeTarget,
-              height: max(
-                _frameTitleHeight * scale,
-                MobileLibraryFrame.closeMinHeight,
+              // Not past a shaded window, onto the one under it.
+              height: min(
+                size.height * scale,
+                max(
+                  _frameTitleHeight * scale,
+                  MobileLibraryFrame.closeMinHeight,
+                ),
               ),
               child: Semantics(
                 button: true,
