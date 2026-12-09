@@ -214,7 +214,7 @@ void main() {
     expect(y(tester, "Moonset"), lessThan(y(tester, "Sunrise")));
     expect(saved.last.musicSortColumn, LibraryColumn.title);
     expect(saved.last.musicSortAscending, isTrue);
-    await tester.tap(find.byKey(ValueKey("sorted:${l.mlColumnTitle}:up")));
+    await tester.tap(find.text(l.mlColumnTitle));
     await tester.pump(const Duration(milliseconds: 400));
     expect(y(tester, "Sunrise"), lessThan(y(tester, "Moonset")));
     expect(saved.last.musicSortAscending, isFalse);

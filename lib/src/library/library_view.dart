@@ -5067,9 +5067,6 @@ class _SplitPane extends StatelessWidget {
       final text = !sorted
           ? name
           : Row(
-              key: ValueKey(
-                "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
-              ),
               mainAxisAlignment: column == 0
                   ? MainAxisAlignment.start
                   : MainAxisAlignment.end,
@@ -5080,6 +5077,11 @@ class _SplitPane extends StatelessWidget {
               ],
             );
       final tappable = _Tap(
+        key: !sorted
+            ? null
+            : ValueKey(
+                "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
+              ),
         behavior: HitTestBehavior.opaque,
         onTap: () => panel.onSort(column),
         child: _Touch.of(context)
@@ -6092,6 +6094,7 @@ class _DropdownButtonState extends State<_DropdownButton> {
 /// the wait for a second one. While selecting, every tap is a single one.
 class _Tap extends StatefulWidget {
   const _Tap({
+    super.key,
     required this.child,
     this.onTap,
     this.onDoubleTap,
