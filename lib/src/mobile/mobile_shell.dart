@@ -73,6 +73,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Where the visualizer's presets are, when not the app's own folder.
   final PresetStore? _presetStore;
 
+  /// Counts each time the feature guide is asked for again; the guide shows
+  /// itself from the start whenever this changes.
+  final ValueNotifier<int> guideReplays = ValueNotifier(0);
+
+  /// Shows the whole feature guide again, whatever was seen before.
+  void replayGuide() => guideReplays.value++;
+
   @override
   final PlayerState player;
   final SkinManager skins;

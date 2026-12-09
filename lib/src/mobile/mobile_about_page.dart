@@ -15,9 +15,26 @@ class MobileAboutPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(shell.localizations.aboutAmpedTitle)),
       // It scrolls, as a phone on its side is too short for all of it.
-      body: const SafeArea(
+      body: SafeArea(
         child: Center(
-          child: SingleChildScrollView(child: ContentWidth(child: AboutPage())),
+          child: SingleChildScrollView(
+            child: ContentWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AboutPage(),
+                  ListTile(
+                    leading: const Icon(Icons.tour_outlined),
+                    title: Text(shell.localizations.mobileShowFeatureGuide),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      shell.replayGuide();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] The feature guide now remembers which steps you have seen, so after
+  an update it shows only the steps that are new. Skipping it counts the
+  steps still to come as seen.
+- [mobile] The About screen has a new "Show feature guide" entry that plays the
+  whole guide again.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [android] Amped now asks for permission to read your music again when a track
   won't play because it was refused or taken back, and when it starts with
