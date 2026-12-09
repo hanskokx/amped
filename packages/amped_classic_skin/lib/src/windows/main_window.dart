@@ -338,9 +338,43 @@ class _NormalLayout extends StatelessWidget {
 }
 
 /// Where a finger opens the main menu on a handheld, in skin pixels from the
-/// window's top left: clear of the display's own controls.
+/// window's top left: clear of the display's own controls. It is as wide as
+/// the title bar's drag area leaves, and tall down the window's edge, where
+/// the display has nothing until its play indicator, [handheldMenuEdge] in.
 @visibleForTesting
-const Size handheldMenuArea = Size(30, 24);
+const Size handheldMenuArea = Size(32, 36);
+
+/// How wide [handheldMenuArea] is below the title bar's [handheldMenuTop].
+@visibleForTesting
+const double handheldMenuEdge = 22;
+
+/// How far down [handheldMenuArea] is as wide as it gets.
+@visibleForTesting
+const double handheldMenuTop = 24;
+
+Widget _clipUnlessShaded(bool shade, Widget button) => shade
+    ? button
+    : ClipPath(clipper: const _HandheldMenuClip(), child: button);
+
+/// [handheldMenuArea] without the corner the display's controls are in.
+class _HandheldMenuClip extends CustomClipper<Path> {
+  const _HandheldMenuClip();
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addRect(Rect.fromLTWH(0, 0, size.width, handheldMenuTop))
+    ..addRect(
+      Rect.fromLTWH(
+        0,
+        handheldMenuTop,
+        handheldMenuEdge,
+        size.height - handheldMenuTop,
+      ),
+    );
+
+  @override
+  bool shouldReclip(_HandheldMenuClip oldClipper) => false;
+}
 
 /// What the app gives a handheld's menu button below it: [anchorKey] goes on
 /// its picture, so the app can find where it is, such as to point it out, and
@@ -383,6 +417,14 @@ class _TitleButtons extends StatelessWidget {
     final shadeAt = hints.point("mainwinShade", const Offset(254, 3));
     final close = hints.point("mainwinClose", const Offset(264, 3));
     final handheld = ClassicHandheld.of(context);
+    // From the first of the three buttons to the window's edge, and as tall
+    // as the menu's: the song title's row starts below.
+    final shadeArea = Rect.fromLTRB(
+      min(minimize.dx, min(shadeAt.dx, close.dx)),
+      0,
+      skin.mainSize.width,
+      shade ? SkinWindow.shadeHeight : handheldMenuTop,
+    );
     final menu = context
         .dependOnInheritedWidgetOfExactType<ClassicMenuButtonAnchor>();
     // The title bar the buttons sit on: its picture, and where in it the
@@ -431,27 +473,30 @@ class _TitleButtons extends StatelessWidget {
               button: menu != null,
               label: menu?.label,
               onTap: menu == null ? null : openMenu,
-              child: SkinButton(
-                key: const ValueKey("main-menu"),
-                // The windowshade strip is only so tall.
-                size: shade
-                    ? Size(handheldMenuArea.width, SkinWindow.shadeHeight)
-                    : handheldMenuArea,
-                onPressed: openMenu,
-                builder: (context, pressed) => Stack(
-                  children: [
-                    Positioned(
-                      left: 6,
-                      top: 3,
-                      child: KeyedSubtree(
-                        key: menu?.anchorKey,
-                        child: SkinImage(
-                          image: tb,
-                          src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+              child: _clipUnlessShaded(
+                shade,
+                SkinButton(
+                  key: const ValueKey("main-menu"),
+                  // The windowshade strip is only so tall.
+                  size: shade
+                      ? Size(handheldMenuArea.width, SkinWindow.shadeHeight)
+                      : handheldMenuArea,
+                  onPressed: openMenu,
+                  builder: (context, pressed) => Stack(
+                    children: [
+                      Positioned(
+                        left: 6,
+                        top: 3,
+                        child: KeyedSubtree(
+                          key: menu?.anchorKey,
+                          child: SkinImage(
+                            image: tb,
+                            src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -478,17 +523,42 @@ class _TitleButtons extends StatelessWidget {
             onPressed: host.minimize,
             cursor: skin.cursor(shade ? SkinCursor.wsMin : SkinCursor.min),
           ),
-        _Button(
-          left: shadeAt.dx,
-          top: shadeAt.dy,
-          image: tb,
-          src: Rect.fromLTWH(0, shadeY, 9, 9),
-          pressedSrc: Rect.fromLTWH(9, shadeY, 9, 9),
-          onPressed: host.player.toggleWindowShade,
-          cursor: skin.cursor(
-            shade ? SkinCursor.wsWinBut : SkinCursor.winBut,
+        // A handheld's minimize and close buttons are covered, so their
+        // room is the windowshade button's, out to the window's edge.
+        if (handheld)
+          Positioned(
+            left: shadeArea.left,
+            top: 0,
+            child: SkinButton(
+              key: const ValueKey("main-shade"),
+              size: shadeArea.size,
+              onPressed: host.player.toggleWindowShade,
+              builder: (context, pressed) => Stack(
+                children: [
+                  Positioned(
+                    left: shadeAt.dx - shadeArea.left,
+                    top: shadeAt.dy,
+                    child: SkinImage(
+                      image: tb,
+                      src: Rect.fromLTWH(pressed ? 9 : 0, shadeY, 9, 9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _Button(
+            left: shadeAt.dx,
+            top: shadeAt.dy,
+            image: tb,
+            src: Rect.fromLTWH(0, shadeY, 9, 9),
+            pressedSrc: Rect.fromLTWH(9, shadeY, 9, 9),
+            onPressed: host.player.toggleWindowShade,
+            cursor: skin.cursor(
+              shade ? SkinCursor.wsWinBut : SkinCursor.winBut,
+            ),
           ),
-        ),
         if (!handheld)
           _Button(
             left: close.dx,

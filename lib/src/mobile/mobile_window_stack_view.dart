@@ -699,6 +699,35 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               bottom: embedWindowInsets.bottom * scale,
               child: ClipRect(child: MobileAlbumArtContent(shell: _shell)),
             ),
+          // The skin's close button is nine pixels: all of the corner it is
+          // in closes. The library's frame has its own.
+          if (window != SkinWindow.main && !library)
+            Positioned(
+              top: 0,
+              right: 0,
+              // The equalizer's and playlist's windowshade button is right
+              // beside theirs: the skin's own width, to its edge, is left.
+              width: window == SkinWindow.eq || window == SkinWindow.pl
+                  ? 11 * scale
+                  : MobileLibraryFrame.closeTarget,
+              // Not past a shaded window, onto the one under it.
+              height: min(
+                size.height * scale,
+                max(
+                  _frameTitleHeight * scale,
+                  MobileLibraryFrame.closeMinHeight,
+                ),
+              ),
+              child: Semantics(
+                button: true,
+                label: _shell.localizations.mlTouchClose,
+                child: GestureDetector(
+                  key: ValueKey("close-${window.name}"),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _shell.setOpen(window, false),
+                ),
+              ),
+            ),
           // Where the first-run guide points on the visualizer's edge.
           if (window == SkinWindow.vis)
             Positioned(

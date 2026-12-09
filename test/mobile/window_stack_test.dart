@@ -970,6 +970,98 @@ void main() {
       }
     });
 
+    testWidgets("every window but the main one close from a finger's width", (
+      tester,
+    ) async {
+      for (final which in [_art, _vis, _library, _eq, _pl]) {
+        shell.setOpen(which, true);
+        await pump(tester, screen: const Size(1900, 820));
+        final frame = rect(tester, which);
+        // Below the skin's nine-pixel button, and, where nothing is beside
+        // it, well left of it too.
+        final beside = which == _eq || which == _pl;
+        await tester.tapAt(
+          frame.topRight + Offset(beside ? -4 : -30, 24),
+        );
+        await tester.pumpAndSettle();
+        expect(window(which), findsNothing, reason: which.name);
+        expect(shell.isWindowVisible(which), isFalse);
+      }
+    });
+
+    testWidgets("the main menu opens from well beyond its button", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      final frame = rect(tester, _main);
+      final scale = scaleOf(tester);
+      final menuOpen = find.text(text.mediaLibrary);
+      // (x, y) in skin pixels, and whether the menu opens: its corner, its
+      // foot down the window's edge, and not the display beside that.
+      for (final (at, opens) in [
+        (const Offset(28, 20), true),
+        (const Offset(10, 33), true),
+        (const Offset(28, 30), false),
+      ]) {
+        await tester.tapAt(frame.topLeft + at * scale);
+        await tester.pumpAndSettle();
+        expect(menuOpen, opens ? findsWidgets : findsNothing, reason: "$at");
+        if (opens) {
+          await tester.tapAt(const Offset(1, 1));
+          await tester.pumpAndSettle();
+        }
+      }
+    });
+
+    testWidgets("the main window shades from well beyond its button", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      final frame = rect(tester, _main);
+      final scale = scaleOf(tester);
+      // (x, y) in skin pixels, and whether it shades: where the minimize and
+      // close buttons would be, below the button, and the title bar's drag
+      // area and the song title's row, which it leaves alone.
+      for (final (at, shades) in [
+        (const Offset(247, 20), true),
+        (const Offset(272, 6), true),
+        (const Offset(250, 16), true),
+        (const Offset(238, 12), false),
+        (const Offset(255, 30), false),
+      ]) {
+        final was = shell.player.windowShade;
+        await tester.tapAt(frame.topLeft + at * scale);
+        await tester.pumpAndSettle();
+        expect(shell.player.windowShade, shades ? !was : was, reason: "$at");
+        if (shell.player.windowShade != was) {
+          shell.player.toggleWindowShade();
+          await tester.pumpAndSettle();
+        }
+      }
+    });
+
+    testWidgets("a close target leaves the shade button beside it alone", (
+      tester,
+    ) async {
+      for (final which in [_eq, _pl]) {
+        shell.setOpen(which, true);
+        await pump(tester, screen: const Size(1900, 820));
+        bool shaded() =>
+            which == _eq ? shell.player.eqShade : shell.player.plShade;
+        for (final wasShaded in [false, true]) {
+          expect(shaded(), wasShaded, reason: which.name);
+          final frame = rect(tester, which);
+          // The skin's shade button, left of its close button.
+          await tester.tapAt(
+            frame.topRight + const Offset(-16, 7) * scaleOf(tester),
+          );
+          await tester.pumpAndSettle();
+          expect(shaded(), !wasShaded, reason: which.name);
+          expect(window(which), findsOneWidget, reason: which.name);
+        }
+      }
+    });
+
     testWidgets("the library moves by its title, clear of its close button", (
       tester,
     ) async {
