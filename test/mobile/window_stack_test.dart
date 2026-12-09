@@ -989,6 +989,30 @@ void main() {
       }
     });
 
+    testWidgets("the main menu opens from well beyond its button", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      final frame = rect(tester, _main);
+      final scale = scaleOf(tester);
+      final menuOpen = find.text(text.mediaLibrary);
+      // (x, y) in skin pixels, and whether the menu opens: its corner, its
+      // foot down the window's edge, and not the display beside that.
+      for (final (at, opens) in [
+        (const Offset(28, 20), true),
+        (const Offset(10, 33), true),
+        (const Offset(28, 30), false),
+      ]) {
+        await tester.tapAt(frame.topLeft + at * scale);
+        await tester.pumpAndSettle();
+        expect(menuOpen, opens ? findsWidgets : findsNothing, reason: "$at");
+        if (opens) {
+          await tester.tapAt(const Offset(1, 1));
+          await tester.pumpAndSettle();
+        }
+      }
+    });
+
     testWidgets("a close target leaves the shade button beside it alone", (
       tester,
     ) async {

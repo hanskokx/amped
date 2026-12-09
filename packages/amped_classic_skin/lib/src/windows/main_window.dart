@@ -338,9 +338,43 @@ class _NormalLayout extends StatelessWidget {
 }
 
 /// Where a finger opens the main menu on a handheld, in skin pixels from the
-/// window's top left: clear of the display's own controls.
+/// window's top left: clear of the display's own controls. It is as wide as
+/// the title bar's drag area leaves, and tall down the window's edge, where
+/// the display has nothing until its play indicator, [handheldMenuEdge] in.
 @visibleForTesting
-const Size handheldMenuArea = Size(30, 24);
+const Size handheldMenuArea = Size(32, 36);
+
+/// How wide [handheldMenuArea] is below the title bar's [handheldMenuTop].
+@visibleForTesting
+const double handheldMenuEdge = 22;
+
+/// How far down [handheldMenuArea] is as wide as it gets.
+@visibleForTesting
+const double handheldMenuTop = 24;
+
+Widget _clipUnlessShaded(bool shade, Widget button) => shade
+    ? button
+    : ClipPath(clipper: const _HandheldMenuClip(), child: button);
+
+/// [handheldMenuArea] without the corner the display's controls are in.
+class _HandheldMenuClip extends CustomClipper<Path> {
+  const _HandheldMenuClip();
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addRect(Rect.fromLTWH(0, 0, size.width, handheldMenuTop))
+    ..addRect(
+      Rect.fromLTWH(
+        0,
+        handheldMenuTop,
+        handheldMenuEdge,
+        size.height - handheldMenuTop,
+      ),
+    );
+
+  @override
+  bool shouldReclip(_HandheldMenuClip oldClipper) => false;
+}
 
 /// What the app gives a handheld's menu button below it: [anchorKey] goes on
 /// its picture, so the app can find where it is, such as to point it out, and
@@ -431,27 +465,30 @@ class _TitleButtons extends StatelessWidget {
               button: menu != null,
               label: menu?.label,
               onTap: menu == null ? null : openMenu,
-              child: SkinButton(
-                key: const ValueKey("main-menu"),
-                // The windowshade strip is only so tall.
-                size: shade
-                    ? Size(handheldMenuArea.width, SkinWindow.shadeHeight)
-                    : handheldMenuArea,
-                onPressed: openMenu,
-                builder: (context, pressed) => Stack(
-                  children: [
-                    Positioned(
-                      left: 6,
-                      top: 3,
-                      child: KeyedSubtree(
-                        key: menu?.anchorKey,
-                        child: SkinImage(
-                          image: tb,
-                          src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+              child: _clipUnlessShaded(
+                shade,
+                SkinButton(
+                  key: const ValueKey("main-menu"),
+                  // The windowshade strip is only so tall.
+                  size: shade
+                      ? Size(handheldMenuArea.width, SkinWindow.shadeHeight)
+                      : handheldMenuArea,
+                  onPressed: openMenu,
+                  builder: (context, pressed) => Stack(
+                    children: [
+                      Positioned(
+                        left: 6,
+                        top: 3,
+                        child: KeyedSubtree(
+                          key: menu?.anchorKey,
+                          child: SkinImage(
+                            image: tb,
+                            src: Rect.fromLTWH(0, pressed ? 9 : 0, 9, 9),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

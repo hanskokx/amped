@@ -302,8 +302,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    // Near the far corner of the area, well outside the 9x9 picture.
-    final corner = tester.getRect(menu).bottomRight - const Offset(3, 3);
+    // Near the far corner of the area's top, well outside the 9x9 picture.
+    final corner = tester.getRect(menu).topRight + const Offset(-3, 3);
     await tester.tapAt(corner);
     await tester.pumpAndSettle();
     expect(find.text(text.aboutAmpedTitle), findsOneWidget);
