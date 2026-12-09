@@ -18,6 +18,7 @@ import "../tags/tag_lookup.dart";
 import "../vis/vis_window.dart";
 import "about_window.dart";
 import "artwork_page.dart";
+import "bug_report_page.dart";
 import "dialog_theme.dart";
 import "edit_metadata_page.dart";
 import "file_info_page.dart";
@@ -84,6 +85,10 @@ class DialogWindowContent extends StatelessWidget {
         title: shell.requests.resumeRequest?.title ?? "",
         position: shell.requests.resumeRequest?.position ?? Duration.zero,
         onAnswer: (resume) => shell.requests.answerResume(resume: resume),
+      ),
+      AmpedDialog.bugReport => BugReportPage(
+        opened: shell.requests.bugReportOpened,
+        onClose: () => shell.dialogManager.close(AmpedDialog.bugReport),
       ),
       AmpedDialog.startupRecovery => StartupRecoveryPage(
         skin: shell.skins.skippedSkin?.name ?? "",

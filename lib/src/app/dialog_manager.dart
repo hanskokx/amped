@@ -217,6 +217,7 @@ class DialogManager {
         AmpedDialog.editMetadata => localizations.editMetadataTitle,
         AmpedDialog.remoteLogin => localizations.remoteLoginTitle,
         AmpedDialog.resume => localizations.resumeTitle,
+        AmpedDialog.bugReport => localizations.aboutReportBug,
         AmpedDialog.update => localizations.updateTitle,
         AmpedDialog.startupRecovery => localizations.startupRecoveryTitle,
         AmpedDialog.artwork => localizations.artworkTitle,

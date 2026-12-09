@@ -32,6 +32,9 @@ enum AmpedDialog {
   /// Whether to continue an episode where it was left off.
   resume(Size(420, 170)),
 
+  /// Where the log went after Report a bug in the Help menu.
+  bugReport(Size(420, 200)),
+
   /// What to do after a start that didn't finish.
   startupRecovery(Size(600, 260)),
 
@@ -59,7 +62,7 @@ enum AmpedDialog {
 
   /// Whether the user can resize the window. One that can't always opens at
   /// [size].
-  bool get resizable => this != about && this != update;
+  bool get resizable => this != about && this != update && this != bugReport;
 
   /// The least size the user can resize the window to, for the dialogs
   /// whose layouts stop fitting below it; null where any size will do.
