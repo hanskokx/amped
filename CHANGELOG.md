@@ -17,11 +17,10 @@ list each, such as `[macos] [linux]`.
 ## Unreleased
 
 - [all] Skins now show accented letters, Greek, Cyrillic and more punctuation
-  in titles instead of blanks (an episode called "En Niño" lost its ñ), in the
-  colors of the skin's own text. Modern skins also show Chinese, Japanese,
-  Korean, Arabic, Hebrew, Thai and Indic text in their bitmap-font displays,
-  in the system's font and, for Arabic and Hebrew, joined and read right to
-  left.
+  in titles instead of blanks, in the colors of the skin's own text. Modern
+  skins also show Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Indic
+  text in their bitmap-font displays, in the system's font and, for Arabic and
+  Hebrew, joined and read right to left.
 - [mobile] The feature guide now remembers which steps you have seen, so after
   an update it shows only the steps that are new. Skipping it counts the
   steps still to come as seen.
