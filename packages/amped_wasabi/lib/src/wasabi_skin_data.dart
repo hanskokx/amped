@@ -6,7 +6,9 @@ import "dart:ui" as ui;
 import "package:amped_skin/amped_skin.dart";
 import "package:custom_cursor/custom_cursor.dart";
 import "package:flutter/foundation.dart" show ValueNotifier;
+import "package:flutter/painting.dart" show TextPainter, TextSpan, TextStyle;
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart" show StringCharacters;
 
 import "maki/maki_binary.dart";
 import "skin_region.dart";
@@ -45,6 +47,76 @@ class WasabiBitmap implements WasabiThemedImage {
   ui.Size get size => src.size;
 }
 
+/// A pixel of [table] in the color its characters are drawn in (the most
+/// opaque, then the brightest, of its crop), and where its capitals end in
+/// a cell (the lowest row any of the first row's cells has ink in, plus
+/// one); null for a table with no ink.
+Future<({ui.Offset pixel, int? baseline, int? capTop})?> _inkOf(
+  WasabiBitmap table,
+  int charWidth,
+  int charHeight,
+) async {
+  final image = table.source;
+  final ByteData? data;
+  try {
+    data = await image.toByteData();
+  } on Object {
+    return null;
+  }
+  if (data == null) return null;
+  final left = table.src.left.floor();
+  final top = table.src.top.floor();
+  final right = math.min(table.src.right.ceil(), image.width);
+  final bottom = math.min(table.src.bottom.ceil(), image.height);
+  ui.Offset? best;
+  var bestAlpha = 0;
+  var bestLight = -1;
+  for (var y = top; y < bottom; y++) {
+    for (var x = left; x < right; x++) {
+      final at = (y * image.width + x) * 4;
+      final alpha = data.getUint8(at + 3);
+      if (alpha == 0) continue;
+      final light =
+          data.getUint8(at) + data.getUint8(at + 1) + data.getUint8(at + 2);
+      if (alpha > bestAlpha || (alpha == bestAlpha && light > bestLight)) {
+        bestAlpha = alpha;
+        bestLight = light;
+        best = ui.Offset(x.toDouble(), y.toDouble());
+      }
+    }
+  }
+  if (best == null) return null;
+  // The letters are the table's first row of cells.
+  var baseline = 0;
+  int? capTop;
+  final letters = math.min(left + 26 * charWidth, right);
+  for (var y = top; y < math.min(top + charHeight, bottom); y++) {
+    for (var x = left; x < letters; x++) {
+      if (data.getUint8((y * image.width + x) * 4 + 3) > 0) {
+        baseline = y - top + 1;
+        capTop ??= y - top;
+        break;
+      }
+    }
+  }
+  return (
+    pixel: best,
+    baseline: baseline > 0 ? baseline : null,
+    capTop: capTop,
+  );
+}
+
+/// A piece of a string in a bitmap font: [cells] wide, and either a run of
+/// right-to-left text for the system's text layout, or characters one by
+/// one.
+class WasabiTextSegment {
+  const WasabiTextSegment(this.text, {required this.rtl, required this.cells});
+
+  final String text;
+  final bool rtl;
+  final int cells;
+}
+
 /// A bitmap font (`<bitmapfont id file charwidth charheight hspacing
 /// vspacing>`): a picture of fixed-size characters laid out the way
 /// classic's `text.bmp` is, letters on the first row and digits and
@@ -56,10 +128,27 @@ class WasabiBitmapFont {
     required this.charHeight,
     required this.hSpacing,
     required this.vSpacing,
+    this.inkPixel,
+    this.inkBaseline,
+    this.inkCapTop,
   });
 
   /// The character table.
   final WasabiBitmap table;
+
+  /// Where in the table's picture a pixel in the font's own text color is,
+  /// which the built-in glyphs for what the table has no cell for (accented
+  /// letters, Greek, Cyrillic) are drawn in; null when it has none to
+  /// give, and they are left out.
+  final ui.Offset? inkPixel;
+
+  /// Where the table's capitals end, in pixels from the top of a cell
+  /// (exclusive), or null when it has none.
+  final int? inkBaseline;
+
+  /// Where the table's capitals start, in pixels from the top of a cell, or
+  /// null when it has none.
+  final int? inkCapTop;
 
   final int charWidth;
   final int charHeight;
@@ -72,7 +161,167 @@ class WasabiBitmapFont {
   int get advance => charWidth + hSpacing;
 
   /// The width [text] takes (`BitmapFont::getTextWidth`).
-  int textWidth(String text) => text.length * advance;
+  int textWidth(String text) => [
+    for (final segment in segments(text)) segment.cells * advance,
+  ].fold(0, (sum, width) => sum + width);
+
+  /// [text] cut into what is drawn one way, in the order it is written: a run
+  /// of right-to-left text (Arabic, Persian, Hebrew...) is one segment, shaped
+  /// and ordered by the system's text layout, and the rest is characters
+  /// each in a cell or two. A run with no color to draw it in (see
+  /// [inkPixel]) is no run, and its characters are blank as the table's.
+  List<WasabiTextSegment> segments(String text) {
+    final clusters = text.characters.toList();
+    final result = <WasabiTextSegment>[];
+    final plain = StringBuffer();
+    var plainCells = 0;
+    void flush() {
+      if (plain.isEmpty) return;
+      result.add(WasabiTextSegment("$plain", rtl: false, cells: plainCells));
+      plain.clear();
+      plainCells = 0;
+    }
+
+    var i = 0;
+    while (i < clusters.length) {
+      if (inkPixel != null && _strength(clusters[i]) > 0) {
+        // To the last right-to-left character before a left-to-right one:
+        // what is between them reads with them.
+        var last = i;
+        for (var k = i; k < clusters.length; k++) {
+          final strength = _strength(clusters[k]);
+          if (strength < 0) break;
+          if (strength > 0) last = k;
+        }
+        flush();
+        final run = clusters.sublist(i, last + 1).join();
+        final width = systemText(run, rtl: true).width;
+        result.add(
+          WasabiTextSegment(
+            run,
+            rtl: true,
+            cells: math.max(1, (width / advance).ceil()),
+          ),
+        );
+        i = last + 1;
+        continue;
+      }
+      plain.write(clusters[i]);
+      plainCells += cellsOf(clusters[i]);
+      i++;
+    }
+    flush();
+    return result;
+  }
+
+  /// Whether [text] runs right to left: its first character with a direction
+  /// of its own does.
+  bool isRtl(String text) {
+    for (final cluster in text.characters) {
+      final strength = _strength(cluster);
+      if (strength != 0) return strength > 0;
+    }
+    return false;
+  }
+
+  /// 1 for a character that runs right to left, -1 for one that runs left to
+  /// right, 0 for one that takes the direction around it (spaces,
+  /// punctuation, digits).
+  static int _strength(String cluster) {
+    final code = cluster.runes.first;
+    if ((code >= 0x0590 && code <= 0x08FF) ||
+        (code >= 0xFB1D && code <= 0xFDFF) ||
+        (code >= 0xFE70 && code <= 0xFEFF) ||
+        (code >= 0x10800 && code <= 0x10FFF) ||
+        (code >= 0x1E800 && code <= 0x1EFFF)) {
+      return 1;
+    }
+    if (code < 0x80) {
+      final letter =
+          (code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A);
+      return letter ? -1 : 0;
+    }
+    if ((code >= 0xA0 && code <= 0xBF && code != 0xAA && code != 0xB5) ||
+        code == 0xD7 ||
+        code == 0xF7 ||
+        (code >= 0x2000 && code <= 0x206F) ||
+        (code >= 0x20A0 && code <= 0x20CF)) {
+      return 0;
+    }
+    return -1;
+  }
+
+  /// The size system-font text is drawn at: standing as tall as the table's
+  /// capitals.
+  double get systemFontSize {
+    final top = inkCapTop?.toDouble() ?? 0;
+    final bottom = inkBaseline?.toDouble() ?? charHeight.toDouble();
+    return ((bottom - top) * 1.4).clamp(6, charHeight.toDouble()).toDouble();
+  }
+
+  static final Map<(String, bool, int), TextPainter> _systemTexts = {};
+
+  /// [text] laid out in the system's font at [systemFontSize], in white to be
+  /// used as a mask; [rtl] sets the direction it is shaped and ordered in.
+  TextPainter systemText(String text, {required bool rtl}) {
+    if (_systemTexts.length > 256) _systemTexts.clear();
+    return _systemTexts[(text, rtl, systemFontSize.round())] ??= TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: systemFontSize,
+          height: 1,
+          color: const ui.Color(0xFFFFFFFF),
+        ),
+      ),
+      textDirection: rtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+    )..layout();
+  }
+
+  /// Whether [cluster] is drawn in a system font: it is no ASCII, the
+  /// built-in glyphs have none for it and the table has no cell of its own,
+  /// which is every script they do not cover (Chinese, Japanese, Korean,
+  /// Arabic, Hebrew, Thai, Indic...). False when there is no color to draw
+  /// it in (see [inkPixel]).
+  bool usesSystemFont(String cluster) {
+    if (inkPixel == null || cluster.isEmpty) return false;
+    final first = cluster.runes.first;
+    if (first < 0x80 || extendedGlyph(cluster) != null) return false;
+    if (_blankCodes.hasMatch(cluster)) return false;
+    final cell = glyph(first);
+    return cell.dx == 30 * charWidth && cell.dy == 0;
+  }
+
+  /// How many characters of the table [cluster] takes up: two for a wide
+  /// one (Chinese, Japanese, Korean) in a system font, else one.
+  int cellsOf(String cluster) =>
+      usesSystemFont(cluster) && _isWide(cluster.runes.first) ? 2 : 1;
+
+  /// What shows nothing: spaces, controls and the zero-width characters.
+  static final RegExp _blankCodes = RegExp(
+    r"^[\s\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]+$",
+  );
+
+  /// Whether [code] is an East Asian wide character: two cells.
+  static bool _isWide(int code) =>
+      (code >= 0x1100 && code <= 0x115F) ||
+      (code >= 0x2E80 && code <= 0xA4CF) ||
+      (code >= 0xAC00 && code <= 0xD7A3) ||
+      (code >= 0xF900 && code <= 0xFAFF) ||
+      (code >= 0xFE30 && code <= 0xFE6F) ||
+      (code >= 0xFF00 && code <= 0xFF60) ||
+      (code >= 0xFFE0 && code <= 0xFFE6) ||
+      (code >= 0x20000 && code <= 0x3FFFD);
+
+  /// The built-in glyph for [cluster] (one character as the user sees it),
+  /// or null when the table's own cell for it is the better one: ASCII is
+  /// the table's, and so is everything the built-in set has no glyph for.
+  List<String>? extendedGlyph(String cluster) {
+    if (inkPixel == null) return null;
+    final first = cluster.runes.first;
+    if (first < 0x80 && cluster.runes.length == 1) return null;
+    return extendedGlyphRows(cluster);
+  }
 
   /// Where the character [code] is in [table], in table pixels
   /// (`BitmapFont::getXYfromChar`).
@@ -1371,12 +1620,16 @@ class WasabiSkinData {
       final charWidth = int.tryParse(node["charwidth"] ?? "") ?? 0;
       final charHeight = int.tryParse(node["charheight"] ?? "") ?? 0;
       if (charWidth <= 0 || charHeight <= 0) continue;
+      final ink = await _inkOf(table, charWidth, charHeight);
       bitmapFonts[id.toLowerCase()] = WasabiBitmapFont(
         table: table,
         charWidth: charWidth,
         charHeight: charHeight,
         hSpacing: int.tryParse(node["hspacing"] ?? "") ?? 0,
         vSpacing: int.tryParse(node["vspacing"] ?? "") ?? 0,
+        inkPixel: ink?.pixel,
+        inkBaseline: ink?.baseline,
+        inkCapTop: ink?.capTop,
       );
     }
 

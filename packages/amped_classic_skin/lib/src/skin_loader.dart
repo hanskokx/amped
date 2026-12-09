@@ -14,6 +14,7 @@ import "classic_skin_data.dart";
 import "gen_frame.dart";
 import "skin_cursors.dart";
 import "skin_formats.dart";
+import "text_font.dart";
 
 /// Names of the bitmaps that make up a classic skin, mirroring the file
 /// list the original loader scans for (`draw_LBitmap` in `draw.cpp`).
@@ -282,6 +283,10 @@ Future<ClassicSkinData> _buildSkin(
       // keep the base image
     }
   }
+  final textBmp = decoded["text.bmp"];
+  final textPalette = textBmp == null
+      ? base.textPalette
+      : TextPalette.fromBitmap(textBmp.rgba, textBmp.width, textBmp.height);
   // A skin made to be drawn over video (its windows are the overlay color)
   // lets whatever is behind it show through that color.
   final main = decoded["main.bmp"];
@@ -372,6 +377,7 @@ Future<ClassicSkinData> _buildSkin(
     artworkAccent: artworkAccent,
     visColors: visColors,
     hints: hints,
+    textPalette: textPalette,
     useGenNums: pledit.useGenNums,
     hasOwnGen: hasOwnGen,
     overlay: overlay,

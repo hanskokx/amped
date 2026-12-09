@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Skins now show accented letters, Greek, Cyrillic and more punctuation
+  in titles instead of blanks (an episode called "En Niño" lost its ñ), in the
+  colors of the skin's own text. Modern skins also show Chinese, Japanese,
+  Korean, Arabic, Hebrew, Thai and Indic text in their bitmap-font displays,
+  in the system's font and, for Arabic and Hebrew, joined and read right to
+  left.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [all] The Equalizer has a new **Spoken Word** preset for audiobooks and
   podcasts: it softens rumble and hiss and lifts the range that makes speech

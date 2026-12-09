@@ -4,6 +4,7 @@
 library;
 
 export "src/built_in_skin.dart";
+export "src/extended_glyphs.dart";
 export "src/skin.dart";
 export "src/skin_accent.dart";
 export "src/skin_file_type.dart";
