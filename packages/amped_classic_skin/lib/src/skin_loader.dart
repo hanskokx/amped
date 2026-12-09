@@ -458,7 +458,7 @@ Archive decodeSkinArchive(
 /// The skin files in [archive], keyed by base name.
 ///
 /// Many skins keep their files in a folder inside the archive, so files are
-/// matched by name wherever they are, like the classic player and Webamp do. When a name
+/// matched by name wherever they are, like the classic player does. When a name
 /// appears more than once the shallowest copy wins. macOS resource forks
 /// (`__MACOSX/`) and hidden files are skipped.
 Map<String, ArchiveFile> skinArchiveFiles(Archive archive) {

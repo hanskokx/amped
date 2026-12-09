@@ -421,7 +421,7 @@ abstract class AppLocalizations {
   /// Placeholder in the search field of the online skin browser.
   ///
   /// In en, this message translates to:
-  /// **'Search the Webamp skin library'**
+  /// **'Search the skin collection'**
   String get skinBrowserSearchHint;
 
   /// Button that downloads the previewed skin and installs it.
@@ -460,11 +460,53 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach the skin library: {error}'**
   String skinBrowserError(String error);
 
-  /// Message shown in place of a skin's preview image when none exists.
+  /// Tooltip of the button that picks the order of the skins in the online skin browser.
   ///
   /// In en, this message translates to:
-  /// **'No preview available'**
-  String get skinBrowserNoPreview;
+  /// **'Sort'**
+  String get skinBrowserSort;
+
+  /// Button in the large preview of the online skin browser that downloads the skin and makes it the active skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and use'**
+  String get skinBrowserUse;
+
+  /// Label of the preview's button while a skin downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading...'**
+  String get skinBrowserDownloading;
+
+  /// Tooltip of the button that empties the search field of the online skin browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get skinBrowserClear;
+
+  /// Message shown after a skin from the online browser is downloaded and made the active skin. {name} is the skin's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now your skin'**
+  String skinBrowserApplied(String name);
+
+  /// Sort order of the online skin browser: the most downloaded skins first.
+  ///
+  /// In en, this message translates to:
+  /// **'Most downloaded'**
+  String get skinSortPopular;
+
+  /// Sort order of the online skin browser: the most recently added skins first.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get skinSortNewest;
+
+  /// Sort order of the online skin browser: skins in a shuffled order.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get skinSortRandom;
 
   /// Button that retries loading the online skin library after a failure.
   ///
@@ -472,11 +514,17 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get skinBrowserRetry;
 
-  /// Credit line naming the source of the online skins.
+  /// Credit and disclaimer naming the source of the online skins and stating they are third-party content, provided as is, without responsibility. It contains the text of skinBrowserCreditLink, which is shown as a link.
   ///
   /// In en, this message translates to:
-  /// **'Skins from skins.webamp.org, the classic player Skin Museum.'**
+  /// **'Skins are third-party content from archive.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.'**
   String get skinBrowserCredit;
+
+  /// The part of the credit line that is a link to the skin collection's page. It must appear in skinBrowserCredit exactly.
+  ///
+  /// In en, this message translates to:
+  /// **'archive.org'**
+  String get skinBrowserCreditLink;
 
   /// Top-level menu that shows or hides the player windows.
   ///

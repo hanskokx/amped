@@ -19,6 +19,16 @@ list each, such as `[macos] [linux]`.
 - [mobile] The equalizer presets menu is now sorted by name, with the presets
   that come with the app first and the ones you saved under their own Custom
   heading. Each preset also shows a small picture of its curve.
+- [mobile] Skins now has tabs you can swipe between.
+- [mobile] The skin browser has a search bar and a sort button floating at the
+  bottom, a Download and use button on each skin's preview, and tapping the
+  preview picture opens it full screen.
+- [all] The online skin browser now gets its skins from the Internet Archive's
+  collection and has a Sort button: most downloaded, newest or random. The
+  collection has no details about what a skin includes, so there are no
+  filters yet.
+- [all] The skin browser's source line links to archive.org and now says the
+  skins are third-party content, provided as is.
 
 ## 0.3.0
 

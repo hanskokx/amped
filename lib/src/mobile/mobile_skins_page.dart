@@ -9,9 +9,9 @@ import "package:material_ui/material_ui.dart";
 
 import "../app/content_width.dart";
 import "../features/preferences/screens/pages/skin_browser_page.dart";
+import "../skin/archive_skin_library.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
-import "../skin/webamp_skin_library.dart";
 import "mobile_files.dart";
 import "mobile_shell.dart";
 
@@ -34,7 +34,7 @@ class MobileSkinsPage extends StatefulWidget {
   final MobileShell shell;
 
   /// The online skin library; tests pass their own.
-  final WebampSkinLibrary? library;
+  final ArchiveSkinLibrary? library;
 
   @override
   State<MobileSkinsPage> createState() => _MobileSkinsPageState();
@@ -45,7 +45,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
 
   SkinManager get _skins => widget.shell.skins;
 
-  late final WebampSkinLibrary _library = widget.library ?? WebampSkinLibrary();
+  late final ArchiveSkinLibrary _library =
+      widget.library ?? ArchiveSkinLibrary();
 
   /// Installs a skin from the online browser, saying so on screen when it
   /// fails: the browser's own word for it is a tooltip, which a finger
@@ -56,7 +57,24 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     String? fileName,
   }) async {
     try {
-      return await _skins.importArchive(bytes, name: name, fileName: fileName);
+      final info = await _skins.importArchive(
+        bytes,
+        name: name,
+        fileName: fileName,
+      );
+      // The skin is in use now; say so, as the grid only shows a check.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                widget.shell.localizations.skinBrowserApplied(info.name),
+              ),
+            ),
+          );
+      }
+      return info;
     } on DesktopOnlySkinException {
       unawaited(_explainDesktopOnly());
       rethrow;
@@ -156,10 +174,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
             ),
             body: SafeArea(
               top: false,
+              // A sideways swipe moves between the tabs, as a tap does.
               child: TabBarView(
-                // A sideways swipe is left to the browser's own previews and
-                // text field; the tabs are tapped.
-                physics: const NeverScrollableScrollPhysics(),
                 children: [
                   _installed(),
                   // Wider than a list: it is a grid of previews.

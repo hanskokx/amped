@@ -2,113 +2,156 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped/src/features/preferences/screens/pages/skin_browser_page.dart";
-import "package:amped/src/skin/modern_preview_cache.dart";
-import "package:amped/src/skin/webamp_skin_library.dart";
+import "package:amped/src/skin/archive_skin_library.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
-class _FakeLibrary extends WebampSkinLibrary {
+class _FakeLibrary extends ArchiveSkinLibrary {
   _FakeLibrary(this.pages);
 
-  final Map<String, List<WebampSkin>> pages;
+  final Map<String, List<ArchiveSkin>> pages;
   final List<String> queries = [];
   final List<int> offsets = [];
+  final List<SkinSort> sorts = [];
   final List<String> downloaded = [];
 
   @override
-  Future<WebampSkinPage> browse({String query = "", int offset = 0}) async {
+  Future<ArchiveSkinPage> browse({
+    String query = "",
+    SkinSort sort = SkinSort.popular,
+    int offset = 0,
+  }) async {
     queries.add(query);
+    sorts.add(sort);
     offsets.add(offset);
     final list = pages[query] ?? const [];
-    final end = (offset + WebampSkinLibrary.pageSize).clamp(0, list.length);
-    return WebampSkinPage(list.sublist(offset.clamp(0, end), end), list.length);
+    final end = (offset + ArchiveSkinLibrary.pageSize).clamp(0, list.length);
+    return ArchiveSkinPage(
+      list.sublist(offset.clamp(0, end), end),
+      list.length,
+    );
   }
 
   @override
-  Future<Uint8List> screenshot(WebampSkin skin) async =>
+  Future<Uint8List> screenshot(ArchiveSkin skin) async =>
       Future.error("no preview");
 
   @override
-  Future<Uint8List> download(WebampSkin skin) async {
-    downloaded.add(skin.md5);
+  Future<Uint8List> download(ArchiveSkin skin) async {
+    downloaded.add(skin.id);
     return Uint8List.fromList([1, 2, 3]);
   }
 }
 
-WebampSkin _skin(String md5, String file) => WebampSkin(
-  md5: md5,
-  fileName: file,
-  screenshotUrl: "",
-  downloadUrl: "https://example.test/$md5.wsz",
-);
+/// A skin named like the file it was uploaded as, `Alpha.wsz`.
+ArchiveSkin _skin(String id, String file) =>
+    ArchiveSkin(id: id, name: file.replaceFirst(RegExp(r"\.\w+$"), ""));
 
 void main() {
-  group("modern preview cache", previewCacheTests);
-
-  test("WebampSkin names the install after the upload", () {
-    final skin = _skin("a", "Dark4.zip");
-    expect(skin.title, "Dark4");
-    expect(skin.installFileName, "Dark4.wsz");
-  });
-
-  test("modern skins have no preview and install as .wal", () {
-    final skin = WebampSkin.fromJson({
-      "md5": "m",
-      "filename": "Godsend_Wasabi5_Skin.wal",
-      "screenshot_url": null,
-      "download_url": "https://example.test/m.wal",
-      "nsfw": null,
+  test("an item's title gives the skin's name, and the install name", () {
+    ArchiveSkin of(Object? title, {String? type}) => ArchiveSkin.fromJson({
+      "identifier": "id1",
+      "title": title,
+      "skintype": type,
     });
-    expect(skin.screenshotUrl, isNull);
-    expect(skin.installFileName, "Godsend_Wasabi5_Skin.wal");
+    expect(of("Winamp Skin: Dark4.wsz").title, "Dark4");
+    expect(of("Winamp Skin: Pika_Amp").title, "Pika_Amp");
+    expect(
+      of("v2 technics white resting by johnnyg0").title,
+      "v2 technics white resting by johnnyg0",
+    );
+    expect(of(null).title, "id1");
+    expect(of("Winamp Skin: Dark4.zip").installFileName, "Dark4.wsz");
+    expect(
+      of("Winamp Skin: Godsend.wal", type: "wal").installFileName,
+      "Godsend.wal",
+    );
+    expect(
+      of("x").previewUrl.toString(),
+      "https://archive.org/services/img/id1",
+    );
   });
 
-  test("browse parses the library's reply and hides NSFW skins", () async {
+  test("the query narrows to skins, and to titles with every word", () {
+    expect(
+      ArchiveSkinLibrary.queryFor(""),
+      "collection:winampskins AND skintype:(wsz OR wal)",
+    );
+    // Query syntax in what was typed is only text.
+    expect(
+      ArchiveSkinLibrary.queryFor('dark "amp" OR (x'),
+      "collection:winampskins AND skintype:(wsz OR wal) AND "
+      "title:(dark AND amp AND OR AND x)",
+    );
+    expect(
+      ArchiveSkinLibrary.queryFor("  !! "),
+      ArchiveSkinLibrary.queryFor(""),
+    );
+  });
+
+  test("browse and download talk to the archive", () async {
     // The test binding stubs HTTP out; this one talks to a local server.
     HttpOverrides.global = null;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
+    final paths = <Uri>[];
     server.listen((request) async {
-      await utf8.decodeStream(request);
-      request.response
-        ..headers.contentType = ContentType.json
-        ..write(
-          jsonEncode({
-            "data": {
-              "skins": {
-                "count": 2,
-                "nodes": [
-                  {
-                    "md5": "a",
-                    "filename": "A.wsz",
-                    "screenshot_url": "s",
-                    "download_url": "d",
-                    "nsfw": false,
-                  },
-                  {
-                    "md5": "b",
-                    "filename": "B.wsz",
-                    "screenshot_url": "s",
-                    "download_url": "d",
-                    "nsfw": true,
-                  },
+      paths.add(request.uri);
+      request.response.headers.contentType = ContentType.json;
+      switch (request.uri.path) {
+        case "/advancedsearch.php":
+          request.response.write(
+            jsonEncode({
+              "response": {
+                "numFound": 2,
+                "docs": [
+                  {"identifier": "a", "title": "Winamp Skin: A.wsz"},
+                  {"identifier": "b", "title": "B", "skintype": "wal"},
                 ],
               },
-            },
-          }),
-        );
+            }),
+          );
+        case "/metadata/a/files":
+          request.response.write(
+            jsonEncode({
+              "result": [
+                {"name": "A.png"},
+                {"name": "A[1].wsz"},
+              ],
+            }),
+          );
+        default:
+          request.response.add([7, 8, 9]);
+      }
       await request.response.close();
     });
-    final client = HttpClient()
-      ..connectionFactory = (uri, proxyHost, proxyPort) =>
-          Socket.startConnect(server.address, server.port);
-    final library = WebampSkinLibrary(clientFactory: () => client);
-    final page = await library.browse();
+    // A client lasts one request, so each call gets a new one.
+    HttpClient client() =>
+        HttpClient()
+          ..connectionFactory = (uri, proxyHost, proxyPort) =>
+              Socket.startConnect(server.address, server.port);
+    final library = ArchiveSkinLibrary(clientFactory: client);
+    final page = await library.browse(
+      query: "dark",
+      sort: SkinSort.newest,
+      offset: 24,
+    );
     expect(page.total, 2);
-    expect(page.skins.map((s) => s.md5), ["a"]);
+    expect(page.next, 26);
+    expect(page.skins.map((s) => s.id), ["a", "b"]);
+    expect(page.skins.map((s) => s.modern), [false, true]);
+    final query = paths.single.queryParametersAll;
+    expect(query["sort[]"], ["addeddate desc"]);
+    expect(query["start"], ["24"]);
+    expect(query["fl[]"], contains("skintype"));
+    expect(query["q"]!.single, contains("title:(dark)"));
+
+    // The skin file is found in the item's listing, not guessed at.
+    expect(await library.download(page.skins.first), [7, 8, 9]);
+    expect(paths.last.path, "/download/a/A%5B1%5D.wsz");
   });
 
   testWidgets("on a handheld, modern skins are left out and paging goes on", (
@@ -120,12 +163,8 @@ void main() {
     // A first page of nothing but modern skins, then two classic ones.
     final library = _FakeLibrary({
       "": [
-        for (var i = 0; i < WebampSkinLibrary.pageSize; i++)
-          WebampSkin(
-            md5: "m$i",
-            fileName: "Modern $i.wal",
-            downloadUrl: "https://example.test/m$i.wal",
-          ),
+        for (var i = 0; i < ArchiveSkinLibrary.pageSize; i++)
+          ArchiveSkin(id: "m$i", name: "Modern $i", modern: true),
         _skin("a", "Alpha.wsz"),
         _skin("b", "Beta.wsz"),
       ],
@@ -148,7 +187,7 @@ void main() {
 
     expect(find.text("Alpha"), findsOneWidget);
     expect(find.textContaining("Modern"), findsNothing);
-    expect(library.offsets, [0, WebampSkinLibrary.pageSize]);
+    expect(library.offsets, [0, ArchiveSkinLibrary.pageSize]);
     // No hover on a touch screen: the buttons are there already.
     expect(find.byIcon(Icons.download), findsNWidgets(2));
 
@@ -162,6 +201,15 @@ void main() {
       find.descendant(of: preview, matching: find.text("Beta")),
       findsOneWidget,
     );
+
+    // Tapping the picture opens it full screen; tapping again goes back.
+    await tester.tapAt(tester.getCenter(preview));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byType(InteractiveViewer));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+    expect(find.byType(Dialog), findsOneWidget);
   });
 
   Future<_FakeLibrary> pump(
@@ -246,6 +294,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
 
+    // On desktop the picture is not tappable for a full-screen view.
+    await tester.tapAt(tester.getCenter(find.byType(Dialog)));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(
@@ -269,99 +322,31 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(find.text("Skin20").hitTestable(), findsOneWidget);
   });
-}
 
-class _CountingLibrary extends WebampSkinLibrary {
-  int downloads = 0;
+  testWidgets("sorts, starting over from the top, and credits the archive", (
+    tester,
+  ) async {
+    final library = _FakeLibrary({
+      "": [for (var i = 0; i < 30; i++) _skin("s$i", "Skin$i")],
+    });
+    await pump(tester, library, []);
+    expect(library.sorts.toSet(), {SkinSort.popular});
 
-  @override
-  Future<Uint8List> download(WebampSkin skin) async {
-    downloads++;
-    return Uint8List.fromList([1]);
-  }
-}
+    await tester.tap(find.byTooltip("Sort"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Newest"));
+    await tester.pumpAndSettle();
+    final first = library.sorts.indexOf(SkinSort.newest);
+    expect(first, isNonNegative);
+    expect(library.offsets[first], 0);
+    expect(library.sorts.last, SkinSort.newest);
 
-void previewCacheTests() {
-  WebampSkin wal(String md5) => WebampSkin(
-    md5: md5,
-    fileName: "$md5.wal",
-    downloadUrl: "https://example.test/$md5.wal",
-  );
-
-  late Directory root;
-  setUp(() => root = Directory.systemTemp.createTempSync("amped_cache_"));
-  tearDown(() {
-    if (root.existsSync()) root.deleteSync(recursive: true);
-  });
-
-  ModernPreviewCache cacheOf(_CountingLibrary library) => ModernPreviewCache(
-    library,
-    root: root,
-    unpack: (bytes, target) async {
-      File("${target.path}/skin.xml").writeAsStringSync("<x/>");
-      return true;
-    },
-  );
-
-  List<FileSystemEntity> unpacked() => root.listSync();
-
-  test(
-    "a preview is shared, and its folder goes with the last release",
-    () async {
-      final library = _CountingLibrary();
-      final cache = cacheOf(library);
-      final skin = wal("a");
-      final first = await cache.acquire(skin);
-      final second = await cache.acquire(skin);
-      expect(second, same(first));
-      expect(library.downloads, 1);
-      expect(unpacked(), hasLength(1));
-
-      cache.release(skin);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(unpacked(), hasLength(1));
-      cache.release(skin);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(unpacked(), isEmpty);
-    },
-  );
-
-  test("a skin released before its turn is never downloaded", () async {
-    final library = _CountingLibrary();
-    final cache = ModernPreviewCache(
-      library,
-      root: root,
-      maxConcurrent: 1,
-      unpack: (bytes, target) async {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        return true;
-      },
+    // The archive's name is the link.
+    final credit = find.byWidgetPredicate(
+      (widget) =>
+          widget is RichText &&
+          widget.text.toPlainText().contains("archive.org"),
     );
-    final held = wal("a");
-    final skipped = wal("b");
-    final heldPreview = cache.acquire(held);
-    final skippedPreview = cache.acquire(skipped);
-    cache.release(skipped);
-    expect(await skippedPreview, isNull);
-    await heldPreview;
-    expect(library.downloads, 1);
-    await cache.dispose();
+    expect(credit, findsOneWidget);
   });
-
-  test(
-    "dispose deletes every folder, and purgeStale clears leftovers",
-    () async {
-      final library = _CountingLibrary();
-      final cache = cacheOf(library);
-      await cache.acquire(wal("a"));
-      await cache.acquire(wal("b"));
-      expect(unpacked(), hasLength(2));
-      await cache.dispose();
-      expect(unpacked(), isEmpty);
-
-      Directory("${root.path}/left/over").createSync(recursive: true);
-      await ModernPreviewCache.purgeStale(root: root);
-      expect(root.existsSync(), isFalse);
-    },
-  );
 }

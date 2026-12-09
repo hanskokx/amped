@@ -26,7 +26,6 @@ import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
-import "src/skin/modern_preview_cache.dart";
 import "src/skin/skin_manager.dart";
 import "src/skin/skin_views.dart";
 import "src/vis/vis_window.dart";
@@ -43,8 +42,6 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
 
-  // Skin previews unpacked by an earlier run that didn't get to clean up.
-  unawaited(ModernPreviewCache.purgeStale());
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
     AppLocalizations.supportedLocales,

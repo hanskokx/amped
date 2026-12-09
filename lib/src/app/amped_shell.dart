@@ -2011,8 +2011,8 @@ class AmpedShell extends ChangeNotifier {
     }
   }
 
-  /// Preferences on Skins > Browser: the online skin browser (the Webamp
-  /// skin library). The entry point for the Skins menu.
+  /// Preferences on Skins > Browser: the online skin browser (the Internet
+  /// Archive's skin collection). The entry point for the Skins menu.
   void openOnlineSkinBrowser() => showPreferences(PreferencesPage.skinsOnline);
 
   /// Preferences on Skins > Installed: "Skin Browser..." (Alt+S).

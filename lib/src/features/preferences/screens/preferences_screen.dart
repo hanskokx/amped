@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 
 import "../../../app/amped_shell.dart";
-import "../../../skin/webamp_skin_library.dart";
+import "../../../skin/archive_skin_library.dart";
 import "../preferences_page.dart";
 import "pages/library_preferences_page.dart";
 import "pages/media_library_page.dart";
@@ -48,7 +48,7 @@ class PreferencesScreen extends StatelessWidget {
                         onAddSkin: shell.skinInstaller.addSkins,
                       ),
                       PreferencesPage.skinsOnline => SkinBrowserPage(
-                        library: WebampSkinLibrary(),
+                        library: ArchiveSkinLibrary(),
                         install: shell.skins.importArchive,
                       ),
                       PreferencesPage.visualization => VisPage(
