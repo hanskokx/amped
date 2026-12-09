@@ -567,7 +567,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onContextMenu: (paths) =>
           _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
       onShowChoices: _menu,
-      onRefresh: (id) => unawaited(_refresh(id)),
+      onRefresh: _refresh,
       playlists: shell.savedPlaylists,
       playStats: shell.playStats,
       ratings: shell.ratings,

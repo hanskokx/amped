@@ -116,33 +116,53 @@ class LibraryViewSettings {
   final bool coverCollapsed;
   final double detailsExtra;
 
-  /// These settings with another [sourceId].
-  LibraryViewSettings copyWith({String? sourceId}) => LibraryViewSettings(
+  /// These settings with another [sourceId], or other ways of sorting and
+  /// filtering; [musicSortColumn] null leaves it and [clearMusicSort] clears it, the
+  /// same for [bookSortColumn] and [clearBookSort].
+  LibraryViewSettings copyWith({
+    String? sourceId,
+    LibraryColumn? sortColumn,
+    bool? sortAscending,
+    LibraryColumn? musicSortColumn,
+    bool clearMusicSort = false,
+    bool? musicSortAscending,
+    LibraryColumn? bookSortColumn,
+    bool clearBookSort = false,
+    bool? bookSortAscending,
+    VideoSort? videoSort,
+    VideoFilter? videoFilter,
+    bool? hideWatched,
+    bool? hideListened,
+  }) => LibraryViewSettings(
     sourceId: sourceId ?? this.sourceId,
     artists: artists,
     albums: albums,
-    sortColumn: sortColumn,
-    sortAscending: sortAscending,
+    sortColumn: sortColumn ?? this.sortColumn,
+    sortAscending: sortAscending ?? this.sortAscending,
     columns: columns,
     musicColumns: musicColumns,
     bookColumns: bookColumns,
     movieColumns: movieColumns,
     showColumns: showColumns,
-    bookSortColumn: bookSortColumn,
-    bookSortAscending: bookSortAscending,
-    musicSortColumn: musicSortColumn,
-    musicSortAscending: musicSortAscending,
+    bookSortColumn: clearBookSort
+        ? null
+        : bookSortColumn ?? this.bookSortColumn,
+    bookSortAscending: bookSortAscending ?? this.bookSortAscending,
+    musicSortColumn: clearMusicSort
+        ? null
+        : musicSortColumn ?? this.musicSortColumn,
+    musicSortAscending: musicSortAscending ?? this.musicSortAscending,
     musicLayout: musicLayout,
     bookLayout: bookLayout,
     movieLayout: movieLayout,
     podcastLayout: podcastLayout,
-    videoSort: videoSort,
-    videoFilter: videoFilter,
+    videoSort: videoSort ?? this.videoSort,
+    videoFilter: videoFilter ?? this.videoFilter,
     coverSizes: coverSizes,
-    hideWatched: hideWatched,
+    hideWatched: hideWatched ?? this.hideWatched,
     treeWidth: treeWidth,
     browserWidth: browserWidth,
-    hideListened: hideListened,
+    hideListened: hideListened ?? this.hideListened,
     panelSorts: panelSorts,
     splitShares: splitShares,
     splitFraction: splitFraction,

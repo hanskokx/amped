@@ -106,11 +106,19 @@ class _TouchButton extends StatelessWidget {
     this.semanticLabel,
     this.enabled = true,
     this.active = false,
+    this.height,
+    this.padding = 7,
     super.key,
   });
 
   final PlEditConfig colors;
   final String label;
+
+  /// Taller or shorter than by touch.
+  final double? height;
+
+  /// Between the label and each side.
+  final double padding;
 
   /// What a glyph [label] means.
   final String? semanticLabel;
@@ -121,9 +129,11 @@ class _TouchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? colors.current : colors.normal;
-    final height = (_Touch.maybeOf(context)?.compact ?? false)
-        ? _compactTarget
-        : _touchButtonHeight;
+    final height =
+        this.height ??
+        ((_Touch.maybeOf(context)?.compact ?? false)
+            ? _compactTarget
+            : _touchButtonHeight);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -135,6 +145,7 @@ class _TouchButton extends StatelessWidget {
         onTap: enabled ? onTap : null,
         child: DecoratedBox(
           decoration: BoxDecoration(
+            borderRadius: _barRadius,
             color: active ? colors.selectedBg : colors.normalBg,
             border: Border.all(
               color: colors.normal.withAlpha(active ? 200 : 90),
@@ -147,13 +158,14 @@ class _TouchButton extends StatelessWidget {
               maxHeight: height,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
+              padding: EdgeInsets.symmetric(horizontal: padding),
               child: Center(
                 widthFactor: 1,
                 child: Text(
                   label,
                   maxLines: 1,
                   softWrap: false,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: enabled ? color : color.withAlpha(100),
                     fontSize: 11,
@@ -181,6 +193,9 @@ class _TouchStatusRow extends StatelessWidget {
   /// What the status keeps of the width, beside the buttons.
   static const double _statusWidth = 56;
 
+  /// More than other buttons, which these are wider than tall by.
+  static const double _statusButtonPadding = 14;
+
   @override
   Widget build(BuildContext context) {
     if (touch.compact) return _compactStatusRow(row, touch);
@@ -188,6 +203,7 @@ class _TouchStatusRow extends StatelessWidget {
     final buttons = [
       _TouchButton(
         key: const ValueKey("library-select"),
+        padding: _statusButtonPadding,
         colors: row.colors,
         label: l.mlTouchSelect,
         active: touch.selecting,
@@ -196,6 +212,7 @@ class _TouchStatusRow extends StatelessWidget {
       if (touch.selecting)
         _TouchButton(
           key: const ValueKey("library-select-all"),
+          padding: _statusButtonPadding,
           colors: row.colors,
           label: l.mlTouchAll,
           semanticLabel: l.selectAll,
@@ -203,15 +220,17 @@ class _TouchStatusRow extends StatelessWidget {
         ),
       _TouchButton(
         key: const ValueKey("library-enqueue"),
+        padding: _statusButtonPadding,
         colors: row.colors,
-        label: row.enqueueLabel,
+        label: row.enqueueText,
         enabled: row.enabled,
         onTap: row.onEnqueue,
       ),
       _TouchButton(
         key: const ValueKey("library-play"),
+        padding: _statusButtonPadding,
         colors: row.colors,
-        label: row.playLabel,
+        label: row.playText,
         enabled: row.enabled,
         onTap: row.onPlay,
       ),

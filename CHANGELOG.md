@@ -40,6 +40,36 @@ list each, such as `[macos] [linux]`.
 - [all] Podcast episodes and audiobooks now continue where you left off without
   asking. A new **Resume podcasts and audiobooks automatically** setting in
   Preferences turns it off, which brings the question back.
+- [desktop] In Preferences, **Media Sources** is now under **Media Library**.
+  It lists your folders too: add one with **Local Folder**. A source is removed
+  with the red button in its settings, which asks first, and no longer from its
+  row in the list (on a phone or tablet too).
+- [desktop] **Preferences > Media Library** sets how the library sorts and
+  filters movies, shows, music, podcasts and audiobooks, and the library
+  follows at once.
+- [desktop] The Media Library's rows are taller, and its sources are spaced
+  like those on a tablet, with their icons in line.
+- [all] The Media Library's top bar is taller, with the layout
+  buttons before the search bar, which now has a magnifier and a clear button,
+  and sort and filter are icon buttons that open a menu. Buttons have slightly
+  rounded corners.
+- [all] The Media Library's **Enqueue** and **Play** buttons say what they act
+  on: **All**, or **Selected** once tracks are selected. On a computer
+  they are larger too.
+- [desktop] The Media Library's sources are wider to begin with, and have
+  icons: a logo for each remote source, and an icon for each section.
+- [all] Dates in the Media Library follow the device's language and format, and
+  a podcast episode's published date includes the time.
+- [mobile] A podcast episode's row shows when it was published, with the time,
+  and its length at the right; the percentage played is gone, as the shading
+  shows it.
+- [mobile] In the Media Library, each podcast episode and audiobook part is shaded
+  from the left as far as it was played.
+- [mobile] In the Media Library's View sheet, **Hide listened to** is now a row
+  with a switch, and an arrow across from **Sort by** reverses the sort.
+- [mobile] Pull the Media Library down to refresh any source; the Refresh button
+  is gone. A bar (and a spinner, while the list is empty) shows a source being
+  loaded.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [all] The Equalizer has a new **Spoken Word** preset for audiobooks and
   podcasts: it softens rumble and hiss and lifts the range that makes speech

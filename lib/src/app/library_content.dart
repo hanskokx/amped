@@ -131,6 +131,7 @@ class LibraryContent extends StatelessWidget {
         // A modern skin's color theme changes the colors it is drawn in.
         listenable: Listenable.merge([
           shell.sources,
+          shell.libraryPreferencesChanged,
           ?shell.skin.wasabi?.colorThemes,
         ]),
         builder: (context, _) => OfflineFolders(
@@ -149,6 +150,8 @@ class LibraryContent extends StatelessWidget {
               buttonBuilder: _buttonBuilder(),
               // A modern skin has no scrollbar bitmaps: the list draws its own.
               skin: shell.skin is! ModernSkin || classicFrame ? skin : null,
+              // Menus the desktop shows natively, outside the window.
+              onShowChoices: (items) => shell.showMenu(items, null),
               localizations: shell.localizations,
               onPlay: (paths) =>
                   unawaited(shell.files.openPaths(paths, play: true)),

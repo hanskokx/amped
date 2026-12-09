@@ -284,7 +284,7 @@ void main() {
     }
   });
 
-  testWidgets("the View sheet names the layouts, the sorts and refresh", (
+  testWidgets("the View sheet names the layouts and the sorts", (
     tester,
   ) async {
     await pump(tester);
@@ -294,7 +294,8 @@ void main() {
     expect(find.text(text.mlLayoutBrowser), findsOneWidget);
     expect(find.text(text.mlTouchViewSort.toUpperCase()), findsOneWidget);
     expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
-    expect(key("view-refresh"), findsOneWidget);
+    expect(key("view-refresh"), findsNothing);
+    expect(key("view-sort-direction"), findsOneWidget);
   });
 
   testWidgets("a search survives the window changing size", (tester) async {
@@ -927,10 +928,23 @@ void main() {
     expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
   });
 
-  testWidgets("Refresh reads the source anew", (tester) async {
+  testWidgets("the arrow beside Sort by reverses the sort", (tester) async {
     await pump(tester);
     await tap(tester, key("library-view"));
-    await tap(tester, key("view-refresh"));
+    await tap(tester, key("view-sort:${text.mlColumnRating}"));
+    expect(shell.libraryViewSettings?.musicSortAscending, isFalse);
+    await tap(tester, key("library-view"));
+    await tap(tester, key("view-sort-direction"));
+    expect(shell.libraryViewSettings?.musicSortAscending, isTrue);
+    // The sheet stays open, with the arrow turned round.
+    expect(key("view-sort-direction"), findsOneWidget);
+  });
+
+  testWidgets("pulling the list down reads the source anew", (tester) async {
+    await pump(tester);
+    expect(_Server.loads, 1);
+    await tester.drag(track("Anthem"), const Offset(0, 400));
+    await wait(tester);
     expect(_Server.loads, 2);
   });
 

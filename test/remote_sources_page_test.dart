@@ -3,6 +3,7 @@ import "package:amped/src/features/preferences/screens/pages/library_preferences
 import "package:amped/src/features/preferences/screens/preferences_layout.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/features/remote_source/widgets/remove_source_button.dart";
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/media_library.dart";
 import "package:amped/src/remote/remote_credentials.dart";
@@ -185,7 +186,7 @@ void main() {
       RemoteSourceType.navidrome,
       RemoteSourceType.jellyfin,
     ]);
-    expect(find.text("Remote sources"), findsOneWidget);
+    expect(find.text("Media Sources"), findsOneWidget);
   });
 
   testWidgets("going back from a new source returns to the kinds", (
@@ -241,27 +242,44 @@ void main() {
     expect(find.text("Home"), findsOneWidget);
   });
 
-  testWidgets("removing a source asks first", (tester) async {
+  testWidgets("removing a source is done from its settings, and asks first", (
+    tester,
+  ) async {
     await addServer();
     await pump(tester);
 
-    await tester.tap(find.byTooltip("Remove"));
+    // The list has no button to remove with.
+    expect(find.byTooltip("Remove"), findsNothing);
+    await tester.tap(find.byTooltip("Edit"));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text("Remove"));
+    await tester.tap(find.text("Remove"));
     await tester.pump();
-    await tester.tap(find.text("Cancel"));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(RemoveSourceButton),
+        matching: find.text("Cancel"),
+      ),
+    );
     await tester.pump();
     expect(sources.remotes, hasLength(1));
 
-    await tester.tap(find.byTooltip("Remove"));
+    await tester.ensureVisible(find.text("Remove"));
+    await tester.tap(find.text("Remove"));
     await tester.pump();
     expect(
       find.text("Remove Home? Its saved sign-in is forgotten."),
       findsOneWidget,
     );
-    await tester.tap(find.text("Remove"));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(RemoveSourceButton),
+        matching: find.text("Remove"),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(sources.remotes, isEmpty);
     expect(store.logins, isEmpty);
-    expect(find.text("No remote sources added."), findsOneWidget);
   });
 }

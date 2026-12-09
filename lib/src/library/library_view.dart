@@ -9,9 +9,19 @@ import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
-    show Icons, Material, showModalBottomSheet;
+    show
+        CircularProgressIndicator,
+        Icons,
+        LinearProgressIndicator,
+        Material,
+        MaterialLocalizations,
+        RefreshIndicator,
+        Switch,
+        TimeOfDay,
+        showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
+import "../features/remote_source/classes/remote_source_type.dart";
 import "../features/remote_source/widgets/source_type_icon.dart";
 import "../player/tag_cache.dart";
 import "cover_grid.dart";
@@ -95,7 +105,7 @@ class LibraryView extends StatefulWidget {
   final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
   /// By touch: reads the source with this id anew.
-  final void Function(String sourceId)? onRefresh;
+  final Future<void> Function(String sourceId)? onRefresh;
 
   /// By touch: the menu of tracks of the saved playlist with this id, the
   /// entries at [indices] (a mouse has Delete and Alt+arrows for these).
@@ -229,9 +239,12 @@ class _LibraryViewState extends State<LibraryView> {
   final Set<String> _collapsed = {};
 
   /// The source tree's width, dragged with the divider.
-  double _treeWidth = _minTreeWidth;
+  double _treeWidth = _defaultTreeWidth;
 
   static const double _minTreeWidth = 80;
+
+  /// How wide the sources are before they are resized.
+  static const double _defaultTreeWidth = 170;
 
   /// Where a shift-click on the artists and albums starts its range.
   String? _artistAnchor;
@@ -403,7 +416,9 @@ class _LibraryViewState extends State<LibraryView> {
     _bookLayout = saved.bookLayout;
     _movieLayout = saved.movieLayout;
     _videoSort = saved.videoSort;
-    _treeWidth = max(_minTreeWidth, saved.treeWidth);
+    _treeWidth = saved.treeWidth > 0
+        ? max(_minTreeWidth, saved.treeWidth)
+        : _defaultTreeWidth;
     _browserWidth = max(_minPaneWidth, saved.browserWidth);
     _hideWatched = saved.hideWatched;
     _hideListened = saved.hideListened;
@@ -434,6 +449,38 @@ class _LibraryViewState extends State<LibraryView> {
         if (mounted) _source?.onOpen?.call();
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(LibraryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final saved = widget.settings;
+    if (identical(saved, oldWidget.settings)) return;
+    // Preferences changed how things are sorted and filtered.
+    final changed =
+        _sortColumn != saved.sortColumn ||
+        _sortAscending != saved.sortAscending ||
+        _musicSortColumn != saved.musicSortColumn ||
+        _musicSortAscending != saved.musicSortAscending ||
+        _bookSortColumn != saved.bookSortColumn ||
+        _bookSortAscending != saved.bookSortAscending ||
+        _videoSort != saved.videoSort ||
+        _videoFilter != saved.videoFilter ||
+        _hideWatched != saved.hideWatched ||
+        _hideListened != saved.hideListened;
+    if (!changed) return;
+    setState(() {
+      _sortColumn = saved.sortColumn;
+      _sortAscending = saved.sortAscending;
+      _musicSortColumn = saved.musicSortColumn;
+      _musicSortAscending = saved.musicSortAscending;
+      _bookSortColumn = saved.bookSortColumn;
+      _bookSortAscending = saved.bookSortAscending;
+      _videoSort = saved.videoSort;
+      _videoFilter = saved.videoFilter;
+      _hideWatched = saved.hideWatched;
+      _hideListened = saved.hideListened;
+    });
   }
 
   /// Hands what is worth remembering to the app.
@@ -918,17 +965,18 @@ class _LibraryViewState extends State<LibraryView> {
     ValueChanged<LibraryColumn> onSort, {
     bool music = false,
     bool audiobooks = false,
+    bool arrow = true,
   }) => [
     for (final column in columns)
       NativeMenuItem(
         label: [
-          _columnLabel(
+          libraryColumnLabel(
             widget.localizations,
             column,
             music: music,
             audiobooks: audiobooks,
           ),
-          if (column == sorted) ascending ? "▲" : "▼",
+          if (arrow && column == sorted) ascending ? "▲" : "▼",
         ].join(" "),
         checked: column == sorted,
         onSelected: () => onSort(column),
@@ -961,14 +1009,6 @@ class _LibraryViewState extends State<LibraryView> {
   /// By touch: the buttons beside the layout buttons of the source shown.
   List<Widget> _tools(Widget sort) => [
     if (widget.onShowChoices != null) sort,
-    if (widget.onRefresh case final refresh?)
-      _TouchButton(
-        key: const ValueKey("library-refresh"),
-        colors: widget.colors,
-        label: "↻",
-        semanticLabel: widget.localizations.mlTouchRefresh,
-        onTap: () => refresh(_sourceId),
-      ),
   ];
 
   int _ratingOf(TrackTags track) =>
@@ -1860,6 +1900,10 @@ class _LibraryViewState extends State<LibraryView> {
                     // A tab with nothing to pick shows nothing of the source
                     // of the tab before (which is kept, out of sight).
                     final empty = widget.sourcesOnTop && _emptySection != null;
+                    // By touch, pulling a list down reads the source anew
+                    // (not a playlist, which has nothing to read).
+                    final onRefresh = widget.touch ? widget.onRefresh : null;
+                    final refresh = playlist == null ? onRefresh : null;
                     final body = Expanded(
                       child: Stack(
                         fit: StackFit.expand,
@@ -1868,9 +1912,23 @@ class _LibraryViewState extends State<LibraryView> {
                             offstage: empty,
                             child: KeyedSubtree(
                               key: _contentKey,
-                              child: content,
+                              child: onRefresh == null
+                                  ? content
+                                  : RefreshIndicator(
+                                      color: colors.current,
+                                      backgroundColor: colors.normalBg,
+                                      notificationPredicate: (note) =>
+                                          refresh != null &&
+                                          note.metrics.axis == Axis.vertical,
+                                      onRefresh: () =>
+                                          refresh?.call(_sourceId) ??
+                                          Future.value(),
+                                      child: content,
+                                    ),
                             ),
                           ),
+                          if (!empty && browsed != null)
+                            _LibraryLoading(library: browsed, colors: colors),
                           if (empty)
                             Positioned.fill(
                               child: Padding(
@@ -1993,6 +2051,7 @@ class _LibraryViewState extends State<LibraryView> {
                             onAdd: widget.onSavePlaylist ?? () {},
                             enqueueLabel: widget.localizations.mlEnqueue,
                             enabled: target.isNotEmpty,
+                            selected: _selected.length,
                             onPlay: () => widget.onPlay(target),
                             onEnqueue: () => widget.onEnqueue(target),
                           ),
@@ -2074,6 +2133,7 @@ class _LibraryViewState extends State<LibraryView> {
                             onAdd: widget.onAddMedia,
                             enqueueLabel: texts.mlEnqueue,
                             enabled: target.isNotEmpty,
+                            selected: _selected.length,
                             onPlay: () => widget.onPlay(target),
                             onEnqueue: () => widget.onEnqueue(target),
                           ),
@@ -2102,7 +2162,7 @@ class _LibraryViewState extends State<LibraryView> {
                                   label: source!.needsLogin
                                       ? widget.localizations.mlSourceSignInAgain
                                       : widget.localizations.skinBrowserRetry,
-                                  onTap: () => refresh(_sourceId),
+                                  onTap: () => unawaited(refresh(_sourceId)),
                                 ),
                               ],
                           ],
@@ -2247,9 +2307,6 @@ class _LibraryViewState extends State<LibraryView> {
                                 short: outer.maxHeight < _touchShortBelow,
                                 compact: widget.sourcesOnTop,
                                 localizations: widget.localizations,
-                                onRefresh: widget.onRefresh == null
-                                    ? null
-                                    : () => widget.onRefresh!(_sourceId),
                                 sortChoices: widget.onShowChoices == null
                                     ? const []
                                     : _sortChoices(
@@ -2260,7 +2317,30 @@ class _LibraryViewState extends State<LibraryView> {
                                             : _sortAscending,
                                         books ? _sortBooksBy : _sortBy,
                                         audiobooks: books,
+                                        arrow: false,
                                       ),
+                                sortAscending: books
+                                    ? _bookSortAscending
+                                    : _sortAscending,
+                                onFlipSort: () => setState(() {
+                                  if (books) {
+                                    _bookSortAscending = !_bookSortAscending;
+                                  } else {
+                                    _sortAscending = !_sortAscending;
+                                  }
+                                  _remember();
+                                }),
+                                toggles: [
+                                  _ViewToggle(
+                                    label: widget.localizations.mlHideListened,
+                                    value: _hideListened,
+                                    onChanged: (hide) => setState(() {
+                                      _hideListened = hide;
+                                      _selected = {};
+                                      _remember();
+                                    }),
+                                  ),
+                                ],
                                 tools: _tools(
                                   _sortButton(
                                     books ? _bookColumns : _columns,
@@ -2454,6 +2534,7 @@ class _LibraryViewState extends State<LibraryView> {
                                 onAdd: widget.onAddMedia,
                                 enqueueLabel: widget.localizations.mlEnqueue,
                                 enabled: target.isNotEmpty,
+                                selected: _selected.length,
                                 onPlay: () => widget.onPlay(target),
                                 onEnqueue: () => widget.onEnqueue(target),
                               ),
@@ -2647,7 +2728,7 @@ class _LibraryViewState extends State<LibraryView> {
                                         // The arrow says which way the
                                         // column is sorted; choosing it
                                         // again reverses it.
-                                        arrow: _musicSortAscending ? "▲" : "▼",
+                                        ascending: _musicSortAscending,
                                         onTap: () => _sortMusicBy(column),
                                       ),
                                 ];
@@ -2697,9 +2778,6 @@ class _LibraryViewState extends State<LibraryView> {
                               short: outer.maxHeight < _touchShortBelow,
                               compact: widget.sourcesOnTop,
                               localizations: widget.localizations,
-                              onRefresh: widget.onRefresh == null
-                                  ? null
-                                  : () => widget.onRefresh!(_sourceId),
                               sortChoices: widget.onShowChoices == null
                                   ? const []
                                   : _sortChoices(
@@ -2712,7 +2790,13 @@ class _LibraryViewState extends State<LibraryView> {
                                       _musicSortAscending,
                                       _sortMusicBy,
                                       music: true,
+                                      arrow: false,
                                     ),
+                              sortAscending: _musicSortAscending,
+                              onFlipSort: () => setState(() {
+                                _musicSortAscending = !_musicSortAscending;
+                                _remember();
+                              }),
                               tools: _tools(
                                 _sortButton(
                                   isMovies
@@ -2741,6 +2825,7 @@ class _LibraryViewState extends State<LibraryView> {
                                       onHide: _setHideWatched,
                                       onSort: _setVideoSort,
                                       onFilter: _setVideoFilter,
+                                      onShowChoices: widget.onShowChoices,
                                     )
                                   : null,
                               leading: _LayoutButtons(
@@ -3484,6 +3569,7 @@ class _LibraryViewState extends State<LibraryView> {
                               onAdd: widget.onAddMedia,
                               enqueueLabel: widget.localizations.mlEnqueue,
                               enabled: target.isNotEmpty,
+                              selected: _selected.length,
                               onPlay: () => widget.onPlay(target),
                               onEnqueue: () => widget.onEnqueue(target),
                             ),
@@ -3729,38 +3815,41 @@ class _HoverTipState extends State<_HoverTip> {
       onExit: (_) => _hide(),
       child: OverlayPortal(
         controller: _portal,
-        overlayChildBuilder: (context) => CompositedTransformFollower(
-          link: _link,
-          targetAnchor: Alignment.bottomLeft,
-          followerAnchor: Alignment.topLeft,
-          offset: const Offset(0, 3),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: widget.colors.normalBg.withAlpha(255),
-                  border: Border.all(color: _legible(widget.colors)),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    widget.message,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: _legible(widget.colors),
-                      fontSize: 11,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
+        overlayChildBuilder: (overlay) {
+          final tip = DecoratedBox(
+            decoration: BoxDecoration(
+              color: widget.colors.normalBg.withAlpha(255),
+              border: Border.all(color: _legible(widget.colors)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Text(
+                widget.message,
+                softWrap: false,
+                style: TextStyle(
+                  color: _legible(widget.colors),
+                  fontSize: 11,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ),
-          ),
-        ),
+          );
+          // In a window of its own where there are such, so that it isn't cut
+          // off at the edge of the library's window.
+          if (appTooltipWindowsAvailable(context)) {
+            return AppTooltipWindow(anchor: context, child: tip);
+          }
+          return CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 3),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IgnorePointer(child: tip),
+            ),
+          );
+        },
         child: widget.child,
       ),
     ),
@@ -3841,7 +3930,7 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
     final colors = widget.colors;
     final on = widget.on;
     final touch = _Touch.of(context);
-    final height = touch ? _touchButtonHeight - 2 : 14.0;
+    const height = _barButtonHeight;
     Widget part(Widget child, VoidCallback onTap, String tip, double width) =>
         _HoverTip(
           message: tip,
@@ -3850,17 +3939,13 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: SizedBox(
-              width: touch ? width * 2 : width,
+              width: width,
               height: height,
               child: Center(child: child),
             ),
           ),
         );
-    TextStyle style() => TextStyle(
-      color: on ? colors.current : colors.normal,
-      fontSize: 10,
-      height: 1,
-    );
+    final tint = on ? colors.current : colors.normal;
     return CompositedTransformTarget(
       link: _link,
       child: TapRegion(
@@ -3879,6 +3964,7 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                 groupId: this,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    borderRadius: _barRadius,
                     color: colors.normalBg.withAlpha(255),
                     border: Border.all(color: _legible(colors)),
                   ),
@@ -3902,6 +3988,7 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
+              borderRadius: _barRadius,
               color: on ? colors.selectedBg : colors.normalBg,
               border: Border.all(color: colors.normal.withAlpha(on ? 200 : 90)),
             ),
@@ -3909,10 +3996,15 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 part(
-                  Text("▦", style: style()),
+                  Icon(
+                    _layoutIcons[MusicLayout.covers],
+                    key: const ValueKey("layout-button:covers"),
+                    size: _barIconSize,
+                    color: tint,
+                  ),
                   widget.onSelect,
                   widget.label,
-                  18,
+                  _barButtonWidth,
                 ),
                 SizedBox(
                   height: height,
@@ -3921,7 +4013,17 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                     child: const SizedBox(width: 1),
                   ),
                 ),
-                part(Text("▾", style: style()), _toggle, widget.sizeLabel, 12),
+                part(
+                  Icon(
+                    Icons.arrow_drop_down,
+                    key: const ValueKey("cover-size-toggle"),
+                    size: _barIconSize,
+                    color: tint,
+                  ),
+                  _toggle,
+                  widget.sizeLabel,
+                  _barButtonWidth * 0.7,
+                ),
               ],
             ),
           ),
@@ -4070,8 +4172,7 @@ class _LayoutButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (onPicked != null) return _layoutSheetRows(this);
-    final touch = _Touch.of(context);
-    Widget button(MusicLayout own, String glyph, String label) {
+    Widget button(MusicLayout own, String label) {
       final on = layout == own;
       return Semantics(
         button: true,
@@ -4083,23 +4184,22 @@ class _LayoutButtons extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => onLayout(own),
             child: DecoratedBox(
+              key: ValueKey("layout-button:${own.name}"),
               decoration: BoxDecoration(
+                borderRadius: _barRadius,
                 color: on ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(on ? 200 : 90),
                 ),
               ),
               child: SizedBox(
-                width: touch ? 38 : 18,
-                height: touch ? _touchButtonHeight - 2 : 14,
+                width: _barButtonWidth,
+                height: _barButtonHeight,
                 child: Center(
-                  child: Text(
-                    glyph,
-                    style: TextStyle(
-                      color: on ? colors.current : colors.normal,
-                      fontSize: 10,
-                      height: 1,
-                    ),
+                  child: Icon(
+                    _layoutIcons[own],
+                    size: _barIconSize,
+                    color: on ? colors.current : colors.normal,
                   ),
                 ),
               ),
@@ -4126,21 +4226,15 @@ class _LayoutButtons extends StatelessWidget {
           switch (own) {
             MusicLayout.tracks => button(
               own,
-              "≡",
               switch (kind) {
                 _LayoutKind.movies => localizations.mlLayoutMovies,
                 _LayoutKind.shows => localizations.mlLayoutEpisodes,
                 _ => localizations.mlLayoutTracks,
               },
             ),
-            MusicLayout.drill => button(
-              own,
-              "▥",
-              localizations.mlLayoutDrill,
-            ),
+            MusicLayout.drill => button(own, localizations.mlLayoutDrill),
             MusicLayout.browser => button(
               own,
-              "◧",
               switch (kind) {
                 _LayoutKind.books => localizations.mlLayoutBooksList,
                 _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
@@ -4150,7 +4244,6 @@ class _LayoutButtons extends StatelessWidget {
             ),
             MusicLayout.split => button(
               own,
-              "▤",
               switch (kind) {
                 _LayoutKind.books => localizations.mlLayoutBooksSplit,
                 _LayoutKind.shows => localizations.mlLayoutShowsSplit,
@@ -4175,7 +4268,6 @@ class _LayoutButtons extends StatelessWidget {
             ),
             MusicLayout.covers => button(
               own,
-              "▦",
               switch (kind) {
                 _LayoutKind.books => localizations.mlLayoutBookCovers,
                 _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
@@ -4934,14 +5026,29 @@ class _SplitPane extends StatelessWidget {
     );
     Widget heading(int column, String label, {double? width}) {
       final sorted = panel.sort.column == column;
-      final text = Text(
-        sorted ? "$label ${panel.sort.ascending ? "▲" : "▼"}" : label,
+      final name = Text(
+        label,
         textAlign: column == 0 ? TextAlign.start : TextAlign.right,
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,
         style: style(colors.normal),
       );
+      final text = !sorted
+          ? name
+          : Row(
+              key: ValueKey(
+                "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
+              ),
+              mainAxisAlignment: column == 0
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.end,
+              children: [
+                Flexible(child: name),
+                const SizedBox(width: 2),
+                _sortArrow(panel.sort.ascending, colors.normal),
+              ],
+            );
       final tappable = _Tap(
         behavior: HitTestBehavior.opaque,
         onTap: () => panel.onSort(column),
@@ -5146,15 +5253,22 @@ class _SearchRow extends StatelessWidget {
     this.compact = false,
     this.localizations,
     this.sortChoices = const [],
-    this.onRefresh,
+    this.sortAscending,
+    this.onFlipSort,
+    this.toggles = const [],
   });
 
-  /// On a phone: the layout, sort, filters and refresh are in the View sheet
+  /// On a phone: the layout, sort and filters are in the View sheet
   /// behind one button, with [localizations] for its words.
   final bool compact;
   final AppLocalizations? localizations;
   final List<NativeMenuItem> sortChoices;
-  final VoidCallback? onRefresh;
+  final bool? sortAscending;
+  final VoidCallback? onFlipSort;
+
+  /// On a phone: filters shown in the sheet as rows with a switch, in place
+  /// of [trailing].
+  final List<_ViewToggle> toggles;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -5184,60 +5298,13 @@ class _SearchRow extends StatelessWidget {
 
   Widget _touched(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final field = DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: colors.normal.withAlpha(140)),
-          color: colors.normalBg,
-        ),
-        child: SizedBox(
-          height: compact ? _compactTarget : _touchButtonHeight,
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: focusNode.requestFocus,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Stack(
-                        children: [
-                          if (controller.text.isEmpty)
-                            IgnorePointer(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: colors.normal.withAlpha(120),
-                                ),
-                              ),
-                            ),
-                          SizedBox(
-                            height: 18,
-                            child: _SearchField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              colors: colors,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (controller.text.isNotEmpty)
-                _TouchButton(
-                  key: const ValueKey("library-search-clear"),
-                  colors: colors,
-                  label: "×",
-                  semanticLabel: clearLabel,
-                  onTap: controller.clear,
-                ),
-            ],
-          ),
-        ),
+      final field = _LibrarySearchBar(
+        controller: controller,
+        focusNode: focusNode,
+        colors: colors,
+        hint: label,
+        clearLabel: clearLabel,
+        height: compact ? _compactTarget : _barHeight,
       );
       if (compact && localizations != null) {
         return Padding(
@@ -5255,16 +5322,23 @@ class _SearchRow extends StatelessWidget {
                       ? leading as _LayoutButtons
                       : null,
                   sortChoices: sortChoices,
-                  filters: trailing,
-                  onRefresh: onRefresh,
+                  filters: toggles.isEmpty ? trailing : null,
+                  toggles: toggles,
+                  sortAscending: sortAscending,
+                  onFlipSort: onFlipSort,
                 ),
               ),
             ],
           ),
         );
       }
+      // Side by side where both fit (a tablet), or where there is no
+      // height for two lines.
+      final wide = box.maxWidth >= _narrow + _stackBelow;
+      final sideBySide = wide || short;
+      // Side by side, the layout buttons go before the field, the rest after.
       final buttons = [
-        ?leading,
+        if (!sideBySide) ?leading,
         ...tools,
         ?trailing,
       ];
@@ -5279,14 +5353,15 @@ class _SearchRow extends StatelessWidget {
           ],
         ),
       );
-      // Side by side where both fit (a tablet), or where there is no
-      // height for two lines.
-      final wide = box.maxWidth >= _narrow + _stackBelow;
       return Padding(
         padding: const EdgeInsets.all(3),
-        child: wide || short
+        child: sideBySide
             ? Row(
                 children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 6),
+                  ],
                   Expanded(child: field),
                   const SizedBox(width: 6),
                   ConstrainedBox(
@@ -5321,25 +5396,13 @@ class _SearchRow extends StatelessWidget {
             leading!,
             const SizedBox(width: 6),
           ],
-          Text("$label:"),
-          const SizedBox(width: 4),
           Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(color: colors.normal.withAlpha(140)),
-                color: colors.normalBg,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                child: SizedBox(
-                  height: 14,
-                  child: _SearchField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    colors: colors,
-                  ),
-                ),
-              ),
+            child: _LibrarySearchBar(
+              controller: controller,
+              focusNode: focusNode,
+              colors: colors,
+              hint: label,
+              clearLabel: clearLabel,
             ),
           ),
           if (trailing != null && !below) ...[
@@ -5381,6 +5444,66 @@ class _SearchRow extends StatelessWidget {
   );
 }
 
+/// Shows, over the library, that [library] is being read: a bar along the
+/// top, and a spinner in the middle while there is nothing to list yet, in
+/// case the status bar is out of sight.
+class _LibraryLoading extends StatelessWidget {
+  const _LibraryLoading({required this.library, required this.colors});
+
+  final MediaLibrary library;
+  final PlEditConfig colors;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) {
+      if (!library.scanning) return const SizedBox.shrink();
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            children: [
+              if (library.isEmpty)
+                Center(
+                  child: CircularProgressIndicator(
+                    key: const ValueKey("library-loading-spinner"),
+                    color: colors.current,
+                  ),
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: LinearProgressIndicator(
+                  key: const ValueKey("library-loading"),
+                  minHeight: 3,
+                  color: colors.current,
+                  backgroundColor: colors.normal.withAlpha(40),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The triangle before a heading that opens and folds: down while open.
+class _Disclosure extends StatelessWidget {
+  const _Disclosure({required this.open, required this.color});
+
+  final bool open;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    open ? Icons.arrow_drop_down : Icons.arrow_right,
+    key: ValueKey(open ? "disclosure:open" : "disclosure:closed"),
+    size: 14,
+    color: color,
+  );
+}
+
 /// One line of the compact library's menu: what it says, whether it is the
 /// choice made (with the arrow of the sort direction, for a sorted column),
 /// and what choosing it does. An empty label is a divider.
@@ -5389,13 +5512,15 @@ class _MenuEntry {
     required this.label,
     required this.active,
     this.onTap,
-    this.arrow,
+    this.ascending,
   });
 
   final String label;
   final bool active;
   final VoidCallback? onTap;
-  final String? arrow;
+
+  /// Which way a sorted column goes, shown by an arrow; null for no arrow.
+  final bool? ascending;
 }
 
 /// The search field and the menu button of the compact library.
@@ -5420,6 +5545,7 @@ class _CompactBar extends StatelessWidget {
         Expanded(
           child: DecoratedBox(
             decoration: BoxDecoration(
+              borderRadius: _barRadius,
               border: Border.all(color: colors.normal.withAlpha(140)),
               color: colors.normalBg,
             ),
@@ -5482,6 +5608,7 @@ class _CompactMenuState extends State<_CompactMenu> {
                   style: text.copyWith(decoration: TextDecoration.none),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
+                      borderRadius: _barRadius,
                       color: colors.normalBg.withAlpha(255),
                       border: Border.all(color: _legible(colors)),
                     ),
@@ -5524,21 +5651,34 @@ class _CompactMenuState extends State<_CompactMenu> {
                                           horizontal: 4,
                                           vertical: 1,
                                         ),
-                                        child: Text(
-                                          entry.arrow != null && entry.active
-                                              ? "${entry.arrow} ${entry.label}"
-                                              : entry.active
-                                              ? "• ${entry.label}"
-                                              : entry.label,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: entry.active
-                                                ? colors.current
-                                                : colors.normal,
-                                            fontSize: 11,
-                                          ),
+                                        child: Row(
+                                          children: [
+                                            if (entry.ascending case final up?
+                                                when entry.active) ...[
+                                              _sortArrow(
+                                                up,
+                                                colors.current,
+                                              ),
+                                              const SizedBox(width: 3),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                entry.ascending == null &&
+                                                        entry.active
+                                                    ? "• ${entry.label}"
+                                                    : entry.label,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: entry.active
+                                                      ? colors.current
+                                                      : colors.normal,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -5558,20 +5698,19 @@ class _CompactMenuState extends State<_CompactMenu> {
             onTap: () => _portal.isShowing ? _portal.hide() : _portal.show(),
             child: DecoratedBox(
               decoration: BoxDecoration(
+                borderRadius: _barRadius,
                 color: colors.normalBg,
                 border: Border.all(color: colors.normal.withAlpha(90)),
               ),
               child: SizedBox(
-                width: 18,
-                height: 14,
+                width: _barButtonWidth,
+                height: _barButtonHeight,
                 child: Center(
-                  child: Text(
-                    "☰",
-                    style: TextStyle(
-                      color: colors.normal,
-                      fontSize: 10,
-                      height: 1,
-                    ),
+                  child: Icon(
+                    Icons.menu,
+                    key: const ValueKey("compact-menu-icon"),
+                    size: _barIconSize,
+                    color: colors.normal,
                   ),
                 ),
               ),
@@ -5599,7 +5738,12 @@ class _VideoControls extends StatelessWidget {
     required this.hideTip,
     required this.onHide,
     this.onlyHide = false,
+    this.onShowChoices,
   });
+
+  /// Shows the choices of a dropdown outside the window, where the host can;
+  /// without it they open in the library.
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
   /// The toggle that leaves out what was watched (or listened to), and
   /// whether it is the only control.
@@ -5620,46 +5764,76 @@ class _VideoControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = localizations;
-    Widget button(String text, String tip, VoidCallback onTap, bool active) =>
-        _HoverTip(
-          message: tip,
-          colors: colors,
-          child: _Tap(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: active ? colors.selectedBg : colors.normalBg,
-                border: Border.all(
-                  color: colors.normal.withAlpha(active ? 200 : 90),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: SizedBox(
-                  height: (_Touch.maybeOf(context)?.compact ?? false)
-                      ? _compactTarget
-                      : _Touch.of(context)
-                      ? _touchButtonHeight - 2
-                      : 14,
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      text,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: active ? colors.current : colors.normal,
-                        fontSize: 10,
-                        height: 1,
-                      ),
-                    ),
+    Widget button(
+      String text,
+      String tip,
+      VoidCallback onTap,
+      bool active, {
+      bool? checkbox,
+      IconData? icon,
+    }) => _HoverTip(
+      message: tip,
+      colors: colors,
+      child: _Tap(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          // A toggle has its box: no outline, nor a color when on.
+          decoration: checkbox != null
+              ? BoxDecoration(color: colors.normalBg)
+              : BoxDecoration(
+                  borderRadius: _barRadius,
+                  color: active ? colors.selectedBg : colors.normalBg,
+                  border: Border.all(
+                    color: colors.normal.withAlpha(active ? 200 : 90),
                   ),
                 ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: SizedBox(
+              height: (_Touch.maybeOf(context)?.compact ?? false)
+                  ? _compactTarget
+                  : _barButtonHeight,
+              child: Center(
+                widthFactor: 1,
+                child: () {
+                  final style = TextStyle(
+                    color: active ? colors.current : colors.normal,
+                    fontSize: 12,
+                    height: 1,
+                  );
+                  final label = Text(
+                    text,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: style,
+                  );
+                  // A toggle has its box, saying whether it is on; a sort its
+                  // arrow.
+                  final lead = checkbox != null
+                      ? Icon(
+                          checkbox
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          key: ValueKey("hide-checkbox:$checkbox"),
+                          size: _barIconSize,
+                          color: style.color,
+                        )
+                      : icon == null
+                      ? null
+                      : Icon(icon, size: _barIconSize, color: style.color);
+                  if (lead == null) return label;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [lead, const SizedBox(width: 3), label],
+                  );
+                }(),
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
     final sortName = switch (sort) {
       VideoSort.name => l.mlVideoSortName,
       VideoSort.watched => l.mlVideoSortWatched,
@@ -5676,28 +5850,207 @@ class _VideoControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!onlyHide) ...[
-          button(
-            "↓ $sortName",
-            l.mlVideoSortTip,
-            () => onSort(
-              VideoSort.values[(sort.index + 1) % VideoSort.values.length],
-            ),
-            sort != VideoSort.name,
+          _DropdownButton(
+            key: const ValueKey("video-sort"),
+            colors: colors,
+            icon: Icons.sort,
+            tip: "${l.mlVideoSortTip}: $sortName",
+            active: sort != VideoSort.name,
+            onShowChoices: onShowChoices,
+            choices: [
+              for (final own in VideoSort.values)
+                NativeMenuItem(
+                  label: switch (own) {
+                    VideoSort.name => l.mlVideoSortName,
+                    VideoSort.watched => l.mlVideoSortWatched,
+                    VideoSort.aired => l.mlVideoSortAired,
+                    VideoSort.added => l.mlVideoSortAdded,
+                  },
+                  checked: own == sort,
+                  onSelected: () => onSort(own),
+                ),
+            ],
           ),
           const SizedBox(width: 2),
-          button(
-            filterName,
-            l.mlVideoFilterTip,
-            () => onFilter(
-              VideoFilter.values[(filter.index + 1) %
-                  VideoFilter.values.length],
-            ),
-            filter != VideoFilter.all,
+          _DropdownButton(
+            key: const ValueKey("video-filter"),
+            colors: colors,
+            icon: Icons.filter_list,
+            tip: "${l.mlVideoFilterTip}: $filterName",
+            active: filter != VideoFilter.all,
+            onShowChoices: onShowChoices,
+            choices: [
+              for (final own in VideoFilter.values)
+                NativeMenuItem(
+                  label: switch (own) {
+                    VideoFilter.all => l.mlVideoFilterAll,
+                    VideoFilter.watching =>
+                      shows
+                          ? l.mlVideoFilterWatching
+                          : l.mlVideoFilterInProgress,
+                    VideoFilter.unwatched => l.mlVideoFilterUnwatched,
+                  },
+                  checked: own == filter,
+                  onSelected: () => onFilter(own),
+                ),
+            ],
           ),
           const SizedBox(width: 2),
         ],
-        button(hideLabel, hideTip, () => onHide(!hide), hide),
+        button(hideLabel, hideTip, () => onHide(!hide), hide, checkbox: hide),
       ],
+    );
+  }
+}
+
+/// A button with an icon and a little arrow that opens a list to choose from:
+/// natively where the host shows [onShowChoices], else below the button.
+class _DropdownButton extends StatefulWidget {
+  const _DropdownButton({
+    required this.colors,
+    required this.icon,
+    required this.tip,
+    required this.choices,
+    required this.active,
+    this.onShowChoices,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final String tip;
+  final List<NativeMenuItem> choices;
+
+  /// Whether a choice other than the first is made.
+  final bool active;
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
+  @override
+  State<_DropdownButton> createState() => _DropdownButtonState();
+}
+
+class _DropdownButtonState extends State<_DropdownButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+
+  void _open() {
+    if (widget.onShowChoices case final show?) {
+      show(widget.choices);
+    } else {
+      _portal.isShowing ? _portal.hide() : _portal.show();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final tint = widget.active ? colors.current : colors.normal;
+    return CompositedTransformTarget(
+      link: _link,
+      child: TapRegion(
+        groupId: this,
+        onTapOutside: (_) => _portal.hide(),
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 3),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: TapRegion(
+                groupId: this,
+                child: IntrinsicWidth(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: _barRadius,
+                      color: colors.normalBg.withAlpha(255),
+                      border: Border.all(color: _legible(colors)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final choice in widget.choices)
+                          _Tap(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _portal.hide();
+                              choice.onSelected?.call();
+                            },
+                            child: ColoredBox(
+                              color: choice.checked
+                                  ? colors.selectedBg
+                                  : colors.normalBg,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  choice.label,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    color: choice.checked
+                                        ? colors.current
+                                        : colors.normal,
+                                    fontSize: 12,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child: Semantics(
+            button: true,
+            label: widget.tip,
+            excludeSemantics: true,
+            child: _HoverTip(
+              message: widget.tip,
+              colors: colors,
+              child: _Tap(
+                behavior: HitTestBehavior.opaque,
+                onTap: _open,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: _barRadius,
+                    color: widget.active ? colors.selectedBg : colors.normalBg,
+                    border: Border.all(
+                      color: colors.normal.withAlpha(widget.active ? 200 : 90),
+                    ),
+                  ),
+                  child: SizedBox(
+                    height: _barButtonHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(widget.icon, size: _barIconSize, color: tint),
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: _barIconSize,
+                            color: tint,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -5779,6 +6132,15 @@ String _sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
     };
 
 /// The tree of sources: each section's heading, with its sources under it.
+/// The size of the icons of the source tree's rows.
+const double _sourceIconSize = 14;
+
+/// Where the icon of a source starts: under the icon of its section, which
+/// comes after the section's triangle. Its text, or that of a source with no
+/// icon, starts where the section's text does.
+const double _iconInset = 3 + 14;
+const double _textInset = _iconInset + _sourceIconSize + 5;
+
 class _SourceTree extends StatelessWidget {
   const _SourceTree({
     required this.skin,
@@ -5813,15 +6175,22 @@ class _SourceTree extends StatelessWidget {
     final rows = <_BrowserRow>[
       for (final section in sections) ...[
         _BrowserRow(
-          "${collapsed.contains(section.id) ? "▸" : "▾"} "
-          "${_sectionHeading(localizations, section)}",
+          _sectionHeading(localizations, section),
           0,
           false,
           () => onSection(section.id),
+          expanded: !collapsed.contains(section.id),
+          icon: _sectionIcon(section.kind),
         ),
         if (!collapsed.contains(section.id))
           if (section.sources.isEmpty && section.actions.isEmpty)
-            _BrowserRow(localizations.mlSectionNoSources, 1, false, () {})
+            _BrowserRow(
+              localizations.mlSectionNoSources,
+              1,
+              false,
+              () {},
+              inset: _textInset,
+            )
           else ...[
             for (final source in section.sources)
               _BrowserRow(
@@ -5830,6 +6199,11 @@ class _SourceTree extends StatelessWidget {
                 source.id == selectedId,
                 () => onSource(source.id),
                 onSecondaryTap: sourceMenu(source),
+                icon: source.icon,
+                logo: source.type,
+                inset: source.icon != null || source.type != null
+                    ? _iconInset
+                    : _textInset,
                 // Dropping a playlist's own entries on it would only copy them.
                 acceptsDrag: source.playlistId == null
                     ? null
@@ -5837,7 +6211,13 @@ class _SourceTree extends StatelessWidget {
                 onDrop: (drag) => onDrop(source, drag),
               ),
             for (final action in section.actions)
-              _BrowserRow(action.label, 1, false, action.onTap),
+              _BrowserRow(
+                action.label,
+                1,
+                false,
+                action.onTap,
+                inset: _textInset,
+              ),
           ],
       ],
     ];
@@ -5970,9 +6350,26 @@ class _BrowserRow {
     this.onDrop,
     this.trailing,
     this.bold = false,
+    this.expanded,
+    this.icon,
+    this.logo,
+    this.inset,
   });
 
   final String text;
+
+  /// How far in the row starts, in place of [indent]'s.
+  final double? inset;
+
+  /// What stands for the row, before its text.
+  final IconData? icon;
+
+  /// The kind of server a source is of, whose logo stands for it (in place of
+  /// [icon]).
+  final RemoteSourceType? logo;
+
+  /// For the heading of a section: whether it is open, shown by a triangle.
+  final bool? expanded;
 
   /// Whether the text is bold, to set the row apart from the others.
   final bool bold;
@@ -6026,9 +6423,41 @@ class _BrowserItem extends StatelessWidget {
           child: ColoredBox(
             color: highlight ? colors.selectedBg : colors.normalBg,
             child: Padding(
-              padding: EdgeInsets.only(left: 3.0 + row.indent * 8),
+              padding: EdgeInsets.only(left: row.inset ?? 3.0 + row.indent * 8),
               child: Row(
                 children: [
+                  if (row.expanded case final open?)
+                    _Disclosure(
+                      open: open,
+                      color: highlight ? colors.current : colors.normal,
+                    ),
+                  if (row.logo != null || row.icon != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 5),
+                      child: SizedBox(
+                        width: _sourceIconSize,
+                        height: _sourceIconSize,
+                        child: Center(
+                          child: switch (row.logo) {
+                            final type? => SourceTypeLogo(
+                              type,
+                              width: _sourceIconSize - 2,
+                              textColor: highlight
+                                  ? colors.current
+                                  : colors.normal,
+                              iconColor: highlight
+                                  ? colors.current
+                                  : colors.normal,
+                            ),
+                            null => Icon(
+                              row.icon,
+                              size: _sourceIconSize,
+                              color: highlight ? colors.current : colors.normal,
+                            ),
+                          },
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: Text(
                       row.text,
@@ -6220,7 +6649,7 @@ enum LibraryColumn {
     number => _numberWidth,
     album => _podcastWidth,
     title => null,
-    published => _publishedWidth,
+    published => _publishedTimeWidth,
     length => _lengthWidth,
     progress => _progressWidth,
     artist => _podcastWidth,
@@ -6229,7 +6658,7 @@ enum LibraryColumn {
     season => _numberWidth + 20,
     episode => _numberWidth + 20,
     year => _numberWidth + 12,
-    aired => _publishedWidth,
+    aired => _publishedTimeWidth,
     added => _publishedWidth,
     lastWatched => _publishedWidth,
     rating => _ratingWidth,
@@ -6505,7 +6934,7 @@ class _PodcastBrowser extends StatelessWidget {
         ? picked.single
         : (podcasts.length == 1 ? podcasts.single : null);
     final details = episode != null
-        ? _episodeDetails(episode)
+        ? _episodeDetails(context, episode)
         : (podcast == null ? null : _podcastDetails(podcast));
     ({String strong, String rest}) count(({int total, int unplayed}) c) =>
         (strong: "${c.unplayed}", rest: " (${c.total})");
@@ -6641,11 +7070,12 @@ class _PodcastBrowser extends StatelessWidget {
   }
 
   /// What to say of [track], an episode.
-  _Details _episodeDetails(TrackTags track) => _Details(
+  _Details _episodeDetails(BuildContext context, TrackTags track) => _Details(
     title: track.title ?? _TrackItem.label(track),
     meta: [
       ?track.album,
-      if (track.published != null) _TrackItem.date(track.published),
+      if (track.published != null)
+        _deviceDate(context, track.published, withTime: true),
       if (track.duration != null) _TrackItem.time(track.duration),
     ].join("  ·  "),
     text: track.description,
@@ -6862,11 +7292,21 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                 horizontal: 3,
                 vertical: _Touch.of(context) ? 6 : 1,
               ),
-              child: Text(
-                "${widget.collapsed ? "▸" : "▾"} ${widget.label}",
-                maxLines: 1,
-                softWrap: false,
-                style: style(),
+              child: Row(
+                children: [
+                  _Disclosure(
+                    open: !widget.collapsed,
+                    color: style().color ?? colors.normal,
+                  ),
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: style(),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -7103,6 +7543,7 @@ class _TrackTableState extends State<_TrackTable> {
         columns: widget.columns,
         widths: widget.widths,
         controller: _compactRows,
+        fillProgress: !widget.music,
       );
     }
     return _wide();
@@ -7216,13 +7657,16 @@ class _TrackTableState extends State<_TrackTable> {
 const double _numberWidth = 36;
 const double _podcastWidth = 120;
 const double _publishedWidth = 84;
+
+/// A date with its hours and minutes (`Sep 26, 2023, 8:30 AM`).
+const double _publishedTimeWidth = 152;
 const double _lengthWidth = 60;
 const double _progressWidth = 72;
 const double _ratingWidth = 58;
 const double _genreWidth = 90;
 
 /// What the heading of [column] says.
-String _columnLabel(
+String libraryColumnLabel(
   AppLocalizations localizations,
   LibraryColumn column, {
   bool music = false,
@@ -7292,7 +7736,7 @@ class _EpisodeHeader extends StatelessWidget {
   final void Function(LibraryColumn column, double width) onResizeColumn;
   final ValueChanged<LibraryColumn> onResetColumn;
 
-  String _label(LibraryColumn column) => _columnLabel(
+  String _label(LibraryColumn column) => libraryColumnLabel(
     localizations,
     column,
     music: music,
@@ -7330,23 +7774,41 @@ class _EpisodeHeader extends StatelessWidget {
     Widget cell(LibraryColumn own) {
       final label = _label(own);
       final fromLeft = flex >= 0 && columns.indexOf(own) > flex;
-      Widget text(String shown, {Color? background}) => ColoredBox(
-        color: background ?? const Color(0x00000000),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _cellGap),
-          child: Text(
-            shown,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colors.normal,
-              fontSize: 11,
-              decoration: TextDecoration.none,
-            ),
+      Widget text(String shown, {Color? background, bool? ascending}) {
+        final name = Text(
+          shown,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: colors.normal,
+            fontSize: 11,
+            decoration: TextDecoration.none,
           ),
-        ),
-      );
+        );
+        return ColoredBox(
+          color: background ?? const Color(0x00000000),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+            child: ascending == null
+                ? name
+                : Row(
+                    key: ValueKey("sorted:$shown:${ascending ? "up" : "down"}"),
+                    // At the top, where the heading without an arrow is.
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(child: name),
+                      const SizedBox(width: 2),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: _sortArrow(ascending, colors.normal),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      }
+
       final width = _widthOf(widths, own);
       final cell = Builder(
         builder: (cellContext) => Stack(
@@ -7379,9 +7841,8 @@ class _EpisodeHeader extends StatelessWidget {
                               : Border(left: BorderSide(color: colors.current)),
                         ),
                         child: text(
-                          column == own
-                              ? "$label ${ascending ? "▲" : "▼"}"
-                              : label,
+                          label,
+                          ascending: column == own ? ascending : null,
                         ),
                       ),
                     ),
@@ -7529,7 +7990,12 @@ class _TrackList extends StatelessWidget {
     this.widths = const {},
     this.controller,
     this.showScrollbar = true,
+    this.fillProgress = false,
   });
+
+  /// Whether a phone's rows are filled, from the left, as far as each was
+  /// played (the episodes of podcasts and the parts of audiobooks).
+  final bool fillProgress;
 
   /// The columns of podcast episodes, in order; null for the plain rows of
   /// a track list.
@@ -7587,6 +8053,7 @@ class _TrackList extends StatelessWidget {
         colors: colors,
         columns: columns,
         widths: widths,
+        fillProgress: fillProgress,
         selected: selected.contains(track.path),
         onSelect: () => onSelect(track.path),
         onPlay: () => onPlay(track.path),
@@ -7617,7 +8084,11 @@ class _TrackItem extends StatelessWidget {
     this.onDropped,
     this.columns,
     this.widths = const {},
+    this.fillProgress = false,
   });
+
+  /// Whether a phone's row is filled as far as it was played.
+  final bool fillProgress;
 
   /// Shows the columns of a podcast episode, in order; null for a track's
   /// plain row.
@@ -7684,6 +8155,7 @@ class _TrackItem extends StatelessWidget {
         columns: columns,
         selected: selected,
         selecting: touch.selecting,
+        progress: fillProgress ? track.progress : null,
         color: color,
         onSelect: onSelect,
         onPlay: onPlay,
@@ -7750,19 +8222,19 @@ class _TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.aired => Text(
-          date(track.published),
+          _deviceDate(context, track.published, withTime: true),
           maxLines: 1,
           softWrap: false,
           style: style,
         ),
         LibraryColumn.added => Text(
-          date(track.added),
+          _deviceDate(context, track.added),
           maxLines: 1,
           softWrap: false,
           style: style,
         ),
         LibraryColumn.lastWatched => Text(
-          date(track.lastWatched),
+          _deviceDate(context, track.lastWatched),
           maxLines: 1,
           softWrap: false,
           style: style,
@@ -7775,7 +8247,7 @@ class _TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.published => Text(
-          date(track.published),
+          _deviceDate(context, track.published, withTime: true),
           maxLines: 1,
           softWrap: false,
           style: style,
@@ -7973,6 +8445,7 @@ class _StatusRow extends StatelessWidget {
     required this.onAdd,
     required this.enqueueLabel,
     required this.enabled,
+    required this.selected,
     required this.onPlay,
     required this.onEnqueue,
   });
@@ -7987,8 +8460,20 @@ class _StatusRow extends StatelessWidget {
   final VoidCallback onAdd;
   final String enqueueLabel;
   final bool enabled;
+
+  /// How many tracks are selected; with none, the buttons act on all shown.
+  final int selected;
   final VoidCallback onPlay;
   final VoidCallback onEnqueue;
+
+  /// What the Enqueue button says: what it enqueues.
+  String get enqueueText => selected == 0
+      ? localizations.mlEnqueueAll
+      : localizations.mlEnqueueSelected;
+
+  /// What the Play button says: what it plays.
+  String get playText =>
+      selected == 0 ? localizations.mlPlayAll : localizations.mlPlaySelected;
 
   @override
   Widget build(BuildContext context) {
@@ -8015,29 +8500,40 @@ class _StatusRow extends StatelessWidget {
         ),
       );
     }
+    Widget button(String label, bool on, VoidCallback onTap) => _TouchButton(
+      colors: colors,
+      label: label,
+      enabled: on,
+      onTap: onTap,
+      height: _barHeight,
+      padding: _TouchStatusRow._statusButtonPadding,
+    );
     return Padding(
-      padding: const EdgeInsets.all(2),
-      // The same strip as under the visualization and the video.
-      child: StripFrame(
-        child: Padding(
-          padding: const EdgeInsets.only(left: 2),
-          child: Row(
-            children: [
-              StripButton(label: addLabel, onPressed: onAdd),
-              const SizedBox(width: 2),
-              Expanded(child: status),
-              StripButton(
-                label: enqueueLabel,
-                enabled: enabled,
-                onPressed: onEnqueue,
+      padding: const EdgeInsets.all(3),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.3),
+              child: button(addLabel, true, onAdd),
+            ),
+            const SizedBox(width: 6),
+            // The status takes what the buttons don't, which keeps them at
+            // the right. In a window too narrow for all of it, the buttons
+            // give way (their labels are cut) once the status has.
+            Expanded(child: status),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: button(enqueueText, enabled, onEnqueue)),
+                  const SizedBox(width: 4),
+                  Flexible(child: button(playText, enabled, onPlay)),
+                ],
               ),
-              StripButton(
-                label: playLabel,
-                enabled: enabled,
-                onPressed: onPlay,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -8120,7 +8616,7 @@ class _SkinList extends StatefulWidget {
     this.showScrollbar = true,
   });
 
-  static const double rowHeight = 14;
+  static const double rowHeight = 22;
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
@@ -8169,7 +8665,10 @@ class _SkinListState extends State<_SkinList> {
         ).copyWith(scrollbars: false, overscroll: false),
         child: ListView.builder(
           controller: _controller,
-          physics: const ClampingScrollPhysics(),
+          // Even a short list can be pulled down, to read the source anew.
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
           padding: EdgeInsets.zero,
           itemCount: widget.itemCount,
           itemExtent: _rowHeightOf(context),
@@ -8262,11 +8761,13 @@ class _SearchField extends StatefulWidget {
     required this.controller,
     required this.focusNode,
     required this.colors,
+    this.fontSize = 11,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final PlEditConfig colors;
+  final double fontSize;
 
   @override
   State<_SearchField> createState() => _SearchFieldState();
@@ -8279,7 +8780,7 @@ class _SearchFieldState extends State<_SearchField> {
       focusNode: widget.focusNode,
       style: TextStyle(
         color: _legible(widget.colors),
-        fontSize: 11,
+        fontSize: widget.fontSize,
         fontFamily: widget.colors.fontName.isEmpty
             ? "Arial"
             : widget.colors.fontName,
@@ -8309,6 +8810,135 @@ class _SearchFieldState extends State<_SearchField> {
     cursor: SystemMouseCursors.text,
     child: Overlay(initialEntries: [_entry]),
   );
+}
+
+/// The search bar above a library, as the playlist's: a box with the hint in
+/// it, a magnifier at its right end that gives way to a button that clears the
+/// search once there is text to clear.
+class _LibrarySearchBar extends StatelessWidget {
+  const _LibrarySearchBar({
+    required this.controller,
+    required this.focusNode,
+    required this.colors,
+    required this.hint,
+    this.clearLabel,
+    this.height = _barHeight,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final PlEditConfig colors;
+
+  /// What the empty box says.
+  final String hint;
+
+  /// What the clear button is called, for those who can't see it.
+  final String? clearLabel;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = colors.normal;
+    final fontSize = height > _barHeight ? 14.0 : 12.0;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final empty = controller.text.isEmpty;
+        final button = height - 10;
+        return SizedBox(
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: _barRadius,
+              border: Border.all(color: tint.withAlpha(140)),
+              color: colors.normalBg,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 4, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: focusNode.requestFocus,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Stack(
+                          children: [
+                            if (empty)
+                              IgnorePointer(
+                                child: Text(
+                                  hint,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: tint.withAlpha(150),
+                                    fontSize: fontSize,
+                                  ),
+                                ),
+                              ),
+                            SizedBox(
+                              height: fontSize + 6,
+                              child: _SearchField(
+                                controller: controller,
+                                focusNode: focusNode,
+                                colors: colors,
+                                fontSize: fontSize,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  if (empty)
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        key: const ValueKey("library-search-icon"),
+                        width: button,
+                        height: button,
+                        child: Icon(
+                          Icons.search,
+                          size: button - 4,
+                          color: tint,
+                        ),
+                      ),
+                    )
+                  else
+                    Semantics(
+                      button: true,
+                      label: clearLabel,
+                      excludeSemantics: clearLabel != null,
+                      child: _Tap(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: controller.clear,
+                        child: DecoratedBox(
+                          key: const ValueKey("library-search-clear"),
+                          decoration: BoxDecoration(
+                            borderRadius: _barRadius,
+                            color: tint.withAlpha(30),
+                            border: Border.all(color: tint.withAlpha(180)),
+                          ),
+                          child: SizedBox(
+                            width: button,
+                            height: button,
+                            child: Icon(
+                              Icons.close,
+                              size: button - 6,
+                              color: colors.current,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// The bar between the artists and the tracks: drag it sideways to resize

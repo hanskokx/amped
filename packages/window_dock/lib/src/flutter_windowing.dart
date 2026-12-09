@@ -14,6 +14,7 @@ import "package:flutter/src/foundation/_features.dart";
 import "package:flutter/src/widgets/_window.dart";
 import "package:flutter/src/widgets/_window_linux.dart";
 import "package:flutter/src/widgets/_window_macos.dart";
+import "package:flutter/src/widgets/_window_positioner.dart";
 import "package:flutter/src/widgets/_window_win32.dart";
 import "package:flutter/widgets.dart";
 
@@ -210,4 +211,94 @@ class AppWindowViews extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ViewCollection(views: windows);
+}
+
+/// Whether [AppTooltipWindow] can show a tip from [context]: the windowing
+/// API is on and [context] is in one of its windows.
+bool appTooltipWindowsAvailable(BuildContext context) =>
+    isWindowingEnabled && WindowScope.maybeOf(context) != null;
+
+/// A tip in a window of its own, hung below the widget [anchor] belongs to, so
+/// that it isn't cut off by the edges of the window it is for. The window
+/// opens when this is built and closes when it is removed. Use only where
+/// [appTooltipWindowsAvailable].
+class AppTooltipWindow extends StatefulWidget {
+  const AppTooltipWindow({
+    required this.anchor,
+    required this.child,
+    this.gap = 3,
+    super.key,
+  });
+
+  /// The context of the widget the tip is for.
+  final BuildContext anchor;
+
+  /// The tip, laid out at its own size.
+  final Widget child;
+
+  /// How far below [anchor] the tip is.
+  final double gap;
+
+  @override
+  State<AppTooltipWindow> createState() => _AppTooltipWindowState();
+}
+
+class _AppTooltipWindowState extends State<AppTooltipWindow> {
+  TooltipWindowController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final parent = WindowScope.maybeOf(widget.anchor);
+    final box = widget.anchor.findRenderObject();
+    if (parent == null || box is! RenderBox || !box.attached) return;
+    // The window's positions are in the pixels the framework passes to the
+    // platform, which Linux leaves to the app to scale.
+    final scale = DesktopScale.factor;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    _controller = TooltipWindowController(
+      parent: parent,
+      anchorRect: Rect.fromLTWH(
+        rect.left * scale,
+        rect.top * scale,
+        rect.width * scale,
+        rect.height * scale,
+      ),
+      positioner: WindowPositioner(
+        parentAnchor: WindowPositionerAnchor.bottomLeft,
+        childAnchor: WindowPositionerAnchor.topLeft,
+        offset: Offset(0, widget.gap * scale),
+        // Kept on the screen: slid sideways, or above the anchor at the
+        // bottom of it.
+        constraintAdjustment: const WindowPositionerConstraintAdjustment(
+          slideX: true,
+          flipY: true,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller?.destroy();
+    _controller = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null) return const SizedBox.shrink();
+    final direction = Directionality.of(widget.anchor);
+    return ViewAnchor(
+      view: TooltipWindow(
+        controller: controller,
+        child: Directionality(
+          textDirection: direction,
+          child: DesktopScaledMedia(child: widget.child),
+        ),
+      ),
+      child: const SizedBox.shrink(),
+    );
+  }
 }

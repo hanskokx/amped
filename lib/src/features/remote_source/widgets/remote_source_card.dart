@@ -7,12 +7,11 @@ import "source_panel.dart";
 import "source_type_icon.dart";
 
 /// An added source: what and where it is, and how loading it went. Pressing
-/// it edits it; removing it is confirmed in the card first.
-class RemoteSourceCard extends StatefulWidget {
+/// it edits it; it is removed from its settings.
+class RemoteSourceCard extends StatelessWidget {
   const RemoteSourceCard({
     required this.source,
     required this.onEdit,
-    required this.onRemove,
     this.loading = false,
     this.error,
     super.key,
@@ -20,7 +19,6 @@ class RemoteSourceCard extends StatefulWidget {
 
   final RemoteSourceConfig source;
   final VoidCallback onEdit;
-  final VoidCallback onRemove;
 
   /// Whether the source's tracks are loading.
   final bool loading;
@@ -29,17 +27,9 @@ class RemoteSourceCard extends StatefulWidget {
   final String? error;
 
   @override
-  State<RemoteSourceCard> createState() => _RemoteSourceCardState();
-}
-
-class _RemoteSourceCardState extends State<RemoteSourceCard> {
-  bool _confirming = false;
-
-  @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final source = widget.source;
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -49,9 +39,9 @@ class _RemoteSourceCardState extends State<RemoteSourceCard> {
       // Their "user" is a stand-in, or an application's key.
       _ => source.server,
     };
-    final error = widget.error;
+    final error = this.error;
     return SourcePanel(
-      onTap: _confirming ? null : widget.onEdit,
+      onTap: onEdit,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
         child: Column(
@@ -76,7 +66,7 @@ class _RemoteSourceCardState extends State<RemoteSourceCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (widget.loading)
+                      if (loading)
                         Text(localizations.librarySourceLoading, style: quiet)
                       else if (error != null)
                         Text(
@@ -90,48 +80,13 @@ class _RemoteSourceCardState extends State<RemoteSourceCard> {
                     ],
                   ),
                 ),
-                if (!_confirming) ...[
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: localizations.libraryEditSource,
-                    onPressed: widget.onEdit,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    tooltip: localizations.libraryRemoveSource,
-                    onPressed: () => setState(() => _confirming = true),
-                  ),
-                ],
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  tooltip: localizations.libraryEditSource,
+                  onPressed: onEdit,
+                ),
               ],
             ),
-            if (_confirming) ...[
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      localizations.libraryRemoveConfirm(source.name),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => setState(() => _confirming = false),
-                    child: Text(localizations.cancel),
-                  ),
-                  const SizedBox(width: 4),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.error,
-                      foregroundColor: theme.colorScheme.onError,
-                    ),
-                    onPressed: widget.onRemove,
-                    child: Text(localizations.libraryRemoveSource),
-                  ),
-                ],
-              ),
-            ],
           ],
         ),
       ),

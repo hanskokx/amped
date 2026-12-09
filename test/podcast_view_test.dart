@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "dart:typed_data";
 import "dart:ui" as ui;
 
@@ -80,13 +82,14 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
-          data: const MediaQueryData(size: Size(500, 300)),
+          data: const MediaQueryData(size: Size(560, 300)),
           child: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: 500,
+              width: 560,
               height: 300,
               child: LibraryView(
+                settings: const LibraryViewSettings(treeWidth: 80),
                 library: MediaLibrary(),
                 sections: [
                   LibrarySourceSection(
@@ -154,6 +157,62 @@ void main() {
     expect(shown(), ["Bravo", "Alpha", "Charlie"]);
   });
 
+  testWidgets("a source being read shows a loading indicator", (tester) async {
+    final done = Completer<void>();
+    final library = MediaLibrary();
+    final filling = library.fill((add, _) => done.future);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(500, 300)),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 500,
+              height: 300,
+              child: LibraryView(
+                settings: const LibraryViewSettings(treeWidth: 80),
+                library: MediaLibrary(),
+                sections: [
+                  LibrarySourceSection(
+                    id: "podcasts",
+                    kind: LibrarySourceKind.podcasts,
+                    sources: [
+                      LibrarySource(
+                        id: "p",
+                        label: "Show",
+                        library: library,
+                        podcast: true,
+                      ),
+                    ],
+                  ),
+                ],
+                colors: const PlEditConfig(),
+                localizations: l,
+                onPlay: (_) {},
+                onEnqueue: (_) {},
+                onAddMedia: () {},
+                onContextMenu: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text("Show"));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey("library-loading")), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey("library-loading-spinner")),
+      findsOneWidget,
+    );
+    done.complete();
+    await filling;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey("library-loading")), findsNothing);
+  });
+
   testWidgets("hide listened to leaves out the finished episodes", (
     tester,
   ) async {
@@ -170,6 +229,7 @@ void main() {
               width: 500,
               height: 300,
               child: LibraryView(
+                settings: const LibraryViewSettings(treeWidth: 80),
                 library: MediaLibrary(),
                 sections: [
                   LibrarySourceSection(
@@ -200,8 +260,11 @@ void main() {
     await tester.tap(find.text("Show"));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("Bravo"), findsOneWidget);
+    // The box beside the label says whether it is on.
+    expect(find.byKey(const ValueKey("hide-checkbox:false")), findsOneWidget);
     await tester.tap(find.text(l.mlHideListened));
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey("hide-checkbox:true")), findsOneWidget);
     // Bravo was heard to the end; the others were not.
     expect(find.text("Bravo"), findsNothing);
     expect(find.text("Alpha"), findsOneWidget);
@@ -236,6 +299,7 @@ void main() {
               width: 800,
               height: 300,
               child: LibraryView(
+                settings: const LibraryViewSettings(treeWidth: 80),
                 library: MediaLibrary(),
                 sections: [
                   LibrarySourceSection(
@@ -270,7 +334,10 @@ void main() {
     expect(find.text("Other"), findsNWidgets(2)); // in the list and a row
     await tester.tap(find.text(l.mlColumnPodcast));
     await tester.pump();
-    expect(find.text("${l.mlColumnPodcast} ▲"), findsOneWidget);
+    expect(
+      find.byKey(ValueKey("sorted:${l.mlColumnPodcast}:up")),
+      findsOneWidget,
+    );
     // One podcast picked: its name is no news.
     await tester.tap(find.text("Other").first);
     await tester.pump();
@@ -293,6 +360,7 @@ void main() {
               width: 360,
               height: 300,
               child: LibraryView(
+                settings: const LibraryViewSettings(treeWidth: 80),
                 library: MediaLibrary(),
                 sections: [
                   LibrarySourceSection(
@@ -732,7 +800,10 @@ void main() {
           ],
         ),
       );
-      expect(find.text("${l.mlColumnEpisode} ▲"), findsOneWidget);
+      expect(
+        find.byKey(ValueKey("sorted:${l.mlColumnEpisode}:up")),
+        findsOneWidget,
+      );
       expect(
         tester.getTopLeft(find.textContaining(l.mlColumnLength)).dx,
         lessThan(tester.getTopLeft(find.textContaining(l.mlColumnNumber)).dx),

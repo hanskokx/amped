@@ -127,6 +127,8 @@ class _CoverGridState extends State<CoverGrid> {
             ).copyWith(scrollbars: false, overscroll: false),
             child: GridView.builder(
               controller: widget.controller,
+              // Even a few covers can be pulled down, to read the source anew.
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(4),
               gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: widget.tileWidth,

@@ -16,6 +16,7 @@ import "../../../../remote/browser_sign_in.dart";
 import "../../../../remote/remote_credentials.dart";
 import "../../../remote_source/classes/remote_source_type.dart";
 import "../../../remote_source/widgets/preferences_subpage_header.dart";
+import "../../../remote_source/widgets/remove_source_button.dart";
 import "../../../remote_source/widgets/source_panel.dart";
 import "../../../remote_source/widgets/source_type_icon.dart";
 
@@ -323,6 +324,18 @@ class _SourceFormState extends State<SourceForm> {
                     ..._fields(context),
                     _gap,
                     _options(context),
+                    if (editing != null) ...[
+                      const SizedBox(height: 24),
+                      RemoveSourceButton(
+                        confirmation: localizations.libraryRemoveConfirm(
+                          editing.name,
+                        ),
+                        onRemove: () {
+                          unawaited(widget.sources.remove(editing.id));
+                          widget.onDone();
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
