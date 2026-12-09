@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The Equalizer's AUTO now picks a preset by genre for the tracks of
+  remote sources, as it does for files.
+- [mobile] The Equalizer's AUTO now picks a preset by genre for the songs of the
+  phone's music library, as it does for files.
+- [mobile] The Equalizer's preset list now shows a checkmark by the preset in
+  use.
 - [mobile] MISC > File info now opens the info page at once instead of a
   sheet with one item. With several tracks picked, the title shows which one
   you are on ("2 of 5"), and Next goes on to the following track. A stream or

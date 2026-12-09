@@ -269,6 +269,33 @@ void main() {
     });
   });
 
+  group("EQ AUTO for a source track", () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test("picks the preset of its genre, as for a file", () async {
+      const location = "amped-source://music/42";
+      player.playlist.clear();
+      await player.playlist.add([location]);
+      player.playlist.setCurrent(0);
+      player.playlist.currentEntry!.genres = const ["Rock"];
+      final rock = (await EqPresets.byName("Rock"))!;
+      player.setEqAuto(true);
+      await pumpEventQueue();
+      expect(player.preamp, rock.preamp);
+      expect(player.eqBands, rock.bands);
+    });
+
+    test("leaves a stream alone", () async {
+      player.playlist.clear();
+      await player.playlist.add(["http://example.com/radio"]);
+      player.playlist.setCurrent(0);
+      player.playlist.currentEntry!.genres = const ["Rock"];
+      player.setEqAuto(true);
+      await pumpEventQueue();
+      expect(player.eqBands, everyElement(31));
+    });
+  });
+
   group("Resuming a source track", () {
     test(
       "seeks to the offered position, and not when none is offered",
