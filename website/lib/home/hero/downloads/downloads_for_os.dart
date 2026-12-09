@@ -32,6 +32,7 @@ class DownloadsForOS extends StatelessComponent {
                 display: Display.flex,
                 alignItems: AlignItems.center,
                 gap: Gap.all(8.px),
+                minWidth: Unit.zero,
               ),
               [
                 // Package type badge
@@ -89,17 +90,59 @@ class _DownloadLinkState extends State<DownloadLink> {
 
   @override
   Component build(BuildContext context) {
-    return div([
+    return div(
+      // Lets the row shrink below the width of its filename, so the filename
+      // can be shortened rather than push the page wider than the screen.
+      // `contain: inline-size` keeps the filename from counting towards the
+      // width of the list, which the unseen copy of every row sets instead.
+      styles: Styles(minWidth: Unit.zero, raw: {'flex': '1 1 0', 'contain': 'inline-size'}),
+      [
       a(
         href: component.url,
+        classes: 'download-link',
         target: Target.blank,
         onClick: () {
           if (help != null) setState(() => modalOpen = true);
           window.open(component.url.toString(), '_blank', 'noopener,noreferrer');
         },
-        [Component.text(component.name)],
+        [
+          // The name is cut in the middle, where there's no room for all of
+          // it, so that the end (the format) always shows.
+          span(classes: 'download-link-head', [Component.text(_head)]),
+          span(classes: 'download-link-tail', [Component.text(_tail)]),
+        ],
       ),
       ?help?.modal(open: modalOpen, onClose: _close),
     ]);
   }
+
+  /// How much of the end of a filename stays in view.
+  static const int _tailLength = 12;
+
+  String get _head => component.name.length > _tailLength
+      ? component.name.substring(0, component.name.length - _tailLength)
+      : component.name;
+
+  String get _tail => component.name.length > _tailLength
+      ? component.name.substring(component.name.length - _tailLength)
+      : '';
 }
+
+/// How a download's filename is cut to fit, with its end always in view.
+@css
+List<StyleRule> get downloadLinkStyles => [
+  css('.download-link').styles(
+    display: Display.inlineFlex,
+    alignItems: AlignItems.baseline,
+    maxWidth: 100.percent,
+    raw: {'white-space': 'nowrap'},
+  ),
+  css('.download-link-head').styles(
+    minWidth: Unit.zero,
+    overflow: Overflow.hidden,
+    textOverflow: TextOverflow.ellipsis,
+  ),
+  css('.download-link-tail').styles(raw: {'flex': 'none'}),
+  // The arrow after the link stays whole.
+  css('.download-link::after').styles(raw: {'flex': 'none', 'align-self': 'center'}),
+];
