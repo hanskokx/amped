@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] The volume slider now matches the phone's volume: it moves with the
+  volume buttons, and dragging it changes the phone's volume.
 - [mobile] When a remote source can't load because its login was lost or
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others
