@@ -22,6 +22,9 @@ list each, such as `[macos] [linux]`.
   phone's music library, as it does for files.
 - [mobile] The Equalizer's preset list now shows a checkmark by the preset in
   use.
+- [mobile] Tapping the fullscreen visualizer now fades in playback controls:
+  previous and next track, back and forward 15 seconds, play/pause and exit
+  fullscreen. They fade out again after a few seconds or another tap.
 - [mobile] The volume slider now matches the phone's volume: it moves with the
   volume buttons, and dragging it changes the phone's volume.
 - [mobile] When a remote source can't load because its login was lost or
