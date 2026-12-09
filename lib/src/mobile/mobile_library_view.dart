@@ -154,6 +154,9 @@ const phoneLibrarySettings = LibraryViewSettings(
     LibraryColumn.number,
     LibraryColumn.album,
   ],
+  // Episodes and parts are listed, with the picture of their podcast or book.
+  podcastLayout: MusicLayout.tracks,
+  bookLayout: MusicLayout.tracks,
   coverCollapsed: true,
 );
 

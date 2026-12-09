@@ -1,22 +1,39 @@
 import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
+import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
 
-  Future<void> pump(WidgetTester tester, {required bool audiobooks}) async {
+  /// A one pixel PNG, the picture of every podcast.
+  final picture = Uint8List.fromList(const [
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, //
+    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
+    0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0,
+    0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+  ]);
+
+  Future<void> pump(
+    WidgetTester tester, {
+    required bool audiobooks,
+    LibraryViewSettings settings = const LibraryViewSettings(),
+  }) async {
     final library = MediaLibrary();
     await library.fill(
       (add, _) async => add([
         const TrackTags(
           "done",
           album: "Book",
+          imageUrl: "http://example.com/book.png",
           title: "One",
           trackNumber: 1,
           progress: 1,
@@ -44,6 +61,8 @@ void main() {
           body: LibraryView(
             touch: true,
             sourcesOnTop: true,
+            settings: settings,
+            coverProvider: (url) => MemoryImage(picture),
             library: MediaLibrary(),
             sections: [
               LibrarySourceSection(
@@ -103,4 +122,27 @@ void main() {
     expect(find.text("1:05:09"), findsOneWidget);
     expect(find.textContaining("%"), findsNothing);
   });
+
+  for (final audiobooks in [false, true]) {
+    testWidgets(
+      "a phone lists the ${audiobooks ? "parts" : "episodes"} alone, "
+      "each with a rounded picture",
+      (tester) async {
+        await pump(
+          tester,
+          audiobooks: audiobooks,
+          settings: const LibraryViewSettings(
+            podcastLayout: MusicLayout.tracks,
+            bookLayout: MusicLayout.tracks,
+          ),
+        );
+        // No list of books or podcasts, no panels: the rows, with a picture.
+        expect(find.text(l.mlAllAudiobooks), findsNothing);
+        expect(find.text(l.mlAllPodcasts), findsNothing);
+        expect(find.text("Two"), findsOneWidget);
+        expect(find.byType(ClipRRect), findsNWidgets(3));
+        expect(find.byType(Image), findsNWidgets(3));
+      },
+    );
+  }
 }

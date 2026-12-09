@@ -40,6 +40,10 @@ list each, such as `[macos] [linux]`.
 - [all] Podcast episodes and audiobooks now continue where you left off without
   asking. A new **Resume podcasts and audiobooks automatically** setting in
   Preferences turns it off, which brings the question back.
+- [all] Podcasts and audiobooks have an **Episodes only** / **Parts only**
+  layout: one list, each row with the picture of its podcast or book, rounded
+  at the corners. A phone starts with it, as the panels of the audiobook
+  layout were no use on a small screen.
 - [desktop] In Preferences, **Media Sources** is now under **Media Library**.
   It lists your folders too: add one with **Local Folder**. A source is removed
   with the red button in its settings, which asks first, and no longer from its

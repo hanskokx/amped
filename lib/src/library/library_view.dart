@@ -413,7 +413,11 @@ class _LibraryViewState extends State<LibraryView> {
     _movieColumns = saved.movieColumns;
     _showColumns = saved.showColumns;
     _musicLayout = saved.musicLayout;
-    _bookLayout = saved.bookLayout;
+    // The panels of the split layout are no use on a phone: the parts are
+    // listed, with the books' covers.
+    _bookLayout = widget.sourcesOnTop && saved.bookLayout == MusicLayout.split
+        ? MusicLayout.tracks
+        : saved.bookLayout;
     _movieLayout = saved.movieLayout;
     _videoSort = saved.videoSort;
     _treeWidth = saved.treeWidth > 0
@@ -2376,11 +2380,13 @@ class _LibraryViewState extends State<LibraryView> {
                                   layout: books ? _bookLayout : _podcastLayout,
                                   layouts: books
                                       ? const [
+                                          MusicLayout.tracks,
                                           MusicLayout.browser,
                                           MusicLayout.split,
                                           MusicLayout.covers,
                                         ]
                                       : const [
+                                          MusicLayout.tracks,
                                           MusicLayout.browser,
                                           MusicLayout.covers,
                                         ],
@@ -2459,6 +2465,9 @@ class _LibraryViewState extends State<LibraryView> {
                                   colors: colors,
                                   localizations: widget.localizations,
                                   audiobooks: source?.audiobooks ?? false,
+                                  episodesOnly:
+                                      (books ? _bookLayout : _podcastLayout) ==
+                                      MusicLayout.tracks,
                                   podcasts: titles,
                                   counts: _episodeCounts(
                                     browsed.tracks,
@@ -4145,7 +4154,9 @@ class _LayoutButtons extends StatelessWidget {
     MusicLayout.drill => localizations.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
       _LayoutKind.movies => localizations.mlLayoutMovies,
-      _LayoutKind.shows => localizations.mlLayoutEpisodes,
+      _LayoutKind.shows ||
+      _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+      _LayoutKind.books => localizations.mlLayoutParts,
       _ => localizations.mlLayoutTracks,
     },
     MusicLayout.browser => switch (kind) {
@@ -4228,7 +4239,9 @@ class _LayoutButtons extends StatelessWidget {
               own,
               switch (kind) {
                 _LayoutKind.movies => localizations.mlLayoutMovies,
-                _LayoutKind.shows => localizations.mlLayoutEpisodes,
+                _LayoutKind.shows ||
+                _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+                _LayoutKind.books => localizations.mlLayoutParts,
                 _ => localizations.mlLayoutTracks,
               },
             ),
@@ -6761,6 +6774,7 @@ class _PodcastBrowser extends StatelessWidget {
     required this.onSplitWeights,
     required this.onGroupMenu,
     required this.audiobooks,
+    required this.episodesOnly,
     required this.podcasts,
     required this.counts,
     required this.picked,
@@ -6826,6 +6840,9 @@ class _PodcastBrowser extends StatelessWidget {
   /// Whether these are audiobooks: books and their parts rather than
   /// podcasts and their episodes.
   final bool audiobooks;
+
+  /// Whether only the episodes are listed, each with its podcast's picture.
+  final bool episodesOnly;
   final List<String> podcasts;
 
   /// How many episodes each podcast has, and how many of them are not
@@ -6918,12 +6935,29 @@ class _PodcastBrowser extends StatelessWidget {
             onResizeColumn: onResizeColumn,
             onResetColumn: onResetColumn,
           );
+    final pictures = <String?, String?>{};
+    String? pictureOf(TrackTags track) =>
+        track.imageUrl ??
+        pictures.putIfAbsent(track.album, () => _podcastCover(track.album));
     final Widget episodes = _PaneFocus(
       id: "tracks",
       focus: focus,
       onFocus: onFocus,
       colors: colors,
-      child: tracksTable,
+      child: episodesOnly
+          ? _RowCovers(
+              cover: (track) => _RowCover(
+                key: ValueKey("row-cover:${pictureOf(track)}"),
+                colors: colors,
+                icon: audiobooks ? Icons.menu_book : Icons.podcasts,
+                load: switch (pictureOf(track)) {
+                  final url? => () async => coverProvider(url),
+                  null => null,
+                },
+              ),
+              child: tracksTable,
+            )
+          : tracksTable,
     );
     // What the details show: the episode selected, else the podcast picked
     // (or the only one).
@@ -6978,7 +7012,9 @@ class _PodcastBrowser extends StatelessWidget {
     // One podcast has nothing to pick between.
     final panels = this.panels;
     final cover = this.cover;
-    final Widget main = cover != null
+    final Widget main = episodesOnly
+        ? episodes
+        : cover != null
         ? _SplitPanels(
             skin: skin,
             colors: colors,

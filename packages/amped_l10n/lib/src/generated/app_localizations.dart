@@ -5048,6 +5048,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By book, then part'**
   String get mediaLibraryPrefsBookDefault;
+
+  /// Media Library layout button for audiobooks: the parts of all the books in one list.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts only'**
+  String get mlLayoutParts;
 }
 
 class _AppLocalizationsDelegate

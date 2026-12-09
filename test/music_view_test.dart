@@ -1148,10 +1148,12 @@ void main() {
       expect(find.text("Single"), findsOneWidget);
     });
 
-    testWidgets("have a button for the list of books beside the parts, "
-        "and another for the panels", (tester) async {
+    testWidgets("have a button for the parts alone, one for the list of books "
+        "beside the parts, and another for the panels", (tester) async {
       await showBooks(tester);
-      expect(find.byKey(const ValueKey("layout-button:tracks")), findsNothing);
+      // The parts alone: the list of books is gone.
+      await tapKey(tester, "layout-button:tracks");
+      expect(find.text(l.mlAllAudiobooks), findsNothing);
       await tapKey(tester, "layout-button:browser");
       expect(find.text(l.mlAllAudiobooks), findsOneWidget);
       expect(find.textContaining(l.mlColumnAuthor), findsNothing);

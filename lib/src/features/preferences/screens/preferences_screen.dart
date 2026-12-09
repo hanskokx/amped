@@ -62,7 +62,9 @@ class PreferencesScreen extends StatelessWidget {
                         player: shell.player,
                       ),
                       PreferencesPage.mediaLibrary => MediaLibraryPage(
-                        shell: shell,
+                        changes: shell.libraryPreferencesChanged,
+                        settings: () => shell.libraryViewSettings,
+                        onChange: shell.changeLibraryViewSettings,
                       ),
                       PreferencesPage.mediaSources => LibraryPreferencesPage(
                         shell: shell,

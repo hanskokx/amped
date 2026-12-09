@@ -616,6 +616,86 @@ String _deviceDate(
 
 /// A track or episode on a phone: its title, and under it what the columns
 /// would have shown. While selecting, a box on the left says which are.
+/// Hands the compact rows below it a picture to show before each row, made
+/// from the row's track.
+class _RowCovers extends InheritedWidget {
+  const _RowCovers({required this.cover, required super.child});
+
+  final Widget Function(TrackTags track) cover;
+
+  static Widget Function(TrackTags track)? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RowCovers>()?.cover;
+
+  @override
+  bool updateShouldNotify(_RowCovers old) => false;
+}
+
+/// How big the picture before a row is, and how rounded.
+const double _rowCoverSize = 44;
+const double _rowCoverRadius = 8;
+
+/// The picture before a row: loaded when [load] gives it, with [icon] in its
+/// place until then, and where there is none.
+class _RowCover extends StatefulWidget {
+  const _RowCover({
+    required this.colors,
+    required this.icon,
+    required this.load,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final Future<ImageProvider?> Function()? load;
+
+  @override
+  State<_RowCover> createState() => _RowCoverState();
+}
+
+class _RowCoverState extends State<_RowCover> {
+  ImageProvider? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final image = await widget.load?.call();
+    if (mounted && image != null) setState(() => _image = image);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_rowCoverRadius),
+        child: SizedBox.square(
+          dimension: _rowCoverSize,
+          child: image == null
+              ? ColoredBox(
+                  color: widget.colors.normal.withAlpha(30),
+                  child: Icon(
+                    widget.icon,
+                    size: 22,
+                    color: widget.colors.normal.withAlpha(140),
+                  ),
+                )
+              : Image(
+                  image: image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stack) => ColoredBox(
+                    color: widget.colors.normal.withAlpha(30),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactTrackRow extends StatelessWidget {
   const _CompactTrackRow({
     required this.track,
@@ -705,6 +785,11 @@ class _CompactTrackRow extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 10),
+                  ],
+                  if (_RowCovers.maybeOf(context)?.call(track)
+                      case final cover?) ...[
+                    cover,
                     const SizedBox(width: 10),
                   ],
                   Expanded(

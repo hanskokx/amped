@@ -3450,5 +3450,9 @@
   "mediaLibraryPrefsBookDefault": "By book, then part",
   "@mediaLibraryPrefsBookDefault": {
       "description": "Choice of sorting audiobooks: by book, then by part."
+  },
+  "mlLayoutParts": "Parts only",
+  "@mlLayoutParts": {
+    "description": "Media Library layout button for audiobooks: the parts of all the books in one list."
   }
 }

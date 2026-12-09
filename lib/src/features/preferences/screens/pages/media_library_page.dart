@@ -1,7 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:flutter/foundation.dart" show ValueListenable;
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_shell.dart";
 import "../../../../app/content_width.dart";
 import "../../../../library/library_view.dart";
 import "../../../../library/library_view_settings.dart";
@@ -10,20 +10,36 @@ import "../../../../library/library_view_settings.dart";
 /// lists. The library remembers what is picked in it, and what is picked here
 /// changes that, the library taking it up at once.
 class MediaLibraryPage extends StatelessWidget {
-  const MediaLibraryPage({required this.shell, super.key});
+  const MediaLibraryPage({
+    required this.changes,
+    required this.settings,
+    required this.onChange,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  /// Notifies when the library's settings are changed from elsewhere.
+  final ValueListenable<int> changes;
+
+  /// The settings now.
+  final LibraryViewSettings Function() settings;
+
+  /// Changes the settings: what [edit] makes of them is kept, and the library
+  /// takes it up.
+  final void Function(
+    LibraryViewSettings Function(LibraryViewSettings settings) edit,
+  )
+  onChange;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: shell.libraryPreferencesChanged,
+    valueListenable: changes,
     builder: (context, _, _) {
       final l = AppLocalizations.of(context);
       final theme = Theme.of(context);
-      final settings = shell.libraryViewSettings;
+      final current = settings();
       void change(
         LibraryViewSettings Function(LibraryViewSettings settings) edit,
-      ) => shell.changeLibraryViewSettings(edit);
+      ) => onChange(edit);
 
       Widget heading(String text) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 4),
@@ -115,27 +131,27 @@ class MediaLibraryPage extends StatelessWidget {
             heading(l.mediaLibraryPrefsVideos),
             choice(
               l.mediaLibraryPrefsSortBy,
-              settings.videoSort,
+              current.videoSort,
               VideoSort.values,
               videoSort,
               (sort) => change((s) => s.copyWith(videoSort: sort)),
             ),
             choice(
               l.mediaLibraryPrefsShow,
-              settings.videoFilter,
+              current.videoFilter,
               VideoFilter.values,
               videoFilter,
               (filter) => change((s) => s.copyWith(videoFilter: filter)),
             ),
             toggle(
               l.mlHideWatched,
-              settings.hideWatched,
+              current.hideWatched,
               (on) => change((s) => s.copyWith(hideWatched: on)),
             ),
             heading(l.mediaLibraryPrefsMusic),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
-              settings.musicSortColumn,
+              current.musicSortColumn,
               musicSorts,
               (column) => column == null
                   ? l.mediaLibraryPrefsAsLibrary
@@ -148,14 +164,14 @@ class MediaLibraryPage extends StatelessWidget {
             ),
             toggle(
               l.mediaLibraryPrefsAscending,
-              settings.musicSortAscending,
+              current.musicSortAscending,
               (on) => change((s) => s.copyWith(musicSortAscending: on)),
             ),
             heading(l.mediaLibraryPrefsPodcasts),
             choice(
               l.mediaLibraryPrefsSortBy,
-              episodeSorts.contains(settings.sortColumn)
-                  ? settings.sortColumn
+              episodeSorts.contains(current.sortColumn)
+                  ? current.sortColumn
                   : LibraryColumn.published,
               episodeSorts,
               (column) => libraryColumnLabel(l, column),
@@ -163,14 +179,14 @@ class MediaLibraryPage extends StatelessWidget {
             ),
             toggle(
               l.mediaLibraryPrefsAscending,
-              settings.sortAscending,
+              current.sortAscending,
               (on) => change((s) => s.copyWith(sortAscending: on)),
             ),
             heading(l.mediaLibraryPrefsAudiobooks),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
-              bookSorts.contains(settings.bookSortColumn)
-                  ? settings.bookSortColumn
+              bookSorts.contains(current.bookSortColumn)
+                  ? current.bookSortColumn
                   : null,
               bookSorts,
               (column) => column == null
@@ -184,13 +200,13 @@ class MediaLibraryPage extends StatelessWidget {
             ),
             toggle(
               l.mediaLibraryPrefsAscending,
-              settings.bookSortAscending,
+              current.bookSortAscending,
               (on) => change((s) => s.copyWith(bookSortAscending: on)),
             ),
             heading(l.mediaLibraryPrefsListened),
             toggle(
               l.mlHideListened,
-              settings.hideListened,
+              current.hideListened,
               (on) => change((s) => s.copyWith(hideListened: on)),
             ),
           ],

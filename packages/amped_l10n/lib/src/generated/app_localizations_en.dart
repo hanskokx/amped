@@ -2997,4 +2997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaLibraryPrefsBookDefault => 'By book, then part';
+
+  @override
+  String get mlLayoutParts => 'Parts only';
 }
