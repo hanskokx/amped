@@ -4647,6 +4647,12 @@ abstract class AppLocalizations {
   /// **'Amped needs permission to read your music.'**
   String get mobileNeedsAccess;
 
+  /// macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped isn\'t allowed to read \"{folder}\". Allow it in System Settings > Privacy & Security > Files and Folders.'**
+  String macFolderAccessNeeded(String folder);
+
   /// Phone and tablet app: button that opens the system's settings.
   ///
   /// In en, this message translates to:

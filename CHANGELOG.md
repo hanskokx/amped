@@ -17,6 +17,13 @@ list each, such as `[macos] [linux]`.
 ## Unreleased
 
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
+- [android] Amped now asks for permission to read your music again when a track
+  won't play because it was refused or taken back, and when it starts with
+  folders already in the Media Library, instead of failing with "permission
+  denied". If you refuse, it tells you where to change it.
+- [macos] When a track won't play because macOS refused Amped access to its
+  folder, Amped now says so and where to allow it, instead of skipping through
+  the playlist.
 
 ## 0.2.1
 

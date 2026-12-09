@@ -398,6 +398,12 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   /// Set by the app, which asks the user whether to continue there.
   Future<Duration?> Function(PlaylistEntry entry)? resumeOffer;
 
+  /// Asked when [entry], the track at the index, can't be opened. Returns
+  /// whether it dealt with that (asked for the permission to read it and
+  /// tried again, or told the user it is missing), so playback stops where
+  /// it is rather than skipping on to tracks that fail the same way.
+  Future<bool> Function(PlaylistEntry entry, int index)? onUnreadable;
+
   /// Told where the user is in a track of a remote source (a podcast
   /// episode), now and then while it plays and when it stops, pauses, is
   /// skipped or ends. Set by the app, which keeps and sends it on.
@@ -711,6 +717,22 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   /// the one after it.
   void _skipUnplayable(int index) {
     stop();
+    final handler = onUnreadable;
+    if (handler != null && index >= 0 && index < playlist.length) {
+      final request = _playRequest;
+      unawaited(
+        handler(playlist.entries[index], index).then((handled) {
+          // Another track was chosen while it asked.
+          if (request != _playRequest) return;
+          if (!handled) _playNextAfter(index);
+        }),
+      );
+      return;
+    }
+    _playNextAfter(index);
+  }
+
+  void _playNextAfter(int index) {
     final next = playlist.nextIndex(shuffle: false, repeat: false);
     if (next >= 0 && next != index) unawaited(playIndex(next));
   }
