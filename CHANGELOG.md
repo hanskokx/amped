@@ -14,7 +14,7 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## Unreleased
+## 0.3.0
 
 - [desktop] The Help menu now has Report a bug, which opens a new issue with
   the latest log lines filled in and tells you the whole log is on your
