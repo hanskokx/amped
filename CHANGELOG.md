@@ -22,6 +22,10 @@ list each, such as `[macos] [linux]`.
   phone's music library, as it does for files.
 - [mobile] The Equalizer's preset list now shows a checkmark by the preset in
   use.
+- [mobile] MISC > File info now opens the info page at once instead of a
+  sheet with one item. With several tracks picked, the title shows which one
+  you are on ("2 of 5"), and Next goes on to the following track. A stream or
+  library track's details are a page too, now with its album artwork.
 - [mobile] Tapping the fullscreen visualizer now fades in playback controls:
   previous and next track, back and forward 15 seconds, play/pause and exit
   fullscreen. They fade out again after a few seconds or another tap.
@@ -31,6 +35,8 @@ list each, such as `[macos] [linux]`.
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others
   ask for the password, token or client secret.
+- [mobile] It is now easier to tap to close windows, and to open the main
+  menu and shade the main window from its title bar.
 
 ## 0.2.0
 

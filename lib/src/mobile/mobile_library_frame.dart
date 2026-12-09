@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
@@ -23,6 +25,9 @@ class MobileLibraryFrame extends StatelessWidget {
 
   /// How wide the frame's close button is to a finger.
   static const double closeTarget = 40;
+
+  /// The least tall a window's close button is to a finger.
+  static const double closeMinHeight = 32;
 
   static double scaleFor(double width) =>
       (width / SkinWindow.main.defaultSize.width).clamp(minScale, maxScale);
@@ -80,7 +85,7 @@ class MobileLibraryFrame extends StatelessWidget {
             top: 0,
             right: 0,
             width: closeTarget,
-            height: insets.top,
+            height: max(insets.top, closeMinHeight),
             child: Semantics(
               button: true,
               label: closeLabel,
