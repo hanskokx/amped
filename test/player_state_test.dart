@@ -117,6 +117,23 @@ void main() {
   // and notifies when done, after the test ends.
   tearDown(() => dir.deleteSync(recursive: true));
 
+  test("Following the system volume mirrors it and reports slider moves", () {
+    final sent = <double>[];
+    player
+      ..followsSystemVolume = true
+      ..onVolumeSet = sent.add;
+    var notified = 0;
+    player.addListener(() => notified++);
+
+    player.systemVolumeChanged(0.5);
+    expect(player.volume, 128);
+    expect(notified, 1);
+    expect(sent, isEmpty);
+
+    player.setVolume(51);
+    expect(sent, [0.2]);
+  });
+
   test("Play starts the first track when shuffle is off", () async {
     player.togglePlay();
     await pumpEventQueue();

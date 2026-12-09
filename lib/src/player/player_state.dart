@@ -167,8 +167,8 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   void castEnded(Duration at, bool wasPaused) {
     if (!(playing || paused)) return;
     final video = this.video;
-    _engine.setVolume(volume / 255);
-    video?.setVolume(volume / 255);
+    _engine.setVolume(_localGain);
+    video?.setVolume(_localGain);
     // A station has no position to go back to.
     final length = playlist.currentEntry?.duration ?? Duration.zero;
     final seekTo = length > Duration.zero ? at : null;
@@ -307,6 +307,26 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   /// 0..255, volume.bmp row index maps `volume * 27 / 255`.
   @override
   int volume = 200;
+
+  /// Whether [volume] mirrors the device's own volume, as on a phone. The
+  /// sound is then left at full here: the system applies the level, and
+  /// scaling it again would make the slider quieter than the buttons.
+  bool followsSystemVolume = false;
+
+  double get _localGain => followsSystemVolume ? 1 : volume / 255;
+
+  /// Takes a level (0..1) the system volume changed to, without sending it
+  /// back to the system.
+  void systemVolumeChanged(double level) {
+    final value = (level.clamp(0.0, 1.0) * 255).round();
+    if (value == volume) return;
+    volume = value;
+    notifyListeners();
+  }
+
+  /// Called with the new level (0..1) when the slider moves, to pass it on
+  /// to the system volume.
+  void Function(double level)? onVolumeSet;
 
   /// -127..127; balance.bmp row maps `abs(balance) * 27 / 127`.
   @override
@@ -601,7 +621,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
       if (request != _playRequest) return;
       final length = await video.play(
         videoLocation,
-        volume: _castFollow ? 0 : volume / 255,
+        volume: _castFollow ? 0 : _localGain,
         balance: balance / 127,
         onFinished: () => _onTrackFinished(request),
       );
@@ -634,7 +654,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     }
     final length = await _engine.play(
       location,
-      volume: _castFollow ? 0 : volume / 255,
+      volume: _castFollow ? 0 : _localGain,
       pan: balance / 127,
       onFinished: () => _onTrackFinished(request),
       crossfade: crossfade,
@@ -930,12 +950,12 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     for (var i = steps - 1; i >= 0; i--) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       if (request != _playRequest) return;
-      _engine.setVolume(volume / 255 * i / steps);
-      video?.setVolume(volume / 255 * i / steps);
+      _engine.setVolume(_localGain * i / steps);
+      video?.setVolume(_localGain * i / steps);
     }
     stop();
-    _engine.setVolume(volume / 255);
-    video?.setVolume(volume / 255);
+    _engine.setVolume(_localGain);
+    video?.setVolume(_localGain);
   }
 
   /// Left/Right arrows (`FFWD5S`/`REW5S`): seek by [delta].
@@ -1030,9 +1050,10 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   @override
   void setVolume(int value) {
     volume = value.clamp(0, 255);
-    _engine.setVolume(volume / 255);
-    video?.setVolume(volume / 255);
+    _engine.setVolume(_localGain);
+    video?.setVolume(_localGain);
     cast?.setVolume(volume / 255);
+    onVolumeSet?.call(volume / 255);
     notifyListeners();
   }
 
