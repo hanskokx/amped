@@ -21,7 +21,7 @@ list each, such as `[macos] [linux]`.
   could not work. Plex and SoundCloud sign in again in the browser; the others
   ask for the password, token or client secret.
 - [mobile] It is now easier to tap to close windows, and to open the main
-  menu from the main window.
+  menu and shade the main window from its title bar.
 
 ## 0.2.0
 

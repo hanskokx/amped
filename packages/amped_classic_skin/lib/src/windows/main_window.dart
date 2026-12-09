@@ -417,6 +417,14 @@ class _TitleButtons extends StatelessWidget {
     final shadeAt = hints.point("mainwinShade", const Offset(254, 3));
     final close = hints.point("mainwinClose", const Offset(264, 3));
     final handheld = ClassicHandheld.of(context);
+    // From the first of the three buttons to the window's edge, and as tall
+    // as the menu's: the song title's row starts below.
+    final shadeArea = Rect.fromLTRB(
+      min(minimize.dx, min(shadeAt.dx, close.dx)),
+      0,
+      skin.mainSize.width,
+      shade ? SkinWindow.shadeHeight : handheldMenuTop,
+    );
     final menu = context
         .dependOnInheritedWidgetOfExactType<ClassicMenuButtonAnchor>();
     // The title bar the buttons sit on: its picture, and where in it the
@@ -515,17 +523,42 @@ class _TitleButtons extends StatelessWidget {
             onPressed: host.minimize,
             cursor: skin.cursor(shade ? SkinCursor.wsMin : SkinCursor.min),
           ),
-        _Button(
-          left: shadeAt.dx,
-          top: shadeAt.dy,
-          image: tb,
-          src: Rect.fromLTWH(0, shadeY, 9, 9),
-          pressedSrc: Rect.fromLTWH(9, shadeY, 9, 9),
-          onPressed: host.player.toggleWindowShade,
-          cursor: skin.cursor(
-            shade ? SkinCursor.wsWinBut : SkinCursor.winBut,
+        // A handheld's minimize and close buttons are covered, so their
+        // room is the windowshade button's, out to the window's edge.
+        if (handheld)
+          Positioned(
+            left: shadeArea.left,
+            top: 0,
+            child: SkinButton(
+              key: const ValueKey("main-shade"),
+              size: shadeArea.size,
+              onPressed: host.player.toggleWindowShade,
+              builder: (context, pressed) => Stack(
+                children: [
+                  Positioned(
+                    left: shadeAt.dx - shadeArea.left,
+                    top: shadeAt.dy,
+                    child: SkinImage(
+                      image: tb,
+                      src: Rect.fromLTWH(pressed ? 9 : 0, shadeY, 9, 9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _Button(
+            left: shadeAt.dx,
+            top: shadeAt.dy,
+            image: tb,
+            src: Rect.fromLTWH(0, shadeY, 9, 9),
+            pressedSrc: Rect.fromLTWH(9, shadeY, 9, 9),
+            onPressed: host.player.toggleWindowShade,
+            cursor: skin.cursor(
+              shade ? SkinCursor.wsWinBut : SkinCursor.winBut,
+            ),
           ),
-        ),
         if (!handheld)
           _Button(
             left: close.dx,

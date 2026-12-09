@@ -1013,6 +1013,33 @@ void main() {
       }
     });
 
+    testWidgets("the main window shades from well beyond its button", (
+      tester,
+    ) async {
+      await pump(tester, screen: tablet);
+      final frame = rect(tester, _main);
+      final scale = scaleOf(tester);
+      // (x, y) in skin pixels, and whether it shades: where the minimize and
+      // close buttons would be, below the button, and the title bar's drag
+      // area and the song title's row, which it leaves alone.
+      for (final (at, shades) in [
+        (const Offset(247, 20), true),
+        (const Offset(272, 6), true),
+        (const Offset(250, 16), true),
+        (const Offset(238, 12), false),
+        (const Offset(255, 30), false),
+      ]) {
+        final was = shell.player.windowShade;
+        await tester.tapAt(frame.topLeft + at * scale);
+        await tester.pumpAndSettle();
+        expect(shell.player.windowShade, shades ? !was : was, reason: "$at");
+        if (shell.player.windowShade != was) {
+          shell.player.toggleWindowShade();
+          await tester.pumpAndSettle();
+        }
+      }
+    });
+
     testWidgets("a close target leaves the shade button beside it alone", (
       tester,
     ) async {
