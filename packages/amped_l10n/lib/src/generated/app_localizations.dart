@@ -196,17 +196,17 @@ abstract class AppLocalizations {
   /// **'Play'**
   String get videoPlay;
 
-  /// Fullscreen video control that jumps 15 seconds back.
+  /// Fullscreen video control that jumps 10 seconds back.
   ///
   /// In en, this message translates to:
-  /// **'Back 15 seconds'**
-  String get videoBack15;
+  /// **'Back 10 seconds'**
+  String get videoBack10;
 
-  /// Fullscreen video control that jumps 15 seconds forward.
+  /// Fullscreen video control that jumps 10 seconds forward.
   ///
   /// In en, this message translates to:
-  /// **'Forward 15 seconds'**
-  String get videoForward15;
+  /// **'Forward 10 seconds'**
+  String get videoForward10;
 
   /// Fullscreen video control that picks the audio track.
   ///
