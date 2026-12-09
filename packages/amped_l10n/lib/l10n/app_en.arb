@@ -3258,6 +3258,8 @@
   "@mobileAllowMusic": {"description": "iOS app: row that opens Settings when the Music library was refused."},
   "mobileNeedsAccess": "Amped needs permission to read your music.",
   "@mobileNeedsAccess": {"description": "Phone and tablet app: shown when access to music was refused."},
+  "macFolderAccessNeeded": "Amped isn't allowed to read \"{folder}\". Allow it in System Settings > Privacy & Security > Files and Folders.",
+  "@macFolderAccessNeeded": {"description": "macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.", "placeholders": {"folder": {"type": "String"}}},
   "mobileSettings": "Settings",
   "@mobileSettings": {"description": "Phone and tablet app: button that opens the system's settings."},
   "mobileNoMusicInFolder": "There's no music Amped can play in that folder.",

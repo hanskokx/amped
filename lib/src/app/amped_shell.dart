@@ -707,6 +707,7 @@ class AmpedShell extends ChangeNotifier {
     sources.startRefreshing();
     SourceLocation.artworkResolver = sources.artwork;
     player.resumeOffer = _offerResume;
+    if (Platform.isMacOS) player.onUnreadable = _explainRefusedFolder;
     player.cast = chromecast;
     player.castFollow = () {
       final target = chromecast.current;
@@ -2101,6 +2102,35 @@ class AmpedShell extends ChangeNotifier {
     if (current != null && current != _bufferingNotice) return;
     _bufferingNotice = text;
     songTitleOverride.value = text;
+  }
+
+  /// macOS: a track that won't open may be in a folder (Documents, an
+  /// external drive...) the user turned Amped away from when macOS asked.
+  /// Says so in the song title, with where to change it, and stops there
+  /// rather than going on to the tracks after, which fail the same way.
+  /// Returns whether that was the trouble.
+  Future<bool> _explainRefusedFolder(PlaylistEntry entry, int index) async {
+    if (entry.isUrl) return false;
+    try {
+      final file = await File(entry.location).open();
+      await file.close();
+      return false;
+    } on FileSystemException catch (error) {
+      // EPERM, or EACCES: the file is there and macOS won't allow it.
+      final code = error.osError?.errorCode;
+      if (code != 1 && code != 13) return false;
+    } on Object {
+      return false;
+    }
+    final folder = File(entry.location).parent.path.split("/").last;
+    final text = localizations.macFolderAccessNeeded(folder);
+    // Don't take the title from a control that is showing its own text.
+    if (songTitleOverride.value != null) return true;
+    songTitleOverride.value = text;
+    Timer(const Duration(seconds: 10), () {
+      if (songTitleOverride.value == text) songTitleOverride.value = null;
+    });
+    return true;
   }
 
   /// The item whose rating was last asked for.

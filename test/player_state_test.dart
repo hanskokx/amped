@@ -140,6 +140,29 @@ void main() {
     expect(engine.played.first, files.first);
   });
 
+  test(
+    "a track that won't open goes to onUnreadable, and playback waits",
+    () async {
+      final asked = <int>[];
+      player.onUnreadable = (entry, index) async {
+        asked.add(index);
+        return true;
+      };
+      player.togglePlay();
+      await pumpEventQueue();
+      expect(asked, [0]);
+      // It dealt with it: no skipping on to the tracks after.
+      expect(engine.played, [files.first]);
+    },
+  );
+
+  test("a track onUnreadable leaves alone is skipped", () async {
+    player.onUnreadable = (entry, index) async => false;
+    player.togglePlay();
+    await pumpEventQueue();
+    expect(engine.played, files);
+  });
+
   test("the Video window's always on top is for that window, or off", () {
     SharedPreferences.setMockInitialValues({});
     player.toggleVideoAlwaysOnTop();

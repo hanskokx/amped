@@ -182,8 +182,14 @@ class FolderMusic extends DeviceMusic {
   @override
   Future<void> load() async {
     try {
-      // Nothing to ask about until a folder was added.
       await watched.restore();
+      // Nothing to ask about until a folder was added. After that, the
+      // folders outlive the permission: it is revoked by the system for an
+      // app left unused, or by the user, and reading a file then fails with
+      // "permission denied". Ask again, and read the folders once it's back.
+      if (folders.isNotEmpty && await bridge.audioAccess()) {
+        await watched.rescan();
+      }
     } on Object catch (error) {
       Arcane.log(
         "Could not read the folders",

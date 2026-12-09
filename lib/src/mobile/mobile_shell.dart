@@ -67,6 +67,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
     player.addListener(_loadPlayingRating);
+    if (Platform.isAndroid) player.onUnreadable = _recoverAccess;
   }
 
   /// Where the visualizer's presets are, when not the app's own folder.
@@ -317,6 +318,33 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       return library.artwork(id);
     }
     return sources.artwork(location);
+  }
+
+  /// Tracks that were tried again after asking for access.
+  final Set<String> _askedFor = {};
+
+  /// Android: a track that won't open may only be one Amped is not allowed
+  /// to read, such as when the permission was refused or taken back. Asks
+  /// for it and plays the track again, or says what to do. Returns whether
+  /// that was the trouble.
+  Future<bool> _recoverAccess(PlaylistEntry entry, int index) async {
+    if (entry.isUrl) return false;
+    try {
+      final file = await File(entry.location).open();
+      await file.close();
+      return false;
+    } on FileSystemException catch (error) {
+      // EACCES: the file is there, and Android won't let Amped read it.
+      if (error.osError?.errorCode != 13) return false;
+    } on Object {
+      return false;
+    }
+    if (_askedFor.add(entry.location) && await bridge.audioAccess()) {
+      unawaited(player.playIndex(index));
+    } else {
+      _accessNeeded();
+    }
+    return true;
   }
 
   void _accessNeeded() => _showBar(
@@ -918,13 +946,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(playlist, text),
       // File info has nothing to choose from on a phone: it opens at once.
       ClassicMenu.playlistMisc => [
-        for (final item
-            in AmpedMenus.playlistMisc(
-              playlist,
-              text,
-              onFileInfo: () => unawaited(showSelectedFileInfo()),
-              onRebuildTitles: _rebuildTitles,
-            ))
+        for (final item in AmpedMenus.playlistMisc(
+          playlist,
+          text,
+          onFileInfo: () => unawaited(showSelectedFileInfo()),
+          onRebuildTitles: _rebuildTitles,
+        ))
           item.label == text.fileInfo
               ? NativeMenuItem(
                   label: text.fileInfoEllipsis,
