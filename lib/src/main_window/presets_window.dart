@@ -91,6 +91,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
         "Studio" => localizations.eqPresetStudio,
         "Stadium" => localizations.eqPresetStadium,
         "Space" => localizations.eqPresetSpace,
+        "Spoken Word" => localizations.eqPresetSpokenWord,
         _ => name,
       };
 
