@@ -14,7 +14,7 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## Unreleased
+## 0.2.1
 
 - [all] The Equalizer's AUTO now picks a preset by genre for the tracks of
   remote sources, as it does for files.
