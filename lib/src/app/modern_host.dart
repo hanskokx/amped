@@ -492,7 +492,8 @@ class ShellWasabiHost implements WasabiHost {
       case "VOLUME":
         return player.volume / 255;
       case "PAN":
-        return (player.balance + 127) / 254;
+        return player.playbackSpeeds.indexOf(player.playbackSpeed) /
+            (player.playbackSpeeds.length - 1);
       case "SEEK":
         if (!(player.playing || player.paused) || player.durationSec <= 0) {
           return null;
@@ -524,7 +525,10 @@ class ShellWasabiHost implements WasabiHost {
       case "VOLUME":
         player.setVolume((value * 255).round());
       case "PAN":
-        player.setBalance((value * 254).round() - 127);
+        player.setPlaybackSpeed(
+          player.playbackSpeeds[(value * (player.playbackSpeeds.length - 1))
+              .round()],
+        );
       case "SEEK":
         if (done) player.setSeek((value * 256).round());
       case "EQ_PREAMP":

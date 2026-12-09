@@ -18,7 +18,7 @@ class _FakeAudio extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
@@ -42,7 +42,7 @@ class _FakeVideo extends VideoEngine {
   bool paused = true;
   Duration? sought;
   double? volume;
-  double? balance;
+  double? speed;
   VoidCallback? finish;
   Duration at = Duration.zero;
 
@@ -66,13 +66,13 @@ class _FakeVideo extends VideoEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   }) async {
     if (unreadable.contains(location)) return null;
     opened.add(location);
     this.volume = volume;
-    this.balance = balance;
+    this.speed = speed;
     finish = onFinished;
     paused = false;
     active = true;
@@ -87,7 +87,7 @@ class _FakeVideo extends VideoEngine {
   void setVolume(double volume) => this.volume = volume;
 
   @override
-  void setBalance(double balance) => this.balance = balance;
+  void setSpeed(double speed) => this.speed = speed;
 
   @override
   void setPaused(bool paused) => this.paused = paused;
@@ -226,17 +226,19 @@ void main() {
     expect(video.sought, const Duration(seconds: 50));
   });
 
-  test("volume and balance reach the video, from the start on", () async {
+  test("volume and speed reach the video, from the start on", () async {
     player
       ..setVolume(51)
-      ..setBalance(-127);
+      ..setPlaybackSpeed(2);
     await player.playIndex(1);
     expect(video.volume, closeTo(0.2, 0.001));
-    expect(video.balance, -1);
+    expect(video.speed, 2);
     player.setVolume(255);
-    player.setBalance(0);
+    player.setPlaybackSpeed(1.3);
     expect(video.volume, 1);
-    expect(video.balance, 0);
+    expect(video.speed, 1.2);
+    player.setPlaybackSpeed(1);
+    expect(video.speed, 1);
   });
 
   test("a video that ends moves on to the next track", () async {

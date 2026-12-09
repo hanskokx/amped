@@ -62,7 +62,7 @@ class _Video extends VideoEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   }) async {
     played.add(location);
@@ -83,7 +83,7 @@ class _Video extends VideoEngine {
   void setVolume(double volume) {}
 
   @override
-  void setBalance(double balance) {}
+  void setSpeed(double speed) {}
 
   @override
   Future<void> stop() async => active = false;
@@ -96,7 +96,7 @@ class _Audio extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {

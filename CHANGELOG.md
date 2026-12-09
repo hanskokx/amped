@@ -21,6 +21,14 @@ list each, such as `[macos] [linux]`.
   skins also show Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Indic
   text in their bitmap-font displays, in the system's font and, for Arabic and
   Hebrew, joined and read right to left.
+- [all] The balance slider is now a playback speed slider, with speeds of 0.5x,
+  1x, 1.2x, 1.5x, 1.7x, 2x and 3x. It starts at 1x, snaps to those speeds as
+  you drag, and double-tapping it goes back to 1x. The pitch stays the same at
+  any speed. In the Equalizer window, the left and right arrow keys step through
+  the speeds.
+- [mobile] The feature guide has a new last step that points out the speed
+  slider. If you have already been through the guide, you are shown only that
+  step.
 - [mobile] The feature guide now remembers which steps you have seen, so after
   an update it shows only the steps that are new. Skipping it counts the
   steps still to come as seen.

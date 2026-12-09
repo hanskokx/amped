@@ -2895,6 +2895,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileMenuGuideSkip => 'Skip';
 
   @override
+  String get mobileMenuGuideSpeed =>
+      'Drag this slider to change the playback speed, from 0.5x to 3x. Double-tap it to go back to normal speed.';
+
+  @override
+  String get mobileMenuGuideNoSpeed =>
+      'The current skin has no speed slider in its main window.';
+
+  @override
   String get mobileMenuGuideMove =>
       'Touch and hold a window\'s title bar, then drag to reorder the windows.';
 

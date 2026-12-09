@@ -118,7 +118,8 @@ void main() {
   const arrangeId = "ca2e2d2c-334a-4d9a-8635-3a8e7ef81b0c";
   const resizeId = "75b3bfcc-3c8f-43b9-9f20-c0fb46a08778";
   const shadeId = "41490323-cc85-4f98-b435-89314696f179";
-  const allSteps = {menuId, arrangeId, resizeId, shadeId};
+  const speedId = "0b0c1e56-8f0e-4b0e-9c61-5a9d5f0f6a52";
+  const allSteps = {menuId, arrangeId, resizeId, shadeId, speedId};
 
   /// Null when nothing was saved, true when every step is seen.
   Future<bool?> saved() async {
@@ -330,14 +331,14 @@ void main() {
     expectClear(tester);
   }
 
-  testWidgets("its four steps come in order, then it is done", (tester) async {
+  testWidgets("its five steps come in order, then it is done", (tester) async {
     await launch(tester);
-    expect(find.text(text.mobileMenuGuideStep(1, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(1, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
     expect(spot, findsNothing);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(2, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(2, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsOneWidget);
     expect(find.text(text.mobileMenuGuideResize), findsNothing);
     expect(target, findsNothing);
@@ -346,7 +347,7 @@ void main() {
     expectOnPlaylist(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(3, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(3, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsNothing);
     expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
@@ -354,7 +355,7 @@ void main() {
     expectOnGrip(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(4, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(4, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShade), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShaded), findsOneWidget);
     expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
@@ -363,6 +364,16 @@ void main() {
       (tester.getCenter(demo) - tester.getCenter(spot)).distance,
       lessThan(0.5),
     );
+    expectClear(tester);
+    expect(await saved(), isNot(true));
+
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(find.text(text.mobileMenuGuideStep(5, 5)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideShade), findsNothing);
+    expect(find.text(text.mobileMenuGuideNoSpeed), findsNothing);
+    expectMarks(tester, spot, tester.getRect(find.byType(SkinSlider).at(1)));
+    expect(demo, findsNothing);
     expectClear(tester);
     // The last has nothing left to skip.
     expect(find.text(text.mobileMenuGuideSkip), findsNothing);
@@ -383,6 +394,7 @@ void main() {
       text.mobileMenuGuideMove,
       text.mobileMenuGuideResize,
       text.mobileMenuGuideShade,
+      text.mobileMenuGuideSpeed,
     ]) {
       await choose(tester, text.mobileMenuGuideNext);
       await launch(tester);
@@ -421,11 +433,11 @@ void main() {
   testWidgets("a step that is new shows by itself", (tester) async {
     // As if the guide had one more step than this one has seen.
     SharedPreferences.setMockInitialValues({
-      MobileMenuGuide.seenStepsKey: [menuId, arrangeId, resizeId],
+      MobileMenuGuide.seenStepsKey: [menuId, arrangeId, resizeId, shadeId],
     });
     await launch(tester);
     expect(find.text(text.mobileMenuGuideStep(1, 1)), findsOneWidget);
-    expect(find.text(text.mobileMenuGuideShade), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsNothing);
   });
 
@@ -441,7 +453,7 @@ void main() {
     expect(message, findsNothing);
     await tester.tap(find.text(text.mobileShowFeatureGuide));
     await tester.pumpAndSettle();
-    expect(find.text(text.mobileMenuGuideStep(1, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(1, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
 
     await choose(tester, text.mobileMenuGuideSkip);
@@ -449,17 +461,27 @@ void main() {
     expect(await saved(), isTrue);
   });
 
-  testWidgets("one who finished the first guide sees none of it", (
+  testWidgets("one who finished the first guide sees only the new step", (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
       MobileMenuGuide.legacySeenKey: true,
     });
     await launch(tester);
+    expect(find.text(text.mobileMenuGuideStep(1, 1)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideMessage), findsNothing);
+  });
+
+  testWidgets("one who has seen every step sees none of it", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
+    });
+    await launch(tester);
     expect(message, findsNothing);
   });
 
-  for (final reached in [1, 2, 3]) {
+  for (final reached in [1, 2, 3, 4]) {
     for (final (way, skip) in <(String, Future<void> Function(WidgetTester))>[
       ("a tap beside it", (t) => t.tapAt(const Offset(390, 200))),
       ("Back", (t) async => t.binding.handlePopRoute()),
@@ -632,13 +654,14 @@ void main() {
       [text.mobileMenuGuideMove],
       [text.mobileMenuGuideResize],
       [text.mobileMenuGuideShade, text.mobileMenuGuideShaded],
+      [text.mobileMenuGuideSpeed],
     ]) {
       for (final line in read) {
         expect(find.semantics.byLabel(RegExp(RegExp.escape(line))), findsOne);
       }
       // The menu button's own wrapper is only the first step's.
       expect(find.semantics.byLabel(text.mobileMainMenuButton), findsNothing);
-      if (read.first != text.mobileMenuGuideShade) {
+      if (read.first != text.mobileMenuGuideSpeed) {
         tester.semantics.tap(
           find.semantics.byLabel(text.mobileMenuGuideNext),
         );
@@ -682,7 +705,7 @@ void main() {
 
   testWidgets("what it says about shading is true", (tester) async {
     SharedPreferences.setMockInitialValues({
-      MobileMenuGuide.legacySeenKey: true,
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
     Future<void> doubleTap(Offset at) async {
@@ -815,7 +838,7 @@ void main() {
     // The step and what it says are read as one.
     expect(
       find.semantics.byLabel(
-        "${text.mobileMenuGuideStep(1, 4)}\n${text.mobileMenuGuideMessage}",
+        "${text.mobileMenuGuideStep(1, 5)}\n${text.mobileMenuGuideMessage}",
       ),
       findsOne,
     );
@@ -848,7 +871,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     SharedPreferences.setMockInitialValues({
-      MobileMenuGuide.legacySeenKey: true,
+      MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
     for (final shaded in [false, true]) {

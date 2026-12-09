@@ -4869,6 +4869,18 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get mobileMenuGuideSkip;
 
+  /// Phone and tablet app: first-run guide text about the playback speed slider, beside the highlighted slider of the main window.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag this slider to change the playback speed, from 0.5x to 3x. Double-tap it to go back to normal speed.'**
+  String get mobileMenuGuideSpeed;
+
+  /// Phone and tablet app: first-run guide text added when the skin's main window has no playback speed slider to point at.
+  ///
+  /// In en, this message translates to:
+  /// **'The current skin has no speed slider in its main window.'**
+  String get mobileMenuGuideNoSpeed;
+
   /// Phone and tablet app: first-run guide text about moving the player's windows.
   ///
   /// In en, this message translates to:
