@@ -970,10 +970,10 @@ void main() {
       }
     });
 
-    testWidgets("the art and visualizer close from a finger's width", (
+    testWidgets("every window but the main one close from a finger's width", (
       tester,
     ) async {
-      for (final which in [_art, _vis]) {
+      for (final which in [_art, _vis, _library, _eq, _pl]) {
         shell.setOpen(which, true);
         await pump(tester, screen: const Size(1900, 820));
         final frame = rect(tester, which);
