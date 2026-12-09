@@ -21,6 +21,9 @@ list each, such as `[macos] [linux]`.
   steps still to come as seen.
 - [mobile] The About screen has a new "Show feature guide" entry that plays the
   whole guide again.
+- [all] Podcast episodes and audiobooks now continue where you left off without
+  asking. A new **Resume podcasts and audiobooks automatically** setting in
+  Preferences turns it off, which brings the question back.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [all] The Equalizer has a new **Spoken Word** preset for audiobooks and
   podcasts: it softens rumble and hiss and lifts the range that makes speech
