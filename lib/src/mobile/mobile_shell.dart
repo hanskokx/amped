@@ -37,6 +37,7 @@ import "../vis/preset_store.dart";
 import "../vis/vis_host.dart";
 import "device_bridge.dart";
 import "device_music.dart";
+import "eq_preview.dart";
 import "mobile_about_page.dart";
 import "mobile_file_info.dart";
 import "mobile_files.dart";
@@ -894,6 +895,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     Map<String, IconData> icons = const {},
     Set<String> pages = const {},
     Map<NativeMenuItem, TouchMenuDetail> details = const {},
+    Map<NativeMenuItem, Widget> previews = const {},
     List<TouchMenuSection> sections = const [],
     Set<String>? folded,
     VoidCallback? onFold,
@@ -914,6 +916,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       icons: icons,
       pages: pages,
       details: details,
+      previews: previews,
       sections: sections,
       folded: folded,
       onFold: onFold,
@@ -1138,22 +1141,61 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             (preset) => preset.name == last,
             orElse: () => matching.first,
           );
-    await showItems([
-      NativeMenuItem(
-        label: localizations.reset,
-        onSelected: () => player.applyEq(31, List.filled(10, 31)),
-      ),
-      const NativeMenuItem.separator(),
-      for (final preset in presets.values)
+    final previews = <NativeMenuItem, Widget>{};
+    NativeMenuItem entry(EqPreset preset) {
+      final item = NativeMenuItem(
+        label: preset.name,
+        checked: preset == active,
+        onSelected: () {
+          player.applyEq(preset.preamp, preset.bands);
+          unawaited(EqPresets.setLastPreset(preset.name));
+        },
+      );
+      previews[item] = EqPreview(bands: preset.bands);
+      return item;
+    }
+
+    // Each kind by name, those that come with the app first.
+    int byName(EqPreset a, EqPreset b) =>
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final all = presets.values.toList()..sort(byName);
+    final builtIn = [
+      for (final preset in all)
+        if (EqPresets.isBuiltin(preset.name)) entry(preset),
+    ];
+    final custom = [
+      for (final preset in all)
+        if (!EqPresets.isBuiltin(preset.name)) entry(preset),
+    ];
+    // Headings are only of use once there is something to tell apart.
+    final sections = custom.isEmpty
+        ? const <TouchMenuSection>[]
+        : [
+            if (builtIn.isNotEmpty)
+              (
+                id: "builtIn",
+                title: localizations.visBuiltInHeading,
+                items: builtIn,
+              ),
+            (
+              id: "custom",
+              title: localizations.visCustomHeading,
+              items: custom,
+            ),
+          ];
+    await showItems(
+      [
         NativeMenuItem(
-          label: preset.name,
-          checked: preset == active,
-          onSelected: () {
-            player.applyEq(preset.preamp, preset.bands);
-            unawaited(EqPresets.setLastPreset(preset.name));
-          },
+          label: localizations.reset,
+          onSelected: () => player.applyEq(31, List.filled(10, 31)),
         ),
-    ]);
+        const NativeMenuItem.separator(),
+        ...builtIn,
+        ...custom,
+      ],
+      previews: previews,
+      sections: sections,
+    );
   }
 
   /// The main menu, as the main window's button opens it.
