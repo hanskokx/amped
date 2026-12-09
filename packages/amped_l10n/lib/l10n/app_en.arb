@@ -893,6 +893,18 @@
   "@mlColumnProgress": {
     "description": "Heading of the column with how much of an episode was played, in the Media Library's podcast view."
   },
+  "autoResume": "Resume podcasts and audiobooks automatically",
+  "@autoResume": {
+    "description": "Preferences switch: continue a podcast episode or audiobook where it was left off without asking."
+  },
+  "autoResumeHint": "When off, Amped asks before continuing where you left off.",
+  "@autoResumeHint": {
+    "description": "Hint under the switch that resumes podcasts and audiobooks automatically."
+  },
+  "playbackPreferences": "Playback",
+  "@playbackPreferences": {
+    "description": "Name of the Preferences page with playback options."
+  },
   "resumeTitle": "Resume playback",
   "@resumeTitle": {
     "description": "Title of the window that asks whether to continue a podcast episode where it was left off."
@@ -3318,6 +3330,8 @@
   "@mobileMenuGuideMessage": {"description": "Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window."},
   "mobileMainMenuButton": "Open the main menu",
   "@mobileMainMenuButton": {"description": "Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it."},
+  "mobileShowFeatureGuide": "Show feature guide",
+  "@mobileShowFeatureGuide": {"description": "Phone and tablet app: About screen entry that shows the first-run guide again."},
   "mobileMenuGuideDismiss": "Got it",
   "@mobileMenuGuideDismiss": {"description": "Phone and tablet app: button that closes the first-run guide after its last step."},
   "mobileMenuGuideStep": "Step {step} of {total}",

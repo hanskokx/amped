@@ -39,8 +39,21 @@ class MobileGuideAnchors extends InheritedWidget {
       oldWidget.visCorner != visCorner;
 }
 
-/// The steps of the guide, in order.
-enum _Step { menu, arrange, resize, shade }
+/// The steps of the guide. They are shown in the order they are listed, and
+/// the list may be rearranged freely: what is saved is each step's [id], a
+/// UUID that stays with the step wherever it moves. Never change or reuse an
+/// id. Give a new step a new one (`uuidgen`) and put it where it belongs; a
+/// user who has seen the others is shown only that step.
+enum _Step {
+  menu("f31621a2-22f3-4edf-a40e-4ed303ab5c22"),
+  arrange("ca2e2d2c-334a-4d9a-8635-3a8e7ef81b0c"),
+  resize("75b3bfcc-3c8f-43b9-9f20-c0fb46a08778"),
+  shade("41490323-cc85-4f98-b435-89314696f179");
+
+  const _Step(this.id);
+
+  final String id;
+}
 
 /// What a step points at: where on the screen, and whether it is a corner a
 /// window is resized by.
@@ -72,17 +85,34 @@ class MobileMenuGuide extends StatefulWidget {
   const MobileMenuGuide({
     required this.onOpenMenu,
     required this.child,
+    this.replay,
     super.key,
   });
 
-  /// Set once the guide has been finished or skipped.
-  static const String seenKey = "amped.mobile_menu_guide_seen";
+  /// The ids of the steps that were seen or skipped.
+  static const String seenStepsKey = "amped.mobile_menu_guide_seen_steps";
 
-  /// The step reached, to go on from after a restart.
-  static const String stepKey = "amped.mobile_menu_guide_step";
+  /// Before steps were saved one by one: set once the guide was finished or
+  /// skipped. Read once, for those who had four steps then.
+  static const String legacySeenKey = "amped.mobile_menu_guide_seen";
+
+  /// Before steps were saved one by one: the step reached.
+  static const String legacyStepKey = "amped.mobile_menu_guide_step";
+
+  /// The steps there were when the two legacy keys were written, in their
+  /// order then, which the steps' order now doesn't change.
+  static const List<String> _legacySteps = [
+    "f31621a2-22f3-4edf-a40e-4ed303ab5c22", // menu
+    "ca2e2d2c-334a-4d9a-8635-3a8e7ef81b0c", // arrange
+    "75b3bfcc-3c8f-43b9-9f20-c0fb46a08778", // resize
+    "41490323-cc85-4f98-b435-89314696f179", // shade
+  ];
 
   /// Opens the main menu, as the button under the guide would.
   final VoidCallback onOpenMenu;
+
+  /// Shows the whole guide again, each time this notifies, whatever was seen.
+  final Listenable? replay;
 
   /// What has the player in it.
   final Widget child;
@@ -98,8 +128,21 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   final GlobalKey _playlistCorner = GlobalKey(debugLabel: "playlist corner");
   final GlobalKey _visCorner = GlobalKey(debugLabel: "visualizer corner");
 
+  /// The steps to show this time: those not yet seen, or all of them when
+  /// shown again.
+  List<_Step> _queue = const [];
+
+  /// Where in [_queue] the guide is.
+  int _at = 0;
+
+  /// The ids of the steps seen or skipped, as saved.
+  final Set<String> _seen = {};
+
+  /// Whether the guide was asked for again before what was saved was read.
+  bool _replayed = false;
+
   /// The step yet to be dismissed, or null once the guide is done.
-  _Step? _step;
+  _Step? get _step => _at < _queue.length ? _queue[_at] : null;
 
   /// What the step points at while it is in sight, in this widget.
   _Spot? _spot;
@@ -116,16 +159,64 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   @override
   void initState() {
     super.initState();
+    widget.replay?.addListener(_replay);
     unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(MobileMenuGuide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.replay == widget.replay) return;
+    oldWidget.replay?.removeListener(_replay);
+    widget.replay?.addListener(_replay);
+  }
+
+  @override
+  void dispose() {
+    widget.replay?.removeListener(_replay);
+    super.dispose();
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted || (prefs.getBool(MobileMenuGuide.seenKey) ?? false)) return;
-    final reached = prefs.getInt(MobileMenuGuide.stepKey) ?? 0;
-    setState(
-      () => _step = _Step.values[reached.clamp(0, _Step.values.length - 1)],
-    );
+    _seen.addAll(prefs.getStringList(MobileMenuGuide.seenStepsKey) ?? []);
+    // Carry over what the first version saved.
+    final legacySeen = prefs.getBool(MobileMenuGuide.legacySeenKey);
+    final legacyStep = prefs.getInt(MobileMenuGuide.legacyStepKey);
+    if (legacySeen != null || legacyStep != null) {
+      const legacy = MobileMenuGuide._legacySteps;
+      _seen.addAll(
+        (legacySeen ?? false)
+            ? legacy
+            : legacy.take((legacyStep ?? 0).clamp(0, legacy.length)),
+      );
+      await prefs.setStringList(MobileMenuGuide.seenStepsKey, _seen.toList());
+      await prefs.remove(MobileMenuGuide.legacySeenKey);
+      await prefs.remove(MobileMenuGuide.legacyStepKey);
+    }
+    if (!mounted || _replayed) return;
+    final pending = [
+      for (final step in _Step.values)
+        if (!_seen.contains(step.id)) step,
+    ];
+    if (pending.isNotEmpty) {
+      setState(() {
+        _queue = pending;
+        _at = 0;
+      });
+    }
+  }
+
+  /// Starts the whole guide over.
+  void _replay() {
+    _replayed = true;
+    setState(() {
+      _queue = _Step.values;
+      _at = 0;
+      _spot = null;
+      _noCorner = false;
+      _scrolledTo = false;
+    });
   }
 
   /// Looks for the step's places after this frame and each one that follows,
@@ -196,32 +287,42 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
     return null;
   }
 
-  void _goTo(_Step? step) {
+  /// Saves that [steps] were seen or skipped.
+  void _markSeen(Iterable<_Step> steps) {
+    _seen.addAll(steps.map((step) => step.id));
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.setStringList(
+          MobileMenuGuide.seenStepsKey,
+          _seen.toList(),
+        ),
+      ),
+    );
+  }
+
+  /// Goes to the step at [at] in the queue, or ends the guide past its end.
+  void _goTo(int at) {
     setState(() {
-      _step = step;
+      _at = at;
       _spot = null;
       _noCorner = false;
       _scrolledTo = false;
     });
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => step == null
-            ? prefs.setBool(MobileMenuGuide.seenKey, true)
-            : prefs.setInt(MobileMenuGuide.stepKey, step.index),
-      ),
-    );
   }
 
   void _next() {
     final step = _step;
     if (step == null) return;
-    _goTo(
-      step == _Step.values.last ? null : _Step.values[step.index + 1],
-    );
+    _markSeen([step]);
+    _goTo(_at + 1);
   }
 
+  /// Ends the guide, and counts every step as seen, those after this one
+  /// too, until a release has a new one.
   void _skip() {
-    if (_step != null) _goTo(null);
+    if (_step == null) return;
+    _markSeen(_Step.values);
+    _goTo(_queue.length);
   }
 
   void _openMenu() {
@@ -265,6 +366,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
             _Guide(
               key: ValueKey(step),
               step: step,
+              queue: _queue,
               spot: spot,
               noCorner: _noCorner,
               onOpenMenu: _openMenu,
@@ -281,6 +383,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
 class _Guide extends StatelessWidget {
   const _Guide({
     required this.step,
+    required this.queue,
     required this.spot,
     required this.noCorner,
     required this.onOpenMenu,
@@ -290,6 +393,9 @@ class _Guide extends StatelessWidget {
   });
 
   final _Step step;
+
+  /// The steps shown this time, [step] among them.
+  final List<_Step> queue;
   final _Spot spot;
   final bool noCorner;
   final VoidCallback onOpenMenu, onNext, onSkip;
@@ -333,7 +439,7 @@ class _Guide extends StatelessWidget {
         text.mobileMenuGuideShaded,
       ],
     };
-    final last = step == _Step.values.last;
+    final last = step == queue.last;
     return Semantics(
       scopesRoute: true,
       namesRoute: true,
@@ -415,8 +521,8 @@ class _Guide extends StatelessWidget {
                           children: [
                             Text(
                               text.mobileMenuGuideStep(
-                                step.index + 1,
-                                _Step.values.length,
+                                queue.indexOf(step) + 1,
+                                queue.length,
                               ),
                               style: theme.textTheme.labelMedium,
                             ),

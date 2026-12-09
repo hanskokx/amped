@@ -46,6 +46,7 @@ Future<void> runAmpedMobile() async {
   );
   await player.loadEqualizer();
   await player.loadCrossfade();
+  await player.loadAutoResume();
   await player.loadClassicVis();
   unawaited(player.engine.init());
 
@@ -174,6 +175,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       },
       child: MobileMenuGuide(
         onOpenMenu: widget.shell.showMainMenu,
+        replay: widget.shell.guideReplays,
         child: MobilePlayerScreen(shell: widget.shell),
       ),
     );

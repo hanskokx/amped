@@ -798,6 +798,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnProgress => 'Played';
 
   @override
+  String get autoResume => 'Resume podcasts and audiobooks automatically';
+
+  @override
+  String get autoResumeHint =>
+      'When off, Amped asks before continuing where you left off.';
+
+  @override
+  String get playbackPreferences => 'Playback';
+
+  @override
   String get resumeTitle => 'Resume playback';
 
   @override
@@ -2866,6 +2876,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileMainMenuButton => 'Open the main menu';
+
+  @override
+  String get mobileShowFeatureGuide => 'Show feature guide';
 
   @override
   String get mobileMenuGuideDismiss => 'Got it';
