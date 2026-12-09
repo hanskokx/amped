@@ -6,6 +6,7 @@ import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/fullscreen_video_controls.dart" show VideoButton, videoJump;
 import "../vis/preset_store.dart";
 import "../vis/vis_window.dart";
 import "mobile_menu_sheet.dart";
@@ -234,7 +235,8 @@ class MobileVisWindow extends StatelessWidget {
   }
 }
 
-/// The visualization over the whole screen; a double tap or back leaves.
+/// The visualization over the whole screen; a double tap or back leaves, and
+/// a tap fades the playback controls in or out.
 class _FullscreenVis extends StatefulWidget {
   const _FullscreenVis({required this.shell});
 
@@ -245,6 +247,12 @@ class _FullscreenVis extends StatefulWidget {
 }
 
 class _FullscreenVisState extends State<_FullscreenVis> {
+  /// How long the controls stay after the last touch.
+  static const _shownFor = Duration(seconds: 4);
+
+  bool _controlsShown = false;
+  Timer? _hide;
+
   @override
   void initState() {
     super.initState();
@@ -253,6 +261,7 @@ class _FullscreenVisState extends State<_FullscreenVis> {
 
   @override
   void dispose() {
+    _hide?.cancel();
     widget.shell.vis.removeListener(_changed);
     super.dispose();
   }
@@ -264,11 +273,152 @@ class _FullscreenVisState extends State<_FullscreenVis> {
     }
   }
 
+  void _toggleControls() {
+    setState(() => _controlsShown = !_controlsShown);
+    _restartHide();
+  }
+
+  /// Keeps the controls up for another while, as a button was pressed.
+  void _restartHide() {
+    _hide?.cancel();
+    if (!_controlsShown) return;
+    _hide = Timer(_shownFor, () {
+      if (mounted) setState(() => _controlsShown = false);
+    });
+  }
+
+  void _act(VoidCallback action) {
+    action();
+    _restartHide();
+  }
+
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFF000000),
-    child: SafeArea(
-      child: VisWindowContent(host: widget.shell.vis, fullscreen: true),
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
+    final text = shell.localizations;
+    final player = shell.player;
+    return ColoredBox(
+      color: const Color(0xFF000000),
+      child: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              onTap: _toggleControls,
+              child: VisWindowContent(host: shell.vis, fullscreen: true),
+            ),
+            IgnorePointer(
+              ignoring: !_controlsShown,
+              child: AnimatedOpacity(
+                opacity: _controlsShown ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                child: ListenableBuilder(
+                  listenable: player,
+                  builder: (context, _) {
+                    final playing = player.playing;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const _Scrim(top: true),
+                        const _Scrim(top: false),
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: VideoButton(
+                              icon: Icons.fullscreen_exit,
+                              label: text.videoExitFullscreen,
+                              size: 32,
+                              onPressed: () => shell.vis.setFullscreen(false),
+                            ),
+                          ),
+                        ),
+                        Center(
+                          child: VideoButton(
+                            icon: playing
+                                ? Icons.pause_circle_filled
+                                : Icons.play_circle_filled,
+                            label: playing ? text.pause : text.play,
+                            size: 80,
+                            onPressed: () => _act(
+                              playing ? player.pause : player.togglePlay,
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                VideoButton(
+                                  icon: Icons.skip_previous,
+                                  label: text.previous,
+                                  size: 32,
+                                  onPressed: () => _act(player.prev),
+                                ),
+                                VideoButton(
+                                  icon: Icons.replay,
+                                  badge: "15",
+                                  label: text.videoBack15,
+                                  size: 32,
+                                  onPressed: () =>
+                                      _act(() => player.seekBy(-videoJump)),
+                                ),
+                                VideoButton(
+                                  icon: Icons.refresh,
+                                  badge: "15",
+                                  label: text.videoForward15,
+                                  size: 32,
+                                  onPressed: () =>
+                                      _act(() => player.seekBy(videoJump)),
+                                ),
+                                VideoButton(
+                                  icon: Icons.skip_next,
+                                  label: text.next,
+                                  size: 32,
+                                  onPressed: () => _act(player.next),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A fade from black at the top or bottom edge, so the controls stand out
+/// from a bright picture.
+class _Scrim extends StatelessWidget {
+  const _Scrim({required this.top});
+
+  final bool top;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+    child: SizedBox(
+      height: 96,
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+            end: top ? Alignment.bottomCenter : Alignment.topCenter,
+            colors: const [Color(0xB3000000), Color(0x00000000)],
+          ),
+        ),
+      ),
     ),
   );
 }
