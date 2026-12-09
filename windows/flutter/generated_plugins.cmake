@@ -8,6 +8,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
   media_kit_libs_windows_video
   url_launcher_windows
+  volume_controller
   media_kit_video
 )
 
