@@ -328,9 +328,15 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   /// to the system volume.
   void Function(double level)? onVolumeSet;
 
-  /// -127..127; balance.bmp row maps `abs(balance) * 27 / 127`.
+  /// The playback speeds the slider snaps to.
+  static const List<double> speeds = [0.5, 1, 1.2, 1.5, 1.7, 2, 3];
+
+  /// The playback rate, one of [speeds]; 1 is normal.
   @override
-  int balance = 0;
+  double playbackSpeed = 1;
+
+  @override
+  List<double> get playbackSpeeds => speeds;
 
   /// 0..256 seek position, posbar thumb maps directly.
   @override
@@ -628,7 +634,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
       final length = await video.play(
         videoLocation,
         volume: _castFollow ? 0 : _localGain,
-        balance: balance / 127,
+        speed: playbackSpeed,
         onFinished: () => _onTrackFinished(request),
       );
       if (_startingRequest == request) _startingRequest = -1;
@@ -661,7 +667,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     final length = await _engine.play(
       location,
       volume: _castFollow ? 0 : _localGain,
-      pan: balance / 127,
+      speed: playbackSpeed,
       onFinished: () => _onTrackFinished(request),
       crossfade: crossfade,
     );
@@ -1095,11 +1101,14 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     }
   }
 
+  /// Plays at the entry of [speeds] closest to [value].
   @override
-  void setBalance(int value) {
-    balance = value.clamp(-127, 127);
-    _engine.setPan(balance / 127);
-    video?.setBalance(balance / 127);
+  void setPlaybackSpeed(double value) {
+    playbackSpeed = speeds.reduce(
+      (a, b) => (a - value).abs() <= (b - value).abs() ? a : b,
+    );
+    _engine.setSpeed(playbackSpeed);
+    video?.setSpeed(playbackSpeed);
     notifyListeners();
   }
 

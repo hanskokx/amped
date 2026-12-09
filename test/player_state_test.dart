@@ -18,7 +18,7 @@ class _FakeEngine extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
@@ -47,7 +47,7 @@ class _OverrunEngine extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
@@ -78,7 +78,7 @@ class _StationEngine extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {

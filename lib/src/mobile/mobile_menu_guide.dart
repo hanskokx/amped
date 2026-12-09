@@ -40,7 +40,7 @@ class MobileGuideAnchors extends InheritedWidget {
 }
 
 /// The steps of the guide, in order.
-enum _Step { menu, arrange, resize, shade }
+enum _Step { menu, arrange, resize, shade, speed }
 
 /// What a step points at: where on the screen, and whether it is a corner a
 /// window is resized by.
@@ -59,9 +59,8 @@ class _Spot {
   int get hashCode => Object.hash(rect, corner);
 }
 
-/// The first-run guide over [child], in four steps: the main window's menu
-/// button and what it opens, then moving windows, resizing them, and
-/// shading. Tapping the menu button opens the menu and goes on to the
+/// The first-run guide over [child], /// button and what it opens, then moving windows, resizing them, shading,
+/// and the speed slider. Tapping the menu button opens the menu and goes on to the
 /// next step. The guide goes for good after its last step, or when it is
 /// skipped.
 ///
@@ -93,6 +92,7 @@ class MobileMenuGuide extends StatefulWidget {
 
 class _MobileMenuGuideState extends State<MobileMenuGuide> {
   final GlobalKey _menuButton = GlobalKey(debugLabel: "main menu button");
+  final GlobalKey _speedSlider = GlobalKey(debugLabel: "speed slider");
   final GlobalKey _mainTitle = GlobalKey(debugLabel: "main title bar");
   final GlobalKey _playlistTitle = GlobalKey(debugLabel: "playlist title");
   final GlobalKey _playlistCorner = GlobalKey(debugLabel: "playlist corner");
@@ -106,6 +106,9 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
 
   /// Whether there is no resize grip to point at.
   bool _noCorner = false;
+
+  /// Whether there is no speed slider to point at.
+  bool _noSlider = false;
 
   bool _watching = false;
 
@@ -139,11 +142,14 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
       final step = _step;
       if (!mounted || step == null) return;
       final noCorner = step == _Step.resize && _corner == null;
+      final noSlider =
+          step == _Step.speed && _speedSlider.currentContext == null;
       final spot = _find(step);
-      if (spot != _spot || noCorner != _noCorner) {
+      if (spot != _spot || noCorner != _noCorner || noSlider != _noSlider) {
         setState(() {
           _spot = spot;
           _noCorner = noCorner;
+          _noSlider = noSlider;
         });
       }
       _watch();
@@ -165,7 +171,14 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
       false,
     ),
     _Step.resize when _corner != null => (_corner!, true),
-    _Step.arrange || _Step.resize || _Step.shade => (_mainTitle, false),
+    _Step.speed when _speedSlider.currentContext != null => (
+      _speedSlider,
+      false,
+    ),
+    _Step.speed ||
+    _Step.arrange ||
+    _Step.resize ||
+    _Step.shade => (_mainTitle, false),
   };
 
   _Spot? _find(_Step step) {
@@ -201,6 +214,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
       _step = step;
       _spot = null;
       _noCorner = false;
+      _noSlider = false;
       _scrolledTo = false;
     });
     unawaited(
@@ -252,12 +266,15 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
             child: ClassicMenuButtonAnchor(
               anchorKey: _menuButton,
               label: AppLocalizations.of(context).mobileMainMenuButton,
-              child: MobileGuideAnchors(
-                mainTitle: _mainTitle,
-                playlistTitle: _playlistTitle,
-                playlistCorner: _playlistCorner,
-                visCorner: _visCorner,
-                child: widget.child,
+              child: ClassicSpeedSliderAnchor(
+                anchorKey: _speedSlider,
+                child: MobileGuideAnchors(
+                  mainTitle: _mainTitle,
+                  playlistTitle: _playlistTitle,
+                  playlistCorner: _playlistCorner,
+                  visCorner: _visCorner,
+                  child: widget.child,
+                ),
               ),
             ),
           ),
@@ -267,6 +284,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
               step: step,
               spot: spot,
               noCorner: _noCorner,
+              noSlider: _noSlider,
               onOpenMenu: _openMenu,
               onNext: _next,
               onSkip: _skip,
@@ -283,6 +301,7 @@ class _Guide extends StatelessWidget {
     required this.step,
     required this.spot,
     required this.noCorner,
+    required this.noSlider,
     required this.onOpenMenu,
     required this.onNext,
     required this.onSkip,
@@ -291,7 +310,7 @@ class _Guide extends StatelessWidget {
 
   final _Step step;
   final _Spot spot;
-  final bool noCorner;
+  final bool noCorner, noSlider;
   final VoidCallback onOpenMenu, onNext, onSkip;
 
   /// The least size of what a finger has to hit.
@@ -323,6 +342,10 @@ class _Guide extends StatelessWidget {
         : Rect.fromCenter(center: mark.center, width: 0, height: 0);
     final messages = switch (step) {
       _Step.menu => [text.mobileMenuGuideMessage],
+      _Step.speed => [
+        text.mobileMenuGuideSpeed,
+        if (noSlider) text.mobileMenuGuideNoSpeed,
+      ],
       _Step.arrange => [text.mobileMenuGuideMove],
       _Step.resize => [
         text.mobileMenuGuideResize,

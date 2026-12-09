@@ -35,7 +35,7 @@ class _Video extends VideoEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   }) async {
     this.volume = volume;
@@ -49,7 +49,7 @@ class _Video extends VideoEngine {
   void setVolume(double volume) => this.volume = volume;
 
   @override
-  void setBalance(double balance) {}
+  void setSpeed(double speed) {}
 
   @override
   void setPaused(bool paused) => this.paused = paused;

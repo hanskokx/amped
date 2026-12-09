@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The balance slider is now a playback speed slider, with speeds of 0.5x,
+  1x, 1.2x, 1.5x, 1.7x, 2x and 3x. It starts at 1x, snaps to those speeds as
+  you drag, and double-tapping it goes back to 1x. The pitch stays the same at
+  any speed. In the Equalizer window, the left and right arrow keys step through
+  the speeds.
+- [mobile] The first-run guide has a last step that points out the speed
+  slider.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [android] Amped now asks for permission to read your music again when a track
   won't play because it was refused or taken back, and when it starts with

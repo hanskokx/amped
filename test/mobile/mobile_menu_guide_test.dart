@@ -316,14 +316,14 @@ void main() {
     expectClear(tester);
   }
 
-  testWidgets("its four steps come in order, then it is done", (tester) async {
+  testWidgets("its five steps come in order, then it is done", (tester) async {
     await launch(tester);
-    expect(find.text(text.mobileMenuGuideStep(1, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(1, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMessage), findsOneWidget);
     expect(spot, findsNothing);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(2, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(2, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsOneWidget);
     expect(find.text(text.mobileMenuGuideResize), findsNothing);
     expect(target, findsNothing);
@@ -332,7 +332,7 @@ void main() {
     expectOnPlaylist(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(3, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(3, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
     expect(find.text(text.mobileMenuGuideMove), findsNothing);
     expect(find.text(text.mobileMenuGuideNoCorner), findsNothing);
@@ -340,7 +340,7 @@ void main() {
     expectOnGrip(tester);
 
     await choose(tester, text.mobileMenuGuideNext);
-    expect(find.text(text.mobileMenuGuideStep(4, 4)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideStep(4, 5)), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShade), findsOneWidget);
     expect(find.text(text.mobileMenuGuideShaded), findsOneWidget);
     expectMarks(tester, spot, titleOf(tester, SkinWindow.main));
@@ -350,10 +350,19 @@ void main() {
       lessThan(0.5),
     );
     expectClear(tester);
+    expect(await saved(), isNull);
+
+    await choose(tester, text.mobileMenuGuideNext);
+    expect(find.text(text.mobileMenuGuideStep(5, 5)), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideSpeed), findsOneWidget);
+    expect(find.text(text.mobileMenuGuideShade), findsNothing);
+    expect(find.text(text.mobileMenuGuideNoSpeed), findsNothing);
+    expectMarks(tester, spot, tester.getRect(find.byType(SkinSlider).at(1)));
+    expect(demo, findsNothing);
+    expectClear(tester);
     // The last has nothing left to skip.
     expect(find.text(text.mobileMenuGuideSkip), findsNothing);
     expect(find.text(text.mobileMenuGuideNext), findsNothing);
-    expect(await saved(), isNull);
 
     await choose(tester, text.mobileMenuGuideDismiss);
     expect(message, findsNothing);
@@ -369,6 +378,7 @@ void main() {
       text.mobileMenuGuideMove,
       text.mobileMenuGuideResize,
       text.mobileMenuGuideShade,
+      text.mobileMenuGuideSpeed,
     ]) {
       await choose(tester, text.mobileMenuGuideNext);
       await launch(tester);
@@ -384,7 +394,7 @@ void main() {
     expect(message, findsNothing);
   });
 
-  for (final reached in [1, 2, 3]) {
+  for (final reached in [1, 2, 3, 4]) {
     for (final (way, skip) in <(String, Future<void> Function(WidgetTester))>[
       ("a tap beside it", (t) => t.tapAt(const Offset(390, 200))),
       ("Back", (t) async => t.binding.handlePopRoute()),
@@ -555,13 +565,14 @@ void main() {
       [text.mobileMenuGuideMove],
       [text.mobileMenuGuideResize],
       [text.mobileMenuGuideShade, text.mobileMenuGuideShaded],
+      [text.mobileMenuGuideSpeed],
     ]) {
       for (final line in read) {
         expect(find.semantics.byLabel(RegExp(RegExp.escape(line))), findsOne);
       }
       // The menu button's own wrapper is only the first step's.
       expect(find.semantics.byLabel(text.mobileMainMenuButton), findsNothing);
-      if (read.first != text.mobileMenuGuideShade) {
+      if (read.first != text.mobileMenuGuideSpeed) {
         tester.semantics.tap(
           find.semantics.byLabel(text.mobileMenuGuideNext),
         );
@@ -736,7 +747,7 @@ void main() {
     // The step and what it says are read as one.
     expect(
       find.semantics.byLabel(
-        "${text.mobileMenuGuideStep(1, 4)}\n${text.mobileMenuGuideMessage}",
+        "${text.mobileMenuGuideStep(1, 5)}\n${text.mobileMenuGuideMessage}",
       ),
       findsOne,
     );

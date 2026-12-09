@@ -15,7 +15,7 @@ class _FakeAudio extends AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
@@ -51,7 +51,7 @@ class _FakeDecoder extends VideoEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   }) async {
     opened.add(location);
@@ -65,7 +65,7 @@ class _FakeDecoder extends VideoEngine {
   void setVolume(double volume) {}
 
   @override
-  void setBalance(double balance) {}
+  void setSpeed(double speed) {}
 
   @override
   void setPaused(bool paused) {}

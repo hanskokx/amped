@@ -66,7 +66,7 @@ with the system's media controls and the cover
 | TAK            | `.tak`                  | media_kit | APEv2                  |
 | OptimFROG      | `.ofr`                  | media_kit | APEv2                  |
 
-SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, balance and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
+SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
 
 ### Video
 

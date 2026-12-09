@@ -9,7 +9,7 @@ enum Feature {
   equalizerAndVisuals(
     title: 'Equalizer and visuals',
     description:
-        'An equalizer with volume and balance, and visualizations you can '
+        'An equalizer with volume and playback speed, and visualizations you can '
         'write yourself and share as small preset files.',
   ),
   networkShares(
