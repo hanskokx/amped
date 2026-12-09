@@ -2698,6 +2698,12 @@ abstract class AppLocalizations {
   /// **'Space'**
   String get eqPresetSpace;
 
+  /// Name of the built-in "Spoken Word" equalizer preset, tuned for audiobooks and podcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken Word'**
+  String get eqPresetSpokenWord;
+
   /// Title of the dialog for choosing skin files to install.
   ///
   /// In en, this message translates to:
