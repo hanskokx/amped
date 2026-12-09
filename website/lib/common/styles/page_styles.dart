@@ -15,7 +15,10 @@ const String _externalArrow =
 List<StyleRule> get pageStyles => [
   css('*').styles(boxSizing: BoxSizing.borderBox),
   // There is no typed `scroll-behavior`.
-  css('html').styles(raw: {'scroll-behavior': 'smooth'}),
+  // `clip` rather than `hidden`, so that mobile browsers, which scroll a page
+  // sideways to reach anything drawn past its edge (the drifting glow behind
+  // the hero), have nothing to scroll to.
+  css('html').styles(raw: {'scroll-behavior': 'smooth', 'overflow-x': 'clip'}),
   css('html, body').styles(
     margin: Spacing.zero,
     color: AppColors.text,
