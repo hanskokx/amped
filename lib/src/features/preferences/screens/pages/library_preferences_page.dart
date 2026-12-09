@@ -1,5 +1,3 @@
-import "dart:async";
-
 import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -9,19 +7,45 @@ import "../../../../library/library_source_manager.dart";
 import "../../../remote_source/classes/remote_source_type.dart";
 import "../../../remote_source/widgets/preferences_subpage_header.dart";
 import "../../../remote_source/widgets/remote_source_card.dart";
+import "../../../remote_source/widgets/remove_source_button.dart";
+import "../../../remote_source/widgets/source_panel.dart";
 import "../../../remote_source/widgets/source_type_picker.dart";
 import "../../widgets/remote_sources/remote_source.dart";
 
-/// Preferences > General Preferences > Remote sources: the servers and online
-/// accounts in the Media Library's tree.
+/// Preferences > Media Library > Media Sources: the folders, servers and
+/// online accounts in the Media Library's tree.
 class LibraryPreferencesPage extends StatelessWidget {
   const LibraryPreferencesPage({required this.shell, super.key});
 
   final AmpedShell shell;
 
   @override
-  Widget build(BuildContext context) =>
-      RemoteSourcesView(sources: shell.sources);
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: shell.watchFolders,
+    builder: (context, _) => RemoteSourcesView(
+      sources: shell.sources,
+      folders: LocalFolders(
+        paths: shell.watchFolders.folders,
+        onAdd: shell.libraryActions.addWatchFolder,
+        onRemove: shell.watchFolders.remove,
+      ),
+    ),
+  );
+}
+
+/// The folders on this computer that are sources, and how they change.
+class LocalFolders {
+  const LocalFolders({
+    required this.paths,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final List<String> paths;
+
+  /// Asks for a folder to add.
+  final VoidCallback onAdd;
+  final void Function(String path) onRemove;
 }
 
 /// The list of [sources], and the views that add and edit them.
@@ -31,6 +55,7 @@ class RemoteSourcesView extends StatefulWidget {
     this.handheld = false,
     this.localSources = const [],
     this.localChoices = const [],
+    this.folders,
     this.startPicking = false,
     this.startEditing,
     this.onClose,
@@ -56,6 +81,10 @@ class RemoteSourcesView extends StatefulWidget {
   final List<Widget> localSources;
   final List<Widget> localChoices;
 
+  /// The folders that are sources, added and removed here, or null when there
+  /// are none to add.
+  final LocalFolders? folders;
+
   @override
   State<RemoteSourcesView> createState() => _RemoteSourcesViewState();
 }
@@ -71,6 +100,9 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// The source being edited, or null when none is.
   late RemoteSourceConfig? _editing = widget.startEditing;
 
+  /// The folder whose settings are shown, or null when none is.
+  String? _folder;
+
   LibrarySourceManager get _sources => widget.sources;
 
   void _showList() {
@@ -79,6 +111,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
       _picking = false;
       _adding = null;
       _editing = null;
+      _folder = null;
     });
   }
 
@@ -88,7 +121,8 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// from a form to the kinds, or from the kinds or an edit to the list.
   bool get _stepsBack =>
       _adding != null ||
-      (widget.onClose == null && (_picking || _editing != null));
+      (widget.onClose == null &&
+          (_picking || _editing != null || _folder != null));
 
   void _back() {
     if (_adding != null && _editing == null) {
@@ -113,6 +147,17 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   }
 
   Widget _buildStep(BuildContext context) {
+    if (_folder case final folder? when widget.folders != null) {
+      return _LocalFolderView(
+        path: folder,
+        showBack: !widget.handheld,
+        onBack: _showList,
+        onRemove: () {
+          widget.folders!.onRemove(folder);
+          _showList();
+        },
+      );
+    }
     final editing = _editing;
     final type = editing?.type ?? _adding;
     if (type != null) {
@@ -136,6 +181,28 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     );
   }
 
+  /// The kinds of source on this device to pick from, before the remote ones.
+  List<Widget> _choices(BuildContext context) {
+    final folders = widget.folders;
+    final localizations = AppLocalizations.of(context);
+    return [
+      ...widget.localChoices,
+      if (folders != null)
+        SourcePanel(
+          key: const ValueKey("local-folder"),
+          onTap: () {
+            setState(() => _picking = false);
+            folders.onAdd();
+          },
+          child: ListTile(
+            leading: const Icon(Icons.folder, size: 32),
+            title: Text(localizations.libraryLocalFolder),
+            subtitle: Text(localizations.libraryLocalFolderHint),
+          ),
+        ),
+    ];
+  }
+
   Widget _buildPicker(BuildContext context) {
     return Column(
       children: [
@@ -155,7 +222,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                 SourceTypePicker(
                   onPicked: _pick,
                   handheld: widget.handheld,
-                  first: widget.localChoices,
+                  first: _choices(context),
                 ),
               ],
             ),
@@ -169,7 +236,11 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final remotes = _sources.remotes;
-    final empty = remotes.isEmpty && widget.localSources.isEmpty;
+    final folders = widget.folders;
+    final empty =
+        remotes.isEmpty &&
+        widget.localSources.isEmpty &&
+        (folders?.paths.isEmpty ?? true);
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -188,14 +259,14 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                     Text(
                       widget.handheld
                           ? localizations.mobileMediaSources
-                          : localizations.libraryRemoteSources,
+                          : localizations.libraryMediaSources,
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       widget.handheld
                           ? localizations.mobileRemoteSourcesHint
-                          : localizations.libraryRemoteSourcesHint,
+                          : localizations.libraryMediaSourcesHint,
                       style: quiet,
                     ),
                   ],
@@ -214,6 +285,21 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           const SizedBox(height: 16),
           for (final local in widget.localSources)
             Padding(padding: const EdgeInsets.only(bottom: 8), child: local),
+          if (folders != null)
+            for (final path in folders.paths)
+              Padding(
+                key: ValueKey(path),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SourcePanel(
+                  onTap: () => setState(() => _folder = path),
+                  child: ListTile(
+                    leading: const Icon(Icons.folder, size: 32),
+                    title: Text(_folderName(path)),
+                    subtitle: Text(path),
+                    trailing: const Icon(Icons.edit_outlined, size: 20),
+                  ),
+                ),
+              ),
           if (empty) ...[
             if (!widget.handheld) ...[
               Text(localizations.libraryNoRemoteSources),
@@ -227,7 +313,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
             SourceTypePicker(
               onPicked: _pick,
               handheld: widget.handheld,
-              first: widget.localChoices,
+              first: _choices(context),
             ),
           ],
           for (final remote in remotes)
@@ -239,11 +325,81 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                 loading: _sources.isLoading(remote.id),
                 error: _sources.errorOf(remote.id),
                 onEdit: () => setState(() => _editing = remote),
-                onRemove: () => unawaited(_sources.remove(remote.id)),
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The last part of a folder's [path], as its name.
+String _folderName(String path) {
+  final parts = path.split(RegExp(r"[\\/]")).where((part) => part.isNotEmpty);
+  return parts.isEmpty ? path : parts.last;
+}
+
+/// What is known of a folder that is a source, and the way to remove it.
+class _LocalFolderView extends StatelessWidget {
+  const _LocalFolderView({
+    required this.path,
+    required this.showBack,
+    required this.onBack,
+    required this.onRemove,
+  });
+
+  final String path;
+  final bool showBack;
+  final VoidCallback onBack;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        ContentWidth(
+          child: PreferencesSubpageHeader(
+            title: _folderName(path),
+            leading: const Icon(Icons.folder, size: 32),
+            showBack: showBack,
+            onBack: onBack,
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: ContentWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    localizations.libraryLocalFolder,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(path),
+                  const SizedBox(height: 8),
+                  Text(
+                    localizations.libraryLocalFolderHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  RemoveSourceButton(
+                    confirmation: localizations.libraryRemoveFolderConfirm(
+                      _folderName(path),
+                    ),
+                    onRemove: onRemove,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

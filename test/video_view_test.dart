@@ -125,7 +125,7 @@ void main() {
       (library) =>
           LibrarySource(id: "s", label: "Plex", library: library, shows: true),
     );
-    await tester.tap(find.text("≡"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:tracks")));
     await tester.pump(const Duration(milliseconds: 400));
     for (final heading in [
       l.mlColumnShow,
@@ -155,7 +155,7 @@ void main() {
         },
       ),
     );
-    await tester.tap(find.text("▤"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining(l.mlColumnCategory), findsOneWidget);
     expect(find.textContaining(l.mlColumnPlaylist), findsOneWidget);
@@ -205,15 +205,18 @@ void main() {
     );
     // By name to begin with.
     expect(y(tester, "Never Seen"), lessThan(y(tester, "Seen Lately")));
-    await tester.tap(find.textContaining(l.mlVideoSortName));
+    // The sort is a dropdown: open it, and pick the order.
+    await tester.tap(find.byKey(const ValueKey("video-sort")));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining(l.mlVideoSortWatched), findsOneWidget);
+    await tester.tap(find.text(l.mlVideoSortWatched));
+    await tester.pump(const Duration(milliseconds: 400));
     // The last watched first; what was never watched last.
     expect(y(tester, "Seen Lately"), lessThan(y(tester, "Seen Long Ago")));
     expect(y(tester, "Seen Long Ago"), lessThan(y(tester, "Never Seen")));
-    await tester.tap(find.text(l.mlVideoFilterAll));
+    await tester.tap(find.byKey(const ValueKey("video-filter")));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(l.mlVideoFilterInProgress), findsOneWidget);
+    await tester.tap(find.text(l.mlVideoFilterInProgress));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Seen Lately"), findsOneWidget);
     expect(find.text("Seen Long Ago"), findsNothing);
     expect(find.text("Never Seen"), findsNothing);
@@ -228,9 +231,9 @@ void main() {
       (library) =>
           LibrarySource(id: "m", label: "Plex", library: library, movies: true),
     );
-    await tester.tap(find.text("▤"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text("▦"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:covers")));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining(l.mlColumnCategory), findsOneWidget);
     final grid = find.byType(CoverGrid);
@@ -254,7 +257,7 @@ void main() {
       (library) =>
           LibrarySource(id: "s", label: "Plex", library: library, shows: true),
     );
-    await tester.tap(find.text("▦"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:covers")));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(CoverGrid), findsNWidgets(3));
     Finder inGrid(int i, String text) => find.descendant(
@@ -281,18 +284,21 @@ void main() {
       (library) =>
           LibrarySource(id: "s", label: "Plex", library: library, shows: true),
     );
-    await tester.tap(find.text("▤"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
     // Several shows and seasons: the table's columns say which.
-    expect(find.text(l.mlColumnShow), findsOneWidget);
-    expect(find.text(l.mlColumnSeason), findsOneWidget);
+    // The panels' headings say it too: each column has one more heading in
+    // the table than in the panels alone.
+    int count(String text) => tester.widgetList(find.text(text)).length;
+    final shows = count(l.mlColumnShow);
+    final seasons = count(l.mlColumnSeason);
     await tester.tap(find.text("Severance").first);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text("Season 2").first);
     await tester.pump(const Duration(milliseconds: 400));
-    // The panels' headings (with their sort arrow) stay; the table's go.
-    expect(find.text(l.mlColumnShow), findsNothing);
-    expect(find.text(l.mlColumnSeason), findsNothing);
+    // The panels' headings stay; the table's go.
+    expect(count(l.mlColumnShow), shows - 1);
+    expect(count(l.mlColumnSeason), seasons - 1);
     expect(find.text(l.mlColumnEpisode), findsOneWidget);
   });
 
@@ -343,7 +349,7 @@ void main() {
     );
     await tester.tap(find.text("Plex"));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text("▾"));
+    await tester.tap(find.byKey(const ValueKey("cover-size-toggle")));
     await tester.pump(const Duration(milliseconds: 400));
     // Pressing at the left end of the slider makes the covers smallest.
     final slider = find.byWidgetPredicate(
@@ -375,11 +381,23 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
-    await hover(tester, mouse, find.text("▦"));
+    await hover(
+      tester,
+      mouse,
+      find.byKey(const ValueKey("layout-button:covers")),
+    );
     expect(find.text(l.mlLayoutMovieCovers), findsOneWidget);
-    await hover(tester, mouse, find.text("▤"));
+    await hover(
+      tester,
+      mouse,
+      find.byKey(const ValueKey("layout-button:split")),
+    );
     expect(find.text(l.mlLayoutMovieCategories), findsOneWidget);
-    await hover(tester, mouse, find.text("≡"));
+    await hover(
+      tester,
+      mouse,
+      find.byKey(const ValueKey("layout-button:tracks")),
+    );
     expect(find.text(l.mlLayoutMovies), findsOneWidget);
   });
 
@@ -394,7 +412,7 @@ void main() {
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
     for (final target in [
-      find.text("▤"),
+      find.byKey(const ValueKey("layout-button:split")),
       find.text("Plex"),
       find.text("Heat"),
     ]) {
@@ -456,7 +474,7 @@ void main() {
       (library) =>
           LibrarySource(id: "s", label: "Plex", library: library, shows: true),
     );
-    await tester.tap(find.text("▤"));
+    await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Done"), findsWidgets);
     await tester.tap(find.text(l.mlHideWatched));

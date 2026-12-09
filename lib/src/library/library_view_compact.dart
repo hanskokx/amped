@@ -8,6 +8,17 @@ part of "library_view.dart";
 /// selection) kept, the same view building both.
 const double _compactTarget = 48;
 
+/// The height of the search bar above a library (the playlist's), and of the
+/// buttons beside it, which are as tall, and as wide (a square) for those
+/// with only an icon, with their icons in proportion.
+const double _barHeight = 31;
+const double _barButtonHeight = _barHeight;
+const double _barButtonWidth = _barHeight;
+const double _barIconSize = 20;
+
+/// How much the corners of the bar's controls are rounded.
+const BorderRadius _barRadius = BorderRadius.all(Radius.circular(3));
+
 /// What the View sheet holds, of the source shown.
 class _ViewSpec {
   const _ViewSpec({
@@ -16,7 +27,9 @@ class _ViewSpec {
     this.layouts,
     this.sortChoices = const [],
     this.filters,
-    this.onRefresh,
+    this.toggles = const [],
+    this.sortAscending,
+    this.onFlipSort,
   });
 
   final AppLocalizations localizations;
@@ -31,8 +44,13 @@ class _ViewSpec {
   /// Filters such as hiding what was listened to.
   final Widget? filters;
 
-  /// Reads the source anew.
-  final VoidCallback? onRefresh;
+  /// Filters that are switched on and off, as rows with a switch.
+  final List<_ViewToggle> toggles;
+
+  /// Which way the sort goes, and what reverses it: the icon across from the
+  /// Sort by heading. Null where the source has no direction to flip.
+  final bool? sortAscending;
+  final VoidCallback? onFlipSort;
 
   /// Opens the sheet from [context], which is in the touch library.
   Future<void> show(BuildContext context) {
@@ -84,7 +102,14 @@ class _ViewSpec {
                     layouts.forSheet(close),
                   ],
                   if (sortChoices.isNotEmpty) ...[
-                    heading(l.mlTouchViewSort),
+                    _SortHeading(
+                      colors: colors,
+                      text: l.mlTouchViewSort,
+                      ascending: sortAscending,
+                      onFlip: onFlipSort,
+                      ascendingLabel: l.mlTouchSortAscending,
+                      descendingLabel: l.mlTouchSortDescending,
+                    ),
                     for (final choice in sortChoices)
                       _SheetRow(
                         key: ValueKey("view-sort:${choice.label}"),
@@ -97,8 +122,15 @@ class _ViewSpec {
                         },
                       ),
                   ],
-                  if (filters case final filters?) ...[
+                  if (filters != null || toggles.isNotEmpty)
                     heading(l.mlTouchViewFilters),
+                  for (final toggle in toggles)
+                    _SheetSwitch(
+                      key: ValueKey("view-toggle:${toggle.label}"),
+                      colors: colors,
+                      toggle: toggle,
+                    ),
+                  if (filters case final filters?)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       // A filter was chosen: the sheet has done its part.
@@ -113,20 +145,6 @@ class _ViewSpec {
                         ),
                       ),
                     ),
-                  ],
-                  if (onRefresh case final refresh?) ...[
-                    const SizedBox(height: 8),
-                    _SheetRow(
-                      key: const ValueKey("view-refresh"),
-                      colors: colors,
-                      label: l.mlTouchRefresh,
-                      icon: Icons.refresh,
-                      onTap: () {
-                        close();
-                        refresh();
-                      },
-                    ),
-                  ],
                   const SizedBox(height: 8),
                 ],
               ),
@@ -144,6 +162,157 @@ class _ViewSpec {
           child: content,
         );
       },
+    );
+  }
+}
+
+/// A filter of the View sheet that is on or off.
+class _ViewToggle {
+  const _ViewToggle({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+}
+
+/// The Sort by heading, with the icon across from it that reverses the sort.
+class _SortHeading extends StatefulWidget {
+  const _SortHeading({
+    required this.colors,
+    required this.text,
+    required this.ascendingLabel,
+    required this.descendingLabel,
+    this.ascending,
+    this.onFlip,
+  });
+
+  final PlEditConfig colors;
+  final String text;
+  final bool? ascending;
+  final VoidCallback? onFlip;
+
+  /// What the icon is called while the sort is ascending (it reverses it) and
+  /// while it is descending.
+  final String ascendingLabel;
+  final String descendingLabel;
+
+  @override
+  State<_SortHeading> createState() => _SortHeadingState();
+}
+
+class _SortHeadingState extends State<_SortHeading> {
+  late bool? _ascending = widget.ascending;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final ascending = _ascending;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.text.toUpperCase(),
+              style: TextStyle(
+                color: colors.normal.withAlpha(170),
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          if (ascending != null && widget.onFlip != null)
+            Semantics(
+              button: true,
+              label: ascending ? widget.descendingLabel : widget.ascendingLabel,
+              child: GestureDetector(
+                key: const ValueKey("view-sort-direction"),
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  widget.onFlip!();
+                  setState(() => _ascending = !ascending);
+                },
+                child: SizedBox.square(
+                  dimension: _compactTarget,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      ascending ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 22,
+                      color: colors.current,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of the View sheet with a switch across from what it says.
+class _SheetSwitch extends StatefulWidget {
+  const _SheetSwitch({required this.colors, required this.toggle, super.key});
+
+  final PlEditConfig colors;
+  final _ViewToggle toggle;
+
+  @override
+  State<_SheetSwitch> createState() => _SheetSwitchState();
+}
+
+class _SheetSwitchState extends State<_SheetSwitch> {
+  late bool _value = widget.toggle.value;
+
+  void _set(bool value) {
+    setState(() => _value = value);
+    widget.toggle.onChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    return MergeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _set(!_value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _compactTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.toggle.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.normal, fontSize: 16),
+                  ),
+                ),
+                Switch(
+                  value: _value,
+                  onChanged: _set,
+                  activeThumbColor: colors.current,
+                  activeTrackColor: colors.selectedBg,
+                  inactiveThumbColor: colors.normal,
+                  inactiveTrackColor: colors.normalBg,
+                  trackOutlineColor: WidgetStatePropertyAll(
+                    colors.normal.withAlpha(140),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -230,14 +399,6 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
   /// the library meanwhile.
   double? _size;
 
-  static const _icons = {
-    MusicLayout.tracks: Icons.view_list,
-    MusicLayout.drill: Icons.view_column,
-    MusicLayout.browser: Icons.view_sidebar,
-    MusicLayout.split: Icons.view_agenda,
-    MusicLayout.covers: Icons.grid_view,
-  };
-
   @override
   Widget build(BuildContext context) {
     final b = widget.buttons;
@@ -257,7 +418,7 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
               key: ValueKey("view-layout:${own.name}"),
               colors: colors,
               label: b._labelOf(own),
-              icon: _icons[own],
+              icon: _layoutIcons[own],
               on: b.layout == own,
               onTap: () {
                 b.onLayout(own);
@@ -300,6 +461,23 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
   }
 }
 
+/// The icon of each layout, in the buttons and in the View sheet.
+const _layoutIcons = {
+  MusicLayout.tracks: Icons.view_list,
+  MusicLayout.drill: Icons.view_column,
+  MusicLayout.browser: Icons.view_sidebar,
+  MusicLayout.split: Icons.view_agenda,
+  MusicLayout.covers: Icons.grid_view,
+};
+
+/// The arrow of a column sorted ascending or descending.
+Widget _sortArrow(bool ascending, Color color, {double size = 11}) => Icon(
+  ascending ? Icons.arrow_upward : Icons.arrow_downward,
+  key: ValueKey(ascending ? "sort-arrow:up" : "sort-arrow:down"),
+  size: size,
+  color: color,
+);
+
 /// The View button, beside the search field.
 class _ViewButton extends StatelessWidget {
   const _ViewButton({required this.colors, required this.spec});
@@ -316,6 +494,7 @@ class _ViewButton extends StatelessWidget {
       onTap: () => unawaited(spec.show(context)),
       child: DecoratedBox(
         decoration: BoxDecoration(
+          borderRadius: _barRadius,
           color: colors.normalBg,
           border: Border.all(color: colors.normal.withAlpha(140)),
         ),
@@ -352,15 +531,45 @@ class _ViewButton extends StatelessWidget {
 const double _compactRowHeight = 60;
 const double _compactShortRowHeight = 52;
 
+/// A date as the device writes it, such as `Jan 12, 2024`, and with
+/// [withTime] the hours and minutes too (in the device's 12 or 24 hour clock),
+/// if the date has a time of day. Without the device's formats: `2024-01-12`.
+String _deviceDate(
+  BuildContext context,
+  DateTime? date, {
+  bool withTime = false,
+}) {
+  if (date == null) return "";
+  final material = Localizations.of<MaterialLocalizations>(
+    context,
+    MaterialLocalizations,
+  );
+  if (material == null) return _TrackItem.date(date);
+  final local = date.toLocal();
+  final day = material.formatShortDate(local);
+  // A date alone (midnight, as feeds without a time give) has no time to show.
+  if (!withTime || (date.hour == 0 && date.minute == 0)) return day;
+  final time = material.formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat:
+        MediaQuery.maybeOf(context)?.alwaysUse24HourFormat ?? false,
+  );
+  return "$day, $time";
+}
+
 /// What a row says under its title on a phone: the artist, the album, the
-/// date, the length and the rating of a track or episode, as the columns shown
-/// order them, without those a row has no room for (the number).
-String _compactSubtitle(
+/// date and the rating of a track or episode, as the columns shown order them,
+/// without those a row has no room for (the number). The length is apart, for
+/// the right edge, and the progress too is left out when [filled]: the row
+/// shows it by its background.
+({String text, String length}) _compactSubtitle(
   BuildContext context,
   TrackTags track,
-  List<LibraryColumn>? columns,
-) {
+  List<LibraryColumn>? columns, {
+  bool filled = false,
+}) {
   final parts = <String>[];
+  var length = "";
   void add(String? text) {
     if (text != null && text.trim().isNotEmpty) parts.add(text);
   }
@@ -384,16 +593,16 @@ String _compactSubtitle(
         add(track.year?.toString());
       case LibraryColumn.published:
       case LibraryColumn.aired:
-        add(_TrackItem.date(track.published));
+        add(_deviceDate(context, track.published, withTime: true));
       case LibraryColumn.added:
-        add(_TrackItem.date(track.added));
+        add(_deviceDate(context, track.added));
       case LibraryColumn.lastWatched:
-        add(_TrackItem.date(track.lastWatched));
+        add(_deviceDate(context, track.lastWatched));
       case LibraryColumn.length:
-        add(_TrackItem.time(track.duration));
+        length = _TrackItem.time(track.duration);
       case LibraryColumn.progress:
         final fraction = track.progress;
-        if (fraction != null && fraction > 0) {
+        if (!filled && fraction != null && fraction > 0) {
           add("${(fraction * 100).round()}%");
         }
       case LibraryColumn.rating:
@@ -402,11 +611,91 @@ String _compactSubtitle(
         if (stars > 0) add("★" * stars);
     }
   }
-  return parts.join(" · ");
+  return (text: parts.join(" · "), length: length);
 }
 
 /// A track or episode on a phone: its title, and under it what the columns
 /// would have shown. While selecting, a box on the left says which are.
+/// Hands the compact rows below it a picture to show before each row, made
+/// from the row's track.
+class _RowCovers extends InheritedWidget {
+  const _RowCovers({required this.cover, required super.child});
+
+  final Widget Function(TrackTags track) cover;
+
+  static Widget Function(TrackTags track)? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RowCovers>()?.cover;
+
+  @override
+  bool updateShouldNotify(_RowCovers old) => false;
+}
+
+/// How big the picture before a row is, and how rounded.
+const double _rowCoverSize = 44;
+const double _rowCoverRadius = 8;
+
+/// The picture before a row: loaded when [load] gives it, with [icon] in its
+/// place until then, and where there is none.
+class _RowCover extends StatefulWidget {
+  const _RowCover({
+    required this.colors,
+    required this.icon,
+    required this.load,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final Future<ImageProvider?> Function()? load;
+
+  @override
+  State<_RowCover> createState() => _RowCoverState();
+}
+
+class _RowCoverState extends State<_RowCover> {
+  ImageProvider? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final image = await widget.load?.call();
+    if (mounted && image != null) setState(() => _image = image);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_rowCoverRadius),
+        child: SizedBox.square(
+          dimension: _rowCoverSize,
+          child: image == null
+              ? ColoredBox(
+                  color: widget.colors.normal.withAlpha(30),
+                  child: Icon(
+                    widget.icon,
+                    size: 22,
+                    color: widget.colors.normal.withAlpha(140),
+                  ),
+                )
+              : Image(
+                  image: image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stack) => ColoredBox(
+                    color: widget.colors.normal.withAlpha(30),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactTrackRow extends StatelessWidget {
   const _CompactTrackRow({
     required this.track,
@@ -418,7 +707,11 @@ class _CompactTrackRow extends StatelessWidget {
     required this.onSelect,
     required this.onPlay,
     required this.onContextMenu,
+    this.progress,
   });
+
+  /// How much was played (0 to 1), to fill the row as far; null for no fill.
+  final double? progress;
 
   final TrackTags track;
   final PlEditConfig colors;
@@ -434,7 +727,12 @@ class _CompactTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = _compactSubtitle(context, track, columns);
+    final subtitle = _compactSubtitle(
+      context,
+      track,
+      columns,
+      filled: progress != null,
+    );
     final dim = color.withAlpha(selected ? 210 : 170);
     return _Tap(
       behavior: HitTestBehavior.opaque,
@@ -448,63 +746,108 @@ class _CompactTrackRow extends StatelessWidget {
             bottom: BorderSide(color: colors.normal.withAlpha(40)),
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              if (selecting) ...[
-                ExcludeSemantics(
-                  child: DecoratedBox(
-                    key: ValueKey("check:${track.path}"),
-                    decoration: BoxDecoration(
-                      color: selected ? colors.current : null,
-                      border: Border.all(color: color, width: 2),
-                    ),
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: selected
-                          ? Icon(
-                              Icons.check,
-                              size: 16,
-                              color: colors.selectedBg,
-                            )
-                          : null,
-                    ),
+        child: Stack(
+          children: [
+            if (progress case final played? when played > 0)
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    key: ValueKey("progress-fill:${track.path}"),
+                    widthFactor: played.clamp(0.0, 1.0),
+                    heightFactor: 1,
+                    child: ColoredBox(color: colors.current.withAlpha(32)),
                   ),
                 ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      track.title ?? _TrackItem.label(track),
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        height: 1.2,
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  if (selecting) ...[
+                    ExcludeSemantics(
+                      child: DecoratedBox(
+                        key: ValueKey("check:${track.path}"),
+                        decoration: BoxDecoration(
+                          color: selected ? colors.current : null,
+                          border: Border.all(color: color, width: 2),
+                        ),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: selected
+                              ? Icon(
+                                  Icons.check,
+                                  size: 16,
+                                  color: colors.selectedBg,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
-                    if (subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: dim, fontSize: 12, height: 1.3),
-                      ),
+                    const SizedBox(width: 10),
                   ],
-                ),
+                  if (_RowCovers.maybeOf(context)?.call(track)
+                      case final cover?) ...[
+                    cover,
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          track.title ?? _TrackItem.label(track),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            height: 1.2,
+                          ),
+                        ),
+                        if (subtitle.text.isNotEmpty ||
+                            subtitle.length.isNotEmpty)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  subtitle.text,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: dim,
+                                    fontSize: 12,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              if (subtitle.length.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  subtitle.length,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    color: dim,
+                                    fontSize: 12,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -549,6 +892,7 @@ class _CompactStatusRow extends StatelessWidget {
             opacity: enabled ? 1 : 0.4,
             child: DecoratedBox(
               decoration: BoxDecoration(
+                borderRadius: _barRadius,
                 color: primary ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(primary ? 200 : 90),
@@ -560,7 +904,9 @@ class _CompactStatusRow extends StatelessWidget {
                   minHeight: _compactTarget,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _TouchStatusRow._statusButtonPadding,
+                  ),
                   child: Center(
                     widthFactor: 1,
                     child: Text(
@@ -602,13 +948,13 @@ class _CompactStatusRow extends StatelessWidget {
         ),
       button(
         const ValueKey("library-enqueue"),
-        row.enqueueLabel,
+        row.enqueueText,
         row.onEnqueue,
         enabled: row.enabled,
       ),
       button(
         const ValueKey("library-play"),
-        row.playLabel,
+        row.playText,
         row.onPlay,
         enabled: row.enabled,
         primary: true,
@@ -800,36 +1146,71 @@ extension on _DetailsPanelState {
       fontWeight: bold ? FontWeight.bold : null,
       height: 1.3,
     );
-    final heading = Row(
-      children: [
-        Expanded(
-          child: Text(
-            details.title,
-            style: style(bold: true, size: 18).copyWith(color: colors.current),
-          ),
-        ),
-        // Folding it is closing it.
-        GestureDetector(
-          key: const ValueKey("library-details-close"),
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onToggle,
+    int? pointer;
+    Offset? dragStart;
+    var dismissed = false;
+    // Track drags before the sheet's scroll view claims vertical gestures.
+    final heading = Listener(
+      onPointerDown: (event) {
+        pointer = event.pointer;
+        dragStart = event.position;
+        dismissed = false;
+      },
+      onPointerMove: (event) {
+        final start = dragStart;
+        if (event.pointer != pointer || dismissed || start == null) return;
+        final movement = event.position - start;
+        if (movement.dy > 24 && movement.dy > movement.dx.abs()) {
+          dismissed = true;
+          widget.onToggle();
+        }
+      },
+      onPointerUp: (_) {
+        pointer = null;
+        dragStart = null;
+      },
+      onPointerCancel: (_) {
+        pointer = null;
+        dragStart = null;
+      },
+      child: GestureDetector(
+        key: const ValueKey("library-details-heading"),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onToggle,
+        child: Semantics(
+          button: true,
+          label: widget.label,
           child: SizedBox(
-            width: _compactTarget,
             height: _compactTarget,
-            child: Semantics(
-              button: true,
-              label: widget.label,
-              child: Center(
-                child: Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 32,
-                  color: colors.normal,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    details.title,
+                    style: style(
+                      bold: true,
+                      size: 18,
+                    ).copyWith(color: colors.current),
+                  ),
                 ),
-              ),
+                ExcludeSemantics(
+                  child: SizedBox(
+                    key: const ValueKey("library-details-close"),
+                    width: _compactTarget,
+                    child: Center(
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 32,
+                        color: colors.normal,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

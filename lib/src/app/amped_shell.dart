@@ -395,6 +395,18 @@ class AmpedShell extends ChangeNotifier {
   /// which a window opened later starts from.
   LibraryViewSettings libraryViewSettings = const LibraryViewSettings();
 
+  /// Changes when Preferences change how the Media Library sorts and
+  /// filters, for the library to take them up.
+  final ValueNotifier<int> libraryPreferencesChanged = ValueNotifier(0);
+
+  /// Sets how the Media Library sorts and filters, from Preferences.
+  void changeLibraryViewSettings(
+    LibraryViewSettings Function(LibraryViewSettings settings) change,
+  ) {
+    saveLibraryViewSettings(change(libraryViewSettings));
+    libraryPreferencesChanged.value++;
+  }
+
   /// Remembers [settings] now and in the preferences.
   void saveLibraryViewSettings(LibraryViewSettings settings) {
     libraryViewSettings = settings;

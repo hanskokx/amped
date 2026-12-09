@@ -946,6 +946,30 @@ abstract class AppLocalizations {
   /// **'Enqueue'**
   String get mlEnqueue;
 
+  /// Media Library button that appends every track shown to the playlist, when none is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Enqueue All'**
+  String get mlEnqueueAll;
+
+  /// Media Library button that appends the selected tracks to the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Enqueue Selected'**
+  String get mlEnqueueSelected;
+
+  /// Media Library button that plays every track shown, when none is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Play All'**
+  String get mlPlayAll;
+
+  /// Media Library button that plays the selected tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Selected'**
+  String get mlPlaySelected;
+
   /// Hint shown on the Add media button while a scan runs: pressing it again cancels the scan.
   ///
   /// In en, this message translates to:
@@ -4725,12 +4749,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get mlTouchClose;
 
-  /// Phone and tablet app: Media Library button that reads the source anew.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh'**
-  String get mlTouchRefresh;
-
   /// Phone app: Media Library button, beside the search field, that opens the sheet with the layout, sort and filters.
   ///
   /// In en, this message translates to:
@@ -4748,6 +4766,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort by'**
   String get mlTouchViewSort;
+
+  /// Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted descending; tapping it reverses the order.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort ascending'**
+  String get mlTouchSortAscending;
+
+  /// Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted ascending; tapping it reverses the order.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort descending'**
+  String get mlTouchSortDescending;
 
   /// Phone app: heading in the Media Library's View sheet above the filters.
   ///
@@ -4922,6 +4952,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next'**
   String get mobileFileInfoNext;
+
+  /// Preferences page and its tree entry: the folders, servers and online accounts the Media Library lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Sources'**
+  String get libraryMediaSources;
+
+  /// Explains the Media Sources page.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.'**
+  String get libraryMediaSourcesHint;
+
+  /// A kind of source to add: a folder on this computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Folder'**
+  String get libraryLocalFolder;
+
+  /// Explains the Local Folder kind of source.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.'**
+  String get libraryLocalFolderHint;
+
+  /// Asks to confirm removing a local folder; {name} is the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop watching {name}? Its files stay where they are, but leave the Local source.'**
+  String libraryRemoveFolderConfirm(String name);
+
+  /// Explains the Media Library preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'How the Media Library sorts and filters. It remembers what you pick there, and what you pick here changes it too.'**
+  String get mediaLibraryPrefsHint;
+
+  /// Heading of the video sorting and filtering preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies and TV shows'**
+  String get mediaLibraryPrefsVideos;
+
+  /// Heading of the music sorting preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get mediaLibraryPrefsMusic;
+
+  /// Heading of the podcast sorting preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get mediaLibraryPrefsPodcasts;
+
+  /// Heading of the audiobook sorting preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks'**
+  String get mediaLibraryPrefsAudiobooks;
+
+  /// Heading of the preferences that filter what was listened to.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts and audiobooks'**
+  String get mediaLibraryPrefsListened;
+
+  /// Label of a choice of how a list is sorted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get mediaLibraryPrefsSortBy;
+
+  /// Label of a choice of which movies and shows are listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get mediaLibraryPrefsShow;
+
+  /// Switch: whether a list is sorted from first to last.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending'**
+  String get mediaLibraryPrefsAscending;
+
+  /// Choice of sorting music: in the order the library has it.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the library'**
+  String get mediaLibraryPrefsAsLibrary;
+
+  /// Choice of sorting audiobooks: by book, then by part.
+  ///
+  /// In en, this message translates to:
+  /// **'By book, then part'**
+  String get mediaLibraryPrefsBookDefault;
+
+  /// Media Library layout button for audiobooks: the parts of all the books in one list.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts only'**
+  String get mlLayoutParts;
 }
 
 class _AppLocalizationsDelegate

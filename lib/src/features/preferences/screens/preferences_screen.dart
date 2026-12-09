@@ -4,6 +4,7 @@ import "../../../app/amped_shell.dart";
 import "../../../skin/webamp_skin_library.dart";
 import "../preferences_page.dart";
 import "pages/library_preferences_page.dart";
+import "pages/media_library_page.dart";
 import "pages/notification_preferences_page.dart";
 import "pages/playback_page.dart";
 import "pages/skin_browser_page.dart";
@@ -11,7 +12,6 @@ import "pages/skins_pages.dart";
 import "pages/update_preferences_page.dart";
 import "pages/video_page.dart";
 import "pages/vis_page.dart";
-import "pages/watch_folders_page.dart";
 import "preferences_layout.dart";
 import "preferences_sidebar.dart";
 
@@ -61,10 +61,12 @@ class PreferencesScreen extends StatelessWidget {
                       PreferencesPage.playback => PlaybackPage(
                         player: shell.player,
                       ),
-                      PreferencesPage.mediaLibrary => WatchFoldersPage(
-                        shell: shell,
+                      PreferencesPage.mediaLibrary => MediaLibraryPage(
+                        changes: shell.libraryPreferencesChanged,
+                        settings: () => shell.libraryViewSettings,
+                        onChange: shell.changeLibraryViewSettings,
                       ),
-                      PreferencesPage.remoteSources => LibraryPreferencesPage(
+                      PreferencesPage.mediaSources => LibraryPreferencesPage(
                         shell: shell,
                       ),
                       PreferencesPage.notifications =>

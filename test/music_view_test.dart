@@ -9,6 +9,7 @@ import "package:amped/src/library/media_library.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -52,6 +53,7 @@ void main() {
     MediaLibrary library, {
     LibraryViewSettings settings = const LibraryViewSettings(
       musicLayout: MusicLayout.browser,
+      treeWidth: 80,
     ),
     ValueChanged<LibraryViewSettings>? onChanged,
     Future<Uint8List?> Function(String path)? covers,
@@ -59,6 +61,7 @@ void main() {
     void Function(List<String>)? onEnqueue,
     void Function(String title, ImageProvider image)? onArtwork,
     void Function(List<String>)? onMenu,
+    void Function(List<NativeMenuItem>)? onChoices,
     KeyEventResult Function(FocusNode, KeyEvent)? parentKeys,
   }) async {
     Widget wrap(Widget child) => parentKeys == null
@@ -74,7 +77,7 @@ void main() {
               alignment: Alignment.topLeft,
               child: SizedBox(
                 width: 1000,
-                height: 400,
+                height: 600,
                 child: LibraryView(
                   library: library,
                   settings: settings,
@@ -87,6 +90,7 @@ void main() {
                   onEnqueue: onEnqueue ?? (_) {},
                   onAddMedia: () {},
                   onContextMenu: onMenu ?? (_) {},
+                  onShowChoices: onChoices,
                 ),
               ),
             ),
@@ -110,6 +114,42 @@ void main() {
 
   double y(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text).first).dy;
+
+  testWidgets("right-clicking the headings hides and shows columns", (
+    tester,
+  ) async {
+    List<NativeMenuItem>? menu;
+    LibraryViewSettings? saved;
+    await show(
+      tester,
+      await filled(),
+      onChoices: (items) => menu = items,
+      onChanged: (s) => saved = s,
+    );
+    await tester.tapAt(
+      tester.getCenter(find.textContaining(l.mlColumnGenre).first),
+      buttons: kSecondaryButton,
+    );
+    await tester.pump();
+    expect(menu, isNotNull);
+    final genre = menu!.firstWhere((i) => i.label == l.mlColumnGenre);
+    expect(genre.checked, isTrue);
+    // The title is always there.
+    expect(
+      menu!.firstWhere((i) => i.label == l.mlColumnTitle).enabled,
+      isFalse,
+    );
+
+    genre.onSelected!();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+    expect(find.text("Folk, Rock"), findsNothing);
+    expect(saved?.hiddenColumns, {LibraryColumn.genre});
+
+    // And back, from the settings it was left with.
+    await show(tester, await filled(), settings: saved!, onChoices: (_) {});
+    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+  });
 
   testWidgets("music is listed in columns under their headings", (
     tester,
@@ -174,7 +214,7 @@ void main() {
     expect(y(tester, "Moonset"), lessThan(y(tester, "Sunrise")));
     expect(saved.last.musicSortColumn, LibraryColumn.title);
     expect(saved.last.musicSortAscending, isTrue);
-    await tester.tap(find.text("${l.mlColumnTitle} ▲"));
+    await tester.tap(find.text(l.mlColumnTitle));
     await tester.pump(const Duration(milliseconds: 400));
     expect(y(tester, "Sunrise"), lessThan(y(tester, "Moonset")));
     expect(saved.last.musicSortAscending, isFalse);
@@ -353,6 +393,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(ValueKey(key)).first);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
     testWidgets("starts with the list of artists and albums beside the "
         "tracks", (tester) async {
       await show(tester, await three());
@@ -364,7 +409,7 @@ void main() {
         "tracks, with counts", (tester) async {
       final saved = <LibraryViewSettings>[];
       await show(tester, await three(), onChanged: saved.add);
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       expect(saved.last.musicLayout, MusicLayout.split);
       // Artists: Albums and Tracks counts; albums: Tracks.
       expect(find.text(l.mlColumnAlbums), findsOneWidget);
@@ -409,7 +454,7 @@ void main() {
           return null;
         },
       );
-      await tap(tester, "▦");
+      await tapKey(tester, "layout-button:covers");
       expect(saved.last.musicLayout, MusicLayout.covers);
       expect(find.byType(CoverGrid), findsNWidgets(2));
       Finder inGrid(int i, String text) => find.descendant(
@@ -435,7 +480,7 @@ void main() {
         "the panels", (tester) async {
       await show(tester, await three());
       await tap(tester, "Dawn");
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       // The artist and the album of the track are picked: only theirs are
       // listed.
       expect(find.text("Dawn"), findsWidgets);
@@ -446,7 +491,7 @@ void main() {
       tester,
     ) async {
       await show(tester, await three());
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       await tap(tester, "Beta");
       // Only Beta's album is listed, and only its track.
       expect(find.text("All (1 album)"), findsOneWidget);
@@ -462,7 +507,7 @@ void main() {
       tester,
     ) async {
       await show(tester, await three());
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       await tap(tester, "Alpha");
       await tap(tester, "First");
       expect(find.text("Moonset"), findsNothing);
@@ -476,7 +521,7 @@ void main() {
         "that is remembered", (tester) async {
       final saved = <LibraryViewSettings>[];
       await show(tester, await three(), onChanged: saved.add);
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       final bar = find.byWidgetPredicate(
         (w) => w is MouseRegion && w.cursor == SystemMouseCursors.resizeRow,
       );
@@ -554,22 +599,25 @@ void main() {
         await tap(tester, l.mlColumnYear);
         expect(y(tester, "Second"), lessThan(y(tester, "First")));
         expect(y(tester, "First"), lessThan(y(tester, "Third")));
-        expect(find.text("${l.mlColumnYear} ▼"), findsOneWidget);
+        expect(
+          find.byKey(ValueKey("sorted:${l.mlColumnYear}:down")),
+          findsOneWidget,
+        );
         expect(saved.last.panelSorts["albums"], (1, false));
-        await tap(tester, "${l.mlColumnYear} ▼");
+        await tapKey(tester, "sorted:${l.mlColumnYear}:down");
         expect(y(tester, "First"), lessThan(y(tester, "Second")));
         expect(y(tester, "Second"), lessThan(y(tester, "Third")));
         // The artists by track count.
         await tap(tester, l.mlColumnAlbums);
         expect(saved.last.panelSorts["artists"], (1, false));
         expect(y(tester, "Alpha"), lessThan(y(tester, "Beta")));
-        await tap(tester, "${l.mlColumnAlbums} ▼");
+        await tapKey(tester, "sorted:${l.mlColumnAlbums}:down");
         expect(y(tester, "Beta"), lessThan(y(tester, "Alpha")));
         // Back to the names.
         await tap(tester, l.mlColumnArtist);
         expect(saved.last.panelSorts["artists"], (0, true));
         expect(y(tester, "Alpha"), lessThan(y(tester, "Beta")));
-        await tap(tester, "${l.mlColumnArtist} ▲");
+        await tapKey(tester, "sorted:${l.mlColumnArtist}:up");
         expect(saved.last.panelSorts["artists"], (0, false));
         expect(y(tester, "Beta"), lessThan(y(tester, "Alpha")));
       });
@@ -684,7 +732,9 @@ void main() {
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
       addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.text("▤")));
+      await mouse.moveTo(
+        tester.getCenter(find.byKey(const ValueKey("layout-button:split"))),
+      );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text(l.mlLayoutSplit), findsNothing);
       await tester.pump(const Duration(milliseconds: 400));
@@ -858,12 +908,12 @@ void main() {
 
     testWidgets("tracks only has no panels at all", (tester) async {
       await show(tester, await three());
-      await tap(tester, "≡");
+      await tapKey(tester, "layout-button:tracks");
       expect(find.text(l.mlAllArtists), findsNothing);
       expect(find.textContaining("All ("), findsNothing);
       expect(find.text("Moonset"), findsOneWidget);
       // And back.
-      await tap(tester, "◧");
+      await tapKey(tester, "layout-button:browser");
       expect(find.text(l.mlAllArtists), findsOneWidget);
     });
 
@@ -1075,13 +1125,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(ValueKey(key)).first);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
     testWidgets("are split into authors, series and books above the parts", (
       tester,
     ) async {
       await showBooks(tester);
       // (Each panel is sorted by its names to begin with, as the arrow says.)
-      expect(find.text("${l.mlColumnAuthor} ▲"), findsOneWidget);
-      expect(find.text("${l.mlColumnSeries} ▲"), findsOneWidget);
+      expect(
+        find.byKey(ValueKey("sorted:${l.mlColumnAuthor}:up")),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey("sorted:${l.mlColumnSeries}:up")),
+        findsOneWidget,
+      );
       expect(find.textContaining(l.mlColumnBook), findsWidgets);
       expect(find.text("All (2 authors)"), findsOneWidget);
       expect(find.text("All (1 series)"), findsOneWidget);
@@ -1126,14 +1187,16 @@ void main() {
       expect(find.text("Single"), findsOneWidget);
     });
 
-    testWidgets("have a button for the list of books beside the parts, "
-        "and another for the panels", (tester) async {
+    testWidgets("have a button for the parts alone, one for the list of books "
+        "beside the parts, and another for the panels", (tester) async {
       await showBooks(tester);
-      expect(find.text("≡"), findsNothing);
-      await tap(tester, "◧");
+      // The parts alone: the list of books is gone.
+      await tapKey(tester, "layout-button:tracks");
+      expect(find.text(l.mlAllAudiobooks), findsNothing);
+      await tapKey(tester, "layout-button:browser");
       expect(find.text(l.mlAllAudiobooks), findsOneWidget);
       expect(find.textContaining(l.mlColumnAuthor), findsNothing);
-      await tap(tester, "▤");
+      await tapKey(tester, "layout-button:split");
       expect(find.textContaining(l.mlColumnAuthor), findsOneWidget);
     });
 
@@ -1143,8 +1206,8 @@ void main() {
       await showBooks(tester);
       double x(String t) => tester.getTopLeft(find.text(t).first).dx;
       // The Book heading (sorted, as the arrow says) before the others.
-      expect(find.text("${l.mlColumnBook} ▲"), findsWidgets);
-      final book = find.text("${l.mlColumnBook} ▲").last;
+      expect(find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")), findsWidgets);
+      final book = find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")).last;
       expect(
         tester.getTopLeft(book).dx,
         lessThan(tester.getTopLeft(find.text(l.mlColumnNumber)).dx),
@@ -1161,7 +1224,10 @@ void main() {
       // Another heading takes over, and is remembered.
       await tester.tap(find.text(l.mlColumnTitle));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text("${l.mlColumnBook} ▲"), findsNWidgets(1));
+      expect(
+        find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")),
+        findsNWidgets(1),
+      );
       expect(saved, isEmpty);
     });
 
@@ -1170,7 +1236,10 @@ void main() {
       await tap(tester, "Saga One");
       // The table has no Book column now (the books panel still says Book,
       // and its first row "All (3 books)" and the details of the book).
-      expect(find.text("${l.mlColumnBook} ▲"), findsOneWidget);
+      expect(
+        find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")),
+        findsOneWidget,
+      );
     });
 
     testWidgets("right-clicking an author, a series or a book opens the "

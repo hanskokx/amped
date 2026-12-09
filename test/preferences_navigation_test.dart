@@ -11,12 +11,12 @@ void main() {
 
     expect(navigation.page, PreferencesPage.skinsInstalled);
     expect(navigation.hasVisited(PreferencesPage.skinsInstalled), isTrue);
-    expect(navigation.hasVisited(PreferencesPage.remoteSources), isFalse);
+    expect(navigation.hasVisited(PreferencesPage.mediaSources), isFalse);
 
-    navigation.select(PreferencesPage.remoteSources);
+    navigation.select(PreferencesPage.mediaSources);
 
-    expect(navigation.page, PreferencesPage.remoteSources);
-    expect(navigation.hasVisited(PreferencesPage.remoteSources), isTrue);
+    expect(navigation.page, PreferencesPage.mediaSources);
+    expect(navigation.hasVisited(PreferencesPage.mediaSources), isTrue);
   });
 
   testWidgets(
@@ -33,10 +33,10 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text("Remote sources"));
+      await tester.tap(find.text("Media Sources"));
       await tester.pump();
-      expect(navigation.page, PreferencesPage.remoteSources);
-      expect(_selectedTile(tester, "Remote sources"), isTrue);
+      expect(navigation.page, PreferencesPage.mediaSources);
+      expect(_selectedTile(tester, "Media Sources"), isTrue);
 
       // WidgetsApp wraps its subtree in a WidgetInspector when this flips,
       // remounting everything and throwing away local State.
@@ -46,8 +46,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(navigation.page, PreferencesPage.remoteSources);
-      expect(_selectedTile(tester, "Remote sources"), isTrue);
+      expect(navigation.page, PreferencesPage.mediaSources);
+      expect(_selectedTile(tester, "Media Sources"), isTrue);
     },
   );
 }

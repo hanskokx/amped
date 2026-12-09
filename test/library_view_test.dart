@@ -54,11 +54,12 @@ void main() {
           alignment: Alignment.topLeft,
           child: SizedBox(
             width: width,
-            height: 300,
+            height: 450,
             child: LibraryView(
               library: library,
               settings: const LibraryViewSettings(
                 musicLayout: MusicLayout.browser,
+                treeWidth: 80,
               ),
               skin: skin,
               colors: skin.pledit,
@@ -434,7 +435,7 @@ void main() {
 
     await tester.tap(find.text("Sunrise"));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text(localizations.mlEnqueue));
+    await tester.tap(find.text(localizations.mlEnqueueSelected));
     expect(enqueued.single.single, endsWith("one.mp3"));
 
     await tester.tap(find.text("Moonset"));
@@ -475,19 +476,19 @@ void main() {
       expect(find.textContaining("Sunrise"), findsOneWidget);
       expect(find.textContaining("Moonset"), findsOneWidget);
       expect(find.byType(EditableText), findsOneWidget);
-      expect(find.text("☰"), findsOneWidget);
-      // No label, headings, buttons or status row.
-      expect(find.text("${localizations.mlSearch}:"), findsNothing);
+      expect(find.byKey(const ValueKey("compact-menu-icon")), findsOneWidget);
+      // No search bar, headings, buttons or status row.
+      expect(find.byKey(const ValueKey("library-search-icon")), findsNothing);
       expect(find.text(localizations.mlColumnTitle), findsNothing);
-      expect(find.text(localizations.mlEnqueue), findsNothing);
+      expect(find.text(localizations.mlEnqueueAll), findsNothing);
     });
 
     testWidgets("a wide pane shows the full view", (tester) async {
       final library = await filled(tester);
       await tester.pumpWidget(host(library));
-      expect(find.text("${localizations.mlSearch}:"), findsOneWidget);
-      expect(find.text(localizations.mlEnqueue), findsOneWidget);
-      expect(find.text("☰"), findsNothing);
+      expect(find.byKey(const ValueKey("library-search-icon")), findsOneWidget);
+      expect(find.text(localizations.mlEnqueueAll), findsOneWidget);
+      expect(find.byKey(const ValueKey("compact-menu-icon")), findsNothing);
     });
 
     testWidgets("selects, plays and opens the menu of a track", (
@@ -523,7 +524,7 @@ void main() {
       }
 
       await size(140);
-      await tester.tap(find.text("☰"));
+      await tester.tap(find.byKey(const ValueKey("compact-menu-icon")));
       await tester.pump();
       await tester.tap(find.text(localizations.mlColumnTitle));
       await tester.pump();
@@ -533,7 +534,7 @@ void main() {
         lessThan(tester.getTopLeft(find.textContaining("Sunrise")).dy),
       );
       // Again: descending.
-      await tester.tap(find.text("☰"));
+      await tester.tap(find.byKey(const ValueKey("compact-menu-icon")));
       await tester.pump();
       await tester.tap(find.textContaining(localizations.mlColumnTitle));
       await tester.pump();
@@ -550,7 +551,11 @@ void main() {
 
       await size(900);
       expect(tester.takeException(), isNull);
-      expect(find.text("${localizations.mlSearch}:"), findsOneWidget);
+      // The search ("sun") is kept: the bar offers to clear it.
+      expect(
+        find.byKey(const ValueKey("library-search-clear")),
+        findsOneWidget,
+      );
       expect(find.text("sun"), findsOneWidget);
       expect(find.text("Moonset"), findsNothing);
       await tester.pump(const Duration(seconds: 1));
@@ -618,7 +623,7 @@ void main() {
         keys: [LogicalKeyboardKey.controlLeft],
       );
       expect(find.text("2 tracks"), findsOneWidget);
-      await tester.tap(find.text(localizations.mlEnqueue));
+      await tester.tap(find.text(localizations.mlEnqueueSelected));
       expect(enqueued.last.map((p) => p.split("/").last), [
         "a1.mp3",
         "b1.mp3",

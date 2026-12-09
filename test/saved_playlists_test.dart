@@ -275,7 +275,7 @@ void main() {
       expect(find.text("Artist - A"), findsOneWidget);
       expect(find.text("1:01"), findsOneWidget);
 
-      await tester.tap(find.text(localizations.play));
+      await tester.tap(find.text(localizations.mlPlayAll));
       expect(played.single, ["/music/a.mp3", "http://example.com/stream"]);
     });
 

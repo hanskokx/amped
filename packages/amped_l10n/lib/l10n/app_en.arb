@@ -587,6 +587,22 @@
   "@mlEnqueue": {
     "description": "Media Library button that appends the selected tracks to the playlist."
   },
+  "mlEnqueueAll": "Enqueue All",
+  "@mlEnqueueAll": {
+    "description": "Media Library button that appends every track shown to the playlist, when none is selected."
+  },
+  "mlEnqueueSelected": "Enqueue Selected",
+  "@mlEnqueueSelected": {
+    "description": "Media Library button that appends the selected tracks to the playlist."
+  },
+  "mlPlayAll": "Play All",
+  "@mlPlayAll": {
+    "description": "Media Library button that plays every track shown, when none is selected."
+  },
+  "mlPlaySelected": "Play Selected",
+  "@mlPlaySelected": {
+    "description": "Media Library button that plays the selected tracks."
+  },
   "mlCancelPrompt": "Press again to cancel",
   "@mlCancelPrompt": {
     "description": "Hint shown on the Add media button while a scan runs: pressing it again cancels the scan."
@@ -3292,14 +3308,16 @@
   "@mlTouchClearSearch": {"description": "Phone and tablet app: Media Library button that empties the search field."},
   "mlTouchClose": "Close",
   "@mlTouchClose": {"description": "Phone and tablet app: what the Media Library window's close button does, for screen readers."},
-  "mlTouchRefresh": "Refresh",
-  "@mlTouchRefresh": {"description": "Phone and tablet app: Media Library button that reads the source anew."},
   "mlTouchView": "View",
   "@mlTouchView": {"description": "Phone app: Media Library button, beside the search field, that opens the sheet with the layout, sort and filters."},
   "mlTouchViewLayout": "Layout",
   "@mlTouchViewLayout": {"description": "Phone app: heading in the Media Library's View sheet above the ways to lay the library out."},
   "mlTouchViewSort": "Sort by",
   "@mlTouchViewSort": {"description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."},
+  "mlTouchSortAscending": "Sort ascending",
+  "@mlTouchSortAscending": {"description": "Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted descending; tapping it reverses the order."},
+  "mlTouchSortDescending": "Sort descending",
+  "@mlTouchSortDescending": {"description": "Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted ascending; tapping it reverses the order."},
   "mlTouchViewFilters": "Filters",
   "@mlTouchViewFilters": {"description": "Phone app: heading in the Media Library's View sheet above the filters."},
   "mlTouchSelectedCount": "{count} selected",
@@ -3363,5 +3381,78 @@
     }
   },
   "mobileFileInfoNext": "Next",
-  "@mobileFileInfoNext": {"description": "Phone and tablet app: button on a track's details page that goes on to the next picked track."}
+  "@mobileFileInfoNext": {"description": "Phone and tablet app: button on a track's details page that goes on to the next picked track."},
+  "libraryMediaSources": "Media Sources",
+  "@libraryMediaSources": {
+      "description": "Preferences page and its tree entry: the folders, servers and online accounts the Media Library lists."
+  },
+  "libraryMediaSourcesHint": "Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.",
+  "@libraryMediaSourcesHint": {
+      "description": "Explains the Media Sources page."
+  },
+  "libraryLocalFolder": "Local Folder",
+  "@libraryLocalFolder": {
+      "description": "A kind of source to add: a folder on this computer."
+  },
+  "libraryLocalFolderHint": "Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.",
+  "@libraryLocalFolderHint": {
+      "description": "Explains the Local Folder kind of source."
+  },
+  "libraryRemoveFolderConfirm": "Stop watching {name}? Its files stay where they are, but leave the Local source.",
+  "@libraryRemoveFolderConfirm": {
+      "description": "Asks to confirm removing a local folder; {name} is the folder.",
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "mediaLibraryPrefsHint": "How the Media Library sorts and filters. It remembers what you pick there, and what you pick here changes it too.",
+  "@mediaLibraryPrefsHint": {
+      "description": "Explains the Media Library preferences page."
+  },
+  "mediaLibraryPrefsVideos": "Movies and TV shows",
+  "@mediaLibraryPrefsVideos": {
+      "description": "Heading of the video sorting and filtering preferences."
+  },
+  "mediaLibraryPrefsMusic": "Music",
+  "@mediaLibraryPrefsMusic": {
+      "description": "Heading of the music sorting preferences."
+  },
+  "mediaLibraryPrefsPodcasts": "Podcasts",
+  "@mediaLibraryPrefsPodcasts": {
+      "description": "Heading of the podcast sorting preferences."
+  },
+  "mediaLibraryPrefsAudiobooks": "Audiobooks",
+  "@mediaLibraryPrefsAudiobooks": {
+      "description": "Heading of the audiobook sorting preferences."
+  },
+  "mediaLibraryPrefsListened": "Podcasts and audiobooks",
+  "@mediaLibraryPrefsListened": {
+      "description": "Heading of the preferences that filter what was listened to."
+  },
+  "mediaLibraryPrefsSortBy": "Sort by",
+  "@mediaLibraryPrefsSortBy": {
+      "description": "Label of a choice of how a list is sorted."
+  },
+  "mediaLibraryPrefsShow": "Show",
+  "@mediaLibraryPrefsShow": {
+      "description": "Label of a choice of which movies and shows are listed."
+  },
+  "mediaLibraryPrefsAscending": "Ascending",
+  "@mediaLibraryPrefsAscending": {
+      "description": "Switch: whether a list is sorted from first to last."
+  },
+  "mediaLibraryPrefsAsLibrary": "As in the library",
+  "@mediaLibraryPrefsAsLibrary": {
+      "description": "Choice of sorting music: in the order the library has it."
+  },
+  "mediaLibraryPrefsBookDefault": "By book, then part",
+  "@mediaLibraryPrefsBookDefault": {
+      "description": "Choice of sorting audiobooks: by book, then by part."
+  },
+  "mlLayoutParts": "Parts only",
+  "@mlLayoutParts": {
+    "description": "Media Library layout button for audiobooks: the parts of all the books in one list."
+  }
 }

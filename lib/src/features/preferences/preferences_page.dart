@@ -4,7 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 enum PreferencesPage {
   notifications,
   mediaLibrary,
-  remoteSources,
+  mediaSources,
   video,
   playback,
   skins,
@@ -20,7 +20,7 @@ extension PreferencesPageX on PreferencesPage {
   String label(AppLocalizations localizations) => switch (this) {
     PreferencesPage.notifications => localizations.notifications,
     PreferencesPage.mediaLibrary => localizations.mediaLibraryPreferences,
-    PreferencesPage.remoteSources => localizations.libraryRemoteSources,
+    PreferencesPage.mediaSources => localizations.libraryMediaSources,
     PreferencesPage.video => localizations.video,
     PreferencesPage.playback => localizations.playbackPreferences,
     PreferencesPage.skins => localizations.skins,
@@ -30,10 +30,12 @@ extension PreferencesPageX on PreferencesPage {
     PreferencesPage.updates => localizations.updatePreferences,
   };
 
-  /// The indentation level in the sidebar: one for the children of Skins,
-  /// zero for everything else.
+  /// The indentation level in the sidebar: one for the children of Skins
+  /// and of Media Library, zero for everything else.
   int get depth => switch (this) {
-    PreferencesPage.skinsInstalled || PreferencesPage.skinsOnline => 1,
+    PreferencesPage.mediaSources ||
+    PreferencesPage.skinsInstalled ||
+    PreferencesPage.skinsOnline => 1,
     _ => 0,
   };
 }

@@ -447,6 +447,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlEnqueue => 'Enqueue';
 
   @override
+  String get mlEnqueueAll => 'Enqueue All';
+
+  @override
+  String get mlEnqueueSelected => 'Enqueue Selected';
+
+  @override
+  String get mlPlayAll => 'Play All';
+
+  @override
+  String get mlPlaySelected => 'Play Selected';
+
+  @override
   String get mlCancelPrompt => 'Press again to cancel';
 
   @override
@@ -2811,9 +2823,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchClose => 'Close';
 
   @override
-  String get mlTouchRefresh => 'Refresh';
-
-  @override
   String get mlTouchView => 'View';
 
   @override
@@ -2821,6 +2830,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlTouchViewSort => 'Sort by';
+
+  @override
+  String get mlTouchSortAscending => 'Sort ascending';
+
+  @override
+  String get mlTouchSortDescending => 'Sort descending';
 
   @override
   String get mlTouchViewFilters => 'Filters';
@@ -2929,4 +2944,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileFileInfoNext => 'Next';
+
+  @override
+  String get libraryMediaSources => 'Media Sources';
+
+  @override
+  String get libraryMediaSourcesHint =>
+      'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
+
+  @override
+  String get libraryLocalFolder => 'Local Folder';
+
+  @override
+  String get libraryLocalFolderHint =>
+      'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.';
+
+  @override
+  String libraryRemoveFolderConfirm(String name) {
+    return 'Stop watching $name? Its files stay where they are, but leave the Local source.';
+  }
+
+  @override
+  String get mediaLibraryPrefsHint =>
+      'How the Media Library sorts and filters. It remembers what you pick there, and what you pick here changes it too.';
+
+  @override
+  String get mediaLibraryPrefsVideos => 'Movies and TV shows';
+
+  @override
+  String get mediaLibraryPrefsMusic => 'Music';
+
+  @override
+  String get mediaLibraryPrefsPodcasts => 'Podcasts';
+
+  @override
+  String get mediaLibraryPrefsAudiobooks => 'Audiobooks';
+
+  @override
+  String get mediaLibraryPrefsListened => 'Podcasts and audiobooks';
+
+  @override
+  String get mediaLibraryPrefsSortBy => 'Sort by';
+
+  @override
+  String get mediaLibraryPrefsShow => 'Show';
+
+  @override
+  String get mediaLibraryPrefsAscending => 'Ascending';
+
+  @override
+  String get mediaLibraryPrefsAsLibrary => 'As in the library';
+
+  @override
+  String get mediaLibraryPrefsBookDefault => 'By book, then part';
+
+  @override
+  String get mlLayoutParts => 'Parts only';
 }

@@ -154,6 +154,9 @@ const phoneLibrarySettings = LibraryViewSettings(
     LibraryColumn.number,
     LibraryColumn.album,
   ],
+  // Episodes and parts are listed, with the picture of their podcast or book.
+  podcastLayout: MusicLayout.tracks,
+  bookLayout: MusicLayout.tracks,
   coverCollapsed: true,
 );
 
@@ -567,7 +570,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onContextMenu: (paths) =>
           _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
       onShowChoices: _menu,
-      onRefresh: (id) => unawaited(_refresh(id)),
+      onRefresh: _refresh,
       playlists: shell.savedPlaylists,
       playStats: shell.playStats,
       ratings: shell.ratings,
