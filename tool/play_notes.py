@@ -61,10 +61,16 @@ def b64(data):
 
 
 def request(url, method="GET", data=None, headers=None):
-    req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=60) as response:
-        body = response.read()
-    return json.loads(body) if body else {}
+    for attempt in range(4):
+        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                body = response.read()
+            return json.loads(body) if body else {}
+        except urllib.error.HTTPError as error:
+            if error.code not in {429, 500, 502, 503, 504} or attempt == 3:
+                raise
+            time.sleep(2**attempt)
 
 
 def access_token(account):
