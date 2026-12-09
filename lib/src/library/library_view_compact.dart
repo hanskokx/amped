@@ -1146,36 +1146,71 @@ extension on _DetailsPanelState {
       fontWeight: bold ? FontWeight.bold : null,
       height: 1.3,
     );
-    final heading = Row(
-      children: [
-        Expanded(
-          child: Text(
-            details.title,
-            style: style(bold: true, size: 18).copyWith(color: colors.current),
-          ),
-        ),
-        // Folding it is closing it.
-        GestureDetector(
-          key: const ValueKey("library-details-close"),
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onToggle,
+    int? pointer;
+    Offset? dragStart;
+    var dismissed = false;
+    // Track drags before the sheet's scroll view claims vertical gestures.
+    final heading = Listener(
+      onPointerDown: (event) {
+        pointer = event.pointer;
+        dragStart = event.position;
+        dismissed = false;
+      },
+      onPointerMove: (event) {
+        final start = dragStart;
+        if (event.pointer != pointer || dismissed || start == null) return;
+        final movement = event.position - start;
+        if (movement.dy > 24 && movement.dy > movement.dx.abs()) {
+          dismissed = true;
+          widget.onToggle();
+        }
+      },
+      onPointerUp: (_) {
+        pointer = null;
+        dragStart = null;
+      },
+      onPointerCancel: (_) {
+        pointer = null;
+        dragStart = null;
+      },
+      child: GestureDetector(
+        key: const ValueKey("library-details-heading"),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onToggle,
+        child: Semantics(
+          button: true,
+          label: widget.label,
           child: SizedBox(
-            width: _compactTarget,
             height: _compactTarget,
-            child: Semantics(
-              button: true,
-              label: widget.label,
-              child: Center(
-                child: Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 32,
-                  color: colors.normal,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    details.title,
+                    style: style(
+                      bold: true,
+                      size: 18,
+                    ).copyWith(color: colors.current),
+                  ),
                 ),
-              ),
+                ExcludeSemantics(
+                  child: SizedBox(
+                    key: const ValueKey("library-details-close"),
+                    width: _compactTarget,
+                    child: Center(
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 32,
+                        color: colors.normal,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

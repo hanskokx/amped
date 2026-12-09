@@ -972,14 +972,21 @@ void main() {
     // Only the bar: the details themselves are not laid out under the list.
     expect(key("library-details-close"), findsNothing);
     await tap(tester, key("library-details"));
-    expect(key("library-details-close"), findsOneWidget);
+    expect(key("library-details-heading"), findsOneWidget);
     // The sheet is as tall as what it holds, not most of the screen.
     expect(
       tester.getSize(find.byType(BottomSheet)).height,
       lessThan(tester.view.physicalSize.height * 0.5),
     );
-    // Folding it closes the sheet.
-    await tap(tester, key("library-details-close"));
+    // Tapping the whole heading closes the sheet.
+    await tap(tester, key("library-details-heading"));
+    expect(key("library-details-heading"), findsNothing);
+
+    await tap(tester, key("library-details"));
+    await tester.drag(key("library-details-heading"), const Offset(0, 40));
+    await wait(tester);
+    // Dragging the heading down closes it like a drawer.
+    expect(key("library-details-heading"), findsNothing);
     expect(key("library-details-close"), findsNothing);
     expect(tester.takeException(), isNull);
   });
