@@ -1072,6 +1072,20 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   Future<void> _showEqPresets() async {
     final presets = await EqPresets.load();
+    // The preset the sliders are at: the last applied when it still is,
+    // else the first that matches (AUTO applies presets without recording).
+    final last = await EqPresets.lastPreset();
+    bool isCurrent(EqPreset preset) =>
+        preset.preamp == player.preamp &&
+        EqPreset(name: "", preamp: player.preamp, bands: player.eqBands) ==
+            EqPreset(name: "", preamp: preset.preamp, bands: preset.bands);
+    final matching = presets.values.where(isCurrent).toList();
+    final active = matching.isEmpty
+        ? null
+        : matching.firstWhere(
+            (preset) => preset.name == last,
+            orElse: () => matching.first,
+          );
     await showItems([
       NativeMenuItem(
         label: localizations.reset,
@@ -1081,7 +1095,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       for (final preset in presets.values)
         NativeMenuItem(
           label: preset.name,
-          onSelected: () => player.applyEq(preset.preamp, preset.bands),
+          checked: preset == active,
+          onSelected: () {
+            player.applyEq(preset.preamp, preset.bands);
+            unawaited(EqPresets.setLastPreset(preset.name));
+          },
         ),
     ]);
   }

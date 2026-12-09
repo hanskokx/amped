@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The Equalizer's AUTO now picks a preset by genre for the tracks of
+  remote sources, as it does for files.
+- [mobile] The Equalizer's AUTO now picks a preset by genre for the songs of the
+  phone's music library, as it does for files.
+- [mobile] The Equalizer's preset list now shows a checkmark by the preset in
+  use.
 - [mobile] When a remote source can't load because its login was lost or
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others

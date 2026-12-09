@@ -696,9 +696,11 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   /// The preset AUTO picks for [entry] ([EqPresets.forTrack]), waiting for
-  /// its tags when its genre is needed; `null` for URLs.
+  /// its tags when its genre is needed; `null` for streams, which have none.
+  /// A source's track (a phone's music library, a server's) has tags, so
+  /// its genre picks a preset as a file's does.
   Future<EqPreset?> _autoPreset(PlaylistEntry entry) async {
-    if (entry.isUrl) return null;
+    if (!entry.hasTags) return null;
     return EqPresets.forTrack(
       entry.location,
       genres: () async {
