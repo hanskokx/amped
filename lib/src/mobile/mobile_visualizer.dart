@@ -359,17 +359,15 @@ class _FullscreenVisState extends State<_FullscreenVis> {
                                   onPressed: () => _act(player.prev),
                                 ),
                                 VideoButton(
-                                  icon: Icons.replay,
-                                  badge: "15",
-                                  label: text.videoBack15,
+                                  icon: Icons.replay_10,
+                                  label: text.videoBack10,
                                   size: 32,
                                   onPressed: () =>
                                       _act(() => player.seekBy(-videoJump)),
                                 ),
                                 VideoButton(
-                                  icon: Icons.refresh,
-                                  badge: "15",
-                                  label: text.videoForward15,
+                                  icon: Icons.forward_10,
+                                  label: text.videoForward10,
                                   size: 32,
                                   onPressed: () =>
                                       _act(() => player.seekBy(videoJump)),

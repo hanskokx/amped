@@ -68,13 +68,13 @@
   "@videoPlay": {
     "description": "Fullscreen video control that resumes a paused video."
   },
-  "videoBack15": "Back 15 seconds",
-  "@videoBack15": {
-    "description": "Fullscreen video control that jumps 15 seconds back."
+  "videoBack10": "Back 10 seconds",
+  "@videoBack10": {
+    "description": "Fullscreen video control that jumps 10 seconds back."
   },
-  "videoForward15": "Forward 15 seconds",
-  "@videoForward15": {
-    "description": "Fullscreen video control that jumps 15 seconds forward."
+  "videoForward10": "Forward 10 seconds",
+  "@videoForward10": {
+    "description": "Fullscreen video control that jumps 10 seconds forward."
   },
   "videoAudio": "Audio track",
   "@videoAudio": {

@@ -61,10 +61,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoPlay => 'Play';
 
   @override
-  String get videoBack15 => 'Back 15 seconds';
+  String get videoBack10 => 'Back 10 seconds';
 
   @override
-  String get videoForward15 => 'Forward 15 seconds';
+  String get videoForward10 => 'Forward 10 seconds';
 
   @override
   String get videoAudio => 'Audio track';

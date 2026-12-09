@@ -8,7 +8,7 @@ import "amped_dialog.dart";
 import "amped_shell.dart";
 
 /// What the jump buttons skip.
-const Duration videoJump = Duration(seconds: 15);
+const Duration videoJump = Duration(seconds: 10);
 
 const Color _ink = Color(0xFFFFFFFF);
 const Color _dim = Color(0xB3FFFFFF);
@@ -143,15 +143,13 @@ class _VideoControlsState extends State<VideoControls> {
                         onPressed: () => act(player.prev),
                       ),
                       VideoButton(
-                        icon: Icons.replay,
-                        badge: "15",
-                        label: l.videoBack15,
+                        icon: Icons.replay_10,
+                        label: l.videoBack10,
                         onPressed: () => act(() => player.seekBy(-videoJump)),
                       ),
                       VideoButton(
-                        icon: Icons.refresh,
-                        badge: "15",
-                        label: l.videoForward15,
+                        icon: Icons.forward_10,
+                        label: l.videoForward10,
                         onPressed: () => act(() => player.seekBy(videoJump)),
                       ),
                       VideoButton(
@@ -793,7 +791,7 @@ class TrackChoice extends StatelessWidget {
 }
 
 /// A slim control strip over the bottom of the windowed video: play/pause,
-/// stop, 15 second jumps, a progress bar and the way into fullscreen.
+/// stop, 10 second jumps, a progress bar and the way into fullscreen.
 class WindowedVideoControls extends StatelessWidget {
   const WindowedVideoControls({required this.shell, super.key});
 
@@ -828,16 +826,14 @@ class WindowedVideoControls extends StatelessWidget {
                       onPressed: player.stop,
                     ),
                     VideoButton(
-                      icon: Icons.replay,
-                      badge: "15",
-                      label: l.videoBack15,
+                      icon: Icons.replay_10,
+                      label: l.videoBack10,
                       size: 18,
                       onPressed: () => player.seekBy(-videoJump),
                     ),
                     VideoButton(
-                      icon: Icons.refresh,
-                      badge: "15",
-                      label: l.videoForward15,
+                      icon: Icons.forward_10,
+                      label: l.videoForward10,
                       size: 18,
                       onPressed: () => player.seekBy(videoJump),
                     ),
