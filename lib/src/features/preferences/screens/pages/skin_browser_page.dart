@@ -3,12 +3,12 @@ import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_wasabi/amped_wasabi.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:url_launcher/url_launcher.dart";
 
-import "../../../../skin/modern_preview_cache.dart";
-import "../../../../skin/webamp_skin_library.dart";
+import "../../../../skin/archive_skin_library.dart";
 
 /// Installs the downloaded skin archive and makes it the active skin.
 typedef SkinInstallFn = Future<SkinInfo> Function(
@@ -20,19 +20,15 @@ typedef SkinInstallFn = Future<SkinInfo> Function(
 /// What the skin browser shows and does: the skins fetched so far, the
 /// search, and which skins are downloading, installed or failed.
 class _SkinBrowserModel extends ChangeNotifier {
-  _SkinBrowserModel(this.library, this.install, {required this.classicOnly})
-    : previews = ModernPreviewCache(library);
+  _SkinBrowserModel(this.library, this.install, {required this.classicOnly});
 
-  final WebampSkinLibrary library;
-
-  /// Previews of modern skins, which the library has no screenshot for.
-  final ModernPreviewCache previews;
+  final ArchiveSkinLibrary library;
   final SkinInstallFn install;
 
   /// Whether modern skins are left out.
   final bool classicOnly;
 
-  final List<WebampSkin> skins = [];
+  final List<ArchiveSkin> skins = [];
   final Set<String> installed = {};
   final Set<String> installing = {};
   final Map<String, Object> failed = {};
@@ -45,6 +41,7 @@ class _SkinBrowserModel extends ChangeNotifier {
   bool loading = false;
   Object? error;
   String query = "";
+  SkinSort sort = SkinSort.popular;
 
   /// Bumped per new search so a slow, superseded reply is dropped.
   int _generation = 0;
@@ -55,7 +52,6 @@ class _SkinBrowserModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    unawaited(previews.dispose());
     super.dispose();
   }
 
@@ -64,11 +60,17 @@ class _SkinBrowserModel extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  Future<Uint8List> screenshot(WebampSkin skin) =>
-      _shots.putIfAbsent(skin.md5, () => library.screenshot(skin));
+  Future<Uint8List> screenshot(ArchiveSkin skin) =>
+      _shots.putIfAbsent(skin.id, () => library.screenshot(skin));
 
   Future<void> search(String text) {
     query = text.trim();
+    return load(reset: true);
+  }
+
+  Future<void> setSort(SkinSort value) {
+    if (value == sort) return Future.value();
+    sort = value;
     return load(reset: true);
   }
 
@@ -86,11 +88,13 @@ class _SkinBrowserModel extends ChangeNotifier {
     notifyListeners();
     try {
       final from = _next;
-      final page = await library.browse(query: query, offset: from);
+      final page = await library.browse(query: query, sort: sort, offset: from);
       if (generation != _generation) return;
+      // A shuffled listing can repeat a skin from an earlier page.
+      final seen = {for (final skin in skins) skin.id};
       skins.addAll([
         for (final skin in page.skins)
-          if (!classicOnly || !skin.modern) skin,
+          if ((!classicOnly || !skin.modern) && seen.add(skin.id)) skin,
       ]);
       _next = page.next ?? from + page.skins.length;
       // A page that gets no further is the last, whatever the count says.
@@ -104,30 +108,35 @@ class _SkinBrowserModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> download(WebampSkin skin) async {
-    if (installing.contains(skin.md5)) return;
-    installing.add(skin.md5);
-    failed.remove(skin.md5);
+  Future<void> download(ArchiveSkin skin) async {
+    if (installing.contains(skin.id)) return;
+    installing.add(skin.id);
+    failed.remove(skin.id);
     notifyListeners();
     try {
       final bytes = await library.download(skin);
       await install(bytes, name: skin.title, fileName: skin.installFileName);
-      installed.add(skin.md5);
+      installed.add(skin.id);
     } on Object catch (e) {
-      failed[skin.md5] = e;
+      failed[skin.id] = e;
     }
-    installing.remove(skin.md5);
+    installing.remove(skin.id);
     notifyListeners();
   }
 }
 
-const double _tileHeight = 210;
+const double _kTileHeight = 210;
 const double _tileSpacing = 8;
-const double _tileMaxWidth = 220;
+const double _kTileMaxWidth = 220;
 const double _gridPadding = 12;
 
-/// The online skin browser: a searchable grid of the Webamp skin library's
-/// skins. Hovering a skin shows a download button; clicking it opens a
+/// On a phone the tiles are smaller, three across, so a screen shows many
+/// skins at once; a tap opens the large preview.
+const double _handheldTileHeight = 196;
+const double _handheldTileMaxWidth = 150;
+
+/// The online skin browser: a searchable, sortable grid of the Internet
+/// Archive's skin collection. Hovering a skin shows a download button; clicking it opens a
 /// preview that the arrow keys step through.
 ///
 /// On a phone or tablet ([handheld]) the download buttons always show, a
@@ -140,7 +149,7 @@ class SkinBrowserPage extends StatefulWidget {
     super.key,
   });
 
-  final WebampSkinLibrary library;
+  final ArchiveSkinLibrary library;
   final SkinInstallFn install;
   final bool handheld;
 
@@ -174,6 +183,18 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     await _model.search(text);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
+
+  Future<void> _runSort(SkinSort sort) async {
+    await _model.setSort(sort);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  static String _sortLabel(AppLocalizations text, SkinSort sort) =>
+      switch (sort) {
+        SkinSort.popular => text.skinSortPopular,
+        SkinSort.newest => text.skinSortNewest,
+        SkinSort.random => text.skinSortRandom,
+      };
 
   @override
   void initState() {
@@ -216,6 +237,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     ((_gridWidth + _tileSpacing) / (_tileMaxWidth + _tileSpacing)).ceil(),
   );
 
+  double get _tileMaxWidth =>
+      widget.handheld ? _handheldTileMaxWidth : _kTileMaxWidth;
+  double get _tileHeight =>
+      widget.handheld ? _handheldTileHeight : _kTileHeight;
+
   /// Scrolls the minimum needed to bring the tile at [index] fully in view.
   void _reveal(int index) {
     if (!_scroll.hasClients) return;
@@ -248,6 +274,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
         model: _model,
         position: preview,
         swipe: widget.handheld,
+        fullScreen: widget.handheld,
       ),
     );
     if (!mounted) return;
@@ -257,8 +284,163 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     });
   }
 
+  /// The phone layout: the skins fill the screen, under a floating search
+  /// bar with the sort button joined to it, as one piece of glass.
+  Widget _buildHandheld(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: _model,
+      builder: (context, _) {
+        final error = _model.error;
+        final empty =
+            _model.skins.isEmpty &&
+            !_model.loading &&
+            !_model.hasMore &&
+            error == null;
+        return Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: empty
+                        ? Center(
+                            child: Text(localizations.skinBrowserNoResults),
+                          )
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              _gridWidth =
+                                  constraints.maxWidth - 2 * _gridPadding;
+                              return RefreshIndicator(
+                                onRefresh: () => _model.load(reset: true),
+                                child: CustomScrollView(
+                                  controller: _scroll,
+                                  // Short lists can still be pulled down to reload.
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  slivers: [
+                                    SliverPadding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        _gridPadding,
+                                        _gridPadding,
+                                        _gridPadding,
+                                        0,
+                                      ),
+                                      sliver: SliverGrid(
+                                        gridDelegate:
+                                            SliverGridDelegateWithMaxCrossAxisExtent(
+                                              maxCrossAxisExtent: _tileMaxWidth,
+                                              mainAxisExtent: _tileHeight,
+                                              mainAxisSpacing: _tileSpacing,
+                                              crossAxisSpacing: _tileSpacing,
+                                            ),
+                                        delegate: SliverChildBuilderDelegate(
+                                          childCount: _model.skins.length,
+                                          (context, index) => _SkinTile(
+                                            key: ValueKey(
+                                              _model.skins[index].id,
+                                            ),
+                                            model: _model,
+                                            skin: _model.skins[index],
+                                            onOpen: () =>
+                                                unawaited(_openPreview(index)),
+                                            handheld: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // Room under the last row for the floating bar.
+                                    const SliverToBoxAdapter(
+                                      child: SizedBox(height: 88),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  if (_model.loading)
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  Positioned(
+                    left: _gridPadding,
+                    right: _gridPadding,
+                    bottom: _gridPadding,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Material(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        localizations.skinBrowserError(
+                                          "$error",
+                                        ),
+                                        style: TextStyle(
+                                          color: scheme.onErrorContainer,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => unawaited(
+                                        _model.load(
+                                          reset: _model.skins.isEmpty,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        localizations.skinBrowserRetry,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        _FloatingSearchBar(
+                          search: _search,
+                          sort: _model.sort,
+                          onChanged: _onSearchChanged,
+                          onSubmitted: (text) => unawaited(_runSearch(text)),
+                          onSort: (sort) => unawaited(_runSort(sort)),
+                          sortLabel: (sort) => _sortLabel(localizations, sort),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Fixed under the bar, not part of the scrolling list.
+            const Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: _gridPadding,
+                vertical: 8,
+              ),
+              child: _Credit(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.handheld) return _buildHandheld(context);
     final localizations = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: _model,
@@ -269,16 +451,36 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(_gridPadding),
-              child: TextField(
-                controller: _search,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: localizations.skinBrowserSearchHint,
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: _onSearchChanged,
-                onSubmitted: (text) => unawaited(_runSearch(text)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _search,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: localizations.skinBrowserSearchHint,
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: _onSearchChanged,
+                      onSubmitted: (text) => unawaited(_runSearch(text)),
+                    ),
+                  ),
+                  PopupMenuButton<SkinSort>(
+                    tooltip: localizations.skinBrowserSort,
+                    icon: const Icon(Icons.sort),
+                    initialValue: _model.sort,
+                    onSelected: (sort) => unawaited(_runSort(sort)),
+                    itemBuilder: (context) => [
+                      for (final sort in SkinSort.values)
+                        CheckedPopupMenuItem<SkinSort>(
+                          value: sort,
+                          checked: sort == _model.sort,
+                          child: Text(_sortLabel(localizations, sort)),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -291,13 +493,13 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                   : LayoutBuilder(
                       builder: (context, constraints) {
                         _gridWidth = constraints.maxWidth - 2 * _gridPadding;
-                        return GridView.builder(
+                        final grid = GridView.builder(
                           controller: _scroll,
                           padding: const EdgeInsets.symmetric(
                             horizontal: _gridPadding,
                           ),
                           gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                              SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: _tileMaxWidth,
                                 mainAxisExtent: _tileHeight,
                                 mainAxisSpacing: _tileSpacing,
@@ -305,13 +507,14 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               ),
                           itemCount: _model.skins.length,
                           itemBuilder: (context, index) => _SkinTile(
-                            key: ValueKey(_model.skins[index].md5),
+                            key: ValueKey(_model.skins[index].id),
                             model: _model,
                             skin: _model.skins[index],
                             onOpen: () => unawaited(_openPreview(index)),
-                            alwaysShowDownload: widget.handheld,
+                            handheld: false,
                           ),
                         );
+                        return grid;
                       },
                     ),
             ),
@@ -341,12 +544,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      localizations.skinBrowserCredit,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
+                  const Expanded(child: _Credit()),
                   if (_model.loading)
                     const SizedBox.square(
                       dimension: 18,
@@ -362,6 +560,150 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   }
 }
 
+/// The floating controls of the phone browser: a search bar, and beside it
+/// a separate button that picks the sort order. Both take the theme's own
+/// look.
+class _FloatingSearchBar extends StatelessWidget {
+  const _FloatingSearchBar({
+    required this.search,
+    required this.sort,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onSort,
+    required this.sortLabel,
+  });
+
+  final TextEditingController search;
+  final SkinSort sort;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final ValueChanged<SkinSort> onSort;
+  final String Function(SkinSort) sortLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: SearchBar(
+            controller: search,
+            hintText: localizations.skinBrowserSearchHint,
+            leading: const Icon(Icons.search),
+            textInputAction: TextInputAction.search,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            trailing: [
+              ListenableBuilder(
+                listenable: search,
+                builder: (context, _) => search.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: localizations.skinBrowserClear,
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          search.clear();
+                          onSubmitted("");
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        MenuAnchor(
+          alignmentOffset: const Offset(0, -8),
+          menuChildren: [
+            for (final option in SkinSort.values)
+              MenuItemButton(
+                // A check marks the current order; the others keep the
+                // space so the words line up.
+                leadingIcon: option == sort
+                    ? const Icon(Icons.check)
+                    : const SizedBox.square(dimension: 24),
+                onPressed: () => onSort(option),
+                child: Text(sortLabel(option)),
+              ),
+          ],
+          builder: (context, controller, _) => FloatingActionButton(
+            heroTag: null,
+            tooltip: localizations.skinBrowserSort,
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+            child: const Icon(Icons.sort),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Where the skins come from, with the archive's name as a link that opens
+/// its page in the browser.
+class _Credit extends StatefulWidget {
+  const _Credit();
+
+  @override
+  State<_Credit> createState() => _CreditState();
+}
+
+class _CreditState extends State<_Credit> {
+  final _tap = TapGestureRecognizer();
+
+  @override
+  void initState() {
+    super.initState();
+    _tap.onTap = () => unawaited(
+      launchUrl(
+        ArchiveSkinLibrary.collectionUrl,
+        mode: LaunchMode.externalApplication,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final style = Theme.of(context).textTheme.bodySmall;
+    final text = localizations.skinBrowserCredit;
+    final link = localizations.skinBrowserCreditLink;
+    final at = text.indexOf(link);
+    // A translation that leaves the link out reads as plain text.
+    final message = at < 0
+        ? Text(text, style: style)
+        : Text.rich(
+            TextSpan(
+              style: style,
+              children: [
+                TextSpan(text: text.substring(0, at)),
+                TextSpan(
+                  text: link,
+                  recognizer: _tap,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+                TextSpan(text: text.substring(at + link.length)),
+              ],
+            ),
+          );
+    return Row(
+      children: [
+        Icon(Icons.info_outline, size: 16, color: style?.color),
+        const SizedBox(width: 8),
+        Expanded(child: message),
+      ],
+    );
+  }
+}
+
 /// Where the preview currently is in the browser's list, shared with the
 /// page so it can scroll there once the preview closes.
 class _PreviewPosition {
@@ -370,21 +712,20 @@ class _PreviewPosition {
   int index;
 }
 
-/// A skin's screenshot, or for a modern skin its own run copy, or a
-/// placeholder while it loads or when there is nothing to show.
+/// A skin's preview image, or a placeholder while it loads or when it fails.
 class _SkinImage extends StatelessWidget {
-  const _SkinImage({required this.model, required this.skin});
+  const _SkinImage({
+    required this.model,
+    required this.skin,
+    this.fit = BoxFit.contain,
+  });
 
   final _SkinBrowserModel model;
-  final WebampSkin skin;
+  final ArchiveSkin skin;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
-    if (skin.screenshotUrl == null) {
-      return skin.modern
-          ? _ModernPreview(key: ValueKey(skin.md5), model: model, skin: skin)
-          : const _NoPreview();
-    }
     return FutureBuilder<Uint8List>(
       future: model.screenshot(skin),
       builder: (context, snapshot) {
@@ -392,7 +733,7 @@ class _SkinImage extends StatelessWidget {
         if (bytes != null) {
           return Image.memory(
             bytes,
-            fit: BoxFit.contain,
+            fit: fit,
             filterQuality: FilterQuality.none,
             errorBuilder: (context, _, _) =>
                 const Icon(Icons.broken_image_outlined),
@@ -417,80 +758,24 @@ class _Loading extends StatelessWidget {
   );
 }
 
-/// What shows for a skin that has no preview.
-class _NoPreview extends StatelessWidget {
-  const _NoPreview();
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.image_not_supported_outlined),
-        const SizedBox(height: 4),
-        Text(
-          AppLocalizations.of(context).skinBrowserNoPreview,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    ),
-  );
-}
-
-/// A modern skin run on its own: downloaded to a temporary folder while it
-/// is on screen, and gone again once it is not.
-class _ModernPreview extends StatefulWidget {
-  const _ModernPreview({required this.model, required this.skin, super.key});
-
-  final _SkinBrowserModel model;
-  final WebampSkin skin;
-
-  @override
-  State<_ModernPreview> createState() => _ModernPreviewState();
-}
-
-class _ModernPreviewState extends State<_ModernPreview> {
-  late final Future<WasabiSkinPreviewController?> _preview = widget
-      .model
-      .previews
-      .acquire(widget.skin);
-
-  @override
-  void dispose() {
-    widget.model.previews.release(widget.skin);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<WasabiSkinPreviewController?>(
-        future: _preview,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const _Loading();
-          }
-          final controller = snapshot.data;
-          if (controller == null) return const _NoPreview();
-          return ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => controller.failed
-                ? const _NoPreview()
-                : WasabiSkinPreview(
-                    controller: controller,
-                    placeholder: const _Loading(),
-                  ),
-          );
-        },
-      );
-}
-
 /// The download button of a skin: a spinner while downloading, a check once
 /// installed, a retry icon after a failure.
 class _DownloadButton extends StatelessWidget {
-  const _DownloadButton({required this.model, required this.skin});
+  const _DownloadButton({
+    required this.model,
+    required this.skin,
+    this.compact = false,
+    this.labeled = false,
+  });
 
   final _SkinBrowserModel model;
-  final WebampSkin skin;
+  final ArchiveSkin skin;
+
+  /// Smaller, to sit in the footer of a tile.
+  final bool compact;
+
+  /// A button with words beside the icon, for the large preview.
+  final bool labeled;
 
   @override
   Widget build(BuildContext context) {
@@ -498,7 +783,17 @@ class _DownloadButton extends StatelessWidget {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        if (model.installing.contains(skin.md5)) {
+        if (model.installing.contains(skin.id)) {
+          if (labeled) {
+            return FilledButton.tonalIcon(
+              onPressed: null,
+              icon: const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              label: Text(localizations.skinBrowserDownloading),
+            );
+          }
           return const Padding(
             padding: EdgeInsets.all(10),
             child: SizedBox.square(
@@ -507,9 +802,36 @@ class _DownloadButton extends StatelessWidget {
             ),
           );
         }
-        final failure = model.failed[skin.md5];
-        final installed = model.installed.contains(skin.md5);
+        final failure = model.failed[skin.id];
+        final installed = model.installed.contains(skin.id);
+        if (labeled) {
+          return FilledButton.icon(
+            onPressed: installed ? null : () => unawaited(model.download(skin)),
+            icon: Icon(
+              failure != null
+                  ? Icons.refresh
+                  : installed
+                  ? Icons.check
+                  : Icons.download,
+            ),
+            label: Text(
+              failure != null
+                  ? localizations.skinBrowserRetry
+                  : installed
+                  ? localizations.skinBrowserInstalled
+                  : localizations.skinBrowserUse,
+            ),
+          );
+        }
         return IconButton.filledTonal(
+          style: compact
+              ? IconButton.styleFrom(
+                  minimumSize: const Size.square(32),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                )
+              : null,
+          iconSize: compact ? 18 : null,
           tooltip: failure != null
               ? localizations.skinBrowserError("$failure")
               : installed
@@ -534,16 +856,17 @@ class _SkinTile extends StatefulWidget {
     required this.model,
     required this.skin,
     required this.onOpen,
-    required this.alwaysShowDownload,
+    required this.handheld,
     super.key,
   });
 
   final _SkinBrowserModel model;
-  final WebampSkin skin;
+  final ArchiveSkin skin;
   final VoidCallback onOpen;
 
-  /// Without a pointer there is no hover to show the button on.
-  final bool alwaysShowDownload;
+  /// Without a pointer there is no hover to show the download button on, so
+  /// it sits in the tile's footer, clear of the preview.
+  final bool handheld;
 
   @override
   State<_SkinTile> createState() => _SkinTileState();
@@ -574,38 +897,61 @@ class _SkinTileState extends State<_SkinTile> {
                     Expanded(
                       child: _SkinImage(model: model, skin: skin),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        skin.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                    if (widget.handheld)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                skin.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            _DownloadButton(
+                              model: model,
+                              skin: skin,
+                              compact: true,
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          skin.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
             ),
             // Shown on hover, and always for a skin that is busy, done or
             // failed, so its state is never hidden.
-            ListenableBuilder(
-              listenable: model,
-              builder: (context, _) {
-                final stateful =
-                    model.installing.contains(skin.md5) ||
-                    model.installed.contains(skin.md5) ||
-                    model.failed.containsKey(skin.md5);
-                return Positioned(
-                  top: 2,
-                  right: 2,
-                  child: Visibility(
-                    visible: widget.alwaysShowDownload || _hovered || stateful,
-                    child: _DownloadButton(model: model, skin: skin),
-                  ),
-                );
-              },
-            ),
+            if (!widget.handheld)
+              ListenableBuilder(
+                listenable: model,
+                builder: (context, _) {
+                  final stateful =
+                      model.installing.contains(skin.id) ||
+                      model.installed.contains(skin.id) ||
+                      model.failed.containsKey(skin.id);
+                  return Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Visibility(
+                      visible: _hovered || stateful,
+                      child: _DownloadButton(model: model, skin: skin),
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -620,6 +966,7 @@ class _SkinPreview extends StatefulWidget {
     required this.model,
     required this.position,
     required this.swipe,
+    required this.fullScreen,
   });
 
   final _SkinBrowserModel model;
@@ -627,6 +974,9 @@ class _SkinPreview extends StatefulWidget {
 
   /// Whether a sideways swipe steps through the skins.
   final bool swipe;
+
+  /// Whether tapping the picture opens it full screen.
+  final bool fullScreen;
 
   @override
   State<_SkinPreview> createState() => _SkinPreviewState();
@@ -720,13 +1070,33 @@ class _SkinPreviewState extends State<_SkinPreview> {
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.all(12),
-                              child: _SkinImage(model: model, skin: skin),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: widget.fullScreen
+                                    ? () => unawaited(
+                                        Navigator.of(context).push<void>(
+                                          MaterialPageRoute(
+                                            fullscreenDialog: true,
+                                            builder: (_) => _FullScreenSkin(
+                                              model: model,
+                                              skin: skin,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                                child: _SkinImage(model: model, skin: skin),
+                              ),
                             ),
                           ),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Center(
-                              child: _DownloadButton(model: model, skin: skin),
+                              child: _DownloadButton(
+                                model: model,
+                                skin: skin,
+                                labeled: true,
+                              ),
                             ),
                           ),
                         ],
@@ -744,6 +1114,38 @@ class _SkinPreviewState extends State<_SkinPreview> {
           ),
         );
       },
+    );
+  }
+}
+
+/// A skin's picture filling the screen, which can be pinched to zoom.
+class _FullScreenSkin extends StatelessWidget {
+  const _FullScreenSkin({required this.model, required this.skin});
+
+  final _SkinBrowserModel model;
+  final ArchiveSkin skin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // The picture runs under the bar, so it fills the whole window.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(skin.title),
+      ),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(),
+        child: InteractiveViewer(
+          maxScale: 6,
+          child: SizedBox.expand(
+            child: _SkinImage(model: model, skin: skin, fit: BoxFit.fill),
+          ),
+        ),
+      ),
     );
   }
 }

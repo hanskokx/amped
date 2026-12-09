@@ -222,7 +222,7 @@
   "@onlineSkinBrowser": {
     "description": "Menu entry that opens the online skin browser. The trailing ellipsis marks that a window opens."
   },
-  "skinBrowserSearchHint": "Search the Webamp skin library",
+  "skinBrowserSearchHint": "Search the skin collection",
   "@skinBrowserSearchHint": {
     "description": "Placeholder in the search field of the online skin browser."
   },
@@ -255,17 +255,54 @@
       }
     }
   },
-  "skinBrowserNoPreview": "No preview available",
-  "@skinBrowserNoPreview": {
-    "description": "Message shown in place of a skin's preview image when none exists."
+  "skinBrowserSort": "Sort",
+  "@skinBrowserSort": {
+    "description": "Tooltip of the button that picks the order of the skins in the online skin browser."
+  },
+  "skinBrowserUse": "Download and use",
+  "@skinBrowserUse": {
+    "description": "Button in the large preview of the online skin browser that downloads the skin and makes it the active skin."
+  },
+  "skinBrowserDownloading": "Downloading...",
+  "@skinBrowserDownloading": {
+    "description": "Label of the preview's button while a skin downloads."
+  },
+  "skinBrowserClear": "Clear search",
+  "@skinBrowserClear": {
+    "description": "Tooltip of the button that empties the search field of the online skin browser."
+  },
+  "skinBrowserApplied": "{name} is now your skin",
+  "@skinBrowserApplied": {
+    "description": "Message shown after a skin from the online browser is downloaded and made the active skin. {name} is the skin's name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinSortPopular": "Most downloaded",
+  "@skinSortPopular": {
+    "description": "Sort order of the online skin browser: the most downloaded skins first."
+  },
+  "skinSortNewest": "Newest",
+  "@skinSortNewest": {
+    "description": "Sort order of the online skin browser: the most recently added skins first."
+  },
+  "skinSortRandom": "Random",
+  "@skinSortRandom": {
+    "description": "Sort order of the online skin browser: skins in a shuffled order."
   },
   "skinBrowserRetry": "Retry",
   "@skinBrowserRetry": {
     "description": "Button that retries loading the online skin library after a failure."
   },
-  "skinBrowserCredit": "Skins from skins.webamp.org, the classic player Skin Museum.",
+  "skinBrowserCredit": "Skins are third-party content from archive.org, provided as is. We don't review or endorse them and aren't responsible for them. Use at your own risk.",
   "@skinBrowserCredit": {
-    "description": "Credit line naming the source of the online skins."
+    "description": "Credit and disclaimer naming the source of the online skins and stating they are third-party content, provided as is, without responsibility. It contains the text of skinBrowserCreditLink, which is shown as a link."
+  },
+  "skinBrowserCreditLink": "archive.org",
+  "@skinBrowserCreditLink": {
+    "description": "The part of the credit line that is a link to the skin collection's page. It must appear in skinBrowserCredit exactly."
   },
   "windows": "Windows",
   "@windows": {

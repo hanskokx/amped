@@ -7,7 +7,7 @@ enum SkinFormat {
         'have made tens of thousands of them, and Amped draws them pixel for '
         'pixel, so your old favorites look the way you remember.',
     linkLabel: 'Browse classic skins',
-    url: 'https://skins.webamp.org/',
+    url: 'https://archive.org/details/winampskins',
   ),
   modern(
     title: 'Modern (Wasabi)',

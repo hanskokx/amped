@@ -176,7 +176,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineSkinBrowser => 'Online Skin Browser...';
 
   @override
-  String get skinBrowserSearchHint => 'Search the Webamp skin library';
+  String get skinBrowserSearchHint => 'Search the skin collection';
 
   @override
   String get skinBrowserInstall => 'Download and install';
@@ -199,14 +199,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get skinBrowserNoPreview => 'No preview available';
+  String get skinBrowserSort => 'Sort';
+
+  @override
+  String get skinBrowserUse => 'Download and use';
+
+  @override
+  String get skinBrowserDownloading => 'Downloading...';
+
+  @override
+  String get skinBrowserClear => 'Clear search';
+
+  @override
+  String skinBrowserApplied(String name) {
+    return '$name is now your skin';
+  }
+
+  @override
+  String get skinSortPopular => 'Most downloaded';
+
+  @override
+  String get skinSortNewest => 'Newest';
+
+  @override
+  String get skinSortRandom => 'Random';
 
   @override
   String get skinBrowserRetry => 'Retry';
 
   @override
   String get skinBrowserCredit =>
-      'Skins from skins.webamp.org, the classic player Skin Museum.';
+      'Skins are third-party content from archive.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.';
+
+  @override
+  String get skinBrowserCreditLink => 'archive.org';
 
   @override
   String get windows => 'Windows';
