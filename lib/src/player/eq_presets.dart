@@ -150,6 +150,14 @@ class EqPresets {
     ("Techno", [56, 50, 38, 31, 25, 25, 31, 38, 50, 56]),
   ];
 
+  /// Whether [name] is one of the presets that come with the app, as
+  /// opposed to one the user saved. Names compare case-insensitively, as
+  /// everywhere else in the store.
+  static bool isBuiltin(String name) {
+    final lower = name.toLowerCase();
+    return builtins.any((preset) => preset.$1.toLowerCase() == lower);
+  }
+
   /// The neutral reset applied by the Default action when no "Default" preset
   /// has been saved yet (the original `eq_tab` initialization: 0 dB).
   static const EqPreset defaultPreset = EqPreset(

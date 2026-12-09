@@ -64,12 +64,16 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 /// With [icons], by label, each entry leads with its own and a checked one is
 /// ticked at its end; without, the tick leads. The entries whose labels are in
 /// [pages] open a page, and end in a chevron, as a submenu's do.
+///
+/// An entry with a widget in [previews] ends in it, as a picture of what it
+/// picks.
 Future<void> showTouchMenu(
   BuildContext context,
   List<NativeMenuItem> items, {
   Map<String, IconData> icons = const {},
   Set<String> pages = const {},
   Map<NativeMenuItem, TouchMenuDetail> details = const {},
+  Map<NativeMenuItem, Widget> previews = const {},
   List<TouchMenuSection> sections = const [],
   Set<String>? folded,
   VoidCallback? onFold,
@@ -162,6 +166,13 @@ Future<void> showTouchMenu(
                                   ),
                                 ],
                               ),
+                              // Beside a preview the name keeps to one line, as a long one
+                              // would else push the rows apart.
+                              null when previews.containsKey(item) => Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               null => Text(item.label),
                             },
                             subtitle:
@@ -181,7 +192,7 @@ Future<void> showTouchMenu(
                                 ? const Icon(Icons.check)
                                 : switch (content.details[item]) {
                                     final detail? => _EntryButtons(detail),
-                                    null => null,
+                                    null => previews[item],
                                   },
                             onTap: () => Navigator.of(context).pop(item),
                           ),

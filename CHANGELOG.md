@@ -14,6 +14,12 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [mobile] The equalizer presets menu is now sorted by name, with the presets
+  that come with the app first and the ones you saved under their own Custom
+  heading. Each preset also shows a small picture of its curve.
+
 ## 0.3.0
 
 - [desktop] The Help menu now has Report a bug, which opens a new issue with
