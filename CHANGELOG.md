@@ -17,6 +17,9 @@ list each, such as `[macos] [linux]`.
 ## Unreleased
 
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
+- [all] The Equalizer has a new **Spoken Word** preset for audiobooks and
+  podcasts: it softens rumble and hiss and lifts the range that makes speech
+  clear. AUTO picks it for tracks tagged Audiobook, Podcast or Speech.
 - [android] Amped now asks for permission to read your music again when a track
   won't play because it was refused or taken back, and when it starts with
   folders already in the Media Library, instead of failing with "permission
