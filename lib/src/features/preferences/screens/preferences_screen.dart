@@ -5,6 +5,7 @@ import "../../../skin/webamp_skin_library.dart";
 import "../preferences_page.dart";
 import "pages/library_preferences_page.dart";
 import "pages/notification_preferences_page.dart";
+import "pages/playback_page.dart";
 import "pages/skin_browser_page.dart";
 import "pages/skins_pages.dart";
 import "pages/update_preferences_page.dart";
@@ -55,6 +56,9 @@ class PreferencesScreen extends StatelessWidget {
                         active: page == candidate,
                       ),
                       PreferencesPage.video => VideoPage(
+                        player: shell.player,
+                      ),
+                      PreferencesPage.playback => PlaybackPage(
                         player: shell.player,
                       ),
                       PreferencesPage.mediaLibrary => WatchFoldersPage(

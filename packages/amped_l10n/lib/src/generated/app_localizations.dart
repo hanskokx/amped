@@ -1474,6 +1474,24 @@ abstract class AppLocalizations {
   /// **'Played'**
   String get mlColumnProgress;
 
+  /// Preferences switch: continue a podcast episode or audiobook where it was left off without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume podcasts and audiobooks automatically'**
+  String get autoResume;
+
+  /// Hint under the switch that resumes podcasts and audiobooks automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, Amped asks before continuing where you left off.'**
+  String get autoResumeHint;
+
+  /// Name of the Preferences page with playback options.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playbackPreferences;
+
   /// Title of the window that asks whether to continue a podcast episode where it was left off.
   ///
   /// In en, this message translates to:

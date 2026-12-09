@@ -657,6 +657,7 @@ class AmpedShell extends ChangeNotifier {
     if (position == null || position < const Duration(seconds: 10)) {
       return null;
     }
+    if (player.autoResume) return position;
     final title = entry.title.isEmpty ? entry.location : entry.title;
     return await requests.promptResume(title, position) ? position : null;
   }

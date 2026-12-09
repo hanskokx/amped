@@ -84,6 +84,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   await player.loadEqualizer();
   await player.loadClassicVis();
   await player.loadCrossfade();
+  await player.loadAutoResume();
 
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins

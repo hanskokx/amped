@@ -23,6 +23,9 @@ list each, such as `[macos] [linux]`.
   the speeds.
 - [mobile] The first-run guide has a last step that points out the speed
   slider.
+- [all] Podcast episodes and audiobooks now continue where you left off without
+  asking. A new **Resume podcasts and audiobooks automatically** setting in
+  Preferences turns it off, which brings the question back.
 - [all] The back and forward skip buttons now jump 10 seconds instead of 15.
 - [all] The Equalizer has a new **Spoken Word** preset for audiobooks and
   podcasts: it softens rumble and hiss and lifts the range that makes speech

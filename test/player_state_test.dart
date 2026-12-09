@@ -621,4 +621,17 @@ void main() {
       expect(restored.crossfade, isFalse);
     });
   });
+
+  group("Automatic resuming", () {
+    test("is on by default and remembered when turned off", () async {
+      final player = PlayerState(engine: _OverrunEngine());
+      await player.loadAutoResume();
+      expect(player.autoResume, isTrue);
+      player.setAutoResume(false);
+      await pumpEventQueue();
+      final restored = PlayerState(engine: _OverrunEngine());
+      await restored.loadAutoResume();
+      expect(restored.autoResume, isFalse);
+    });
+  });
 }
