@@ -1,7 +1,13 @@
 import "dart:io";
 
+import "package:amped_logging/amped_logging.dart" show AppLogging;
 import "package:flutter/services.dart";
+import "package:package_info_plus/package_info_plus.dart";
 import "package:url_launcher/url_launcher.dart";
+
+/// The short git commit the build was made from, passed at build time with
+/// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
+const String gitCommit = String.fromEnvironment("AMPED_GIT_COMMIT");
 
 /// A bug report for the issue tracker: a new issue with the environment and
 /// the tail of the log filled in. The page is only opened; the report is
@@ -80,6 +86,22 @@ abstract final class BugReport {
     return launchUrl(
       newIssue(environment: environment, logs: logs),
       mode: LaunchMode.externalApplication,
+    );
+  }
+
+  /// Opens the issue page for this build with the latest log lines filled
+  /// in, as [open] does. [locale] is the language tag the app shows.
+  /// Returns whether the page opened.
+  static Future<bool> openForApp({required String locale}) async {
+    final info = await PackageInfo.fromPlatform();
+    return open(
+      environment: environment(
+        version: info.version,
+        buildNumber: info.buildNumber,
+        commit: gitCommit,
+        locale: locale,
+      ),
+      logs: AppLogging.recent.text,
     );
   }
 }

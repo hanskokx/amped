@@ -5,6 +5,7 @@ import "package:flutter/widgets.dart"
     show ImageConfiguration, ImageProvider, ImageStream, ImageStreamListener;
 import "package:url_launcher/url_launcher.dart";
 
+import "../dialogs/bug_report.dart";
 import "../player/player_state.dart";
 import "../remote/remote_credentials.dart";
 import "amped_dialog.dart";
@@ -154,6 +155,19 @@ class DialogRequests {
     if (_dialogs.windows.containsKey(AmpedDialog.resume)) {
       _dialogs.close(AmpedDialog.resume);
     }
+  }
+
+  /// Whether the issue page opened, for the bug report dialog.
+  bool bugReportOpened = false;
+
+  /// Opens the issue page for a bug report and tells in a dialog that the log
+  /// is on the clipboard.
+  Future<void> reportBug({required String locale}) async {
+    bugReportOpened = await BugReport.openForApp(locale: locale);
+    if (_dialogs.windows.containsKey(AmpedDialog.bugReport)) {
+      _dialogs.close(AmpedDialog.bugReport);
+    }
+    _dialogs.open(AmpedDialog.bugReport);
   }
 
   /// Opens the update dialog, or opens it again for a newer release.

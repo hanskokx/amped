@@ -1,15 +1,10 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_logging/amped_logging.dart" show AppLogging;
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "bug_report.dart";
-
-/// The short git commit the build was made from, passed at build time with
-/// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
-const String _gitCommit = String.fromEnvironment("AMPED_GIT_COMMIT");
 
 /// The About window: what Amped is and, for a modern skin that draws a
 /// panel about itself, that panel on a tab of its own. The window has a fixed
@@ -82,16 +77,7 @@ class _AboutPageState extends State<AboutPage> {
   Future<void> _reportBug() async {
     final localizations = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final info = await _info;
-    final opened = await BugReport.open(
-      environment: BugReport.environment(
-        version: info.version,
-        buildNumber: info.buildNumber,
-        commit: _gitCommit,
-        locale: locale,
-      ),
-      logs: AppLogging.recent.text,
-    );
+    final opened = await BugReport.openForApp(locale: locale);
     if (!mounted) return;
     setState(() {
       _reportNote = opened
@@ -127,7 +113,7 @@ class _AboutPageState extends State<AboutPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text("Version ${info.version} (${info.buildNumber})"),
-                      if (_gitCommit.isNotEmpty) const Text(_gitCommit),
+                      if (gitCommit.isNotEmpty) const Text(gitCommit),
                     ],
                   );
                 },

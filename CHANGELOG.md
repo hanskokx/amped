@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The Help menu now has Report a bug, which opens a new issue with
+  the latest log lines filled in and tells you the whole log is on your
+  clipboard.
 - [all] Skins now show accented letters, Greek, Cyrillic and more punctuation
   in titles instead of blanks, in the colors of the skin's own text. Modern
   skins also show Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Indic

@@ -116,7 +116,10 @@ abstract final class AmpedMenus {
         ...options(shell),
       ],
       "wa5:windows" => windows(shell),
-      "wa5:help" || "wa5:pe_help" || "wa5:ml_help" => [about(shell)],
+      "wa5:help" || "wa5:pe_help" || "wa5:ml_help" => [
+        about(shell),
+        reportBug(shell),
+      ],
       "wa5:pe_file" => [
         ...playlistList(shell),
         const NativeMenuItem.separator(),
@@ -212,6 +215,14 @@ abstract final class AmpedMenus {
   static NativeMenuItem about(AmpedShell shell) => NativeMenuItem(
     label: shell.localizations.menuAmped,
     onSelected: () => shell.dialogManager.open(AmpedDialog.about),
+  );
+
+  /// The Report a bug entry: opens a new issue with the log filled in.
+  static NativeMenuItem reportBug(AmpedShell shell) => NativeMenuItem(
+    label: shell.localizations.aboutReportBug,
+    onSelected: () => unawaited(
+      shell.requests.reportBug(locale: shell.localizations.localeName),
+    ),
   );
 
   /// The Exit entry.
