@@ -118,7 +118,7 @@ class AudioEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double pan,
+    required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
   }) async {
@@ -179,14 +179,18 @@ class AudioEngine {
     );
     _volume = volume;
     if (crossfade != null && crossfade > Duration.zero) {
-      final handle = _soloud.play(source, volume: 0, pan: pan);
+      final handle = _soloud.play(source, volume: 0);
       _handle = handle;
+      _soloud.setRelativePlaySpeed(handle, speed);
+      _keepPitch(speed);
       _soloud.fadeVolume(handle, volume * _preamp, crossfade);
       _fadeIn = Stopwatch()..start();
       _fadeInLength = crossfade;
     } else {
       _fadeIn = null;
-      _handle = _soloud.play(source, volume: volume * _preamp, pan: pan);
+      _handle = _soloud.play(source, volume: volume * _preamp);
+      if (speed != 1) _soloud.setRelativePlaySpeed(_handle!, speed);
+      _keepPitch(speed);
     }
     // A live stream has no length; the player then shows no seek position.
     return stream != null ? Duration.zero : _soloud.getLength(source);
@@ -464,10 +468,32 @@ class AudioEngine {
     _applyVolume();
   }
 
-  /// [pan] is -1 (left) .. 1 (right).
-  void setPan(double pan) {
-    if (_playing) _soloud.setPan(_handle!, pan);
-    if (crossfading) _soloud.setPan(_outgoingHandle!, pan);
+  /// [speed] is the playback rate, 1 being normal.
+  void setSpeed(double speed) {
+    if (_playing) _soloud.setRelativePlaySpeed(_handle!, speed);
+    if (crossfading) _soloud.setRelativePlaySpeed(_outgoingHandle!, speed);
+    if (_ready) _keepPitch(speed);
+  }
+
+  /// SoLoud's speed control resamples, which moves the pitch with it. A
+  /// shift of the opposite size on the mix brings the pitch back.
+  void _keepPitch(double speed) {
+    try {
+      final shift = _soloud.filters.pitchShiftFilter;
+      if (speed == 1) {
+        if (shift.isActive) shift.deactivate();
+        return;
+      }
+      if (!shift.isActive) shift.activate();
+      shift.shift.value = 1 / speed;
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not keep the pitch at this speed",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "AudioEngine",
+      );
+    }
   }
 
   /// Starts capturing what plays for visualizations; pair each call with

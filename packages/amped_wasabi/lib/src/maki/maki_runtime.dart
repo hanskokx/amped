@@ -2189,6 +2189,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
         );
         return null;
       case "getbalance":
+        // The PAN slider drives the playback speed here; skins that still
+        // call these see its position on their own -127..127 scale.
         return (((host.sliderValue("PAN", null) ?? 0.5) - 0.5) * 254).round();
       case "setbalance":
         host.setSliderValue(

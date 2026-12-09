@@ -90,8 +90,11 @@ abstract interface class ClassicPlayer implements Listenable {
   /// 0..255.
   int get volume;
 
-  /// -127..127.
-  int get balance;
+  /// The playback rate, one of [playbackSpeeds]; 1 is normal.
+  double get playbackSpeed;
+
+  /// The rates the speed slider snaps to, slowest first.
+  List<double> get playbackSpeeds;
 
   /// 0..256 of the track.
   int get position;
@@ -129,7 +132,7 @@ abstract interface class ClassicPlayer implements Listenable {
   Future<void> playIndex(int index);
   void setSeek(int value);
   void setVolume(int value);
-  void setBalance(int value);
+  void setPlaybackSpeed(double value);
   void setPreamp(int value);
   void setEqBand(int index, int value);
   void setEqEnabled(bool value);
@@ -260,3 +263,7 @@ SkinCursor classicWindowCursor(SkinWindow window, {required bool shaded}) =>
       SkinWindow.pl => shaded ? SkinCursor.plWsNormal : SkinCursor.plNormal,
       _ => SkinCursor.normal,
     };
+
+/// A playback speed as shown to the user: `1`, `1.2`, `0.5`.
+String speedLabel(double speed) =>
+    speed == speed.roundToDouble() ? "${speed.round()}" : "$speed";

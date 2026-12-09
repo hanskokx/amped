@@ -31,6 +31,7 @@ class SkinSlider extends StatefulWidget {
     this.onChangeStart,
     this.onChanged,
     this.onChangeEnd,
+    this.onDoubleTap,
     this.cursor = MouseCursor.defer,
     super.key,
   });
@@ -63,6 +64,10 @@ class SkinSlider extends StatefulWidget {
   final ValueChanged<double>? onChangeStart;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
+
+  /// Called when a second press lands on the first one's spot, in place of
+  /// another change.
+  final VoidCallback? onDoubleTap;
   final MouseCursor cursor;
 
   @override
@@ -71,10 +76,32 @@ class SkinSlider extends StatefulWidget {
 
 class _SkinSliderState extends State<SkinSlider> {
   double? _grab;
+  Duration? _lastPress;
+  Offset? _lastPressAt;
+
+  /// Whether this press is the second of a double tap.
+  bool _isDoubleTap(Offset local) {
+    final now = Duration(microseconds: DateTime.now().microsecondsSinceEpoch);
+    final last = _lastPress;
+    final at = _lastPressAt;
+    final second =
+        last != null &&
+        at != null &&
+        now - last < const Duration(milliseconds: 300) &&
+        (local - at).distance < 12;
+    _lastPress = second ? null : now;
+    _lastPressAt = local;
+    return second;
+  }
 
   double _left(Offset local) => local.dx - (_grab ?? 0);
 
   void _start(Offset local) {
+    if (widget.onDoubleTap != null && _isDoubleTap(local)) {
+      _grab = null;
+      widget.onDoubleTap!();
+      return;
+    }
     final onThumb =
         widget.showThumb &&
         local.dx >= widget.thumbLeft &&

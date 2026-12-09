@@ -334,7 +334,7 @@ class _EqSliderSprite extends StatelessWidget {
   }
 }
 
-/// Windowshade (275×14) from `eq_ex.bmp`, with tiny volume and balance
+/// Windowshade (275×14) from `eq_ex.bmp`, with tiny volume and speed
 /// sliders (`do_volctrl`/`do_panctrl`).
 class _EqShadeLayout extends StatelessWidget {
   const _EqShadeLayout({required this.host, required this.skin});
@@ -350,9 +350,7 @@ class _EqShadeLayout extends StatelessWidget {
     final volBal = skin.cursor(SkinCursor.volBal);
     final title = host.songTitleOverride;
     String volumeText() => "Volume: ${player.volume * 100 ~/ 255}%";
-    String balanceText() => player.balance == 0
-        ? "Balance: Center"
-        : "Balance: ${player.balance.abs() * 100 ~/ 127}% ${player.balance < 0 ? "Left" : "Right"}";
+    String speedText() => "Speed: ${speedLabel(player.playbackSpeed)}x";
     return Stack(
       children: [
         SkinImage(
@@ -408,22 +406,29 @@ class _EqShadeLayout extends StatelessWidget {
             cursor: volBal,
             onStart: (p) {
               _setPan(player, p.dx);
-              title.value = balanceText();
+              title.value = speedText();
             },
             onUpdate: (p) {
               _setPan(player, p.dx);
-              title.value = balanceText();
+              title.value = speedText();
             },
             onEnd: (_) => title.value = null,
             child: Stack(
               children: [
                 Positioned(
-                  left: (player.balance + 127) * 42 / 254,
+                  left:
+                      player.playbackSpeeds.indexOf(player.playbackSpeed) *
+                      42 /
+                      (player.playbackSpeeds.length - 1),
                   top: 1,
                   child: SkinImage(
                     image: eqex,
                     src: Rect.fromLTWH(
-                      11.0 + (player.balance + 128) * 3 ~/ 256 * 3,
+                      11.0 +
+                          player.playbackSpeeds.indexOf(player.playbackSpeed) *
+                              3 ~/
+                              player.playbackSpeeds.length *
+                              3,
                       30,
                       3,
                       7,
@@ -461,10 +466,9 @@ class _EqShadeLayout extends StatelessWidget {
   }
 
   static void _setPan(ClassicPlayer player, double x) {
+    final speeds = player.playbackSpeeds;
     final t = (x - 1).clamp(0, 42);
-    var p = (t * 255 ~/ 42 - 127).clamp(-127, 127);
-    if (p.abs() < 9) p = 0;
-    player.setBalance(p);
+    player.setPlaybackSpeed(speeds[(t / 42 * (speeds.length - 1)).round()]);
   }
 }
 

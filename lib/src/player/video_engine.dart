@@ -37,12 +37,12 @@ abstract class VideoEngine extends ChangeNotifier {
 
   /// Plays [location] from the start, replacing the video that was loaded,
   /// and calls [onFinished] when it ends by itself. [volume] is 0..1 and
-  /// [balance] -1 (left)..1 (right). Returns the length (zero when the
+  /// [speed] the playback rate (1 is normal). Returns the length (zero when the
   /// container does not say), or `null` when the file could not be played.
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   });
 
@@ -56,8 +56,8 @@ abstract class VideoEngine extends ChangeNotifier {
   /// [volume] is 0..1.
   void setVolume(double volume);
 
-  /// [balance] is -1 (left)..1 (right).
-  void setBalance(double balance);
+  /// [speed] is the playback rate, 1 being normal.
+  void setSpeed(double speed);
 
   /// Unloads the video.
   Future<void> stop();
@@ -464,7 +464,7 @@ class MediaKitVideoEngine extends VideoEngine {
   Future<Duration?> play(
     String location, {
     required double volume,
-    required double balance,
+    required double speed,
     required VoidCallback onFinished,
   }) async {
     _fellBack = false;
@@ -516,8 +516,7 @@ class MediaKitVideoEngine extends VideoEngine {
         await native.setProperty("sub-auto", "no");
       }
       await player.setVolume(volume * 100);
-      await _applyBalance(balance);
-      await player.setRate(1);
+      await player.setRate(speed);
       await player.open(Media(location));
       total = await length.future.timeout(
         _openTimeout,
@@ -589,33 +588,10 @@ class MediaKitVideoEngine extends VideoEngine {
   }
 
   @override
-  void setBalance(double balance) {
-    if (_player == null) return;
-    unawaited(_applyBalance(balance));
-  }
-
-  /// mpv has no balance control; a filter scales the quieter side.
-  Future<void> _applyBalance(double balance) async {
-    final native = _player?.platform;
-    if (native is! NativePlayer) return;
-    final left = balance > 0 ? 1 - balance : 1.0;
-    final right = balance < 0 ? 1 + balance : 1.0;
-    try {
-      await native.setProperty(
-        "af",
-        balance == 0
-            ? ""
-            : "lavfi=[pan=stereo|c0=${left.toStringAsFixed(3)}*c0"
-                  "|c1=${right.toStringAsFixed(3)}*c1]",
-      );
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not set the balance",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "VideoEngine",
-      );
-    }
+  void setSpeed(double speed) {
+    final player = _player;
+    if (player == null) return;
+    unawaited(player.setRate(speed));
   }
 
   /// An error saying an audio format cannot be decoded.

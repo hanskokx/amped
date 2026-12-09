@@ -395,6 +395,22 @@ class ClassicMenuButtonAnchor extends InheritedWidget {
       oldWidget.anchorKey != anchorKey || oldWidget.label != label;
 }
 
+/// What the app gives the main window's speed slider: [anchorKey] goes on
+/// the slider, so the app can find where it is, such as to point it out.
+class ClassicSpeedSliderAnchor extends InheritedWidget {
+  const ClassicSpeedSliderAnchor({
+    required this.anchorKey,
+    required super.child,
+    super.key,
+  });
+
+  final GlobalKey anchorKey;
+
+  @override
+  bool updateShouldNotify(ClassicSpeedSliderAnchor oldWidget) =>
+      oldWidget.anchorKey != anchorKey;
+}
+
 /// The menu, minimize, windowshade and close buttons (`draw_tbuttons`).
 class _TitleButtons extends StatelessWidget {
   const _TitleButtons({
@@ -1154,11 +1170,7 @@ class _Sliders extends StatelessWidget {
 
   static String _volumeText(int volume) => "Volume: ${volume * 100 ~/ 255}%";
 
-  static String _balanceText(int balance) {
-    if (balance == 0) return "Balance: Center";
-    final percent = balance.abs() * 100 ~/ 127;
-    return "Balance: $percent% ${balance < 0 ? "Left" : "Right"}";
-  }
+  static String _speedText(double speed) => "Speed: ${speedLabel(speed)}x";
 
   @override
   Widget build(BuildContext context) {
@@ -1168,15 +1180,22 @@ class _Sliders extends StatelessWidget {
     final bal = skin.image("balance.bmp")!;
     final volBal = skin.cursor(SkinCursor.volBal);
     final volY = player.volume * 27 ~/ 255 * 15.0;
-    final balY = player.balance.abs() * 27 ~/ 127 * 15.0;
+    final speeds = player.playbackSpeeds;
+    final speedIndex = speeds.indexOf(player.playbackSpeed);
+    // The track picture darkens away from the middle, as the balance one did.
+    final balY =
+        (speedIndex - speeds.indexOf(1)).abs() *
+        27 ~/
+        (speeds.length - 1) *
+        15.0;
     // Volume: `v = (x - clickx - 107) * 255 / 51`.
     int volumeFrom(double left) => (left * 255 ~/ 51).clamp(0, 255);
-    // Balance: `p = (x - clickx - 177 - 12) * 127 / 12`, snapping to center.
-    int balanceFrom(double left) {
-      var p = ((left - 12) * 127 ~/ 12).clamp(-127, 127);
-      if (p.abs() < 27) p = 0;
-      return p;
-    }
+    // Speed: the thumb travels 0..24 px and snaps to the nearest speed.
+    double speedFrom(double left) =>
+        speeds[(left / 24 * (speeds.length - 1)).round().clamp(
+          0,
+          speeds.length - 1,
+        )];
 
     const seekRange = 257 - 29 - 10;
     int seekFrom(double left) => left.clamp(0, seekRange) * 256 ~/ seekRange;
@@ -1219,6 +1238,9 @@ class _Sliders extends StatelessWidget {
           left: balanceAt.dx,
           top: balanceAt.dy,
           child: SkinSlider(
+            key: context
+                .dependOnInheritedWidgetOfExactType<ClassicSpeedSliderAnchor>()
+                ?.anchorKey,
             image: bal,
             trackSrc: Rect.fromLTWH(9, balY, 38, 13),
             thumbSrc: const Rect.fromLTWH(15, 422, 14, 11),
@@ -1228,13 +1250,20 @@ class _Sliders extends StatelessWidget {
             thumbWidth: 14,
             thumbHeight: 11,
             thumbTop: 1,
-            thumbLeft: player.balance * 12 / 127 + 12,
+            thumbLeft: speedIndex * 24 / (speeds.length - 1),
             cursor: volBal,
             onChanged: (left) {
-              player.setBalance(balanceFrom(left));
-              songOverride.value = _balanceText(player.balance);
+              player.setPlaybackSpeed(speedFrom(left));
+              songOverride.value = _speedText(player.playbackSpeed);
             },
             onChangeEnd: (_) => songOverride.value = null,
+            onDoubleTap: () {
+              player.setPlaybackSpeed(1);
+              songOverride.value = _speedText(1);
+              Future<void>.delayed(const Duration(milliseconds: 800), () {
+                songOverride.value = null;
+              });
+            },
           ),
         ),
         Positioned(

@@ -2,7 +2,7 @@ import "dart:async";
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
-    show PlaylistNavigator;
+    show ClassicPlayer, PlaylistNavigator;
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -428,11 +428,20 @@ Map<ShortcutActivator, VoidCallback> _equalizerKeys(AmpedShell shell) {
     ),
     _key(LogicalKeyboardKey.keyS, control: true, alt: true): () =>
         shell.openPresets(PresetsMode.load),
-    _key(LogicalKeyboardKey.arrowLeft): () =>
-        player.setBalance(player.balance - 4),
-    _key(LogicalKeyboardKey.arrowRight): () =>
-        player.setBalance(player.balance + 4),
+    _key(LogicalKeyboardKey.arrowLeft): () => player.setPlaybackSpeed(
+      _speedStep(player, -1),
+    ),
+    _key(LogicalKeyboardKey.arrowRight): () => player.setPlaybackSpeed(
+      _speedStep(player, 1),
+    ),
     _key(LogicalKeyboardKey.f4, control: true): () =>
         shell.setOpen(SkinWindow.eq, false),
   };
+}
+
+/// The speed one step [delta] away from the current one, held at the ends.
+double _speedStep(ClassicPlayer player, int delta) {
+  final speeds = player.playbackSpeeds;
+  final index = speeds.indexOf(player.playbackSpeed) + delta;
+  return speeds[index.clamp(0, speeds.length - 1)];
 }
