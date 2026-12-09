@@ -65,7 +65,11 @@ jobs:
             echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON is not set on this repository."
             exit 1
           fi
-          tool/play_notes.py "${{ steps.read.outputs.version }}" "$RUNNER_TEMP/whatsnew"
+          # Notes cover what Google Play lacks: everything since its release on
+          # this track.
+          PLAY_SERVICE_ACCOUNT_JSON="$KEY" tool/play_notes.py \
+            "${{ steps.read.outputs.version }}" "$RUNNER_TEMP/whatsnew" \
+            --track "${{ inputs.play_track }}" --package com.ampedplayer.amped
 
   test:
     runs-on: ubuntu-latest
@@ -434,7 +438,11 @@ jobs:
           name: google-play
           path: play
       - name: Release notes
-        run: tool/play_notes.py "${{ needs.version.outputs.version }}" whatsnew
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          tool/play_notes.py "${{ needs.version.outputs.version }}" whatsnew \
+            --track "${{ inputs.play_track }}" --package com.ampedplayer.amped
       # v1.1.5, pinned to its commit: this step is handed the account's key.
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
