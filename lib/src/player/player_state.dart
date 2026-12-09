@@ -41,6 +41,7 @@ const String _kEqEnabledKey = "amped.eq_enabled";
 const String _kEqAutoKey = "amped.eq_auto";
 const String _kClassicVisKey = "amped.classic_vis";
 const String _kCrossfadeKey = "amped.crossfade";
+const String _kAutoResumeKey = "amped.auto_resume";
 
 /// [d] as `m:ss`, or `h:mm:ss` from an hour up.
 @visibleForTesting
@@ -769,6 +770,24 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   void toggleStopAfterCurrent() {
     stopAfterCurrent = !stopAfterCurrent;
+    notifyListeners();
+  }
+
+  /// Whether a podcast episode or audiobook continues where it was left off
+  /// without asking. When off, the app asks first.
+  bool autoResume = true;
+
+  void setAutoResume(bool value) {
+    if (autoResume == value) return;
+    autoResume = value;
+    unawaited(_saveBool(_kAutoResumeKey, value));
+    notifyListeners();
+  }
+
+  /// Restores the saved automatic resuming setting; on unless turned off.
+  Future<void> loadAutoResume() async {
+    final prefs = await SharedPreferences.getInstance();
+    autoResume = prefs.getBool(_kAutoResumeKey) ?? true;
     notifyListeners();
   }
 

@@ -35,6 +35,12 @@ class MobilePreferencesPage extends StatelessWidget {
                 value: player.timeRemaining,
                 onChanged: (_) => player.toggleTimeRemaining(),
               ),
+              SwitchListTile(
+                title: Text(text.autoResume),
+                subtitle: Text(text.autoResumeHint),
+                value: player.autoResume,
+                onChanged: player.setAutoResume,
+              ),
               _SectionTitle(text.mobileMediaSources),
               ListTile(
                 key: const ValueKey("preferences-sources"),
