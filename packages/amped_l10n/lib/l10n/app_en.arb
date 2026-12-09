@@ -3330,6 +3330,8 @@
   "@mobileMenuGuideMessage": {"description": "Phone and tablet app: first-run guide text beside the highlighted top-left button of the main window."},
   "mobileMainMenuButton": "Open the main menu",
   "@mobileMainMenuButton": {"description": "Phone and tablet app: what a screen reader calls the main window's menu button, also while the first-run guide highlights it."},
+  "mobileShowFeatureGuide": "Show feature guide",
+  "@mobileShowFeatureGuide": {"description": "Phone and tablet app: About screen entry that shows the first-run guide again."},
   "mobileMenuGuideDismiss": "Got it",
   "@mobileMenuGuideDismiss": {"description": "Phone and tablet app: button that closes the first-run guide after its last step."},
   "mobileMenuGuideStep": "Step {step} of {total}",
