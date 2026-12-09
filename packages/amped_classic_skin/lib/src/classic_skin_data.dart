@@ -4,6 +4,7 @@ import "package:custom_cursor/custom_cursor.dart";
 import "package:flutter/services.dart";
 
 import "skin_cursors.dart";
+import "text_font.dart";
 
 /// Playlist editor text colors parsed from `pledit.txt`.
 class PlEditConfig {
@@ -123,6 +124,7 @@ class ClassicSkinData {
     this.numbersExtended = false,
     this.overlay = false,
     this.hints = const SkinHints(),
+    this.textPalette = TextPalette.classic,
   });
 
   /// This skin with the given parts replaced. One left out, or null, is kept.
@@ -140,6 +142,7 @@ class ClassicSkinData {
     bool? numbersExtended,
     bool? overlay,
     SkinHints? hints,
+    TextPalette? textPalette,
   }) {
     return ClassicSkinData(
       name: name ?? this.name,
@@ -155,6 +158,7 @@ class ClassicSkinData {
       numbersExtended: numbersExtended ?? this.numbersExtended,
       overlay: overlay ?? this.overlay,
       hints: hints ?? this.hints,
+      textPalette: textPalette ?? this.textPalette,
     );
   }
 
@@ -203,6 +207,17 @@ class ClassicSkinData {
 
   /// Layout hints from `skin.hints` (Audacious skins).
   final SkinHints hints;
+
+  /// The colors of the skin's `text.bmp`, which the glyphs it has no cell
+  /// for are drawn in.
+  final TextPalette textPalette;
+
+  /// The skin's small text font. One font for the skin, so what it draws on
+  /// the way (the extended sheet) is made once.
+  late final TextFont textFont = TextFont(
+    image("text.bmp")!,
+    palette: textPalette,
+  );
 
   /// The size of the main window: 275×116 unless the skin's hints give one.
   ui.Size get mainSize {

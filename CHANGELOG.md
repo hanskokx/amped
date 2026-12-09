@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Skins now show accented letters, Greek, Cyrillic and more punctuation
+  in titles instead of blanks, in the colors of the skin's own text. Modern
+  skins also show Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Indic
+  text in their bitmap-font displays, in the system's font and, for Arabic and
+  Hebrew, joined and read right to left.
 - [all] The balance slider is now a playback speed slider, with speeds of 0.5x,
   1x, 1.2x, 1.5x, 1.7x, 2x and 3x. It starts at 1x, snaps to those speeds as
   you drag, and double-tapping it goes back to 1x. The pitch stays the same at

@@ -727,7 +727,7 @@ class _Display extends StatelessWidget {
     final player = host.player;
     final playpaus = skin.image("playpaus.bmp")!;
     final mono = skin.image("monoster.bmp")!;
-    final font = TextFont(skin.image("text.bmp")!);
+    final font = skin.textFont;
     final playing = player.playing;
     final loaded = player.playing || player.paused;
     // `draw_monostereo(nch)`: one channel lights mono, more light stereo,

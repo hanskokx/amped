@@ -4416,20 +4416,77 @@ class _BitmapRun extends _TextRun {
     final size = Size(font.charWidth.toDouble(), font.charHeight.toDouble());
     // C's `hor_spacing / 2`, which rounds toward zero.
     var left = origin.dx + x + (font.hSpacing / 2).truncateToDouble();
-    for (final code in text.runes) {
-      final glyph = font.glyph(code);
-      // A table too small for a character draws nothing for it.
-      if (glyph.dx + size.width <= table.width &&
-          glyph.dy + size.height <= table.height) {
-        drawSkinSprite(
+    final ink = font.inkPixel;
+    var segments = font.segments(text);
+    // Text that reads right to left is placed right to left, too.
+    if (font.isRtl(text)) segments = segments.reversed.toList();
+    for (final segment in segments) {
+      if (segment.rtl && ink != null) {
+        _paintSystemGlyph(
           canvas,
+          font.systemText(segment.text, rtl: true),
+          Offset(left, origin.dy) &
+              Size(
+                segment.cells * font.advance - font.hSpacing.toDouble(),
+                size.height,
+              ),
+          font,
           image,
-          (table.src.topLeft + glyph) & size,
-          Offset(left, origin.dy) & size,
+          ink,
           paint,
+          alignStart: true,
         );
+        left += font.advance * segment.cells;
+        continue;
       }
-      left += font.advance;
+      for (final character in segment.text.characters) {
+        final cells = font.cellsOf(character);
+        if (ink != null && font.usesSystemFont(character)) {
+          // What no glyph is made for: the system's font, in the table's
+          // color, as many cells wide as it is.
+          _paintSystemGlyph(
+            canvas,
+            font.systemText(character, rtl: false),
+            Offset(left, origin.dy) &
+                Size(size.width + (cells - 1) * font.advance, size.height),
+            font,
+            image,
+            ink,
+            paint,
+          );
+          left += font.advance * cells;
+          continue;
+        }
+        final cell = Offset(left, origin.dy) & size;
+        final extended = font.extendedGlyph(character);
+        if (extended != null && ink != null) {
+          // What the table has no cell for, in the table's own color.
+          paintExtendedGlyph(
+            canvas,
+            extended,
+            cell,
+            ink: image,
+            inkPixel: ink,
+            paint: paint,
+            baseline: font.inkBaseline,
+          );
+          left += font.advance;
+          continue;
+        }
+        final glyph = font.glyph(character.runes.first);
+        // A table too small for a character draws nothing for it.
+        if (glyph.dx + size.width <= table.width &&
+            glyph.dy + size.height <= table.height) {
+          drawSkinSprite(
+            canvas,
+            image,
+            (table.src.topLeft + glyph) & size,
+            cell,
+            paint,
+          );
+        }
+        left += font.advance;
+      }
     }
   }
 
@@ -4444,6 +4501,49 @@ class _BitmapRun extends _TextRun {
 
   @override
   String toString() => text;
+}
+
+/// Paints [glyph] (system-font text, laid out by [WasabiBitmapFont.systemText])
+/// into [cell], standing as tall as the font's capitals and colored by the
+/// pixel [ink] of [image], the font's picture as the color theme shows it.
+void _paintSystemGlyph(
+  Canvas canvas,
+  TextPainter glyph,
+  Rect cell,
+  WasabiBitmapFont font,
+  ui.Image image,
+  Offset ink,
+  Paint paint, {
+  bool alignStart = false,
+}) {
+  final top = font.inkCapTop?.toDouble() ?? 0;
+  final bottom = font.inkBaseline?.toDouble() ?? cell.height;
+  final band = bottom - top;
+  canvas
+    ..save()
+    ..clipRect(cell)
+    ..saveLayer(cell, Paint());
+  glyph.paint(
+    canvas,
+    Offset(
+      cell.left + (alignStart ? 0 : (cell.width - glyph.width) / 2),
+      cell.top + top + (band - glyph.height) / 2,
+    ),
+  );
+  // The glyph is a mask: it takes the color of the pixel.
+  drawSkinSprite(
+    canvas,
+    image,
+    Rect.fromLTWH(ink.dx, ink.dy, 1, 1),
+    cell,
+    Paint()
+      ..blendMode = BlendMode.srcIn
+      ..filterQuality = FilterQuality.none
+      ..color = paint.color,
+  );
+  canvas
+    ..restore()
+    ..restore();
 }
 
 class _TextPainter extends CustomPainter {

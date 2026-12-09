@@ -1,7 +1,79 @@
+import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
+
+/// The colors a skin's `text.bmp` is drawn in, a pair for each of the glyph's
+/// six rows: skins often shade their text from top to bottom.
+class TextPalette {
+  const TextPalette({required this.ink, required this.paper});
+
+  /// The classic green on black, for a skin that has no text bitmap.
+  static const TextPalette classic = TextPalette(
+    ink: [ui.Color(0xFF00E200)],
+    paper: [ui.Color(0xFF000000)],
+  );
+
+  /// Reads the colors off a decoded `text.bmp`: the paper is the blank cell's
+  /// (at x = 150), and the ink, row by row, is the letters' pixel farthest
+  /// from it.
+  factory TextPalette.fromBitmap(Uint8List rgba, int width, int height) {
+    if (width < 155 || height < TextFont.charHeight) return classic;
+    int at(int x, int y) {
+      final i = (y * width + x) * 4;
+      return 0xFF000000 | (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+    }
+
+    int distance(int a, int b) {
+      final dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF);
+      final dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
+      final db = (a & 0xFF) - (b & 0xFF);
+      return dr * dr + dg * dg + db * db;
+    }
+
+    final ink = <ui.Color>[];
+    final paper = <ui.Color>[];
+    for (var y = 0; y < TextFont.charHeight; y++) {
+      final background = at(150, y);
+      var best = background;
+      var far = 0;
+      // The letters of the first row and the digits of the second.
+      for (final row in const [0, 6]) {
+        for (var x = 0; x < 150; x++) {
+          final color = at(x, row + y);
+          final d = distance(color, background);
+          if (d > far) {
+            far = d;
+            best = color;
+          }
+        }
+      }
+      paper.add(ui.Color(background));
+      ink.add(ui.Color(best));
+    }
+    // A row whose glyphs have no ink at all takes the ink of one that has.
+    final inked = [
+      for (var y = 0; y < ink.length; y++)
+        if (ink[y] != paper[y]) ink[y],
+    ];
+    if (inked.isNotEmpty) {
+      for (var y = 0; y < ink.length; y++) {
+        if (ink[y] == paper[y]) ink[y] = inked.first;
+      }
+    }
+    return TextPalette(ink: ink, paper: paper);
+  }
+
+  /// The ink of each row, top first; fewer than six repeat the last.
+  final List<ui.Color> ink;
+
+  /// The paper of each row, top first; fewer than six repeat the last.
+  final List<ui.Color> paper;
+
+  ui.Color inkAt(int row) => ink[row.clamp(0, ink.length - 1)];
+  ui.Color paperAt(int row) => paper[row.clamp(0, paper.length - 1)];
+}
 
 /// Glyph mapping for the skin's small text font (text.bmp, 5×6 per character).
 ///
@@ -9,21 +81,70 @@ import "package:flutter/widgets.dart";
 /// at `c * 5`, digits 0–9 and punctuation in row 1 (y = 6), the extended
 /// characters `?`/`*` in row 2 (y = 12), and `"`/`@` at x = 26/27 in row 0.
 /// Unknown characters and a space use the blank 5×6 glyph at (30, 0).
+///
+/// What `text.bmp` has no cell for (accented letters, Greek, Cyrillic, more
+/// punctuation) comes from the built-in extended sheet, drawn in the skin's
+/// own text colors; see `extended_glyphs.dart`.
 class TextFont {
-  TextFont(this.image);
+  TextFont(this.image, {this.palette = TextPalette.classic});
 
   static const double charWidth = 5;
   static const double charHeight = 6;
 
   final ui.Image image;
+
+  /// The colors the extended glyphs are drawn in.
+  final TextPalette palette;
   final Map<String, Rect> _glyphCache = {};
+  ui.Image? _extended;
+
+  /// The extended sheet in this skin's colors, drawn on first use.
+  ui.Image get extendedSheet => _extended ??= _paintExtendedSheet(palette);
+
+  /// Draws [char] (one character as the user sees it) into [dst]: from the
+  /// skin's `text.bmp` when it has it, else from the extended sheet, else
+  /// blank.
+  void paintGlyph(Canvas canvas, String char, Rect dst, Paint paint) {
+    final cell = _needsExtended(char) ? extendedGlyphCell(char) : null;
+    if (cell != null) {
+      drawSkinSprite(
+        canvas,
+        extendedSheet,
+        _cellRect(cell),
+        dst,
+        paint,
+      );
+      return;
+    }
+    drawSkinSprite(canvas, image, glyphRect(char), dst, paint);
+  }
+
+  /// Whether the skin's own cells don't draw [char] as it is.
+  static bool _needsExtended(String char) {
+    if (char.isEmpty) return false;
+    if (char.runes.length > 1) return true;
+    final code = char.runes.first;
+    if (code < 0x80) return !_inBasicSet(code);
+    return plainEquivalent(char) == null;
+  }
 
   /// Returns the source rect for [char], or a blank glyph for unknown input.
   Rect glyphRect(String char) {
     if (char.isEmpty) return const Rect.fromLTWH(150, 0, 5, 6);
+    char = plainEquivalent(char) ?? char;
     final rect = _glyphCache[char] ?? _rectFor(char);
     _glyphCache[char] = rect;
     return rect;
+  }
+
+  /// Whether `text.bmp` has a cell for the ASCII [code].
+  static bool _inBasicSet(int code) {
+    if (code >= 0x41 && code <= 0x5A) return true;
+    if (code >= 0x61 && code <= 0x7A) return true;
+    if (code >= 0x30 && code <= 0x39) return true;
+    return "\u0001.:()-'`!_+\\/[{<]}>~^&%,=\$#?*\"@".contains(
+      String.fromCharCode(code),
+    );
   }
 
   Rect _rectFor(String char) {
@@ -134,14 +255,13 @@ class _SkinTextPainter extends CustomPainter {
     var x = clip.left + leadingWidth;
     final paint = Paint();
     for (final char in text.characters) {
-      final src = font.glyphRect(char);
       final dst = Rect.fromLTWH(
         x,
         clip.top,
         TextFont.charWidth,
         TextFont.charHeight,
       );
-      drawSkinSprite(canvas, font.image, src, dst, paint);
+      font.paintGlyph(canvas, char, dst, paint);
       x += TextFont.charWidth;
     }
     canvas.restore();
@@ -153,4 +273,62 @@ class _SkinTextPainter extends CustomPainter {
         oldDelegate.clip != clip ||
         oldDelegate.leadingWidth != leadingWidth;
   }
+}
+
+const int _sheetColumns = 32;
+
+Rect _cellRect(int cell) => Rect.fromLTWH(
+  (cell % _sheetColumns) * extendedGlyphWidth.toDouble(),
+  (cell ~/ _sheetColumns) * extendedGlyphHeight.toDouble(),
+  extendedGlyphWidth.toDouble(),
+  extendedGlyphHeight.toDouble(),
+);
+
+/// The extended glyphs on one sheet, in the grid of `text.bmp`'s cells, each
+/// row of pixels in the skin's ink over its paper.
+ui.Image _paintExtendedSheet(TextPalette palette) {
+  final cells = extendedGlyphCells;
+  final rows = (cells.length + _sheetColumns - 1) ~/ _sheetColumns;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const width = _sheetColumns * extendedGlyphWidth;
+  final height = rows * extendedGlyphHeight;
+  final ink = [for (var y = 0; y < extendedGlyphHeight; y++) Path()];
+  for (var cell = 0; cell < cells.length; cell++) {
+    final origin = _cellRect(cell).topLeft;
+    for (var y = 0; y < extendedGlyphHeight; y++) {
+      final row = cells[cell][y];
+      for (var x = 0; x < extendedGlyphWidth; x++) {
+        if (row[x] == "#") {
+          ink[y].addRect(Rect.fromLTWH(origin.dx + x, origin.dy + y, 1, 1));
+        }
+      }
+    }
+  }
+  for (var y = 0; y < extendedGlyphHeight; y++) {
+    final paper = Paint()
+      ..color = palette.paperAt(y)
+      ..isAntiAlias = false;
+    for (var band = 0; band < rows; band++) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          0,
+          (band * extendedGlyphHeight + y).toDouble(),
+          width.toDouble(),
+          1,
+        ),
+        paper,
+      );
+    }
+    canvas.drawPath(
+      ink[y],
+      Paint()
+        ..color = palette.inkAt(y)
+        ..isAntiAlias = false,
+    );
+  }
+  final picture = recorder.endRecording();
+  final image = picture.toImageSync(width, height);
+  picture.dispose();
+  return image;
 }

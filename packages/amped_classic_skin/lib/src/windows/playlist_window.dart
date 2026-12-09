@@ -57,10 +57,9 @@ class _SkinFont {
     }
     var xp = x;
     for (final ch in text.characters) {
-      drawSkinSprite(
+      font.paintGlyph(
         canvas,
-        font.image,
-        font.glyphRect(ch),
+        ch,
         Rect.fromLTWH(xp, y, TextFont.charWidth, TextFont.charHeight),
         _paint,
       );
@@ -136,8 +135,7 @@ class _PlMainLayoutState extends State<_PlMainLayout>
   int get _visibleRows =>
       ((_size.height - 20 - 38 - _rowsLocalTop) / _rowStride).floor();
 
-  _SkinFont get _font =>
-      _skinFont ??= _SkinFont(TextFont(widget.skin.image("text.bmp")!));
+  _SkinFont get _font => _skinFont ??= _SkinFont(widget.skin.textFont);
 
   @override
   void didUpdateWidget(_PlMainLayout oldWidget) {
@@ -2021,7 +2019,7 @@ class _PlShadeLayout extends StatelessWidget {
                   : "${host.player.playlist.current + 1}. ${entry.title}",
               seconds: entry?.duration?.inSeconds,
               width: width,
-              font: _SkinFont(TextFont(skin.image("text.bmp")!)),
+              font: _SkinFont(skin.textFont),
             ),
           ),
           _PlTitleButtons(host: host, skin: skin, width: width, shade: true),
