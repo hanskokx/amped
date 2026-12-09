@@ -20,6 +20,8 @@ list each, such as `[macos] [linux]`.
   refused, the Media Library now offers Sign in again instead of a Retry that
   could not work. Plex and SoundCloud sign in again in the browser; the others
   ask for the password, token or client secret.
+- [mobile] It is now easier to tap to close the album art and visualizer
+  windows.
 
 ## 0.2.0
 

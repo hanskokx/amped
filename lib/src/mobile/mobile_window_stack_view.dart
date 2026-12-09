@@ -20,6 +20,9 @@ import "mobile_window_stack.dart";
 /// frame, in skin pixels.
 const double _frameTitleHeight = 20;
 
+/// The least tall a frame window's close target is, for a finger.
+const double _minCloseHeight = 32;
+
 /// A window being moved or resized.
 class _Gesture {
   _Gesture({
@@ -698,6 +701,24 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               right: embedWindowInsets.right * scale,
               bottom: embedWindowInsets.bottom * scale,
               child: ClipRect(child: MobileAlbumArtContent(shell: _shell)),
+            ),
+          // The skin's close button is nine pixels: all of the corner it is
+          // in closes, as the library's does.
+          if (window == SkinWindow.albumArt || window == SkinWindow.vis)
+            Positioned(
+              top: 0,
+              right: 0,
+              width: MobileLibraryFrame.closeTarget,
+              height: max(_frameTitleHeight * scale, _minCloseHeight),
+              child: Semantics(
+                button: true,
+                label: _shell.localizations.mlTouchClose,
+                child: GestureDetector(
+                  key: ValueKey("close-${window.name}"),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _shell.setOpen(window, false),
+                ),
+              ),
             ),
           // Where the first-run guide points on the visualizer's edge.
           if (window == SkinWindow.vis)

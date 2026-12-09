@@ -970,6 +970,21 @@ void main() {
       }
     });
 
+    testWidgets("the art and visualizer close from a finger's width", (
+      tester,
+    ) async {
+      for (final which in [_art, _vis]) {
+        shell.setOpen(which, true);
+        await pump(tester, screen: const Size(1900, 820));
+        final frame = rect(tester, which);
+        // Well left of and below the skin's nine-pixel button.
+        await tester.tapAt(frame.topRight + const Offset(-30, 24));
+        await tester.pumpAndSettle();
+        expect(window(which), findsNothing, reason: which.name);
+        expect(shell.isWindowVisible(which), isFalse);
+      }
+    });
+
     testWidgets("the library moves by its title, clear of its close button", (
       tester,
     ) async {
