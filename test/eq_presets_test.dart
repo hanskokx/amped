@@ -13,9 +13,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test("first load seeds the 18 classic and 6 room presets", () async {
+  test("first load seeds the 18 classic, 6 room and spoken presets", () async {
     final presets = await EqPresets.load();
-    expect(presets.length, 24);
+    expect(presets.length, 25);
     expect(presets["Classical"], isNotNull);
     // Anexa's Arena button: setEqBand(44) -> slider 63 - (44 + 127) / 4.
     expect(presets["Arena"]!.bands, [21, 21, 32, 32, 32, 32, 32, 32, 21, 21]);
@@ -27,6 +27,31 @@ void main() {
       Equalizer.bandDb(presets["Full Bass"]!.bands.first),
       closeTo(5.8, 0.1),
     );
+  });
+
+  test(
+    "Spoken Word trims rumble and hiss and lifts the speech range",
+    () async {
+      final bands = (await EqPresets.load())["Spoken Word"]!.bands;
+      expect(bands.length, 10);
+      expect(Equalizer.bandDb(bands.first), lessThan(-4));
+      expect(Equalizer.bandDb(bands[5]), greaterThan(3));
+      expect(Equalizer.bandDb(bands.last), lessThan(-3));
+    },
+  );
+
+  test("stores seeded with the room presets get Spoken Word once", () async {
+    SharedPreferences.setMockInitialValues({
+      "amped.eq_presets_seed_version": 2,
+      "amped.eq_presets":
+          '{"Rock":{"preamp":31,"bands":[19,24,41,45,38,25,17,14,14,14]}}',
+    });
+    final presets = await EqPresets.load();
+    expect(presets.containsKey("Spoken Word"), isTrue);
+    // Room presets were seeded in version 2, so none come back.
+    expect(presets.containsKey("Room"), isFalse);
+    await EqPresets.remove("Spoken Word");
+    expect((await EqPresets.load()).containsKey("Spoken Word"), isFalse);
   });
 
   test("built-ins seeded by earlier versions are corrected", () async {
@@ -90,7 +115,7 @@ void main() {
       ),
     );
     final presets = await EqPresets.load();
-    expect(presets.length, 25);
+    expect(presets.length, 26);
     expect(presets["My mix"]!.preamp, 40);
     expect(presets["My mix"]!.bands, [35, 36, 37, 38, 39, 40, 41, 42, 43, 44]);
   });
@@ -104,7 +129,7 @@ void main() {
       ),
     );
     final presets = await EqPresets.load();
-    expect(presets.length, 24);
+    expect(presets.length, 25);
     expect(presets["Rock"]!.preamp, 50);
   });
 
@@ -112,7 +137,7 @@ void main() {
     await EqPresets.remove("flat");
     final presets = await EqPresets.load();
     expect(presets.containsKey("Flat"), isFalse);
-    expect(presets.length, 23);
+    expect(presets.length, 24);
   });
 
   test(
@@ -134,7 +159,7 @@ void main() {
   test("malformed stored data falls back to the built-ins", () async {
     SharedPreferences.setMockInitialValues({"amped.eq_presets": "{oops"});
     final presets = await EqPresets.load();
-    expect(presets.length, 24);
+    expect(presets.length, 25);
   });
 
   test("defaultPreset is the neutral reset", () {

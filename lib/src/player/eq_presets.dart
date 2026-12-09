@@ -11,7 +11,7 @@ const String _kSeedVersionKey = "amped.eq_presets_seed_version";
 
 /// Bumped whenever presets are added to [EqPresets.builtins]; stores seeded
 /// by an older version get the new ones added once (see [EqPresets.load]).
-const int _kSeedVersion = 2;
+const int _kSeedVersion = 3;
 
 /// A single saved Equalizer preset: the preamp gain plus the 10 band gains.
 ///
@@ -77,10 +77,11 @@ class EqPreset {
 class EqPresets {
   /// The built-in presets with their 10 band values, seeded on first run:
   /// the original's 18 (`CreateEQPresets` in main.cpp) followed by
-  /// [roomPresets].
+  /// [roomPresets] and [spokenPresets].
   static const List<(String, List<int>)> builtins = [
     ...classicPresets,
     ...roomPresets,
+    ...spokenPresets,
   ];
 
   /// The original's 18 built-in presets (`CreateEQPresets` in main.cpp).
@@ -116,6 +117,14 @@ class EqPresets {
     ("Studio", [26, 26, 29, 34, 40, 42, 39, 34, 28, 18]),
     ("Stadium", [19, 22, 32, 42, 41, 32, 19, 16, 16, 17]),
     ("Space", [21, 23, 32, 45, 41, 30, 17, 10, 15, 24]),
+  ];
+
+  /// Presets for speech rather than music (audiobooks, podcasts). Not in the
+  /// original. "Spoken Word" cuts rumble and low-mid mud, lifts the 1-6 kHz
+  /// range that carries consonants and so intelligibility, and rolls off the
+  /// top end where hiss lives: -6, -3, -1, 0, +2, +4, +3, -1, -3, -4 dB.
+  static const List<(String, List<int>)> spokenPresets = [
+    ("Spoken Word", [46, 39, 34, 31, 26, 21, 23, 34, 39, 41]),
   ];
 
   /// The built-ins as earlier versions seeded them, which did not match the
@@ -238,6 +247,9 @@ class EqPresets {
     "baroque": "Classical",
     "orchestral": "Classical",
     "symphony": "Classical",
+    "audiobook": "Spoken Word",
+    "podcast": "Spoken Word",
+    "speech": "Spoken Word",
   };
 
   /// The preset in [presets] for the first of [genres] that has one, or
@@ -340,8 +352,10 @@ class EqPresets {
     final decoded = _decode(raw);
     if (decoded.isEmpty) return _builtinPresets();
     final legacy = _migrateLegacy(decoded);
-    final added = (prefs.getInt(_kSeedVersionKey) ?? 1) < _kSeedVersion;
-    if (added) _addMissing(decoded, roomPresets);
+    final seeded = prefs.getInt(_kSeedVersionKey) ?? 1;
+    final added = seeded < _kSeedVersion;
+    if (seeded < 2) _addMissing(decoded, roomPresets);
+    if (seeded < 3) _addMissing(decoded, spokenPresets);
     if (legacy || added) {
       await prefs.setString(_kPresetsKey, jsonEncode(_encode(decoded)));
     }

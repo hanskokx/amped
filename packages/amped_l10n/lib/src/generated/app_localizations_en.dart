@@ -1592,6 +1592,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eqPresetSpace => 'Space';
 
   @override
+  String get eqPresetSpokenWord => 'Spoken Word';
+
+  @override
   String get addSkinsTitle => 'Add Skins';
 
   @override
