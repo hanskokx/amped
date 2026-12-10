@@ -90,6 +90,9 @@ const int swShowNoActivate = 4;
 const int swMinimize = 6;
 
 const int _gwlStyle = -16;
+const int _gwlExStyle = -20;
+const int _wsExToolWindow = 0x00000080;
+const int _wsExAppWindow = 0x00040000;
 const int _wsPopup = 0x80000000;
 const int _wsVisible = 0x10000000;
 const int _wsMinimizeBox = 0x00020000;
@@ -258,6 +261,22 @@ void setTopmost(Pointer<Void> hwnd, bool topmost) {
     0,
     _swpNoMove | _swpNoSize | _swpNoActivate,
   );
+}
+
+/// Keeps the window off the taskbar (and Alt+Tab) by making it a tool
+/// window. The taskbar only notices the change when the window is hidden and
+/// shown again, which is done here for a visible window; nothing happens
+/// when the window is already as asked.
+void setSkipTaskbar(Pointer<Void> hwnd, bool skip) {
+  final style = _getWindowLongPtr(hwnd, _gwlExStyle);
+  final wanted = skip
+      ? (style | _wsExToolWindow) & ~_wsExAppWindow
+      : (style & ~_wsExToolWindow) | _wsExAppWindow;
+  if (wanted == style) return;
+  final visible = isVisible(hwnd);
+  if (visible) _showWindow(hwnd, swHide);
+  _setWindowLongPtr(hwnd, _gwlExStyle, wanted);
+  if (visible) _showWindow(hwnd, swShowNoActivate);
 }
 
 bool isVisible(Pointer<Void> hwnd) => _isWindowVisible(hwnd) != 0;

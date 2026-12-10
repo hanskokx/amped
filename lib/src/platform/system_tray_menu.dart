@@ -17,6 +17,10 @@ class SystemTrayMenu {
   bool _started = false;
   String _signature = "";
 
+  /// Whether the system accepted the tray icon, so the windows can be hidden
+  /// to it and found again. False before [initialize] and after [dispose].
+  bool get available => _started && _host.available;
+
   Future<void> initialize(
     List<NativeMenuItem> definitions, {
     VoidCallback? onActivate,

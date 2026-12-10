@@ -102,7 +102,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   runWidget(AmpedApp(shell: shell, locale: locale));
   startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    shell.initializeSystemTrayMenu();
+    unawaited(shell.initializeSystemTrayMenu());
     unawaited(shell.offerStartupRecovery());
   });
   unawaited(registerFileTypes());

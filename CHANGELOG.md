@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Preferences has a new System Tray page. With the tray on, closing the
+  main window hides Amped to the tray and keeps playing, and the tray menu or a
+  click on its icon brings it back. With the tray off, closing the main window
+  quits. On macOS you can also hide the Dock icon. Turning the tray off shows
+  the windows again.
 - [desktop] The Notifications, Video, Playback, Updates and Media Library pages in
   Preferences have a new look: icons for each page and section, and options
   that sit in outlined boxes with a short explanation under each.

@@ -99,12 +99,27 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     return false
   }
 
+  /// Whether the app has a Dock icon (false: the user hid it in favor of the
+  /// tray).
+  private var dockIconVisible = true
+
+  /// Whether Dart hid the windows to the tray (it still keeps the notifier up).
+  private var hiddenToTray = false
+
   /// Clicking the Dock icon with every window closed brings the main window
   /// back.
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    // The switcher anchor does not count as a window the user can see.
-    let visible = NSApp.windows.contains {
+    // The switcher anchor does not count as a window the user can see. Nor
+    // does the notifier, which stays up while the windows are hidden to the
+    // tray.
+    let visible = !hiddenToTray && NSApp.windows.contains {
       $0.isVisible && !($0 is SwitcherAnchorWindow) && !($0 is NSPanel)
+    }
+    // Launching the app again (Finder, Spotlight, `open`) makes
+    // LaunchServices turn it back into a regular app: keep the Dock icon off
+    // when the user chose that.
+    if !dockIconVisible {
+      DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
     }
     if !visible && dartReady { send("showMainWindow") }
     return true
@@ -401,6 +416,21 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       }
       result(nil)
       refreshDockMenu()
+    case "setHiddenToTray":
+      hiddenToTray = (call.arguments as? [String: Any])?["hidden"] as? Bool ?? false
+      result(nil)
+    case "setDockIconVisible":
+      // Without a Dock icon the app is an accessory: it lives in the menu bar
+      // tray. Going back to a regular app brings the windows in front again,
+      // since the switch drops the app's activation.
+      let visible = (call.arguments as? [String: Any])?["visible"] as? Bool ?? true
+      dockIconVisible = visible
+      let policy: NSApplication.ActivationPolicy = visible ? .regular : .accessory
+      if NSApp.activationPolicy() != policy {
+        NSApp.setActivationPolicy(policy)
+        if visible { NSApp.activate(ignoringOtherApps: true) }
+      }
+      result(nil)
     case "requestNotificationPermission":
       requestNotificationPermission()
       result(nil)
