@@ -713,14 +713,17 @@ class _SourceFormState extends State<SourceForm> {
             icon: _soundCloud || _audiobookshelf || _plex
                 ? Icons.key_outlined
                 : Icons.lock_outline,
-            suffix: IconButton(
-              icon: Icon(
-                _showPassword ? Icons.visibility_off : Icons.visibility,
+            // Tab goes from the password to the next field, not to this.
+            suffix: ExcludeFocus(
+              child: IconButton(
+                icon: Icon(
+                  _showPassword ? Icons.visibility_off : Icons.visibility,
+                ),
+                tooltip: _showPassword
+                    ? localizations.sourcePasswordHide
+                    : localizations.sourcePasswordShow,
+                onPressed: () => setState(() => _showPassword = !_showPassword),
               ),
-              tooltip: _showPassword
-                  ? localizations.sourcePasswordHide
-                  : localizations.sourcePasswordShow,
-              onPressed: () => setState(() => _showPassword = !_showPassword),
             ),
           ),
           textInputAction: TextInputAction.next,
