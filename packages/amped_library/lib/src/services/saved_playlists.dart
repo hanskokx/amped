@@ -4,8 +4,9 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 
-import "../player/playlist.dart";
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
+import "../files/list_files.dart";
+import "../files/media_files.dart";
 
 /// The playlists the user keeps in the Media Library. They live in the
 /// library's SQLite database (see [open]) and can be exported to, and
@@ -199,7 +200,7 @@ class SavedPlaylists extends ArcaneService {
   /// named after the file. Null when it lists nothing.
   Future<SavedPlaylist?> import(String path) async {
     final items = [
-      for (final item in await Playlist.readList(path))
+      for (final item in await ListFiles.read(path))
         SavedPlaylistItem(
           item.location,
           title: item.title,
@@ -214,8 +215,9 @@ class SavedPlaylists extends ArcaneService {
 
   /// Writes [playlist] to [path] in the format its extension names (`.pls`,
   /// `.m3u8` with a byte-order mark, anything else `.m3u`).
-  Future<void> export(SavedPlaylist playlist, String path) => File(path)
-      .writeAsString(format(playlist, extension: Playlist.extensionOf(path)));
+  Future<void> export(SavedPlaylist playlist, String path) => File(
+    path,
+  ).writeAsString(format(playlist, extension: MediaFiles.extensionOf(path)));
 
   /// The text of [playlist] as a file with [extension].
   static String format(SavedPlaylist playlist, {required String extension}) {

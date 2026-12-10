@@ -32,6 +32,14 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_maki": Layer.core,
   "amped_media_source": Layer.core,
   "amped_preset": Layer.core,
+  "amped_library": Layer.core,
+  "amped_shared_ui": Layer.core,
+  "amped_audiobookshelf": Layer.core,
+  "amped_jellyfin": Layer.core,
+  "amped_plex": Layer.core,
+  "amped_podcast": Layer.core,
+  "amped_soundcloud": Layer.core,
+  "amped_subsonic": Layer.core,
   "amped_audacious_skin": Layer.core,
   "amped_bamp_skin": Layer.core,
   "amped_classic_skin": Layer.core,
@@ -49,13 +57,8 @@ const Map<String, Layer> layers = <String, Layer>{
   "window_dock": Layer.core,
   // Features, and the adapters that plug into them.
   "amped_file_info": Layer.feature,
-  "amped_audiobookshelf": Layer.feature,
-  "amped_jellyfin": Layer.feature,
   "amped_notifications": Layer.feature,
-  "amped_plex": Layer.feature,
-  "amped_podcast": Layer.feature,
-  "amped_soundcloud": Layer.feature,
-  "amped_subsonic": Layer.feature,
+  "amped_remote_sources": Layer.feature,
   "amped_skins": Layer.feature,
   "amped_tray": Layer.feature,
   "amped_updates": Layer.feature,
@@ -68,7 +71,6 @@ const Set<String> knownViolations = <String>{
   // Skin formats build on the classic skin; they belong in core or behind it.
   // The classic skin and the Wasabi runtime draw the visualizer.
   // Audiobookshelf reuses the podcast source.
-  "amped_audiobookshelf -> amped_podcast",
 };
 
 /// The folders of lib/src that still import each other in a circle, all

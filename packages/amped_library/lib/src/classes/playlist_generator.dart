@@ -1,6 +1,6 @@
 import "dart:math";
 
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
 
 /// What a generated playlist has in common with its seed tracks.
 enum PlaylistCriterion {

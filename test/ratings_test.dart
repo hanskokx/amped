@@ -1,13 +1,8 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/library/ratings.dart";
-import "package:amped/src/library/remote_source_type.dart";
-import "package:amped/src/player/tag_cache.dart";
-import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:flutter_test/flutter_test.dart";

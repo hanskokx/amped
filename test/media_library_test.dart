@@ -1,7 +1,6 @@
 import "dart:io";
 
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/player/tag_cache.dart";
+import "package:amped_library/amped_library.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

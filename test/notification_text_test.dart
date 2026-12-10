@@ -1,6 +1,6 @@
 import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/player/playlist.dart";
-import "package:amped/src/player/tag_cache.dart";
+import "package:amped_library/amped_library.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

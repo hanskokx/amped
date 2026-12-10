@@ -1,7 +1,5 @@
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/remote_source_type.dart";
-import "package:amped/src/library/source_settings.dart";
 import "package:amped/src/mobile/background_refresh.dart";
+import "package:amped_library/amped_library.dart";
 import "package:flutter_test/flutter_test.dart";
 
 RemoteSourceConfig _source(SourceSettings settings) => RemoteSourceConfig(

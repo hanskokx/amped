@@ -1,10 +1,10 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
 
 import "../player/playlist.dart";
-import "../player/tag_cache.dart";
 import "amped_shell.dart";
 import "skin_scaling.dart";
 import "skinned_window.dart";

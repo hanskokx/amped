@@ -4,7 +4,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
 
 /// One line of a play statistics list.
 @immutable

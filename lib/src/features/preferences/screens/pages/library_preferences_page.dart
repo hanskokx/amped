@@ -1,16 +1,10 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../common/content_width.dart";
-import "../../../../library/library_source_manager.dart";
-import "../../../../library/remote_source_type.dart";
-import "../../../remote_source/widgets/preferences_subpage_header.dart";
-import "../../../remote_source/widgets/remote_source_card.dart";
-import "../../../remote_source/widgets/remove_source_button.dart";
-import "../../../remote_source/widgets/source_panel.dart";
-import "../../../remote_source/widgets/source_type_picker.dart";
-import "../../widgets/remote_sources/remote_source.dart";
 
 /// Preferences > Media Library > Media Sources: the folders, servers and
 /// online accounts in the Media Library's tree.

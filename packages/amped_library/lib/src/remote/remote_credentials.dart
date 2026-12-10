@@ -39,9 +39,10 @@ class RemoteLoginRequest {
 }
 
 /// Asks the user to sign in; null when they cancel.
-typedef RemoteLoginPrompt = Future<RemoteLogin?> Function(
-  RemoteLoginRequest request,
-);
+typedef RemoteLoginPrompt =
+    Future<RemoteLogin?> Function(
+      RemoteLoginRequest request,
+    );
 
 /// Where the names and passwords of network shares are kept, by server.
 abstract class RemoteCredentialStore {

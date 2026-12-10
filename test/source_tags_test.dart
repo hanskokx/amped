@@ -1,10 +1,7 @@
 import "dart:typed_data";
 
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/player/playlist.dart";
-import "package:amped/src/player/tag_cache.dart";
-import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";

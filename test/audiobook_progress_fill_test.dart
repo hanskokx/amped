@@ -1,10 +1,8 @@
-import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/player/tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

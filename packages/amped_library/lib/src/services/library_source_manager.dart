@@ -14,14 +14,14 @@ import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
+import "../classes/library_sources.dart";
+import "../classes/remote_source_type.dart";
+import "../classes/source_settings.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
-import "library_sources.dart";
 import "media_library.dart";
 import "ratings.dart";
-import "remote_source_type.dart";
-import "source_settings.dart";
 
 /// A remote source the user added, as it is saved: everything but the
 /// password, which is in the credential store.
@@ -101,10 +101,11 @@ class RemoteSourceConfig {
 }
 
 /// Opens the connection to a remote source.
-typedef RemoteLibrarySourceFactory = RemoteLibrarySource Function(
-  RemoteSourceConfig config,
-  String password,
-);
+typedef RemoteLibrarySourceFactory =
+    RemoteLibrarySource Function(
+      RemoteSourceConfig config,
+      String password,
+    );
 
 /// The remote that [config]'s type stands for.
 RemoteLibrarySource createRemote(RemoteSourceConfig config, String password) {

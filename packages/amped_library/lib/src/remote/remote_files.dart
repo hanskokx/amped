@@ -9,9 +9,10 @@ import "smb_file_system.dart";
 import "webdav_file_system.dart";
 
 /// Opens the connection to the share [location] is on.
-typedef RemoteFileSystemFactory = Future<RemoteFileSystem> Function(
-  RemoteLocation location,
-);
+typedef RemoteFileSystemFactory =
+    Future<RemoteFileSystem> Function(
+      RemoteLocation location,
+    );
 
 /// Folders and files on network shares (SMB, WebDAV), for the playlist
 /// and the player.

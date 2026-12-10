@@ -1,25 +1,21 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
-import "package:amped_subsonic/amped_subsonic.dart";
 import "package:flutter/services.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../common/content_width.dart";
-import "../../../../library/library_source_manager.dart";
-import "../../../../library/remote_source_type.dart";
-import "../../../../library/source_settings.dart";
-import "../../../../library/source_type_icon.dart";
-import "../../../../remote/browser_sign_in.dart";
-import "../../../../remote/remote_credentials.dart";
-import "../../../remote_source/widgets/preferences_subpage_header.dart";
-import "../../../remote_source/widgets/remove_source_button.dart";
-import "../../../remote_source/widgets/source_panel.dart";
+import "../api/remote_sources_api.dart";
+import "../bloc/remote_source_form_bloc.dart";
+import "../widgets/preferences_subpage_header.dart";
+import "../widgets/remove_source_button.dart";
+import "../widgets/source_panel.dart";
 
 /// The form that adds a remote source, or edits one. The server is contacted
 /// before it is saved.
@@ -67,7 +63,6 @@ class _SourceFormState extends State<SourceForm> {
     text: widget.editing?.user ?? "",
   );
   final TextEditingController _password = TextEditingController();
-  bool _busy = false;
 
   /// Whether the password is shown as typed.
   bool _showPassword = false;
@@ -81,7 +76,6 @@ class _SourceFormState extends State<SourceForm> {
             widget.type == RemoteSourceType.podcast ||
             widget.type == RemoteSourceType.audiobookshelf,
       );
-  String? _error;
 
   @override
   void dispose() {
@@ -91,6 +85,7 @@ class _SourceFormState extends State<SourceForm> {
     _password.dispose();
     _term.dispose();
     _plexPin.dispose();
+    unawaited(_bloc.close());
     super.dispose();
   }
 
@@ -106,34 +101,19 @@ class _SourceFormState extends State<SourceForm> {
   final TextEditingController _term = TextEditingController();
 
   /// What the last search found; null when there is none to show.
-  List<PodcastSearchResult>? _results;
-  bool _searching = false;
 
-  Future<void> _search() async {
-    setState(() {
-      _searching = true;
-      _error = null;
-    });
-    final search = ItunesSearch();
-    try {
-      final results = await search.search(_term.text);
-      if (mounted) setState(() => _results = results);
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = switch (error) {
-            PodcastException(:final message) => message,
-            _ => "$error",
-          };
-        });
-      }
-    } finally {
-      search.close();
-      if (mounted) setState(() => _searching = false);
-    }
-  }
+  late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(
+    RemoteSourcesApi(widget.sources),
+  );
 
-  bool _signingIn = false;
+  bool get _busy => _bloc.state.saving;
+  bool get _searching => _bloc.state.searching;
+  bool get _signingIn => _bloc.state.signingIn;
+  String? get _error => _bloc.state.error;
+  List<PodcastSearchResult>? get _results => _bloc.state.results;
+
+  void _search() => _bloc.add(RemoteSourceFormPodcastsSearched(_term.text));
+
   bool _plexSignedIn = false;
 
   /// The users of the signed-in Plex Home, and the one to present as.
@@ -143,34 +123,18 @@ class _SourceFormState extends State<SourceForm> {
 
   /// Opens plex.tv in the browser and waits for the user to approve; the
   /// token fills the form, and so does the server when none was typed.
-  Future<void> _signInWithPlex() async {
-    setState(() {
-      _signingIn = true;
-      _error = null;
-    });
-    try {
-      final result = await widget.sources.signInToPlex();
-      if (!mounted) return;
-      _password.text = result.token;
-      _plexSignedIn = true;
-      _plexUsers = result.users;
-      _plexUser = null;
-      _plexPin.clear();
-      if (_server.text.trim().isEmpty && result.server != null) {
-        _server.text = result.server!;
-      }
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = switch (error) {
-            BrowserSignInException(:final message) => message,
-            PlexException(:final message) => message,
-            _ => "$error",
-          };
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _signingIn = false);
+  void _signInWithPlex() =>
+      _bloc.add(const RemoteSourceFormPlexSignInRequested());
+
+  /// Fills the form with what signing in to Plex found.
+  void _applyPlexSignIn(PlexSignInResult result) {
+    _password.text = result.token;
+    _plexSignedIn = true;
+    _plexUsers = result.users;
+    _plexUser = null;
+    _plexPin.clear();
+    if (_server.text.trim().isEmpty && result.server != null) {
+      _server.text = result.server!;
     }
   }
 
@@ -183,96 +147,81 @@ class _SourceFormState extends State<SourceForm> {
   Future<void> _save() async {
     final editing = widget.editing;
     if (_busy || !_complete) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final user = _plexUser;
-      if (editing == null && _plex && user != null) {
-        _password.text = await widget.sources.switchPlexUser(
-          _password.text,
-          user,
-          pin: _plexPin.text,
-        );
+    final user = _plexUser;
+    if (editing == null && _plex && user != null) {
+      final before = _bloc.state.switches;
+      _bloc.add(
+        RemoteSourceFormPlexUserSwitched(_password.text, user, _plexPin.text),
+      );
+      final after = await _bloc.stream.firstWhere(
+        (state) => state.switches > before || state.error != null,
+      );
+      if (!mounted || after.switches == before) return;
+      setState(() {
+        _password.text = after.plexToken!;
         _plexUsers = const [];
         _plexUser = null;
-      }
-      if (editing == null && _podcast) {
-        await widget.sources.addPodcast(
-          name: _name.text,
-          feed: _server.text,
-          settings: _settings,
-        );
-      } else if (editing == null && _audiobookshelf) {
-        await widget.sources.addAudiobookshelf(
-          name: _name.text,
-          server: _server.text,
-          token: _password.text,
-          settings: _settings,
-        );
-      } else if (editing == null && _plex) {
-        await widget.sources.addPlex(
-          name: _name.text,
-          server: _server.text,
-          token: _password.text,
-          settings: _settings,
-        );
-      } else if (editing == null && _jellyfin) {
-        await widget.sources.addJellyfin(
-          name: _name.text,
-          server: _server.text,
-          user: _user.text,
-          password: _password.text,
-          settings: _settings,
-        );
-      } else if (editing == null && _soundCloud) {
-        await widget.sources.addSoundCloud(
-          name: _name.text,
-          profile: _server.text,
-          clientId: _user.text,
-          clientSecret: _password.text,
-          browserSignIn: _browserSignIn,
-          settings: _settings,
-        );
-      } else if (editing == null) {
-        await widget.sources.addNavidrome(
-          name: _name.text,
-          server: _server.text,
-          user: _user.text,
-          password: _password.text,
-          settings: _settings,
-        );
-      } else {
-        await widget.sources.edit(
-          editing.id,
-          name: _name.text.trim().isEmpty ? editing.name : _name.text,
-          server: _server.text,
-          user: _podcast
-              ? LibrarySourceManager.podcastUser
-              : _tokenOnly
-              ? LibrarySourceManager.plexUser
-              : _user.text,
-          password: _password.text.isEmpty ? null : _password.text,
-          settings: _settings,
-        );
-      }
-      if (mounted) widget.onDone();
-    } on Object catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = switch (error) {
-          RemoteAuthException(:final message) => message,
-          SubsonicException(:final message) => message,
-          SoundCloudException(:final message) => message,
-          PlexException(:final message) => message,
-          JellyfinException(:final message) => message,
-          PodcastException(:final message) => message,
-          _ => "$error",
-        };
       });
     }
+    final name = _name.text;
+    final settings = _settings;
+    _bloc.add(
+      RemoteSourceFormSaved(
+        editing != null
+            ? EditSource(
+                id: editing.id,
+                name: name.trim().isEmpty ? editing.name : name,
+                server: _server.text,
+                user: _podcast
+                    ? LibrarySourceManager.podcastUser
+                    : _tokenOnly
+                    ? LibrarySourceManager.plexUser
+                    : _user.text,
+                password: _password.text.isEmpty ? null : _password.text,
+                settings: settings,
+              )
+            : _podcast
+            ? AddPodcast(name: name, feed: _server.text, settings: settings)
+            : _audiobookshelf
+            ? AddAudiobookshelf(
+                name: name,
+                server: _server.text,
+                token: _password.text,
+                settings: settings,
+              )
+            : _plex
+            ? AddPlex(
+                name: name,
+                server: _server.text,
+                token: _password.text,
+                settings: settings,
+              )
+            : _jellyfin
+            ? AddJellyfin(
+                name: name,
+                server: _server.text,
+                user: _user.text,
+                password: _password.text,
+                settings: settings,
+              )
+            : _soundCloud
+            ? AddSoundCloud(
+                name: name,
+                profile: _server.text,
+                clientId: _user.text,
+                clientSecret: _password.text,
+                browserSignIn: _browserSignIn,
+                settings: settings,
+              )
+            : AddNavidrome(
+                name: name,
+                server: _server.text,
+                user: _user.text,
+                password: _password.text,
+                settings: settings,
+              ),
+      ),
+    );
   }
 
   static InputDecoration _decoration(
@@ -294,7 +243,26 @@ class _SourceFormState extends State<SourceForm> {
   static const _gap = SizedBox(height: 12);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocListener<RemoteSourceFormBloc, RemoteSourceFormState>(
+        bloc: _bloc,
+        listenWhen: (previous, current) =>
+            previous.plexSignIns != current.plexSignIns ||
+            previous.saved != current.saved,
+        listener: (context, state) {
+          if (state.saved) {
+            widget.onDone();
+          } else if (state.plexSignIn case final result?) {
+            setState(() => _applyPlexSignIn(result));
+          }
+        },
+        child: BlocBuilder<RemoteSourceFormBloc, RemoteSourceFormState>(
+          bloc: _bloc,
+          builder: (context, _) => _buildForm(context),
+        ),
+      );
+
+  Widget _buildForm(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final editing = widget.editing;
     return CallbackShortcuts(
@@ -337,8 +305,7 @@ class _SourceFormState extends State<SourceForm> {
                           editing.name,
                         ),
                         onRemove: () {
-                          unawaited(widget.sources.remove(editing.id));
-                          widget.onDone();
+                          _bloc.add(RemoteSourceFormRemoved(editing.id));
                         },
                       ),
                     ],
@@ -424,9 +391,7 @@ class _SourceFormState extends State<SourceForm> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          onPressed: _signingIn || _busy
-              ? null
-              : () => unawaited(_signInWithPlex()),
+          onPressed: _signingIn || _busy ? null : () => _signInWithPlex(),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -518,11 +483,11 @@ class _SourceFormState extends State<SourceForm> {
               : IconButton(
                   icon: const Icon(Icons.search),
                   tooltip: localizations.librarySourcePodcastSearch,
-                  onPressed: () => unawaited(_search()),
+                  onPressed: () => _search(),
                 ),
         ),
         onSubmitted: (_) {
-          if (!_searching) unawaited(_search());
+          if (!_searching) _search();
         },
       ),
       if (results != null) ...[
@@ -555,7 +520,7 @@ class _SourceFormState extends State<SourceForm> {
                     onTap: () => setState(() {
                       _server.text = result.feed;
                       _name.text = result.name;
-                      _results = null;
+                      _bloc.add(const RemoteSourceFormPodcastResultsCleared());
                     }),
                   );
                 },

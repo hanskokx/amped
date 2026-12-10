@@ -3,6 +3,7 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/foundation.dart" show setEquals;
@@ -22,20 +23,10 @@ import "package:material_ui/material_ui.dart"
         showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
-import "../player/tag_cache.dart";
 import "cover_grid.dart";
 import "description_text.dart";
-import "library_sources.dart";
 import "library_view_settings.dart";
-import "media_library.dart";
-import "play_stats.dart";
-import "ratings.dart";
-import "remote_source_type.dart";
-import "saved_playlists.dart";
-import "source_settings.dart";
-import "source_type_icon.dart";
 import "track_drag_out.dart";
-import "watch_folders.dart";
 
 part "library_view_compact.dart";
 part "library_view_touch.dart";

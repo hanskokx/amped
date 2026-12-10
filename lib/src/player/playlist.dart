@@ -4,18 +4,13 @@ import "dart:io";
 import "dart:isolate";
 import "dart:math";
 
-import "package:amped/src/player/mp3_info.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart" as core;
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
-import "package:amped_tags/amped_tags.dart";
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
-
-import "../remote/remote_files.dart";
-import "../remote/remote_location.dart";
-import "tag_cache.dart";
 
 /// One playlist entry: a local file or a URL.
 class PlaylistEntry implements ClassicPlaylistEntry {
@@ -117,16 +112,6 @@ class PlaylistEntry implements ClassicPlaylistEntry {
   }
 }
 
-/// One entry of a playlist file: its location and, when the file records
-/// them, its title and length.
-class ListItem {
-  const ListItem(this.location, {this.title, this.duration});
-
-  final String location;
-  final String? title;
-  final Duration? duration;
-}
-
 /// How [Playlist.sort] orders entries (the MISC > Sort list menu).
 enum PlaylistSort {
   title,
@@ -166,57 +151,10 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// none (or it failed), and every file is read.
   TagCache? tagCache;
 
-  /// The file extensions that can be played (the formats SoLoud decodes).
-  static const Set<String> audioExtensions = {
-    "mp3",
-    "wav",
-    "ogg",
-    "oga",
-    "opus",
-    "flac",
-  };
-
-  /// Audio formats SoLoud cannot decode, played by decoding them with
-  /// media_kit first (see [needsDecoder]): Ogg Speex, Monkey's Audio,
-  /// Musepack, WavPack, TTA, TAK and OptimFROG. Ogg FLAC shares `.oga` and
-  /// `.ogg` with Vorbis and Opus, so it is told apart by content.
-  static const Set<String> decodedExtensions = {
-    "spx",
-    "ape",
-    "mac",
-    "mpc",
-    "mp+",
-    "mpp",
-    "wv",
-    "tta",
-    "tak",
-    "ofr",
-  };
-
-  /// The video file extensions that can be played: the sound through
-  /// SoLoud, the picture in the Video window (the original's in_nsv,
-  /// in_dshow, in_avi, in_mkv, in_mp4 and in_flv types, and today's).
-  static const Set<String> videoExtensions = {
-    "avi",
-    "mpg",
-    "mpeg",
-    "m2v",
-    "mp4",
-    "m4v",
-    "mkv",
-    "webm",
-    "mov",
-    "wmv",
-    "asf",
-    "flv",
-    "nsv",
-    "ogv",
-    "3gp",
-    "ts",
-  };
-
-  /// Playlist file extensions that can be loaded.
-  static const Set<String> listExtensions = {"m3u", "m3u8", "pls"};
+  static const Set<String> audioExtensions = MediaFiles.audioExtensions;
+  static const Set<String> decodedExtensions = MediaFiles.decodedExtensions;
+  static const Set<String> videoExtensions = MediaFiles.videoExtensions;
+  static const Set<String> listExtensions = MediaFiles.listExtensions;
 
   final List<PlaylistEntry> _entries = [];
   final Set<int> _selected = {};
@@ -255,46 +193,21 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   @override
   Set<int> get selected => Set.unmodifiable(_selected);
 
-  static String extensionOf(String path) {
-    final name = path.split(Platform.pathSeparator).last;
-    final dot = name.lastIndexOf(".");
-    return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
-  }
+  static String extensionOf(String path) => MediaFiles.extensionOf(path);
 
-  /// Audio that SoLoud plays through a phone's own decoders: AAC, mostly in
-  /// an MP4 container.
-  static const Set<String> systemAudioExtensions = {"m4a", "m4b", "aac"};
+  static const Set<String> systemAudioExtensions =
+      MediaFiles.systemAudioExtensions;
 
   /// Whether [systemAudioExtensions] are taken: on a phone or tablet.
-  static bool takesSystemAudio = Platform.isAndroid || Platform.isIOS;
+  static bool get takesSystemAudio => MediaFiles.takesSystemAudio;
+  static set takesSystemAudio(bool value) =>
+      MediaFiles.takesSystemAudio = value;
 
-  static bool isAudio(String path) {
-    final extension = extensionOf(path);
-    return audioExtensions.contains(extension) ||
-        decodedExtensions.contains(extension) ||
-        (takesSystemAudio && systemAudioExtensions.contains(extension));
-  }
-
-  /// Whether [path] is a sound SoLoud cannot decode, so media_kit decodes
-  /// it first: by extension, or for `.ogg` and `.oga` by content (Ogg
-  /// Speex and Ogg FLAC; Vorbis and Opus stay with SoLoud).
-  static bool needsDecoder(String path) {
-    final extension = extensionOf(path);
-    if (decodedExtensions.contains(extension)) return true;
-    if (extension != "ogg" && extension != "oga") return false;
-    return switch (detectFormat(path)) {
-      TagFormat.oggSpeex || TagFormat.oggFlac => true,
-      _ => false,
-    };
-  }
-
-  static bool isVideo(String path) =>
-      videoExtensions.contains(extensionOf(path));
-
-  /// Whether [path] is a file the playlist takes: sound or video.
-  static bool isPlayable(String path) => isAudio(path) || isVideo(path);
-
-  static bool isList(String path) => listExtensions.contains(extensionOf(path));
+  static bool isAudio(String path) => MediaFiles.isAudio(path);
+  static bool needsDecoder(String path) => MediaFiles.needsDecoder(path);
+  static bool isVideo(String path) => MediaFiles.isVideo(path);
+  static bool isPlayable(String path) => MediaFiles.isPlayable(path);
+  static bool isList(String path) => MediaFiles.isList(path);
 
   // --- Adding ---------------------------------------------------------------
 
@@ -1370,102 +1283,19 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     for (final item in await readList(path)) item.location,
   ];
 
-  /// The entries of the `.m3u`/`.m3u8`/`.pls` file at [path], with the
-  /// titles and lengths it records (`#EXTINF:length,title`;
-  /// `TitleN=`/`LengthN=`). Relative paths resolve against the list's
-  /// folder; a negative length means unknown.
-  ///
-  /// With [resolve], the locations that aren't URLs go through it instead
-  /// (a list fetched from a network share resolves against the share).
+  /// The entries of the playlist file at [path]; see [ListFiles.read].
   static Future<List<ListItem>> readList(
     String path, {
     String Function(String location)? resolve,
-  }) async {
-    String text;
-    try {
-      text = await File(path).readAsString();
-    } on Object {
-      return const [];
-    }
-    return parseListText(
-      text,
-      isPls: extensionOf(path) == "pls",
-      folder: File(path).parent.path,
-      resolve: resolve,
-    );
-  }
+  }) => ListFiles.read(path, resolve: resolve);
 
-  /// The entries listed in [text], the contents of a `.pls` file when
-  /// [isPls] is true and of an `.m3u`/`.m3u8` file otherwise. Relative
-  /// locations resolve against [folder]; without one they stay as written.
-  /// With [resolve], the locations that aren't URLs go through it instead.
+  /// The entries listed in [text]; see [ListFiles.parse].
   static List<ListItem> parseListText(
     String text, {
     required bool isPls,
     String? folder,
     String Function(String location)? resolve,
-  }) {
-    if (text.startsWith("\uFEFF")) text = text.substring(1);
-    String resolveLocation(String location) {
-      if (location.contains("://")) return location;
-      if (resolve != null) return resolve(location);
-      if (location.startsWith("/")) return location;
-      if (folder == null) return location;
-      return "$folder${Platform.pathSeparator}$location";
-    }
-
-    Duration? length(String? seconds) {
-      final value = int.tryParse(seconds?.trim() ?? "");
-      return value == null || value < 0 ? null : Duration(seconds: value);
-    }
-
-    final lines = text.split(RegExp(r"\r?\n")).map((l) => l.trim());
-    if (isPls) {
-      final fields = <String, Map<String, String>>{};
-      final order = <String>[];
-      for (final line in lines) {
-        final match = RegExp(
-          r"^(File|Title|Length)(\d+)=(.*)$",
-          caseSensitive: false,
-        ).firstMatch(line);
-        if (match == null) continue;
-        final number = match.group(2)!;
-        if (!fields.containsKey(number)) order.add(number);
-        (fields[number] ??= {})[match.group(1)!.toLowerCase()] = match.group(
-          3,
-        )!;
-      }
-      return [
-        for (final number in order)
-          if (fields[number]!["file"] case final file?)
-            ListItem(
-              resolveLocation(file),
-              title: fields[number]!["title"],
-              duration: length(fields[number]!["length"]),
-            ),
-      ];
-    }
-    final items = <ListItem>[];
-    String? title;
-    Duration? duration;
-    for (final line in lines) {
-      if (line.isEmpty) continue;
-      if (line.toUpperCase().startsWith("#EXTINF:")) {
-        final info = line.substring(8);
-        final comma = info.indexOf(",");
-        duration = length(comma < 0 ? info : info.substring(0, comma));
-        title = comma < 0 ? null : info.substring(comma + 1);
-        continue;
-      }
-      if (line.startsWith("#")) continue;
-      items.add(
-        ListItem(resolveLocation(line), title: title, duration: duration),
-      );
-      title = null;
-      duration = null;
-    }
-    return items;
-  }
+  }) => ListFiles.parse(text, isPls: isPls, folder: folder, resolve: resolve);
 
   /// Writes the playlist to [path] in the format its extension names, as the
   /// original's Save playlist does:
@@ -1549,171 +1379,3 @@ enum _Reread {
 /// nothing but [files].
 Future<List<TrackTags?>> _readTagsInBackground(List<String> files) =>
     readTagsInBackground(files);
-
-/// [files]' tags, read in a background isolate (null for a file that can't
-/// be read).
-Future<List<TrackTags?>> readTagsInBackground(List<String> files) =>
-    Isolate.run(() => [for (final path in files) _readTrackTags(path)]);
-
-const Set<String> _mp4Extensions = {"mp4", "m4v", "mov"};
-
-/// What the tags of the file at [path] say, or null when it can't be read
-/// at all (missing, or on a volume that isn't mounted), so that nothing is
-/// cached for it.
-TrackTags? _readTrackTags(String path) {
-  // The tag readers know audio files and MP4; handing them a film in
-  // another container (Matroska, AVI, ...) makes them parse a file of many
-  // gigabytes, over a network share perhaps, for no tags. Its length is
-  // known once it plays.
-  if (Playlist.isVideo(path) &&
-      !_mp4Extensions.contains(Playlist.extensionOf(path))) {
-    return TrackTags(path);
-  }
-  final read = _readTrackTagsWithReader(path);
-  if (read?.title != null && read?.artist != null) return read;
-  // The general tag reader missed some of the text, which it also does for
-  // tags it can't parse (an ID3v2.4 tag with an unusual frame, say). The
-  // File Info dialog's own reader copes with more: fill in what is missing
-  // from it.
-  try {
-    final fields = readFileTags(path).fields;
-    final title = read?.title ?? fields[TagField.title];
-    final artist = read?.artist ?? fields[TagField.artist];
-    final album = read?.album ?? fields[TagField.album];
-    if (title == null && artist == null && album == null) return read;
-    int? number(TagField field) =>
-        int.tryParse(fields[field]?.split("/").first.trim() ?? "");
-    final genres = read?.genres ?? const <String>[];
-    return TrackTags(
-      path,
-      artist: artist,
-      album: album,
-      title: title,
-      genres: [
-        if (genres.isNotEmpty)
-          ...genres
-        else if (fields[TagField.genre] case final genre?)
-          genre,
-      ],
-      trackNumber: read?.trackNumber ?? number(TagField.track),
-      discNumber: read?.discNumber ?? number(TagField.disc),
-      year: read?.year ?? _yearOfText(fields[TagField.year]),
-      duration: read?.duration,
-      bitrate: read?.bitrate,
-      sampleRate: read?.sampleRate,
-      channels: read?.channels,
-    );
-  } on Object {
-    return read;
-  }
-}
-
-/// The year in [metadata], whichever kind it is.
-int? _yearOf(AudioMetadata metadata) => switch (metadata) {
-  Mp3Metadata(:final year) => year,
-  Mp4Metadata(:final year) => year?.year,
-  VorbisMetadata(:final date) => date.isEmpty ? null : date.first.year,
-  RiffMetadata(:final year) => year?.year,
-  ApeMetadata(:final date) => date?.year,
-  _ => null,
-};
-
-/// The year at the start of [text] (`2016`, `2016-05-01`), or null.
-int? _yearOfText(String? text) {
-  final year = int.tryParse(text?.trim().split(RegExp(r"\D")).first ?? "");
-  return year != null && year > 0 ? year : null;
-}
-
-TrackTags? _readTrackTagsWithReader(String path) {
-  final first = _readTrackTagsOnce(path);
-  // An MP3 that came back without any text may have been read badly (a
-  // network share can answer short): once more before it is cached so.
-  if (first != null &&
-      path.toLowerCase().endsWith(".mp3") &&
-      first.title == null &&
-      first.artist == null &&
-      first.album == null) {
-    return _readTrackTagsOnce(path) ?? first;
-  }
-  return first;
-}
-
-TrackTags? _readTrackTagsOnce(String path) {
-  // The tag reader gets FLAC wrong (a PCM bitrate, or nothing at all when
-  // it trips over a block it doesn't know), so FLAC's stream info is read
-  // here.
-  // Nothing here may throw: one odd file would lose its whole batch.
-  T? orNull<T>(T Function() read) {
-    try {
-      return read();
-    } on Object {
-      return null;
-    }
-  }
-
-  final flac = orNull(() => readFlacStreamInfo(path));
-  final channels = orNull(() => readChannelCount(path));
-  final isMp3 = path.toLowerCase().endsWith(".mp3");
-  // The tag reader answers a tag it can't decode with a blank string, not
-  // null, which would pass for text that is there.
-  String? text(String? value) =>
-      value == null || value.trim().isEmpty ? null : value;
-  try {
-    final metadata = readMetadata(File(path));
-    final bitrate = metadata.bitrate;
-    // Fall back to the MP3's own frame headers when the tags have no
-    // length.
-    final mp3 = isMp3 && metadata.duration == null
-        ? orNull(() => readMp3StreamInfo(path))
-        : null;
-    // It also misreads some tags without failing (an ID3v2.2 tag can come
-    // back empty), so an MP3 with no text gets its ID3 tag read here.
-    final id3 =
-        isMp3 &&
-            (text(metadata.artist) == null ||
-                text(metadata.title) == null ||
-                text(metadata.album) == null)
-        ? orNull(() => readId3Text(path))
-        : null;
-    return TrackTags(
-      path,
-      artist: text(metadata.artist) ?? id3?.artist,
-      album: text(metadata.album) ?? id3?.album,
-      title: text(metadata.title) ?? id3?.title,
-      genres: [
-        for (final genre in metadata.genres)
-          if (genre.trim().isNotEmpty) genre.trim(),
-      ],
-      trackNumber: metadata.trackNumber,
-      discNumber: metadata.discNumber,
-      year: _yearOf(metadata),
-      duration: flac?.duration ?? metadata.duration ?? mp3?.duration,
-      // Tags report bits per second; the classic player shows kbps.
-      bitrate:
-          flac?.bitrate ??
-          (bitrate == null
-              ? mp3?.bitrate
-              : (bitrate >= 10000 ? bitrate ~/ 1000 : bitrate)),
-      sampleRate: flac?.sampleRate ?? metadata.sampleRate ?? mp3?.sampleRate,
-      channels: channels,
-    );
-  } on Object {
-    // The tag reader can't parse everything, e.g. the ID3v2.2 tags older
-    // iTunes versions wrote, so MP3s get their tags and length read here.
-    final mp3 = isMp3 ? orNull(() => readMp3StreamInfo(path)) : null;
-    final id3 = isMp3 ? orNull(() => readId3Text(path)) : null;
-    if (flac == null && channels == null && mp3 == null && id3 == null) {
-      return null;
-    }
-    return TrackTags(
-      path,
-      artist: id3?.artist,
-      album: id3?.album,
-      title: id3?.title,
-      duration: flac?.duration ?? mp3?.duration,
-      bitrate: flac?.bitrate ?? mp3?.bitrate,
-      sampleRate: flac?.sampleRate ?? mp3?.sampleRate,
-      channels: channels,
-    );
-  }
-}

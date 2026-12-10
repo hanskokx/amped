@@ -171,3 +171,26 @@ The skin format packages (`amped_classic_skin`, `amped_bamp_skin`,
 made of, not user-facing flows, which removes three more known violations.
 The preferences pages for skins and the mobile skins page stay in the app
 until Preferences is split.
+
+## Sixth feature: remote sources
+
+Two pieces landed together. The first is a core package, `amped_library`,
+that holds what every source and screen builds on: `LibrarySourceManager`,
+`MediaLibrary`, `PlayStats`, `Ratings`, `SavedPlaylists`, `WatchFolders`,
+`TagCache`, the remote file systems and credential store, and
+`SourceTypeIcon`. File-type knowledge (`MediaFiles`), playlist-file reading
+(`ListFiles`) and background tag reading moved out of `Playlist` into it;
+`Playlist` keeps thin forwarders for now. The source adapters
+(`amped_plex`, `amped_jellyfin`, `amped_subsonic`, `amped_soundcloud`,
+`amped_podcast`, `amped_audiobookshelf`) are core too, which removes the last
+known dependency violation. `amped_shared_ui` is the first home for widgets
+that several features share (`ContentWidth`).
+
+The second is the feature, `packages/amped_remote_sources`:
+`RemoteSourceFormBloc` (dart_mappable events and state) over
+`RemoteSourcesApi`, which returns a `Result` for saving, editing and removing
+a source, signing in to Plex, switching Plex Home users and searching for
+podcasts. The source types' own exceptions become `AppError`s whose messages
+the form shows. `SourceForm` is the screen; the preferences page and the
+mobile sources page use it. `LibrarySourceManager` still reads
+`SharedPreferences` directly; moving it to `KeyValueStore` is next.

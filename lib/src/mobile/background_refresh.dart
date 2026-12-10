@@ -1,17 +1,12 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/widgets.dart";
 import "package:path_provider/path_provider.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:workmanager/workmanager.dart";
-
-import "../library/library_source_manager.dart";
-import "../library/media_library.dart";
-import "../library/source_settings.dart";
-import "../player/tag_cache.dart";
-import "../remote/remote_credentials.dart";
 
 /// Refreshes the remote sources when the app isn't running, on Android and
 /// iOS: the system wakes Amped up now and then, which looks at the sources

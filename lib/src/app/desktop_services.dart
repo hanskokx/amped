@@ -1,20 +1,12 @@
 import "package:amped_core/amped_core.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 
-import "../library/library_source_manager.dart";
-import "../library/media_library.dart";
-import "../library/play_stats.dart";
-import "../library/ratings.dart";
-import "../library/saved_playlists.dart";
-import "../library/watch_folders.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
-import "../player/tag_cache.dart";
-import "../remote/remote_credentials.dart";
-import "../remote/remote_files.dart";
 import "playlist_persistence.dart";
 
 /// Builds the services the desktop app shares and registers them with the

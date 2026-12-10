@@ -4,8 +4,9 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 
-import "../player/playlist.dart";
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
+import "../files/media_files.dart";
+import "../files/track_tag_reader.dart";
 
 /// Reads the tags of files, null for one that can't be read.
 typedef TagReader = Future<List<TrackTags?>> Function(List<String> files);
@@ -17,11 +18,11 @@ typedef TagReader = Future<List<TrackTags?>> Function(List<String> files);
 class MediaLibrary extends ArcaneService {
   MediaLibrary({TagReader? readTags, bool Function(String path)? accepts})
     : _readTags = readTags ?? _defaultReader,
-      accepts = accepts ?? Playlist.isAudio;
+      accepts = accepts ?? MediaFiles.isAudio;
 
   /// A library of the video files instead of the audio files.
   MediaLibrary.videos({TagReader? readTags})
-    : this(readTags: readTags, accepts: Playlist.isVideo);
+    : this(readTags: readTags, accepts: MediaFiles.isVideo);
 
   /// Which files the library takes when files or folders are added, and
   /// which of the files of the shared store are its own when it opens.

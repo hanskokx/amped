@@ -1,9 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../library/library_source_manager.dart";
-import "../../../library/remote_source_type.dart";
-import "../../../library/source_type_icon.dart";
 import "source_panel.dart";
 
 /// An added source: what and where it is, and how loading it went. Pressing

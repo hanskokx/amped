@@ -1,12 +1,10 @@
 import "package:amped/src/features/preferences/screens/pages/library_preferences_page.dart";
 import "package:amped/src/features/preferences/screens/pages/media_library_page.dart";
-import "package:amped/src/features/remote_source/widgets/remove_source_button.dart";
-import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";

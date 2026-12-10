@@ -1,12 +1,11 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart";
 
-import "../library/media_library.dart";
-import "../library/watch_folders.dart";
 import "device_bridge.dart";
 import "mobile_files.dart";
 

@@ -1,8 +1,7 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/remote/browser_sign_in.dart";
-import "package:amped/src/remote/remote_credentials.dart";
+import "package:amped_library/amped_library.dart";
 import "package:crypto/crypto.dart";
 import "package:flutter_test/flutter_test.dart";
 

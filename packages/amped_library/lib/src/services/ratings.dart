@@ -5,7 +5,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart";
 
-import "../player/tag_cache.dart";
+import "../cache/tag_cache.dart";
 
 /// The ratings that servers keep.
 abstract interface class ServerRatings implements Listenable {

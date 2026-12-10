@@ -1,0 +1,229 @@
+import "package:amped_core/amped_core.dart";
+import "package:amped_jellyfin/amped_jellyfin.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_plex/amped_plex.dart";
+import "package:amped_podcast/amped_podcast.dart";
+import "package:amped_soundcloud/amped_soundcloud.dart";
+import "package:amped_subsonic/amped_subsonic.dart";
+
+/// What the source form saves: a new source of one kind, or the changes to
+/// one that exists.
+sealed class SourceSave {
+  const SourceSave({required this.name, required this.settings});
+
+  final String name;
+  final SourceSettings settings;
+}
+
+class AddPodcast extends SourceSave {
+  const AddPodcast({
+    required super.name,
+    required super.settings,
+    required this.feed,
+  });
+
+  final String feed;
+}
+
+class AddAudiobookshelf extends SourceSave {
+  const AddAudiobookshelf({
+    required super.name,
+    required super.settings,
+    required this.server,
+    required this.token,
+  });
+
+  final String server;
+  final String token;
+}
+
+class AddPlex extends SourceSave {
+  const AddPlex({
+    required super.name,
+    required super.settings,
+    required this.server,
+    required this.token,
+  });
+
+  final String server;
+  final String token;
+}
+
+class AddJellyfin extends SourceSave {
+  const AddJellyfin({
+    required super.name,
+    required super.settings,
+    required this.server,
+    required this.user,
+    required this.password,
+  });
+
+  final String server;
+  final String user;
+  final String password;
+}
+
+class AddSoundCloud extends SourceSave {
+  const AddSoundCloud({
+    required super.name,
+    required super.settings,
+    required this.profile,
+    required this.clientId,
+    required this.clientSecret,
+    required this.browserSignIn,
+  });
+
+  final String profile;
+  final String clientId;
+  final String clientSecret;
+  final bool browserSignIn;
+}
+
+class AddNavidrome extends SourceSave {
+  const AddNavidrome({
+    required super.name,
+    required super.settings,
+    required this.server,
+    required this.user,
+    required this.password,
+  });
+
+  final String server;
+  final String user;
+  final String password;
+}
+
+class EditSource extends SourceSave {
+  const EditSource({
+    required this.id,
+    required super.name,
+    required super.settings,
+    required this.server,
+    required this.user,
+    this.password,
+  });
+
+  final String id;
+  final String server;
+  final String user;
+
+  /// The new password, or null to keep the one saved.
+  final String? password;
+}
+
+/// What signing in to Plex found: the token, the address of the first
+/// server of the account (or null), and the users of its Plex Home.
+typedef PlexSignInResult = ({
+  String token,
+  String? server,
+  List<PlexUser> users,
+});
+
+/// Adding, changing and removing the user's remote sources, with every
+/// call's outcome as a `Result`. An error's message is what the form shows.
+class RemoteSourcesApi {
+  RemoteSourcesApi(this._sources);
+
+  final LibrarySourceManager _sources;
+
+  /// Contacts the server, and saves the source when it answers.
+  Future<Result<void, AppError>> save(SourceSave request) => guard(
+    () => switch (request) {
+      AddPodcast() => _sources.addPodcast(
+        name: request.name,
+        feed: request.feed,
+        settings: request.settings,
+      ),
+      AddAudiobookshelf() => _sources.addAudiobookshelf(
+        name: request.name,
+        server: request.server,
+        token: request.token,
+        settings: request.settings,
+      ),
+      AddPlex() => _sources.addPlex(
+        name: request.name,
+        server: request.server,
+        token: request.token,
+        settings: request.settings,
+      ),
+      AddJellyfin() => _sources.addJellyfin(
+        name: request.name,
+        server: request.server,
+        user: request.user,
+        password: request.password,
+        settings: request.settings,
+      ),
+      AddSoundCloud() => _sources.addSoundCloud(
+        name: request.name,
+        profile: request.profile,
+        clientId: request.clientId,
+        clientSecret: request.clientSecret,
+        browserSignIn: request.browserSignIn,
+        settings: request.settings,
+      ),
+      AddNavidrome() => _sources.addNavidrome(
+        name: request.name,
+        server: request.server,
+        user: request.user,
+        password: request.password,
+        settings: request.settings,
+      ),
+      EditSource() => _sources.edit(
+        request.id,
+        name: request.name,
+        server: request.server,
+        user: request.user,
+        password: request.password,
+        settings: request.settings,
+      ),
+    },
+    map: _mapException,
+  );
+
+  /// Opens plex.tv in the browser and waits for the user to approve.
+  Future<Result<PlexSignInResult, AppError>> signInToPlex() =>
+      guard(_sources.signInToPlex, map: _mapException);
+
+  /// The token to use as [user] of the signed-in Plex Home.
+  Future<Result<String, AppError>> switchPlexUser(
+    String token,
+    PlexUser user, {
+    String? pin,
+  }) => guard(
+    () => _sources.switchPlexUser(token, user, pin: pin),
+    map: _mapException,
+  );
+
+  /// The podcasts that match [term].
+  Future<Result<List<PodcastSearchResult>, AppError>> searchPodcasts(
+    String term,
+  ) => guard(() async {
+    final search = ItunesSearch();
+    try {
+      return await search.search(term);
+    } finally {
+      search.close();
+    }
+  }, map: _mapException);
+
+  Future<Result<void, AppError>> remove(String id) =>
+      guard(() => _sources.remove(id), map: _mapException);
+
+  /// The source types' own exceptions say why in words the user can read.
+  static AppError? _mapException(Exception exception) => switch (exception) {
+    RemoteAuthException(:final message) => AuthError(
+      message,
+      cause: exception,
+    ),
+    SubsonicException(:final message) ||
+    SoundCloudException(:final message) ||
+    PlexException(:final message) ||
+    JellyfinException(:final message) ||
+    PodcastException(:final message) ||
+    BrowserSignInException(:final message) => UnexpectedError(
+      message,
+      cause: exception,
+    ),
+    _ => null,
+  };
+}

@@ -6,6 +6,7 @@ export "src/ape_tags.dart";
 export "src/flac_tags.dart";
 export "src/id3v1.dart";
 export "src/id3v2.dart";
+export "src/mp3_info.dart";
 export "src/multi_tags.dart";
 export "src/ogg_tags.dart";
 export "src/path_hints.dart";

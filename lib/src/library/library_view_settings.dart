@@ -1,10 +1,10 @@
 import "dart:convert";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "library_sources.dart";
 import "library_view.dart";
 
 /// What the Media Library remembers between runs: the source and the

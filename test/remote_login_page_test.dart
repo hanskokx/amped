@@ -1,6 +1,6 @@
 import "package:amped/src/dialogs/remote_login_page.dart";
-import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

@@ -1,6 +1,6 @@
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../common/content_width.dart";
 import "../dialogs/about_window.dart";
 import "mobile_shell.dart";
 

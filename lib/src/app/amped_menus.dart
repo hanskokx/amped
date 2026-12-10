@@ -3,6 +3,7 @@ import "dart:io" show Platform;
 import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -20,9 +21,6 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
-import "../library/library_source_manager.dart";
-import "../library/playlist_generator.dart";
-import "../library/ratings.dart";
 import "../main_window/presets_window.dart";
 import "../player/playlist.dart";
 import "../player/video_cast.dart" show VideoCastController;

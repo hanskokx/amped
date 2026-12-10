@@ -2,15 +2,13 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../remote/remote_file_system.dart";
-import "../remote/remote_files.dart";
-import "../remote/remote_location.dart";
 import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer.dart";

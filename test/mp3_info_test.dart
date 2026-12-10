@@ -2,8 +2,8 @@ import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/player/mp3_info.dart";
 import "package:amped/src/player/playlist.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// An MPEG-1 layer III frame header: 128 kbps, 44.1 kHz, stereo. Its frame

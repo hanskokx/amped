@@ -1,16 +1,13 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:path_provider/path_provider.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../library/media_library.dart";
-import "../library/saved_playlists.dart";
-import "../library/watch_folders.dart";
 import "../player/player_state.dart";
 import "../player/playlist.dart";
-import "../player/tag_cache.dart";
 
 /// The playlist and Media Library the app keeps between runs.
 class PlaylistPersistence {
