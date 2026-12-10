@@ -3,43 +3,13 @@ import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
 import "package:material_ui/material_ui.dart";
 
-import "../player/album_art_fetch.dart";
-import "../tags/tag_io.dart";
-import "../tags/tag_lookup.dart";
-import "file_icon.dart";
-import "fingerprint_image.dart";
+import "../api/file_info_api.dart";
+import "../widgets/fingerprint_image.dart";
 import "tag_lookup_dialog.dart";
-
-/// Reads the tags of a file (a background read in the app; tests pass a
-/// synchronous one).
-typedef TagReader = Future<FileTags> Function(String path);
-
-/// Saves the changed fields of a file.
-typedef TagSaver = Future<void> Function(
-  String path,
-  Map<TagField, String> changes,
-);
-
-/// Saves the changed fields of a file and, when given, replaces its
-/// embedded pictures.
-typedef FileInfoSaver = Future<void> Function(
-  String path,
-  Map<TagField, String> changes, {
-  List<EmbeddedPicture>? pictures,
-  Id3Edit? id3,
-});
-
-/// Reads the pictures embedded in a file.
-typedef PictureReader = Future<FilePictures> Function(String path);
-
-/// Lets the user pick an image file; its bytes, or `null` when cancelled.
-typedef ImageOpener = Future<Uint8List?> Function();
-
-/// Lets the user save a picture to an image file.
-typedef ImageExporter = Future<void> Function(EmbeddedPicture picture);
 
 /// The classic player's File Info dialog (`IDD_FILEINFO` with its Basic Info tab,
 /// `IDD_FILEINFO_METADATA`, from FileInfo.cpp): the file name, the tag
@@ -49,62 +19,29 @@ typedef ImageExporter = Future<void> Function(EmbeddedPicture picture);
 /// writes only the fields that were changed, and the pictures when they
 /// were. "Look up tags..." fills the fields from MusicBrainz (still unsaved
 /// until OK).
-class FileInfoPage extends StatefulWidget {
-  const FileInfoPage({
+class FileInfoScreen extends StatefulWidget {
+  const FileInfoScreen({
     required this.path,
-    required this.read,
-    required this.readPictures,
-    required this.save,
-    required this.openImage,
-    required this.exportImage,
+    required this.api,
     required this.onClose,
     this.lookup,
-    this.downloadImage = _fetchArt,
-    this.storeImage,
-    this.makeFileIcon = scaleToFileIcon,
     super.key,
   });
 
   final String path;
-  final TagReader read;
-  final PictureReader readPictures;
-  final FileInfoSaver save;
-  final ImageOpener openImage;
-
-  /// Saves a picture to a file; no "Save As..." button without one.
-  final ImageExporter? exportImage;
+  final FileInfoApi api;
 
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
-
-  /// Keeps a cover in the database for a file that can't hold pictures;
-  /// without it, Download needs a file that can.
-  final Future<bool> Function(String path, Uint8List bytes)? storeImage;
-
-  /// Finds the cover of an album online (the "Download Artwork" button).
-  final Future<Uint8List?> Function({
-    required String artist,
-    required String album,
-  })
-  downloadImage;
-
-  /// Makes the 32x32 PNG file icon from a front cover's image, or null
-  /// when it can't.
-  final Future<Uint8List?> Function(Uint8List cover) makeFileIcon;
 
   /// Called after OK (once saved) or Cancel, with whether it was OK.
   final void Function({required bool ok}) onClose;
 
   @override
-  State<FileInfoPage> createState() => _FileInfoPageState();
+  State<FileInfoScreen> createState() => _FileInfoScreenState();
 }
 
-Future<Uint8List?> _fetchArt({
-  required String artist,
-  required String album,
-}) => fetchAlbumArt(artist: artist, album: album);
-
-class _FileInfoPageState extends State<FileInfoPage> {
+class _FileInfoScreenState extends State<FileInfoScreen> {
   FileTags? _tags;
   final Map<TagField, TextEditingController> _controllers = {
     for (final field in TagField.values) field: TextEditingController(),
@@ -160,12 +97,10 @@ class _FileInfoPageState extends State<FileInfoPage> {
   }
 
   Future<void> _loadPictures() async {
-    FilePictures pictures;
-    try {
-      pictures = await widget.readPictures(widget.path);
-    } on Object catch (error) {
-      pictures = FilePictures.unreadable("$error");
-    }
+    final result = await widget.api.pictures(widget.path);
+    final pictures = result.isSuccess
+        ? result.value
+        : FilePictures.unreadable(result.error.message);
     if (!mounted) return;
     setState(() {
       _filePictures = pictures;
@@ -180,18 +115,17 @@ class _FileInfoPageState extends State<FileInfoPage> {
   /// that type) or, with [replaceSelected], Change... (new image data for
   /// the selected picture).
   Future<void> _loadPicture({required bool replaceSelected}) async {
-    final Uint8List? data;
-    try {
-      data = await widget.openImage();
-    } on Object catch (error) {
+    final picked = await widget.api.pickImage();
+    if (picked.isFailure) {
       Arcane.log(
         "Could not load the image",
-        metadata: {"error": "$error"},
+        metadata: {"error": picked.error.message},
         level: Level.warning,
-        module: "FileInfoPage",
+        module: "FileInfoScreen",
       );
       return;
     }
+    final data = picked.value;
     if (data == null || !mounted) return;
     _applyPicture(data, replaceSelected: replaceSelected);
   }
@@ -209,17 +143,19 @@ class _FileInfoPageState extends State<FileInfoPage> {
       _downloading = true;
       _noDownload = false;
     });
-    Uint8List? data;
-    try {
-      data = await widget.downloadImage(artist: artist, album: album);
-    } on Object catch (error) {
+    final downloaded = await widget.api.downloadCover(
+      artist: artist,
+      album: album,
+    );
+    if (downloaded.isFailure) {
       Arcane.log(
         "Could not download the artwork",
-        metadata: {"error": "$error"},
+        metadata: {"error": downloaded.error.message},
         level: Level.warning,
-        module: "FileInfoPage",
+        module: "FileInfoScreen",
       );
     }
+    final data = downloaded.isSuccess ? downloaded.value : null;
     if (!mounted) return;
     setState(() => _downloading = false);
     if (data == null) {
@@ -231,7 +167,8 @@ class _FileInfoPageState extends State<FileInfoPage> {
       return;
     }
     // The file can't hold it: kept in the database, now rather than on OK.
-    final stored = await widget.storeImage?.call(widget.path, data) ?? false;
+    final storing = await widget.api.storeCover(widget.path, data);
+    final stored = storing.isSuccess && storing.value;
     if (!mounted) return;
     setState(() {
       _noDownload = !stored;
@@ -283,20 +220,19 @@ class _FileInfoPageState extends State<FileInfoPage> {
 
   /// Sets the file icon to [cover] (scaled down), replacing any there is.
   Future<void> _addFileIcon(Uint8List cover) async {
-    final Uint8List? icon;
-    try {
-      icon = await widget.makeFileIcon(cover);
-    } on Object catch (error) {
+    final made = await widget.api.fileIcon(cover);
+    if (made.isFailure) {
       Arcane.log(
         "Could not make the file icon",
-        metadata: {"error": "$error"},
+        metadata: {"error": made.error.message},
         level: Level.warning,
-        module: "FileInfoPage",
+        module: "FileInfoScreen",
       );
       return;
     }
+    final icon = made.value;
     if (icon == null || !mounted) return;
-    final made = EmbeddedPicture(
+    final picture = EmbeddedPicture(
       type: ArtworkType.fileIcon,
       mimeType: "image/png",
       data: icon,
@@ -305,9 +241,9 @@ class _FileInfoPageState extends State<FileInfoPage> {
       final pictures = [..._pictures];
       final old = pictures.indexWhere((p) => p.type == ArtworkType.fileIcon);
       if (old < 0) {
-        pictures.add(made);
+        pictures.add(picture);
       } else {
-        pictures[old] = made;
+        pictures[old] = picture;
       }
       _pictures = pictures;
       _picturesChanged = true;
@@ -330,30 +266,31 @@ class _FileInfoPageState extends State<FileInfoPage> {
   Future<void> _exportPicture() async {
     final selected = _selectedPicture;
     if (selected == null) return;
-    try {
-      await widget.exportImage?.call(_pictures[selected]);
-    } on Object catch (error) {
+    final result = await widget.api.exportPicture(_pictures[selected]);
+    if (result.isFailure) {
       Arcane.log(
         "Could not save the image",
-        metadata: {"error": "$error"},
+        metadata: {"error": result.error.message},
         level: Level.warning,
-        module: "FileInfoPage",
+        module: "FileInfoScreen",
       );
     }
   }
 
   Future<void> _load() async {
-    final FileTags tags;
-    try {
-      tags = await widget.read(widget.path);
-    } on Object catch (error) {
+    final result = await widget.api.tags(widget.path);
+    if (result.isFailure) {
       if (mounted) {
         setState(
-          () => _tags = FileTags.unreadable(TagFormat.unknown, "$error"),
+          () => _tags = FileTags.unreadable(
+            TagFormat.unknown,
+            result.error.message,
+          ),
         );
       }
       return;
     }
+    final tags = result.value;
     if (!mounted) return;
     setState(() {
       _tags = tags;
@@ -493,13 +430,17 @@ class _FileInfoPageState extends State<FileInfoPage> {
       _saving = true;
       _saveError = null;
     });
-    try {
-      await widget.save(widget.path, changes, pictures: pictures, id3: id3);
-    } on Object catch (error) {
+    final saved = await widget.api.save(
+      widget.path,
+      changes,
+      pictures: pictures,
+      id3: id3,
+    );
+    if (saved.isFailure) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _saveError = error is TagWriteException ? error.message : "$error";
+          _saveError = saved.error.message;
         });
       }
       return;
@@ -578,12 +519,12 @@ class _FileInfoPageState extends State<FileInfoPage> {
                               onDownload: () => unawaited(_downloadPicture()),
                               downloading: _downloading,
                               noDownload: _noDownload,
-                              canStore: widget.storeImage != null,
+                              canStore: widget.api.canStoreImage,
                               storedInDatabase: _storedInDatabase,
                               onChange: () => unawaited(
                                 _loadPicture(replaceSelected: true),
                               ),
-                              onSaveAs: widget.exportImage == null
+                              onSaveAs: !widget.api.canExportImage
                                   ? null
                                   : () => unawaited(_exportPicture()),
                               onDelete: _deletePicture,

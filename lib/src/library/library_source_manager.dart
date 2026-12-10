@@ -10,10 +10,10 @@ import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
 import "package:amped_subsonic/amped_subsonic.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../player/album_art_fetch.dart";
 import "../player/tag_cache.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";

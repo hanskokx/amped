@@ -109,17 +109,19 @@ class LookupResponse {
 }
 
 /// Fetches [uri]: a GET, or a form POST when [form] is given.
-typedef LookupHttp = Future<LookupResponse> Function(
-  Uri uri, {
-  Map<String, String>? form,
-});
+typedef LookupHttp =
+    Future<LookupResponse> Function(
+      Uri uri, {
+      Map<String, String>? form,
+    });
 
 /// Fingerprints the audio file at a path. A [cached] fingerprint (from the
 /// file's tags) is used instead of computing one.
-typedef Fingerprinter = Future<AudioFingerprint> Function(
-  String path, {
-  String cached,
-});
+typedef Fingerprinter =
+    Future<AudioFingerprint> Function(
+      String path, {
+      String cached,
+    });
 
 /// What a lookup found: the candidates, best first, and the fingerprint it
 /// used, which File Info saves to the file's tags along with the rest.
@@ -132,10 +134,11 @@ class TagLookupResult {
 
 /// Looks up tags for the file at a path (what the File Info dialog calls),
 /// with the fingerprint cached in its tags, if any.
-typedef TagLookupFn = Future<TagLookupResult> Function(
-  String path, {
-  String cachedFingerprint,
-});
+typedef TagLookupFn =
+    Future<TagLookupResult> Function(
+      String path, {
+      String cachedFingerprint,
+    });
 
 // --- Settings ---------------------------------------------------------------
 
@@ -345,8 +348,10 @@ String _topGenre(Object? genres) {
   String best = "";
   num bestCount = 0;
   for (final genre in genres) {
-    if (genre case {"name": final String name, "count": final num count}
-        when count > bestCount) {
+    if (genre case {
+      "name": final String name,
+      "count": final num count,
+    } when count > bestCount) {
       best = name;
       bestCount = count;
     }

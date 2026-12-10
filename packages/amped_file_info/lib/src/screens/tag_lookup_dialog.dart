@@ -1,10 +1,8 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:material_ui/material_ui.dart";
-
-import "../tags/tag_lookup.dart";
-import "../tags/tag_model.dart";
 
 /// The File Info dialog's "Look up tags..." box: runs the lookup, then lists
 /// the releases it found for the user to pick one. Closes with the picked

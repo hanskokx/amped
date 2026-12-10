@@ -1,7 +1,7 @@
 import "dart:convert";
 import "dart:typed_data";
 
-import "package:amped/src/player/album_art_fetch.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 const _json = '''

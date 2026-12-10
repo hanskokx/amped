@@ -1,7 +1,9 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
 import "package:material_ui/material_ui.dart";
 
@@ -13,15 +15,12 @@ import "../common/amped_dialog.dart";
 import "../features/preferences/screens/preferences_screen.dart";
 import "../main_window/presets_window.dart";
 import "../skin/skin_views.dart";
-import "../tags/tag_io.dart";
-import "../tags/tag_lookup.dart";
 import "../vis/vis_window.dart";
 import "about_window.dart";
 import "artwork_page.dart";
 import "bug_report_page.dart";
 import "dialog_theme.dart";
 import "edit_metadata_page.dart";
-import "file_info_page.dart";
 import "playlist_search_page.dart";
 import "remote_login_page.dart";
 import "resume_page.dart";
@@ -101,11 +100,9 @@ class DialogWindowContent extends StatelessWidget {
         onClose: shell.requests.closeUpdate,
         onOpenLink: shell.requests.openLink,
       ),
-      AmpedDialog.fileInfo => FileInfoPage(
+      AmpedDialog.fileInfo => FileInfoFlow(
         key: ValueKey(shell.requests.fileInfoPath),
         path: shell.requests.fileInfoPath ?? "",
-        read: readFileTagsInBackground,
-        readPictures: readFilePicturesInBackground,
         save: shell.tags.saveFileTags,
         openImage: shell.tags.openArtworkImage,
         storeImage: shell.covers.storeCover,

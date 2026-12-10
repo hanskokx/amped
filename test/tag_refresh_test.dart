@@ -3,7 +3,7 @@ import "dart:typed_data";
 
 import "package:amped/src/player/playlist.dart";
 import "package:amped/src/player/tag_cache.dart";
-import "package:amped/src/tags/tag_io.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// A short silent 16-bit stereo 44.1 kHz WAV with an INFO title.

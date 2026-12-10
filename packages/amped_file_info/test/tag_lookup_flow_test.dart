@@ -1,8 +1,7 @@
-import "package:amped/src/dialogs/file_info_page.dart";
-import "package:amped/src/dialogs/tag_lookup_dialog.dart";
-import "package:amped/src/tags/tag_io.dart";
-import "package:amped/src/tags/tag_lookup.dart";
+import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_file_info/src/screens/tag_lookup_dialog.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -74,7 +73,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: FileInfoPage(
+          body: FileInfoFlow(
             path: "/music/a.wav",
             read: (_) async => fileTags,
             readPictures: (_) async => const FilePictures([], editable: true),

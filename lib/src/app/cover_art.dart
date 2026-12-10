@@ -3,14 +3,13 @@ import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart";
 
-import "../player/album_art_fetch.dart";
 import "../player/cover_files.dart";
 import "../player/player_state.dart";
 import "../player/playlist.dart" show readArtwork;
 import "../player/tag_cache.dart";
-import "../tags/tag_io.dart";
 
 /// Where the playing item's cover comes from and goes to: the file, the
 /// database, the folder beside it, or an online lookup that is embedded.

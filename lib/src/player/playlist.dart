@@ -8,13 +8,12 @@ import "package:amped/src/player/mp3_info.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
 
 import "../remote/remote_files.dart";
 import "../remote/remote_location.dart";
-import "../tags/stream_info.dart";
-import "../tags/tag_io.dart";
 import "tag_cache.dart";
 
 /// One playlist entry: a local file or a URL.

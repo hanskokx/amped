@@ -111,3 +111,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 ## Registered services (desktop)
 
 `DesktopServices.register` (`lib/src/app/desktop_services.dart`) builds the player, skins, media libraries, watch folders, saved playlists, source manager, play stats, ratings, playlist persistence and the visualization host once and registers them with the injector. They extend `ArcaneService`, are handed to `ArcaneApp`, and `AmpedShell` resolves them instead of building them. The handheld shell still builds its own; it moves over when its tests stop constructing it directly.
+
+## First feature: file_info
+
+`packages/amped_file_info` is the first feature package. Its barrel exports only `FileInfoFlow` and the typedefs a host passes. `FileInfoFlow` is the single entry point; the desktop dialog window and the handheld page both host it and supply what only they can do (saving and refreshing, picking and exporting images, keeping a cover in the database). `FileInfoApi` wraps every file, web and picker call and returns `Result<T, AppError>`, so the screen catches nothing. The tag reading and writing it builds on lives in the core package `amped_tags`. The screen still keeps its form state in the widget; moving the load, save and artwork lifecycle into a Bloc is the next step for this feature.

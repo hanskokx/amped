@@ -18,6 +18,8 @@ dependencies:
     path: packages/amped_classic_skin
   amped_core:
     path: packages/amped_core
+  amped_file_info:
+    path: packages/amped_file_info
   amped_jellyfin:
     path: packages/amped_jellyfin
   amped_l10n:
@@ -38,6 +40,8 @@ dependencies:
     path: packages/amped_storage
   amped_subsonic:
     path: packages/amped_subsonic
+  amped_tags:
+    path: packages/amped_tags
   amped_theme:
     path: packages/amped_theme
   amped_tray:

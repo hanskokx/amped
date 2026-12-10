@@ -1,8 +1,7 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/tags/ape_tags.dart";
-import "package:amped/src/tags/tag_io.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// APEv2 tags, and the formats that carry them or that were not read

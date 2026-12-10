@@ -1,10 +1,10 @@
 import "dart:async";
 import "dart:ui" as ui;
 
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
 
 import "album_art.dart";
-import "album_art_fetch.dart";
 import "player_state.dart";
 import "playlist.dart";
 

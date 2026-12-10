@@ -2,8 +2,7 @@ import "dart:io";
 import "dart:math" as math;
 import "dart:typed_data";
 
-import "package:amped/src/tags/tag_lookup.dart";
-import "package:amped/src/tags/tag_model.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:chromaprint_dart/chromaprint_dart.dart";
 import "package:flutter_test/flutter_test.dart";
 

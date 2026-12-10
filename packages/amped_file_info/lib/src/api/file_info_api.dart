@@ -1,0 +1,109 @@
+import "dart:typed_data";
+
+import "package:amped_core/amped_core.dart";
+import "package:amped_tags/amped_tags.dart";
+
+/// Reads the tags of a file (a background read in the app; tests pass a
+/// synchronous one).
+typedef TagReader = Future<FileTags> Function(String path);
+
+/// Saves the changed fields of a file and, when given, replaces its
+/// embedded pictures.
+typedef FileInfoSaver =
+    Future<void> Function(
+      String path,
+      Map<TagField, String> changes, {
+      List<EmbeddedPicture>? pictures,
+      Id3Edit? id3,
+    });
+
+/// Reads the pictures embedded in a file.
+typedef PictureReader = Future<FilePictures> Function(String path);
+
+/// Lets the user pick an image file; its bytes, or `null` when cancelled.
+typedef ImageOpener = Future<Uint8List?> Function();
+
+/// Lets the user save a picture to an image file.
+typedef ImageExporter = Future<void> Function(EmbeddedPicture picture);
+
+/// Finds the cover of an album online.
+typedef CoverDownloader =
+    Future<Uint8List?> Function({
+      required String artist,
+      required String album,
+    });
+
+/// What File Info asks of the world: the files, the web and the user's
+/// pickers. Every call returns a `Result`, so the screen never catches an
+/// exception.
+class FileInfoApi {
+  const FileInfoApi({
+    required this._read,
+    required this._readPictures,
+    required this._save,
+    required this._openImage,
+    required this._downloadImage,
+    required this._makeFileIcon,
+    this._exportImage,
+    this._storeImage,
+  });
+
+  final TagReader _read;
+  final PictureReader _readPictures;
+  final FileInfoSaver _save;
+  final ImageOpener _openImage;
+  final CoverDownloader _downloadImage;
+  final Future<Uint8List?> Function(Uint8List cover) _makeFileIcon;
+  final ImageExporter? _exportImage;
+  final Future<bool> Function(String path, Uint8List bytes)? _storeImage;
+
+  /// Whether a picture can be saved to a file ("Save As...").
+  bool get canExportImage => _exportImage != null;
+
+  /// Whether a cover can be kept in the database, for a file that can't hold
+  /// pictures.
+  bool get canStoreImage => _storeImage != null;
+
+  /// The tags of the file at [path].
+  Future<Result<FileTags, AppError>> tags(String path) =>
+      guard(() => _read(path));
+
+  /// The pictures embedded in the file at [path].
+  Future<Result<FilePictures, AppError>> pictures(String path) =>
+      guard(() => _readPictures(path));
+
+  /// Writes the changes. The error's message is what the user is told.
+  Future<Result<void, AppError>> save(
+    String path,
+    Map<TagField, String> changes, {
+    List<EmbeddedPicture>? pictures,
+    Id3Edit? id3,
+  }) => guard(
+    () => _save(path, changes, pictures: pictures, id3: id3),
+    map: (exception) => exception is TagWriteException
+        ? UnexpectedError(exception.message, cause: exception)
+        : null,
+  );
+
+  /// The image the user picks, or null when they cancel.
+  Future<Result<Uint8List?, AppError>> pickImage() => guard(_openImage);
+
+  /// Saves [picture] to a file the user picks.
+  Future<Result<void, AppError>> exportPicture(EmbeddedPicture picture) =>
+      guard(() async => _exportImage?.call(picture));
+
+  /// The cover of [album] by [artist] from the web, or null when none is
+  /// found.
+  Future<Result<Uint8List?, AppError>> downloadCover({
+    required String artist,
+    required String album,
+  }) => guard(() => _downloadImage(artist: artist, album: album));
+
+  /// Keeps [bytes] as the cover of [path] in the database. Whether it was.
+  Future<Result<bool, AppError>> storeCover(String path, Uint8List bytes) =>
+      guard(() async => await _storeImage?.call(path, bytes) ?? false);
+
+  /// The 32x32 file icon made from [cover], or null when it can't be made.
+  Future<Result<Uint8List?, AppError>> fileIcon(Uint8List cover) =>
+      guard(() => _makeFileIcon(cover));
+}

@@ -1,11 +1,9 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
 import "package:material_ui/material_ui.dart";
-
-import "../tags/tag_io.dart";
-import "file_info_page.dart" show TagSaver;
 
 /// Reads the tags of several files.
 typedef TagBatchReader = Future<List<FileTags>> Function(List<String> paths);

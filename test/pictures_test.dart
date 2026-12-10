@@ -3,7 +3,7 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped/src/player/playlist.dart" show readArtwork;
-import "package:amped/src/tags/tag_io.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// Embedded pictures: header parsing, and round trips through real files

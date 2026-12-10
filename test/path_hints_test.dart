@@ -1,6 +1,4 @@
-import "package:amped/src/tags/path_hints.dart";
-import "package:amped/src/tags/tag_lookup.dart";
-import "package:amped/src/tags/tag_model.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 TagCandidate _c(String album, String track, {String year = "1989"}) =>

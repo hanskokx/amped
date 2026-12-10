@@ -1,10 +1,10 @@
 import "dart:convert";
 import "dart:typed_data";
 
-import "package:amped/src/dialogs/file_info_page.dart";
-import "package:amped/src/dialogs/fingerprint_image.dart";
-import "package:amped/src/tags/tag_io.dart";
+import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_file_info/src/widgets/fingerprint_image.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:chromaprint_dart/chromaprint_dart.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -60,7 +60,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: FileInfoPage(
+          body: FileInfoFlow(
             path: "/music/a.wav",
             read: (_) async => fileTags,
             readPictures: (_) async => pictures,

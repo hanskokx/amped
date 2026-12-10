@@ -3,7 +3,7 @@ import "dart:math";
 import "dart:typed_data";
 
 import "package:amped/src/player/playlist.dart";
-import "package:amped/src/tags/stream_info.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
