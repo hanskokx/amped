@@ -1,12 +1,12 @@
-import 'package:amped_website/common/download/download.dart';
-import 'package:amped_website/common/download/release.dart';
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/home/hero/downloads/downloads_for_os.dart';
-import 'package:amped_website/home/hero/downloads/downloads_sizer.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/download.dart";
+import "package:amped_website/common/download/release.dart";
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/home/hero/downloads/downloads_for_os.dart";
+import "package:amped_website/home/hero/downloads/downloads_sizer.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class AlternativeDownloads extends StatelessComponent {
   final Release? release;
@@ -25,17 +25,17 @@ class AlternativeDownloads extends StatelessComponent {
         ..addAll([...?release?.downloads]..removeWhere((d) => d.os != Os.android));
     }
 
-    if (downloads.isEmpty) return Component.empty();
+    if (downloads.isEmpty) return const Component.empty();
 
     return div([
-      small(styles: Styles(color: AppColors.muted), [Component.text("Alternative downloads")]),
+      const small(styles: Styles(color: AppColors.muted), [Component.text("Alternative downloads")]),
       // As wide as its widest row, and centered, so the rows stay lined up
       // with each other.
       div(
         styles: Styles(
           width: Unit.fitContent,
           maxWidth: 100.percent,
-          margin: Margin.symmetric(horizontal: Unit.auto),
+          margin: const Margin.symmetric(horizontal: Unit.auto),
           textAlign: TextAlign.left,
         ),
         [

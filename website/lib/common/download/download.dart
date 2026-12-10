@@ -1,7 +1,7 @@
-import 'package:amped_website/common/download/package_format.dart';
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/package_format.dart";
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:jaspr/jaspr.dart";
 
 /// A single downloadable file from the release.
 class Download {
@@ -32,19 +32,19 @@ class Download {
   bool get isSource => format == PackageFormat.source;
 
   String get humanSize {
-    const units = ['B', 'KB', 'MB', 'GB'];
+    const units = ["B", "KB", "MB", "GB"];
     double s = size.toDouble();
     int i = 0;
     while (s >= 1024 && i < units.length - 1) {
       s /= 1024;
       i++;
     }
-    return '${s.toStringAsFixed(i == 0 ? 0 : 1)} ${units[i]}';
+    return "${s.toStringAsFixed(i == 0 ? 0 : 1)} ${units[i]}";
   }
 
   /// Returns null for files we don't recognize (checksums, etc.).
   static Download? tryParse(Map<String, dynamic> json) {
-    final String name = json['name'] as String;
+    final String name = json["name"] as String;
     final String lower = name.toLowerCase();
 
     final PackageFormat? format = _format(lower);
@@ -52,9 +52,9 @@ class Download {
 
     return Download(
       name: name,
-      url: Uri.parse(json['url'] as String),
-      size: (json['size'] as num).toInt(),
-      sha256: json['sha256'] as String,
+      url: Uri.parse(json["url"] as String),
+      size: (json["size"] as num).toInt(),
+      sha256: json["sha256"] as String,
       format: format,
       os: _os(lower, format),
       arch: _arch(lower),
@@ -62,15 +62,15 @@ class Download {
   }
 
   static PackageFormat? _format(String n) {
-    if (n.endsWith('.tar.gz') && n.contains('source')) return PackageFormat.source;
-    if (n.endsWith('.exe')) return PackageFormat.exe;
-    if (n.endsWith('.dmg')) return PackageFormat.dmg;
-    if (n.endsWith('.ipa')) return PackageFormat.ipa;
-    if (n.endsWith('.apk')) return PackageFormat.apk;
-    if (n.endsWith('.appimage')) return PackageFormat.appImage;
-    if (n.endsWith('.deb')) return PackageFormat.deb;
-    if (n.endsWith('.rpm')) return PackageFormat.rpm;
-    if (n.endsWith('.flatpak')) return PackageFormat.flatpak;
+    if (n.endsWith(".tar.gz") && n.contains("source")) return PackageFormat.source;
+    if (n.endsWith(".exe")) return PackageFormat.exe;
+    if (n.endsWith(".dmg")) return PackageFormat.dmg;
+    if (n.endsWith(".ipa")) return PackageFormat.ipa;
+    if (n.endsWith(".apk")) return PackageFormat.apk;
+    if (n.endsWith(".appimage")) return PackageFormat.appImage;
+    if (n.endsWith(".deb")) return PackageFormat.deb;
+    if (n.endsWith(".rpm")) return PackageFormat.rpm;
+    if (n.endsWith(".flatpak")) return PackageFormat.flatpak;
     return null;
   }
 
@@ -86,34 +86,36 @@ class Download {
   /// Returns null when the file is universal / not arch-specific.
   static Arch? _arch(String n) {
     Arch? arch;
-    if (n.contains('universal') || n.contains('source')) arch = null;
-    if (RegExp(r'(x86_64|x64|amd64)').hasMatch(n)) arch = Arch.x86_64;
+    if (n.contains("universal") || n.contains("source")) arch = null;
+    if (RegExp(r"(x86_64|x64|amd64)").hasMatch(n)) arch = Arch.x86_64;
     // Files use both "aarch64" (Linux) and "arm64" (Windows/macOS/iOS/deb).
     // They're the same architecture, so both map to Arch.arm64 here.
-    if (RegExp(r'(aarch64|arm64)').hasMatch(n)) arch = Arch.ARM64;
+    if (RegExp(r"(aarch64|arm64)").hasMatch(n)) arch = Arch.ARM64;
 
     return arch;
   }
 
   @encoder
   Map<String, Object?> toJson() => {
-    'name': name,
-    'url': url.toString(),
-    'size': size,
-    'sha256': sha256,
-    'os': os?.name,
-    'arch': arch?.name,
-    'format': format.toJson(),
+    "name": name,
+    "url": url.toString(),
+    "size": size,
+    "sha256": sha256,
+    "os": os?.name,
+    "arch": arch?.name,
+    "format": format.toJson(),
   };
 
+  // Jaspr's @decoder needs a static method.
   @decoder
+  // ignore: prefer_constructors_over_static_methods
   static Download fromJson(Map<String, Object?> json) => Download(
-    name: json['name'] as String,
-    url: Uri.parse(json['url'] as String),
-    size: (json['size'] as num).toInt(),
-    sha256: json['sha256'] as String,
-    os: (json['os'] as String?) != null ? Os.values.byName(json['os'] as String) : null,
-    arch: (json['arch'] as String?) != null ? Arch.values.byName(json['arch'] as String) : null,
-    format: PackageFormat.fromJson(json['format'] as String),
+    name: json["name"] as String,
+    url: Uri.parse(json["url"] as String),
+    size: (json["size"] as num).toInt(),
+    sha256: json["sha256"] as String,
+    os: (json["os"] as String?) != null ? Os.values.byName(json["os"] as String) : null,
+    arch: (json["arch"] as String?) != null ? Arch.values.byName(json["arch"] as String) : null,
+    format: PackageFormat.fromJson(json["format"] as String),
   );
 }

@@ -1,9 +1,9 @@
-import 'package:jaspr/client.dart';
+import "package:jaspr/client.dart";
 
-import 'main.client.options.dart';
+import "main.client.options.dart";
 
 void main() {
   Jaspr.initializeApp(options: defaultClientOptions);
 
-  runApp(ClientApp());
+  runApp(const ClientApp());
 }

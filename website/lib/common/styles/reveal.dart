@@ -1,9 +1,9 @@
-import 'dart:async';
+import "dart:async";
 
-import 'package:amped_website/common/observers/reveal_observer.dart';
-import 'package:amped_website/common/observers/visibility_observer.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/observers/reveal_observer.dart";
+import "package:amped_website/common/observers/visibility_observer.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// Fades and slides [children] in the first time they scroll into view.
 ///
@@ -21,7 +21,7 @@ import 'package:jaspr/jaspr.dart';
 class Reveal extends StatefulComponent {
   const Reveal(
     this.children, {
-    this.tag = 'div',
+    this.tag = "div",
     this.delayMs = 120,
     this.id,
     this.classes,
@@ -44,11 +44,11 @@ class Reveal extends StatefulComponent {
   /// Marks the root element once the page can reveal, so nothing is hidden
   /// when JavaScript is off. Set by [RevealObserver.headScript] before the
   /// first paint, and again by [RevealObserver] once it runs.
-  static const String readyClass = 'reveal-ready';
+  static const String readyClass = "reveal-ready";
 
   static Transition transitionFor(Duration delay) => Transition.combine([
-    Transition('opacity', duration: duration, delay: delay, curve: Curve.ease),
-    Transition('transform', duration: duration, delay: delay, curve: Curve.ease),
+    Transition("opacity", duration: duration, delay: delay, curve: Curve.ease),
+    Transition("transform", duration: duration, delay: delay, curve: Curve.ease),
   ]);
 
   @override
@@ -56,13 +56,13 @@ class Reveal extends StatefulComponent {
 
   @css
   static List<StyleRule> get styleRules => [
-    css('.reveal').styles(transition: transitionFor(Duration.zero)),
-    css('.$readyClass .reveal:not(.revealed)').styles(
+    css(".reveal").styles(transition: transitionFor(Duration.zero)),
+    css(".$readyClass .reveal:not(.revealed)").styles(
       opacity: 0,
       transform: Transform.translate(x: 0.px, y: 28.px),
     ),
-    css.media(MediaQuery.raw('(prefers-reduced-motion: reduce)'), [
-      css('.$readyClass .reveal:not(.revealed)').styles(
+    css.media(const MediaQuery.raw("(prefers-reduced-motion: reduce)"), [
+      css(".$readyClass .reveal:not(.revealed)").styles(
         opacity: 1,
         transform: Transform.none,
       ),
@@ -123,7 +123,7 @@ class _RevealState extends State<Reveal> {
       key: _key,
       tag: component.tag,
       id: component.id,
-      classes: ['reveal', if (_seen) 'revealed', ?component.classes].join(' '),
+      classes: ["reveal", if (_seen) "revealed", ?component.classes].join(" "),
       styles: Styles.combine([
         ?component.styles,
         Styles(transition: Reveal.transitionFor(Duration(milliseconds: component.delayMs))),

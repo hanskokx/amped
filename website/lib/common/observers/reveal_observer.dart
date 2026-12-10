@@ -1,6 +1,6 @@
-import 'package:jaspr/jaspr.dart';
+import "package:jaspr/jaspr.dart";
 
-import 'reveal_observer_stub.dart' if (dart.library.js_interop) 'reveal_observer_web.dart' as impl;
+import "reveal_observer_stub.dart" if (dart.library.js_interop) "reveal_observer_web.dart" as impl;
 
 /// Reveals every server-rendered `Reveal` on the page as it scrolls into view.
 ///

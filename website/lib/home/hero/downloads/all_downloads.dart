@@ -1,11 +1,11 @@
-import 'package:amped_website/common/download/release.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/button.dart';
-import 'package:amped_website/home/hero/downloads/download_platform_selector.dart';
-import 'package:amped_website/home/hero/downloads/downloads_for_os.dart';
-import 'package:amped_website/home/hero/downloads/downloads_sizer.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/release.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/styles/button.dart";
+import "package:amped_website/home/hero/downloads/download_platform_selector.dart";
+import "package:amped_website/home/hero/downloads/downloads_for_os.dart";
+import "package:amped_website/home/hero/downloads/downloads_sizer.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class AllDownloads extends StatefulComponent {
   const AllDownloads({required this.release, super.key});
@@ -30,7 +30,7 @@ class _AllDownloadsState extends State<AllDownloads> {
   @override
   Component build(BuildContext context) {
     if (component.release == null) {
-      return Component.empty();
+      return const Component.empty();
     }
 
     final List<Os> oses = [...?component.release?.availableOs]
@@ -61,29 +61,29 @@ class _AllDownloadsState extends State<AllDownloads> {
           events: events(
             onClick: () => setState(() => open = !open),
           ),
-          [Component.text("All Downloads")],
+          const [Component.text("All Downloads")],
         ),
         // Always there, so that it can fold away: closed, it has no height
         // and can't be reached.
         div(
           styles: Styles(
             display: Display.grid,
-            transition: Transition('grid-template-rows', duration: _duration, curve: Curve.easeInOut),
+            transition: const Transition("grid-template-rows", duration: _duration, curve: Curve.easeInOut),
             gridTemplate: GridTemplate(rows: GridTracks([GridTrack(TrackSize.fr(open ? 1 : 0))])),
           ),
           [
             div(
-              attributes: {if (!open) 'inert': ''},
+              attributes: {if (!open) "inert": ""},
               styles: Styles(
                 minHeight: Unit.zero,
                 opacity: open ? 1 : 0,
                 visibility: open ? Visibility.visible : Visibility.hidden,
                 overflow: Overflow.hidden,
-                transition: Transition.combine([
-                  Transition('opacity', duration: _duration, curve: Curve.easeInOut),
-                  Transition('transform', duration: _duration, curve: Curve.easeInOut),
+                transition: const Transition.combine([
+                  Transition("opacity", duration: _duration, curve: Curve.easeInOut),
+                  Transition("transform", duration: _duration, curve: Curve.easeInOut),
                   // Hidden only once it has faded and folded.
-                  Transition('visibility', duration: _duration),
+                  Transition("visibility", duration: _duration),
                 ]),
                 transform: Transform.translate(y: open ? Unit.zero : (-12).px),
               ),
@@ -95,7 +95,7 @@ class _AllDownloadsState extends State<AllDownloads> {
                     width: Unit.fitContent,
                     maxWidth: 100.percent,
                     padding: Padding.zero,
-                    margin: Margin.symmetric(horizontal: Unit.auto),
+                    margin: const Margin.symmetric(horizontal: Unit.auto),
                     listStyle: ListStyle.none,
                     textAlign: TextAlign.left,
                   ),

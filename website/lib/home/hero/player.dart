@@ -1,10 +1,10 @@
-import 'dart:async';
-import 'dart:math' as math;
+import "dart:async";
+import "dart:math" as math;
 
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart' hide Element;
-import 'package:universal_web/js_interop.dart';
-import 'package:universal_web/web.dart' hide Animation;
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart" hide Element;
+import "package:universal_web/js_interop.dart";
+import "package:universal_web/web.dart" hide Animation;
 
 /// A picture of a skin, with a canvas animated over it in pure Dart.
 ///
@@ -37,44 +37,44 @@ class Player extends StatefulComponent {
   /// grid placement) is up to the page, e.g. `.hero .stage { max-width: 400px }`.
   @css
   static List<StyleRule> get styles => [
-    css('.stage').styles(
+    css(".stage").styles(
       width: 100.percent,
       justifySelf: JustifySelf.center,
     ),
     // The perspective lives in the transform itself, so the tilt can be
     // typed and driven straight from state.
-    css('.tilt').styles(
-      transition: Transition(
-        'transform',
+    css(".tilt").styles(
+      transition: const Transition(
+        "transform",
         duration: Duration(milliseconds: 250),
         curve: Curve.easeOut,
       ),
     ),
-    css('.player').styles(
-      position: Position.relative(),
+    css(".player").styles(
+      position: const Position.relative(),
       filter: Filter.dropShadow(
         offsetX: Unit.zero,
         offsetY: 30.px,
         spread: 45.px,
-        color: Color.rgba(0, 0, 0, 0.6),
+        color: const Color.rgba(0, 0, 0, 0.6),
       ),
-      animation: Animation(
-        name: 'player-float',
+      animation: const Animation(
+        name: "player-float",
         duration: Duration(seconds: 7),
         curve: Curve.easeInOut,
         count: double.infinity,
       ),
       lineHeight: Unit.zero,
     ),
-    css('.player picture').styles(display: Display.block),
-    css('.player img, .player canvas').styles(
+    css(".player picture").styles(display: Display.block),
+    css(".player img, .player canvas").styles(
       width: 100.percent,
       height: Unit.auto,
       // No typed `image-rendering` in Styles.
-      raw: {'image-rendering': 'pixelated'},
+      raw: {"image-rendering": "pixelated"},
     ),
-    css('.player canvas').styles(
-      position: Position.absolute(
+    css(".player canvas").styles(
+      position: const Position.absolute(
         top: Unit.zero,
         left: Unit.zero,
         right: Unit.zero,
@@ -83,13 +83,13 @@ class Player extends StatefulComponent {
       height: 100.percent,
     ),
     StyleRule.keyframes(
-      name: 'player-float',
+      name: "player-float",
       styles: {
-        '50%': Styles(transform: Transform.translate(y: (-12).px)),
+        "50%": Styles(transform: Transform.translate(y: (-12).px)),
       },
     ),
-    css('@media (prefers-reduced-motion: reduce)', [
-      css('.player').styles(animation: Animation.none),
+    css("@media (prefers-reduced-motion: reduce)", [
+      css(".player").styles(animation: Animation.none),
     ]),
   ];
 }
@@ -120,7 +120,7 @@ class _PlayerState extends State<Player> {
   void initState() {
     super.initState();
     if (!kIsWeb) return;
-    _still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    _still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     unawaited(_start());
   }
 
@@ -175,7 +175,7 @@ class _PlayerState extends State<Player> {
   void _attach(HTMLCanvasElement canvas) {
     _observer?.disconnect();
     _canvas = canvas;
-    _ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    _ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 
     if (_still) {
       _render(1.3);
@@ -248,7 +248,7 @@ class _PlayerState extends State<Player> {
 
   void _release(Event event) {
     if (_still) return;
-    final touch = (event as PointerEvent).pointerType == 'touch';
+    final touch = (event as PointerEvent).pointerType == "touch";
     // A finger leaves as soon as it lifts, so a tap holds the lean a moment.
     _rest = Timer(Duration(milliseconds: touch ? 450 : 0), () {
       if (_disposed) return;
@@ -262,16 +262,16 @@ class _PlayerState extends State<Player> {
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'stage',
-      attributes: {'data-tilt': ''},
+      classes: "stage",
+      attributes: const {"data-tilt": ""},
       events: {
-        'pointermove': _lean,
-        'pointerdown': _lean,
-        'pointerleave': _release,
+        "pointermove": _lean,
+        "pointerdown": _lean,
+        "pointerleave": _release,
       },
       [
         div(
-          classes: 'tilt',
+          classes: "tilt",
           styles: Styles(
             transform: Transform.combine([
               Transform.perspective(1200.px),
@@ -279,22 +279,22 @@ class _PlayerState extends State<Player> {
             ]),
           ),
           [
-            div(classes: 'player', [
+            div(classes: "player", [
               img(
-                src: 'images/${component.name}.png',
+                src: "images/${component.name}.png",
                 alt: component.description,
                 width: component.width,
                 height: component.height,
               ),
               Component.element(
-                tag: 'canvas',
+                tag: "canvas",
                 key: _canvasKey,
                 attributes: {
-                  'width': '${component.width}',
-                  'height': '${component.height}',
-                  'data-player': component.name,
-                  'data-skin-width': '${component.skinWidth}',
-                  'aria-hidden': 'true',
+                  "width": "${component.width}",
+                  "height": "${component.height}",
+                  "data-player": component.name,
+                  "data-skin-width": "${component.skinWidth}",
+                  "aria-hidden": "true",
                 },
               ),
             ]),
@@ -319,13 +319,13 @@ typedef _Draw = void Function(CanvasRenderingContext2D ctx, double t);
 
 /// The same made-up songs the skin renderer puts in its pictures.
 const _tracks = <(String, int)>[
-  ('Neon Harbor - Midnight Static', 222),
-  ('The Paper Satellites - Glass Orchard', 245),
-  ('Velvet Arcade - Lo-Fi Sunrise', 178),
-  ('Marlow and the Echoes - Paper Planes', 211),
-  ('Juniper Static - Golden Hour', 257),
-  ('Cassette Dreams - Slow Motion', 189),
-  ('Orbit Garden - Night Bloom', 302),
+  ("Neon Harbor - Midnight Static", 222),
+  ("The Paper Satellites - Glass Orchard", 245),
+  ("Velvet Arcade - Lo-Fi Sunrise", 178),
+  ("Marlow and the Echoes - Paper Planes", 211),
+  ("Juniper Static - Golden Hour", 257),
+  ("Cassette Dreams - Slow Motion", 189),
+  ("Orbit Garden - Night Bloom", 302),
 ];
 
 /// How long each one "plays" before the next.
@@ -373,7 +373,7 @@ Future<HTMLImageElement> _load(String src) {
   final done = Completer<HTMLImageElement>();
   final image = HTMLImageElement();
   image.onLoad.first.then((_) => done.complete(image));
-  image.onError.first.then((_) => done.completeError('Could not load $src'));
+  image.onError.first.then((_) => done.completeError("Could not load $src"));
   image.src = src;
   return done.future;
 }
@@ -382,26 +382,26 @@ void _fill(CanvasRenderingContext2D ctx, String color) => ctx.fillStyle = color.
 
 // --- The classic skin ------------------------------------------------------
 
-final _skins = <String, Future<_Draw> Function()>{'classic': _classic};
+final _skins = <String, Future<_Draw> Function()>{"classic": _classic};
 
 /// viscolor.txt, from the top of the analyzer to the bottom.
 const _visColors = [
-  '#ef3110',
-  '#ce2910',
-  '#d65a00',
-  '#d66600',
-  '#d67300',
-  '#c67b08',
-  '#dea518',
-  '#d6b521',
-  '#bdde29',
-  '#94de21',
-  '#29ce10',
-  '#32be10',
-  '#39b510',
-  '#319c08',
-  '#299400',
-  '#188408',
+  "#ef3110",
+  "#ce2910",
+  "#d65a00",
+  "#d66600",
+  "#d67300",
+  "#c67b08",
+  "#dea518",
+  "#d6b521",
+  "#bdde29",
+  "#94de21",
+  "#29ce10",
+  "#32be10",
+  "#39b510",
+  "#319c08",
+  "#299400",
+  "#188408",
 ];
 
 /// Where each character is in text.bmp: 5x6 cells.
@@ -412,7 +412,7 @@ const _fontRows = [
 
 Future<_Draw> _classic() async {
   final [numbers, text, posbar, playpaus] = await Future.wait(
-    ['numbers', 'text', 'posbar', 'playpaus'].map((n) => _load('images/skins/$n.png')),
+    ["numbers", "text", "posbar", "playpaus"].map((n) => _load("images/skins/$n.png")),
   );
   final bars = _Spectrum(19);
 
@@ -443,7 +443,7 @@ Future<_Draw> _classic() async {
     final now = _song(t);
 
     // The play indicator, over the picture's "stopped" one.
-    _fill(ctx, '#000');
+    _fill(ctx, "#000");
     ctx.fillRect(26, 28, 9, 9);
     ctx.drawImage(playpaus, 0, 0, 9, 9, 26, 28, 9, 9);
 
@@ -468,16 +468,16 @@ Future<_Draw> _classic() async {
         ctx.fillRect(24 + i * 4, 43 + row, 3, 1);
       }
       final peak = (bars.peaks[i] * 15).round();
-      _fill(ctx, '#969696');
+      _fill(ctx, "#969696");
       ctx.fillRect(24 + i * 4, 58 - peak, 3, 1);
     }
 
     // The title, scrolling five characters a second.
-    final line = '${now.index + 1}. ${now.title} (${_clock(now.length)})  ***  ';
+    final line = "${now.index + 1}. ${now.title} (${_clock(now.length)})  ***  ";
     final from = ((t % _trackSeconds) * 5).floor() % line.length;
     write(ctx, (line + line).substring(from, from + 30), 112, 27);
-    write(ctx, '320', 111, 43);
-    write(ctx, '44', 156, 43);
+    write(ctx, "320", 111, 43);
+    write(ctx, "44", 156, 43);
 
     // The seek bar.
     ctx.drawImage(posbar, 0, 0, 248, 10, 16, 72, 248, 10);
@@ -485,19 +485,19 @@ Future<_Draw> _classic() async {
     ctx.drawImage(posbar, 248, 0, 29, 10, 16 + along, 72, 29, 10);
 
     // The playlist, 232 pixels down, in pledit.txt's colors.
-    ctx.font = '9px Arial, Helvetica, sans-serif';
-    ctx.textBaseline = 'middle';
+    ctx.font = "9px Arial, Helvetica, sans-serif";
+    ctx.textBaseline = "middle";
     for (final (i, (title, length)) in _tracks.indexed) {
       final y = 254 + i * 13;
       final current = i == now.index;
-      _fill(ctx, current ? '#0000c6' : '#000');
+      _fill(ctx, current ? "#0000c6" : "#000");
       ctx.fillRect(12, y, 243, 13);
-      _fill(ctx, current ? '#fff' : '#0f0');
-      ctx.textAlign = 'left';
-      ctx.fillText('${i + 1}. $title', 14, y + 7);
-      ctx.textAlign = 'right';
+      _fill(ctx, current ? "#fff" : "#0f0");
+      ctx.textAlign = "left";
+      ctx.fillText("${i + 1}. $title", 14, y + 7);
+      ctx.textAlign = "right";
       ctx.fillText(_clock(length), 253, y + 7);
     }
-    write(ctx, '${_clock(now.position)}/26:44', 133, 436);
+    write(ctx, "${_clock(now.position)}/26:44", 133, 436);
   };
 }

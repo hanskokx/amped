@@ -1,22 +1,22 @@
-import 'package:amped_website/common/components/chips.dart';
+import "package:amped_website/common/components/chips.dart";
 
 /// The kinds of audio file and playlist Amped can play on computers.
 enum AudioFormat implements ChipLabel {
-  mp3('MP3'),
-  flac('FLAC'),
-  oggVorbis('Ogg Vorbis'),
-  opus('Opus'),
-  wav('WAV'),
-  speex('Speex'),
-  oggFlac('Ogg FLAC'),
-  monkeysAudio('Monkey\'s Audio'),
-  musepack('Musepack'),
-  wavPack('WavPack'),
-  tta('TTA'),
-  tak('TAK'),
-  optimFrog('OptimFROG'),
-  m3u('M3U'),
-  pls('PLS');
+  mp3("MP3"),
+  flac("FLAC"),
+  oggVorbis("Ogg Vorbis"),
+  opus("Opus"),
+  wav("WAV"),
+  speex("Speex"),
+  oggFlac("Ogg FLAC"),
+  monkeysAudio("Monkey's Audio"),
+  musepack("Musepack"),
+  wavPack("WavPack"),
+  tta("TTA"),
+  tak("TAK"),
+  optimFrog("OptimFROG"),
+  m3u("M3U"),
+  pls("PLS");
 
   const AudioFormat(this.label);
 

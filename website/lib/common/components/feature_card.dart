@@ -1,8 +1,8 @@
-import 'package:amped_website/common/components/equalizer_bars.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/reveal.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/equalizer_bars.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/reveal.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// A titled card that reveals itself. Pointed at, its outline lights up and
 /// its [EqualizerBars], if it has them, play.
@@ -29,7 +29,7 @@ class FeatureCard extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return Reveal(
-      classes: 'feature-card',
+      classes: "feature-card",
       delayMs: delayMs,
       styles: Styles(
         display: Display.flex,
@@ -48,7 +48,7 @@ class FeatureCard extends StatelessComponent {
           [Component.text(title)],
         ),
         p(
-          styles: Styles(margin: Spacing.zero, color: AppColors.muted),
+          styles: const Styles(margin: Spacing.zero, color: AppColors.muted),
           [Component.text(description)],
         ),
         ?footer,
@@ -58,9 +58,9 @@ class FeatureCard extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css('.feature-card:hover').styles(
+    css(".feature-card:hover").styles(
       border: Border.all(style: BorderStyle.solid, color: AppColors.accentSoftest, width: 1.px),
     ),
-    ...EqualizerBars.playWhen('.feature-card:hover'),
+    ...EqualizerBars.playWhen(".feature-card:hover"),
   ];
 }

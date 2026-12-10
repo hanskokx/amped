@@ -1,6 +1,6 @@
-import 'package:amped_website/common/links.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/links.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class GooglePlay extends StatelessComponent {
   const GooglePlay({super.key});
@@ -20,8 +20,8 @@ class GooglePlay extends StatelessComponent {
               width: Unit.auto,
               height: 100.percent,
             ),
-            src: '/images/google-play-badge.svg',
-            alt: 'Google Play logo',
+            src: "/images/google-play-badge.svg",
+            alt: "Google Play logo",
           ),
         ],
       ),

@@ -1,5 +1,5 @@
-import 'package:universal_web/js_interop.dart';
-import 'package:universal_web/web.dart';
+import "package:universal_web/js_interop.dart";
+import "package:universal_web/web.dart";
 
 void Function() observeVisible(Object node, void Function() onVisible) {
   final observer = IntersectionObserver(

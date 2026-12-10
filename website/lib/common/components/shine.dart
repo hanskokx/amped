@@ -1,22 +1,22 @@
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/linear_gradient.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// The words of a heading whose colors shift.
 class Shine extends StatelessComponent {
   final String words;
 
-  Shine(this.words, {super.key});
+  const Shine(this.words, {super.key});
 
   @override
   Component build(BuildContext context) {
     return span(
-      classes: 'shine',
+      classes: "shine",
       styles: Styles(
         display: Display.inlineBlock,
-        animation: Animation(
-          name: 'shine',
+        animation: const Animation(
+          name: "shine",
           duration: Duration(seconds: 7),
           curve: Curve.linear,
           direction: AnimationDirection.normal,
@@ -30,7 +30,7 @@ class Shine extends StatelessComponent {
             AppColors.accentSoft,
           ],
         ),
-        backgroundSize: BackgroundSize.sides(
+        backgroundSize: const BackgroundSize.sides(
           Unit.percent(200),
           Unit.percent(100),
         ),
@@ -42,14 +42,14 @@ class Shine extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css.keyframes('shine', {
-      '0%': Styles(
+    css.keyframes("shine", {
+      "0%": const Styles(
         backgroundPosition: BackgroundPosition(
           offsetX: Unit.percent(0),
           offsetY: Unit.percent(50),
         ),
       ),
-      '100%': Styles(
+      "100%": const Styles(
         backgroundPosition: BackgroundPosition(
           offsetX: Unit.percent(200),
           offsetY: Unit.percent(50),

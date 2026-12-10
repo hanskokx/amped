@@ -1,6 +1,6 @@
-import 'package:amped_website/common/components/platform_info_provider.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/platform_info_provider.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:jaspr/jaspr.dart";
 
 class DownloadPlatformScope extends InheritedComponent {
   const DownloadPlatformScope({
@@ -15,7 +15,7 @@ class DownloadPlatformScope extends InheritedComponent {
 
   static DownloadPlatformScope _scopeOf(BuildContext context) {
     final scope = context.dependOnInheritedComponentOfExactType<DownloadPlatformScope>();
-    assert(scope != null, 'No DownloadPlatformScope found in context');
+    assert(scope != null, "No DownloadPlatformScope found in context");
     return scope!;
   }
 
@@ -29,7 +29,7 @@ class DownloadPlatformScope extends InheritedComponent {
   /// so it's safe to call from event handlers.
   static void set(BuildContext context, Os os) {
     final scope = context.dependOnInheritedComponentOfExactType<DownloadPlatformScope>();
-    assert(scope != null, 'No DownloadPlatformScope found in context');
+    assert(scope != null, "No DownloadPlatformScope found in context");
     scope!.setOs(os);
   }
 

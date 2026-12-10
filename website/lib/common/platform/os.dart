@@ -1,10 +1,10 @@
-import 'package:amped_website/common/platform/badges/os/android.dart';
-import 'package:amped_website/common/platform/badges/os/ios.dart';
-import 'package:amped_website/common/platform/badges/os/linux.dart';
-import 'package:amped_website/common/platform/badges/os/macos.dart';
-import 'package:amped_website/common/platform/badges/os/windows.dart';
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/web.dart';
+import "package:amped_website/common/platform/badges/os/android.dart";
+import "package:amped_website/common/platform/badges/os/ios.dart";
+import "package:amped_website/common/platform/badges/os/linux.dart";
+import "package:amped_website/common/platform/badges/os/macos.dart";
+import "package:amped_website/common/platform/badges/os/windows.dart";
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/web.dart";
 
 enum Os {
   windows("Windows", false, Windows()),
@@ -27,27 +27,27 @@ enum Os {
     final Navigator navigator = window.navigator;
     final String ua = navigator.userAgent;
 
-    if (RegExp(r'iPhone|iPad|iPod').hasMatch(ua)) {
+    if (RegExp(r"iPhone|iPad|iPod").hasMatch(ua)) {
       return Os.ios;
     }
 
-    if (ua.contains('Android')) {
+    if (ua.contains("Android")) {
       return Os.android;
     }
 
-    if (ua.contains('CrOS')) {
+    if (ua.contains("CrOS")) {
       return Os.chromeos;
     }
 
-    if (ua.contains('Windows')) {
+    if (ua.contains("Windows")) {
       return Os.windows;
     }
 
-    if (ua.contains('Macintosh')) {
+    if (ua.contains("Macintosh")) {
       return navigator.maxTouchPoints > 1 ? Os.ios : Os.macos;
     }
 
-    if (ua.contains('Linux') || ua.contains('X11')) {
+    if (ua.contains("Linux") || ua.contains("X11")) {
       return Os.linux;
     }
 

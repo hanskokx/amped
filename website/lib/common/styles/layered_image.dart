@@ -1,4 +1,4 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 /// Several background images stacked, the first on top.
 class LayeredImageStyle implements ImageStyle {
@@ -7,5 +7,5 @@ class LayeredImageStyle implements ImageStyle {
   final List<ImageStyle> layers;
 
   @override
-  String get value => [for (final layer in layers) layer.value].join(', ');
+  String get value => [for (final layer in layers) layer.value].join(", ");
 }

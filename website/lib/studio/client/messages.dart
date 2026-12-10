@@ -1,7 +1,7 @@
 /// What the studio's page and its preview worker send each other.
 library;
 
-import 'dart:js_interop';
+import "dart:js_interop";
 
 /// A message either way. [t] says what it is: the page sends `load` and
 /// `frame`, and the worker answers each with `loaded`, `picture` or `failed`.

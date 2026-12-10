@@ -1,6 +1,6 @@
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/colors.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// Something a [Chips] list can show as a chip.
 abstract interface class ChipLabel {
@@ -26,7 +26,7 @@ class Chips extends StatelessComponent {
   Component build(BuildContext context) {
     return ul(
       // `chips` lets a section that centers its text center these too.
-      classes: 'chips',
+      classes: "chips",
       styles: Styles(
         display: Display.flex,
         maxWidth: maxWidth,
@@ -46,8 +46,8 @@ class Chips extends StatelessComponent {
               radius: BorderRadius.circular(99.px),
               fontFamily: const FontFamily.list([
                 FontFamilies.uiMonospace,
-                FontFamily('Menlo'),
-                FontFamily('Consolas'),
+                FontFamily("Menlo"),
+                FontFamily("Consolas"),
                 FontFamilies.monospace,
               ]),
               fontSize: 0.85.rem,

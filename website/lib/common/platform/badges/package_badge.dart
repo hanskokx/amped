@@ -1,7 +1,7 @@
-import 'package:amped_website/common/download/package_format.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/package_format.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class PackageBadge extends StatelessComponent {
   final PackageFormat? format;

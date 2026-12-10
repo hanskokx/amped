@@ -1,5 +1,5 @@
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
 
 class PlatformInfo {
   const PlatformInfo({
@@ -21,14 +21,14 @@ class PlatformInfo {
 
   String get archLabel => switch (os) {
     Os.ios || Os.macos => switch (arch) {
-      Arch.ARM64 => '(Apple Silicon)',
-      _ => '(Universal)',
+      Arch.ARM64 => "(Apple Silicon)",
+      _ => "(Universal)",
     },
     Os.windows || Os.linux => switch (arch) {
-      Arch.ARM64 => '(ARM)',
-      _ => '',
+      Arch.ARM64 => "(ARM)",
+      _ => "",
     },
-    _ => '',
+    _ => "",
   };
 
   @override

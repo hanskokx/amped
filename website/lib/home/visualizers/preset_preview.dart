@@ -1,13 +1,13 @@
-import 'dart:async';
+import "dart:async";
 
-import 'package:amped_website/common/components/pause_overlay.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/home/visualizers/preset_preview_stub.dart'
-    if (dart.library.js_interop) 'package:amped_website/home/visualizers/preset_preview_web.dart'
+import "package:amped_website/common/components/pause_overlay.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/home/visualizers/preset_preview_stub.dart"
+    if (dart.library.js_interop) "package:amped_website/home/visualizers/preset_preview_web.dart"
     as impl;
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/web.dart' show HTMLCanvasElement, window;
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/web.dart" show HTMLCanvasElement, window;
 
 /// A visualizer preset running, drawn by the same engine as the studio's
 /// preview and the app, to the studio's demo sound.
@@ -31,11 +31,11 @@ class PresetPreview extends StatefulComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css('.preset-stage').styles(
+    css(".preset-stage").styles(
       display: Display.block,
-      position: Position.relative(),
+      position: const Position.relative(),
       width: 100.percent,
-      aspectRatio: AspectRatio(16, 9),
+      aspectRatio: const AspectRatio(16, 9),
       border: Border.all(style: BorderStyle.solid, color: AppColors.line, width: 1.px),
       radius: BorderRadius.circular(16.px),
       overflow: Overflow.hidden,
@@ -43,13 +43,13 @@ class PresetPreview extends StatefulComponent {
         offsetX: Unit.zero,
         offsetY: 30.px,
         blur: 60.px,
-        color: Color.rgba(0, 0, 0, 0.45),
+        color: const Color.rgba(0, 0, 0, 0.45),
       ),
-      backgroundColor: Color.rgba(9, 7, 16, 1),
+      backgroundColor: const Color.rgba(9, 7, 16, 1),
     ),
-    css('.preset-canvas').styles(
+    css(".preset-canvas").styles(
       display: Display.block,
-      position: Position.absolute(top: Unit.zero, left: Unit.zero),
+      position: const Position.absolute(top: Unit.zero, left: Unit.zero),
       width: 100.percent,
       height: 100.percent,
     ),
@@ -72,7 +72,7 @@ class _PresetPreviewState extends State<PresetPreview> {
   void initState() {
     super.initState();
     if (!kIsWeb) return;
-    _still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    _still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     context.binding.addPostFrameCallback(_start);
     // In development, Jaspr can swap in freshly rendered HTML and reload the
     // components onto it, which replaces the canvas that was being drawn to.
@@ -125,16 +125,16 @@ class _PresetPreviewState extends State<PresetPreview> {
 
   @override
   Component build(BuildContext context) {
-    return div(classes: 'preset-stage', [
+    return div(classes: "preset-stage", [
       Component.element(
-        tag: 'canvas',
+        tag: "canvas",
         key: _canvasKey,
-        classes: 'preset-canvas',
+        classes: "preset-canvas",
         attributes: {
-          'role': 'img',
-          'aria-label': _still
-              ? 'A frame of the ${component.name} visualizer'
-              : 'The ${component.name} visualizer running',
+          "role": "img",
+          "aria-label": _still
+              ? "A frame of the ${component.name} visualizer"
+              : "The ${component.name} visualizer running",
         },
       ),
       if (!_still) PauseOverlay(paused: _paused, onClick: _toggle),

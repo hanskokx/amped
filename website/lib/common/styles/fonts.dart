@@ -1,4 +1,4 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 abstract class Fonts {
   /// The site's own text: whatever the system uses for its interface.
@@ -7,10 +7,10 @@ abstract class Fonts {
   /// Code and numbers that line up.
   static const FontFamily code = FontFamily.list([
     FontFamilies.uiMonospace,
-    FontFamily('SFMono-Regular'),
-    FontFamily('Menlo'),
-    FontFamily('Consolas'),
-    FontFamily('Liberation Mono'),
+    FontFamily("SFMono-Regular"),
+    FontFamily("Menlo"),
+    FontFamily("Consolas"),
+    FontFamily("Liberation Mono"),
     FontFamilies.monospace,
   ]);
 }

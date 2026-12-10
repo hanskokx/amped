@@ -1,6 +1,6 @@
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/js_interop.dart';
-import 'package:universal_web/web.dart';
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/js_interop.dart";
+import "package:universal_web/web.dart";
 
 enum Arch {
   x86_64,
@@ -16,17 +16,17 @@ enum Arch {
     final _NavigatorUAData? uaData = (window.navigator as _NavigatorUA).userAgentData;
     if (uaData == null) return Arch.unknown;
 
-    final JSArray<JSString> hints = ['architecture'.toJS].toJS;
+    final JSArray<JSString> hints = ["architecture".toJS].toJS;
     final _HighEntropyValues values = await uaData.getHighEntropyValues(hints).toDart;
     final String? arch = values.architecture;
 
     switch (arch) {
-      case 'x86':
-      case 'x86_64':
+      case "x86":
+      case "x86_64":
         return Arch.x86_64;
-      case 'aarch64':
-      case 'arm':
-      case 'arm64':
+      case "aarch64":
+      case "arm":
+      case "arm64":
         return Arch.ARM64;
       default:
         return Arch.unknown;

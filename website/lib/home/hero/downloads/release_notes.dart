@@ -1,6 +1,6 @@
-import 'package:amped_website/common/download/release.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/release.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class ReleaseNotes extends StatelessComponent {
   final Release? release;
@@ -9,7 +9,7 @@ class ReleaseNotes extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    if (release == null) return Component.empty();
+    if (release == null) return const Component.empty();
 
     return div(
       styles: Styles(

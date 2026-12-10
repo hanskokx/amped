@@ -1,4 +1,4 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 class LinearGradientStyle implements ImageStyle {
   final Angle? angle;
@@ -9,8 +9,8 @@ class LinearGradientStyle implements ImageStyle {
   final List<Unit>? positions;
 
   const LinearGradientStyle({
-    this.angle,
     required this.stops,
+    this.angle,
     this.positions,
   }) : assert(positions == null || positions.length == stops.length);
 
@@ -19,7 +19,7 @@ class LinearGradientStyle implements ImageStyle {
     final parts = [
       if (angle case final a?) a.value,
       for (final (i, stop) in stops.indexed)
-        if (positions case final p?) '${stop.value} ${p[i].value}' else stop.value,
+        if (positions case final p?) "${stop.value} ${p[i].value}" else stop.value,
     ];
     return 'linear-gradient(${parts.join(', ')})';
   }

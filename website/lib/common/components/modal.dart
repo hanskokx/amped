@@ -1,6 +1,6 @@
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/web.dart';
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/web.dart";
 
 /// A simple modal dialog with a blurred, dimmed backdrop.
 ///
@@ -34,8 +34,8 @@ class Modal extends StatefulComponent {
 class _ModalState extends State<Modal> {
   // Shared, so two modals open at once don't unlock each other.
   static int _locks = 0;
-  static String _prevOverflow = '';
-  static String _prevPadding = '';
+  static String _prevOverflow = "";
+  static String _prevPadding = "";
 
   bool _locked = false;
 
@@ -77,8 +77,8 @@ class _ModalState extends State<Modal> {
 
     _prevOverflow = root.style.overflow;
     _prevPadding = body.style.paddingRight;
-    root.style.overflow = 'hidden';
-    if (scrollbar > 0) body.style.paddingRight = '${scrollbar}px';
+    root.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = "${scrollbar}px";
   }
 
   void _unlock() {
@@ -97,22 +97,22 @@ class _ModalState extends State<Modal> {
     return div(
       styles: Styles(
         display: Display.flex,
-        position: Position.fixed(
+        position: const Position.fixed(
           top: Unit.zero,
           right: Unit.zero,
           bottom: Unit.zero,
           left: Unit.zero,
         ),
-        zIndex: ZIndex(1_000_000),
+        zIndex: const ZIndex(1_000_000),
         padding: Padding.all(32.px),
         boxSizing: BoxSizing.borderBox,
-        overflow: Overflow.only(y: Overflow.auto),
+        overflow: const Overflow.only(y: Overflow.auto),
       ),
       [
         // Blurred + dimmed backdrop. Click to close.
         div(
           events: events(onClick: component.onClose),
-          styles: Styles(
+          styles: const Styles(
             position: Position.fixed(
               top: Unit.zero,
               right: Unit.zero,
@@ -123,34 +123,34 @@ class _ModalState extends State<Modal> {
             // Only property without a typed equivalent in some Jaspr versions.
             // If yours has `backdropFilter`, use that instead.
             raw: {
-              'backdrop-filter': 'blur(10px)',
-              '-webkit-backdrop-filter': 'blur(10px)',
+              "backdrop-filter": "blur(10px)",
+              "-webkit-backdrop-filter": "blur(10px)",
             },
           ),
-          [],
+          const [],
         ),
 
         // The dialog itself (sits above the backdrop, so clicks don't close it).
         div(
-          attributes: {'role': 'dialog', 'aria-modal': 'true'},
+          attributes: const {"role": "dialog", "aria-modal": "true"},
           styles: Styles(
-            position: Position.relative(),
+            position: const Position.relative(),
             width: 100.percent,
             maxWidth: component.maxWidth.px,
             padding: Padding.all(32.px),
-            margin: Margin.all(Unit.auto),
+            margin: const Margin.all(Unit.auto),
             boxSizing: BoxSizing.borderBox,
-            border: Border.all(width: 1.px, color: Color('#4b3f8a')),
+            border: Border.all(width: 1.px, color: const Color("#4b3f8a")),
             radius: BorderRadius.circular(24.px),
             shadow: BoxShadow(
               offsetX: Unit.zero,
               offsetY: 24.px,
               blur: 80.px,
-              color: Color.rgba(0, 0, 0, 0.6),
+              color: const Color.rgba(0, 0, 0, 0.6),
             ),
-            color: Color('#e9e6f2'),
+            color: const Color("#e9e6f2"),
             textAlign: TextAlign.start,
-            backgroundColor: Color('#1a1626'),
+            backgroundColor: const Color("#1a1626"),
           ),
           [
             h2(
@@ -163,7 +163,7 @@ class _ModalState extends State<Modal> {
             ),
             ...component.children,
             div(
-              styles: Styles(textAlign: TextAlign.end),
+              styles: const Styles(textAlign: TextAlign.end),
               component.actions,
             ),
           ],

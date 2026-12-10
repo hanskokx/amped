@@ -1,9 +1,9 @@
-import 'dart:io';
+import "dart:io";
 
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/server.dart';
+import "package:jaspr/dom.dart";
+import "package:jaspr/server.dart";
 
-import 'download_picker.dart';
+import "download_picker.dart";
 
 class DownloadsSection extends AsyncStatelessComponent {
   const DownloadsSection({super.key});
@@ -21,7 +21,7 @@ class DownloadsSection extends AsyncStatelessComponent {
   }
 
   Future<String?> _readRelease() async {
-    for (final path in ['web/release.json', 'release.json', 'build/jaspr/release.json']) {
+    for (final path in ["web/release.json", "release.json", "build/jaspr/release.json"]) {
       final file = File(path);
       if (await file.exists()) return file.readAsString();
     }

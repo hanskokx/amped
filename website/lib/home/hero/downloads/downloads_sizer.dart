@@ -1,9 +1,9 @@
-import 'package:amped_website/common/download/download.dart';
-import 'package:amped_website/common/platform/badges/arch_badge.dart';
-import 'package:amped_website/common/platform/badges/package_badge.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/download.dart";
+import "package:amped_website/common/platform/badges/arch_badge.dart";
+import "package:amped_website/common/platform/badges/package_badge.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// An unseen copy of every row in [downloads], which holds the width of the
 /// block it sits in at that of the widest row.
@@ -24,8 +24,8 @@ class DownloadsSizer extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return div(
-      attributes: {'aria-hidden': 'true'},
-      styles: Styles(
+      attributes: const {"aria-hidden": "true"},
+      styles: const Styles(
         height: Unit.zero,
         visibility: Visibility.hidden,
         overflow: Overflow.hidden,
@@ -42,15 +42,20 @@ class DownloadsSizer extends StatelessComponent {
               ),
               [
                 if (!useAltBadges)
-                  span(styles: Styles(width: 24.px), [])
+                  span(styles: Styles(width: 24.px), const [])
                 else if (d.os == Os.linux)
                   PackageBadge(d.format),
                 ArchBadge(d.arch, d.os),
                 // A link, so that it gets the arrow every link out to another
                 // site does.
-                a(href: d.url.toString(), target: Target.blank, attributes: {'tabindex': '-1'}, [
-                  Component.text(d.name),
-                ]),
+                a(
+                  href: d.url.toString(),
+                  target: Target.blank,
+                  attributes: const {"tabindex": "-1"},
+                  [
+                    Component.text(d.name),
+                  ],
+                ),
               ],
             ),
       ],

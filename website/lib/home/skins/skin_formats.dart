@@ -1,9 +1,9 @@
-import 'package:amped_website/common/components/feature_card.dart';
-import 'package:amped_website/common/components/more_link.dart';
-import 'package:amped_website/common/styles/columns.dart';
-import 'package:amped_website/home/skins/skin_format.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/feature_card.dart";
+import "package:amped_website/common/components/more_link.dart";
+import "package:amped_website/common/styles/columns.dart";
+import "package:amped_website/home/skins/skin_format.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// One card for each family of skins.
 class SkinFormats extends StatelessComponent {
@@ -12,7 +12,7 @@ class SkinFormats extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'skin-formats',
+      classes: "skin-formats",
       [
         for (final (int i, format) in SkinFormat.values.indexed)
           FeatureCard(
@@ -25,7 +25,7 @@ class SkinFormats extends StatelessComponent {
               href: format.url,
               layout: Styles(
                 padding: Padding.only(top: 14.px),
-                margin: Margin.only(top: Unit.auto),
+                margin: const Margin.only(top: Unit.auto),
                 alignSelf: AlignSelf.start,
               ),
             ),
@@ -36,13 +36,13 @@ class SkinFormats extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css('.skin-formats').styles(
+    css(".skin-formats").styles(
       display: Display.grid,
       gridTemplate: Columns.equal(2),
       gap: Gap.all(18.px),
     ),
-    css.media(MediaQuery.raw('(max-width: 860px)'), [
-      css('.skin-formats').styles(gridTemplate: Columns.single),
+    css.media(const MediaQuery.raw("(max-width: 860px)"), [
+      css(".skin-formats").styles(gridTemplate: Columns.single),
     ]),
   ];
 }

@@ -1,9 +1,9 @@
-import 'dart:async';
+import "dart:async";
 
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/js_interop.dart';
-import 'package:universal_web/web.dart' show Event, HTMLElement, ResizeObserver, ResizeObserverEntry;
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/js_interop.dart";
+import "package:universal_web/web.dart" show Event, HTMLElement, ResizeObserver, ResizeObserverEntry;
 
 /// An element whose height, width or both glide to a new size when its
 /// content grows or shrinks, instead of everything around it jumping.
@@ -18,7 +18,7 @@ import 'package:universal_web/web.dart' show Event, HTMLElement, ResizeObserver,
 class SmoothSize extends StatefulComponent {
   const SmoothSize(
     this.children, {
-    this.tag = 'div',
+    this.tag = "div",
     this.classes,
     this.styles,
     this.attributes,
@@ -28,7 +28,7 @@ class SmoothSize extends StatefulComponent {
     this.otherTransitions = const [],
     this.duration = const Duration(milliseconds: 350),
     super.key,
-  }) : assert(height || width, 'Animate at least one size.');
+  }) : assert(height || width, "Animate at least one size.");
 
   final List<Component> children;
 
@@ -126,8 +126,8 @@ class _SmoothSizeState extends State<SmoothSize> {
           boxSizing: animateWidth ? BoxSizing.contentBox : null,
           overflow: animateWidth ? Overflow.hidden : null,
           transition: Transition.combine([
-            if (component.height) Transition('height', duration: component.duration, curve: Curve.easeInOut),
-            if (animateWidth) Transition('width', duration: component.duration, curve: Curve.easeInOut),
+            if (component.height) Transition("height", duration: component.duration, curve: Curve.easeInOut),
+            if (animateWidth) Transition("width", duration: component.duration, curve: Curve.easeInOut),
             ...component.otherTransitions,
           ]),
           justifyContent: animateWidth ? JustifyContent.center : null,

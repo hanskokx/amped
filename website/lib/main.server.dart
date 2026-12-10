@@ -1,9 +1,9 @@
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/server.dart';
+import "package:jaspr/dom.dart";
+import "package:jaspr/server.dart";
 
-import 'app.dart';
-import 'common/observers/reveal_observer.dart';
-import 'main.server.options.dart';
+import "app.dart";
+import "common/observers/reveal_observer.dart";
+import "main.server.options.dart";
 
 void main() {
   Jaspr.initializeApp(options: defaultServerOptions);
@@ -13,22 +13,22 @@ void main() {
   }
 
   runApp(
-    Document(
-      title: 'Amped - Crank it up.',
+    const Document(
+      title: "Amped - Crank it up.",
       meta: {
-        'description':
-            'Amped is a music player for macOS, Windows, Linux, Android, '
-            'iPhone and iPad.',
-        'viewport': 'width=device-width, initial-scale=1',
+        "description":
+            "Amped is a music player for macOS, Windows, Linux, Android, "
+            "iPhone and iPad.",
+        "viewport": "width=device-width, initial-scale=1",
       },
       head: [
-        link(href: '/favicon.ico', rel: 'icon', attributes: {'sizes': 'any'}),
-        link(href: '/icon-192.png', rel: 'icon', type: 'image/png', attributes: {'sizes': '192x192'}),
-        link(href: '/apple-touch-icon.png', rel: 'apple-touch-icon'),
+        link(href: "/favicon.ico", rel: "icon", attributes: {"sizes": "any"}),
+        link(href: "/icon-192.png", rel: "icon", type: "image/png", attributes: {"sizes": "192x192"}),
+        link(href: "/apple-touch-icon.png", rel: "apple-touch-icon"),
         // Before the first paint, so content waiting to be revealed never flashes.
         script(content: RevealObserver.headScript),
       ],
-      body: Component.fragment([const App(), const RevealObserver()]),
+      body: Component.fragment([App(), RevealObserver()]),
     ),
   );
 }
