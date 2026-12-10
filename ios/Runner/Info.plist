@@ -180,6 +180,11 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.ampedplayer.amped.refresh</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

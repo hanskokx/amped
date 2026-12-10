@@ -118,7 +118,9 @@ class PodcastCompletion {
 @immutable
 class SourceSettings {
   const SourceSettings({
-    this.refresh = true,
+    this.refreshAtStartup = true,
+    this.refreshWhileRunning = true,
+    this.refreshInBackground = true,
     this.refreshEvery = const Duration(minutes: 15),
     this.refreshFirst = const Duration(seconds: 30),
     this.completion = const PodcastCompletion(),
@@ -128,7 +130,9 @@ class SourceSettings {
   /// again in the background, the (much larger) music sources are not
   /// unless asked.
   const SourceSettings.music()
-    : refresh = false,
+    : refreshAtStartup = false,
+      refreshWhileRunning = false,
+      refreshInBackground = false,
       refreshEvery = const Duration(minutes: 15),
       refreshFirst = const Duration(seconds: 30),
       completion = const PodcastCompletion();
@@ -139,10 +143,22 @@ class SourceSettings {
   static SourceSettings usualFor({required bool podcast}) =>
       podcast ? const SourceSettings() : const SourceSettings.music();
 
-  /// Whether the source is looked at again in the background.
-  final bool refresh;
+  /// Whether the source is looked at once each time the app starts (after
+  /// [refreshFirst]).
+  final bool refreshAtStartup;
 
-  /// How often.
+  /// Whether it is looked at again every [refreshEvery] while the app runs.
+  final bool refreshWhileRunning;
+
+  /// Whether the system looks at it, about every [refreshEvery], also when
+  /// the app isn't running (Android and iOS).
+  final bool refreshInBackground;
+
+  /// Whether the source is refreshed in any way.
+  bool get refreshes =>
+      refreshAtStartup || refreshWhileRunning || refreshInBackground;
+
+  /// How often, while the app runs and in the background.
   final Duration refreshEvery;
 
   /// How long after the app starts the first time is.
@@ -160,7 +176,13 @@ class SourceSettings {
     Duration(hours: 1),
     Duration(hours: 2),
     Duration(hours: 6),
+    Duration(hours: 12),
+    Duration(days: 1),
   ];
+
+  /// The least the system lets a background task wait between runs
+  /// (Android's WorkManager; iOS decides for itself, and later).
+  static const shortestBackground = Duration(minutes: 15);
 
   /// The delays after starting offered.
   static const startDelays = [
@@ -171,19 +193,25 @@ class SourceSettings {
   ];
 
   SourceSettings copyWith({
-    bool? refresh,
+    bool? refreshAtStartup,
+    bool? refreshWhileRunning,
+    bool? refreshInBackground,
     Duration? refreshEvery,
     Duration? refreshFirst,
     PodcastCompletion? completion,
   }) => SourceSettings(
-    refresh: refresh ?? this.refresh,
+    refreshAtStartup: refreshAtStartup ?? this.refreshAtStartup,
+    refreshWhileRunning: refreshWhileRunning ?? this.refreshWhileRunning,
+    refreshInBackground: refreshInBackground ?? this.refreshInBackground,
     refreshEvery: refreshEvery ?? this.refreshEvery,
     refreshFirst: refreshFirst ?? this.refreshFirst,
     completion: completion ?? this.completion,
   );
 
   Map<String, dynamic> toJson() => {
-    "refresh": refresh,
+    "refreshAtStartup": refreshAtStartup,
+    "refreshWhileRunning": refreshWhileRunning,
+    "refreshInBackground": refreshInBackground,
     "refreshMinutes": refreshEvery.inMinutes,
     "refreshFirstSeconds": refreshFirst.inSeconds,
     "completion": completion.toJson(),
@@ -199,7 +227,17 @@ class SourceSettings {
     final minutes = json["refreshMinutes"];
     final seconds = json["refreshFirstSeconds"];
     return SourceSettings(
-      refresh: json["refresh"] as bool? ?? usual.refresh,
+      // Saved before there were three: one switch that meant the first two.
+      refreshAtStartup:
+          json["refreshAtStartup"] as bool? ??
+          json["refresh"] as bool? ??
+          usual.refreshAtStartup,
+      refreshWhileRunning:
+          json["refreshWhileRunning"] as bool? ??
+          json["refresh"] as bool? ??
+          usual.refreshWhileRunning,
+      refreshInBackground:
+          json["refreshInBackground"] as bool? ?? usual.refreshInBackground,
       // A zero would refresh in a tight loop.
       refreshEvery: minutes is int && minutes >= 1
           ? Duration(minutes: minutes)
@@ -216,12 +254,20 @@ class SourceSettings {
   @override
   bool operator ==(Object other) =>
       other is SourceSettings &&
-      other.refresh == refresh &&
+      other.refreshAtStartup == refreshAtStartup &&
+      other.refreshWhileRunning == refreshWhileRunning &&
+      other.refreshInBackground == refreshInBackground &&
       other.refreshEvery == refreshEvery &&
       other.refreshFirst == refreshFirst &&
       other.completion == completion;
 
   @override
-  int get hashCode =>
-      Object.hash(refresh, refreshEvery, refreshFirst, completion);
+  int get hashCode => Object.hash(
+    refreshAtStartup,
+    refreshWhileRunning,
+    refreshInBackground,
+    refreshEvery,
+    refreshFirst,
+    completion,
+  );
 }

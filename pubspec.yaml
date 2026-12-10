@@ -86,6 +86,7 @@ dependencies:
   volume_controller: ^3.7.1
   window_dock:
     path: packages/window_dock
+  workmanager: ^0.10.10
   xml: ^6.6.1
 
 dev_dependencies:

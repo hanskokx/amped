@@ -35,6 +35,7 @@ import "../skin/skin_manager.dart";
 import "../skin/skin_views.dart";
 import "../vis/preset_store.dart";
 import "../vis/vis_host.dart";
+import "background_refresh.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "eq_preview.dart";
@@ -621,10 +622,33 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   Timer? _saveTimer;
 
+  Duration? _backgroundEvery;
+
+  /// Tells the system when to wake the app up to refresh the sources, now and
+  /// whenever a source is added, removed or set differently.
+  void _watchBackgroundRefresh() {
+    void update() {
+      final every = BackgroundRefresh.frequencyFor(sources.remotes);
+      if (every == _backgroundEvery && _backgroundScheduled) return;
+      _backgroundEvery = every;
+      _backgroundScheduled = true;
+      unawaited(BackgroundRefresh.schedule(sources.remotes));
+    }
+
+    sources.addListener(update);
+    update();
+  }
+
+  bool _backgroundScheduled = false;
+
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
     // First: the playlist's source tracks need their sources.
     await sources.restore(await SharedPreferences.getInstance());
+    _watchBackgroundRefresh();
+    // Looks at the sources as their settings say while the app is open; the
+    // system does it when it isn't (see BackgroundRefresh).
+    sources.startRefreshing();
     await persistence.restorePlaylist();
     // The tag cache, which keeps them, is open now.
     unawaited(ratings.load());

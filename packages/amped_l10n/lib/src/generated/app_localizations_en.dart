@@ -534,14 +534,44 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sourceRefreshTitle => 'Background refresh';
+  String get sourceRefreshSettingsTitle => 'Refresh settings';
 
   @override
-  String get sourceRefreshEnabled => 'Refresh in the background';
+  String get sourcePlaybackSettingsTitle => 'Playback';
 
   @override
-  String get sourceRefreshHint =>
-      'Looks at the source again while Amped runs. New podcast episodes are announced.';
+  String get sourceRefreshGroupStartup => 'Startup';
+
+  @override
+  String get sourceRefreshGroupBackground => 'Background';
+
+  @override
+  String get sourceRefreshGroupInApp => 'In-app';
+
+  @override
+  String get sourceRefreshNewEpisodes => ' New episodes are announced.';
+
+  @override
+  String get sourceRefreshAtStartup => 'Refresh at startup';
+
+  @override
+  String get sourceRefreshAtStartupHint =>
+      'Looks at the source once each time Amped starts.';
+
+  @override
+  String get sourceRefreshInBackground =>
+      'Refresh automatically in the background';
+
+  @override
+  String get sourceRefreshBackgroundMobileHint =>
+      'Looks at the source even when Amped isn\'t open, about every 15 minutes unless you chose another interval. The system picks the exact time, so it can be later.';
+
+  @override
+  String get sourceRefreshWhileRunning => 'Refresh while Amped is running';
+
+  @override
+  String get sourceRefreshWhileRunningHint =>
+      'Looks at the source again at the chosen interval.';
 
   @override
   String get sourceRefreshEvery => 'Refresh every';
@@ -550,7 +580,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceRefreshFirst => 'First refresh after starting';
 
   @override
-  String get sourceCompletedTitle => 'Count an episode as played';
+  String get sourceCompletedMode => 'Count as played';
+
+  @override
+  String get sourceCompletedPercentLabel => 'Percentage played';
+
+  @override
+  String get sourceCompletedRemainingLabel => 'Time left';
+
+  @override
+  String get sourceCopy => 'Copy';
+
+  @override
+  String get sourceCopied => 'Copied';
+
+  @override
+  String get sourcePasswordShow => 'Show';
+
+  @override
+  String get sourcePasswordHide => 'Hide';
 
   @override
   String get sourceCompletedPercent => 'From a percentage played';
@@ -2520,20 +2568,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get libraryPlexOrToken =>
       'Or enter the server address and token yourself:';
-
-  @override
-  String get librarySourceOptions => 'Background refresh and playback';
-
-  @override
-  String get librarySourceOptionsRefresh => 'Background refresh';
-
-  @override
-  String libraryRefreshSummaryOn(String interval) {
-    return 'Refreshes every $interval';
-  }
-
-  @override
-  String get libraryRefreshSummaryOff => 'Off';
 
   @override
   String get librarySourceUser => 'Username';

@@ -698,17 +698,53 @@
       "count": {"type": "int"}
     }
   },
-  "sourceRefreshTitle": "Background refresh",
-  "@sourceRefreshTitle": {
-    "description": "Heading of the source settings that say whether and how often a source is looked at again while Amped runs."
+  "sourceRefreshSettingsTitle": "Refresh settings",
+  "@sourceRefreshSettingsTitle": {
+    "description": "Heading of the box of a source's settings about when it is looked at again."
   },
-  "sourceRefreshEnabled": "Refresh in the background",
-  "@sourceRefreshEnabled": {
+  "sourcePlaybackSettingsTitle": "Playback",
+  "@sourcePlaybackSettingsTitle": {
+    "description": "Heading of the box of a podcast source's settings about playing episodes."
+  },
+  "sourceRefreshGroupStartup": "Startup",
+  "@sourceRefreshGroupStartup": {
+    "description": "Heading of the refresh settings that apply when Amped starts."
+  },
+  "sourceRefreshGroupBackground": "Background",
+  "@sourceRefreshGroupBackground": {
+    "description": "Heading of the refresh settings that apply when Amped isn't open (Android and iOS)."
+  },
+  "sourceRefreshGroupInApp": "In-app",
+  "@sourceRefreshGroupInApp": {
+    "description": "Heading of the refresh settings that apply while Amped is running."
+  },
+  "sourceRefreshNewEpisodes": " New episodes are announced.",
+  "@sourceRefreshNewEpisodes": {
+    "description": "Added to the explanation of a refresh switch for a source of podcast episodes. Starts with a space."
+  },
+  "sourceRefreshAtStartup": "Refresh at startup",
+  "@sourceRefreshAtStartup": {
     "description": "Switch in a source's settings."
   },
-  "sourceRefreshHint": "Looks at the source again while Amped runs. New podcast episodes are announced.",
-  "@sourceRefreshHint": {
-    "description": "Explains the background refresh switch."
+  "sourceRefreshAtStartupHint": "Looks at the source once each time Amped starts.",
+  "@sourceRefreshAtStartupHint": {
+    "description": "Explains the refresh at startup switch."
+  },
+  "sourceRefreshInBackground": "Refresh automatically in the background",
+  "@sourceRefreshInBackground": {
+    "description": "Switch in a source's settings (Android and iOS)."
+  },
+  "sourceRefreshBackgroundMobileHint": "Looks at the source even when Amped isn't open, about every 15 minutes unless you chose another interval. The system picks the exact time, so it can be later.",
+  "@sourceRefreshBackgroundMobileHint": {
+    "description": "Explains that on a phone the background refresh is run by the system even when the app is closed."
+  },
+  "sourceRefreshWhileRunning": "Refresh while Amped is running",
+  "@sourceRefreshWhileRunning": {
+    "description": "Switch in a source's settings."
+  },
+  "sourceRefreshWhileRunningHint": "Looks at the source again at the chosen interval.",
+  "@sourceRefreshWhileRunningHint": {
+    "description": "Explains the refresh while running switch."
   },
   "sourceRefreshEvery": "Refresh every",
   "@sourceRefreshEvery": {
@@ -718,9 +754,33 @@
   "@sourceRefreshFirst": {
     "description": "Label of the choice of how long after Amped starts a source is first refreshed."
   },
-  "sourceCompletedTitle": "Count an episode as played",
-  "@sourceCompletedTitle": {
-    "description": "Heading of the podcast source settings that say when an episode counts as played."
+  "sourceCompletedMode": "Count as played",
+  "@sourceCompletedMode": {
+    "description": "Label of the choice of how an episode is judged to be played."
+  },
+  "sourceCompletedPercentLabel": "Percentage played",
+  "@sourceCompletedPercentLabel": {
+    "description": "Label of the choice of how much of an episode must be played for it to count as played."
+  },
+  "sourceCompletedRemainingLabel": "Time left",
+  "@sourceCompletedRemainingLabel": {
+    "description": "Label of the choice of how little time may be left of an episode for it to count as played."
+  },
+  "sourceCopy": "Copy",
+  "@sourceCopy": {
+    "description": "Tooltip of the button that copies the redirect address of a SoundCloud browser sign-in."
+  },
+  "sourceCopied": "Copied",
+  "@sourceCopied": {
+    "description": "Shown after something was copied to the clipboard."
+  },
+  "sourcePasswordShow": "Show",
+  "@sourcePasswordShow": {
+    "description": "Tooltip of the button that shows what was typed in a password field."
+  },
+  "sourcePasswordHide": "Hide",
+  "@sourcePasswordHide": {
+    "description": "Tooltip of the button that hides what was typed in a password field."
   },
   "sourceCompletedPercent": "From a percentage played",
   "@sourceCompletedPercent": {
@@ -3095,25 +3155,6 @@
   "libraryPlexOrToken": "Or enter the server address and token yourself:",
   "@libraryPlexOrToken": {
     "description": "Preferences > Remote sources: shown under the Plex sign-in button."
-  },
-  "librarySourceOptions": "Background refresh and playback",
-  "@librarySourceOptions": {
-    "description": "Preferences > Remote sources: heading that opens a source's other settings."
-  },
-  "librarySourceOptionsRefresh": "Background refresh",
-  "@librarySourceOptionsRefresh": {
-    "description": "Preferences > Remote sources: heading that opens the other settings of a source without episodes."
-  },
-  "libraryRefreshSummaryOn": "Refreshes every {interval}",
-  "@libraryRefreshSummaryOn": {
-    "description": "Preferences > Remote sources: summary of a source's background refresh.",
-    "placeholders": {
-      "interval": {"type": "String", "example": "15 minutes"}
-    }
-  },
-  "libraryRefreshSummaryOff": "Off",
-  "@libraryRefreshSummaryOff": {
-    "description": "Preferences > Remote sources: summary when a source is not refreshed in the background."
   },
   "librarySourceUser": "Username",
   "@librarySourceUser": {
