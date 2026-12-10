@@ -306,24 +306,6 @@ class Notifications {
     _notificationRevealed = false;
   }
 
-  /// Shows the notification for the playing item now, whatever the
-  /// notification settings say (the classic player's "show notification" command):
-  /// the system's notification when those are chosen (the skin's own
-  /// notifier is not asked), else the skin's notifier when its scripts
-  /// handle `System.onShowNotification`, else Amped's popup.
-  void showNow() {
-    final entry = player.playlist.currentEntry;
-    if (entry == null) return;
-    if (_native) {
-      unawaited(_postNative(entry));
-      return;
-    }
-    if (!_ownNotifier() && (_scripts()?.showNotification() ?? false)) return;
-    _showPopup();
-    _playerChanged();
-    _changed();
-  }
-
   /// Slides Amped's popup in for a few seconds.
   void _showPopup() {
     _notificationShown = true;

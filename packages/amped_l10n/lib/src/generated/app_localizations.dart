@@ -388,12 +388,6 @@ abstract class AppLocalizations {
   /// **'Playback Notifications'**
   String get playbackNotifications;
 
-  /// Menu entry that shows the now-playing notification right away.
-  ///
-  /// In en, this message translates to:
-  /// **'Show Notification'**
-  String get showNotification;
-
   /// Preference that sends playback notifications through the operating system instead of drawing them in-app.
   ///
   /// In en, this message translates to:

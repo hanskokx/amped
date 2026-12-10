@@ -202,10 +202,6 @@
   "@playbackNotifications": {
     "description": "Menu entry that toggles the now-playing notification shown when the track changes."
   },
-  "showNotification": "Show Notification",
-  "@showNotification": {
-    "description": "Menu entry that shows the now-playing notification right away."
-  },
   "nativeNotifications": "Use System Notifications",
   "@nativeNotifications": {
     "description": "Preference that sends playback notifications through the operating system instead of drawing them in-app."

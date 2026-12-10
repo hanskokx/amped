@@ -162,9 +162,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackNotifications => 'Playback Notifications';
 
   @override
-  String get showNotification => 'Show Notification';
-
-  @override
   String get nativeNotifications => 'Use System Notifications';
 
   @override
