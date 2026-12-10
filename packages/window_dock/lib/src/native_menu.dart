@@ -22,6 +22,8 @@ class NativeMenuItem {
     this.checkable = false,
     this.enabled = true,
     this.shortcut,
+    this.icon,
+    this.live = false,
     this.children = const [],
   }) : separator = false;
 
@@ -33,6 +35,8 @@ class NativeMenuItem {
       checkable = false,
       enabled = false,
       shortcut = null,
+      icon = null,
+      live = false,
       children = const [],
       separator = true;
 
@@ -50,6 +54,15 @@ class NativeMenuItem {
 
   /// Accelerator text shown at the right edge (display only).
   final String? shortcut;
+
+  /// A small picture shown beside the label (PNG bytes), where the menu
+  /// supports one. Only the tray menu does.
+  final Uint8List? icon;
+
+  /// Whether the label changes while the menu is open (a progress readout).
+  /// A tray menu updates such an item in place instead of being rebuilt,
+  /// which would close it.
+  final bool live;
 
   /// Submenu entries; an item with children opens a submenu.
   final List<NativeMenuItem> children;

@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The tray menu now starts with a mini-player: the track that is
+  playing with its cover, how far along it is, and Pause, Previous, Next and
+  Shuffle. Each part can be turned off in the preferences.
 - [mobile] The equalizer presets menu is now sorted by name, with the presets
   that come with the app first and the ones you saved under their own Custom
   heading. Each preset also shows a small picture of its curve.

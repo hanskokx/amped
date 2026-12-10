@@ -25,6 +25,7 @@ import "../player/video_engine.dart" show TrackOption;
 import "../skin/skin_views.dart";
 import "amped_dialog.dart";
 import "amped_shell.dart";
+import "tray_mini_player.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
 /// the current shell state. Entries without a feature behind them yet are
@@ -564,10 +565,54 @@ abstract final class AmpedMenus {
     ];
   }
 
-  /// The Dock icon menu (taskbar, launcher, dock).
+  /// The mini-player at the top of the tray menu: what is playing, with its
+  /// cover, its progress and the transport controls.
+  static List<NativeMenuItem> miniPlayer(AmpedShell shell) {
+    final options = shell.trayMiniPlayer;
+    if (!options.enabled) return const [];
+    final player = shell.player;
+    final entry = player.playlist.currentEntry;
+    final streaming = entry?.streamTitle != null;
+    final trackTitle = entry?.trackTitle;
+    final String? title = entry == null
+        ? null
+        : streaming
+        ? entry.streamTitle
+        : (trackTitle != null && trackTitle.isNotEmpty)
+        ? trackTitle
+        : entry.title;
+    final subtitle = streaming
+        ? null
+        : [
+            entry?.artist,
+            entry?.album,
+          ].whereType<String>().where((part) => part.isNotEmpty).join(" · ");
+    return trayMiniPlayerItems(
+      localizations: shell.localizations,
+      title: title,
+      subtitle: subtitle,
+      artwork: options.artwork ? shell.trayArtwork.of(entry?.location) : null,
+      playing: player.playing,
+      paused: player.paused,
+      hasTracks: !player.playlist.isEmpty,
+      shuffle: player.shuffle,
+      elapsedSec: player.elapsedSec,
+      durationSec: entry?.duration?.inSeconds,
+      showProgress: options.progress,
+      onTogglePlay: () => player.playing || player.paused
+          ? player.pause()
+          : player.togglePlay(),
+      onPrevious: player.prev,
+      onNext: player.next,
+      onShuffle: player.toggleShuffle,
+    );
+  }
+
+  /// The tray menu (taskbar, launcher, dock).
   static List<NativeMenuItem> dock(AmpedShell shell) {
     final player = shell.player;
     return [
+      ...miniPlayer(shell),
       NativeMenuItem(
         label: shell.localizations.windows,
         children: [

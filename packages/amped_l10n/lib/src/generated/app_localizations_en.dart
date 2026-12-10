@@ -55,6 +55,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get next => 'Next';
 
   @override
+  String get nothingPlaying => 'Nothing playing';
+
+  @override
+  String get trayMiniPlayerShow =>
+      'Show a mini-player at the top of the tray menu';
+
+  @override
+  String get trayMiniPlayerArtwork => 'Show album art';
+
+  @override
+  String get trayMiniPlayerProgress => 'Show playback progress';
+
+  @override
   String get random => 'Random';
 
   @override

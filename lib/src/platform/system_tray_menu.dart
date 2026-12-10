@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
@@ -12,6 +13,7 @@ class SystemTrayMenu {
   final List<tray.Menu> _menus = [];
   final List<tray.MenuItem> _menuItems = [];
   final List<_CheckBinding> _checkBindings = [];
+  final List<tray.Image> _itemImages = [];
   String _signature = "";
 
   void initialize(List<NativeMenuItem> definitions) {
@@ -77,16 +79,25 @@ class SystemTrayMenu {
   }
 
   /// The labels of [items] and their children, which change when skins are
-  /// installed or removed and when the skin has other color themes.
+  /// installed or removed and when the skin has other color themes. The label
+  /// of a live item is left out: it is updated in place.
   static String _signatureOf(List<NativeMenuItem> items) => [
     for (final item in items)
-      item.separator ? "-" : "${item.label}(${_signatureOf(item.children)})",
+      if (item.separator)
+        "-"
+      else
+        [
+          item.live ? "" : item.label,
+          if (item.icon != null) "#${item.icon.hashCode}",
+          "(${_signatureOf(item.children)})",
+        ].join(),
   ].join("|");
 
   void refresh(List<NativeMenuItem> definitions) {
     final icon = _icon;
     if (icon != null && _signatureOf(definitions) != _signature) {
       _checkBindings.clear();
+      _itemImages.clear();
       icon.setContextMenu(null);
       for (final menu in _menus.reversed) {
         menu.dispose();
@@ -102,12 +113,28 @@ class SystemTrayMenu {
     for (final binding in _checkBindings) {
       final item = _itemAtPath(definitions, binding.path);
       if (item == null) continue;
-      binding.menuItem
-        ..label = item.label
-        ..isEnabled = item.enabled
-        ..state = item.checked
-            ? tray.MenuItemState.checked
-            : tray.MenuItemState.unchecked;
+      _apply(binding.menuItem, item);
+    }
+  }
+
+  /// Updates the live items among the first of the menu's entries, [head],
+  /// in place. This is cheap enough to run every second, unlike [refresh].
+  void refreshLive(List<NativeMenuItem> head) {
+    for (final binding in _checkBindings) {
+      if (binding.path.first >= head.length) continue;
+      final item = _itemAtPath(head, binding.path);
+      if (item != null && item.live) _apply(binding.menuItem, item);
+    }
+  }
+
+  static void _apply(tray.MenuItem menuItem, NativeMenuItem item) {
+    menuItem
+      ..label = item.label
+      ..isEnabled = item.enabled;
+    if (item.checkable) {
+      menuItem.state = item.checked
+          ? tray.MenuItemState.checked
+          : tray.MenuItemState.unchecked;
     }
   }
 
@@ -133,6 +160,7 @@ class SystemTrayMenu {
     _menus.clear();
     _menuItems.clear();
     _checkBindings.clear();
+    _itemImages.clear();
     if (_iconImage != null) _iconImage = null;
   }
 
@@ -166,7 +194,17 @@ class SystemTrayMenu {
         menuItem.state = definition.checked
             ? tray.MenuItemState.checked
             : tray.MenuItemState.unchecked;
+      }
+      if (definition.checkable || definition.live) {
         _checkBindings.add(_CheckBinding(itemPath, menuItem));
+      }
+      final pictureBytes = definition.icon;
+      if (pictureBytes != null) {
+        final picture = tray.Image.fromBase64(base64Encode(pictureBytes));
+        if (picture != null) {
+          _itemImages.add(picture);
+          menuItem.icon = picture;
+        }
       }
 
       if (definition.children.isNotEmpty) {

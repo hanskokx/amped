@@ -33,6 +33,7 @@ import "../library/watch_folders.dart";
 import "../main_window/presets_window.dart";
 import "../platform/single_instance.dart";
 import "../platform/system_tray_menu.dart";
+import "../platform/tray_mini_player_prefs.dart";
 import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
@@ -71,6 +72,7 @@ import "shell_menu_bar.dart";
 import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
+import "tray_mini_player.dart";
 import "vis_controller.dart";
 import "window_state.dart";
 
@@ -147,6 +149,7 @@ class AmpedShell extends ChangeNotifier {
     shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore(prefs);
     shell.libraryViewSettings = LibraryViewSettings.load(prefs);
+    shell._trayMiniPlayer = TrayMiniPlayerPrefs.load(prefs);
     shell.dialogManager.restore(prefs);
     shell._init();
     return shell;
@@ -773,6 +776,49 @@ class AmpedShell extends ChangeNotifier {
   /// Brings the tray menu up to date with the shell.
   void refreshSystemTrayMenu() =>
       _systemTrayMenu?.refresh(AmpedMenus.dock(this));
+
+  TrayMiniPlayerPrefs _trayMiniPlayer = const TrayMiniPlayerPrefs();
+
+  /// What the tray menu's mini-player shows.
+  TrayMiniPlayerPrefs get trayMiniPlayer => _trayMiniPlayer;
+
+  /// Changes what the tray menu's mini-player shows and remembers it.
+  Future<void> setTrayMiniPlayer(TrayMiniPlayerPrefs value) async {
+    if (value == _trayMiniPlayer) return;
+    _trayMiniPlayer = value;
+    refreshSystemTrayMenu();
+    notifyListeners();
+    await value.save(await SharedPreferences.getInstance());
+  }
+
+  /// The cover of the current track, as the tray menu shows it.
+  late final TrayArtwork trayArtwork = TrayArtwork(
+    read: covers.readCoverBytes,
+    changed: refreshSystemTrayMenu,
+  );
+
+  String _trayKey = "";
+  int _trayElapsed = -1;
+
+  /// Keeps the tray mini-player in step with playback: a new menu when what
+  /// it shows changes, and only its progress readout every second.
+  void _followPlayerInTray() {
+    final menu = _systemTrayMenu;
+    if (menu == null) return;
+    final entry = player.playlist.currentEntry;
+    final key =
+        "${identityHashCode(entry)}|${entry?.playingTitle}|${entry?.artist}|"
+        "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|"
+        "${player.playlist.isEmpty}";
+    if (key != _trayKey) {
+      _trayKey = key;
+      _trayElapsed = player.elapsedSec;
+      refreshSystemTrayMenu();
+    } else if (player.elapsedSec != _trayElapsed) {
+      _trayElapsed = player.elapsedSec;
+      menu.refreshLive(AmpedMenus.miniPlayer(this));
+    }
+  }
 
   @override
   void dispose() {
@@ -2161,6 +2207,7 @@ class AmpedShell extends ChangeNotifier {
   }
 
   void _onPlayerChanged() {
+    _followPlayerInTray();
     _loadPlayingRating();
     _keepClosedWindowsHidden();
     modernVideo.follow();
