@@ -37,6 +37,7 @@ jobs:
               - *shared
               - test/**
               - test_driver/**
+              - tool/**
               - native/**
             website:
               - .github/workflows/ci.yml
@@ -72,6 +73,16 @@ jobs:
             libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libmpv-dev mpv \
             libasound2-dev libayatana-appindicator3-dev
       - run: flutter pub get
+      - name: Dependency rules
+        run: dart run tool/check_dependencies.dart
+      - name: Analyze
+        run: |
+          flutter analyze
+          for package in packages/*/; do
+            echo "::group::$package"
+            (cd "$package" && flutter pub get && flutter analyze)
+            echo "::endgroup::"
+          done
       - name: App tests
         run: flutter test
       - name: Package tests

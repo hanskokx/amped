@@ -4,6 +4,7 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    - website/**
     - windows/**
     - macos/**
     - linux/**

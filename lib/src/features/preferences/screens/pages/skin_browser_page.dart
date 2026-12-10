@@ -717,12 +717,10 @@ class _SkinImage extends StatelessWidget {
   const _SkinImage({
     required this.model,
     required this.skin,
-    this.fit = BoxFit.contain,
   });
 
   final _SkinBrowserModel model;
   final ArchiveSkin skin;
-  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -733,7 +731,7 @@ class _SkinImage extends StatelessWidget {
         if (bytes != null) {
           return Image.memory(
             bytes,
-            fit: fit,
+            fit: BoxFit.contain,
             filterQuality: FilterQuality.none,
             errorBuilder: (context, _, _) =>
                 const Icon(Icons.broken_image_outlined),

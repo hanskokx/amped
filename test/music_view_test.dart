@@ -9,12 +9,12 @@ import "package:amped/src/library/media_library.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));

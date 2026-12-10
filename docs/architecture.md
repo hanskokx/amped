@@ -1,0 +1,108 @@
+# Architecture
+
+Amped is built from small packages that connect in standard ways, so a piece can be changed, replaced or left out without touching the rest. It follows the Arcane architecture (features, services, dependency injection, `Result` APIs) and organizes the code into layers of packages, so the rules below are checked by a tool instead of by habit.
+
+This document describes where the code is heading and the rules a change has to follow. The migration is in progress: the packages in `packages/` are already placed on a layer, and the application code in `lib/src` is being moved into them. `tool/check_dependencies.dart` lists the places that still break a rule.
+
+## Layers
+
+| Layer | What lives here | May depend on |
+| --- | --- | --- |
+| core | Utilities and the pieces everything builds on: logging, storage, theme, localization, media source contracts, playback and library services, shared widgets, platform plugins | core |
+| feature | One user flow per package: file info, updates, notifications, visualization, skins, library browser, and so on | core |
+| app | The application: window and dialog hosts, navigation, configuration, menus, `main()` | anything |
+
+Rules:
+
+- A feature never depends on another feature. Features talk to each other only through services in core and through the abstract contracts the app layer implements.
+- Nothing depends on the application package, and there are no dependency cycles.
+- `dart run tool/check_dependencies.dart` enforces this from the package pubspecs. A new package has to be given a layer in that file. Dependencies that already break a rule are listed there as known violations; the list only ever shrinks.
+
+## Features
+
+A feature is a package under `packages/` with a single public entry point.
+
+```
+lib/<name>.dart                    exports the flow widget and abstract contracts only
+lib/src/api/<name>_api.dart        talks to the outside world; every call returns a Result
+lib/src/bloc/<name>_bloc.dart      <name>_event.dart, <name>_state.dart
+lib/src/classes/                   models and small value types
+lib/src/enums/
+lib/src/extensions/
+lib/src/screens/<name>_screen.dart, <name>_flow.dart
+lib/src/widgets/
+```
+
+Everything under `lib/src` is private to the package. Code that two features need goes to a core package instead of being imported across features.
+
+How a feature works:
+
+1. A user action in a screen adds an event to the feature's Bloc.
+2. The Bloc may emit a waiting state, then calls the feature's API.
+3. The API returns a `Result`. The Bloc emits a success or failure state, and the screen rebuilds.
+
+The **flow widget** (`<name>_flow.dart`) is the only way into a feature. It has no UI of its own. It registers the feature's own objects with the dependency injector the first time it is built, adds the feature's localization delegate if it has one, and switches between the feature's screens. Nobody outside the package knows how many screens it has. Starting another feature's flow goes through an abstract navigator (see Contracts).
+
+Each screen creates its Bloc from the injector, and the Bloc gets its API from the injector too, so tests and demo modes can swap implementations.
+
+## Services
+
+A service is a singleton, an `ArcaneService`, that holds information several features care about. It does not contain a feature's logic: it keeps values, notifies listeners when they change, or performs an action that is not specific to one feature. A service is a `<name>_service.dart` file with a static `I` instance, and widgets read it with `context.serviceOfType<T>()`, which rebuilds them when it changes.
+
+Playback, the library, skins and storage are services. State that changes many times a second, such as the playback position and the spectrum, stays a `ValueListenable` inside its service rather than going through a Bloc.
+
+## Contracts
+
+Features depend on abstractions that the app layer implements:
+
+- `AppNavigator`: starts another flow (for example, from playback into the file info flow).
+- `AppConfigurator`: answers which variation of a feature to use. Which features exist on desktop or on a phone, and which flags are on, is decided in the app layer and never inside a feature.
+
+A feature supports every value it can receive from its configurator. The app layer chooses.
+
+## Dependency injection
+
+One project-wide `get_it` container. Core packages register their services when the app starts. A feature registers its own objects lazily, from its flow widget, so unused features cost nothing at startup.
+
+## Results and errors
+
+Every API call returns a `Result<T, E>` instead of throwing. Errors are values: each API has a sealed error type, and exceptions from the network or the platform are mapped to it at the API boundary. Nothing above the API catches exceptions to find out what went wrong.
+
+## Logging
+
+All logging goes through `Arcane.log` with the logging interfaces registered in `amped_logging`. Log what the user did, what the Bloc started and what the API returned, at an honest severity. Tokens and secrets are masked by the redacting interceptor before any interface sees them.
+
+## Storage and secrets
+
+Settings go through the `KeyValueStore` interface and credentials through `SecureStore`, both registered in the injector. Code does not call `SharedPreferences.getInstance()` or the secure storage plugin directly, so tests can use in-memory fakes.
+
+## Navigation
+
+Inside a feature, the flow widget switches screens declaratively. Between features, the app layer provides the `AppNavigator`: on desktop, a host for native windows and dialogs, and on phones, the window stack. Navigation never targets a screen inside another feature, only that feature's flow widget.
+
+## Testing
+
+Tests describe requirements for a package's public entry point and use the real classes inside the package. Only what lies outside the package is replaced: other packages, the network, the platform.
+
+- Core packages: unit tests of their public classes.
+- Features: widget tests that run the flow widget with the real screens, Bloc and API. HTTP responses are fed in as JSON strings, so parsing is tested too.
+- The test folder mirrors `lib/src`: `test/api/`, `test/bloc/`, `test/screens/`.
+- Hand-written fakes are used instead of a mocking library.
+
+Run everything the way CI does:
+
+```bash
+dart run tool/check_dependencies.dart
+flutter analyze
+flutter test
+```
+
+Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && flutter analyze && flutter test`.
+
+## Where things are today
+
+| Package | Layer |
+| --- | --- |
+| `amped_l10n`, `amped_logging`, `amped_maki`, `amped_media_source`, `amped_preset`, `amped_skin`, `amped_theme`, `amped_vis_api`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
+| `amped_audacious_skin`, `amped_audiobookshelf`, `amped_bamp_skin`, `amped_classic_skin`, `amped_jellyfin`, `amped_plex`, `amped_podcast`, `amped_soundcloud`, `amped_subsonic`, `amped_tray`, `amped_update_checker`, `amped_vis`, `amped_vis_studio`, `amped_wasabi` | feature |
+| the `amped` application in `lib/` | app (in the middle of being split up) |
