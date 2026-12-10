@@ -874,11 +874,25 @@ class AmpedShell extends ChangeNotifier {
     }
   }
 
+  /// Tells the macOS runner whether the windows are hidden to the tray, so a
+  /// click on the Dock icon brings them back.
+  Future<void> _tellRunnerHidden() async {
+    if (!Platform.isMacOS) return;
+    try {
+      await ampedChannel.invokeMethod("setHiddenToTray", {
+        "hidden": _hiddenToTray,
+      });
+    } on MissingPluginException {
+      // Before the runner has set up its channel.
+    }
+  }
+
   /// Hides every window but the notifier, leaving the app running in the
   /// tray.
   void hideToTray() {
     if (_hiddenToTray || !trayActive) return;
     _hiddenToTray = true;
+    unawaited(_tellRunnerHidden());
     for (final window in dialogManager.windows.values) {
       NativeWindow.of(window).hide();
     }
@@ -890,6 +904,7 @@ class AmpedShell extends ChangeNotifier {
   void showFromTray() {
     if (!_hiddenToTray) return;
     _hiddenToTray = false;
+    unawaited(_tellRunnerHidden());
     for (final window in dialogManager.windows.values) {
       NativeWindow.of(window).show();
     }
