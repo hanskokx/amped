@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_vis/amped_vis.dart";
@@ -63,7 +64,7 @@ String _windowPosKey(String window, String axis) =>
 /// Playback and UI state for the player, mirroring the flags tracked by the
 /// original main window. Playback goes through [AudioEngine]; the
 /// tracks come from [playlist].
-class PlayerState extends ChangeNotifier implements ClassicPlayer {
+class PlayerState extends ArcaneService implements ClassicPlayer {
   PlayerState({
     this.windowShade = false,
     this.alwaysOnTop = false,

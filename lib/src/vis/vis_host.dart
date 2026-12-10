@@ -3,6 +3,7 @@ import "dart:convert";
 import "dart:math";
 import "dart:ui" as ui;
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
@@ -28,7 +29,7 @@ typedef VisInput = ({
 /// Runs the selected visualization preset's module (`vis_start`/`vis_stop`
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
 /// is playing and turns the picture it draws into an [image].
-class VisHost extends ChangeNotifier implements VisContext {
+class VisHost extends ArcaneService implements VisContext {
   VisHost(this.player, {PresetStore? presets})
     : presets = presets ?? PresetStore() {
     _song = player.playlist.currentEntry;

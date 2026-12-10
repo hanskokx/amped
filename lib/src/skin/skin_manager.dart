@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_audacious_skin/amped_audacious_skin.dart";
 import "package:amped_bamp_skin/amped_bamp_skin.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -30,7 +31,7 @@ final class DesktopOnlySkinException implements Exception {
 /// modern skin has no look for. The active skin is persisted across launches
 /// and broadcast to the Equalizer/Playlist sub-windows by whoever owns the
 /// manager.
-class SkinManager extends ChangeNotifier {
+class SkinManager extends ArcaneService {
   SkinManager._(
     this._registry,
     this._formats,

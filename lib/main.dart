@@ -14,6 +14,7 @@ import "src/app/album_art_view.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
 import "src/app/app_injector.dart";
+import "src/app/desktop_services.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
@@ -94,6 +95,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   final SkinManager skins = await SkinManager.load(
     safeStart: await startupGuard.begin(),
   );
+  DesktopServices.register(player: player, skins: skins);
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
@@ -106,6 +108,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // which a window's own ArcaneApp would overwrite, and clear when it closed.
   runWidget(
     ArcaneApp(
+      services: DesktopServices.services,
       builder: (_, _) => AmpedApp(shell: shell, locale: locale),
     ),
   );

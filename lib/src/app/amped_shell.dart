@@ -4,6 +4,7 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets, videoWindowInsets;
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -45,7 +46,6 @@ import "../player/player_state.dart";
 import "../player/playlist.dart";
 import "../player/tag_cache.dart";
 import "../player/video_cast.dart";
-import "../remote/remote_credentials.dart";
 import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
 import "../skin/skin_manager.dart";
@@ -58,6 +58,7 @@ import "../vis/studio/app_studio.dart";
 import "../vis/vis_host.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
+import "desktop_services.dart";
 import "dialog_manager.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
@@ -253,20 +254,19 @@ class AmpedShell extends ChangeNotifier {
   late final ShellClassicHost classic = ShellClassicHost(this);
 
   /// The tracks added to the Media Library.
-  final MediaLibrary library = MediaLibrary();
+  final MediaLibrary library = injector<MediaLibrary>();
 
   /// The video files added to the Media Library, in its "Videos" section.
-  final MediaLibrary videoLibrary = MediaLibrary.videos();
+  final MediaLibrary videoLibrary = injector<MediaLibrary>(
+    instanceName: DesktopServices.videosName,
+  );
 
   /// The folders Preferences > Media Library keeps the library up to date
   /// with.
-  late final WatchFolders watchFolders = WatchFolders(
-    library: library,
-    videos: videoLibrary,
-  );
+  final WatchFolders watchFolders = injector<WatchFolders>();
 
   /// The playlists kept in the Media Library.
-  final SavedPlaylists savedPlaylists = SavedPlaylists();
+  final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
   /// The visualization's window and the slots of modern skins that run it.
   late final VisController visualization = VisController(
@@ -380,38 +380,14 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// How often things were played, for the Media Library's statistics.
-  late final PlayStats playStats = PlayStats(
-    () => switch (player.playlist.tagCache) {
-      final PlayStatsStore store => store,
-      _ => null,
-    },
-  );
+  final PlayStats playStats = injector<PlayStats>();
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
-  late final Ratings ratings = Ratings(
-    () => switch (player.playlist.tagCache) {
-      final RatingStore store => store,
-      _ => null,
-    },
-    servers: sources,
-  );
+  final Ratings ratings = injector<Ratings>();
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
-  late final LibrarySourceManager sources = LibrarySourceManager(
-    local: library,
-    localVideos: videoLibrary,
-    credentials: RemoteFiles.shared.store ?? SecureCredentialStore(),
-    // The playlist takes the titles of source tracks from the tag cache.
-    onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
-    onNewEpisodes: (source, episodes) =>
-        unawaited(_announceEpisodes(source, episodes)),
-    // Where the user left off in episodes is kept beside the tags.
-    progressStore: () => switch (player.playlist.tagCache) {
-      final ProgressStore store => store,
-      _ => null,
-    },
-  );
+  final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
   /// How the Media Library was left (source, picks, sorting, column order),
   /// which a window opened later starts from.
@@ -477,14 +453,7 @@ class AmpedShell extends ChangeNotifier {
     );
   }
 
-  /// Keeps the tags of source [tracks] in the tag cache and gives them to
-  /// the playlist entries that were waiting for them.
-  Future<void> _keepSourceTags(List<TrackTags> tracks) async {
-    await player.playlist.tagCache?.store(tracks);
-    await player.playlist.takeSourceTags();
-  }
-
-  late final VisHost vis = VisHost(player)
+  late final VisHost vis = injector<VisHost>()
     ..addListener(() => visualization.changed());
 
   /// The playing item's cover, for the Album Art window and modern skins'
@@ -572,13 +541,7 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// The playlist and Media Library kept between runs.
-  late final PlaylistPersistence persistence = PlaylistPersistence(
-    player: player,
-    library: library,
-    videoLibrary: videoLibrary,
-    savedPlaylists: savedPlaylists,
-    watchFolders: watchFolders,
-  );
+  final PlaylistPersistence persistence = injector<PlaylistPersistence>();
 
   /// Opening, adding and saving files, and the prompts and drops around it.
   late final FileActions files = FileActions(
@@ -737,6 +700,8 @@ class AmpedShell extends ChangeNotifier {
 
   void _init() {
     unawaited(updates.start());
+    sources.onNewEpisodes = (source, episodes) =>
+        unawaited(_announceEpisodes(source, episodes));
     skins.followShades(isShaded);
     RemoteFiles.shared.prompt = requests.promptRemoteLogin;
     SourceLocation.resolver = sources.resolve;

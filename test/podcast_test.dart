@@ -456,13 +456,14 @@ void main() {
 
     setUp(() {
       announced = [];
-      manager = LibrarySourceManager(
-        local: MediaLibrary(readTags: (files) async => const []),
-        credentials: _MemoryStore(),
-        onNewEpisodes: (source, episodes) => announced.add(
-          "$source: ${episodes.map((e) => e.title).join(", ")}",
-        ),
-      );
+      manager =
+          LibrarySourceManager(
+              local: MediaLibrary(readTags: (files) async => const []),
+              credentials: _MemoryStore(),
+            )
+            ..onNewEpisodes = (source, episodes) => announced.add(
+              "$source: ${episodes.map((e) => e.title).join(", ")}",
+            );
       addTearDown(manager.dispose);
     });
 
@@ -691,12 +692,14 @@ void main() {
 
     test("each source refreshes as its own settings say", () async {
       final announced = <String>[];
-      final manager = LibrarySourceManager(
-        local: MediaLibrary(readTags: (files) async => const []),
-        credentials: _MemoryStore(),
-        onNewEpisodes: (source, episodes) =>
-            announced.add("$source: ${episodes.map((e) => e.title).join()}"),
-      );
+      final manager =
+          LibrarySourceManager(
+              local: MediaLibrary(readTags: (files) async => const []),
+              credentials: _MemoryStore(),
+            )
+            ..onNewEpisodes = (source, episodes) => announced.add(
+              "$source: ${episodes.map((e) => e.title).join()}",
+            );
       addTearDown(manager.dispose);
       final config = await manager.addPodcast(
         name: "",

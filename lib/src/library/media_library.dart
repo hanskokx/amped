@@ -1,8 +1,8 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
-import "package:flutter/foundation.dart";
 
 import "../player/playlist.dart";
 import "../player/tag_cache.dart";
@@ -14,7 +14,7 @@ typedef TagReader = Future<List<TrackTags?>> Function(List<String> files);
 /// files are in the library, and their tags, live in the SQLite tag cache
 /// (see [open]), so the library is there on the next start and a file is
 /// read only once.
-class MediaLibrary extends ChangeNotifier {
+class MediaLibrary extends ArcaneService {
   MediaLibrary({TagReader? readTags, bool Function(String path)? accepts})
     : _readTags = readTags ?? _defaultReader,
       accepts = accepts ?? Playlist.isAudio;

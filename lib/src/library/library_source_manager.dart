@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:convert";
 
 import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -174,14 +175,13 @@ class _Remote {
 
 /// The remote sources of the Media Library, kept in the preferences. Remote sources load their
 /// tracks when they are first picked in the tree.
-class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
+class LibrarySourceManager extends ArcaneService implements ServerRatings {
   LibrarySourceManager({
     required this.local,
     required this.credentials,
     this.remoteFactory = createRemote,
     this.localVideos,
     this.onTracks,
-    this.onNewEpisodes,
     this.progressStore,
     this.artworkGet = ioArtHttpGet,
     this.browserOpener = openInSystemBrowser,
@@ -211,8 +211,8 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
   final void Function(List<TrackTags> tracks)? onTracks;
 
   /// Told when a refresh found episodes the source did not have before, with
-  /// the source's name.
-  final void Function(String source, List<TrackTags> episodes)? onNewEpisodes;
+  /// the source's name. Set by whoever can announce them, once it exists.
+  void Function(String source, List<TrackTags> episodes)? onNewEpisodes;
 
   /// Where how far the user got in an episode is kept, when there is such a
   /// place (asked each time: it may open after the manager is made).

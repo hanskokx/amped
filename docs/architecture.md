@@ -107,3 +107,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 | `amped_core`, `amped_l10n`, `amped_logging`, `amped_maki`, `amped_media_source`, `amped_preset`, `amped_skin`, `amped_storage`, `amped_theme`, `amped_vis_api`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | `amped_audacious_skin`, `amped_audiobookshelf`, `amped_bamp_skin`, `amped_classic_skin`, `amped_jellyfin`, `amped_plex`, `amped_podcast`, `amped_soundcloud`, `amped_subsonic`, `amped_tray`, `amped_update_checker`, `amped_vis`, `amped_vis_studio`, `amped_wasabi` | feature |
 | the `amped` application in `lib/` | app (in the middle of being split up) |
+
+## Registered services (desktop)
+
+`DesktopServices.register` (`lib/src/app/desktop_services.dart`) builds the player, skins, media libraries, watch folders, saved playlists, source manager, play stats, ratings, playlist persistence and the visualization host once and registers them with the injector. They extend `ArcaneService`, are handed to `ArcaneApp`, and `AmpedShell` resolves them instead of building them. The handheld shell still builds its own; it moves over when its tests stop constructing it directly.

@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart";
@@ -22,7 +23,7 @@ abstract interface class ServerRatings implements Listenable {
 /// The user's star ratings of songs, videos and episodes. An item of a
 /// server that keeps ratings is rated there; any other (a local file, a URL,
 /// a podcast feed's episode) in Amped's own database.
-class Ratings extends ChangeNotifier {
+class Ratings extends ArcaneService {
   Ratings(this._storeOf, {this.servers}) {
     servers?.addListener(_changed);
   }

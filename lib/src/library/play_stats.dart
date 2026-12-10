@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 
@@ -28,7 +29,7 @@ class PlayRow {
 /// lists. Songs, videos and podcasts are all counted; the songs are the
 /// main list, the others have lists of their own, and podcasts are counted
 /// by podcast rather than by episode.
-class PlayStats extends ChangeNotifier {
+class PlayStats extends ArcaneService {
   PlayStats(this._storeOf);
 
   /// The store, which may open after this does; null while there is none.

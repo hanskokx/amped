@@ -1,0 +1,91 @@
+import "package:amped_core/amped_core.dart";
+
+import "../library/library_source_manager.dart";
+import "../library/media_library.dart";
+import "../library/play_stats.dart";
+import "../library/ratings.dart";
+import "../library/saved_playlists.dart";
+import "../library/watch_folders.dart";
+import "../player/player_state.dart";
+import "../player/player_tag_cache.dart";
+import "../player/tag_cache.dart";
+import "../remote/remote_credentials.dart";
+import "../remote/remote_files.dart";
+import "../skin/skin_manager.dart";
+import "../vis/vis_host.dart";
+import "playlist_persistence.dart";
+
+/// Builds the services the desktop app shares and registers them with the
+/// injector, so nothing has to be handed from one object to the next to
+/// reach them. The shell and, as they move out of it, the features ask the
+/// injector.
+abstract final class DesktopServices {
+  /// The name of the Media Library that holds the video files, which is a
+  /// second [MediaLibrary] beside the one that holds the tracks.
+  static const String videosName = "videos";
+
+  /// Registers [player] and [skins], which the app loads before anything
+  /// else, and the services built on them. Safe to call again: what is
+  /// registered stays.
+  static void register({
+    required PlayerState player,
+    required SkinManager skins,
+  }) {
+    if (injector.isRegistered<PlayerState>()) return;
+
+    final MediaLibrary library = MediaLibrary();
+    final MediaLibrary videoLibrary = MediaLibrary.videos();
+    final WatchFolders watchFolders = WatchFolders(
+      library: library,
+      videos: videoLibrary,
+    );
+    final SavedPlaylists savedPlaylists = SavedPlaylists();
+    final LibrarySourceManager sources = LibrarySourceManager(
+      local: library,
+      localVideos: videoLibrary,
+      credentials: RemoteFiles.shared.store ?? SecureCredentialStore(),
+      // The playlist takes the titles of source tracks from the tag cache.
+      onTracks: (tracks) => player.keepSourceTags(tracks),
+      // Where the user left off in episodes is kept beside the tags.
+      progressStore: player.tagCacheAs<ProgressStore>,
+    );
+
+    injector
+      ..registerSingleton<PlayerState>(player)
+      ..registerSingleton<SkinManager>(skins)
+      ..registerSingleton<MediaLibrary>(library)
+      ..registerSingleton<MediaLibrary>(videoLibrary, instanceName: videosName)
+      ..registerSingleton<WatchFolders>(watchFolders)
+      ..registerSingleton<SavedPlaylists>(savedPlaylists)
+      ..registerSingleton<LibrarySourceManager>(sources)
+      ..registerSingleton<PlayStats>(
+        PlayStats(player.tagCacheAs<PlayStatsStore>),
+      )
+      ..registerSingleton<Ratings>(
+        Ratings(player.tagCacheAs<RatingStore>, servers: sources),
+      )
+      ..registerSingleton<PlaylistPersistence>(
+        PlaylistPersistence(
+          player: player,
+          library: library,
+          videoLibrary: videoLibrary,
+          savedPlaylists: savedPlaylists,
+          watchFolders: watchFolders,
+        ),
+      )
+      ..registerSingleton<VisHost>(VisHost(player));
+  }
+
+  /// The services widgets read from the context, in `ArcaneApp`.
+  static List<ArcaneService> get services => [
+    injector<PlayerState>(),
+    injector<SkinManager>(),
+    injector<MediaLibrary>(),
+    injector<WatchFolders>(),
+    injector<SavedPlaylists>(),
+    injector<LibrarySourceManager>(),
+    injector<PlayStats>(),
+    injector<Ratings>(),
+    injector<VisHost>(),
+  ];
+}

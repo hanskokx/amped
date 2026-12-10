@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 import "dart:math";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/widgets.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -11,7 +12,7 @@ import "media_library.dart";
 /// The folders Preferences > Media Library watches. Their audio files are
 /// in the Local source, and files that appear, change or go away under
 /// them are added, re-read or removed in the background.
-class WatchFolders extends ChangeNotifier {
+class WatchFolders extends ArcaneService {
   WatchFolders({
     required this.library,
     this.videos,

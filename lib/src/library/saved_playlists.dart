@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 
@@ -10,7 +11,7 @@ import "../player/tag_cache.dart";
 /// library's SQLite database (see [open]) and can be exported to, and
 /// imported from, `.m3u`, `.m3u8` and `.pls` files. Without a database they
 /// are kept in memory only.
-class SavedPlaylists extends ChangeNotifier {
+class SavedPlaylists extends ArcaneService {
   PlaylistStore? _store;
   List<SavedPlaylist> _playlists = const [];
   bool _disposed = false;
