@@ -642,6 +642,7 @@ abstract final class AmpedMenus {
           label: shell.hiddenToTray
               ? shell.localizations.trayShowAmped
               : shell.localizations.trayHideAmped,
+          symbol: shell.hiddenToTray ? "eye" : "eye.slash",
           onSelected: shell.toggleTrayWindows,
         ),
         const NativeMenuItem.separator(),

@@ -911,7 +911,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get systemTrayHint =>
-      'Closing the main window hides Amped to the tray and keeps playing. Without the tray, closing the main window quits.';
+      'Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.';
 
   @override
   String get trayModeKeepDock => 'Use system tray (keep Dock icon)';
@@ -921,6 +921,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trayModeHideTaskbar => 'Use system tray (hide taskbar entry)';
+
+  @override
+  String get trayModeKeepDockHint =>
+      'Closing the main window hides Amped to the menu bar and keeps playing. The Dock icon stays.';
+
+  @override
+  String get trayModeKeepTaskbarHint =>
+      'Closing the main window hides Amped to the tray and keeps playing. It has a taskbar entry while its windows are showing.';
+
+  @override
+  String get trayModeOffHint =>
+      'No tray icon. Closing the main window quits Amped.';
+
+  @override
+  String get trayModeHideDockHint =>
+      'Amped lives in the menu bar only, with no Dock icon. Closing the main window hides it there.';
+
+  @override
+  String get trayModeHideTaskbarHint =>
+      'Amped lives in the tray only, and its windows stay off the taskbar. Closing the main window hides it there.';
+
+  @override
+  String get trayMenuSection => 'Tray menu';
 
   @override
   String get trayMissing =>
