@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "../../../../app/amped_shell.dart";
 import "../../../../app/episode_click_action.dart";
 import "../../../../app/notification_position.dart";
+import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > General Preferences > Notifications: where Amped's own
 /// notification appears.
@@ -26,22 +27,20 @@ class NotificationPreferencesPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
+            PrefsToggle(
+              icon: Icons.notifications_none,
               value: shell.notifications.enabled,
-              title: Text(localizations.playbackNotifications),
-              subtitle: Text(localizations.notificationsEnabledHint),
+              title: localizations.playbackNotifications,
+              subtitle: localizations.notificationsEnabledHint,
               onChanged: (value) =>
                   shell.notifications.setEnabled(enabled: value),
             ),
-            CheckboxListTile(
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
+            PrefsToggle(
+              icon: Icons.desktop_windows_outlined,
               value: shell.notifications.native,
-              title: Text(localizations.nativeNotifications),
+              title: localizations.nativeNotifications,
               onChanged: shell.notifications.enabled
-                  ? (value) =>
-                        shell.notifications.setNative(enabled: value ?? false)
+                  ? (value) => shell.notifications.setNative(enabled: value)
                   : null,
             ),
             const SizedBox(height: 12),
@@ -52,9 +51,9 @@ class NotificationPreferencesPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      localizations.inAppNotifications,
-                      style: theme.textTheme.titleMedium,
+                    PrefsHeading(
+                      icon: Icons.chat_bubble_outline,
+                      text: localizations.inAppNotifications,
                     ),
                     const SizedBox(height: 8),
                     Card(
@@ -132,9 +131,9 @@ class _NewEpisodeSettings extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          localizations.newEpisodeNotifications,
-          style: theme.textTheme.titleMedium,
+        PrefsHeading(
+          icon: Icons.podcasts,
+          text: localizations.newEpisodeNotifications,
         ),
         const SizedBox(height: 8),
         Card(
@@ -285,7 +284,6 @@ class SkinNotifierOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final mode = shell.notifications.skinNotifierMode;
     final labels = {
       SkinNotifierMode.always: localizations.notificationShowAlways,
@@ -295,9 +293,9 @@ class SkinNotifierOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          localizations.skinNotifications,
-          style: theme.textTheme.titleMedium,
+        PrefsHeading(
+          icon: Icons.palette_outlined,
+          text: localizations.skinNotifications,
         ),
         const SizedBox(height: 8),
         RadioGroup<SkinNotifierMode>(

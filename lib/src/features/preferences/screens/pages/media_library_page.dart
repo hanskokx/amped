@@ -5,6 +5,7 @@ import "package:material_ui/material_ui.dart";
 import "../../../../app/content_width.dart";
 import "../../../../library/library_view.dart";
 import "../../../../library/library_view_settings.dart";
+import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Media Library: how the library sorts and filters what it
 /// lists. The library remembers what is picked in it, and what is picked here
@@ -35,15 +36,14 @@ class MediaLibraryPage extends StatelessWidget {
     valueListenable: changes,
     builder: (context, _, _) {
       final l = AppLocalizations.of(context);
-      final theme = Theme.of(context);
       final current = settings();
       void change(
         LibraryViewSettings Function(LibraryViewSettings settings) edit,
       ) => onChange(edit);
 
-      Widget heading(String text) => Padding(
+      Widget heading(String text, IconData icon) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 4),
-        child: Text(text, style: theme.textTheme.titleSmall),
+        child: PrefsHeading(icon: icon, text: text, section: true),
       );
 
       /// A labeled choice among [values], each shown as [label] says.
@@ -125,10 +125,12 @@ class MediaLibraryPage extends StatelessWidget {
         builder: (padding) => ListView(
           padding: padding,
           children: [
-            Text(l.mediaLibraryPreferences, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(l.mediaLibraryPrefsHint, style: theme.textTheme.bodySmall),
-            heading(l.mediaLibraryPrefsVideos),
+            PrefsHeading(
+              icon: Icons.library_music_outlined,
+              text: l.mediaLibraryPreferences,
+              hint: l.mediaLibraryPrefsHint,
+            ),
+            heading(l.mediaLibraryPrefsVideos, Icons.movie_outlined),
             choice(
               l.mediaLibraryPrefsSortBy,
               current.videoSort,
@@ -148,7 +150,7 @@ class MediaLibraryPage extends StatelessWidget {
               current.hideWatched,
               (on) => change((s) => s.copyWith(hideWatched: on)),
             ),
-            heading(l.mediaLibraryPrefsMusic),
+            heading(l.mediaLibraryPrefsMusic, Icons.music_note_outlined),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
               current.musicSortColumn,
@@ -167,7 +169,7 @@ class MediaLibraryPage extends StatelessWidget {
               current.musicSortAscending,
               (on) => change((s) => s.copyWith(musicSortAscending: on)),
             ),
-            heading(l.mediaLibraryPrefsPodcasts),
+            heading(l.mediaLibraryPrefsPodcasts, Icons.podcasts),
             choice(
               l.mediaLibraryPrefsSortBy,
               episodeSorts.contains(current.sortColumn)
@@ -182,7 +184,7 @@ class MediaLibraryPage extends StatelessWidget {
               current.sortAscending,
               (on) => change((s) => s.copyWith(sortAscending: on)),
             ),
-            heading(l.mediaLibraryPrefsAudiobooks),
+            heading(l.mediaLibraryPrefsAudiobooks, Icons.headphones_outlined),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
               bookSorts.contains(current.bookSortColumn)
@@ -203,7 +205,7 @@ class MediaLibraryPage extends StatelessWidget {
               current.bookSortAscending,
               (on) => change((s) => s.copyWith(bookSortAscending: on)),
             ),
-            heading(l.mediaLibraryPrefsListened),
+            heading(l.mediaLibraryPrefsListened, Icons.check_circle_outline),
             toggle(
               l.mlHideListened,
               current.hideListened,

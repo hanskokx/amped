@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/app_updates.dart";
+import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Updates: what Amped does about new releases.
 class UpdatePreferencesPage extends StatelessWidget {
@@ -19,38 +20,48 @@ class UpdatePreferencesPage extends StatelessWidget {
       listenable: updates,
       builder: (context, _) {
         final installs = updates.target != null;
+        // Where Amped can't install, automatic only notifies.
+        final shown = !installs && updates.mode == UpdateMode.automatic
+            ? UpdateMode.notify
+            : updates.mode;
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            PrefsHeading(
+              icon: Icons.system_update_alt,
+              text: localizations.updatePreferences,
+            ),
+            const SizedBox(height: 12),
             RadioGroup<UpdateMode>(
-              // Where Amped can't install, automatic only notifies.
-              groupValue: !installs && updates.mode == UpdateMode.automatic
-                  ? UpdateMode.notify
-                  : updates.mode,
+              groupValue: shown,
               onChanged: (mode) {
                 if (mode != null) unawaited(updates.setMode(mode));
               },
               child: Column(
                 children: [
-                  RadioListTile<UpdateMode>(
+                  PrefsRadio<UpdateMode>(
+                    icon: Icons.autorenew,
                     value: UpdateMode.automatic,
+                    selected: shown == UpdateMode.automatic,
                     enabled: installs,
-                    title: Text(localizations.updateModeAutomatic),
-                    subtitle: Text(
-                      installs
-                          ? localizations.updateModeAutomaticHint
-                          : localizations.updateModeAutomaticUnavailable,
-                    ),
+                    title: localizations.updateModeAutomatic,
+                    subtitle: installs
+                        ? localizations.updateModeAutomaticHint
+                        : localizations.updateModeAutomaticUnavailable,
                   ),
-                  RadioListTile<UpdateMode>(
+                  PrefsRadio<UpdateMode>(
+                    icon: Icons.notifications_active_outlined,
                     value: UpdateMode.notify,
-                    title: Text(localizations.updateModeNotify),
-                    subtitle: Text(localizations.updateModeNotifyHint),
+                    selected: shown == UpdateMode.notify,
+                    title: localizations.updateModeNotify,
+                    subtitle: localizations.updateModeNotifyHint,
                   ),
-                  RadioListTile<UpdateMode>(
+                  PrefsRadio<UpdateMode>(
+                    icon: Icons.block,
                     value: UpdateMode.off,
-                    title: Text(localizations.updateModeOff),
-                    subtitle: Text(localizations.updateModeOffHint),
+                    selected: shown == UpdateMode.off,
+                    title: localizations.updateModeOff,
+                    subtitle: localizations.updateModeOffHint,
                   ),
                 ],
               ),
@@ -63,9 +74,10 @@ class UpdatePreferencesPage extends StatelessWidget {
             const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton(
+              child: OutlinedButton.icon(
                 onPressed: updates.openWebsite,
-                child: Text(localizations.updateWebsite),
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: Text(localizations.updateWebsite),
               ),
             ),
           ],

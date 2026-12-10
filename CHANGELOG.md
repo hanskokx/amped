@@ -21,6 +21,9 @@ list each, such as `[macos] [linux]`.
   click on its icon brings it back. With the tray off, closing the main window
   quits. On macOS you can also hide the Dock icon. Turning the tray off shows
   the windows again.
+- [desktop] The Notifications, Video, Playback, Updates and Media Library pages in
+  Preferences have a new look: icons for each page and section, and options
+  that sit in outlined boxes with a short explanation under each.
 - [desktop] The tray menu now starts with a mini-player: the track that is
   playing, how far along it is, and Pause, Previous, Next, Shuffle and Repeat.
   On macOS it is a card in the menu with the cover, a progress bar and one row
