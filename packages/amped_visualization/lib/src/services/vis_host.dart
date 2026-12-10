@@ -5,16 +5,15 @@ import "dart:ui" as ui;
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "../player/player_state.dart";
-import "../player/playlist.dart";
+import "../classes/vis_song_clock.dart";
+import "../classes/vis_title_painter.dart";
+import "../contracts/vis_source.dart";
 import "preset_store.dart";
-import "vis_song_clock.dart";
-import "vis_title_painter.dart";
 
 /// What a frame is drawn from, besides what [VisContext] tells the module:
 /// the latest samples, and how far along [song] is.
@@ -30,13 +29,16 @@ typedef VisInput = ({
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
 /// is playing and turns the picture it draws into an [image].
 class VisHost extends ArcaneService implements VisContext {
-  VisHost(this.player, {PresetStore? presets})
+  VisHost(this.source, {required this._store, PresetStore? presets})
     : presets = presets ?? PresetStore() {
-    _song = player.playlist.currentEntry;
-    player.addListener(_playerChanged);
+    _song = source.song;
+    source.addListener(_playerChanged);
   }
 
-  final PlayerState player;
+  /// What the visualization draws from.
+  final VisSource source;
+  final KeyValueStore _store;
+
   final PresetStore presets;
 
   /// The available plug-ins, all of them presets: those that come with the
@@ -66,7 +68,7 @@ class VisHost extends ArcaneService implements VisContext {
     if (preset == null) {
       plugins.add(added);
       preset = added;
-      await _loadConfig(await SharedPreferences.getInstance(), preset);
+      await _loadConfig(preset);
     }
     select(preset, 0);
     return true;
@@ -134,13 +136,12 @@ class VisHost extends ArcaneService implements VisContext {
     final selected = plugin?.id == old.id;
     final at = plugins.indexWhere((preset) => preset.id == old.id);
     at < 0 ? plugins.add(updated) : plugins[at] = updated;
-    final prefs = await SharedPreferences.getInstance();
     if (updated.id != old.id) {
-      await prefs.remove("amped.vis_config.${old.id}");
+      await _store.remove("amped.vis_config.${old.id}");
     }
     if (selected) {
       _plugin = updated;
-      await prefs.setString("amped.vis_plugin", "${updated.id}:0");
+      await _store.setString("amped.vis_plugin", "${updated.id}:0");
     }
     _presetProblem = null;
     await saveConfig(updated);
@@ -204,8 +205,7 @@ class VisHost extends ArcaneService implements VisContext {
       reportPresetProblem(preset.description, error);
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove("amped.vis_config.${preset.id}");
+    await _store.remove("amped.vis_config.${preset.id}");
     final selected = identical(plugin, preset);
     if (selected) {
       stop();
@@ -230,8 +230,8 @@ class VisHost extends ArcaneService implements VisContext {
     notifyListeners();
   }
 
-  Future<void> _loadConfig(SharedPreferences prefs, VisPlugin plugin) async {
-    final saved = prefs.getString("amped.vis_config.${plugin.id}");
+  Future<void> _loadConfig(VisPlugin plugin) async {
+    final saved = _store.getString("amped.vis_config.${plugin.id}");
     if (saved == null) return;
     try {
       plugin.loadConfig(jsonDecode(saved));
@@ -342,14 +342,13 @@ class VisHost extends ArcaneService implements VisContext {
   /// The playing song's name as the presets show it, without the playlist
   /// number and length that the main window's song ticker adds.
   @override
-  String get title => player.playlist.currentEntry?.playingTitle ?? "";
+  String get title => source.title;
 
   @override
-  int get positionSeconds => player.playing ? player.elapsedSec : 0;
+  int get positionSeconds => source.playing ? source.elapsedSec : 0;
 
   @override
-  int get lengthSeconds =>
-      player.playlist.currentEntry?.duration?.inSeconds ?? 0;
+  int get lengthSeconds => source.lengthSeconds;
 
   /// Ids a saved selection may still hold, and the preset that took the
   /// plug-in's place. Any other id that is gone gives way to the first
@@ -364,15 +363,14 @@ class VisHost extends ArcaneService implements VisContext {
   Future<void> load() async {
     presets.registerLicenses();
     final found = await presets.load();
-    final prefs = await SharedPreferences.getInstance();
     for (final preset in found) {
-      await _loadConfig(prefs, preset);
+      await _loadConfig(preset);
     }
     // One the user added while the others loaded is already here.
     final added = {for (final preset in plugins) preset.id};
     plugins.insertAll(0, found.where((preset) => !added.contains(preset.id)));
     _loaded = true;
-    final saved = prefs.getString("amped.vis_plugin")?.split(":");
+    final saved = _store.getString("amped.vis_plugin")?.split(":");
     if (_plugin == null && saved != null && saved.length == 2) {
       final id = _replaced[saved[0]] ?? saved[0];
       _plugin = plugins.where((preset) => preset.id == id).firstOrNull;
@@ -383,12 +381,12 @@ class VisHost extends ArcaneService implements VisContext {
   }
 
   /// The current track when the player last changed.
-  PlaylistEntry? _song;
+  Object? _song;
 
   /// With Random on, a running visualization takes another module for each
   /// new track.
   void _playerChanged() {
-    final song = player.playlist.currentEntry;
+    final song = source.song;
     if (identical(song, _song)) return;
     _song = song;
     if (song != null && _random && isRunning) next();
@@ -409,11 +407,11 @@ class VisHost extends ArcaneService implements VisContext {
   /// is.
   @protected
   VisInput? input() => (
-    samples: player.engine.visualizationSamples,
-    song: player.playlist.currentEntry,
-    elapsedSec: player.elapsedSec,
-    playing: player.playing,
-    paused: player.paused,
+    samples: source.samples,
+    song: source.song,
+    elapsedSec: source.elapsedSec,
+    playing: source.playing,
+    paused: source.paused,
   );
 
   /// Whether Escape and Alt+Enter work the visualization's fullscreen while
@@ -437,11 +435,7 @@ class VisHost extends ArcaneService implements VisContext {
     }
     _plugin = plugin;
     _module = module;
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setString("amped.vis_plugin", "${plugin.id}:$module"),
-      ),
-    );
+    unawaited(_store.setString("amped.vis_plugin", "${plugin.id}:$module"));
     if (restart) _begin();
     notifyListeners();
   }
@@ -463,7 +457,7 @@ class VisHost extends ArcaneService implements VisContext {
   static int _listedOrder(PresetVisPlugin a, PresetVisPlugin b) {
     final own = PresetStore.isUserPreset(a);
     if (own != PresetStore.isUserPreset(b)) return own ? 1 : -1;
-    final byName = Playlist.compareLogical(a.description, b.description);
+    final byName = compareLogical(a.description, b.description);
     return byName != 0 ? byName : a.id.compareTo(b.id);
   }
 
@@ -513,8 +507,7 @@ class VisHost extends ArcaneService implements VisContext {
   Future<void> _storeConfig(PresetVisPlugin plugin) async {
     // Read before waiting, so that it is what the plug-in holds now.
     final config = jsonEncode(plugin.saveConfig());
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString("amped.vis_config.${plugin.id}", config);
+    await _store.setString("amped.vis_config.${plugin.id}", config);
   }
 
   /// Visualization > Start/Stop plug-in.
@@ -554,7 +547,7 @@ class VisHost extends ArcaneService implements VisContext {
     // Each start shows the window first, as the original's default.
     _fullscreen = false;
     _started = true;
-    player.engine.startVisualization();
+    source.startCapture();
     if (takesKeys) HardwareKeyboard.instance.addHandler(_onKey);
     if (plugin != null) _begin();
     notifyListeners();
@@ -624,7 +617,7 @@ class VisHost extends ArcaneService implements VisContext {
     // Not left fullscreen for whatever shows it next.
     _fullscreen = false;
     HardwareKeyboard.instance.removeHandler(_onKey);
-    player.engine.stopVisualization();
+    source.stopCapture();
     _halt();
     notifyListeners();
     // Let the window go before its pictures.
@@ -773,7 +766,7 @@ class VisHost extends ArcaneService implements VisContext {
 
   @override
   void dispose() {
-    player.removeListener(_playerChanged);
+    source.removeListener(_playerChanged);
     stop();
     picture.dispose();
     super.dispose();

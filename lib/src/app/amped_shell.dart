@@ -14,6 +14,7 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show EdgeInsets;
@@ -52,9 +53,7 @@ import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
 import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
-import "../vis/classic_vis_clicks.dart";
 import "../vis/studio/app_studio.dart";
-import "../vis/vis_host.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
 import "desktop_services.dart";
@@ -2074,6 +2073,7 @@ class AmpedShell extends ChangeNotifier {
     if (controller == null) {
       final backend = AppStudioBackend(
         vis: vis,
+        player: player,
         pickPresetPath: _pickPresetPath,
         openUri: requests.openLink,
       );

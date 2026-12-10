@@ -54,6 +54,8 @@ dependencies:
     path: packages/amped_vis
   amped_vis_studio:
     path: packages/amped_vis_studio
+  amped_visualization:
+    path: packages/amped_visualization
   amped_wasabi:
     path: packages/amped_wasabi
   archive: ^4.7.1

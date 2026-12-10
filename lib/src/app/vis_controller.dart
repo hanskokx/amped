@@ -1,11 +1,11 @@
 import "dart:async";
 
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
-import "../vis/vis_host.dart";
 import "dialog_manager.dart";
 
 /// Where the visualization runs: in its skinned window, filling the screen

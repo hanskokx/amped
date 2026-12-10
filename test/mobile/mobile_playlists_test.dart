@@ -10,8 +10,10 @@ import "package:amped/src/player/playlist.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -32,6 +34,10 @@ void main() {
   late MobileShell shell;
 
   setUp(() async {
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
     Playlist.takesSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");

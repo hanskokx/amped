@@ -11,8 +11,10 @@ import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
 import "package:amped/src/skin/skin_views.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -53,6 +55,10 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(

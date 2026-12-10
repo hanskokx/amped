@@ -1,0 +1,31 @@
+name: amped_visualization
+description: >-
+  The visualization: the presets it runs, the host that draws their frames,
+  its window, settings and preview.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_core:
+    path: ../amped_core
+  amped_l10n:
+    path: ../amped_l10n
+  amped_logging:
+    path: ../amped_logging
+  amped_storage:
+    path: ../amped_storage
+  amped_vis:
+    path: ../amped_vis
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

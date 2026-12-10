@@ -32,6 +32,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_maki": Layer.core,
   "amped_media_source": Layer.core,
   "amped_preset": Layer.core,
+  "amped_vis": Layer.core,
   "amped_skin": Layer.core,
   "amped_storage": Layer.core,
   "amped_tags": Layer.core,
@@ -56,8 +57,8 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_subsonic": Layer.feature,
   "amped_tray": Layer.feature,
   "amped_updates": Layer.feature,
-  "amped_vis": Layer.feature,
   "amped_vis_studio": Layer.feature,
+  "amped_visualization": Layer.feature,
   "amped_wasabi": Layer.feature,
 };
 
@@ -67,8 +68,6 @@ const Set<String> knownViolations = <String>{
   "amped_audacious_skin -> amped_classic_skin",
   "amped_bamp_skin -> amped_classic_skin",
   // The classic skin and the Wasabi runtime draw the visualizer.
-  "amped_classic_skin -> amped_vis",
-  "amped_wasabi -> amped_vis",
   // Audiobookshelf reuses the podcast source.
   "amped_audiobookshelf -> amped_podcast",
 };

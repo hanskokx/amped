@@ -4,7 +4,7 @@ import "dart:typed_data";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/widgets.dart";
 
-import "vis_host.dart";
+import "../services/vis_host.dart";
 import "vis_window.dart";
 
 /// Runs one preset to look at, apart from the visualization the player shows:
@@ -12,7 +12,11 @@ import "vis_window.dart";
 /// and with nothing playing it plays itself a [demoSignal], under
 /// [sampleTitle].
 class VisPreviewHost extends VisHost {
-  VisPreviewHost(super.player, {this.sampleTitle = "Artist - Song"});
+  VisPreviewHost(
+    super.source, {
+    required super.store,
+    this.sampleTitle = "Artist - Song",
+  });
 
   /// The demo signal takes a moment to make, so every preview shares one.
   static final StereoSound _demo = demoSignal();
@@ -36,7 +40,7 @@ class VisPreviewHost extends VisHost {
     notifyListeners();
   }
 
-  bool get _live => player.playing && !player.paused;
+  bool get _live => source.playing && !source.paused;
 
   /// What the running module was built from.
   String? _shown;

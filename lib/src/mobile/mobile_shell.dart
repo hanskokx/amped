@@ -3,10 +3,13 @@ import "dart:io";
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:file_selector/file_selector.dart" as picker;
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
@@ -28,13 +31,12 @@ import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
+import "../player/player_vis_source.dart";
 import "../player/playlist.dart";
 import "../player/tag_cache.dart";
 import "../remote/remote_credentials.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_views.dart";
-import "../vis/preset_store.dart";
-import "../vis/vis_host.dart";
 import "background_refresh.dart";
 import "device_bridge.dart";
 import "device_music.dart";
@@ -755,7 +757,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   /// The visualization presets, and when they run.
-  late final VisHost vis = VisHost(player, presets: _presetStore);
+  late final VisHost vis = VisHost(
+    PlayerVisSource(player),
+    store: injector<KeyValueStore>(),
+    presets: _presetStore,
+  );
   late final MobileVisualizer visualizer = MobileVisualizer(this);
   late final MobilePresets presets = MobilePresets(this);
 

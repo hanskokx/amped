@@ -3,12 +3,12 @@ import "package:amped/src/app/vis_controller.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/vis/vis_host.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
+
+import "vis_test_host.dart";
 
 /// No dialog is ever open: the visualization stays out of fullscreen.
 class _NoDialogs implements DialogManager {
@@ -22,7 +22,7 @@ class _NoDialogs implements DialogManager {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late VisHost vis;
+  late TestVisHost vis;
 
   // The skin's own "the visualization has a window of its own" option.
   late bool detached;
@@ -36,8 +36,7 @@ void main() {
     detached = false;
     idleVideo = false;
     taken = 0;
-    SharedPreferences.setMockInitialValues({});
-    vis = VisHost(PlayerState(engine: AudioEngine()));
+    vis = TestVisHost(PlayerState(engine: AudioEngine()));
   });
 
   VisController controller({required bool slotsOnly}) => VisController(

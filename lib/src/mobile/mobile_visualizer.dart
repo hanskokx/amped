@@ -2,13 +2,12 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/fullscreen_video_controls.dart" show VideoButton, videoJump;
-import "../vis/preset_store.dart";
-import "../vis/vis_window.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_shell.dart";
 import "mobile_vis_page.dart";

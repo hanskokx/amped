@@ -1,7 +1,7 @@
 import "dart:io";
 
-import "package:amped/src/vis/preset_store.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 

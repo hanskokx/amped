@@ -135,3 +135,21 @@ none of which are packages yet. The package therefore declares a
 app implements it in `lib/src/app/shell_notifications_host.dart`. The popup
 itself (`notification_view.dart`) is skin-bound and stays in the app until
 the skins are split out.
+
+## Fourth feature: visualization
+
+`packages/amped_visualization` holds `VisHost` (runs the selected preset and
+draws its frames), `PresetStore`, the visualization window, the options
+widgets and the preview. It stays an `ArcaneService` rather than a Bloc:
+it renders frames many times a second, and the plan keeps high-frequency
+state out of Bloc.
+
+What it needs from the player is the `VisSource` contract (song, title,
+position, samples, start/stop capture); the app implements it over
+`PlayerState` in `lib/src/player/player_vis_source.dart`. Settings go through
+`KeyValueStore`. `amped_vis` (the preset engine) is now a core package,
+which removes two of the known dependency violations; `compareLogical`
+moved to `amped_core` for the preset list's order.
+
+Still in the app: the preference pages, the mobile pages, the studio
+backend and `VisController`, which place the visualization in skin windows.

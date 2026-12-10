@@ -4,8 +4,8 @@ import "dart:ui" as ui;
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/widgets.dart";
 
-import "vis_host.dart";
-import "vis_title_painter.dart";
+import "../classes/vis_title_painter.dart";
+import "../services/vis_host.dart";
 
 /// A visualization plug-in's picture, scaled to fit (keeping its shape) on
 /// black, with the title line over it: inside the skinned visualization

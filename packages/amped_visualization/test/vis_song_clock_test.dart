@@ -1,4 +1,4 @@
-import "package:amped/src/vis/vis_song_clock.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

@@ -6,6 +6,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../app/amped_shell.dart";
@@ -16,7 +17,6 @@ import "../common/amped_dialog.dart";
 import "../features/preferences/screens/preferences_screen.dart";
 import "../main_window/presets_window.dart";
 import "../skin/skin_views.dart";
-import "../vis/vis_window.dart";
 import "about_window.dart";
 import "artwork_page.dart";
 import "bug_report_page.dart";

@@ -28,9 +28,11 @@ import "package:amped/src/player/tag_cache.dart";
 import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -139,6 +141,10 @@ void main() {
   late String other;
 
   setUp(() async {
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
     _Server.loads = 0;
     text = await AppLocalizations.delegate.load(const Locale("en"));

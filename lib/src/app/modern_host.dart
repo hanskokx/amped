@@ -7,6 +7,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart" show HardwareKeyboard;
@@ -22,7 +23,6 @@ import "../player/playlist.dart";
 import "../player/playlist_search.dart";
 import "../skin/skin_views.dart";
 import "../skin/wasabi_private_keys.dart";
-import "../vis/vis_host.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

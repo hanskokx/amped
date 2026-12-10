@@ -6,6 +6,7 @@ import "dart:math";
 
 import "package:amped/src/player/mp3_info.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart" as core;
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -1255,7 +1256,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
           continue;
         }
         final order = x is String
-            ? _compareLowered(x, y as String)
+            ? core.compareLoweredLogical(x, y as String)
             : (x as int).compareTo(y as int);
         if (order != 0) return order;
       }
@@ -1338,57 +1339,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   /// The classic player's "logical" string order: case-insensitive, with runs of digits
   /// compared by value, and a digit sorting before any other character.
-  static int compareLogical(String a, String b) =>
-      _compareLowered(a.toLowerCase(), b.toLowerCase());
-
-  /// [compareLogical] for strings already lowercased.
-  static int _compareLowered(String a, String b) {
-    bool isDigit(String s, int i) =>
-        s.codeUnitAt(i) >= 0x30 && s.codeUnitAt(i) <= 0x39;
-    int digitsEnd(String s, int i) {
-      while (i < s.length && isDigit(s, i)) {
-        i++;
-      }
-      return i;
-    }
-
-    int zerosEnd(String s, int i, int end) {
-      while (i < end - 1 && s.codeUnitAt(i) == 0x30) {
-        i++;
-      }
-      return i;
-    }
-
-    var i = 0, j = 0;
-    while (i < a.length && j < b.length) {
-      final digitA = isDigit(a, i), digitB = isDigit(b, j);
-      if (digitA != digitB) return digitA ? -1 : 1;
-      if (digitA) {
-        // Compare the numbers by value, however long: without leading
-        // zeros, the longer is bigger, and equal lengths compare digitwise.
-        final endA = digitsEnd(a, i), endB = digitsEnd(b, j);
-        final startA = zerosEnd(a, i, endA), startB = zerosEnd(b, j, endB);
-        final byLength = (endA - startA).compareTo(endB - startB);
-        if (byLength != 0) return byLength;
-        for (var k = 0; k < endA - startA; k++) {
-          final byDigit = a
-              .codeUnitAt(startA + k)
-              .compareTo(
-                b.codeUnitAt(startB + k),
-              );
-          if (byDigit != 0) return byDigit;
-        }
-        i = endA;
-        j = endB;
-      } else {
-        final byChar = a.codeUnitAt(i).compareTo(b.codeUnitAt(j));
-        if (byChar != 0) return byChar;
-        i++;
-        j++;
-      }
-    }
-    return (a.length - i).compareTo(b.length - j);
-  }
+  static int compareLogical(String a, String b) => core.compareLogical(a, b);
 
   void reverse() =>
       _replaceEntries(_entries.reversed.toList(), current: currentEntry);

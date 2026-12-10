@@ -1,15 +1,15 @@
 import "dart:async";
 import "dart:convert";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../vis/preset_store.dart";
-import "../../../../vis/vis_about.dart";
-import "../../../../vis/vis_preview.dart";
-import "../../../../vis/vis_settings.dart";
+import "../../../../player/player_vis_source.dart";
 import "skins_pages.dart" show InkClip;
 
 /// Preferences > Visualizers: the presets, with a check mark by the one the
@@ -30,7 +30,8 @@ class VisPage extends StatefulWidget {
 
 class _VisPageState extends State<VisPage> {
   late final VisPreviewHost _preview = VisPreviewHost(
-    widget.shell.player,
+    PlayerVisSource(widget.shell.player),
+    store: injector<KeyValueStore>(),
   );
 
   /// How long a setting rests before it is shown: a slider being dragged

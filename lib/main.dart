@@ -6,6 +6,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
@@ -32,7 +33,6 @@ import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
 import "src/skin/skin_manager.dart";
 import "src/skin/skin_views.dart";
-import "src/vis/vis_window.dart";
 
 Future<void> main(List<String> arguments) => runAmped(arguments);
 

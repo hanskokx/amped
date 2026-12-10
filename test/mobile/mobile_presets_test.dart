@@ -12,13 +12,13 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped/src/skin/skin_manager.dart";
-import "package:amped/src/vis/preset_store.dart";
-import "package:amped/src/vis/vis_about.dart";
-import "package:amped/src/vis/vis_settings.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -66,6 +66,10 @@ void main() {
   String? shared;
 
   setUp(() async {
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
     temp = Directory.systemTemp.createTempSync("amped_mobile_presets");
     calls.clear();
@@ -531,9 +535,7 @@ void main() {
     final module = plugin.modules.single as VisTitledModule;
     final before = module.showTitle;
     Future<String?> saved() async =>
-        (await SharedPreferences.getInstance()).getString(
-          "amped.vis_config.${plugin.id}",
-        );
+        injector<KeyValueStore>().getString("amped.vis_config.${plugin.id}");
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,

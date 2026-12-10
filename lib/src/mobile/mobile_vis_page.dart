@@ -1,12 +1,10 @@
 import "dart:async";
 
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../common/content_width.dart";
-import "../vis/preset_store.dart";
-import "../vis/vis_about.dart";
-import "../vis/vis_settings.dart";
 import "mobile_shell.dart";
 
 /// Shows [plugin]'s page. It needn't be the visualizer selected.

@@ -4,22 +4,23 @@ import "dart:io";
 
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart";
 
 import "../../player/player_state.dart";
-import "../preset_store.dart";
-import "../vis_host.dart";
 
 /// The studio in a window of the app: it edits the app's own presets, keeps
 /// each in its file, and follows what the app is playing.
 class AppStudioBackend extends StudioBackend {
   AppStudioBackend({
     required this.vis,
+    required this.player,
     required this.pickPresetPath,
     required this.openUri,
   });
 
   final VisHost vis;
+  final PlayerState player;
 
   /// Asks the user for a preset file: its path, or null.
   final Future<String?> Function() pickPresetPath;
@@ -237,7 +238,7 @@ class AppStudioBackend extends StudioBackend {
   }
 
   @override
-  AppStudioAudio createAudio() => AppStudioAudio(vis.player);
+  AppStudioAudio createAudio() => AppStudioAudio(player);
 
   @override
   PreviewRenderer createRenderer() => PreviewRenderer.create();

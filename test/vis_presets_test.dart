@@ -3,28 +3,32 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/vis/preset_store.dart";
 import "package:amped/src/vis/studio/app_studio.dart";
-import "package:amped/src/vis/vis_host.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+import "vis_test_host.dart";
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory temp;
-  late VisHost host;
+  late TestVisHost host;
 
   PresetStore store() => PresetStore(
     folder: () async => Directory("${temp.path}/presets"),
   );
 
-  VisHost newHost() {
-    final host = VisHost(
+  late MemoryKeyValueStore settings;
+
+  TestVisHost newHost() {
+    final host = TestVisHost(
       PlayerState(engine: AudioEngine()),
+      store: settings,
       presets: store(),
     );
     addTearDown(host.dispose);
@@ -32,7 +36,7 @@ void main() {
   }
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_vis_studio");
     host = newHost();
     await host.load();
@@ -117,6 +121,7 @@ void main() {
     setUp(() {
       backend = AppStudioBackend(
         vis: host,
+        player: host.player,
         pickPresetPath: () async => null,
         openUri: (_) {},
       );

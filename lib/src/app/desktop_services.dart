@@ -1,4 +1,6 @@
 import "package:amped_core/amped_core.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_visualization/amped_visualization.dart";
 
 import "../library/library_source_manager.dart";
 import "../library/media_library.dart";
@@ -8,11 +10,11 @@ import "../library/saved_playlists.dart";
 import "../library/watch_folders.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
+import "../player/player_vis_source.dart";
 import "../player/tag_cache.dart";
 import "../remote/remote_credentials.dart";
 import "../remote/remote_files.dart";
 import "../skin/skin_manager.dart";
-import "../vis/vis_host.dart";
 import "playlist_persistence.dart";
 
 /// Builds the services the desktop app shares and registers them with the
@@ -73,7 +75,12 @@ abstract final class DesktopServices {
           watchFolders: watchFolders,
         ),
       )
-      ..registerSingleton<VisHost>(VisHost(player));
+      ..registerSingleton<VisHost>(
+        VisHost(
+          PlayerVisSource(player),
+          store: injector<KeyValueStore>(),
+        ),
+      );
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.
