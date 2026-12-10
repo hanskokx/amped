@@ -436,10 +436,6 @@ abstract final class AmpedMenus {
         onSelected: shell.notifications.toggleNative,
       ),
       NativeMenuItem(
-        label: shell.localizations.showNotification,
-        onSelected: shell.notifications.showNow,
-      ),
-      NativeMenuItem(
         label: shell.localizations.mainWindowShade,
         shortcut: "Ctrl+W",
         checked: player.windowShade,
