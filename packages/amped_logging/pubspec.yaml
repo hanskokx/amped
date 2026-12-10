@@ -9,8 +9,6 @@ environment:
   flutter: ^3.50.0
 
 dependencies:
-  amped_media_source:
-    path: ../amped_media_source
   arcane_framework: ^3.0.0-dev.1
   flutter:
     sdk: flutter

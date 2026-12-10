@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:audio_service/audio_service.dart";
@@ -9,6 +10,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 
+import "../app/app_injector.dart";
 import "../app/now_playing.dart";
 import "../dialogs/dialog_theme.dart";
 import "../player/player_state.dart";
@@ -28,6 +30,7 @@ import "mobile_system_volume.dart";
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
+  await AppInjector.init();
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -63,7 +66,11 @@ Future<void> runAmpedMobile() async {
   await shell.loadWindows();
   shell.visualizer.attach();
   await _startMediaSession(shell);
-  runApp(AmpedMobileApp(shell: shell, locale: locale));
+  runApp(
+    ArcaneApp(
+      builder: (_, _) => AmpedMobileApp(shell: shell, locale: locale),
+    ),
+  );
   // After the first frame: reading the playlist's tags can take a while.
   final Future<void> restored = shell.restore();
   unawaited(restored);

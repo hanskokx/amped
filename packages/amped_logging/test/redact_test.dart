@@ -1,5 +1,5 @@
-import "package:amped_media_source/amped_media_source.dart";
-import "package:test/test.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:flutter_test/flutter_test.dart";
 
 void main() {
   group("redact", () {

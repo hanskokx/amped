@@ -7,11 +7,31 @@ import "package:logger/logger.dart" as l;
 /// Writes log events to the console through `logger`. It does not mask
 /// anything itself: register [redactingInterceptor] so events arrive masked.
 class ConsoleInterface extends LoggingInterface {
-  /// A console that writes each line to [output], or to the console.
-  const ConsoleInterface({this.output});
+  /// A console that writes each line to [output], or to the console, and skips
+  /// events below [minimumLevel].
+  ConsoleInterface({this.output, this.minimumLevel = Level.debug})
+    : _logger = l.Logger(
+        level: _toLoggerLevel(minimumLevel),
+        output: output == null ? null : _Output(output),
+        printer: l.PrettyPrinter(
+          methodCount: 0,
+          errorMethodCount: 8,
+          colors: output == null && defaultTargetPlatform != TargetPlatform.iOS,
+        ),
+      );
 
   /// Where a finished log goes; null is the console.
   final void Function(String text)? output;
+
+  /// The lowest level that is written.
+  final Level minimumLevel;
+
+  final l.Logger _logger;
+
+  static l.Level _toLoggerLevel(Level level) => l.Level.values.firstWhere(
+    (value) => value.name == level.name,
+    orElse: () => l.Level.debug,
+  );
 
   /// What [log] writes for [message] and [metadata].
   static String format(String message, Map<String, Object?>? metadata) {
@@ -41,24 +61,10 @@ class ConsoleInterface extends LoggingInterface {
     StackTrace? stackTrace,
     Object? extra,
   }) {
-    final l.Level logLevel = l.Level.values.firstWhere(
-      (value) => value.name == (level ?? Level.debug).name,
-      orElse: () => l.Level.debug,
-    );
-    final Object? error = metadata?["error"] ?? extra;
-    final l.Logger logger = l.Logger(
-      level: logLevel,
-      output: output == null ? null : _Output(output!),
-      printer: l.PrettyPrinter(
-        methodCount: 0,
-        errorMethodCount: 8,
-        colors: output == null && defaultTargetPlatform != TargetPlatform.iOS,
-      ),
-    );
-    logger.log(
-      logLevel,
+    _logger.log(
+      _toLoggerLevel(level ?? Level.debug),
       format(message, metadata),
-      error: error,
+      error: metadata?["error"] ?? extra,
       stackTrace: stackTrace,
     );
   }

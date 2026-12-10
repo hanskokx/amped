@@ -27,9 +27,9 @@ tracks a page at a time, and signs a stream URL for one of them.
   a source's item.
 - `PkceSignIn`, `OAuthTokens` and `BrowserSignInException`: the browser
   sign-in helpers (OAuth with PKCE).
-- `redact`: masks URLs, tokens and secrets in text (used by
-  [amped_logging](../amped_logging)), JSON decoding helpers, and
-  `RemoteAuthException` for a refused sign-in.
+- JSON decoding helpers, and `RemoteAuthException` for a refused sign-in.
+  Text that may hold a URL or token is masked with `redact` from
+  [amped_logging](../amped_logging).
 
 Sources: [amped_plex](../amped_plex),
 [amped_jellyfin](../amped_jellyfin),

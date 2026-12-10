@@ -49,7 +49,7 @@ Each screen creates its Bloc from the injector, and the Bloc gets its API from t
 
 A service is a singleton, an `ArcaneService`, that holds information several features care about. It does not contain a feature's logic: it keeps values, notifies listeners when they change, or performs an action that is not specific to one feature. A service is a `<name>_service.dart` file with a static `I` instance, and widgets read it with `context.serviceOfType<T>()`, which rebuilds them when it changes.
 
-Playback, the library, skins and storage are services. State that changes many times a second, such as the playback position and the spectrum, stays a `ValueListenable` inside its service rather than going through a Bloc.
+There is exactly one `ArcaneApp`, at the top of the app and outside the window views. Arcane keeps a single process-wide service registry that an `ArcaneApp` sets when it is created and clears when it is disposed, so one per window would overwrite the registry and clear it when any window closed. Playback, the library, skins and storage are services. State that changes many times a second, such as the playback position and the spectrum, stays a `ValueListenable` inside its service rather than going through a Bloc.
 
 ## Contracts
 
@@ -62,7 +62,7 @@ A feature supports every value it can receive from its configurator. The app lay
 
 ## Dependency injection
 
-One project-wide `get_it` container. Core packages register their services when the app starts. A feature registers its own objects lazily, from its flow widget, so unused features cost nothing at startup.
+One project-wide `get_it` container, reached as `injector` from `amped_core`. `AppInjector.init()` runs at startup in both the desktop and the phone entry points and registers the settings store and the secret store. Core packages register their services when the app starts. A feature registers its own objects lazily, from its flow widget, so unused features cost nothing at startup.
 
 ## Results and errors
 
@@ -103,6 +103,6 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 
 | Package | Layer |
 | --- | --- |
-| `amped_l10n`, `amped_logging`, `amped_maki`, `amped_media_source`, `amped_preset`, `amped_skin`, `amped_theme`, `amped_vis_api`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
+| `amped_core`, `amped_l10n`, `amped_logging`, `amped_maki`, `amped_media_source`, `amped_preset`, `amped_skin`, `amped_storage`, `amped_theme`, `amped_vis_api`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | `amped_audacious_skin`, `amped_audiobookshelf`, `amped_bamp_skin`, `amped_classic_skin`, `amped_jellyfin`, `amped_plex`, `amped_podcast`, `amped_soundcloud`, `amped_subsonic`, `amped_tray`, `amped_update_checker`, `amped_vis`, `amped_vis_studio`, `amped_wasabi` | feature |
 | the `amped` application in `lib/` | app (in the middle of being split up) |

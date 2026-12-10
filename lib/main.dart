@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -12,6 +13,7 @@ import "package:window_dock/window_dock.dart";
 import "src/app/album_art_view.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
+import "src/app/app_injector.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
@@ -42,6 +44,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // Before anything asks for the settings' folder, which creates it.
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
+  await AppInjector.init();
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -99,7 +102,13 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     instance: instance,
   );
   shell.startupGuard = startupGuard;
-  runWidget(AmpedApp(shell: shell, locale: locale));
+  // One ArcaneApp for every window: it owns the process-wide service registry,
+  // which a window's own ArcaneApp would overwrite, and clear when it closed.
+  runWidget(
+    ArcaneApp(
+      builder: (_, _) => AmpedApp(shell: shell, locale: locale),
+    ),
+  );
   startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(shell.initializeSystemTrayMenu());

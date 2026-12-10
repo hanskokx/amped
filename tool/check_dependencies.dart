@@ -22,12 +22,14 @@ enum Layer { core, feature, app }
 /// fails the check, so a new package has to be placed on purpose.
 const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
+  "amped_core": Layer.core,
   "amped_l10n": Layer.core,
   "amped_logging": Layer.core,
   "amped_maki": Layer.core,
   "amped_media_source": Layer.core,
   "amped_preset": Layer.core,
   "amped_skin": Layer.core,
+  "amped_storage": Layer.core,
   "amped_theme": Layer.core,
   "amped_vis_api": Layer.core,
   "dart_cast": Layer.core,

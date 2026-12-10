@@ -1,0 +1,140 @@
+import "package:shared_preferences/shared_preferences.dart";
+
+/// Where settings are kept: small values by name, read right away and written
+/// in the background.
+///
+/// Code asks the injector for this instead of calling
+/// `SharedPreferences.getInstance()`, so a test can hand it a
+/// [MemoryKeyValueStore].
+abstract interface class KeyValueStore {
+  bool? getBool(String key);
+  int? getInt(String key);
+  double? getDouble(String key);
+  String? getString(String key);
+  List<String>? getStringList(String key);
+
+  bool containsKey(String key);
+
+  /// Every name that has a value.
+  Set<String> get keys;
+
+  Future<void> setBool(String key, bool value);
+  Future<void> setInt(String key, int value);
+  Future<void> setDouble(String key, double value);
+  Future<void> setString(String key, String value);
+  Future<void> setStringList(String key, List<String> value);
+
+  /// Forgets [key].
+  Future<void> remove(String key);
+}
+
+/// The settings on disk, through `shared_preferences`.
+class SharedPreferencesStore implements KeyValueStore {
+  /// A store over [preferences], already loaded.
+  SharedPreferencesStore(this._preferences);
+
+  /// Loads the saved settings and returns a store over them.
+  static Future<SharedPreferencesStore> open() async =>
+      SharedPreferencesStore(await SharedPreferences.getInstance());
+
+  final SharedPreferences _preferences;
+
+  @override
+  bool? getBool(String key) => _preferences.getBool(key);
+
+  @override
+  int? getInt(String key) => _preferences.getInt(key);
+
+  @override
+  double? getDouble(String key) => _preferences.getDouble(key);
+
+  @override
+  String? getString(String key) => _preferences.getString(key);
+
+  @override
+  List<String>? getStringList(String key) => _preferences.getStringList(key);
+
+  @override
+  bool containsKey(String key) => _preferences.containsKey(key);
+
+  @override
+  Set<String> get keys => _preferences.getKeys();
+
+  @override
+  Future<void> setBool(String key, bool value) =>
+      _preferences.setBool(key, value);
+
+  @override
+  Future<void> setInt(String key, int value) => _preferences.setInt(key, value);
+
+  @override
+  Future<void> setDouble(String key, double value) =>
+      _preferences.setDouble(key, value);
+
+  @override
+  Future<void> setString(String key, String value) =>
+      _preferences.setString(key, value);
+
+  @override
+  Future<void> setStringList(String key, List<String> value) =>
+      _preferences.setStringList(key, value);
+
+  @override
+  Future<void> remove(String key) => _preferences.remove(key);
+}
+
+/// Settings held in memory, for tests and previews.
+class MemoryKeyValueStore implements KeyValueStore {
+  /// A store that starts with [initial].
+  MemoryKeyValueStore([Map<String, Object> initial = const {}])
+    : _values = {...initial};
+
+  final Map<String, Object> _values;
+
+  T? _get<T extends Object>(String key) {
+    final Object? value = _values[key];
+    return value is T ? value : null;
+  }
+
+  @override
+  bool? getBool(String key) => _get<bool>(key);
+
+  @override
+  int? getInt(String key) => _get<int>(key);
+
+  @override
+  double? getDouble(String key) => _get<double>(key);
+
+  @override
+  String? getString(String key) => _get<String>(key);
+
+  @override
+  List<String>? getStringList(String key) => _get<List<String>>(key);
+
+  @override
+  bool containsKey(String key) => _values.containsKey(key);
+
+  @override
+  Set<String> get keys => _values.keys.toSet();
+
+  @override
+  Future<void> setBool(String key, bool value) async => _values[key] = value;
+
+  @override
+  Future<void> setInt(String key, int value) async => _values[key] = value;
+
+  @override
+  Future<void> setDouble(String key, double value) async =>
+      _values[key] = value;
+
+  @override
+  Future<void> setString(String key, String value) async =>
+      _values[key] = value;
+
+  @override
+  Future<void> setStringList(String key, List<String> value) async =>
+      _values[key] = [...value];
+
+  @override
+  Future<void> remove(String key) async => _values.remove(key);
+}
