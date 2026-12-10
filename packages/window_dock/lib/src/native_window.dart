@@ -60,6 +60,10 @@ abstract class NativeWindow {
   /// Minimizes (iconifies) the window.
   void minimize();
 
+  /// Keeps the window off the taskbar (Windows and Linux). A no-op on macOS,
+  /// where the Dock icon belongs to the app, not to its windows.
+  void setSkipTaskbar(bool skip);
+
   /// Whether a click gives the window the keyboard focus (a layout's
   /// `noactivation="1"` turns that off). Supported on macOS; a no-op
   /// elsewhere for now.
@@ -238,6 +242,9 @@ class _MacOSWindow implements NativeWindow {
   void minimize() => mac.wdMinimize(_handle);
 
   @override
+  void setSkipTaskbar(bool skip) {}
+
+  @override
   void setActivatable(bool activatable) =>
       mac.wdSetActivatable(_handle, activatable ? 1 : 0);
 
@@ -325,6 +332,9 @@ class _Win32Window implements NativeWindow {
 
   @override
   void minimize() => win32.showWindow(_hwnd, win32.swMinimize);
+
+  @override
+  void setSkipTaskbar(bool skip) => win32.setSkipTaskbar(_hwnd, skip);
 
   @override
   void setActivatable(bool activatable) {}
@@ -423,6 +433,9 @@ class _LinuxWindow implements NativeWindow {
 
   @override
   void minimize() => gtk.gtkWindowIconify(_window);
+
+  @override
+  void setSkipTaskbar(bool skip) => gtk.setSkipTaskbar(_window, skip);
 
   @override
   void setActivatable(bool activatable) =>

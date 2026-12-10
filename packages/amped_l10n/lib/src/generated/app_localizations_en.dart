@@ -901,6 +901,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, Amped asks before continuing where you left off.';
 
   @override
+  String get trayShowAmped => 'Show Amped';
+
+  @override
+  String get trayHideAmped => 'Hide Amped';
+
+  @override
+  String get systemTrayPreferences => 'System Tray';
+
+  @override
+  String get systemTrayHint =>
+      'Closing the main window hides Amped to the tray and keeps playing. Without the tray, closing the main window quits.';
+
+  @override
+  String get trayModeKeepDock => 'Use system tray (keep Dock icon)';
+
+  @override
+  String get trayModeKeepTaskbar => 'Use system tray (keep taskbar entry)';
+
+  @override
+  String get trayModeHideTaskbar => 'Use system tray (hide taskbar entry)';
+
+  @override
+  String get trayMissing =>
+      'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.';
+
+  @override
+  String get trayModeOff => 'Do not use system tray';
+
+  @override
+  String get trayModeHideDock => 'Use system tray (hide Dock icon)';
+
+  @override
   String get playbackPreferences => 'Playback';
 
   @override

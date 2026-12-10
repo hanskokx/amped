@@ -401,6 +401,17 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       }
       result(nil)
       refreshDockMenu()
+    case "setDockIconVisible":
+      // Without a Dock icon the app is an accessory: it lives in the menu bar
+      // tray. Going back to a regular app brings the windows in front again,
+      // since the switch drops the app's activation.
+      let visible = (call.arguments as? [String: Any])?["visible"] as? Bool ?? true
+      let policy: NSApplication.ActivationPolicy = visible ? .regular : .accessory
+      if NSApp.activationPolicy() != policy {
+        NSApp.setActivationPolicy(policy)
+        if visible { NSApp.activate(ignoringOtherApps: true) }
+      }
+      result(nil)
     case "requestNotificationPermission":
       requestNotificationPermission()
       result(nil)

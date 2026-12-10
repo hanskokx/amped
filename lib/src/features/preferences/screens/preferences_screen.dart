@@ -9,6 +9,7 @@ import "pages/notification_preferences_page.dart";
 import "pages/playback_page.dart";
 import "pages/skin_browser_page.dart";
 import "pages/skins_pages.dart";
+import "pages/system_tray_page.dart";
 import "pages/update_preferences_page.dart";
 import "pages/video_page.dart";
 import "pages/vis_page.dart";
@@ -60,6 +61,9 @@ class PreferencesScreen extends StatelessWidget {
                       ),
                       PreferencesPage.playback => PlaybackPage(
                         player: shell.player,
+                      ),
+                      PreferencesPage.systemTray => SystemTrayPage(
+                        shell: shell,
                       ),
                       PreferencesPage.mediaLibrary => MediaLibraryPage(
                         changes: shell.libraryPreferencesChanged,

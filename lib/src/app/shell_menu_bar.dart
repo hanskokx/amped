@@ -26,6 +26,7 @@ class ShellMenuBar {
           if (window.key == key) shell.toggle(window);
         }
       case "showMainWindow":
+        shell.showFromTray();
         shell.setOpen(SkinWindow.main, true);
         shell.dock.nativeWindowOf(SkinWindow.main)?.focus();
       case "toggleAlwaysOnTop":
