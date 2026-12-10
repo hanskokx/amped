@@ -1,0 +1,48 @@
+name: amped_skins
+description: >-
+  Skins: the installed ones and the active choice, their color themes and
+  settings, previews, and the online skin browser.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_audacious_skin:
+    path: ../amped_audacious_skin
+  amped_bamp_skin:
+    path: ../amped_bamp_skin
+  amped_classic_skin:
+    path: ../amped_classic_skin
+  amped_core:
+    path: ../amped_core
+  amped_l10n:
+    path: ../amped_l10n
+  amped_logging:
+    path: ../amped_logging
+  amped_skin:
+    path: ../amped_skin
+  amped_storage:
+    path: ../amped_storage
+  amped_wasabi:
+    path: ../amped_wasabi
+  archive: ^4.7.1
+  crypto: ^3.0.8
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  material_ui: ^1.0.0
+  path_provider: ^2.1.5
+  skin_preview:
+    path: ../skin_preview
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter

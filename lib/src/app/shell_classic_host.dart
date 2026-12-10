@@ -1,11 +1,11 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
-import "../skin/skin_views.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

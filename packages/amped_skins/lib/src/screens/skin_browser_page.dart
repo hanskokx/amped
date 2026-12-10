@@ -2,128 +2,15 @@ import "dart:async";
 import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 import "package:url_launcher/url_launcher.dart";
 
-import "../../../../skin/archive_skin_library.dart";
-
-/// Installs the downloaded skin archive and makes it the active skin.
-typedef SkinInstallFn = Future<SkinInfo> Function(
-  Uint8List bytes, {
-  String? name,
-  String? fileName,
-});
-
-/// What the skin browser shows and does: the skins fetched so far, the
-/// search, and which skins are downloading, installed or failed.
-class _SkinBrowserModel extends ChangeNotifier {
-  _SkinBrowserModel(this.library, this.install, {required this.classicOnly});
-
-  final ArchiveSkinLibrary library;
-  final SkinInstallFn install;
-
-  /// Whether modern skins are left out.
-  final bool classicOnly;
-
-  final List<ArchiveSkin> skins = [];
-  final Set<String> installed = {};
-  final Set<String> installing = {};
-  final Map<String, Object> failed = {};
-  final Map<String, Future<Uint8List>> _shots = {};
-  int total = 0;
-
-  /// Where the next page starts in the library's listing, which can hold
-  /// more than [skins] does.
-  int _next = 0;
-  bool loading = false;
-  Object? error;
-  String query = "";
-  SkinSort sort = SkinSort.popular;
-
-  /// Bumped per new search so a slow, superseded reply is dropped.
-  int _generation = 0;
-  bool _disposed = false;
-
-  bool get hasMore => _next < total;
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
-  @override
-  void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
-  }
-
-  Future<Uint8List> screenshot(ArchiveSkin skin) =>
-      _shots.putIfAbsent(skin.id, () => library.screenshot(skin));
-
-  Future<void> search(String text) {
-    query = text.trim();
-    return load(reset: true);
-  }
-
-  Future<void> setSort(SkinSort value) {
-    if (value == sort) return Future.value();
-    sort = value;
-    return load(reset: true);
-  }
-
-  Future<void> load({required bool reset}) async {
-    if (loading && !reset) return;
-    if (reset) {
-      _generation++;
-      skins.clear();
-      total = 0;
-      _next = 0;
-    }
-    final generation = _generation;
-    loading = true;
-    error = null;
-    notifyListeners();
-    try {
-      final from = _next;
-      final page = await library.browse(query: query, sort: sort, offset: from);
-      if (generation != _generation) return;
-      // A shuffled listing can repeat a skin from an earlier page.
-      final seen = {for (final skin in skins) skin.id};
-      skins.addAll([
-        for (final skin in page.skins)
-          if ((!classicOnly || !skin.modern) && seen.add(skin.id)) skin,
-      ]);
-      _next = page.next ?? from + page.skins.length;
-      // A page that gets no further is the last, whatever the count says.
-      total = _next > from ? page.total : _next;
-      loading = false;
-    } on Object catch (e) {
-      if (generation != _generation) return;
-      error = e;
-      loading = false;
-    }
-    notifyListeners();
-  }
-
-  Future<void> download(ArchiveSkin skin) async {
-    if (installing.contains(skin.id)) return;
-    installing.add(skin.id);
-    failed.remove(skin.id);
-    notifyListeners();
-    try {
-      final bytes = await library.download(skin);
-      await install(bytes, name: skin.title, fileName: skin.installFileName);
-      installed.add(skin.id);
-    } on Object catch (e) {
-      failed[skin.id] = e;
-    }
-    installing.remove(skin.id);
-    notifyListeners();
-  }
-}
+import "../api/archive_skin_library.dart";
+import "../api/skin_archive_api.dart";
+import "../bloc/skin_browser_bloc.dart";
 
 const double _kTileHeight = 210;
 const double _tileSpacing = 8;
@@ -160,11 +47,12 @@ class SkinBrowserPage extends StatefulWidget {
 class _SkinBrowserPageState extends State<SkinBrowserPage> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
-  late final _SkinBrowserModel _model = _SkinBrowserModel(
-    widget.library,
-    widget.install,
+  late final SkinBrowserBloc _model = SkinBrowserBloc(
+    api: SkinArchiveApi(widget.library),
+    install: widget.install,
     classicOnly: widget.handheld,
   );
+  StreamSubscription<SkinBrowserState>? _changes;
   double _gridWidth = 0;
   Timer? _debounce;
 
@@ -179,13 +67,19 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   Future<void> _runSearch(String text) async {
     _debounce?.cancel();
     // Typing and settling back on the same text is not a new search.
-    if (text.trim() == _model.query) return;
-    await _model.search(text);
+    if (text.trim() == _model.state.query) return;
+    final done = _model.stream.firstWhere((s) => !s.loading);
+    _model.add(SkinBrowserSearched(text));
+    await done;
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _runSort(SkinSort sort) async {
-    await _model.setSort(sort);
+    if (sort != _model.state.sort) {
+      final done = _model.stream.firstWhere((s) => !s.loading);
+      _model.add(SkinBrowserSorted(sort));
+      await done;
+    }
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -200,14 +94,17 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_loadNearEnd);
-    _model.addListener(_loadNearEnd);
-    unawaited(_model.load(reset: true));
+    _changes = _model.stream.listen((_) => _loadNearEnd());
+    _model.add(const SkinBrowserLoaded(reset: true));
   }
 
   /// Loads the next page once the scroll is within a couple of screens of
   /// the end, or the loaded skins don't fill the view yet.
   void _loadNearEnd() {
-    if (!_model.hasMore || _model.loading || _model.error != null) return;
+    if (!_model.state.hasMore ||
+        _model.state.loading ||
+        _model.state.error != null)
+      return;
     if (!_scroll.hasClients) {
       // The grid isn't built yet; look again after it lays out.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -217,17 +114,17 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     }
     final position = _scroll.position;
     if (position.extentAfter < position.viewportDimension) {
-      unawaited(_model.load(reset: false));
+      _model.add(const SkinBrowserLoaded(reset: false));
     }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _model.removeListener(_loadNearEnd);
+    unawaited(_changes?.cancel());
     _search.dispose();
     _scroll.dispose();
-    _model.dispose();
+    unawaited(_model.close());
     super.dispose();
   }
 
@@ -289,14 +186,14 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   Widget _buildHandheld(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return ListenableBuilder(
-      listenable: _model,
+    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+      bloc: _model,
       builder: (context, _) {
-        final error = _model.error;
+        final error = _model.state.error;
         final empty =
-            _model.skins.isEmpty &&
-            !_model.loading &&
-            !_model.hasMore &&
+            _model.state.skins.isEmpty &&
+            !_model.state.loading &&
+            !_model.state.hasMore &&
             error == null;
         return Column(
           children: [
@@ -313,7 +210,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               _gridWidth =
                                   constraints.maxWidth - 2 * _gridPadding;
                               return RefreshIndicator(
-                                onRefresh: () => _model.load(reset: true),
+                                onRefresh: () => _model.loadPage(reset: true),
                                 child: CustomScrollView(
                                   controller: _scroll,
                                   // Short lists can still be pulled down to reload.
@@ -336,13 +233,13 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                               crossAxisSpacing: _tileSpacing,
                                             ),
                                         delegate: SliverChildBuilderDelegate(
-                                          childCount: _model.skins.length,
+                                          childCount: _model.state.skins.length,
                                           (context, index) => _SkinTile(
                                             key: ValueKey(
-                                              _model.skins[index].id,
+                                              _model.state.skins[index].id,
                                             ),
                                             model: _model,
-                                            skin: _model.skins[index],
+                                            skin: _model.state.skins[index],
                                             onOpen: () =>
                                                 unawaited(_openPreview(index)),
                                             handheld: true,
@@ -360,7 +257,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                             },
                           ),
                   ),
-                  if (_model.loading)
+                  if (_model.state.loading)
                     const Positioned(
                       top: 0,
                       left: 0,
@@ -396,9 +293,9 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                       ),
                                     ),
                                     TextButton(
-                                      onPressed: () => unawaited(
-                                        _model.load(
-                                          reset: _model.skins.isEmpty,
+                                      onPressed: () => _model.add(
+                                        SkinBrowserLoaded(
+                                          reset: _model.state.skins.isEmpty,
                                         ),
                                       ),
                                       child: Text(
@@ -412,7 +309,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                           ),
                         _FloatingSearchBar(
                           search: _search,
-                          sort: _model.sort,
+                          sort: _model.state.sort,
                           onChanged: _onSearchChanged,
                           onSubmitted: (text) => unawaited(_runSearch(text)),
                           onSort: (sort) => unawaited(_runSort(sort)),
@@ -442,10 +339,10 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   Widget build(BuildContext context) {
     if (widget.handheld) return _buildHandheld(context);
     final localizations = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: _model,
+    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+      bloc: _model,
       builder: (context, _) {
-        final error = _model.error;
+        final error = _model.state.error;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -469,13 +366,13 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                   PopupMenuButton<SkinSort>(
                     tooltip: localizations.skinBrowserSort,
                     icon: const Icon(Icons.sort),
-                    initialValue: _model.sort,
+                    initialValue: _model.state.sort,
                     onSelected: (sort) => unawaited(_runSort(sort)),
                     itemBuilder: (context) => [
                       for (final sort in SkinSort.values)
                         CheckedPopupMenuItem<SkinSort>(
                           value: sort,
-                          checked: sort == _model.sort,
+                          checked: sort == _model.state.sort,
                           child: Text(_sortLabel(localizations, sort)),
                         ),
                     ],
@@ -485,9 +382,9 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
             ),
             Expanded(
               child:
-                  _model.skins.isEmpty &&
-                      !_model.loading &&
-                      !_model.hasMore &&
+                  _model.state.skins.isEmpty &&
+                      !_model.state.loading &&
+                      !_model.state.hasMore &&
                       error == null
                   ? Center(child: Text(localizations.skinBrowserNoResults))
                   : LayoutBuilder(
@@ -505,11 +402,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                 mainAxisSpacing: _tileSpacing,
                                 crossAxisSpacing: _tileSpacing,
                               ),
-                          itemCount: _model.skins.length,
+                          itemCount: _model.state.skins.length,
                           itemBuilder: (context, index) => _SkinTile(
-                            key: ValueKey(_model.skins[index].id),
+                            key: ValueKey(_model.state.skins[index].id),
                             model: _model,
-                            skin: _model.skins[index],
+                            skin: _model.state.skins[index],
                             onOpen: () => unawaited(_openPreview(index)),
                             handheld: false,
                           ),
@@ -532,8 +429,8 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                       ),
                     ),
                     TextButton(
-                      onPressed: () => unawaited(
-                        _model.load(reset: _model.skins.isEmpty),
+                      onPressed: () => _model.add(
+                        SkinBrowserLoaded(reset: _model.state.skins.isEmpty),
                       ),
                       child: Text(localizations.skinBrowserRetry),
                     ),
@@ -545,7 +442,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
               child: Row(
                 children: [
                   const Expanded(child: _Credit()),
-                  if (_model.loading)
+                  if (_model.state.loading)
                     const SizedBox.square(
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
@@ -719,7 +616,7 @@ class _SkinImage extends StatelessWidget {
     required this.skin,
   });
 
-  final _SkinBrowserModel model;
+  final SkinBrowserBloc model;
   final ArchiveSkin skin;
 
   @override
@@ -766,7 +663,7 @@ class _DownloadButton extends StatelessWidget {
     this.labeled = false,
   });
 
-  final _SkinBrowserModel model;
+  final SkinBrowserBloc model;
   final ArchiveSkin skin;
 
   /// Smaller, to sit in the footer of a tile.
@@ -778,10 +675,10 @@ class _DownloadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: model,
+    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+      bloc: model,
       builder: (context, _) {
-        if (model.installing.contains(skin.id)) {
+        if (model.state.installing.contains(skin.id)) {
           if (labeled) {
             return FilledButton.tonalIcon(
               onPressed: null,
@@ -800,11 +697,13 @@ class _DownloadButton extends StatelessWidget {
             ),
           );
         }
-        final failure = model.failed[skin.id];
-        final installed = model.installed.contains(skin.id);
+        final failure = model.state.failed[skin.id];
+        final installed = model.state.installed.contains(skin.id);
         if (labeled) {
           return FilledButton.icon(
-            onPressed: installed ? null : () => unawaited(model.download(skin)),
+            onPressed: installed
+                ? null
+                : () => model.add(SkinBrowserDownloaded(skin)),
             icon: Icon(
               failure != null
                   ? Icons.refresh
@@ -842,7 +741,9 @@ class _DownloadButton extends StatelessWidget {
                 ? Icons.check
                 : Icons.download,
           ),
-          onPressed: installed ? null : () => unawaited(model.download(skin)),
+          onPressed: installed
+              ? null
+              : () => model.add(SkinBrowserDownloaded(skin)),
         );
       },
     );
@@ -858,7 +759,7 @@ class _SkinTile extends StatefulWidget {
     super.key,
   });
 
-  final _SkinBrowserModel model;
+  final SkinBrowserBloc model;
   final ArchiveSkin skin;
   final VoidCallback onOpen;
 
@@ -933,13 +834,13 @@ class _SkinTileState extends State<_SkinTile> {
             // Shown on hover, and always for a skin that is busy, done or
             // failed, so its state is never hidden.
             if (!widget.handheld)
-              ListenableBuilder(
-                listenable: model,
+              BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+                bloc: model,
                 builder: (context, _) {
                   final stateful =
-                      model.installing.contains(skin.id) ||
-                      model.installed.contains(skin.id) ||
-                      model.failed.containsKey(skin.id);
+                      model.state.installing.contains(skin.id) ||
+                      model.state.installed.contains(skin.id) ||
+                      model.state.failed.containsKey(skin.id);
                   return Positioned(
                     top: 2,
                     right: 2,
@@ -967,7 +868,7 @@ class _SkinPreview extends StatefulWidget {
     required this.fullScreen,
   });
 
-  final _SkinBrowserModel model;
+  final SkinBrowserBloc model;
   final _PreviewPosition position;
 
   /// Whether a sideways swipe steps through the skins.
@@ -986,17 +887,17 @@ class _SkinPreviewState extends State<_SkinPreview> {
   bool _canStep(int delta) {
     final next = _index + delta;
     if (next < 0) return false;
-    return next < widget.model.skins.length || widget.model.hasMore;
+    return next < widget.model.state.skins.length || widget.model.state.hasMore;
   }
 
   Future<void> _step(int delta) async {
     final model = widget.model;
     final next = _index + delta;
     if (next < 0) return;
-    if (next >= model.skins.length) {
-      if (!model.hasMore) return;
-      await model.load(reset: false);
-      if (!mounted || next >= model.skins.length) return;
+    if (next >= model.state.skins.length) {
+      if (!model.state.hasMore) return;
+      await model.loadPage(reset: false);
+      if (!mounted || next >= model.state.skins.length) return;
     }
     setState(() => widget.position.index = next);
   }
@@ -1020,10 +921,11 @@ class _SkinPreviewState extends State<_SkinPreview> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final model = widget.model;
-    return ListenableBuilder(
-      listenable: model,
+    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+      bloc: model,
       builder: (context, _) {
-        final skin = model.skins[math.min(_index, model.skins.length - 1)];
+        final skin =
+            model.state.skins[math.min(_index, model.state.skins.length - 1)];
         return Focus(
           autofocus: true,
           onKeyEvent: _onKey,
@@ -1120,7 +1022,7 @@ class _SkinPreviewState extends State<_SkinPreview> {
 class _FullScreenSkin extends StatelessWidget {
   const _FullScreenSkin({required this.model, required this.skin});
 
-  final _SkinBrowserModel model;
+  final SkinBrowserBloc model;
   final ArchiveSkin skin;
 
   @override

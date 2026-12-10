@@ -10,6 +10,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis/amped_vis.dart";
@@ -49,10 +50,6 @@ import "../player/tag_cache.dart";
 import "../player/video_cast.dart";
 import "../remote/remote_files.dart";
 import "../remote/remote_progress_text.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_previewer.dart";
-import "../skin/skin_settings.dart";
-import "../skin/skin_views.dart";
 import "../vis/studio/app_studio.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
@@ -2009,7 +2006,8 @@ class AmpedShell extends ChangeNotifier {
   Future<void> offerStartupRecovery() async {
     final skipped = skins.skippedSkin;
     if (skipped == null) return;
-    skippedSkinHasSettings = await SkinSettings.any(
+    skippedSkinHasSettings = SkinSettings.any(
+      injector<KeyValueStore>(),
       skipped.name,
       others: _skinsBeside(skipped.name),
     );
@@ -2028,6 +2026,7 @@ class AmpedShell extends ChangeNotifier {
     }
     if (choice == StartupRecoveryChoice.resetAndRetry) {
       await SkinSettings.reset(
+        injector<KeyValueStore>(),
         skipped.name,
         others: _skinsBeside(skipped.name),
       );

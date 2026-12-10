@@ -1,6 +1,6 @@
 import "dart:io";
 
-import "package:amped/src/skin/skin_preview_store.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

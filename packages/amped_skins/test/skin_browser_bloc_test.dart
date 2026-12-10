@@ -1,0 +1,118 @@
+import "dart:typed_data";
+
+import "package:amped_core/amped_core.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:flutter_test/flutter_test.dart";
+
+class _Library extends ArchiveSkinLibrary {
+  _Library(this.skins);
+
+  final List<ArchiveSkin> skins;
+  final List<String> queries = [];
+  bool failBrowse = false;
+  bool failDownload = false;
+
+  @override
+  Future<ArchiveSkinPage> browse({
+    String query = "",
+    SkinSort sort = SkinSort.popular,
+    int offset = 0,
+  }) async {
+    queries.add(query);
+    if (failBrowse) throw const ArchiveLibraryException("Archive is down");
+    return ArchiveSkinPage(skins, skins.length);
+  }
+
+  @override
+  Future<Uint8List> download(ArchiveSkin skin) async {
+    if (failDownload) throw const ArchiveLibraryException("No file");
+    return Uint8List.fromList([1]);
+  }
+}
+
+void main() {
+  const classic = ArchiveSkin(id: "a", name: "Alpha", modern: false);
+  const modern = ArchiveSkin(id: "m", name: "Modern", modern: true);
+
+  late _Library library;
+  late List<String?> installed;
+
+  SkinBrowserBloc make({bool classicOnly = false}) {
+    installed = [];
+    final bloc = SkinBrowserBloc(
+      api: SkinArchiveApi(library),
+      install: (bytes, {name, fileName}) async {
+        installed.add(fileName);
+        throw const FormatException("not a skin");
+      },
+      classicOnly: classicOnly,
+    );
+    addTearDown(bloc.close);
+    return bloc;
+  }
+
+  setUp(() => library = _Library([classic, modern]));
+
+  test("loads the first page", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.skins.map((s) => s.id), ["a", "m"]);
+    expect(bloc.state.hasMore, isFalse);
+    expect(bloc.state.error, isNull);
+  });
+
+  test("a handheld leaves modern skins out", () async {
+    final bloc = make(classicOnly: true);
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.skins.map((s) => s.id), ["a"]);
+  });
+
+  test("a listing that can't be fetched is an error", () async {
+    library.failBrowse = true;
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.error, isA<NetworkError>());
+    expect(bloc.state.error!.message, "Archive is down");
+    expect(bloc.state.loading, isFalse);
+  });
+
+  test("a search starts the listing over with the trimmed text", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    final done = bloc.stream.firstWhere((s) => !s.loading && s.query == "dark");
+    bloc.add(const SkinBrowserSearched("  dark "));
+    await done;
+    expect(library.queries.last, "dark");
+  });
+
+  test("a failed download is kept for its skin, and can be retried", () async {
+    library.failDownload = true;
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    final failed = bloc.stream.firstWhere((s) => s.failed.containsKey("a"));
+    bloc.add(const SkinBrowserDownloaded(classic));
+    expect((await failed).failed["a"], isA<NetworkError>());
+    expect(bloc.state.installing, isEmpty);
+    expect(installed, isEmpty);
+  });
+
+  test("an install that throws is a failure, not a crash", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    final failed = bloc.stream.firstWhere((s) => s.failed.containsKey("a"));
+    bloc.add(const SkinBrowserDownloaded(classic));
+    expect((await failed).failed["a"], isA<UnexpectedError>());
+    expect(installed, ["Alpha.wsz"]);
+    expect(bloc.state.installed, isEmpty);
+  });
+
+  test("more is not loaded when the listing is complete", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    await bloc.loadPage(reset: false);
+    expect(library.queries, hasLength(1));
+    bloc.add(const SkinBrowserLoaded(reset: false));
+    await pumpEventQueue();
+    expect(library.queries, hasLength(1));
+  });
+}

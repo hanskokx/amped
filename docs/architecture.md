@@ -153,3 +153,21 @@ moved to `amped_core` for the preset list's order.
 
 Still in the app: the preference pages, the mobile pages, the studio
 backend and `VisController`, which place the visualization in skin windows.
+
+## Fifth feature: skins
+
+`packages/amped_skins` holds `SkinManager` (installed skins and the active
+one, an `ArcaneService`), the color themes and per-skin settings (through
+`KeyValueStore`, as `StoreSkinStorage` for the skins themselves), the preview
+renderer and store, and the online skin browser.
+
+The browser is the feature proper: `SkinBrowserBloc` (dart_mappable events
+and state) over `SkinArchiveApi`, which returns `Result`s for the Internet
+Archive's listing and downloads. `SkinBrowserPage` is its screen. Installing
+a skin is the app's business, so the page takes an install function.
+
+The skin format packages (`amped_classic_skin`, `amped_bamp_skin`,
+`amped_audacious_skin`, `amped_wasabi`) are now core: they are what a skin is
+made of, not user-facing flows, which removes three more known violations.
+The preferences pages for skins and the mobile skins page stay in the app
+until Preferences is split.

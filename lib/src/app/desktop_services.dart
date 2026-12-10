@@ -1,4 +1,5 @@
 import "package:amped_core/amped_core.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 
@@ -14,7 +15,6 @@ import "../player/player_vis_source.dart";
 import "../player/tag_cache.dart";
 import "../remote/remote_credentials.dart";
 import "../remote/remote_files.dart";
-import "../skin/skin_manager.dart";
 import "playlist_persistence.dart";
 
 /// Builds the services the desktop app shares and registers them with the

@@ -3,13 +3,11 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/foundation.dart";
 import "package:path_provider/path_provider.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../skin/input_idle_tracker.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_preview_store.dart";
 import "file_actions.dart";
 
 /// Putting skins in: from the Add skins dialog, a dropped or opened archive,

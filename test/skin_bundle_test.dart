@@ -1,8 +1,7 @@
 import "dart:convert";
 import "dart:typed_data";
 
-import "package:amped/src/skin/skin_bundle.dart";
-import "package:amped/src/skin/skin_manager.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:archive/archive.dart";
 import "package:flutter_test/flutter_test.dart";
 

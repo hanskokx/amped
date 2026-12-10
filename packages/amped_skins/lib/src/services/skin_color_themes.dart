@@ -1,10 +1,10 @@
 import "dart:convert";
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "wasabi_private_keys.dart";
+import "../classes/wasabi_private_keys.dart";
 
 /// Persists the color theme choices of modern skins.
 ///
@@ -12,13 +12,15 @@ import "wasabi_private_keys.dart";
 /// shell host reads, so a skin comes back the way the user left it. Custom
 /// themes live alongside it, keyed by skin name.
 final class SkinColorThemes {
-  /// Creates the color-theme store.
-  const SkinColorThemes();
+  /// Creates the color-theme store over [_store].
+  const SkinColorThemes(this._store);
+
+  final KeyValueStore _store;
 
   /// The color theme the user last switched the modern skin [skinName] to.
   Future<String?> savedTheme(String skinName) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _store;
       String? read(String key) => prefs.getString(
         wasabiPrivateKey(wasabiColorThemesSection, key),
       );
@@ -33,7 +35,7 @@ final class SkinColorThemes {
   /// The custom color themes the user made for the modern skin [skinName].
   Future<List<WasabiGammaSet>> savedCustomThemes(String skinName) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _store;
       final json = prefs.getString(_customThemesKey(skinName));
       if (json == null) return const [];
       final list = jsonDecode(json);
@@ -54,7 +56,7 @@ final class SkinColorThemes {
     required List<WasabiGammaSet> customs,
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _store;
       await prefs.setString(
         _customThemesKey(skinName),
         jsonEncode([for (final set in customs) set.toJson()]),

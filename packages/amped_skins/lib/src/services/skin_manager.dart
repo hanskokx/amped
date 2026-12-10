@@ -7,17 +7,16 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart" show rootBundle;
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "../player/player_state.dart";
-import "prefs_skin_storage.dart";
-import "skin_bundle.dart";
+import "../classes/skin_bundle.dart";
+import "../classes/store_skin_storage.dart";
+import "../extensions/skin_views.dart";
 import "skin_color_themes.dart";
-import "skin_views.dart";
 
 /// A modern or Audacious skin offered to an app that only shows classic and
 /// Bamp skins.
@@ -32,10 +31,13 @@ final class DesktopOnlySkinException implements Exception {
 /// and broadcast to the Equalizer/Playlist sub-windows by whoever owns the
 /// manager.
 class SkinManager extends ArcaneService {
+  static const _activeSkinKey = "amped.active_skin";
+
   SkinManager._(
     this._registry,
     this._formats,
-    this._current, {
+    this._current,
+    this._store, {
     this.classicOnly = false,
   });
 
@@ -91,7 +93,8 @@ class SkinManager extends ArcaneService {
   final SkinRegistry _registry;
   final SkinFormats _formats;
   Skin _current;
-  final SkinColorThemes _colorThemes = const SkinColorThemes();
+  final KeyValueStore _store;
+  late final SkinColorThemes _colorThemes = SkinColorThemes(_store);
   bool Function(SkinWindow window) _isShaded = (_) => false;
 
   /// The installed skins, base first, in scan order.
@@ -138,6 +141,7 @@ class SkinManager extends ArcaneService {
   /// and the saved choice is kept. [classicOnly] offers only the skins a
   /// phone or tablet can show.
   static Future<SkinManager> load({
+    required KeyValueStore store,
     bool safeStart = false,
     bool classicOnly = false,
   }) async {
@@ -173,7 +177,7 @@ class SkinManager extends ArcaneService {
 
     await _installBuiltIn(registry, skins, defaultFormats);
 
-    final saved = await PlayerState.loadActiveSkin();
+    final saved = store.getString(_activeSkinKey);
     var savedInfo = saved == null
         ? null
         : registry.byName(saved) ??
@@ -200,12 +204,14 @@ class SkinManager extends ArcaneService {
       registry: registry,
       formats: defaultFormats,
       active: active,
+      store: store,
     );
 
     final manager = SkinManager._(
       registry,
       defaultFormats,
       current,
+      store,
       classicOnly: classicOnly,
     )..skippedSkin = active.name == wanted.name ? null : wanted;
     manager._current.followShades(manager._isShaded);
@@ -235,15 +241,17 @@ class SkinManager extends ArcaneService {
     required SkinRegistry registry,
     required SkinFormats formats,
     required SkinInfo active,
+    required KeyValueStore store,
   }) async {
+    final themes = SkinColorThemes(store);
     try {
       final directory = active.directory;
       final modern = active.modern && directory != null
           ? await WasabiSkinData.load(
               directory,
               name: active.name,
-              colorTheme: await const SkinColorThemes().savedTheme(active.name),
-              customThemes: await const SkinColorThemes().savedCustomThemes(
+              colorTheme: await themes.savedTheme(active.name),
+              customThemes: await themes.savedCustomThemes(
                 active.name,
               ),
             )
@@ -255,7 +263,7 @@ class SkinManager extends ArcaneService {
         active,
         modern,
         classic,
-        PrefsSkinStorage(await SharedPreferences.getInstance()),
+        StoreSkinStorage(store),
       );
     } catch (error) {
       Arcane.log(
@@ -272,6 +280,7 @@ class SkinManager extends ArcaneService {
 
   Future<void> _reload(SkinInfo active) async {
     _current = await _resolveSkin(
+      store: _store,
       registry: _registry,
       formats: _formats,
       active: active,
@@ -403,7 +412,7 @@ class SkinManager extends ArcaneService {
   /// Selects [info] as the active skin, persists it, and reloads.
   Future<void> apply(SkinInfo info) async {
     if (info.name == _current.info.name) return;
-    await PlayerState.saveActiveSkin(info.name);
+    await _store.setString(_activeSkinKey, info.name);
     await _reload(info);
   }
 

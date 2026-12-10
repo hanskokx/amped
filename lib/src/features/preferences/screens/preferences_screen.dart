@@ -1,13 +1,12 @@
+import "package:amped_skins/amped_skins.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../app/amped_shell.dart";
-import "../../../skin/archive_skin_library.dart";
 import "../preferences_page.dart";
 import "pages/library_preferences_page.dart";
 import "pages/media_library_page.dart";
 import "pages/notification_preferences_page.dart";
 import "pages/playback_page.dart";
-import "pages/skin_browser_page.dart";
 import "pages/skins_pages.dart";
 import "pages/system_tray_page.dart";
 import "pages/update_preferences_page.dart";

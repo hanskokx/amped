@@ -1,7 +1,7 @@
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
+import "../classes/wasabi_private_keys.dart";
 import "skin_color_themes.dart";
-import "wasabi_private_keys.dart";
 
 /// What was saved for one skin: its scripts' settings and options, its window
 /// sizes, layouts and open panels, and the color theme chosen for it. Color
@@ -35,20 +35,20 @@ abstract final class SkinSettings {
   }
 
   /// Whether anything is saved for [skin].
-  static Future<bool> any(String skin, {Iterable<String> others = const []}) =>
-      SharedPreferences.getInstance().then(
-        (prefs) =>
-            keysOf(prefs.getKeys(), skin: skin, others: others).isNotEmpty,
-      );
+  static bool any(
+    KeyValueStore store,
+    String skin, {
+    Iterable<String> others = const [],
+  }) => keysOf(store.keys, skin: skin, others: others).isNotEmpty;
 
   /// Forgets what was saved for [skin].
   static Future<void> reset(
+    KeyValueStore store,
     String skin, {
     Iterable<String> others = const [],
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    for (final key in keysOf(prefs.getKeys(), skin: skin, others: others)) {
-      await prefs.remove(key);
+    for (final key in keysOf(store.keys, skin: skin, others: others)) {
+      await store.remove(key);
     }
   }
 }

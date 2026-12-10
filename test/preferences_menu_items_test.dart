@@ -5,10 +5,10 @@ import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
 import "package:amped/src/features/preferences/preferences_page.dart";
 import "package:amped/src/library/media_library.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 

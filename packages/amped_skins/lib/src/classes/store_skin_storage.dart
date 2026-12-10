@@ -1,16 +1,16 @@
 import "dart:async";
 
 import "package:amped_skin/amped_skin.dart";
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
-/// Keeps what a skin remembers in the app's preferences.
-class PrefsSkinStorage implements SkinStorage {
-  PrefsSkinStorage(this._prefs);
+/// Keeps what a skin remembers in the app's settings.
+class StoreSkinStorage implements SkinStorage {
+  StoreSkinStorage(this._prefs);
 
-  final SharedPreferences _prefs;
+  final KeyValueStore _prefs;
 
   @override
-  Iterable<String> get keys => _prefs.getKeys();
+  Iterable<String> get keys => _prefs.keys;
 
   @override
   bool? getBool(String key) => _prefs.getBool(key);

@@ -32,6 +32,10 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_maki": Layer.core,
   "amped_media_source": Layer.core,
   "amped_preset": Layer.core,
+  "amped_audacious_skin": Layer.core,
+  "amped_bamp_skin": Layer.core,
+  "amped_classic_skin": Layer.core,
+  "amped_wasabi": Layer.core,
   "amped_vis": Layer.core,
   "amped_skin": Layer.core,
   "amped_storage": Layer.core,
@@ -44,29 +48,24 @@ const Map<String, Layer> layers = <String, Layer>{
   "skin_preview": Layer.core,
   "window_dock": Layer.core,
   // Features, and the adapters that plug into them.
-  "amped_audacious_skin": Layer.feature,
   "amped_file_info": Layer.feature,
   "amped_audiobookshelf": Layer.feature,
-  "amped_bamp_skin": Layer.feature,
-  "amped_classic_skin": Layer.feature,
   "amped_jellyfin": Layer.feature,
   "amped_notifications": Layer.feature,
   "amped_plex": Layer.feature,
   "amped_podcast": Layer.feature,
   "amped_soundcloud": Layer.feature,
   "amped_subsonic": Layer.feature,
+  "amped_skins": Layer.feature,
   "amped_tray": Layer.feature,
   "amped_updates": Layer.feature,
   "amped_vis_studio": Layer.feature,
   "amped_visualization": Layer.feature,
-  "amped_wasabi": Layer.feature,
 };
 
 /// Existing dependencies that break a rule, as "package -> dependency".
 const Set<String> knownViolations = <String>{
   // Skin formats build on the classic skin; they belong in core or behind it.
-  "amped_audacious_skin -> amped_classic_skin",
-  "amped_bamp_skin -> amped_classic_skin",
   // The classic skin and the Wasabi runtime draw the visualizer.
   // Audiobookshelf reuses the podcast source.
   "amped_audiobookshelf -> amped_podcast",

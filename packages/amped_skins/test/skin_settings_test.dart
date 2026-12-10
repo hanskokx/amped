@@ -1,6 +1,6 @@
-import "package:amped/src/skin/skin_settings.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
   const mine = [
@@ -27,16 +27,15 @@ void main() {
   ];
 
   test("a reset forgets what one skin saved, and nothing else", () async {
-    SharedPreferences.setMockInitialValues({
+    final store = MemoryKeyValueStore({
       for (final key in [...mine, ...notMine]) key: "x",
     });
     const others = ["Mine 2", "Mine.v2", "Other"];
-    expect(await SkinSettings.any("Mine", others: others), isTrue);
+    expect(SkinSettings.any(store, "Mine", others: others), isTrue);
 
-    await SkinSettings.reset("Mine", others: others);
+    await SkinSettings.reset(store, "Mine", others: others);
 
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getKeys(), unorderedEquals(notMine));
-    expect(await SkinSettings.any("Mine", others: others), isFalse);
+    expect(store.keys, unorderedEquals(notMine));
+    expect(SkinSettings.any(store, "Mine", others: others), isFalse);
   });
 }

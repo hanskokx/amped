@@ -1,9 +1,9 @@
 import "package:amped/src/app/startup_guard.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/startup_recovery_page.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";

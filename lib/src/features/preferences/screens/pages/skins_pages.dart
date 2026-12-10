@@ -3,14 +3,13 @@ import "dart:ui" as ui;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_menus.dart";
 import "../../../../app/amped_shell.dart";
 import "../../../../common/amped_dialog.dart";
-import "../../../../skin/skin_previewer.dart";
-import "../../../../skin/skin_views.dart";
 
 /// The user-facing name of a skin's family, shown beside it in the list.
 extension SkinFormatLabel on SkinFormat {

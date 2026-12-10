@@ -1,7 +1,7 @@
 import "dart:io";
 import "dart:ui" as ui;
 
-import "package:amped/src/skin/skin_previewer.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 
 Future<List<int>> _png() async {

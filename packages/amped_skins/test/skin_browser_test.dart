@@ -1,9 +1,8 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/features/preferences/screens/pages/skin_browser_page.dart";
-import "package:amped/src/skin/archive_skin_library.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";

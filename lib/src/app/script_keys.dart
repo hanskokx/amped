@@ -1,8 +1,7 @@
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
-
-import "../skin/skin_views.dart";
 
 /// Keys a modern skin's scripts hear (`System.onKeyDown`, `<accelerators>`).
 abstract final class ScriptKeys {

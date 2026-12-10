@@ -6,6 +6,8 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
@@ -31,8 +33,6 @@ import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
-import "src/skin/skin_manager.dart";
-import "src/skin/skin_views.dart";
 
 Future<void> main(List<String> arguments) => runAmped(arguments);
 
@@ -93,6 +93,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // can crash the app.
   final startupGuard = StartupGuard();
   final SkinManager skins = await SkinManager.load(
+    store: injector<KeyValueStore>(),
     safeStart: await startupGuard.begin(),
   );
   DesktopServices.register(player: player, skins: skins);

@@ -1,9 +1,7 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/skin/input_idle_tracker.dart";
-import "package:amped/src/skin/skin_preview_index.dart";
-import "package:amped/src/skin/skin_preview_renderer.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

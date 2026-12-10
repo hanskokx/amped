@@ -3,12 +3,11 @@ import "dart:math";
 import "dart:ui";
 
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../player/player_state.dart";
-
-import "../skin/skin_views.dart";
 import "main_window_scale.dart";
 
 /// The skinned windows' sizes, scales and positions: what size each has, how

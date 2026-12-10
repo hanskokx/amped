@@ -4,6 +4,8 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
 import "package:flutter/services.dart";
@@ -14,8 +16,6 @@ import "../app/app_injector.dart";
 import "../app/now_playing.dart";
 import "../dialogs/dialog_theme.dart";
 import "../player/player_state.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_views.dart";
 import "background_refresh.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
@@ -57,7 +57,10 @@ Future<void> runAmpedMobile() async {
 
   final MobileShell shell = MobileShell(
     player: player,
-    skins: await SkinManager.load(classicOnly: true),
+    skins: await SkinManager.load(
+      store: injector<KeyValueStore>(),
+      classicOnly: true,
+    ),
     localizations: localizations,
   );
   shell.attachSources();

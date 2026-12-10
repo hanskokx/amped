@@ -6,6 +6,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicMenu, SkinSecondaryClaim;
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -21,8 +22,6 @@ import "../library/library_view.dart" show LibraryView;
 import "../player/player_state.dart";
 import "../player/playlist.dart";
 import "../player/playlist_search.dart";
-import "../skin/skin_views.dart";
-import "../skin/wasabi_private_keys.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

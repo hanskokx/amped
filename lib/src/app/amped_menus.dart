@@ -6,6 +6,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show
         WasabiScriptRuntime,
@@ -26,7 +27,6 @@ import "../main_window/presets_window.dart";
 import "../player/playlist.dart";
 import "../player/video_cast.dart" show VideoCastController;
 import "../player/video_engine.dart" show TrackOption;
-import "../skin/skin_views.dart";
 import "amped_shell.dart";
 import "tray_mini_player.dart";
 
