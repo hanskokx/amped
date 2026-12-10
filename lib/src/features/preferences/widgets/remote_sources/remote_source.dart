@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:io";
 
 import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -67,6 +68,9 @@ class _SourceFormState extends State<SourceForm> {
   );
   final TextEditingController _password = TextEditingController();
   bool _busy = false;
+
+  /// Whether the password is shown as typed.
+  bool _showPassword = false;
   bool _browserSignIn = false;
 
   /// The source's refreshing and completion settings, as set so far.
@@ -276,8 +280,10 @@ class _SourceFormState extends State<SourceForm> {
     String? hint,
     String? helper,
     Widget? suffix,
+    IconData? icon,
   }) => InputDecoration(
     labelText: label,
+    prefixIcon: icon == null ? null : Icon(icon),
     hintText: hint,
     helperText: helper,
     suffixIcon: suffix,
@@ -348,65 +354,122 @@ class _SourceFormState extends State<SourceForm> {
     );
   }
 
+  /// A line of explanation with a small icon in front.
+  Widget _note(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: color ?? theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+      ],
+    );
+  }
+
   List<Widget> _soundCloudIntro(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return [
+      // The steps are long, so they open on demand.
       SourcePanel(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizations.librarySoundCloudProOnly,
-                style: theme.textTheme.titleSmall,
-              ),
-              const SizedBox(height: 4),
-              SelectableText(
-                localizations.librarySoundCloudInstructions,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
+        child: ExpansionTile(
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+          title: Text(
+            localizations.librarySoundCloudProOnly,
+            style: theme.textTheme.titleSmall,
           ),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(
+              localizations.librarySoundCloudInstructions,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
         ),
       ),
       _gap,
     ];
   }
 
+  static const _plexYellow = Color(0xFFE5A00D);
+
   List<Widget> _plexSignInSection(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: FilledButton.tonalIcon(
+      Center(
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _plexYellow,
+            backgroundColor: const Color(0xFF1F2326),
+            side: const BorderSide(color: _plexYellow, width: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+            textStyle: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           onPressed: _signingIn || _busy
               ? null
               : () => unawaited(_signInWithPlex()),
-          icon: _signingIn
-              ? const _Spinner()
-              : const Icon(Icons.open_in_new, size: 18),
-          label: Text(
-            _signingIn
-                ? localizations.librarySourcePlexWaiting
-                : localizations.librarySourcePlexSignIn,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_signingIn)
+                const _Spinner()
+              else
+                const SourceTypeLogo(
+                  RemoteSourceType.plex,
+                  width: 44,
+                  textColor: Colors.white,
+                  iconColor: Colors.white,
+                ),
+              const SizedBox(width: 12),
+              Text(
+                _signingIn
+                    ? localizations.librarySourcePlexWaiting
+                    : localizations.librarySourcePlexSignIn,
+              ),
+            ],
           ),
         ),
       ),
-      const SizedBox(height: 8),
-      Text(
-        _plexSignedIn
-            ? localizations.libraryPlexSignedIn
-            : localizations.libraryPlexOrToken,
-        style: theme.textTheme.bodySmall,
-      ),
+      const SizedBox(height: 12),
+      _plexSignedIn
+          ? _note(
+              context,
+              Icons.check_circle,
+              localizations.libraryPlexSignedIn,
+              color: theme.colorScheme.primary,
+            )
+          : _note(
+              context,
+              Icons.vpn_key_outlined,
+              localizations.libraryPlexOrToken,
+            ),
       _gap,
       if (_plexUsers.length > 1) ...[
         DropdownButtonFormField<PlexUser>(
           initialValue: _plexUser,
-          decoration: _decoration(localizations.librarySourcePlexUser),
+          decoration: _decoration(
+            localizations.librarySourcePlexUser,
+            icon: Icons.account_circle_outlined,
+          ),
           items: [
             for (final user in _plexUsers)
               DropdownMenuItem(value: user, child: Text(user.name)),
@@ -423,7 +486,11 @@ class _SourceFormState extends State<SourceForm> {
           TextField(
             controller: _plexPin,
             obscureText: true,
-            decoration: _decoration(localizations.librarySourcePlexPin),
+            keyboardType: TextInputType.number,
+            decoration: _decoration(
+              localizations.librarySourcePlexPin,
+              icon: Icons.pin_outlined,
+            ),
           ),
           _gap,
         ],
@@ -433,14 +500,15 @@ class _SourceFormState extends State<SourceForm> {
 
   List<Widget> _podcastSearch(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final results = _results;
     return [
       TextField(
         controller: _term,
         autofocus: true,
+        textInputAction: TextInputAction.search,
         decoration: _decoration(
           localizations.librarySourcePodcastSearch,
+          icon: Icons.podcasts,
           hint: localizations.libraryPodcastSearchHint,
           suffix: _searching
               ? const Padding(
@@ -460,35 +528,43 @@ class _SourceFormState extends State<SourceForm> {
       if (results != null) ...[
         const SizedBox(height: 8),
         if (results.isEmpty)
-          Text(localizations.libraryPodcastNoResults)
+          _note(
+            context,
+            Icons.search_off,
+            localizations.libraryPodcastNoResults,
+          )
         else
           SourcePanel(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240),
-              child: ListView(
+              child: ListView.separated(
                 shrinkWrap: true,
-                children: [
-                  for (final result in results)
-                    ListTile(
-                      dense: true,
-                      leading: _cover(result.image),
-                      title: Text(result.name),
-                      onTap: () => setState(() {
-                        _server.text = result.feed;
-                        _name.text = result.name;
-                        _results = null;
-                      }),
+                itemCount: results.length,
+                separatorBuilder: (context, index) =>
+                    const Divider(height: 1, indent: 64),
+                itemBuilder: (context, index) {
+                  final result = results[index];
+                  return ListTile(
+                    leading: _cover(result.image),
+                    title: Text(
+                      result.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                    trailing: const Icon(Icons.add_circle_outline),
+                    onTap: () => setState(() {
+                      _server.text = result.feed;
+                      _name.text = result.name;
+                      _results = null;
+                    }),
+                  );
+                },
               ),
             ),
           ),
       ],
       _gap,
-      Text(
-        localizations.libraryPodcastOrFeed,
-        style: theme.textTheme.bodySmall,
-      ),
+      _note(context, Icons.rss_feed, localizations.libraryPodcastOrFeed),
       _gap,
     ];
   }
@@ -500,11 +576,15 @@ class _SourceFormState extends State<SourceForm> {
     );
     return url == null
         ? placeholder
-        : Image.network(
-            url,
-            width: 40,
-            height: 40,
-            errorBuilder: (context, error, stack) => placeholder,
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.network(
+              url,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => placeholder,
+            ),
           );
   }
 
@@ -515,21 +595,48 @@ class _SourceFormState extends State<SourceForm> {
     final editing = widget.editing != null;
     return [
       if (_soundCloud && !editing) ...[
-        CheckboxListTile(
+        SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
+          secondary: const Icon(Icons.open_in_browser),
           value: _browserSignIn,
           title: Text(localizations.librarySoundCloudBrowserSignIn),
           onChanged: _busy
               ? null
-              : (value) => setState(() => _browserSignIn = value ?? false),
+              : (value) => setState(() => _browserSignIn = value),
         ),
         if (_browserSignIn)
-          SelectableText(
-            localizations.librarySoundCloudRedirectHint(
-              SoundCloudClient.redirectUriText(),
+          SourcePanel(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      localizations.librarySoundCloudRedirectHint(
+                        SoundCloudClient.redirectUriText(),
+                      ),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy, size: 18),
+                    tooltip: localizations.sourceCopy,
+                    onPressed: () {
+                      unawaited(
+                        Clipboard.setData(
+                          ClipboardData(
+                            text: SoundCloudClient.redirectUriText(),
+                          ),
+                        ),
+                      );
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        SnackBar(content: Text(localizations.sourceCopied)),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-            style: theme.textTheme.bodySmall,
           ),
         _gap,
       ],
@@ -540,8 +647,15 @@ class _SourceFormState extends State<SourceForm> {
           // search.
           autofocus: !_plex && !(_podcast && !editing),
           autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.none,
           keyboardType: TextInputType.url,
           decoration: _decoration(
+            icon: _soundCloud
+                ? Icons.link
+                : _podcast
+                ? Icons.rss_feed
+                : Icons.dns_outlined,
             _soundCloud
                 ? localizations.librarySoundCloudProfile
                 : _podcast
@@ -565,10 +679,13 @@ class _SourceFormState extends State<SourceForm> {
         TextField(
           controller: _user,
           autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: TextCapitalization.none,
           decoration: _decoration(
             _soundCloud
                 ? localizations.librarySoundCloudClientId
                 : localizations.librarySourceUser,
+            icon: _soundCloud ? Icons.badge_outlined : Icons.person_outline,
           ),
           textInputAction: TextInputAction.next,
         ),
@@ -577,7 +694,9 @@ class _SourceFormState extends State<SourceForm> {
       if (!_podcast) ...[
         TextField(
           controller: _password,
-          obscureText: true,
+          obscureText: !_showPassword,
+          autocorrect: false,
+          enableSuggestions: false,
           decoration: _decoration(
             _soundCloud
                 ? localizations.librarySoundCloudClientSecret
@@ -591,6 +710,18 @@ class _SourceFormState extends State<SourceForm> {
                 : _soundCloud
                 ? localizations.librarySoundCloudSecretKeep
                 : localizations.librarySourcePasswordKeep,
+            icon: _soundCloud || _audiobookshelf || _plex
+                ? Icons.key_outlined
+                : Icons.lock_outline,
+            suffix: IconButton(
+              icon: Icon(
+                _showPassword ? Icons.visibility_off : Icons.visibility,
+              ),
+              tooltip: _showPassword
+                  ? localizations.sourcePasswordHide
+                  : localizations.sourcePasswordShow,
+              onPressed: () => setState(() => _showPassword = !_showPassword),
+            ),
           ),
           textInputAction: TextInputAction.next,
         ),
@@ -598,44 +729,73 @@ class _SourceFormState extends State<SourceForm> {
       ],
       TextField(
         controller: _name,
-        decoration: _decoration(localizations.librarySourceNameOptional),
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        decoration: _decoration(
+          localizations.librarySourceNameOptional,
+          icon: Icons.label_outline,
+        ),
         onSubmitted: (_) => unawaited(_save()),
       ),
     ];
   }
 
-  /// The settings that rarely need changing, closed until asked for.
+  /// The settings that are not about signing in, each in a box of its own: how
+  /// the source is refreshed (closed until asked for) and, for a source of
+  /// episodes, when an episode counts as played.
   Widget _options(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final episodes = _podcast || _audiobookshelf;
-    return SourcePanel(
+    Widget section(SourceSettingsPart part) => SourceSettingsSection(
+      settings: _settings,
+      part: part,
+      episodes: episodes,
+      onChanged: (settings) => setState(() => _settings = settings),
+    );
+    // Closed until asked for: it rarely needs changing.
+    Widget refresh() => SourcePanel(
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
+        leading: const Icon(Icons.sync),
         title: Text(
-          episodes
-              ? localizations.librarySourceOptions
-              : localizations.librarySourceOptionsRefresh,
-        ),
-        subtitle: Text(
-          _settings.refresh
-              ? localizations.libraryRefreshSummaryOn(
-                  SourceSettingsSection.describe(
-                    localizations,
-                    _settings.refreshEvery,
-                  ),
-                )
-              : localizations.libraryRefreshSummaryOff,
+          localizations.sourceRefreshSettingsTitle,
+          style: theme.textTheme.titleMedium,
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        children: [
-          SourceSettingsSection(
-            settings: _settings,
-            podcast: episodes,
-            onChanged: (settings) => setState(() => _settings = settings),
-          ),
-        ],
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [section(SourceSettingsPart.refresh)],
       ),
+    );
+    Widget playback() => SourcePanel(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.play_circle_outline),
+                const SizedBox(width: 16),
+                Text(
+                  localizations.sourcePlaybackSettingsTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            section(SourceSettingsPart.playback),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        refresh(),
+        if (episodes) ...[_gap, playback()],
+      ],
     );
   }
 
@@ -714,21 +874,34 @@ class _Spinner extends StatelessWidget {
   );
 }
 
+/// Which settings of a source a [SourceSettingsSection] shows.
+enum SourceSettingsPart {
+  /// When the source is looked at again.
+  refresh,
+
+  /// When an episode counts as played.
+  playback,
+}
+
 /// The settings of a source that are not about signing in: whether and how
 /// often it is refreshed in the background and, for podcasts, when an
 /// episode counts as played.
 class SourceSettingsSection extends StatelessWidget {
   const SourceSettingsSection({
     required this.settings,
-    required this.podcast,
+    required this.part,
     required this.onChanged,
+    this.episodes = false,
     super.key,
   });
 
+  /// Whether the source has episodes, whose new ones are announced.
+  final bool episodes;
+
   final SourceSettings settings;
 
-  /// Whether the source has episodes, which can be played or not.
-  final bool podcast;
+  /// Which of the settings are shown.
+  final SourceSettingsPart part;
   final ValueChanged<SourceSettings> onChanged;
 
   /// "5 minutes", "1 hour", "30 seconds".
@@ -748,13 +921,37 @@ class SourceSettingsSection extends StatelessWidget {
       List<T> offered,
       T current,
     ) => offered.contains(current) ? offered : ([...offered, current]..sort());
-    Widget row(String label, Widget control) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          control,
-        ],
+    // Outlined like the text fields above them.
+    Widget dropdown<T>({
+      required String label,
+      required T value,
+      required List<DropdownMenuItem<T>> items,
+      required ValueChanged<T> onPicked,
+      IconData? icon,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: icon == null ? null : Icon(icon),
+          border: const OutlineInputBorder(),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            isExpanded: true,
+            isDense: true,
+            onChanged: (value) {
+              if (value != null) onPicked(value);
+            },
+            items: items,
+          ),
+        ),
       ),
     );
     Widget durations({
@@ -762,130 +959,169 @@ class SourceSettingsSection extends StatelessWidget {
       required List<Duration> offered,
       required Duration current,
       required ValueChanged<Duration> onPicked,
-      bool enabled = true,
-    }) => row(
-      label,
-      DropdownButton<Duration>(
-        value: current,
-        onChanged: enabled
-            ? (value) {
-                if (value != null) onPicked(value);
-              }
-            : null,
-        items: [
-          for (final duration in choices(offered, current))
-            DropdownMenuItem(
-              value: duration,
-              child: Text(describe(localizations, duration)),
-            ),
-        ],
-      ),
+      IconData? icon,
+    }) => dropdown<Duration>(
+      label: label,
+      value: current,
+      icon: icon,
+      onPicked: onPicked,
+      items: [
+        for (final duration in choices(offered, current))
+          DropdownMenuItem(
+            value: duration,
+            child: Text(describe(localizations, duration)),
+          ),
+      ],
     );
     final completion = settings.completion;
-    return Column(
+    Widget group(IconData icon, String title, List<Widget> children) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (podcast)
-          Text(
-            localizations.sourceRefreshTitle,
-            style: theme.textTheme.titleSmall,
-          ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: settings.refresh,
-          title: Text(localizations.sourceRefreshEnabled),
-          subtitle: Text(localizations.sourceRefreshHint),
-          onChanged: (value) => onChanged(settings.copyWith(refresh: value)),
-        ),
-        durations(
-          label: localizations.sourceRefreshEvery,
-          offered: SourceSettings.intervals,
-          current: settings.refreshEvery,
-          enabled: settings.refresh,
-          onPicked: (value) =>
-              onChanged(settings.copyWith(refreshEvery: value)),
-        ),
-        durations(
-          label: localizations.sourceRefreshFirst,
-          offered: SourceSettings.startDelays,
-          current: settings.refreshFirst,
-          enabled: settings.refresh,
-          onPicked: (value) =>
-              onChanged(settings.copyWith(refreshFirst: value)),
-        ),
-        if (podcast) ...[
-          const SizedBox(height: 16),
-          Text(
-            localizations.sourceCompletedTitle,
-            style: theme.textTheme.titleSmall,
-          ),
-          Text(
-            localizations.sourceCompletedHint,
-            style: theme.textTheme.bodySmall,
-          ),
-          row(
-            "",
-            DropdownButton<CompletionMode>(
-              value: completion.mode,
-              onChanged: (value) {
-                if (value != null) {
-                  onChanged(
-                    settings.copyWith(
-                      completion: completion.copyWith(mode: value),
-                    ),
-                  );
-                }
-              },
-              items: [
-                DropdownMenuItem(
-                  value: CompletionMode.percent,
-                  child: Text(localizations.sourceCompletedPercent),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
                 ),
-                DropdownMenuItem(
-                  value: CompletionMode.remaining,
-                  child: Text(localizations.sourceCompletedRemaining),
+              ),
+            ],
+          ),
+        ),
+        ...children,
+      ],
+    );
+    if (part == SourceSettingsPart.refresh) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          group(
+            Icons.power_settings_new,
+            localizations.sourceRefreshGroupStartup,
+            [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: settings.refreshAtStartup,
+                title: Text(localizations.sourceRefreshAtStartup),
+                subtitle: Text(
+                  localizations.sourceRefreshAtStartupHint +
+                      (episodes ? localizations.sourceRefreshNewEpisodes : ""),
+                ),
+                onChanged: (value) =>
+                    onChanged(settings.copyWith(refreshAtStartup: value)),
+              ),
+              if (settings.refreshAtStartup)
+                durations(
+                  label: localizations.sourceRefreshFirst,
+                  icon: Icons.hourglass_empty,
+                  offered: SourceSettings.startDelays,
+                  current: settings.refreshFirst,
+                  onPicked: (value) =>
+                      onChanged(settings.copyWith(refreshFirst: value)),
+                ),
+            ],
+          ),
+          if (Platform.isAndroid || Platform.isIOS)
+            group(
+              Icons.cloud_sync_outlined,
+              localizations.sourceRefreshGroupBackground,
+              [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: settings.refreshInBackground,
+                  title: Text(localizations.sourceRefreshInBackground),
+                  subtitle: Text(
+                    localizations.sourceRefreshBackgroundMobileHint,
+                  ),
+                  onChanged: (value) =>
+                      onChanged(settings.copyWith(refreshInBackground: value)),
                 ),
               ],
             ),
-          ),
-          if (completion.mode == CompletionMode.percent)
-            row(
-              "",
-              DropdownButton<int>(
-                value: completion.percent,
-                onChanged: (value) {
-                  if (value != null) {
-                    onChanged(
-                      settings.copyWith(
-                        completion: completion.copyWith(percent: value),
-                      ),
-                    );
-                  }
-                },
-                items: [
-                  for (final percent in choices<int>(
-                    PodcastCompletion.percentChoices,
-                    completion.percent,
-                  ))
-                    DropdownMenuItem(
-                      value: percent,
-                      child: Text(localizations.percentValue(percent)),
-                    ),
-                ],
+          group(Icons.timer_outlined, localizations.sourceRefreshGroupInApp, [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: settings.refreshWhileRunning,
+              title: Text(localizations.sourceRefreshWhileRunning),
+              subtitle: Text(localizations.sourceRefreshWhileRunningHint),
+              onChanged: (value) =>
+                  onChanged(settings.copyWith(refreshWhileRunning: value)),
+            ),
+            if (settings.refreshWhileRunning)
+              durations(
+                label: localizations.sourceRefreshEvery,
+                icon: Icons.update,
+                offered: SourceSettings.intervals,
+                current: settings.refreshEvery,
+                onPicked: (value) =>
+                    onChanged(settings.copyWith(refreshEvery: value)),
               ),
-            )
-          else
-            durations(
-              label: "",
-              offered: PodcastCompletion.remainingChoices,
-              current: completion.remaining,
-              onPicked: (value) => onChanged(
-                settings.copyWith(
-                  completion: completion.copyWith(remaining: value),
-                ),
+          ]),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          localizations.sourceCompletedHint,
+          style: theme.textTheme.bodySmall,
+        ),
+        dropdown<CompletionMode>(
+          label: localizations.sourceCompletedMode,
+          icon: Icons.task_alt,
+          value: completion.mode,
+          onPicked: (value) => onChanged(
+            settings.copyWith(completion: completion.copyWith(mode: value)),
+          ),
+          items: [
+            DropdownMenuItem(
+              value: CompletionMode.percent,
+              child: Text(localizations.sourceCompletedPercent),
+            ),
+            DropdownMenuItem(
+              value: CompletionMode.remaining,
+              child: Text(localizations.sourceCompletedRemaining),
+            ),
+          ],
+        ),
+        if (completion.mode == CompletionMode.percent)
+          dropdown<int>(
+            label: localizations.sourceCompletedPercentLabel,
+            icon: Icons.percent,
+            value: completion.percent,
+            onPicked: (value) => onChanged(
+              settings.copyWith(
+                completion: completion.copyWith(percent: value),
               ),
             ),
-        ],
+            items: [
+              for (final percent in choices<int>(
+                PodcastCompletion.percentChoices,
+                completion.percent,
+              ))
+                DropdownMenuItem(
+                  value: percent,
+                  child: Text(localizations.percentValue(percent)),
+                ),
+            ],
+          )
+        else
+          durations(
+            label: localizations.sourceCompletedRemainingLabel,
+            icon: Icons.timelapse,
+            offered: PodcastCompletion.remainingChoices,
+            current: completion.remaining,
+            onPicked: (value) => onChanged(
+              settings.copyWith(
+                completion: completion.copyWith(remaining: value),
+              ),
+            ),
+          ),
       ],
     );
   }

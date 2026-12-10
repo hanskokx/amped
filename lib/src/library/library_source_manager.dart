@@ -683,7 +683,11 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
     remote.config = changed;
     if (_refreshStarted && (settingsChanged || reconnect)) {
       // The next look is one interval from now.
-      _scheduleRefresh(remote, firstAfter: changed.settings.refreshEvery);
+      _scheduleRefresh(
+        remote,
+        firstAfter: changed.settings.refreshEvery,
+        atStart: false,
+      );
     }
     if (reconnect) {
       // Its tracks may be another server's now.
@@ -1339,20 +1343,91 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
     _Remote remote, {
     Duration? firstAfter,
     Duration? every,
+    bool atStart = true,
   }) {
     final id = remote.config.id;
     _refreshTimers.remove(id)?.cancel();
     if (_disposed) return;
     final settings = remote.config.settings;
-    if (every == null && !settings.refresh) return;
+    // Given [every], as the tests do, both.
+    final startup = every != null || (atStart && settings.refreshAtStartup);
+    final repeat = every != null || settings.refreshWhileRunning;
+    if (!startup && !repeat) return;
     final interval = every ?? settings.refreshEvery;
-    _refreshTimers[id] = Timer(firstAfter ?? settings.refreshFirst, () {
+    final delay = startup
+        ? (firstAfter ?? settings.refreshFirst)
+        : (firstAfter ?? interval);
+    _refreshTimers[id] = Timer(delay, () {
       unawaited(_refresh(remote));
+      if (!repeat) {
+        _refreshTimers.remove(id);
+        return;
+      }
       _refreshTimers[id] = Timer.periodic(
         interval,
         (_) => unawaited(_refresh(remote)),
       );
     });
+  }
+
+  static const _refreshedKey = "amped.library_refreshed";
+
+  /// When each source was last refreshed, by id, in milliseconds since the
+  /// epoch: kept so that a refresh run by the system knows what is due.
+  Future<Map<String, int>> _lastRefreshed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final saved = prefs.getString(_refreshedKey);
+      if (saved == null) return {};
+      return {
+        for (final entry in (jsonDecode(saved) as Map<String, dynamic>).entries)
+          if (entry.value is int) entry.key: entry.value as int,
+      };
+    } on Object {
+      return {};
+    }
+  }
+
+  Future<void> _markRefreshed(String id) async {
+    try {
+      final times = await _lastRefreshed();
+      times[id] = DateTime.now().millisecondsSinceEpoch;
+      times.removeWhere((key, _) => _find(key) == null);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_refreshedKey, jsonEncode(times));
+    } on Object {
+      // Only a later refresh is then too early.
+    }
+  }
+
+  /// The sources the system should refresh when the app isn't running.
+  List<RemoteSourceConfig> get backgroundRefreshed => [
+    for (final remote in _remotes)
+      if (remote.config.settings.refreshInBackground) remote.config,
+  ];
+
+  /// Refreshes the sources that are set to be refreshed in the background
+  /// and haven't been for as long as their interval (a little less, as the
+  /// system never wakes the app up to the minute). Returns how many were.
+  Future<int> refreshDue({DateTime? now}) async {
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final last = await _lastRefreshed();
+    var count = 0;
+    for (final remote in [..._remotes]) {
+      if (_disposed) break;
+      final settings = remote.config.settings;
+      if (!settings.refreshInBackground) continue;
+      final before = last[remote.config.id];
+      final slack = settings.refreshEvery.inMilliseconds ~/ 10;
+      if (before != null &&
+          at - before < settings.refreshEvery.inMilliseconds - slack) {
+        continue;
+      }
+      await _refresh(remote);
+      count++;
+    }
+    return count;
   }
 
   /// Looks at each podcast source again now, quietly (see [_refresh]).
@@ -1409,6 +1484,7 @@ class LibrarySourceManager extends ChangeNotifier implements ServerRatings {
         }
         remote.loaded = true;
         remote.error = null;
+        await _markRefreshed(id);
         if (changed) notifyListeners();
         if (added.isNotEmpty && _isPodcast(remote.config.type)) {
           onNewEpisodes?.call(remote.config.name, added);

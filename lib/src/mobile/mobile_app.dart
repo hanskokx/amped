@@ -14,6 +14,7 @@ import "../dialogs/dialog_theme.dart";
 import "../player/player_state.dart";
 import "../skin/skin_manager.dart";
 import "../skin/skin_views.dart";
+import "background_refresh.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
@@ -27,6 +28,7 @@ import "mobile_system_volume.dart";
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
+  await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
     AppLocalizations.supportedLocales,

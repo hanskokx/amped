@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] Remote sources can now refresh automatically in the background, even
+  when Amped isn't open, about every 15 minutes by default. (The system decides
+  the exact time, and iPhones often wait longer.)
+- [all] Each remote source now has separate switches to refresh at startup and
+  while Amped is running; the interval, which can now also be 12 hours or a day,
+  shows when refreshing while running is on.
 - [mobile] The equalizer presets menu is now sorted by name, with the presets
   that come with the app first and the ones you saved under their own Custom
   heading. Each preset also shows a small picture of its curve.

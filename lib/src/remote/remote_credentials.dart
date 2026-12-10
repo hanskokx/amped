@@ -60,6 +60,11 @@ class SecureCredentialStore implements RemoteCredentialStore {
     : _storage =
           storage ??
           const FlutterSecureStorage(
+            // Readable after the first unlock, so a refresh the system runs
+            // in the background, with the phone locked, can still sign in.
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock,
+            ),
             // The app isn't sandboxed, so it uses the login keychain
             // rather than one that needs a signed keychain group.
             mOptions: MacOsOptions(usesDataProtectionKeychain: true),
