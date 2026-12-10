@@ -9,6 +9,7 @@ void main() {
   final l10n = lookupAppLocalizations(const Locale("en"));
 
   List<NativeMenuItem> build({
+    bool asCard = false,
     bool showProgress = true,
     String? title = "Resonance",
     bool playing = true,
@@ -28,6 +29,8 @@ void main() {
     elapsedSec: 84,
     durationSec: durationSec,
     showProgress: showProgress,
+    showArtwork: true,
+    asCard: asCard,
     onTogglePlay: () {},
     onPrevious: () {},
     onNext: () {},
@@ -102,5 +105,31 @@ void main() {
     expect(defaults.enabled && defaults.artwork && defaults.progress, isTrue);
     expect(defaults.copyWith(artwork: false), isNot(defaults));
     expect(defaults.copyWith(), defaults);
+  });
+
+  test("on macOS the entries are one card and a separator", () {
+    final items = build(asCard: true);
+    expect(items, hasLength(2));
+    final card = items.first.card!;
+    expect(card.title, "Resonance");
+    expect(card.subtitle, "Home · Odyssey");
+    expect(card.playing, isTrue);
+    expect(card.elapsedSec, 84);
+    expect(card.durationSec, 212);
+    expect(items.last.separator, isTrue);
+  });
+
+  test("the card says nothing is playing when there is no track", () {
+    final card = build(
+      asCard: true,
+      title: null,
+      subtitle: null,
+      playing: false,
+      hasTracks: false,
+    ).first.card!;
+    expect(card.title, "Nothing playing");
+    expect(card.hasTracks, isFalse);
+    expect(card.durationSec, isNull);
+    expect(card.elapsedSec, 0);
   });
 }

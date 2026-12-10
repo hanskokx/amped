@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:io" show Platform;
 import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
@@ -599,6 +600,8 @@ abstract final class AmpedMenus {
       elapsedSec: player.elapsedSec,
       durationSec: entry?.duration?.inSeconds,
       showProgress: options.progress,
+      showArtwork: options.artwork,
+      asCard: Platform.isMacOS,
       onTogglePlay: () => player.playing || player.paused
           ? player.pause()
           : player.togglePlay(),

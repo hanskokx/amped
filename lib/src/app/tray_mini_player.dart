@@ -12,7 +12,7 @@ import "package:window_dock/window_dock.dart";
 const int _maxLineLength = 48;
 
 /// The width in pixels the cover is scaled to for the menu.
-const int _artworkSize = 64;
+const int _artworkSize = 160;
 
 /// [seconds] as `m:ss`, or `h:mm:ss` from an hour up.
 String trayClock(int seconds) {
@@ -42,8 +42,9 @@ String _shorten(String text) => text.length <= _maxLineLength
     ? text
     : "${text.substring(0, _maxLineLength - 1).trimRight()}…";
 
-/// The now-playing and transport rows at the top of the tray menu, ending in
-/// a separator.
+/// The now-playing and transport entries at the top of the tray menu, ending
+/// in a separator: one [NativeMenuItem.card] when [asCard] (where the menu can
+/// show a view), otherwise text rows.
 ///
 /// [title] and [subtitle] describe the current track (both null when there
 /// is none). The transport rows are disabled without a track to play
@@ -61,12 +62,39 @@ List<NativeMenuItem> trayMiniPlayerItems({
   required int elapsedSec,
   required int? durationSec,
   required bool showProgress,
+  required bool showArtwork,
+  required bool asCard,
   required VoidCallback onTogglePlay,
   required VoidCallback onPrevious,
   required VoidCallback onNext,
   required VoidCallback onShuffle,
 }) {
   final hasTrack = title != null;
+  if (asCard) {
+    return [
+      NativeMenuItem.card(
+        NativePlayerCard(
+          title: _shorten(hasTrack ? title : localizations.nothingPlaying),
+          subtitle: hasTrack && subtitle != null && subtitle.isNotEmpty
+              ? _shorten(subtitle)
+              : null,
+          artwork: showArtwork && hasTrack ? artwork : null,
+          showArtwork: showArtwork,
+          showProgress: showProgress,
+          playing: playing,
+          shuffle: shuffle,
+          hasTracks: hasTracks,
+          elapsedSec: hasTrack && (playing || paused) ? elapsedSec : 0,
+          durationSec: hasTrack ? durationSec : null,
+          onPrevious: onPrevious,
+          onTogglePlay: onTogglePlay,
+          onNext: onNext,
+          onShuffle: onShuffle,
+        ),
+      ),
+      const NativeMenuItem.separator(),
+    ];
+  }
   return [
     NativeMenuItem(
       label: _shorten(hasTrack ? title : localizations.nothingPlaying),

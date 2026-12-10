@@ -770,7 +770,7 @@ class AmpedShell extends ChangeNotifier {
     if (!Platform.isLinux && !Platform.isMacOS && !Platform.isWindows) return;
     if (_systemTrayMenu != null) return;
     _systemTrayMenu = SystemTrayMenu();
-    _systemTrayMenu!.initialize(AmpedMenus.dock(this));
+    unawaited(_systemTrayMenu!.initialize(AmpedMenus.dock(this)));
   }
 
   /// Brings the tray menu up to date with the shell.
