@@ -1072,23 +1072,77 @@ abstract class AppLocalizations {
   /// **'and {count} more'**
   String newEpisodeMore(int count);
 
-  /// Heading of the source settings that say whether and how often a source is looked at again while Amped runs.
+  /// Heading of the box of a source's settings about when it is looked at again.
   ///
   /// In en, this message translates to:
-  /// **'Background refresh'**
-  String get sourceRefreshTitle;
+  /// **'Refresh settings'**
+  String get sourceRefreshSettingsTitle;
+
+  /// Heading of the box of a podcast source's settings about playing episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get sourcePlaybackSettingsTitle;
+
+  /// Heading of the refresh settings that apply when Amped starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup'**
+  String get sourceRefreshGroupStartup;
+
+  /// Heading of the refresh settings that apply when Amped isn't open (Android and iOS).
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get sourceRefreshGroupBackground;
+
+  /// Heading of the refresh settings that apply while Amped is running.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app'**
+  String get sourceRefreshGroupInApp;
+
+  /// Added to the explanation of a refresh switch for a source of podcast episodes. Starts with a space.
+  ///
+  /// In en, this message translates to:
+  /// **' New episodes are announced.'**
+  String get sourceRefreshNewEpisodes;
 
   /// Switch in a source's settings.
   ///
   /// In en, this message translates to:
-  /// **'Refresh in the background'**
-  String get sourceRefreshEnabled;
+  /// **'Refresh at startup'**
+  String get sourceRefreshAtStartup;
 
-  /// Explains the background refresh switch.
+  /// Explains the refresh at startup switch.
   ///
   /// In en, this message translates to:
-  /// **'Looks at the source again while Amped runs. New podcast episodes are announced.'**
-  String get sourceRefreshHint;
+  /// **'Looks at the source once each time Amped starts.'**
+  String get sourceRefreshAtStartupHint;
+
+  /// Switch in a source's settings (Android and iOS).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh automatically in the background'**
+  String get sourceRefreshInBackground;
+
+  /// Explains that on a phone the background refresh is run by the system even when the app is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks at the source even when Amped isn\'t open, about every 15 minutes unless you chose another interval. The system picks the exact time, so it can be later.'**
+  String get sourceRefreshBackgroundMobileHint;
+
+  /// Switch in a source's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh while Amped is running'**
+  String get sourceRefreshWhileRunning;
+
+  /// Explains the refresh while running switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks at the source again at the chosen interval.'**
+  String get sourceRefreshWhileRunningHint;
 
   /// Label of the choice of how often a source is refreshed.
   ///
@@ -1102,11 +1156,47 @@ abstract class AppLocalizations {
   /// **'First refresh after starting'**
   String get sourceRefreshFirst;
 
-  /// Heading of the podcast source settings that say when an episode counts as played.
+  /// Label of the choice of how an episode is judged to be played.
   ///
   /// In en, this message translates to:
-  /// **'Count an episode as played'**
-  String get sourceCompletedTitle;
+  /// **'Count as played'**
+  String get sourceCompletedMode;
+
+  /// Label of the choice of how much of an episode must be played for it to count as played.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage played'**
+  String get sourceCompletedPercentLabel;
+
+  /// Label of the choice of how little time may be left of an episode for it to count as played.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left'**
+  String get sourceCompletedRemainingLabel;
+
+  /// Tooltip of the button that copies the redirect address of a SoundCloud browser sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get sourceCopy;
+
+  /// Shown after something was copied to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get sourceCopied;
+
+  /// Tooltip of the button that shows what was typed in a password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get sourcePasswordShow;
+
+  /// Tooltip of the button that hides what was typed in a password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get sourcePasswordHide;
 
   /// Choice: an episode counts as played once this share of it was heard.
   ///
@@ -4262,30 +4352,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Or enter the server address and token yourself:'**
   String get libraryPlexOrToken;
-
-  /// Preferences > Remote sources: heading that opens a source's other settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Background refresh and playback'**
-  String get librarySourceOptions;
-
-  /// Preferences > Remote sources: heading that opens the other settings of a source without episodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Background refresh'**
-  String get librarySourceOptionsRefresh;
-
-  /// Preferences > Remote sources: summary of a source's background refresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Refreshes every {interval}'**
-  String libraryRefreshSummaryOn(String interval);
-
-  /// Preferences > Remote sources: summary when a source is not refreshed in the background.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get libraryRefreshSummaryOff;
 
   /// Preferences > Remote sources: label of the field for the name to sign in with.
   ///

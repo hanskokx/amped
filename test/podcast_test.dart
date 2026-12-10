@@ -518,6 +518,33 @@ void main() {
       expect(announced, isEmpty);
     });
 
+    test("refreshDue looks only at background sources that are due", () async {
+      final background = await manager.addPodcast(
+        name: "Background",
+        feed: "${address()}/feed.xml",
+      );
+      await manager.addPodcast(
+        name: "Startup",
+        feed: "${address()}/feed.xml",
+        settings: const SourceSettings(refreshInBackground: false),
+      );
+      await manager.addPodcast(
+        name: "Off",
+        feed: "${address()}/feed.xml",
+        settings: const SourceSettings.music(),
+      );
+      expect(manager.backgroundRefreshed.map((c) => c.id), [background.id]);
+      final start = DateTime(2026, 12, 10, 8);
+      // Never refreshed: due.
+      expect(await manager.refreshDue(now: start), 1);
+      // Just refreshed: not due, until the interval (15 minutes) has passed.
+      expect(await manager.refreshDue(now: start), 0);
+      expect(
+        await manager.refreshDue(now: start.add(const Duration(minutes: 5))),
+        0,
+      );
+    });
+
     test("keeps going on a timer until disposed", () async {
       final config = await manager.addPodcast(
         name: "",
@@ -548,8 +575,8 @@ void main() {
 
   group("source settings", () {
     test("podcasts refresh by default and music sources do not", () {
-      expect(SourceSettings.usualFor(podcast: true).refresh, isTrue);
-      expect(SourceSettings.usualFor(podcast: false).refresh, isFalse);
+      expect(SourceSettings.usualFor(podcast: true).refreshes, isTrue);
+      expect(SourceSettings.usualFor(podcast: false).refreshes, isFalse);
       expect(const SourceSettings().completion.percent, 90);
       expect(
         RemoteSourceConfig(
@@ -558,7 +585,7 @@ void main() {
           name: "n",
           server: "s",
           user: "u",
-        ).settings.refresh,
+        ).settings.refreshes,
         isTrue,
       );
       expect(
@@ -568,14 +595,16 @@ void main() {
           name: "n",
           server: "s",
           user: "u",
-        ).settings.refresh,
+        ).settings.refreshes,
         isFalse,
       );
     });
 
     test("survive being saved, and bad ones are brought into range", () {
       const changed = SourceSettings(
-        refresh: false,
+        refreshAtStartup: false,
+        refreshWhileRunning: false,
+        refreshInBackground: false,
         refreshEvery: Duration(hours: 2),
         refreshFirst: Duration(minutes: 5),
         completion: PodcastCompletion(
@@ -672,7 +701,7 @@ void main() {
       final config = await manager.addPodcast(
         name: "",
         feed: "${address()}/feed.xml",
-        settings: const SourceSettings(refresh: false),
+        settings: const SourceSettings.music(),
       );
       await manager.open(config.id);
       feedBody = _feed.replaceFirst(
@@ -686,7 +715,7 @@ void main() {
       expect(announced, isEmpty);
       // Turned on in the source's settings: the next start looks at it.
       await manager.edit(config.id, settings: const SourceSettings());
-      expect(manager.remotes.single.settings.refresh, isTrue);
+      expect(manager.remotes.single.settings.refreshes, isTrue);
       manager.startRefreshing(firstAfter: const Duration(milliseconds: 10));
       await Future<void>.delayed(const Duration(milliseconds: 150));
       expect(announced, ["Show: Five"]);
