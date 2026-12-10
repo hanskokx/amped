@@ -620,6 +620,7 @@ abstract final class AmpedMenus {
       ...miniPlayer(shell),
       NativeMenuItem(
         label: shell.localizations.windows,
+        symbol: "macwindow.on.rectangle",
         children: [
           NativeMenuItem(
             label: shell.localizations.equalizer,
@@ -689,55 +690,59 @@ abstract final class AmpedMenus {
       ),
       NativeMenuItem(
         label: shell.localizations.skins,
+        symbol: "paintpalette",
         children: skins(shell),
       ),
       NativeMenuItem(
-        label: shell.localizations.settings,
-        children: [
-          NativeMenuItem(
-            label: shell.localizations.preferences,
-            onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
-          ),
-          NativeMenuItem(
-            label: shell.localizations.alwaysOnTop,
-            checked: player.alwaysOnTop,
-            mixed: player.videoAlwaysOnTop,
-            checkable: true,
-            onSelected: player.toggleAlwaysOnTop,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.playbackNotifications,
-            checked: shell.notifications.enabled,
-            checkable: true,
-            onSelected: shell.notifications.toggle,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.nativeNotifications,
-            checked: shell.notifications.native,
-            checkable: true,
-            onSelected: shell.notifications.toggleNative,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.showNotification,
-            onSelected: shell.notifications.showNow,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.windowShade,
-            checked: player.allShadesShaded,
-            checkable: true,
-            onSelected: player.toggleAllShades,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.doubleSizeMode,
-            checked: player.uiScale == 2,
-            checkable: true,
-            onSelected: () => player.setUiScale(player.uiScale == 2 ? 1 : 2),
-          ),
-        ],
+        label: shell.localizations.preferences,
+        symbol: "gearshape",
+        onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
+      ),
+      NativeMenuItem(
+        label: shell.localizations.alwaysOnTop,
+        symbol: "pin",
+        checked: player.alwaysOnTop,
+        mixed: player.videoAlwaysOnTop,
+        checkable: true,
+        onSelected: player.toggleAlwaysOnTop,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.playbackNotifications,
+        symbol: "bell",
+        checked: shell.notifications.enabled,
+        checkable: true,
+        onSelected: shell.notifications.toggle,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.nativeNotifications,
+        symbol: "bell.badge",
+        checked: shell.notifications.native,
+        checkable: true,
+        onSelected: shell.notifications.toggleNative,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.showNotification,
+        symbol: "text.bubble",
+        onSelected: shell.notifications.showNow,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.windowShade,
+        symbol: "rectangle.compress.vertical",
+        checked: player.allShadesShaded,
+        checkable: true,
+        onSelected: player.toggleAllShades,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.doubleSizeMode,
+        symbol: "arrow.up.left.and.arrow.down.right",
+        checked: player.uiScale == 2,
+        checkable: true,
+        onSelected: () => player.setUiScale(player.uiScale == 2 ? 1 : 2),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.quit,
+        symbol: "power",
         onSelected: () => unawaited(shell.quit()),
       ),
     ];

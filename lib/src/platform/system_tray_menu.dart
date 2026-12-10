@@ -44,6 +44,7 @@ class SystemTrayMenu {
         [
           item.live ? "" : item.label,
           if (item.icon != null) "#${item.icon.hashCode}",
+          if (item.symbol != null) "~${item.symbol}",
           "(${menuSignature(item.children)})",
         ].join(),
   ].join("|");

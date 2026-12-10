@@ -23,6 +23,7 @@ class NativeMenuItem {
     this.enabled = true,
     this.shortcut,
     this.icon,
+    this.symbol,
     this.live = false,
     this.children = const [],
   }) : card = null,
@@ -40,6 +41,7 @@ class NativeMenuItem {
       enabled = true,
       shortcut = null,
       icon = null,
+      symbol = null,
       live = false,
       children = const [],
       separator = false;
@@ -53,6 +55,7 @@ class NativeMenuItem {
       enabled = false,
       shortcut = null,
       icon = null,
+      symbol = null,
       live = false,
       card = null,
       children = const [],
@@ -76,6 +79,10 @@ class NativeMenuItem {
   /// A picture shown beside the label (PNG bytes), where the menu supports
   /// one. Only the tray menu does.
   final Uint8List? icon;
+
+  /// The name of an SF Symbol drawn in front of the label, in the menu's
+  /// colors. Only the macOS tray menu shows one.
+  final String? symbol;
 
   /// The now-playing card this entry shows instead of a label, if any.
   final NativePlayerCard? card;

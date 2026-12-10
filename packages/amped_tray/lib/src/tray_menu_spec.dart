@@ -36,6 +36,7 @@ List<Map<String, Object?>> encodeTrayMenu(
           if (item.mixed && !item.checked) "mixed": true,
           if (withPictures && item.icon != null)
             "icon": base64Encode(item.icon!),
+          if (withPictures && item.symbol != null) "symbol": item.symbol,
           if (item.children.isNotEmpty)
             "items": encode(item.children)
           else

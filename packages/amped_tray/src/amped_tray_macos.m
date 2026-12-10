@@ -9,6 +9,8 @@
 //   id         what the selection callback receives (leaf items)
 //   items      a submenu (an item with children opens it)
 //   icon       base64 PNG shown beside the title, as it is, 40 points wide
+//   symbol     the name of an SF Symbol drawn in front of the title, as part
+//              of the title itself (see ATTitleWithSymbol)
 //   card       a now-playing view instead of a title (see ATPlayerView)
 //
 // All of this runs on the main thread, where Dart calls it.
@@ -84,6 +86,39 @@ static NSImage* ATSymbol(NSString* name, CGFloat pointSize, NSString* descriptio
     return [image imageWithSymbolConfiguration:config] ?: image;
   }
   return nil;
+}
+
+/// The title with an SF Symbol in front of it. The picture is part of the
+/// attributed title, so it is drawn wherever the title is; a menu item's own
+/// image is not drawn by every system. The symbol takes a fixed width, so the
+/// titles line up, and is tinted when it is drawn, so it follows the menu's
+/// colors.
+static NSAttributedString* ATTitleWithSymbol(NSString* title, NSString* symbolName) {
+  NSImage* base = ATSymbol(symbolName, 13, nil);
+  if (base == nil) return nil;
+  NSSize canvas = NSMakeSize(18, 14);
+  NSImage* tinted = [NSImage imageWithSize:canvas
+                                   flipped:NO
+                            drawingHandler:^BOOL(NSRect rect) {
+                              NSSize size = base.size;
+                              NSRect target = NSMakeRect((rect.size.width - size.width) / 2,
+                                                         (rect.size.height - size.height) / 2,
+                                                         size.width, size.height);
+                              [base drawInRect:target];
+                              [NSColor.labelColor set];
+                              NSRectFillUsingOperation(target, NSCompositingOperationSourceIn);
+                              return YES;
+                            }];
+  NSTextAttachment* attachment = [[NSTextAttachment alloc] init];
+  attachment.image = tinted;
+  attachment.bounds = NSMakeRect(0, -3, canvas.width, canvas.height);
+  NSMutableAttributedString* result =
+      [[NSAttributedString attributedStringWithAttachment:attachment] mutableCopy];
+  NSString* text = [@"  " stringByAppendingString:title];
+  [result appendAttributedString:[[NSAttributedString alloc]
+                                     initWithString:text
+                                         attributes:@{NSFontAttributeName : [NSFont menuFontOfSize:0]}]];
+  return result;
 }
 
 /// A thin progress bar drawn in the menu's own colors.
@@ -298,6 +333,14 @@ static NSMenu* ATBuildMenu(NSArray* items, ATTray* tray) {
     item.enabled = spec[@"enabled"] == nil || [spec[@"enabled"] boolValue];
     item.state = ATStateOf(spec);
     item.image = ATPictureOf(spec);
+    id symbol = spec[@"symbol"];
+    if ([symbol isKindOfClass:[NSString class]] && [symbol length] > 0) {
+      NSAttributedString* titled = ATTitleWithSymbol(ATLabelOf(spec), symbol);
+      if (titled != nil) {
+        item.attributedTitle = titled;
+        item.representedObject = @{@"symbol" : symbol, @"label" : ATLabelOf(spec)};
+      }
+    }
     NSArray* children = spec[@"items"];
     if ([children isKindOfClass:[NSArray class]] && children.count > 0) {
       item.submenu = ATBuildMenu(children, tray);
@@ -328,7 +371,17 @@ static void ATUpdateMenu(NSMenu* menu, NSArray* items) {
       continue;
     }
     NSString* label = ATLabelOf(spec);
-    if (![item.title isEqualToString:label]) item.title = label;
+    NSDictionary* titled = item.representedObject;
+    if ([titled isKindOfClass:[NSDictionary class]]) {
+      // A title with a symbol in front of it: rebuilt only when the text changes.
+      if (![titled[@"label"] isEqualToString:label]) {
+        NSAttributedString* retitled = ATTitleWithSymbol(label, titled[@"symbol"]);
+        if (retitled != nil) item.attributedTitle = retitled;
+        item.representedObject = @{@"symbol" : titled[@"symbol"], @"label" : label};
+      }
+    } else if (![item.title isEqualToString:label]) {
+      item.title = label;
+    }
     BOOL enabled = spec[@"enabled"] == nil || [spec[@"enabled"] boolValue];
     if (item.enabled != enabled) item.enabled = enabled;
     NSControlStateValue state = ATStateOf(spec);
