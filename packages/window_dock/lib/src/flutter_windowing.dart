@@ -25,6 +25,9 @@ void enableFlutterWindowing() {
   isWindowingEnabled = true;
 }
 
+/// Whether [enableFlutterWindowing] was called.
+bool get windowingEnabled => isWindowingEnabled;
+
 /// Receives the lifecycle of an [AppWindowController].
 mixin class AppWindowDelegate {
   /// The user asked to close [controller]. The default destroys it; override

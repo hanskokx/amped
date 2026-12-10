@@ -564,9 +564,22 @@ abstract final class AmpedMenus {
     ];
   }
 
-  /// The mini-player at the top of the tray menu: what is playing, with its
-  /// cover, its progress and the transport controls.
+  /// The mini-player at the top of the tray menu: a card on macOS, where a
+  /// menu can hold a view; the popup that opens on a click shows it
+  /// elsewhere, and text rows stand in where there is none.
   static List<NativeMenuItem> miniPlayer(AmpedShell shell) {
+    if (!Platform.isMacOS && shell.trayPopup.available) return const [];
+    return _miniPlayerItems(shell, asCard: Platform.isMacOS);
+  }
+
+  /// What the tray popup shows, or null with the mini-player turned off.
+  static NativePlayerCard? miniPlayerCard(AmpedShell shell) =>
+      _miniPlayerItems(shell, asCard: true).firstOrNull?.card;
+
+  static List<NativeMenuItem> _miniPlayerItems(
+    AmpedShell shell, {
+    required bool asCard,
+  }) {
     final options = shell.trayMiniPlayer;
     if (!options.enabled) return const [];
     final player = shell.player;
@@ -600,11 +613,10 @@ abstract final class AmpedMenus {
       durationSec: entry?.duration?.inSeconds,
       showProgress: options.progress,
       showArtwork: options.artwork,
-      asCard: Platform.isMacOS,
-      accent: Platform.isMacOS
-          ? DialogWindowContent.skinThemeOf(shell).colorScheme.primary
-                .toARGB32()
-          : null,
+      asCard: asCard,
+      accent: DialogWindowContent.skinThemeOf(
+        shell,
+      ).colorScheme.primary.toARGB32(),
       onTogglePlay: () => player.playing || player.paused
           ? player.pause()
           : player.togglePlay(),

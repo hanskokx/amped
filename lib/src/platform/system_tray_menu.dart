@@ -1,5 +1,5 @@
 import "package:amped_tray/amped_tray.dart";
-import "package:flutter/foundation.dart" show visibleForTesting;
+import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
 import "tray_manager_host.dart";
@@ -17,12 +17,16 @@ class SystemTrayMenu {
   bool _started = false;
   String _signature = "";
 
-  Future<void> initialize(List<NativeMenuItem> definitions) async {
+  Future<void> initialize(
+    List<NativeMenuItem> definitions, {
+    VoidCallback? onActivate,
+  }) async {
     _signature = menuSignature(definitions);
     _started = await _host.start(
       iconAsset: _iconAsset,
       tooltip: "Amped",
       items: definitions,
+      onActivate: onActivate,
     );
   }
 

@@ -1,5 +1,6 @@
 import "dart:convert";
 import "dart:io";
+import "dart:ui" show VoidCallback;
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_tray/amped_tray.dart";
@@ -26,6 +27,7 @@ class TrayManagerHost implements TrayHost {
     required String iconAsset,
     required String tooltip,
     required List<NativeMenuItem> items,
+    VoidCallback? onActivate,
   }) async {
     final icon = tray.TrayIcon.create();
     if (icon == null) {
@@ -62,7 +64,9 @@ class TrayManagerHost implements TrayHost {
       },
       level: shown ? Level.info : Level.warning,
     );
-    _trayListenerId = icon.addListener((_) {});
+    _trayListenerId = icon.addListener((event) {
+      if (event is tray.TrayIconClickedEvent) onActivate?.call();
+    });
     return true;
   }
 

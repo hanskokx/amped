@@ -17,6 +17,7 @@ import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
 import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
+import "src/app/tray_popup.dart";
 import "src/app/video_view.dart";
 import "src/dialogs/dialog_windows.dart";
 import "src/library/track_drag_out.dart";
@@ -116,7 +117,7 @@ class AmpedApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: shell,
+      listenable: Listenable.merge([shell, shell.trayPopup]),
       builder: (context, _) => AppWindowViews(
         windows: [
           for (final MapEntry(key: window, value: controller)
@@ -149,6 +150,18 @@ class AmpedApp extends StatelessWidget {
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 builder: (context, _) =>
                     DialogWindowContent(shell: shell, dialog: dialog),
+              ),
+            ),
+          if (shell.trayPopup.controller case final controller?)
+            AppWindowView(
+              key: const ValueKey("tray-popup"),
+              controller: controller,
+              child: WidgetsApp(
+                color: const Color(0x00000000),
+                locale: locale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                builder: (context, _) => TrayPopupView(shell: shell),
               ),
             ),
         ],

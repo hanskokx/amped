@@ -1,0 +1,394 @@
+import "dart:async";
+import "dart:io";
+
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
+import "package:window_dock/window_dock.dart";
+
+import "../dialogs/dialog_windows.dart";
+import "amped_menus.dart";
+import "amped_shell.dart";
+
+/// The mini-player that opens under the tray icon on Windows and Linux, where
+/// a tray menu cannot hold a view: a small frameless window with the cover,
+/// the track, its progress and the transport buttons. It closes when it
+/// loses focus, like a menu.
+class TrayPopup extends ChangeNotifier {
+  /// The window, while it is open.
+  AppWindowController? get controller => _controller;
+  AppWindowController? _controller;
+
+  bool _activated = false;
+
+  /// Whether the popup can be used here: Windows and Linux with the windowing
+  /// API on (macOS shows the card in the menu itself).
+  bool get available => !Platform.isMacOS && windowingEnabled;
+
+  static const double width = 320;
+  static const double _margin = 8;
+
+  /// Opens the popup beside the pointer, which is on the tray icon, or closes
+  /// it when it is open. [height] is the card's height.
+  void toggle({required double height}) {
+    if (_controller != null) {
+      close();
+      return;
+    }
+    final controller = AppWindowController(
+      size: Size(width, height),
+      title: "Amped",
+      delegate: _Delegate(this),
+    );
+    _controller = controller;
+    _activated = false;
+    final native = NativeWindow.of(controller)
+      ..configure(transparent: true)
+      ..setAlwaysOnTop(true);
+    native.setFrame(_frameNearPointer(Size(width, height)));
+    controller
+      ..addListener(() => _focusChanged(controller))
+      ..activate();
+    notifyListeners();
+  }
+
+  void close() {
+    final controller = _controller;
+    if (controller == null) return;
+    _closeTimer?.cancel();
+    _controller = null;
+    controller.destroy();
+    notifyListeners();
+  }
+
+  /// A panel hands the focus back to itself when its icon's click ends, so
+  /// losing it right after the popup opened (or for a moment) is not a reason
+  /// to close it.
+  void _focusChanged(AppWindowController controller) {
+    if (!identical(controller, _controller)) return;
+    _closeTimer?.cancel();
+    if (controller.isActivated) {
+      _activated = true;
+      return;
+    }
+    if (!_activated) return;
+    _closeTimer = Timer(_graceAfterFocusLost, () {
+      if (identical(controller, _controller) && !controller.isActivated) {
+        close();
+      }
+    });
+  }
+
+  Timer? _closeTimer;
+  static const Duration _graceAfterFocusLost = Duration(milliseconds: 400);
+
+  void _gone(AppWindowController? controller) {
+    if (!identical(controller, _controller)) return;
+    _controller = null;
+    notifyListeners();
+  }
+
+  /// Where [size] goes: on the side of the pointer away from the screen edge
+  /// the task bar or panel is on, kept inside the work area.
+  Rect _frameNearPointer(Size size) {
+    final pointer = NativeScreen.cursorPosition();
+    final areas = NativeScreen.workAreas();
+    final area = areas.firstWhere(
+      (area) => area.inflate(80).contains(pointer),
+      orElse: () => areas.isEmpty
+          ? Rect.fromLTWH(0, 0, size.width * 4, size.height * 4)
+          : areas.first,
+    );
+    final below = pointer.dy < area.center.dy;
+    final y = below ? pointer.dy + _margin : pointer.dy - size.height - _margin;
+    final x = pointer.dx - size.width / 2;
+    final left = x.clamp(
+      area.left + _margin,
+      (area.right - size.width - _margin).clamp(area.left, double.infinity),
+    );
+    final top = y.clamp(
+      area.top + _margin,
+      (area.bottom - size.height - _margin).clamp(area.top, double.infinity),
+    );
+    return Rect.fromLTWH(left, top, size.width, size.height);
+  }
+}
+
+class _Delegate with AppWindowDelegate {
+  _Delegate(this.popup);
+
+  final TrayPopup popup;
+
+  @override
+  void onWindowDestroyed() {
+    super.onWindowDestroyed();
+    // Destruction is reported after the controller is gone from the shell's
+    // point of view, so clear whichever is current.
+    popup._gone(popup._controller);
+  }
+}
+
+/// The card inside the tray popup, in the skin's colors.
+class TrayPopupView extends StatelessWidget {
+  const TrayPopupView({required this.shell, super.key});
+
+  final AmpedShell shell;
+
+  /// The height of the window for [card].
+  static double heightFor(NativePlayerCard card) =>
+      36 + (card.showArtwork ? 64 : 38) + (card.showProgress ? 34 : 0) + 6 + 46;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([shell, shell.player, shell.skins]),
+      builder: (context, _) {
+        final card = AmpedMenus.miniPlayerCard(shell);
+        if (card == null) return const SizedBox.shrink();
+        final scheme = DialogWindowContent.skinThemeOf(shell).colorScheme;
+        return Padding(
+          padding: const EdgeInsets.all(4),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: scheme.onSurface.withAlpha(36)),
+              boxShadow: const [
+                BoxShadow(color: Color(0x66000000), blurRadius: 8),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: _Card(
+                card: card,
+                accent: scheme.primary,
+                text: scheme.onSurface,
+                muted: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.card,
+    required this.accent,
+    required this.text,
+    required this.muted,
+  });
+
+  final NativePlayerCard card;
+  final Color accent;
+  final Color text;
+  final Color muted;
+
+  static String _clock(int seconds) {
+    final s = seconds < 0 ? 0 : seconds;
+    final hours = s ~/ 3600;
+    final minutes = (s % 3600) ~/ 60;
+    final rest = (s % 60).toString().padLeft(2, "0");
+    return hours > 0
+        ? "$hours:${minutes.toString().padLeft(2, "0")}:$rest"
+        : "$minutes:$rest";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = card.durationSec;
+    final known = duration != null && duration > 0;
+    final fraction = known ? (card.elapsedSec / duration).clamp(0.0, 1.0) : 0.0;
+    final cover = card.artwork;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (card.showArtwork) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: cover != null
+                      ? Image.memory(cover, fit: BoxFit.cover)
+                      : ColoredBox(
+                          color: text.withAlpha(26),
+                          child: Icon(
+                            Icons.music_note,
+                            color: muted,
+                            size: 28,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    card.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  if (card.subtitle != null)
+                    Text(
+                      card.subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 12,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (card.showProgress) ...[
+          const SizedBox(height: 12),
+          _Bar(fraction: fraction, fill: accent, track: text.withAlpha(46)),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _time(card.hasTracks ? _clock(card.elapsedSec) : ""),
+              _time(known ? _clock(duration) : ""),
+            ],
+          ),
+        ],
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _Button(
+              icon: Icons.shuffle,
+              size: 18,
+              color: card.shuffle ? accent : muted,
+              onTap: card.onShuffle,
+            ),
+            const SizedBox(width: 14),
+            _Button(
+              icon: Icons.skip_previous,
+              size: 26,
+              color: text,
+              enabled: card.hasTracks,
+              onTap: card.onPrevious,
+            ),
+            const SizedBox(width: 8),
+            _Button(
+              icon: card.playing
+                  ? Icons.pause_circle_filled
+                  : Icons.play_circle_filled,
+              size: 42,
+              color: accent,
+              enabled: card.hasTracks,
+              onTap: card.onTogglePlay,
+            ),
+            const SizedBox(width: 8),
+            _Button(
+              icon: Icons.skip_next,
+              size: 26,
+              color: text,
+              enabled: card.hasTracks,
+              onTap: card.onNext,
+            ),
+            const SizedBox(width: 14),
+            _Button(
+              icon: card.repeatMode < 0 ? Icons.repeat_one : Icons.repeat,
+              size: 18,
+              color: card.repeatMode != 0 ? accent : muted,
+              onTap: card.onRepeat,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _time(String value) => Text(
+    value,
+    style: TextStyle(
+      color: muted,
+      fontSize: 11,
+      decoration: TextDecoration.none,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.fraction, required this.fill, required this.track});
+
+  final double fraction;
+  final Color fill;
+  final Color track;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 4,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: track)),
+            FractionallySizedBox(
+              widthFactor: fraction,
+              child: ColoredBox(color: fill),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Button extends StatelessWidget {
+  const _Button({
+    required this.icon,
+    required this.size,
+    required this.color,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            icon,
+            size: size,
+            color: enabled ? color : color.withAlpha(90),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -30,6 +30,7 @@ class MacTrayHost implements TrayHost {
     required String iconAsset,
     required String tooltip,
     required List<NativeMenuItem> items,
+    VoidCallback? onActivate,
   }) async {
     if (_handle != null) return true;
     final handle = native.atCreate();

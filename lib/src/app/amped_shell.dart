@@ -73,6 +73,7 @@ import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
 import "tray_mini_player.dart";
+import "tray_popup.dart";
 import "vis_controller.dart";
 import "window_state.dart";
 
@@ -770,7 +771,23 @@ class AmpedShell extends ChangeNotifier {
     if (!Platform.isLinux && !Platform.isMacOS && !Platform.isWindows) return;
     if (_systemTrayMenu != null) return;
     _systemTrayMenu = SystemTrayMenu();
-    unawaited(_systemTrayMenu!.initialize(AmpedMenus.dock(this)));
+    unawaited(
+      _systemTrayMenu!.initialize(
+        AmpedMenus.dock(this),
+        onActivate: openTrayPopup,
+      ),
+    );
+  }
+
+  /// The mini-player window that opens from the tray icon on Windows and
+  /// Linux.
+  final TrayPopup trayPopup = TrayPopup();
+
+  /// Opens or closes the tray popup.
+  void openTrayPopup() {
+    final card = AmpedMenus.miniPlayerCard(this);
+    if (card == null) return;
+    trayPopup.toggle(height: TrayPopupView.heightFor(card));
   }
 
   /// Brings the tray menu up to date with the shell.
@@ -794,7 +811,10 @@ class AmpedShell extends ChangeNotifier {
   /// The cover of the current track, as the tray menu shows it.
   late final TrayArtwork trayArtwork = TrayArtwork(
     read: covers.readCoverBytes,
-    changed: refreshSystemTrayMenu,
+    changed: () {
+      refreshSystemTrayMenu();
+      notifyListeners();
+    },
   );
 
   String _trayKey = "";

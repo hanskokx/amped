@@ -1,4 +1,5 @@
 import "dart:io";
+import "dart:ui" show VoidCallback;
 
 import "package:window_dock/window_dock.dart";
 
@@ -16,11 +17,14 @@ abstract interface class TrayHost {
 
   /// Puts the tray icon in place: the picture from the Flutter asset
   /// [iconAsset], the [tooltip], and the menu [items]. Returns whether it
-  /// could.
+  /// could. [onActivate] is called when the icon is clicked on a platform
+  /// where that does not open the menu (the app then shows its own popup);
+  /// the menu is for a right click there.
   Future<bool> start({
     required String iconAsset,
     required String tooltip,
     required List<NativeMenuItem> items,
+    VoidCallback? onActivate,
   });
 
   /// Replaces the menu with [items]. Use it when what the menu lists changed.
