@@ -637,6 +637,16 @@ abstract final class AmpedMenus {
     final player = shell.player;
     return [
       ...miniPlayer(shell),
+      if (shell.trayActive) ...[
+        NativeMenuItem(
+          label: shell.hiddenToTray
+              ? shell.localizations.trayShowAmped
+              : shell.localizations.trayHideAmped,
+          symbol: shell.hiddenToTray ? "eye" : "eye.slash",
+          onSelected: shell.toggleTrayWindows,
+        ),
+        const NativeMenuItem.separator(),
+      ],
       NativeMenuItem(
         label: shell.localizations.windows,
         symbol: "macwindow.on.rectangle",

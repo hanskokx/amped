@@ -1666,6 +1666,102 @@ abstract class AppLocalizations {
   /// **'When off, Amped asks before continuing where you left off.'**
   String get autoResumeHint;
 
+  /// System tray menu item that brings the player's windows back after they were hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Amped'**
+  String get trayShowAmped;
+
+  /// System tray menu item that hides the player's windows and leaves it running in the tray.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Amped'**
+  String get trayHideAmped;
+
+  /// Name of the Preferences page with the system tray options.
+  ///
+  /// In en, this message translates to:
+  /// **'System Tray'**
+  String get systemTrayPreferences;
+
+  /// Explanation at the top of the System Tray preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.'**
+  String get systemTrayHint;
+
+  /// System Tray preference, macOS: show a tray icon and keep the Dock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system tray (keep Dock icon)'**
+  String get trayModeKeepDock;
+
+  /// System Tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system tray (keep taskbar entry)'**
+  String get trayModeKeepTaskbar;
+
+  /// System Tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system tray (hide taskbar entry)'**
+  String get trayModeHideTaskbar;
+
+  /// Explanation under the keep-Dock-icon tray mode on macOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the main window hides Amped to the menu bar and keeps playing. The Dock icon stays.'**
+  String get trayModeKeepDockHint;
+
+  /// Explanation under the keep-taskbar-entry tray mode on Windows and Linux.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the main window hides Amped to the tray and keeps playing. It has a taskbar entry while its windows are showing.'**
+  String get trayModeKeepTaskbarHint;
+
+  /// Explanation under the no-tray mode.
+  ///
+  /// In en, this message translates to:
+  /// **'No tray icon. Closing the main window quits Amped.'**
+  String get trayModeOffHint;
+
+  /// Explanation under the hide-Dock-icon tray mode on macOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped lives in the menu bar only, with no Dock icon. Closing the main window hides it there.'**
+  String get trayModeHideDockHint;
+
+  /// Explanation under the hide-taskbar-entry tray mode on Windows and Linux.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped lives in the tray only, and its windows stay off the taskbar. Closing the main window hides it there.'**
+  String get trayModeHideTaskbarHint;
+
+  /// Heading above the options for what the tray menu shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Tray menu'**
+  String get trayMenuSection;
+
+  /// Shown on the System Tray preferences page when the desktop has no tray to put an icon in.
+  ///
+  /// In en, this message translates to:
+  /// **'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.'**
+  String get trayMissing;
+
+  /// System Tray preference: no tray icon, and closing the main window quits.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not use system tray'**
+  String get trayModeOff;
+
+  /// System Tray preference, macOS: show a tray icon and remove the Dock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system tray (hide Dock icon)'**
+  String get trayModeHideDock;
+
   /// Name of the Preferences page with playback options.
   ///
   /// In en, this message translates to:

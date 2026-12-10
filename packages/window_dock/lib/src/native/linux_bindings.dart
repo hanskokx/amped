@@ -251,6 +251,11 @@ external void _gdkWindowShapeCombineRegion(
 )
 external void _gtkWindowSetAcceptFocus(Pointer<Void> window, int accept);
 
+@Native<Void Function(Pointer<Void>, Int32)>(
+  symbol: "gtk_window_set_skip_taskbar_hint",
+)
+external void _gtkWindowSetSkipTaskbarHint(Pointer<Void> window, int skip);
+
 @Native<Pointer<Void> Function(Pointer<_GdkRectangle>, Int32)>(
   symbol: "cairo_region_create_rectangles",
 )
@@ -353,6 +358,9 @@ window.amped-frameless decoration {
     );
   });
 }
+
+void setSkipTaskbar(Pointer<Void> window, bool skip) =>
+    _gtkWindowSetSkipTaskbarHint(window, skip ? 1 : 0);
 
 void setAcceptFocus(Pointer<Void> window, bool accept) =>
     _gtkWindowSetAcceptFocus(window, accept ? 1 : 0);

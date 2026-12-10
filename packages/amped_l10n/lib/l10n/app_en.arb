@@ -1026,6 +1026,70 @@
   "@autoResumeHint": {
     "description": "Hint under the switch that resumes podcasts and audiobooks automatically."
   },
+  "trayShowAmped": "Show Amped",
+  "@trayShowAmped": {
+    "description": "System tray menu item that brings the player's windows back after they were hidden."
+  },
+  "trayHideAmped": "Hide Amped",
+  "@trayHideAmped": {
+    "description": "System tray menu item that hides the player's windows and leaves it running in the tray."
+  },
+  "systemTrayPreferences": "System Tray",
+  "@systemTrayPreferences": {
+    "description": "Name of the Preferences page with the system tray options."
+  },
+  "systemTrayHint": "Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.",
+  "@systemTrayHint": {
+    "description": "Explanation at the top of the System Tray preferences page."
+  },
+  "trayModeKeepDock": "Use system tray (keep Dock icon)",
+  "@trayModeKeepDock": {
+    "description": "System Tray preference, macOS: show a tray icon and keep the Dock icon."
+  },
+  "trayModeKeepTaskbar": "Use system tray (keep taskbar entry)",
+  "@trayModeKeepTaskbar": {
+    "description": "System Tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing."
+  },
+  "trayModeHideTaskbar": "Use system tray (hide taskbar entry)",
+  "@trayModeHideTaskbar": {
+    "description": "System Tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar."
+  },
+  "trayModeKeepDockHint": "Closing the main window hides Amped to the menu bar and keeps playing. The Dock icon stays.",
+  "@trayModeKeepDockHint": {
+    "description": "Explanation under the keep-Dock-icon tray mode on macOS."
+  },
+  "trayModeKeepTaskbarHint": "Closing the main window hides Amped to the tray and keeps playing. It has a taskbar entry while its windows are showing.",
+  "@trayModeKeepTaskbarHint": {
+    "description": "Explanation under the keep-taskbar-entry tray mode on Windows and Linux."
+  },
+  "trayModeOffHint": "No tray icon. Closing the main window quits Amped.",
+  "@trayModeOffHint": {
+    "description": "Explanation under the no-tray mode."
+  },
+  "trayModeHideDockHint": "Amped lives in the menu bar only, with no Dock icon. Closing the main window hides it there.",
+  "@trayModeHideDockHint": {
+    "description": "Explanation under the hide-Dock-icon tray mode on macOS."
+  },
+  "trayModeHideTaskbarHint": "Amped lives in the tray only, and its windows stay off the taskbar. Closing the main window hides it there.",
+  "@trayModeHideTaskbarHint": {
+    "description": "Explanation under the hide-taskbar-entry tray mode on Windows and Linux."
+  },
+  "trayMenuSection": "Tray menu",
+  "@trayMenuSection": {
+    "description": "Heading above the options for what the tray menu shows."
+  },
+  "trayMissing": "No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.",
+  "@trayMissing": {
+    "description": "Shown on the System Tray preferences page when the desktop has no tray to put an icon in."
+  },
+  "trayModeOff": "Do not use system tray",
+  "@trayModeOff": {
+    "description": "System Tray preference: no tray icon, and closing the main window quits."
+  },
+  "trayModeHideDock": "Use system tray (hide Dock icon)",
+  "@trayModeHideDock": {
+    "description": "System Tray preference, macOS: show a tray icon and remove the Dock icon."
+  },
   "playbackPreferences": "Playback",
   "@playbackPreferences": {
     "description": "Name of the Preferences page with playback options."

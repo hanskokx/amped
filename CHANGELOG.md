@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Preferences has a new System Tray page. With the tray on, closing the
+  main window hides Amped to the tray and keeps playing, and the tray menu or a
+  click on its icon brings it back. With the tray off, closing the main window
+  quits. On macOS you can also hide the Dock icon. Turning the tray off shows
+  the windows again.
 - [desktop] The tray menu now starts with a mini-player: the track that is
   playing, how far along it is, and Pause, Previous, Next, Shuffle and Repeat.
   On macOS it is a card in the menu with the cover, a progress bar and one row
