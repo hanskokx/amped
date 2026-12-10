@@ -22,21 +22,41 @@ class TrayPopup extends ChangeNotifier {
 
   /// Whether the popup can be used here: Windows and Linux with the windowing
   /// API on (macOS shows the card in the menu itself).
-  bool get available => !Platform.isMacOS && windowingEnabled;
+  bool get available =>
+      !Platform.isMacOS && windowingEnabled && (!_onWayland || _isKde);
+
+  /// Wayland leaves where a window goes to the compositor, so the popup can
+  /// only open beside the tray icon where the compositor can be asked to
+  /// move it: KDE's, through a KWin script. Elsewhere the menu carries the
+  /// player as rows.
+  static bool get _onWayland =>
+      Platform.isLinux &&
+      (Platform.environment["XDG_SESSION_TYPE"] == "wayland" ||
+          (Platform.environment["WAYLAND_DISPLAY"] ?? "").isNotEmpty);
+
+  static bool get _isKde => (Platform.environment["XDG_CURRENT_DESKTOP"] ?? "")
+      .toUpperCase()
+      .contains("KDE");
+
+  static const String _title = "Amped Tray Popup";
 
   static const double width = 320;
   static const double _margin = 8;
 
   /// Opens the popup beside the pointer, which is on the tray icon, or closes
   /// it when it is open. [height] is the card's height.
-  void toggle({required double height}) {
+  Future<void> toggle({required double height}) async {
     if (_controller != null) {
       close();
       return;
     }
+    // KWin places the window when it appears, so the script is in place
+    // before it.
+    final script = _onWayland ? await _KWinPlacer.load() : null;
+    if (_controller != null) return;
     final controller = AppWindowController(
       size: Size(width, height),
-      title: "Amped",
+      title: _title,
       delegate: _Delegate(this),
     );
     _controller = controller;
@@ -49,6 +69,12 @@ class TrayPopup extends ChangeNotifier {
       ..addListener(() => _focusChanged(controller))
       ..activate();
     notifyListeners();
+    if (script != null) {
+      // Placed on mapping, which is quick; the script is not needed after.
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 3), script.unload),
+      );
+    }
   }
 
   void close() {
@@ -390,5 +416,76 @@ class _Button extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Asks KWin, through a script it runs, to put the tray popup beside the
+/// pointer: on Wayland a client cannot place its own windows.
+class _KWinPlacer {
+  const _KWinPlacer(this._name);
+
+  static const String _source = '''
+function place(w) {
+  if (w.caption !== "Amped Tray Popup") return;
+  var cursor = workspace.cursorPos;
+  var area = workspace.clientArea(KWin.MaximizeArea, workspace.activeScreen, workspace.currentDesktop);
+  var g = w.frameGeometry;
+  var margin = 8;
+  var x = cursor.x - g.width / 2;
+  x = Math.max(area.x + margin, Math.min(x, area.x + area.width - g.width - margin));
+  var below = cursor.y < area.y + area.height / 2;
+  var y = below ? cursor.y + margin : cursor.y - g.height - margin;
+  y = Math.max(area.y + margin, Math.min(y, area.y + area.height - g.height - margin));
+  w.frameGeometry = {x: x, y: y, width: g.width, height: g.height};
+}
+workspace.windowAdded.connect(place);
+''';
+
+  final String _name;
+
+  static Future<_KWinPlacer?> load() async {
+    try {
+      const name = "amped-tray-popup";
+      final file = File("${Directory.systemTemp.path}/$name.js");
+      await file.writeAsString(_source);
+      final loaded = await _call("loadScript", [file.path, name]);
+      if (loaded.exitCode != 0) return null;
+      final id = RegExp(r"-?\d+").firstMatch("${loaded.stdout}")?.group(0);
+      if (id == null || id == "-1") return null;
+      await Process.run("gdbus", [
+        "call",
+        "--session",
+        "--dest",
+        "org.kde.KWin",
+        "--object-path",
+        "/Scripting/Script$id",
+        "--method",
+        "org.kde.kwin.Script.run",
+      ]);
+      return const _KWinPlacer(name);
+    } on Object {
+      return null;
+    }
+  }
+
+  static Future<ProcessResult> _call(String method, List<String> args) =>
+      Process.run("gdbus", [
+        "call",
+        "--session",
+        "--dest",
+        "org.kde.KWin",
+        "--object-path",
+        "/Scripting",
+        "--method",
+        "org.kde.kwin.Scripting.$method",
+        ...args,
+      ]);
+
+  Future<void> unload() async {
+    try {
+      await _call("unloadScript", [_name]);
+    } on Object {
+      // Nothing to do: the script goes away with the session.
+    }
   }
 }

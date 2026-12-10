@@ -787,7 +787,7 @@ class AmpedShell extends ChangeNotifier {
   void openTrayPopup() {
     final card = AmpedMenus.miniPlayerCard(this);
     if (card == null) return;
-    trayPopup.toggle(height: TrayPopupView.heightFor(card));
+    unawaited(trayPopup.toggle(height: TrayPopupView.heightFor(card)));
   }
 
   /// Brings the tray menu up to date with the shell.
