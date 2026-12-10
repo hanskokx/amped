@@ -22,8 +22,29 @@ class NativeMenuItem {
     this.checkable = false,
     this.enabled = true,
     this.shortcut,
+    this.icon,
+    this.symbol,
+    this.live = false,
     this.children = const [],
-  }) : separator = false;
+  }) : card = null,
+       separator = false;
+
+  /// A now-playing card: a view with the cover, the track, a progress bar
+  /// and the transport buttons, where the menu can show one (the macOS tray
+  /// menu). Its buttons call the card's callbacks.
+  const NativeMenuItem.card(NativePlayerCard this.card)
+    : label = "",
+      onSelected = null,
+      checked = false,
+      mixed = false,
+      checkable = false,
+      enabled = true,
+      shortcut = null,
+      icon = null,
+      symbol = null,
+      live = false,
+      children = const [],
+      separator = false;
 
   const NativeMenuItem.separator()
     : label = "",
@@ -33,6 +54,10 @@ class NativeMenuItem {
       checkable = false,
       enabled = false,
       shortcut = null,
+      icon = null,
+      symbol = null,
+      live = false,
+      card = null,
       children = const [],
       separator = true;
 
@@ -51,8 +76,88 @@ class NativeMenuItem {
   /// Accelerator text shown at the right edge (display only).
   final String? shortcut;
 
+  /// A picture shown beside the label (PNG bytes), where the menu supports
+  /// one. Only the tray menu does.
+  final Uint8List? icon;
+
+  /// The name of an SF Symbol drawn in front of the label, in the menu's
+  /// colors; "text:2×" draws those characters instead. Only the macOS tray
+  /// menu shows one.
+  final String? symbol;
+
+  /// The now-playing card this entry shows instead of a label, if any.
+  final NativePlayerCard? card;
+
+  /// Whether the label changes while the menu is open (a progress readout).
+  /// A tray menu updates such an item in place instead of being rebuilt,
+  /// which would close it.
+  final bool live;
+
   /// Submenu entries; an item with children opens a submenu.
   final List<NativeMenuItem> children;
+}
+
+/// What a now-playing card in a native menu shows, and what its buttons do.
+@immutable
+class NativePlayerCard {
+  const NativePlayerCard({
+    required this.title,
+    required this.playing,
+    required this.shuffle,
+    required this.repeatMode,
+    required this.hasTracks,
+    required this.elapsedSec,
+    required this.onPrevious,
+    required this.onTogglePlay,
+    required this.onNext,
+    required this.onShuffle,
+    required this.onRepeat,
+    this.subtitle,
+    this.artwork,
+    this.durationSec,
+    this.accent,
+    this.showArtwork = true,
+    this.showProgress = true,
+  });
+
+  /// The track, or what stands in for one when nothing is loaded.
+  final String title;
+
+  /// The artist and album line, when there is one.
+  final String? subtitle;
+
+  /// The cover as PNG bytes, when there is one.
+  final Uint8List? artwork;
+
+  /// Whether the card has room for a cover at all.
+  final bool showArtwork;
+
+  /// Whether the card shows how far along the track is.
+  final bool showProgress;
+
+  /// Whether a track is playing (the play button then pauses).
+  final bool playing;
+  final bool shuffle;
+
+  /// 0 for no repeat, 1 to repeat everything, -1 to repeat the track.
+  final int repeatMode;
+
+  /// Whether there is anything to play; the transport buttons are off when
+  /// there is not.
+  final bool hasTracks;
+  final int elapsedSec;
+
+  /// The track length, or null when it is not known (a station).
+  final int? durationSec;
+
+  /// The color of the play button and the progress bar, as ARGB; the menu's
+  /// own text color when null.
+  final int? accent;
+  final VoidCallback onPrevious;
+  final VoidCallback onTogglePlay;
+  final VoidCallback onNext;
+  final VoidCallback onShuffle;
+  final VoidCallback onRepeat;
 }
 
 /// Native popup menus (NSMenu on macOS, `TrackPopupMenu` on Windows).

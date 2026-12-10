@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:io" show Platform;
 import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
@@ -14,6 +15,7 @@ import "package:amped_wasabi/amped_wasabi.dart"
 import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
+import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/playlist_generator.dart";
@@ -25,6 +27,7 @@ import "../player/video_engine.dart" show TrackOption;
 import "../skin/skin_views.dart";
 import "amped_dialog.dart";
 import "amped_shell.dart";
+import "tray_mini_player.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
 /// the current shell state. Entries without a feature behind them yet are
@@ -433,10 +436,6 @@ abstract final class AmpedMenus {
         onSelected: shell.notifications.toggleNative,
       ),
       NativeMenuItem(
-        label: shell.localizations.showNotification,
-        onSelected: shell.notifications.showNow,
-      ),
-      NativeMenuItem(
         label: shell.localizations.mainWindowShade,
         shortcut: "Ctrl+W",
         checked: player.windowShade,
@@ -516,6 +515,7 @@ abstract final class AmpedMenus {
       ),
       NativeMenuItem(
         label: shell.localizations.onlineSkinBrowser,
+        symbol: "globe",
         onSelected: shell.openOnlineSkinBrowser,
       ),
       const NativeMenuItem.separator(),
@@ -564,12 +564,82 @@ abstract final class AmpedMenus {
     ];
   }
 
-  /// The Dock icon menu (taskbar, launcher, dock).
+  /// The mini-player at the top of the tray menu: a card on macOS, where a
+  /// menu can hold a view; the popup that opens on a click shows it
+  /// elsewhere, and text rows stand in where there is none.
+  static List<NativeMenuItem> miniPlayer(AmpedShell shell) {
+    if (!Platform.isMacOS && shell.trayPopup.available) return const [];
+    return _miniPlayerItems(shell, asCard: Platform.isMacOS);
+  }
+
+  /// What the tray popup shows, or null with the mini-player turned off.
+  static NativePlayerCard? miniPlayerCard(AmpedShell shell) =>
+      _miniPlayerItems(shell, asCard: true).firstOrNull?.card;
+
+  static List<NativeMenuItem> _miniPlayerItems(
+    AmpedShell shell, {
+    required bool asCard,
+  }) {
+    final options = shell.trayMiniPlayer;
+    if (!options.enabled) return const [];
+    final player = shell.player;
+    final entry = player.playlist.currentEntry;
+    final streaming = entry?.streamTitle != null;
+    final trackTitle = entry?.trackTitle;
+    final String? title = entry == null
+        ? null
+        : streaming
+        ? entry.streamTitle
+        : (trackTitle != null && trackTitle.isNotEmpty)
+        ? trackTitle
+        : entry.title;
+    final subtitle = streaming
+        ? null
+        : [
+            entry?.artist,
+            entry?.album,
+          ].whereType<String>().where((part) => part.isNotEmpty).join(" · ");
+    return trayMiniPlayerItems(
+      localizations: shell.localizations,
+      title: title,
+      subtitle: subtitle,
+      artwork: options.artwork ? shell.trayArtwork.of(entry?.location) : null,
+      playing: player.playing,
+      paused: player.paused,
+      hasTracks: !player.playlist.isEmpty,
+      shuffle: player.shuffle,
+      repeatMode: player.repeatValue,
+      elapsedSec: player.elapsedSec,
+      durationSec: entry?.duration?.inSeconds,
+      showProgress: options.progress,
+      showArtwork: options.artwork,
+      asCard: asCard,
+      accent: DialogWindowContent.skinThemeOf(
+        shell,
+      ).colorScheme.primary.toARGB32(),
+      onTogglePlay: () => player.playing || player.paused
+          ? player.pause()
+          : player.togglePlay(),
+      onPrevious: player.prev,
+      onNext: player.next,
+      onShuffle: player.toggleShuffle,
+      // Off, then everything, then the track, then off again.
+      onRepeat: () => player.repeatValue = switch (player.repeatValue) {
+        0 => 1,
+        > 0 => -1,
+        _ => 0,
+      },
+    );
+  }
+
+  /// The tray menu (taskbar, launcher, dock).
   static List<NativeMenuItem> dock(AmpedShell shell) {
     final player = shell.player;
     return [
+      ...miniPlayer(shell),
       NativeMenuItem(
         label: shell.localizations.windows,
+        symbol: "macwindow.on.rectangle",
         children: [
           NativeMenuItem(
             label: shell.localizations.equalizer,
@@ -639,17 +709,21 @@ abstract final class AmpedMenus {
       ),
       NativeMenuItem(
         label: shell.localizations.skins,
+        symbol: "paintpalette",
         children: skins(shell),
       ),
       NativeMenuItem(
         label: shell.localizations.settings,
+        symbol: "gearshape",
         children: [
           NativeMenuItem(
             label: shell.localizations.preferences,
+            symbol: "gearshape",
             onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
           ),
           NativeMenuItem(
             label: shell.localizations.alwaysOnTop,
+            symbol: "pin",
             checked: player.alwaysOnTop,
             mixed: player.videoAlwaysOnTop,
             checkable: true,
@@ -657,37 +731,38 @@ abstract final class AmpedMenus {
           ),
           NativeMenuItem(
             label: shell.localizations.playbackNotifications,
+            symbol: "bell",
             checked: shell.notifications.enabled,
             checkable: true,
             onSelected: shell.notifications.toggle,
           ),
           NativeMenuItem(
             label: shell.localizations.nativeNotifications,
+            symbol: "bell.badge",
             checked: shell.notifications.native,
             checkable: true,
             onSelected: shell.notifications.toggleNative,
           ),
-          NativeMenuItem(
-            label: shell.localizations.showNotification,
-            onSelected: shell.notifications.showNow,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.windowShade,
-            checked: player.allShadesShaded,
-            checkable: true,
-            onSelected: player.toggleAllShades,
-          ),
-          NativeMenuItem(
-            label: shell.localizations.doubleSizeMode,
-            checked: player.uiScale == 2,
-            checkable: true,
-            onSelected: () => player.setUiScale(player.uiScale == 2 ? 1 : 2),
-          ),
         ],
+      ),
+      NativeMenuItem(
+        label: shell.localizations.windowShade,
+        symbol: "rectangle.compress.vertical",
+        checked: player.allShadesShaded,
+        checkable: true,
+        onSelected: player.toggleAllShades,
+      ),
+      NativeMenuItem(
+        label: shell.localizations.doubleSizeMode,
+        symbol: "text:2×",
+        checked: player.uiScale == 2,
+        checkable: true,
+        onSelected: () => player.setUiScale(player.uiScale == 2 ? 1 : 2),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.quit,
+        symbol: "power",
         onSelected: () => unawaited(shell.quit()),
       ),
     ];

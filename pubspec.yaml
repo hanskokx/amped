@@ -36,6 +36,8 @@ dependencies:
     path: packages/amped_subsonic
   amped_theme:
     path: packages/amped_theme
+  amped_tray:
+    path: packages/amped_tray
   amped_update_checker:
     path: packages/amped_update_checker
   amped_vis:

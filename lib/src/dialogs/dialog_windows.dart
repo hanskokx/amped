@@ -121,7 +121,7 @@ class DialogWindowContent extends StatelessWidget {
       ]),
       builder: (context, _) => _app(
         localizations,
-        _skinTheme(shell),
+        skinThemeOf(shell),
         body,
       ),
     );
@@ -129,7 +129,7 @@ class DialogWindowContent extends StatelessWidget {
 
   /// [skinTheme] for the active skin, whose list colors a modern skin's color
   /// theme changes.
-  static ThemeData _skinTheme(AmpedShell shell) {
+  static ThemeData skinThemeOf(AmpedShell shell) {
     final colors = LibraryContent.colorsFor(
       shell,
       shell.skins.current.classicData,

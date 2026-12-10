@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The tray menu now starts with a mini-player: the track that is
+  playing, how far along it is, and Pause, Previous, Next, Shuffle and Repeat.
+  On macOS it is a card in the menu with the cover, a progress bar and one row
+  of buttons; on Windows and Linux, clicking the tray icon opens it in a small
+  window beside the icon, and right-clicking opens the menu. Each part can be
+  turned off in the preferences.
 - [mobile] Remote sources can now refresh automatically in the background, even
   when Amped isn't open, about every 15 minutes by default. (The system decides
   the exact time, and iPhones often wait longer.)

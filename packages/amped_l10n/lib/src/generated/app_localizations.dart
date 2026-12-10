@@ -184,6 +184,30 @@ abstract class AppLocalizations {
   /// **'Next'**
   String get next;
 
+  /// Shown at the top of the system tray menu, in place of the track title, when no track is loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playing'**
+  String get nothingPlaying;
+
+  /// Preferences checkbox: whether the system tray menu starts with the current track and the playback controls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a mini-player at the top of the tray menu'**
+  String get trayMiniPlayerShow;
+
+  /// Preferences checkbox, under the tray mini-player option: whether the track's cover is shown in the tray menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Show album art'**
+  String get trayMiniPlayerArtwork;
+
+  /// Preferences checkbox, under the tray mini-player option: whether the elapsed time and progress bar are shown in the tray menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Show playback progress'**
+  String get trayMiniPlayerProgress;
+
   /// Menu entry that plays a random track from the playlist.
   ///
   /// In en, this message translates to:
@@ -363,12 +387,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playback Notifications'**
   String get playbackNotifications;
-
-  /// Menu entry that shows the now-playing notification right away.
-  ///
-  /// In en, this message translates to:
-  /// **'Show Notification'**
-  String get showNotification;
 
   /// Preference that sends playback notifications through the operating system instead of drawing them in-app.
   ///

@@ -60,6 +60,22 @@
   "@next": {
     "description": "Transport action and menu entry that jumps to the next track."
   },
+  "nothingPlaying": "Nothing playing",
+  "@nothingPlaying": {
+    "description": "Shown at the top of the system tray menu, in place of the track title, when no track is loaded."
+  },
+  "trayMiniPlayerShow": "Show a mini-player at the top of the tray menu",
+  "@trayMiniPlayerShow": {
+    "description": "Preferences checkbox: whether the system tray menu starts with the current track and the playback controls."
+  },
+  "trayMiniPlayerArtwork": "Show album art",
+  "@trayMiniPlayerArtwork": {
+    "description": "Preferences checkbox, under the tray mini-player option: whether the track's cover is shown in the tray menu."
+  },
+  "trayMiniPlayerProgress": "Show playback progress",
+  "@trayMiniPlayerProgress": {
+    "description": "Preferences checkbox, under the tray mini-player option: whether the elapsed time and progress bar are shown in the tray menu."
+  },
   "random": "Random",
   "@random": {
     "description": "Menu entry that plays a random track from the playlist."
@@ -185,10 +201,6 @@
   "playbackNotifications": "Playback Notifications",
   "@playbackNotifications": {
     "description": "Menu entry that toggles the now-playing notification shown when the track changes."
-  },
-  "showNotification": "Show Notification",
-  "@showNotification": {
-    "description": "Menu entry that shows the now-playing notification right away."
   },
   "nativeNotifications": "Use System Notifications",
   "@nativeNotifications": {
