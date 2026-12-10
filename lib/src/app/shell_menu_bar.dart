@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show wasabiSelectColorTheme, wasabiShareColorTheme, wasabiSharesColorTheme;
@@ -47,8 +48,8 @@ class ShellMenuBar {
           play: true,
         );
       case "notificationClicked":
-        await shell.notifications.clicked(
-          (call.arguments as List).cast<String>(),
+        shell.notifications.add(
+          NotificationsClicked((call.arguments as List).cast<String>()),
         );
       case "remoteCommand":
         final args = call.arguments as Map;

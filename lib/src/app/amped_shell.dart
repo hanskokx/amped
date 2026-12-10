@@ -8,6 +8,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
@@ -22,8 +23,6 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
-import "../common/episode_click_action.dart";
-import "../common/notification_position.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
@@ -66,11 +65,11 @@ import "library_actions.dart";
 import "main_window_scale.dart";
 import "modern_host.dart";
 import "modern_video.dart";
-import "notifications.dart";
 import "now_playing.dart";
 import "playlist_persistence.dart";
 import "shell_classic_host.dart";
 import "shell_menu_bar.dart";
+import "shell_notifications_host.dart";
 import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
@@ -95,7 +94,6 @@ class AmpedShell extends ChangeNotifier {
     required this.localizations,
     required Map<SkinWindow, Offset> savedPositions,
     required Map<SkinWindow, Size> savedSizes,
-    required this._initialNotifications,
     this._launch,
     this._instance,
     this._thingerOpen,
@@ -146,7 +144,6 @@ class AmpedShell extends ChangeNotifier {
       instance: instance,
       thingerOpen: prefs.getBool(_thingerOpenKey),
       albumArtLockAspect: prefs.getBool(_albumArtLockAspectKey) ?? true,
-      initialNotifications: Notifications.saved(prefs),
       mainScale: saved.mainScale,
     ).._trayMode = TrayMode.load(prefs);
     shell.skinInstaller.remakePreviewsLater();
@@ -445,11 +442,13 @@ class AmpedShell extends ChangeNotifier {
     final cover = episodes.length == 1
         ? await sources.artwork(episodes.single.path)
         : null;
-    await notifications.announce(
-      title: text.newEpisodeTitle(episodes.length),
-      body: lines.join("\n"),
-      artwork: cover,
-      episodes: [for (final episode in episodes) episode.path],
+    notifications.add(
+      NotificationsAnnounced(
+        title: text.newEpisodeTitle(episodes.length),
+        body: lines.join("\n"),
+        artwork: cover,
+        episodes: [for (final episode in episodes) episode.path],
+      ),
     );
   }
 
@@ -500,34 +499,24 @@ class AmpedShell extends ChangeNotifier {
     notifyListeners();
   }
 
-  final ({
-    bool enabled,
-    bool native,
-    NotificationPosition position,
-    EpisodeClickAction episodeClick,
-  })
-  _initialNotifications;
-
   /// Whether the skin-independent notification stands in for the notifier:
   /// the skin has no notifier container of its own.
   bool get _ownNotifier => skin.ownsNotifier;
 
   /// The popup, system notification or skin notifier for a new track.
-  late final Notifications notifications = Notifications(
-    player: player,
-    channel: ampedChannel,
-    scripts: () => _scripts,
-    ownNotifier: () => _ownNotifier,
-    readCover: covers.readCoverBytes,
-    placeNotifier: _placeNotifier,
-    playerChanged: _onPlayerChanged,
-    changed: notifyListeners,
-    enabled: _initialNotifications.enabled,
-    native: _initialNotifications.native,
-    position: _initialNotifications.position,
-    episodeClick: _initialNotifications.episodeClick,
-    sourceTags: (location) => sources.tagsOf(location),
+  late final NotificationsBloc notifications = NotificationsBloc(
+    host: ShellNotificationsHost(
+      player: player,
+      scripts: () => _scripts,
+      ownsNotifier: () => _ownNotifier,
+      readCover: covers.readCoverBytes,
+      sourceTags: (location) => sources.tagsOf(location),
+    ),
+    api: SystemNotificationsApi(ampedChannel),
+    store: injector<KeyValueStore>(),
   );
+
+  StreamSubscription<NotificationsState>? _notificationChanges;
 
   /// Where the Preferences dialog is in its page tree.
   final PreferencesNavigation preferences = PreferencesNavigation();
@@ -742,7 +731,16 @@ class AmpedShell extends ChangeNotifier {
     skins.addListener(menuBar.syncSoon);
     if (skin is ModernSkin) unawaited(_startScripts());
     ampedChannel.setMethodCallHandler(menuBar.handleCall);
-    notifications.start();
+    notifications.add(const NotificationsStarted());
+    var notifierPosition = notifications.state.position;
+    _notificationChanges = notifications.stream.listen((state) {
+      if (state.position != notifierPosition) {
+        notifierPosition = state.position;
+        _placeNotifier();
+      }
+      _onPlayerChanged();
+      notifyListeners();
+    });
     unawaited(menuBar.sync());
     unawaited(_takePendingFiles());
     unawaited(vis.load());
@@ -939,7 +937,8 @@ class AmpedShell extends ChangeNotifier {
       timer.cancel();
     }
     _saveTimer?.cancel();
-    notifications.dispose();
+    unawaited(_notificationChanges?.cancel());
+    unawaited(notifications.close());
     visualization.dispose();
     _systemTrayMenu?.dispose();
     player.removeListener(_onPlayerChanged);
@@ -1299,7 +1298,7 @@ class AmpedShell extends ChangeNotifier {
     }
     // Picking a "when to show" in the skin's own options turns
     // notifications on (or, with "Never show", off) here too.
-    notifications.skinPickedMode();
+    notifications.add(const NotificationsSkinModePicked());
     var resized = false;
     for (final window in windowState.controllers.keys) {
       if (!skin.hasModernLook(window)) continue;
@@ -1327,7 +1326,7 @@ class AmpedShell extends ChangeNotifier {
     final area =
         (mainRect == null ? null : DockGeometry.workAreaFor(mainRect, areas)) ??
         (areas.isEmpty ? const Rect.fromLTWH(0, 0, 1280, 800) : areas.first);
-    return notifications.position.originIn(area, size);
+    return notifications.state.position.originIn(area, size);
   }
 
   /// Puts the notifier's window where its script put its layout
@@ -1581,7 +1580,7 @@ class AmpedShell extends ChangeNotifier {
         player.setAlbumArtOpen(open);
       case SkinWindow.notifier:
         _notifierShown = open;
-        if (!open) notifications.hide();
+        if (!open) notifications.add(const NotificationsHidden());
         _onPlayerChanged();
       case SkinWindow.thinger:
         _thingerOpen = open;
@@ -2332,7 +2331,12 @@ class AmpedShell extends ChangeNotifier {
     _keepClosedWindowsHidden();
     modernVideo.follow();
     _fitVideoWindow();
-    notifications.follow();
+    notifications.add(
+      NotificationsPlaybackChanged(
+        item: player.playlist.currentEntry,
+        playing: player.playIcon == 0,
+      ),
+    );
     for (final window in SkinWindow.values) {
       final open = window == SkinWindow.video
           ? _videoWindowShows()

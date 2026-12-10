@@ -6,7 +6,6 @@ import "../player/playlist.dart";
 import "../player/tag_cache.dart";
 import "../skin/skin_views.dart";
 import "amped_shell.dart";
-import "notifications.dart";
 import "skin_scaling.dart";
 import "skinned_window.dart";
 
@@ -34,9 +33,9 @@ class NotificationView extends StatelessWidget {
         // Not draggable and not closable: a click brings the player
         // forward, and the frame's own buttons never see the pointer.
         return _Slide(
-          anchor: shell.notifications.position.slideAnchor,
-          revealed: shell.notifications.revealed,
-          duration: Notifications.slide,
+          anchor: shell.notifications.state.position.slideAnchor,
+          revealed: shell.notifications.state.revealed,
+          duration: shell.notifications.slide,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: shell.activateApplication,

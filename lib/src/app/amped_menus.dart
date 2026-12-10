@@ -4,6 +4,7 @@ import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show
@@ -427,13 +428,15 @@ abstract final class AmpedMenus {
         label: shell.localizations.playbackNotifications,
         checked: shell.notifications.enabled,
         checkable: true,
-        onSelected: shell.notifications.toggle,
+        onSelected: () =>
+            shell.notifications.add(const NotificationsEnabledChanged()),
       ),
       NativeMenuItem(
         label: shell.localizations.nativeNotifications,
-        checked: shell.notifications.native,
+        checked: shell.notifications.state.native,
         checkable: true,
-        onSelected: shell.notifications.toggleNative,
+        onSelected: () =>
+            shell.notifications.add(const NotificationsNativeChanged()),
       ),
       NativeMenuItem(
         label: shell.localizations.mainWindowShade,
@@ -744,14 +747,16 @@ abstract final class AmpedMenus {
             symbol: "bell",
             checked: shell.notifications.enabled,
             checkable: true,
-            onSelected: shell.notifications.toggle,
+            onSelected: () =>
+                shell.notifications.add(const NotificationsEnabledChanged()),
           ),
           NativeMenuItem(
             label: shell.localizations.nativeNotifications,
             symbol: "bell.badge",
-            checked: shell.notifications.native,
+            checked: shell.notifications.state.native,
             checkable: true,
-            onSelected: shell.notifications.toggleNative,
+            onSelected: () =>
+                shell.notifications.add(const NotificationsNativeChanged()),
           ),
         ],
       ),

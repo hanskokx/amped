@@ -121,3 +121,17 @@ Generated code (`*.mapper.dart`) is committed. After changing an event or state,
 ## Second feature: updates
 
 `packages/amped_updates` (formerly `amped_update_checker`) holds the release check and downloader, the update dialog with its release notes, and `UpdatesBloc`. The Bloc replaces the old `AppUpdates` notifier and lives as long as the app: the shell creates it, the dialog (`UpdatesFlow`) and Preferences read it. `UpdatesApi` does the machine-facing work (the install type, the Downloads folder, downloading and opening files) and returns `Result`s; settings go through `KeyValueStore` from `amped_storage`, so tests use the in-memory store. The Preferences > Updates page still lives in the app and moves into this feature when Preferences is split.
+
+## Third feature: notifications
+
+`packages/amped_notifications` holds the notification settings and the
+popup's lifecycle in a `NotificationsBloc` (dart_mappable events and state).
+`NotificationsApi` (`SystemNotificationsApi` in the app) posts the operating
+system's notification and returns `Result`s.
+
+Notifications touch the player, the sources and the modern skin's scripts,
+none of which are packages yet. The package therefore declares a
+`NotificationsHost` contract, the same idea as Anna's Configurator, and the
+app implements it in `lib/src/app/shell_notifications_host.dart`. The popup
+itself (`notification_view.dart`) is skin-bound and stays in the app until
+the skins are split out.

@@ -49,6 +49,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_bamp_skin": Layer.feature,
   "amped_classic_skin": Layer.feature,
   "amped_jellyfin": Layer.feature,
+  "amped_notifications": Layer.feature,
   "amped_plex": Layer.feature,
   "amped_podcast": Layer.feature,
   "amped_soundcloud": Layer.feature,

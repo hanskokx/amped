@@ -1,4 +1,4 @@
-import "package:amped/src/common/episode_click_action.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

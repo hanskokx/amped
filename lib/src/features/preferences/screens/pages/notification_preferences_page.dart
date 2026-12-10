@@ -1,9 +1,8 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../common/episode_click_action.dart";
-import "../../../../common/notification_position.dart";
 import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > General Preferences > Notifications: where Amped's own
@@ -23,7 +22,7 @@ class NotificationPreferencesPage extends StatelessWidget {
         // The skin's own options (when to show, fades) come first; the
         // position applies to every in-app notification, the skin's too.
         final inAppEnabled =
-            shell.notifications.enabled && !shell.notifications.native;
+            shell.notifications.enabled && !shell.notifications.state.native;
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
@@ -33,14 +32,16 @@ class NotificationPreferencesPage extends StatelessWidget {
               title: localizations.playbackNotifications,
               subtitle: localizations.notificationsEnabledHint,
               onChanged: (value) =>
-                  shell.notifications.setEnabled(enabled: value),
+                  shell.notifications.add(NotificationsEnabledChanged(value)),
             ),
             PrefsToggle(
               icon: Icons.desktop_windows_outlined,
-              value: shell.notifications.native,
+              value: shell.notifications.state.native,
               title: localizations.nativeNotifications,
               onChanged: shell.notifications.enabled
-                  ? (value) => shell.notifications.setNative(enabled: value)
+                  ? (value) => shell.notifications.add(
+                      NotificationsNativeChanged(value),
+                    )
                   : null,
             ),
             const SizedBox(height: 12),
@@ -74,7 +75,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                                     localizations.notificationPositionDisplayed(
                                       positionLabel(
                                         localizations,
-                                        shell.notifications.position,
+                                        shell.notifications.state.position,
                                       ),
                                     ),
                                     style: theme.textTheme.bodySmall,
@@ -84,8 +85,10 @@ class NotificationPreferencesPage extends StatelessWidget {
                             ),
                             const SizedBox(width: 16),
                             NotificationPositionPicker(
-                              selected: shell.notifications.position,
-                              onSelected: shell.notifications.setPosition,
+                              selected: shell.notifications.state.position,
+                              onSelected: (position) => shell.notifications.add(
+                                NotificationsPositionChanged(position),
+                              ),
                             ),
                           ],
                         ),
@@ -151,10 +154,12 @@ class _NewEpisodeSettings extends StatelessWidget {
                   ),
                 ),
                 RadioGroup<EpisodeClickAction>(
-                  groupValue: shell.notifications.episodeClick,
+                  groupValue: shell.notifications.state.episodeClick,
                   onChanged: (value) {
                     if (value != null) {
-                      shell.notifications.setEpisodeClick(value);
+                      shell.notifications.add(
+                        NotificationsEpisodeClickChanged(value),
+                      );
                     }
                   },
                   child: Column(
@@ -301,7 +306,8 @@ class SkinNotifierOptions extends StatelessWidget {
         RadioGroup<SkinNotifierMode>(
           groupValue: mode,
           onChanged: (value) {
-            if (value != null) shell.notifications.setSkinNotifierMode(value);
+            if (value != null)
+              shell.notifications.add(NotificationsSkinModeChosen(value));
           },
           child: Column(
             children: [
@@ -319,9 +325,11 @@ class SkinNotifierOptions extends StatelessWidget {
           controlAffinity: ListTileControlAffinity.leading,
           value: shell.notifications.skinNotifierOption(_fullscreen) == "1",
           title: Text(localizations.notificationDisableFullscreen),
-          onChanged: (value) => shell.notifications.setSkinNotifierOption(
-            _fullscreen,
-            value! ? "1" : "0",
+          onChanged: (value) => shell.notifications.add(
+            NotificationsSkinOptionChosen(
+              _fullscreen,
+              value! ? "1" : "0",
+            ),
           ),
         ),
         CheckboxListTile(
@@ -329,9 +337,11 @@ class SkinNotifierOptions extends StatelessWidget {
           controlAffinity: ListTileControlAffinity.leading,
           value: shell.notifications.skinNotifierOption(_artwork) == "1",
           title: Text(localizations.notificationShowArtwork),
-          onChanged: (value) => shell.notifications.setSkinNotifierOption(
-            _artwork,
-            value! ? "1" : "0",
+          onChanged: (value) => shell.notifications.add(
+            NotificationsSkinOptionChosen(
+              _artwork,
+              value! ? "1" : "0",
+            ),
           ),
         ),
         _SkinSeconds(
@@ -380,9 +390,11 @@ class _SkinSeconds extends StatelessWidget {
             value: seconds,
             max: 10,
             divisions: 40,
-            onChanged: (value) => shell.notifications.setSkinNotifierOption(
-              option,
-              "${(value * 1000).round()}",
+            onChanged: (value) => shell.notifications.add(
+              NotificationsSkinOptionChosen(
+                option,
+                "${(value * 1000).round()}",
+              ),
             ),
           ),
         ),

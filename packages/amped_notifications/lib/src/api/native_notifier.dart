@@ -1,7 +1,6 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped_logging/amped_logging.dart";
 import "package:dbus/dbus.dart";
 import "package:flutter/services.dart";
 import "package:path_provider/path_provider.dart";
@@ -29,16 +28,7 @@ class NativeNotifier {
   /// with the first track.
   Future<void> requestPermission() async {
     if (!Platform.isMacOS) return;
-    try {
-      await _channel.invokeMethod<void>("requestNotificationPermission");
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not ask for notification permission",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "NativeNotifier",
-      );
-    }
+    await _channel.invokeMethod<void>("requestNotificationPermission");
   }
 
   /// Shows [title] with [body] below it; a new call replaces the previous
@@ -55,25 +45,16 @@ class NativeNotifier {
     Uint8List? artwork,
     List<String> locations = const [],
   }) async {
-    try {
-      final image = Platform.isWindows ? null : await _saveArtwork(artwork);
-      if (Platform.isLinux) {
-        await _showLinux(title, body, image, locations);
-      } else if (Platform.isMacOS || Platform.isWindows) {
-        await _channel.invokeMethod<void>("showNotification", {
-          "title": title,
-          "body": body,
-          "image": ?image,
-          "locations": locations,
-        });
-      }
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not show a system notification",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "NativeNotifier",
-      );
+    final image = Platform.isWindows ? null : await _saveArtwork(artwork);
+    if (Platform.isLinux) {
+      await _showLinux(title, body, image, locations);
+    } else if (Platform.isMacOS || Platform.isWindows) {
+      await _channel.invokeMethod<void>("showNotification", {
+        "title": title,
+        "body": body,
+        "image": ?image,
+        "locations": locations,
+      });
     }
   }
 

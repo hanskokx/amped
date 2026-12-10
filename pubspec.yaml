@@ -28,6 +28,8 @@ dependencies:
     path: packages/amped_logging
   amped_media_source:
     path: packages/amped_media_source
+  amped_notifications:
+    path: packages/amped_notifications
   amped_plex:
     path: packages/amped_plex
   amped_podcast:
