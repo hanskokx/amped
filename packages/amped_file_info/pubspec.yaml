@@ -19,11 +19,15 @@ dependencies:
   amped_tags:
     path: ../amped_tags
   chromaprint_dart: ^1.0.0
+  dart_mappable: ^4.8.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.0.0
   material_ui: ^1.0.0
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
   flutter_test:
     sdk: flutter

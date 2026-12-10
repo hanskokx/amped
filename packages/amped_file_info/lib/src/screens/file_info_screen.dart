@@ -2,12 +2,12 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../api/file_info_api.dart";
+import "../bloc/file_info_bloc.dart";
 import "../widgets/fingerprint_image.dart";
 import "tag_lookup_dialog.dart";
 
@@ -22,14 +22,12 @@ import "tag_lookup_dialog.dart";
 class FileInfoScreen extends StatefulWidget {
   const FileInfoScreen({
     required this.path,
-    required this.api,
     required this.onClose,
     this.lookup,
     super.key,
   });
 
   final String path;
-  final FileInfoApi api;
 
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
@@ -42,7 +40,6 @@ class FileInfoScreen extends StatefulWidget {
 }
 
 class _FileInfoScreenState extends State<FileInfoScreen> {
-  FileTags? _tags;
   final Map<TagField, TextEditingController> _controllers = {
     for (final field in TagField.values) field: TextEditingController(),
   };
@@ -62,238 +59,12 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   late final TextEditingController _path = TextEditingController(
     text: widget.path,
   );
-  bool _saving = false;
-  String? _saveError;
 
-  /// Whether a lookup's tags were put into the fields.
-  bool _lookupApplied = false;
+  FileInfoState get _state => context.read<FileInfoBloc>().state;
 
-  /// What the file holds, once read.
-  FilePictures? _filePictures;
-
-  /// The pictures as edited.
-  List<EmbeddedPicture> _pictures = const [];
-  bool _picturesChanged = false;
-  int? _selectedPicture;
-
-  /// The type a loaded picture gets (the "Artwork type" combo box).
-  ArtworkType _newPictureType = ArtworkType.frontCover;
-
-  /// Whether the last picked file wasn't an image.
-  bool _notAnImage = false;
-
-  /// Whether a cover is being downloaded, or none was found.
-  bool _downloading = false;
-  bool _noDownload = false;
-
-  /// Whether the downloaded cover went to the database.
-  bool _storedInDatabase = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-    unawaited(_loadPictures());
-  }
-
-  Future<void> _loadPictures() async {
-    final result = await widget.api.pictures(widget.path);
-    final pictures = result.isSuccess
-        ? result.value
-        : FilePictures.unreadable(result.error.message);
-    if (!mounted) return;
+  /// Puts what the file holds into the fields, once it was read.
+  void _fill(FileTags tags) {
     setState(() {
-      _filePictures = pictures;
-      _pictures = pictures.pictures;
-      _selectedPicture = _pictures.isEmpty
-          ? null
-          : _pictures.indexOf(pictures.cover!);
-    });
-  }
-
-  /// Load Artwork... (a new picture of [_newPictureType], replacing one of
-  /// that type) or, with [replaceSelected], Change... (new image data for
-  /// the selected picture).
-  Future<void> _loadPicture({required bool replaceSelected}) async {
-    final picked = await widget.api.pickImage();
-    if (picked.isFailure) {
-      Arcane.log(
-        "Could not load the image",
-        metadata: {"error": picked.error.message},
-        level: Level.warning,
-        module: "FileInfoScreen",
-      );
-      return;
-    }
-    final data = picked.value;
-    if (data == null || !mounted) return;
-    _applyPicture(data, replaceSelected: replaceSelected);
-  }
-
-  /// The "Download Artwork" button: the album's cover from the web, as a
-  /// new picture of [_newPictureType].
-  Future<void> _downloadPicture() async {
-    final artist = _controllers[TagField.artist]!.text.trim();
-    final album = _controllers[TagField.album]!.text.trim();
-    if (artist.isEmpty || album.isEmpty) {
-      setState(() => _noDownload = true);
-      return;
-    }
-    setState(() {
-      _downloading = true;
-      _noDownload = false;
-    });
-    final downloaded = await widget.api.downloadCover(
-      artist: artist,
-      album: album,
-    );
-    if (downloaded.isFailure) {
-      Arcane.log(
-        "Could not download the artwork",
-        metadata: {"error": downloaded.error.message},
-        level: Level.warning,
-        module: "FileInfoScreen",
-      );
-    }
-    final data = downloaded.isSuccess ? downloaded.value : null;
-    if (!mounted) return;
-    setState(() => _downloading = false);
-    if (data == null) {
-      setState(() => _noDownload = true);
-      return;
-    }
-    if (_filePictures?.editable ?? true) {
-      _applyPicture(data, replaceSelected: false);
-      return;
-    }
-    // The file can't hold it: kept in the database, now rather than on OK.
-    final storing = await widget.api.storeCover(widget.path, data);
-    final stored = storing.isSuccess && storing.value;
-    if (!mounted) return;
-    setState(() {
-      _noDownload = !stored;
-      _storedInDatabase = stored;
-    });
-  }
-
-  void _applyPicture(Uint8List data, {required bool replaceSelected}) {
-    final mime = sniffImageMime(data);
-    if (mime == null) {
-      setState(() => _notAnImage = true);
-      return;
-    }
-    setState(() {
-      _notAnImage = false;
-      final pictures = [..._pictures];
-      final selected = _selectedPicture;
-      if (replaceSelected && selected != null) {
-        final old = pictures[selected];
-        pictures[selected] = EmbeddedPicture(
-          type: old.type,
-          mimeType: mime,
-          description: old.description,
-          data: data,
-        );
-      } else {
-        final picture = EmbeddedPicture(
-          type: _newPictureType,
-          mimeType: mime,
-          data: data,
-        );
-        final same = pictures.indexWhere((p) => p.type == _newPictureType);
-        if (same < 0) {
-          pictures.add(picture);
-          _selectedPicture = pictures.length - 1;
-        } else {
-          pictures[same] = picture;
-          _selectedPicture = same;
-        }
-      }
-      _pictures = pictures;
-      _picturesChanged = true;
-    });
-    final applied = _selectedPicture;
-    if (applied != null && _pictures[applied].type == ArtworkType.frontCover) {
-      unawaited(_addFileIcon(data));
-    }
-  }
-
-  /// Sets the file icon to [cover] (scaled down), replacing any there is.
-  Future<void> _addFileIcon(Uint8List cover) async {
-    final made = await widget.api.fileIcon(cover);
-    if (made.isFailure) {
-      Arcane.log(
-        "Could not make the file icon",
-        metadata: {"error": made.error.message},
-        level: Level.warning,
-        module: "FileInfoScreen",
-      );
-      return;
-    }
-    final icon = made.value;
-    if (icon == null || !mounted) return;
-    final picture = EmbeddedPicture(
-      type: ArtworkType.fileIcon,
-      mimeType: "image/png",
-      data: icon,
-    );
-    setState(() {
-      final pictures = [..._pictures];
-      final old = pictures.indexWhere((p) => p.type == ArtworkType.fileIcon);
-      if (old < 0) {
-        pictures.add(picture);
-      } else {
-        pictures[old] = picture;
-      }
-      _pictures = pictures;
-      _picturesChanged = true;
-    });
-  }
-
-  void _deletePicture() {
-    final selected = _selectedPicture;
-    if (selected == null) return;
-    setState(() {
-      _pictures = [..._pictures]..removeAt(selected);
-      _picturesChanged = true;
-      _notAnImage = false;
-      _selectedPicture = _pictures.isEmpty
-          ? null
-          : selected.clamp(0, _pictures.length - 1);
-    });
-  }
-
-  Future<void> _exportPicture() async {
-    final selected = _selectedPicture;
-    if (selected == null) return;
-    final result = await widget.api.exportPicture(_pictures[selected]);
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not save the image",
-        metadata: {"error": result.error.message},
-        level: Level.warning,
-        module: "FileInfoScreen",
-      );
-    }
-  }
-
-  Future<void> _load() async {
-    final result = await widget.api.tags(widget.path);
-    if (result.isFailure) {
-      if (mounted) {
-        setState(
-          () => _tags = FileTags.unreadable(
-            TagFormat.unknown,
-            result.error.message,
-          ),
-        );
-      }
-      return;
-    }
-    final tags = result.value;
-    if (!mounted) return;
-    setState(() {
-      _tags = tags;
       for (final MapEntry(key: field, value: controller)
           in _controllers.entries) {
         controller.text = tags[field];
@@ -343,7 +114,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   }
 
   Map<TagField, String> get _changes {
-    final tags = _tags;
+    final tags = _state.tags;
     if (tags == null || tags.error != null) return const {};
     return {
       for (final MapEntry(key: field, value: controller)
@@ -357,7 +128,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   /// What the ID3v1 and ID3v2 tabs changed, or null for an MP3's tags left
   /// alone.
   Id3Edit? get _id3Edit {
-    final tags = _tags;
+    final tags = _state.tags;
     if (tags == null || tags.error != null || tags.format != TagFormat.mp3) {
       return null;
     }
@@ -378,11 +149,21 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
     return edit.isEmpty ? null : edit;
   }
 
+  /// The "Download Artwork" button: the album's cover from the web, as a
+  /// new picture.
+  void _download() => context.read<FileInfoBloc>().add(
+    FileInfoPictureDownloadRequested(
+      artist: _controllers[TagField.artist]!.text.trim(),
+      album: _controllers[TagField.album]!.text.trim(),
+    ),
+  );
+
   /// Asks for the lookup's candidates and puts the picked one into the
   /// editable fields. Fields it has no value for keep theirs. The
   /// fingerprint goes into its (hidden) field too, so OK caches it in the
   /// file and the next lookup skips computing it.
   Future<void> _lookUp(TagLookupFn lookup) async {
+    final bloc = context.read<FileInfoBloc>();
     final fingerprint = _controllers[TagField.acoustIdFingerprint]!;
     // A DialogRoute, not showDialog: with windowing on, showDialog opens a
     // native window sized to its content, and on macOS that window stays
@@ -398,7 +179,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
         ),
       ),
     );
-    final tags = _tags;
+    final tags = bloc.state.tags;
     if (picked == null || tags == null || !mounted) return;
     setState(() {
       final fields = {
@@ -408,56 +189,46 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
       for (final MapEntry(key: field, value: value) in fields.entries) {
         if (tags.editable.contains(field)) _controllers[field]!.text = value;
       }
-      _lookupApplied = true;
     });
+    bloc.add(const FileInfoLookupApplied());
     // The new tags name the album: fetch its cover too, unless the file
     // has one already (or can't hold one).
-    final hasCover = _pictures.any((p) => p.type == ArtworkType.frontCover);
-    if ((_filePictures?.editable ?? false) && !hasCover) {
-      await _downloadPicture();
+    final state = bloc.state;
+    if ((state.filePictures?.editable ?? false) && !state.hasFrontCover) {
+      _download();
     }
   }
 
-  Future<void> _ok() async {
-    final changes = _changes;
-    final pictures = _picturesChanged ? _pictures : null;
-    final id3 = _id3Edit;
-    if (changes.isEmpty && pictures == null && id3 == null) {
-      widget.onClose(ok: true);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _saveError = null;
-    });
-    final saved = await widget.api.save(
-      widget.path,
-      changes,
-      pictures: pictures,
-      id3: id3,
-    );
-    if (saved.isFailure) {
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _saveError = saved.error.message;
-        });
-      }
-      return;
-    }
-    if (mounted) widget.onClose(ok: true);
-  }
+  void _ok() => context.read<FileInfoBloc>().add(
+    FileInfoSaveRequested(changes: _changes, id3: _id3Edit),
+  );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MultiBlocListener(
+    listeners: [
+      BlocListener<FileInfoBloc, FileInfoState>(
+        listenWhen: (before, after) =>
+            before.tags == null && after.tags != null,
+        listener: (context, state) => _fill(state.tags!),
+      ),
+      BlocListener<FileInfoBloc, FileInfoState>(
+        listenWhen: (before, after) => !before.saved && after.saved,
+        listener: (context, state) => widget.onClose(ok: true),
+      ),
+    ],
+    child: BlocBuilder<FileInfoBloc, FileInfoState>(builder: _form),
+  );
+
+  Widget _form(BuildContext context, FileInfoState state) {
+    final bloc = context.read<FileInfoBloc>();
     final localizations = AppLocalizations.of(context);
-    final tags = _tags;
-    final saveError = _saveError;
+    final tags = state.tags;
+    final saveError = state.saveError;
     final lookup = widget.lookup;
     final id3Tabs =
         tags != null && tags.error == null && tags.format == TagFormat.mp3;
     final canLookUp =
-        lookup != null && tags != null && tags.error == null && !_saving;
+        lookup != null && tags != null && tags.error == null && !state.saving;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -504,30 +275,37 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                             ),
                             _AdvancedTab(tags: tags),
                             _ArtworkTab(
-                              file: _filePictures,
-                              pictures: _pictures,
-                              selected: _selectedPicture,
-                              newType: _newPictureType,
-                              notAnImage: _notAnImage,
+                              file: state.filePictures,
+                              pictures: state.pictures,
+                              selected: state.selectedPicture,
+                              newType: state.newPictureType,
+                              notAnImage: state.notAnImage,
                               onSelect: (index) =>
-                                  setState(() => _selectedPicture = index),
+                                  bloc.add(FileInfoPictureSelected(index)),
                               onNewType: (type) =>
-                                  setState(() => _newPictureType = type),
-                              onLoad: () => unawaited(
-                                _loadPicture(replaceSelected: false),
+                                  bloc.add(FileInfoPictureTypeChanged(type)),
+                              onLoad: () => bloc.add(
+                                const FileInfoPictureLoadRequested(
+                                  replaceSelected: false,
+                                ),
                               ),
-                              onDownload: () => unawaited(_downloadPicture()),
-                              downloading: _downloading,
-                              noDownload: _noDownload,
-                              canStore: widget.api.canStoreImage,
-                              storedInDatabase: _storedInDatabase,
-                              onChange: () => unawaited(
-                                _loadPicture(replaceSelected: true),
+                              onDownload: _download,
+                              downloading: state.downloading,
+                              noDownload: state.noDownload,
+                              canStore: bloc.api.canStoreImage,
+                              storedInDatabase: state.storedInDatabase,
+                              onChange: () => bloc.add(
+                                const FileInfoPictureLoadRequested(
+                                  replaceSelected: true,
+                                ),
                               ),
-                              onSaveAs: !widget.api.canExportImage
+                              onSaveAs: !bloc.api.canExportImage
                                   ? null
-                                  : () => unawaited(_exportPicture()),
-                              onDelete: _deletePicture,
+                                  : () => bloc.add(
+                                      const FileInfoPictureExported(),
+                                    ),
+                              onDelete: () =>
+                                  bloc.add(const FileInfoPictureDeleted()),
                             ),
                             if (id3Tabs) ...[
                               _Id3Tab(
@@ -581,7 +359,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                             fontSize: 12,
                           ),
                         )
-                      : _lookupApplied
+                      : state.lookupApplied
                       ? Text(
                           localizations.tagLookupApplied,
                           maxLines: 2,
@@ -590,13 +368,13 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         )
                       : null;
                   final ok = FilledButton(
-                    onPressed: tags == null || _saving
-                        ? null
-                        : () => unawaited(_ok()),
+                    onPressed: tags == null || state.saving ? null : _ok,
                     child: Text(localizations.ok),
                   );
                   final cancel = OutlinedButton(
-                    onPressed: _saving ? null : () => widget.onClose(ok: false),
+                    onPressed: state.saving
+                        ? null
+                        : () => widget.onClose(ok: false),
                     child: Text(localizations.cancel),
                   );
                   // On a phone the message has a line of its own, and the

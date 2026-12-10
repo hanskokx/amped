@@ -2,8 +2,10 @@ import "dart:typed_data";
 
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/widgets.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../api/file_info_api.dart";
+import "../bloc/file_info_bloc.dart";
 import "../screens/file_info_screen.dart";
 import "../widgets/file_icon.dart";
 
@@ -63,20 +65,21 @@ class FileInfoFlow extends StatelessWidget {
   final Future<Uint8List?> Function(Uint8List cover) makeFileIcon;
 
   @override
-  Widget build(BuildContext context) => FileInfoScreen(
-    path: path,
-    api: FileInfoApi(
-      read: read,
-      readPictures: readPictures,
-      save: save,
-      openImage: openImage,
-      downloadImage: downloadImage,
-      makeFileIcon: makeFileIcon,
-      exportImage: exportImage,
-      storeImage: storeImage,
-    ),
-    lookup: lookup,
-    onClose: onClose,
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => FileInfoBloc(
+      path: path,
+      api: FileInfoApi(
+        read: read,
+        readPictures: readPictures,
+        save: save,
+        openImage: openImage,
+        downloadImage: downloadImage,
+        makeFileIcon: makeFileIcon,
+        exportImage: exportImage,
+        storeImage: storeImage,
+      ),
+    )..add(const FileInfoStarted()),
+    child: FileInfoScreen(path: path, lookup: lookup, onClose: onClose),
   );
 }
 
