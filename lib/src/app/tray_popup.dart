@@ -67,6 +67,14 @@ class TrayPopup extends ChangeNotifier {
     controller
       ..addListener(() => _focusChanged(controller))
       ..activate();
+    native.focus();
+    // Not every platform reports a lost focus as a change (Windows does
+    // not), so look at it now and then as well.
+    _poll?.cancel();
+    _poll = Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => _focusChanged(controller),
+    );
     notifyListeners();
     if (script != null) {
       // Placed on mapping, which is quick; the script is not needed after.
@@ -80,6 +88,7 @@ class TrayPopup extends ChangeNotifier {
     final controller = _controller;
     if (controller == null) return;
     _closeTimer?.cancel();
+    _poll?.cancel();
     _controller = null;
     controller.destroy();
     notifyListeners();
@@ -90,6 +99,7 @@ class TrayPopup extends ChangeNotifier {
   /// to close it.
   void _focusChanged(AppWindowController controller) {
     if (!identical(controller, _controller)) return;
+    if (!controller.isActivated && (_closeTimer?.isActive ?? false)) return;
     _closeTimer?.cancel();
     if (controller.isActivated) {
       _activated = true;
@@ -104,10 +114,12 @@ class TrayPopup extends ChangeNotifier {
   }
 
   Timer? _closeTimer;
+  Timer? _poll;
   static const Duration _graceAfterFocusLost = Duration(milliseconds: 400);
 
   void _gone(AppWindowController? controller) {
     if (!identical(controller, _controller)) return;
+    _poll?.cancel();
     _controller = null;
     notifyListeners();
   }
@@ -160,7 +172,8 @@ class TrayPopupView extends StatelessWidget {
 
   /// The height of the window for [card].
   static double heightFor(NativePlayerCard card) =>
-      36 + (card.showArtwork ? 64 : 38) + (card.showProgress ? 34 : 0) + 6 + 46;
+      // A little over what the content needs: fonts differ in height.
+      44 + (card.showArtwork ? 64 : 38) + (card.showProgress ? 34 : 0) + 6 + 46;
 
   @override
   Widget build(BuildContext context) {
