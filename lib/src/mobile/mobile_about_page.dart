@@ -1,6 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
-import "../app/content_width.dart";
+import "../common/content_width.dart";
 import "../dialogs/about_window.dart";
 import "mobile_shell.dart";
 

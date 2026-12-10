@@ -2,7 +2,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/foundation.dart" show ValueListenable;
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/content_width.dart";
+import "../../../../common/content_width.dart";
 import "../../../../library/library_view.dart";
 import "../../../../library/library_view_settings.dart";
 import "../../widgets/preferences_widgets.dart";

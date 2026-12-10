@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:svg_flutter/svg.dart";
 
-import "../classes/remote_source_type.dart";
+import "remote_source_type.dart";
 
 /// The square badge that stands for a kind of source: its logo, or for
 /// podcasts an icon.

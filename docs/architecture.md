@@ -16,7 +16,8 @@ Rules:
 
 - A feature never depends on another feature. Features talk to each other only through services in core and through the abstract contracts the app layer implements.
 - Nothing depends on the application package, and there are no dependency cycles.
-- `dart run tool/check_dependencies.dart` enforces this from the package pubspecs. A new package has to be given a layer in that file. Dependencies that already break a rule are listed there as known violations; the list only ever shrinks.
+- Inside the application, the folders of `lib/src` must not import each other in a circle. Shared helpers live in `lib/src/common/`, which imports nothing from its siblings. One cycle remains (`app`, `dialogs` and `features`, all through `AmpedShell`, `AmpedMenus` and the dialog manager) and goes away when the shell is taken apart.
+- `dart run tool/check_dependencies.dart` enforces this from the package pubspecs and the imports. A new package has to be given a layer in that file. Dependencies that already break a rule are listed there as known violations; the list only ever shrinks.
 
 ## Features
 

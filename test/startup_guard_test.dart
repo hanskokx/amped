@@ -1,5 +1,5 @@
-import "package:amped/src/app/amped_dialog.dart";
 import "package:amped/src/app/startup_guard.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/startup_recovery_page.dart";
 import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_l10n/amped_l10n.dart";

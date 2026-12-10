@@ -2,9 +2,9 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../app/content_width.dart";
+import "../../../../common/content_width.dart";
 import "../../../../library/library_source_manager.dart";
-import "../../../remote_source/classes/remote_source_type.dart";
+import "../../../../library/remote_source_type.dart";
 import "../../../remote_source/widgets/preferences_subpage_header.dart";
 import "../../../remote_source/widgets/remote_source_card.dart";
 import "../../../remote_source/widgets/remove_source_button.dart";

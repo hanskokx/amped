@@ -1,6 +1,6 @@
 import "dart:ui" as ui;
 
-import "package:amped/src/app/amped_dialog.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/library/cover_grid.dart";
 import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";

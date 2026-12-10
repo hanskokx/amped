@@ -12,7 +12,6 @@ import "package:amped_subsonic/amped_subsonic.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../features/remote_source/classes/remote_source_type.dart";
 import "../player/album_art_fetch.dart";
 import "../player/tag_cache.dart";
 import "../remote/browser_sign_in.dart";
@@ -20,6 +19,7 @@ import "../remote/remote_credentials.dart";
 import "library_sources.dart";
 import "media_library.dart";
 import "ratings.dart";
+import "remote_source_type.dart";
 import "source_settings.dart";
 
 /// A remote source the user added, as it is saved: everything but the

@@ -15,6 +15,7 @@ import "package:amped_wasabi/amped_wasabi.dart"
 import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
+import "../common/amped_dialog.dart";
 import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
@@ -25,7 +26,6 @@ import "../player/playlist.dart";
 import "../player/video_cast.dart" show VideoCastController;
 import "../player/video_engine.dart" show TrackOption;
 import "../skin/skin_views.dart";
-import "amped_dialog.dart";
 import "amped_shell.dart";
 import "tray_mini_player.dart";
 

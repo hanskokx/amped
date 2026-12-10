@@ -1,7 +1,7 @@
 import "dart:async";
 
-import "package:amped/src/app/app_updates.dart";
 import "package:amped/src/dialogs/release_notes.dart";
+import "package:amped/src/updates/app_updates.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_update_checker/amped_update_checker.dart";
 import "package:material_ui/material_ui.dart";

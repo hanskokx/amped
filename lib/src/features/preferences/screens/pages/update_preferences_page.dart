@@ -3,7 +3,7 @@ import "dart:async";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/app_updates.dart";
+import "../../../../updates/app_updates.dart";
 import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Updates: what Amped does about new releases.

@@ -1,9 +1,9 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../classes/remote_source_type.dart";
+import "../../../library/remote_source_type.dart";
+import "../../../library/source_type_icon.dart";
 import "source_panel.dart";
-import "source_type_icon.dart";
 
 /// The kinds of source that can be added, each with what it brings. Two
 /// columns when there is room for them.

@@ -3,7 +3,7 @@ import "dart:async";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
-import "amped_dialog.dart";
+import "../common/amped_dialog.dart";
 import "amped_shell.dart";
 import "cast_button.dart";
 import "fullscreen_video_controls.dart";

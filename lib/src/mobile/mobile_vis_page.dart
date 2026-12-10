@@ -3,7 +3,7 @@ import "dart:async";
 import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/content_width.dart";
+import "../common/content_width.dart";
 import "../vis/preset_store.dart";
 import "../vis/vis_about.dart";
 import "../vis/vis_settings.dart";

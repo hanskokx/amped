@@ -5,10 +5,10 @@ import "package:flutter/widgets.dart"
     show ImageConfiguration, ImageProvider, ImageStream, ImageStreamListener;
 import "package:url_launcher/url_launcher.dart";
 
+import "../common/amped_dialog.dart";
 import "../dialogs/bug_report.dart";
 import "../player/player_state.dart";
 import "../remote/remote_credentials.dart";
-import "amped_dialog.dart";
 import "dialog_manager.dart";
 
 /// What the File Info, Edit Metadata and network sign-in dialogs are asked

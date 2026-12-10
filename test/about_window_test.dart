@@ -1,6 +1,6 @@
 import "dart:io";
 
-import "package:amped/src/app/amped_dialog.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/about_window.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_wasabi/amped_wasabi.dart";

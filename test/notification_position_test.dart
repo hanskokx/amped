@@ -1,7 +1,7 @@
 import "dart:ui";
 
-import "package:amped/src/app/notification_position.dart";
 import "package:amped/src/app/notification_view.dart";
+import "package:amped/src/common/notification_position.dart";
 import "package:amped/src/player/playlist.dart";
 import "package:amped/src/player/tag_cache.dart";
 import "package:flutter_test/flutter_test.dart";

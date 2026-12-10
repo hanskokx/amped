@@ -1,8 +1,7 @@
 import "package:flutter/widgets.dart";
 
-import "../features/remote_source/classes/remote_source_type.dart";
-
 import "media_library.dart";
+import "remote_source_type.dart";
 import "source_settings.dart";
 
 /// What a [LibrarySourceSection] groups: decides the section's heading and

@@ -5,11 +5,11 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
 import "package:material_ui/material_ui.dart";
 
-import "../app/amped_dialog.dart";
 import "../app/amped_shell.dart";
 import "../app/dialog_manager.dart";
 import "../app/fullscreen_video.dart";
 import "../app/library_content.dart";
+import "../common/amped_dialog.dart";
 import "../features/preferences/screens/preferences_screen.dart";
 import "../main_window/presets_window.dart";
 import "../skin/skin_views.dart";

@@ -4,12 +4,12 @@ import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+import "../common/episode_click_action.dart";
+import "../common/notification_position.dart";
 import "../platform/native_notifier.dart";
 import "../player/player_state.dart";
 import "../player/playlist.dart";
 import "../player/tag_cache.dart";
-import "episode_click_action.dart";
-import "notification_position.dart";
 import "notification_view.dart" show NotificationText;
 
 /// The popup (or the operating system's notification, or a modern skin's own

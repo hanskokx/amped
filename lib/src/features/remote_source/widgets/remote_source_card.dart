@@ -2,9 +2,9 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../library/library_source_manager.dart";
-import "../classes/remote_source_type.dart";
+import "../../../library/remote_source_type.dart";
+import "../../../library/source_type_icon.dart";
 import "source_panel.dart";
-import "source_type_icon.dart";
 
 /// An added source: what and where it is, and how loading it went. Pressing
 /// it edits it; it is removed from its settings.

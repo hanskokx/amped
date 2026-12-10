@@ -7,10 +7,10 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../features/remote_source/classes/remote_source_type.dart";
 import "../library/library_sources.dart";
 import "../library/library_view.dart";
 import "../library/library_view_settings.dart";
+import "../library/remote_source_type.dart";
 import "../library/watch_folders.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";

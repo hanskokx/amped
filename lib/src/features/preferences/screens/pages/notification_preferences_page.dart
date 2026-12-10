@@ -2,8 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../app/episode_click_action.dart";
-import "../../../../app/notification_position.dart";
+import "../../../../common/episode_click_action.dart";
+import "../../../../common/notification_position.dart";
 import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > General Preferences > Notifications: where Amped's own

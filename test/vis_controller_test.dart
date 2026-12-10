@@ -1,6 +1,6 @@
-import "package:amped/src/app/amped_dialog.dart";
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/vis_controller.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/vis/vis_host.dart";

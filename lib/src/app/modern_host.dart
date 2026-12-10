@@ -15,13 +15,14 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../common/amped_dialog.dart";
 import "../library/library_view.dart" show LibraryView;
 import "../player/player_state.dart";
 import "../player/playlist.dart";
 import "../player/playlist_search.dart";
 import "../skin/skin_views.dart";
+import "../skin/wasabi_private_keys.dart";
 import "../vis/vis_host.dart";
-import "amped_dialog.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 
@@ -697,20 +698,15 @@ class ShellWasabiHost implements WasabiHost {
     shell.player.setSeek((ms.clamp(0, length) * 256 / length).round());
   }
 
-  /// The preference that keeps a skin's private setting [item] of
-  /// [section].
-  static String privateKey(String section, String item) =>
-      "wasabi.private.$section.$item";
-
   @override
   String? readPrivate(String section, String item) {
-    final key = privateKey(section, item);
+    final key = wasabiPrivateKey(section, item);
     return _private[key] ?? prefs?.getString(key);
   }
 
   @override
   void writePrivate(String section, String item, String value) {
-    final key = privateKey(section, item);
+    final key = wasabiPrivateKey(section, item);
     final prefs = this.prefs;
     if (prefs == null) {
       _private[key] = value;

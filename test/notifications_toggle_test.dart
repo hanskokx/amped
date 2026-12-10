@@ -1,7 +1,7 @@
 import "dart:io";
 
-import "package:amped/src/app/notification_position.dart";
 import "package:amped/src/app/notifications.dart";
+import "package:amped/src/common/notification_position.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";

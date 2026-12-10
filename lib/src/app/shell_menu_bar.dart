@@ -6,8 +6,8 @@ import "package:amped_wasabi/amped_wasabi.dart"
     show wasabiSelectColorTheme, wasabiShareColorTheme, wasabiSharesColorTheme;
 import "package:flutter/services.dart";
 
+import "../common/amped_dialog.dart";
 import "../skin/skin_views.dart";
-import "amped_dialog.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

@@ -1,7 +1,7 @@
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../app/modern_host.dart";
 import "skin_color_themes.dart";
+import "wasabi_private_keys.dart";
 
 /// What was saved for one skin: its scripts' settings and options, its window
 /// sizes, layouts and open panels, and the color theme chosen for it. Color
@@ -16,7 +16,7 @@ abstract final class SkinSettings {
   }) {
     // Each place a skin's name is part of a key, up to what follows it.
     List<String> prefixes(String name) => [
-      ShellWasabiHost.privateKey(name, "").replaceFirst(RegExp(r"\.$"), "/"),
+      wasabiPrivateKey(name, "").replaceFirst(RegExp(r"\.$"), "/"),
       "amped.extra_open.$name/",
       "amped.modern_layout.$name/",
       "wasabi.size.$name.",

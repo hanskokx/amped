@@ -4,7 +4,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-import "../app/modern_host.dart";
+import "wasabi_private_keys.dart";
 
 /// Persists the color theme choices of modern skins.
 ///
@@ -20,7 +20,7 @@ final class SkinColorThemes {
     try {
       final prefs = await SharedPreferences.getInstance();
       String? read(String key) => prefs.getString(
-        ShellWasabiHost.privateKey(wasabiColorThemesSection, key),
+        wasabiPrivateKey(wasabiColorThemesSection, key),
       );
       final bool shared = read(wasabiShareColorThemeKey) != "0";
       return read(shared ? wasabiSharedColorThemeKey : skinName) ??
@@ -61,11 +61,11 @@ final class SkinColorThemes {
       );
       if (theme != null) {
         await prefs.setString(
-          ShellWasabiHost.privateKey(wasabiColorThemesSection, skinName),
+          wasabiPrivateKey(wasabiColorThemesSection, skinName),
           theme,
         );
         await prefs.setString(
-          ShellWasabiHost.privateKey(
+          wasabiPrivateKey(
             wasabiColorThemesSection,
             wasabiSharedColorThemeKey,
           ),
@@ -84,7 +84,7 @@ final class SkinColorThemes {
 
   /// The preference that keeps the color theme chosen for [skinName].
   static String themeKey(String skinName) =>
-      ShellWasabiHost.privateKey(wasabiColorThemesSection, skinName);
+      wasabiPrivateKey(wasabiColorThemesSection, skinName);
 
   static String _customThemesKey(String skinName) =>
       "amped.custom_color_themes.$skinName";

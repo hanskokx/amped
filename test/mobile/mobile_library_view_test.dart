@@ -1,17 +1,17 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped/src/app/content_width.dart";
-import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
+import "package:amped/src/common/content_width.dart";
 import "package:amped/src/features/remote_source/widgets/preferences_subpage_header.dart";
 import "package:amped/src/features/remote_source/widgets/source_panel.dart";
-import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
 import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
 import "package:amped/src/library/library_source_manager.dart";
 import "package:amped/src/library/library_sources.dart";
 import "package:amped/src/library/library_view.dart";
 import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/library/media_library.dart";
+import "package:amped/src/library/remote_source_type.dart";
+import "package:amped/src/library/source_type_icon.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_app.dart";

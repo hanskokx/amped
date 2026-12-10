@@ -10,8 +10,8 @@ import "package:flutter/rendering.dart" show BoxConstraints;
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
-import "amped_dialog.dart";
 import "file_actions.dart";
 
 /// The app's dialog windows: opening them, where they were left, and the

@@ -4,7 +4,6 @@ import "dart:typed_data";
 
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 
-import "../player/playlist.dart" show readChannelCount, readFlacStreamInfo;
 import "ape_tags.dart";
 import "flac_tags.dart";
 import "id3v1.dart";
@@ -12,6 +11,7 @@ import "id3v2.dart";
 import "ogg_tags.dart";
 import "picture.dart";
 import "riff_tags.dart";
+import "stream_info.dart";
 import "tag_bytes.dart";
 import "tag_model.dart";
 

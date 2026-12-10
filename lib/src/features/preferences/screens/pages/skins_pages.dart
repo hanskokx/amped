@@ -6,9 +6,9 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_dialog.dart";
 import "../../../../app/amped_menus.dart";
 import "../../../../app/amped_shell.dart";
+import "../../../../common/amped_dialog.dart";
 import "../../../../skin/skin_previewer.dart";
 import "../../../../skin/skin_views.dart";
 

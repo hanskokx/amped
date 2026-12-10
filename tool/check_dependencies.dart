@@ -11,6 +11,10 @@
 // * `app` packages, and the application itself, may depend on anything.
 // * No package depends on the application, and there are no cycles.
 //
+// It also checks the folders of the application itself (lib/src): none may
+// import another in a circle, except the cycle listed in [knownFolderCycle],
+// which goes away when the shell is taken apart.
+//
 // Dependencies that already break a rule are listed in [knownViolations]. They
 // are debt to pay down, not permission: the check fails for any new violation,
 // and for a listed one that no longer exists, so the list only ever shrinks.
@@ -65,6 +69,11 @@ const Set<String> knownViolations = <String>{
   // Audiobookshelf reuses the podcast source.
   "amped_audiobookshelf -> amped_podcast",
 };
+
+/// The folders of lib/src that still import each other in a circle, all
+/// through `AmpedShell`, `AmpedMenus` and the dialog manager. Like
+/// [knownViolations], this only ever shrinks.
+const Set<String> knownFolderCycle = <String>{"app", "dialogs", "features"};
 
 void main() {
   final Directory packagesDir = Directory("packages");
@@ -128,6 +137,8 @@ void main() {
 
   final List<String>? cycle = findCycle(dependencies);
   if (cycle != null) errors.add("Dependency cycle: ${cycle.join(" -> ")}");
+
+  errors.addAll(checkFolderCycles());
 
   for (final String name in layers.keys) {
     if (!dependencies.containsKey(name)) {
@@ -198,4 +209,109 @@ List<String>? findCycle(Map<String, Set<String>> graph) {
     if (cycle != null) return cycle;
   }
   return null;
+}
+
+/// Folders of lib/src that import each other in a circle, other than
+/// [knownFolderCycle], as messages.
+List<String> checkFolderCycles() {
+  final Directory source = Directory("lib/src");
+  final Uri base = Directory("lib/src").absolute.uri;
+  final Map<String, Set<String>> graph = <String, Set<String>>{};
+  final RegExp directive = RegExp(
+    r"""^\s*(?:import|export)\s+["']([^"']+)["']""",
+    multiLine: true,
+  );
+
+  String? folderOf(Uri uri) {
+    final String path = uri.toString();
+    if (!path.startsWith(base.toString())) return null;
+    final List<String> parts = path
+        .substring(base.toString().length)
+        .split("/");
+    return parts.length > 1 ? parts.first : null;
+  }
+
+  for (final FileSystemEntity entity in source.listSync(recursive: true)) {
+    if (entity is! File || !entity.path.endsWith(".dart")) continue;
+    final Uri fileUri = entity.absolute.uri;
+    final String? from = folderOf(fileUri);
+    if (from == null) continue;
+    for (final RegExpMatch match in directive.allMatches(
+      entity.readAsStringSync(),
+    )) {
+      final String target = match.group(1)!;
+      final Uri? uri = target.startsWith("package:amped/")
+          ? base.resolve(target.substring("package:amped/src/".length))
+          : target.startsWith("package:") || target.startsWith("dart:")
+          ? null
+          : fileUri.resolve(target);
+      final String? to = uri == null ? null : folderOf(uri);
+      if (to != null && to != from) {
+        graph.putIfAbsent(from, () => <String>{}).add(to);
+      }
+    }
+  }
+
+  final List<Set<String>> cycles = stronglyConnected(graph)
+      .where((Set<String> group) => group.length > 1)
+      .toList();
+  final List<String> errors = <String>[];
+  bool foundKnown = false;
+  for (final Set<String> group in cycles) {
+    if (group.length == knownFolderCycle.length &&
+        group.containsAll(knownFolderCycle)) {
+      foundKnown = true;
+    } else {
+      errors.add(
+        "lib/src folders import each other in a circle: "
+        "${(group.toList()..sort()).join(", ")}.",
+      );
+    }
+  }
+  if (!foundKnown) {
+    errors.add(
+      "The folder cycle ${knownFolderCycle.join(", ")} no longer exists. "
+      "Remove knownFolderCycle.",
+    );
+  }
+  return errors;
+}
+
+/// The strongly connected components of [graph] (Tarjan).
+List<Set<String>> stronglyConnected(Map<String, Set<String>> graph) {
+  final Map<String, int> index = <String, int>{};
+  final Map<String, int> low = <String, int>{};
+  final List<String> stack = <String>[];
+  final Set<String> onStack = <String>{};
+  final List<Set<String>> groups = <Set<String>>[];
+  int counter = 0;
+
+  void visit(String node) {
+    index[node] = low[node] = counter++;
+    stack.add(node);
+    onStack.add(node);
+    for (final String next in graph[node] ?? const <String>{}) {
+      if (!index.containsKey(next)) {
+        visit(next);
+        low[node] = low[node]! < low[next]! ? low[node]! : low[next]!;
+      } else if (onStack.contains(next)) {
+        low[node] = low[node]! < index[next]! ? low[node]! : index[next]!;
+      }
+    }
+    if (low[node] == index[node]) {
+      final Set<String> group = <String>{};
+      String member;
+      do {
+        member = stack.removeLast();
+        onStack.remove(member);
+        group.add(member);
+      } while (member != node);
+      groups.add(group);
+    }
+  }
+
+  for (final String node in graph.keys.toList()) {
+    if (!index.containsKey(node)) visit(node);
+  }
+  return groups;
 }

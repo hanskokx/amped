@@ -1,9 +1,9 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/app/amped_dialog.dart";
-import "package:amped/src/app/app_updates.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/update_page.dart";
+import "package:amped/src/updates/app_updates.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_update_checker/amped_update_checker.dart";
 import "package:crypto/crypto.dart";

@@ -10,16 +10,16 @@ import "package:amped_subsonic/amped_subsonic.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/content_width.dart";
+import "../../../../common/content_width.dart";
 import "../../../../library/library_source_manager.dart";
+import "../../../../library/remote_source_type.dart";
 import "../../../../library/source_settings.dart";
+import "../../../../library/source_type_icon.dart";
 import "../../../../remote/browser_sign_in.dart";
 import "../../../../remote/remote_credentials.dart";
-import "../../../remote_source/classes/remote_source_type.dart";
 import "../../../remote_source/widgets/preferences_subpage_header.dart";
 import "../../../remote_source/widgets/remove_source_button.dart";
 import "../../../remote_source/widgets/source_panel.dart";
-import "../../../remote_source/widgets/source_type_icon.dart";
 
 /// The form that adds a remote source, or edits one. The server is contacted
 /// before it is saved.

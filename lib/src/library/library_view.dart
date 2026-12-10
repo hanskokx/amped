@@ -22,8 +22,6 @@ import "package:material_ui/material_ui.dart"
         showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
-import "../features/remote_source/classes/remote_source_type.dart";
-import "../features/remote_source/widgets/source_type_icon.dart";
 import "../player/tag_cache.dart";
 import "cover_grid.dart";
 import "description_text.dart";
@@ -32,8 +30,10 @@ import "library_view_settings.dart";
 import "media_library.dart";
 import "play_stats.dart";
 import "ratings.dart";
+import "remote_source_type.dart";
 import "saved_playlists.dart";
 import "source_settings.dart";
+import "source_type_icon.dart";
 import "track_drag_out.dart";
 import "watch_folders.dart";
 

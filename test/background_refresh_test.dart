@@ -1,5 +1,5 @@
-import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
 import "package:amped/src/library/library_source_manager.dart";
+import "package:amped/src/library/remote_source_type.dart";
 import "package:amped/src/library/source_settings.dart";
 import "package:amped/src/mobile/background_refresh.dart";
 import "package:flutter_test/flutter_test.dart";

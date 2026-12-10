@@ -15,8 +15,8 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/amped_menus.dart";
-import "../app/content_width.dart";
 import "../app/playlist_persistence.dart";
+import "../common/content_width.dart";
 import "../dialogs/resume_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/library_view_settings.dart";

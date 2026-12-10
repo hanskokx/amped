@@ -1,4 +1,4 @@
-import "package:amped/src/app/amped_dialog.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

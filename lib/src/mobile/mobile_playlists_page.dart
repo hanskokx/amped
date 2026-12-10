@@ -4,7 +4,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/content_width.dart";
+import "../common/content_width.dart";
 import "../player/tag_cache.dart" show SavedPlaylist;
 import "mobile_shell.dart";
 

@@ -3,8 +3,8 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show AnimatedIcon, AnimatedIcons, Icons;
 
+import "../common/amped_dialog.dart";
 import "../player/video_engine.dart";
-import "amped_dialog.dart";
 import "amped_shell.dart";
 
 /// What the jump buttons skip.

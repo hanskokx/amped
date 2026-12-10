@@ -1,7 +1,7 @@
 import "dart:ui" as ui;
 
-import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
-import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
+import "package:amped/src/library/remote_source_type.dart";
+import "package:amped/src/library/source_type_icon.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

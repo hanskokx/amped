@@ -7,7 +7,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/content_width.dart";
+import "../common/content_width.dart";
 import "../features/preferences/screens/pages/skin_browser_page.dart";
 import "../skin/archive_skin_library.dart";
 import "../skin/skin_manager.dart";
