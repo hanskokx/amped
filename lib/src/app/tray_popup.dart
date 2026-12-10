@@ -22,13 +22,12 @@ class TrayPopup extends ChangeNotifier {
 
   /// Whether the popup can be used here: Windows and Linux with the windowing
   /// API on (macOS shows the card in the menu itself).
-  bool get available =>
-      !Platform.isMacOS && windowingEnabled && (!_onWayland || _isKde);
+  bool get available => !Platform.isMacOS && windowingEnabled;
 
   /// Wayland leaves where a window goes to the compositor, so the popup can
   /// only open beside the tray icon where the compositor can be asked to
-  /// move it: KDE's, through a KWin script. Elsewhere the menu carries the
-  /// player as rows.
+  /// move it: KDE's, through a KWin script. Elsewhere it opens wherever the
+  /// compositor puts a new window.
   static bool get _onWayland =>
       Platform.isLinux &&
       (Platform.environment["XDG_SESSION_TYPE"] == "wayland" ||
@@ -52,7 +51,7 @@ class TrayPopup extends ChangeNotifier {
     }
     // KWin places the window when it appears, so the script is in place
     // before it.
-    final script = _onWayland ? await _KWinPlacer.load() : null;
+    final script = _onWayland && _isKde ? await _KWinPlacer.load() : null;
     if (_controller != null) return;
     final controller = AppWindowController(
       size: Size(width, height),
