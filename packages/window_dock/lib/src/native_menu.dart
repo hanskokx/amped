@@ -81,7 +81,8 @@ class NativeMenuItem {
   final Uint8List? icon;
 
   /// The name of an SF Symbol drawn in front of the label, in the menu's
-  /// colors. Only the macOS tray menu shows one.
+  /// colors; "text:2×" draws those characters instead. Only the macOS tray
+  /// menu shows one.
   final String? symbol;
 
   /// The now-playing card this entry shows instead of a label, if any.
@@ -103,7 +104,7 @@ class NativePlayerCard {
     required this.title,
     required this.playing,
     required this.shuffle,
-    required this.repeat,
+    required this.repeatMode,
     required this.hasTracks,
     required this.elapsedSec,
     required this.onPrevious,
@@ -114,6 +115,7 @@ class NativePlayerCard {
     this.subtitle,
     this.artwork,
     this.durationSec,
+    this.accent,
     this.showArtwork = true,
     this.showProgress = true,
   });
@@ -136,7 +138,9 @@ class NativePlayerCard {
   /// Whether a track is playing (the play button then pauses).
   final bool playing;
   final bool shuffle;
-  final bool repeat;
+
+  /// 0 for no repeat, 1 to repeat everything, -1 to repeat the track.
+  final int repeatMode;
 
   /// Whether there is anything to play; the transport buttons are off when
   /// there is not.
@@ -145,6 +149,10 @@ class NativePlayerCard {
 
   /// The track length, or null when it is not known (a station).
   final int? durationSec;
+
+  /// The color of the play button and the progress bar, as ARGB; the menu's
+  /// own text color when null.
+  final int? accent;
   final VoidCallback onPrevious;
   final VoidCallback onTogglePlay;
   final VoidCallback onNext;

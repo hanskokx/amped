@@ -15,6 +15,7 @@ import "package:amped_wasabi/amped_wasabi.dart"
 import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
+import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
 import "../library/library_source_manager.dart";
 import "../library/playlist_generator.dart";
@@ -598,19 +599,28 @@ abstract final class AmpedMenus {
       paused: player.paused,
       hasTracks: !player.playlist.isEmpty,
       shuffle: player.shuffle,
-      repeat: player.repeat,
+      repeatMode: player.repeatValue,
       elapsedSec: player.elapsedSec,
       durationSec: entry?.duration?.inSeconds,
       showProgress: options.progress,
       showArtwork: options.artwork,
       asCard: Platform.isMacOS,
+      accent: Platform.isMacOS
+          ? DialogWindowContent.skinThemeOf(shell).colorScheme.primary
+                .toARGB32()
+          : null,
       onTogglePlay: () => player.playing || player.paused
           ? player.pause()
           : player.togglePlay(),
       onPrevious: player.prev,
       onNext: player.next,
       onShuffle: player.toggleShuffle,
-      onRepeat: player.toggleRepeat,
+      // Off, then everything, then the track, then off again.
+      onRepeat: () => player.repeatValue = switch (player.repeatValue) {
+        0 => 1,
+        > 0 => -1,
+        _ => 0,
+      },
     );
   }
 
@@ -741,7 +751,7 @@ abstract final class AmpedMenus {
       ),
       NativeMenuItem(
         label: shell.localizations.doubleSizeMode,
-        symbol: "arrow.up.left.and.arrow.down.right",
+        symbol: "text:2×",
         checked: player.uiScale == 2,
         checkable: true,
         onSelected: () => player.setUiScale(player.uiScale == 2 ? 1 : 2),

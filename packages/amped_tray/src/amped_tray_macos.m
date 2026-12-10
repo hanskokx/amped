@@ -94,7 +94,24 @@ static NSImage* ATSymbol(NSString* name, CGFloat pointSize, NSString* descriptio
 /// titles line up, and is tinted when it is drawn, so it follows the menu's
 /// colors.
 static NSAttributedString* ATTitleWithSymbol(NSString* title, NSString* symbolName) {
-  NSImage* base = ATSymbol(symbolName, 13, nil);
+  NSImage* base;
+  if ([symbolName hasPrefix:@"text:"]) {
+    // A few characters drawn as the picture, for what no symbol says (2×).
+    NSString* glyph = [symbolName substringFromIndex:5];
+    NSDictionary* attributes = @{
+      NSFontAttributeName : [NSFont systemFontOfSize:11 weight:NSFontWeightBold],
+      NSForegroundColorAttributeName : NSColor.blackColor
+    };
+    NSSize size = [glyph sizeWithAttributes:attributes];
+    base = [NSImage imageWithSize:size
+                          flipped:NO
+                   drawingHandler:^BOOL(NSRect rect) {
+                     [glyph drawAtPoint:NSZeroPoint withAttributes:attributes];
+                     return YES;
+                   }];
+  } else {
+    base = ATSymbol(symbolName, 13, nil);
+  }
   if (base == nil) return nil;
   NSSize canvas = NSMakeSize(18, 14);
   NSImage* tinted = [NSImage imageWithSize:canvas
@@ -124,6 +141,7 @@ static NSAttributedString* ATTitleWithSymbol(NSString* title, NSString* symbolNa
 /// A thin progress bar drawn in the menu's own colors.
 @interface ATProgressBar : NSView
 @property(nonatomic) CGFloat fraction;
+@property(nonatomic, strong) NSColor* fill;
 @end
 
 @implementation ATProgressBar
@@ -142,7 +160,7 @@ static NSAttributedString* ATTitleWithSymbol(NSString* title, NSString* symbolNa
   if (self.fraction > 0) {
     NSRect filled = bounds;
     filled.size.width = MAX(bounds.size.height, bounds.size.width * self.fraction);
-    [NSColor.labelColor setFill];
+    [(self.fill ?: NSColor.labelColor) setFill];
     [[NSBezierPath bezierPathWithRoundedRect:filled xRadius:radius yRadius:radius] fill];
   }
 }
@@ -165,6 +183,7 @@ static NSAttributedString* ATTitleWithSymbol(NSString* title, NSString* symbolNa
 @property(nonatomic, strong) NSButton* next;
 @property(nonatomic) BOOL showProgress;
 @property(nonatomic) BOOL showArtwork;
+@property(nonatomic, strong) NSColor* accent;
 - (instancetype)initWithSpec:(NSDictionary*)spec tray:(ATTray*)tray;
 - (void)applySpec:(NSDictionary*)spec;
 @end
@@ -288,15 +307,31 @@ static NSButton* ATButton(ATTray* tray, NSInteger tag, CGFloat size) {
     [self setCover:cover];
   }
 
+  id argb = spec[@"accent"];
+  if ([argb isKindOfClass:[NSNumber class]]) {
+    uint32_t value = (uint32_t)[argb unsignedLongLongValue];
+    self.accent = [NSColor colorWithSRGBRed:((value >> 16) & 0xFF) / 255.0
+                                      green:((value >> 8) & 0xFF) / 255.0
+                                       blue:(value & 0xFF) / 255.0
+                                      alpha:1];
+  } else {
+    self.accent = nil;
+  }
+  self.bar.fill = self.accent;
+  self.toggle.contentTintColor = self.accent ?: NSColor.labelColor;
   BOOL playing = [spec[@"playing"] boolValue];
   BOOL enabled = [spec[@"enabled"] boolValue];
   self.toggle.image = ATSymbol(playing ? @"pause.circle.fill" : @"play.circle.fill", 34,
                                playing ? @"Pause" : @"Play");
   self.toggle.toolTip = playing ? @"Pause" : @"Play";
   self.shuffle.contentTintColor =
-      [spec[@"shuffle"] boolValue] ? NSColor.controlAccentColor : NSColor.secondaryLabelColor;
+      [spec[@"shuffle"] boolValue] ? (self.accent ?: NSColor.controlAccentColor) : NSColor.secondaryLabelColor;
+  NSInteger repeatMode = [spec[@"repeat"] integerValue];
+  self.repeat.image = ATSymbol(repeatMode < 0 ? @"repeat.1" : @"repeat", 14,
+                               repeatMode < 0 ? @"Repeat track" : @"Repeat");
+  self.repeat.toolTip = repeatMode < 0 ? @"Repeat track" : repeatMode > 0 ? @"Repeat all" : @"Repeat off";
   self.repeat.contentTintColor =
-      [spec[@"repeat"] boolValue] ? NSColor.controlAccentColor : NSColor.secondaryLabelColor;
+      repeatMode != 0 ? (self.accent ?: NSColor.controlAccentColor) : NSColor.secondaryLabelColor;
   for (NSButton* button in @[ self.previous, self.toggle, self.next ]) button.enabled = enabled;
 
   if (self.showProgress) {

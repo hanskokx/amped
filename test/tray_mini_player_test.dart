@@ -26,7 +26,7 @@ void main() {
     paused: paused,
     hasTracks: hasTracks,
     shuffle: false,
-    repeat: false,
+    repeatMode: 0,
     elapsedSec: 84,
     durationSec: durationSec,
     showProgress: showProgress,

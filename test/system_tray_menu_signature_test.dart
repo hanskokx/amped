@@ -61,7 +61,7 @@ void main() {
       showProgress: showProgress,
       playing: playing,
       shuffle: false,
-      repeat: false,
+      repeatMode: 0,
       hasTracks: true,
       elapsedSec: elapsed,
       onPrevious: () {},

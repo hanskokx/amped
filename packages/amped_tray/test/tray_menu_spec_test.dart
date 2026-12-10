@@ -90,7 +90,7 @@ void main() {
           artwork: Uint8List.fromList([9]),
           playing: true,
           shuffle: false,
-          repeat: false,
+          repeatMode: 0,
           hasTracks: true,
           elapsedSec: 5,
           durationSec: 100,

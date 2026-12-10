@@ -38,7 +38,7 @@ class SystemTrayMenu {
       else if (item.card != null)
         // Its text updates in place; what changes its shape or picture
         // rebuilds the menu.
-        "card#${item.card!.artwork.hashCode}"
+        "card#${item.card!.artwork.hashCode}/${item.card!.accent}"
             "/${item.card!.showArtwork}/${item.card!.showProgress}"
       else
         [
