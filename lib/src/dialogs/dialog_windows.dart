@@ -4,6 +4,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
 import "package:material_ui/material_ui.dart";
 
@@ -25,7 +26,6 @@ import "playlist_search_page.dart";
 import "remote_login_page.dart";
 import "resume_page.dart";
 import "startup_recovery_page.dart";
-import "update_page.dart";
 
 /// The contents of a native-framed dialog window.
 class DialogWindowContent extends StatelessWidget {
@@ -94,9 +94,9 @@ class DialogWindowContent extends StatelessWidget {
         canReset: shell.skippedSkinHasSettings,
         onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
       ),
-      AmpedDialog.update => UpdatePage(
-        key: ObjectKey(shell.updates.release),
-        updates: shell.updates,
+      AmpedDialog.update => UpdatesFlow(
+        key: ObjectKey(shell.updates.state.release),
+        bloc: shell.updates,
         onClose: shell.requests.closeUpdate,
         onOpenLink: shell.requests.openLink,
       ),

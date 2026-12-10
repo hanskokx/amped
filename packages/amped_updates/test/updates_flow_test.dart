@@ -1,16 +1,13 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/common/amped_dialog.dart";
-import "package:amped/src/dialogs/update_page.dart";
-import "package:amped/src/updates/app_updates.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_update_checker/amped_update_checker.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:crypto/crypto.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
   const compare = "https://github.com/hanskokx/amped/compare/v0.1.1...v0.1.2";
@@ -19,7 +16,7 @@ void main() {
   final bytes = utf8.encode(content);
   UpdateAsset asset(String name) => (
     name: name,
-    url: Uri.parse("${AppUpdates.releaseFiles}v0.1.2/$name"),
+    url: Uri.parse("${UpdatesApi.releaseFiles}v0.1.2/$name"),
     size: bytes.length,
     sha256: "${sha256.convert(bytes)}",
   );
@@ -36,7 +33,6 @@ void main() {
   var offline = false;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     downloads = Directory.systemTemp.createTempSync("amped_update");
     launched = [];
     announced = [];
@@ -46,58 +42,80 @@ void main() {
   tearDown(() => downloads.deleteSync(recursive: true));
 
   /// Updates for a Mac, or for an install Amped can't update ([target]
-  /// null), that download from memory into [downloads].
-  Future<AppUpdates> updatesFor({
+  /// null), that download from memory into [downloads]. Settings are kept in
+  /// [store].
+  Future<UpdatesBloc> updatesFor({
     InstallTarget? target = const InstallTarget(
       InstallKind.macDiskImage,
       arm: true,
     ),
+    KeyValueStore? store,
   }) async {
-    final updates = AppUpdates(
+    final updates = UpdatesBloc(
       checker: UpdateChecker(
-        releaseUrl: AppUpdates.website,
+        releaseUrl: UpdatesApi.website,
         interval: const Duration(hours: 1),
         currentVersion: "0.1.1",
         platform: "macos",
         fetch: (_) async => "{}",
       ),
-      announce: announced.add,
-      downloader: UpdateDownloader(
-        source: AppUpdates.releaseFiles,
-        open: (_) async {
-          requests++;
-          if (offline) throw const SocketException("offline");
-          return Stream.value(bytes);
+      api: UpdatesApi(
+        downloader: UpdateDownloader(
+          source: UpdatesApi.releaseFiles,
+          open: (_) async {
+            requests++;
+            if (offline) throw const SocketException("offline");
+            return Stream.value(bytes);
+          },
+        ),
+        detect: () async => target,
+        downloads: () async => downloads,
+        launch: (url) async {
+          launched.add(url);
+          return true;
         },
       ),
-      detect: () async => target,
-      downloads: () async => downloads,
-      launch: (url) async {
-        launched.add(url);
-        return true;
-      },
+      store: store ?? MemoryKeyValueStore(),
+      announce: announced.add,
     );
-    addTearDown(updates.dispose);
-    await updates.start();
+    addTearDown(updates.close);
+    updates.add(const UpdatesStarted());
+    await pumpEventQueue(times: 50);
     return updates;
+  }
+
+  /// Waits, in real time, until [done].
+  Future<void> waitFor(bool Function() done) async {
+    for (var i = 0; i < 500 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(done(), isTrue, reason: "timed out");
+  }
+
+  /// Tells [updates] about [release] and waits until it has dealt with it.
+  Future<void> found(UpdatesBloc updates, UpdateInfo release) async {
+    updates.add(UpdatesReleaseFound(release));
+    await pumpEventQueue(times: 50);
   }
 
   Future<List<Uri>> pump(
     WidgetTester tester,
     UpdateInfo release, {
-    AppUpdates? updates,
+    UpdatesBloc? updates,
     VoidCallback? onClose,
   }) async {
     final opened = <Uri>[];
     final shown = updates ?? (await tester.runAsync(updatesFor))!;
-    if (shown.release == null) await shown.found(release);
+    if (shown.state.release == null) {
+      await tester.runAsync(() => found(shown, release));
+    }
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: UpdatePage(
-            updates: shown,
+          body: UpdatesFlow(
+            bloc: shown,
             onClose: onClose ?? () {},
             onOpenLink: opened.add,
           ),
@@ -112,40 +130,43 @@ void main() {
   test("only notifying downloads nothing", () async {
     final updates = await updatesFor();
 
-    await updates.found(installable);
+    await found(updates, installable);
 
-    expect(updates.mode, UpdateMode.notify);
+    expect(updates.state.mode, UpdateMode.notify);
     expect(announced, [installable]);
     expect(requests, 0);
     expect(launched, isEmpty);
   });
 
   test("automatic updating downloads, announces and opens once", () async {
-    SharedPreferences.setMockInitialValues({"amped.update_mode": "automatic"});
-    final first = await updatesFor();
-    await first.found(installable);
+    final store = MemoryKeyValueStore({"amped.update_mode": "automatic"});
+    final first = await updatesFor(store: store);
+    await found(first, installable);
+    await waitFor(() => launched.isNotEmpty);
 
     expect(downloaded().readAsStringSync(), content);
     expect(announced, [installable]);
     expect(launched, [Uri.file(downloaded().path)]);
 
     // The next start finds the same release, not yet installed.
-    final second = await updatesFor();
-    await second.found(installable);
+    final second = await updatesFor(store: store);
+    await found(second, installable);
+    await waitFor(() => second.state.download == UpdateDownload.done);
+    await pumpEventQueue(times: 50);
 
-    expect(second.download, UpdateDownload.done);
     expect(requests, 1);
     expect(launched, hasLength(1));
   });
 
   test("a failed download is announced, and nothing opens", () async {
-    SharedPreferences.setMockInitialValues({"amped.update_mode": "automatic"});
+    final store = MemoryKeyValueStore({"amped.update_mode": "automatic"});
     offline = true;
-    final updates = await updatesFor();
+    final updates = await updatesFor(store: store);
 
-    await updates.found(installable);
+    await found(updates, installable);
+    await waitFor(() => announced.isNotEmpty);
 
-    expect(updates.download, UpdateDownload.failed);
+    expect(updates.state.download, UpdateDownload.failed);
     expect(announced, [installable]);
     expect(launched, isEmpty);
   });
@@ -154,26 +175,33 @@ void main() {
     final updates = await updatesFor(
       target: const InstallTarget(InstallKind.appImage, arm: false),
     );
-    await updates.found(
+    await found(
+      updates,
       UpdateInfo(
         version: "0.1.2",
         assets: [asset("Amped-0.1.2-x86_64.AppImage")],
       ),
     );
 
-    await updates.fetch();
-    await updates.openDownload();
+    updates.add(const UpdatesFetchRequested());
+    await waitFor(() => updates.state.download == UpdateDownload.done);
+    updates.add(const UpdatesOpenRequested());
+    await waitFor(() => launched.isNotEmpty);
 
     expect(launched, [Uri.directory(downloads.path)]);
   });
 
   test("the mode is remembered, and off announces nothing", () async {
-    await (await updatesFor()).setMode(UpdateMode.off);
+    final store = MemoryKeyValueStore();
+    (await updatesFor(store: store)).add(
+      const UpdatesModeChanged(UpdateMode.off),
+    );
+    await pumpEventQueue(times: 50);
 
-    final updates = await updatesFor();
-    await updates.found(installable);
+    final updates = await updatesFor(store: store);
+    await found(updates, installable);
 
-    expect(updates.mode, UpdateMode.off);
+    expect(updates.state.mode, UpdateMode.off);
     expect(announced, isEmpty);
   });
 
@@ -209,13 +237,8 @@ void main() {
     expect(find.text("Download and install"), findsNothing);
     await tester.tap(find.text("Go to downloads"));
 
-    expect(launched, [AppUpdates.website]);
+    expect(launched, [UpdatesApi.website]);
     expect(closed, isTrue);
-  });
-
-  test("the window has a fixed size", () {
-    expect(AmpedDialog.update.resizable, isFalse);
-    expect(AmpedDialog.update.size, const Size(620, 520));
   });
 
   testWidgets("shows every version's notes, newest first, under its number", (

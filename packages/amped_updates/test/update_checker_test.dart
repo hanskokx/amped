@@ -1,6 +1,6 @@
 import "dart:convert";
 
-import "package:amped_update_checker/amped_update_checker.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:flutter_test/flutter_test.dart";
 
 UpdateChecker checker(String json, {String version = "0.1.0", int? build}) =>

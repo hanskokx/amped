@@ -1,10 +1,11 @@
 import "dart:math";
 
-import "package:amped_update_checker/amped_update_checker.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:markdown/markdown.dart" as md;
 import "package:material_ui/material_ui.dart";
+
+import "../update_info.dart";
 
 /// The notes of [releases], written in Markdown: selectable, with their web
 /// addresses as links. Each is headed by its version when there is more than

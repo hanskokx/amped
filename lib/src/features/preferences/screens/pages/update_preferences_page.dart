@@ -1,29 +1,28 @@
-import "dart:async";
-
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_updates/amped_updates.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../updates/app_updates.dart";
 import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Updates: what Amped does about new releases.
 class UpdatePreferencesPage extends StatelessWidget {
   const UpdatePreferencesPage({required this.updates, super.key});
 
-  final AppUpdates updates;
+  final UpdatesBloc updates;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: updates,
-      builder: (context, _) {
-        final installs = updates.target != null;
+    return BlocBuilder<UpdatesBloc, UpdatesState>(
+      bloc: updates,
+      builder: (context, state) {
+        final installs = state.target != null;
         // Where Amped can't install, automatic only notifies.
-        final shown = !installs && updates.mode == UpdateMode.automatic
+        final shown = !installs && state.mode == UpdateMode.automatic
             ? UpdateMode.notify
-            : updates.mode;
+            : state.mode;
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
@@ -35,7 +34,7 @@ class UpdatePreferencesPage extends StatelessWidget {
             RadioGroup<UpdateMode>(
               groupValue: shown,
               onChanged: (mode) {
-                if (mode != null) unawaited(updates.setMode(mode));
+                if (mode != null) updates.add(UpdatesModeChanged(mode));
               },
               child: Column(
                 children: [
@@ -75,7 +74,7 @@ class UpdatePreferencesPage extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
-                onPressed: updates.openWebsite,
+                onPressed: () => updates.add(const UpdatesWebsiteRequested()),
                 icon: const Icon(Icons.open_in_new, size: 18),
                 label: Text(localizations.updateWebsite),
               ),

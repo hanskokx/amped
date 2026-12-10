@@ -9,7 +9,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_update_checker/amped_update_checker.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -52,7 +53,6 @@ import "../skin/skin_manager.dart";
 import "../skin/skin_previewer.dart";
 import "../skin/skin_settings.dart";
 import "../skin/skin_views.dart";
-import "../updates/app_updates.dart";
 import "../vis/classic_vis_clicks.dart";
 import "../vis/studio/app_studio.dart";
 import "../vis/vis_host.dart";
@@ -690,16 +690,18 @@ class AmpedShell extends ChangeNotifier {
 
   /// Looks for a newer release at start and every hour after, unless that is
   /// turned off.
-  late final AppUpdates updates = AppUpdates(
+  late final UpdatesBloc updates = UpdatesBloc(
     checker: UpdateChecker(
-      releaseUrl: AppUpdates.website.resolve("release.json"),
+      releaseUrl: UpdatesApi.website.resolve("release.json"),
       interval: const Duration(hours: 1),
     ),
+    api: UpdatesApi(),
+    store: injector<KeyValueStore>(),
     announce: (_) => requests.showUpdate(),
   );
 
   void _init() {
-    unawaited(updates.start());
+    updates.add(const UpdatesStarted());
     sources.onNewEpisodes = (source, episodes) =>
         unawaited(_announceEpisodes(source, episodes));
     skins.followShades(isShaded);
@@ -950,7 +952,7 @@ class AmpedShell extends ChangeNotifier {
     albumArt.dispose();
     onlineArt.dispose();
     watchFolders.dispose();
-    updates.dispose();
+    unawaited(updates.close());
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();

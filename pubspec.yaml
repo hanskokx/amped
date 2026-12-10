@@ -46,8 +46,8 @@ dependencies:
     path: packages/amped_theme
   amped_tray:
     path: packages/amped_tray
-  amped_update_checker:
-    path: packages/amped_update_checker
+  amped_updates:
+    path: packages/amped_updates
   amped_vis:
     path: packages/amped_vis
   amped_vis_studio:
@@ -72,6 +72,7 @@ dependencies:
   file_selector: ^1.0.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.0.0
   flutter_secure_storage: ^11.2.0
   flutter_soloud: ^5.2.2
   markdown: ^7.3.1

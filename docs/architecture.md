@@ -105,7 +105,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 | Package | Layer |
 | --- | --- |
 | `amped_core`, `amped_l10n`, `amped_logging`, `amped_maki`, `amped_media_source`, `amped_preset`, `amped_skin`, `amped_storage`, `amped_theme`, `amped_vis_api`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
-| `amped_audacious_skin`, `amped_audiobookshelf`, `amped_bamp_skin`, `amped_classic_skin`, `amped_jellyfin`, `amped_plex`, `amped_podcast`, `amped_soundcloud`, `amped_subsonic`, `amped_tray`, `amped_update_checker`, `amped_vis`, `amped_vis_studio`, `amped_wasabi` | feature |
+| `amped_audacious_skin`, `amped_audiobookshelf`, `amped_bamp_skin`, `amped_classic_skin`, `amped_jellyfin`, `amped_plex`, `amped_podcast`, `amped_soundcloud`, `amped_subsonic`, `amped_tray`, `amped_updates`, `amped_vis`, `amped_vis_studio`, `amped_wasabi` | feature |
 | the `amped` application in `lib/` | app (in the middle of being split up) |
 
 ## Registered services (desktop)
@@ -117,3 +117,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 `packages/amped_file_info` is the first feature package. Its barrel exports only `FileInfoFlow` and the typedefs a host passes. `FileInfoFlow` is the single entry point; the desktop dialog window and the handheld page both host it and supply what only they can do (saving and refreshing, picking and exporting images, keeping a cover in the database). `FileInfoApi` wraps every file, web and picker call and returns `Result<T, AppError>`, so the screen catches nothing. The tag reading and writing it builds on lives in the core package `amped_tags`. `FileInfoBloc` (`bloc/file_info_bloc.dart`, `_event`, `_state`, laid out as in homevolt, but with `dart_mappable` instead of freezed: `@MappableClass` with only copy, equality and `toString` generated, because the state holds tag types that have no mappers) owns what was read from the file, the pictures as edited and the progress of downloads and saving. The text in the fields stays in the screen's controllers and is handed to the Bloc when OK is pressed. `FileInfoFlow` creates the Bloc with a `BlocProvider`.
 
 Generated code (`*.mapper.dart`) is committed. After changing an event or state, run `dart run build_runner build` in the feature's package.
+
+## Second feature: updates
+
+`packages/amped_updates` (formerly `amped_update_checker`) holds the release check and downloader, the update dialog with its release notes, and `UpdatesBloc`. The Bloc replaces the old `AppUpdates` notifier and lives as long as the app: the shell creates it, the dialog (`UpdatesFlow`) and Preferences read it. `UpdatesApi` does the machine-facing work (the install type, the Downloads folder, downloading and opening files) and returns `Result`s; settings go through `KeyValueStore` from `amped_storage`, so tests use the in-memory store. The Preferences > Updates page still lives in the app and moves into this feature when Preferences is split.

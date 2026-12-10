@@ -1,0 +1,38 @@
+name: amped_updates
+description: >-
+  Updates: checks a release.json (the desktop_updater format) for a release
+  newer than the running app, announces it with its notes, and downloads and
+  opens its installer.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_core:
+    path: ../amped_core
+  amped_l10n:
+    path: ../amped_l10n
+  amped_logging:
+    path: ../amped_logging
+  amped_storage:
+    path: ../amped_storage
+  crypto: ^3.0.8
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  markdown: ^7.3.1
+  material_ui: ^1.0.0
+  package_info_plus: ^10.2.2
+  path_provider: ^2.1.5
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter

@@ -1,22 +1,19 @@
-import "dart:async";
-
-import "package:amped/src/dialogs/release_notes.dart";
-import "package:amped/src/updates/app_updates.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_update_checker/amped_update_checker.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-/// Announces the release [updates] found, with the notes of every version
+import "../bloc/updates_bloc.dart";
+import "../install_target.dart";
+import "../widgets/release_notes_view.dart";
+
+/// Announces the release the updates found, with the notes of every version
 /// since the running one, and offers to install it.
-class UpdatePage extends StatelessWidget {
-  const UpdatePage({
-    required this.updates,
+class UpdateScreen extends StatelessWidget {
+  const UpdateScreen({
     required this.onClose,
     required this.onOpenLink,
     super.key,
   });
-
-  final AppUpdates updates;
 
   /// The window has done its work.
   final VoidCallback onClose;
@@ -28,9 +25,8 @@ class UpdatePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: updates,
-      builder: (context, _) {
+    return BlocBuilder<UpdatesBloc, UpdatesState>(
+      builder: (context, updates) {
         final release = updates.release;
         // Null when Amped can't install this release itself.
         final download = updates.asset == null ? null : updates.download;
@@ -65,7 +61,7 @@ class UpdatePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ] else if (download == UpdateDownload.done) ...[
-                Text(_whatNow(localizations)),
+                Text(_whatNow(localizations, updates)),
                 const SizedBox(height: 12),
               ] else if (download == UpdateDownload.failed) ...[
                 Text(
@@ -90,10 +86,10 @@ class UpdatePage extends StatelessWidget {
                   ),
                   if (download != null)
                     TextButton(
-                      onPressed: _website,
+                      onPressed: () => _website(context),
                       child: Text(localizations.updateWebsite),
                     ),
-                  _primary(localizations, download),
+                  _primary(context, updates, download),
                 ],
               ),
             ],
@@ -103,22 +99,29 @@ class UpdatePage extends StatelessWidget {
     );
   }
 
-  void _website() {
-    updates.openWebsite();
+  void _website(BuildContext context) {
+    context.read<UpdatesBloc>().add(const UpdatesWebsiteRequested());
     onClose();
   }
 
-  Widget _primary(AppLocalizations localizations, UpdateDownload? download) {
+  Widget _primary(
+    BuildContext context,
+    UpdatesState updates,
+    UpdateDownload? download,
+  ) {
+    final localizations = AppLocalizations.of(context);
+    final bloc = context.read<UpdatesBloc>();
+    void install() => bloc.add(const UpdatesInstallRequested());
     final (label, action) = switch (download) {
-      null => (localizations.updateDownload, _website),
-      UpdateDownload.none => (localizations.updateInstall, _install),
+      null => (localizations.updateDownload, () => _website(context)),
+      UpdateDownload.none => (localizations.updateInstall, install),
       UpdateDownload.running => (localizations.updateInstall, null),
-      UpdateDownload.failed => (localizations.updateRetry, _install),
+      UpdateDownload.failed => (localizations.updateRetry, install),
       UpdateDownload.done => (
         updates.target?.kind == InstallKind.appImage
             ? localizations.updateShowFile
             : localizations.updateOpenInstaller,
-        () => unawaited(updates.openDownload()),
+        () => bloc.add(const UpdatesOpenRequested()),
       ),
     };
     return FilledButton(
@@ -128,12 +131,8 @@ class UpdatePage extends StatelessWidget {
     );
   }
 
-  void _install() => unawaited(
-    updates.fetch().then((_) => updates.openDownload()),
-  );
-
   /// Where the download is, and how to finish installing it.
-  String _whatNow(AppLocalizations localizations) {
+  String _whatNow(AppLocalizations localizations, UpdatesState updates) {
     final name = updates.file?.uri.pathSegments.last ?? "";
     return switch (updates.target?.kind) {
       InstallKind.macDiskImage => localizations.updateReadyMac(name),

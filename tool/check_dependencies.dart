@@ -54,7 +54,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_soundcloud": Layer.feature,
   "amped_subsonic": Layer.feature,
   "amped_tray": Layer.feature,
-  "amped_update_checker": Layer.feature,
+  "amped_updates": Layer.feature,
   "amped_vis": Layer.feature,
   "amped_vis_studio": Layer.feature,
   "amped_wasabi": Layer.feature,
