@@ -735,11 +735,6 @@ abstract final class AmpedMenus {
             checkable: true,
             onSelected: shell.notifications.toggleNative,
           ),
-          NativeMenuItem(
-            label: shell.localizations.showNotification,
-            symbol: "text.bubble",
-            onSelected: shell.notifications.showNow,
-          ),
         ],
       ),
       NativeMenuItem(
