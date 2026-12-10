@@ -26,6 +26,7 @@ void main() {
     paused: paused,
     hasTracks: hasTracks,
     shuffle: false,
+    repeat: false,
     elapsedSec: 84,
     durationSec: durationSec,
     showProgress: showProgress,
@@ -35,6 +36,7 @@ void main() {
     onPrevious: () {},
     onNext: () {},
     onShuffle: () {},
+    onRepeat: () {},
   );
 
   test("clock formats minutes and hours", () {
@@ -62,6 +64,7 @@ void main() {
       "Previous",
       "Next",
       "Shuffle",
+      "Repeat",
       "",
     ]);
     expect(items[2].live, isTrue);

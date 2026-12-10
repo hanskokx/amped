@@ -597,6 +597,7 @@ abstract final class AmpedMenus {
       paused: player.paused,
       hasTracks: !player.playlist.isEmpty,
       shuffle: player.shuffle,
+      repeat: player.repeat,
       elapsedSec: player.elapsedSec,
       durationSec: entry?.duration?.inSeconds,
       showProgress: options.progress,
@@ -608,6 +609,7 @@ abstract final class AmpedMenus {
       onPrevious: player.prev,
       onNext: player.next,
       onShuffle: player.toggleShuffle,
+      onRepeat: player.toggleRepeat,
     );
   }
 

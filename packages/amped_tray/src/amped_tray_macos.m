@@ -124,6 +124,7 @@ static NSImage* ATSymbol(NSString* name, CGFloat pointSize, NSString* descriptio
 @property(nonatomic, strong) NSTextField* duration;
 @property(nonatomic, strong) ATProgressBar* bar;
 @property(nonatomic, strong) NSButton* shuffle;
+@property(nonatomic, strong) NSButton* repeat;
 @property(nonatomic, strong) NSButton* previous;
 @property(nonatomic, strong) NSButton* toggle;
 @property(nonatomic, strong) NSButton* next;
@@ -201,12 +202,13 @@ static NSButton* ATButton(ATTray* tray, NSInteger tag, CGFloat size) {
   }
 
   // The buttons sit in one row, centered; the play button is the larger one.
-  CGFloat centers[4] = {-84, -28, 28, 84};
+  CGFloat centers[5] = {-112, -56, 0, 56, 112};
   _shuffle = ATButton(tray, [spec[@"shuffleId"] integerValue], 32);
   _previous = ATButton(tray, [spec[@"previous"] integerValue], 36);
   _toggle = ATButton(tray, [spec[@"toggle"] integerValue], 40);
   _next = ATButton(tray, [spec[@"next"] integerValue], 36);
-  NSArray* buttons = @[ _shuffle, _previous, _toggle, _next ];
+  _repeat = ATButton(tray, [spec[@"repeatId"] integerValue], 32);
+  NSArray* buttons = @[ _shuffle, _previous, _toggle, _next, _repeat ];
   for (NSUInteger index = 0; index < buttons.count; index++) {
     NSButton* button = buttons[index];
     NSRect frame = button.frame;
@@ -221,6 +223,8 @@ static NSButton* ATButton(ATTray* tray, NSInteger tag, CGFloat size) {
   _previous.image = ATSymbol(@"backward.fill", 18, @"Previous");
   _next.image = ATSymbol(@"forward.fill", 18, @"Next");
   _shuffle.image = ATSymbol(@"shuffle", 14, @"Shuffle");
+  _repeat.toolTip = @"Repeat";
+  _repeat.image = ATSymbol(@"repeat", 14, @"Repeat");
 
   [self applySpec:spec];
   return self;
@@ -256,6 +260,8 @@ static NSButton* ATButton(ATTray* tray, NSInteger tag, CGFloat size) {
   self.toggle.toolTip = playing ? @"Pause" : @"Play";
   self.shuffle.contentTintColor =
       [spec[@"shuffle"] boolValue] ? NSColor.controlAccentColor : NSColor.secondaryLabelColor;
+  self.repeat.contentTintColor =
+      [spec[@"repeat"] boolValue] ? NSColor.controlAccentColor : NSColor.secondaryLabelColor;
   for (NSButton* button in @[ self.previous, self.toggle, self.next ]) button.enabled = enabled;
 
   if (self.showProgress) {

@@ -79,7 +79,7 @@ void main() {
     expect(first, second);
   });
 
-  test("a card gets four button ids and carries its cover only in a build", () {
+  test("a card gets five button ids and carries its cover only in a build", () {
     var shuffled = 0;
     final callbacks = <int, void Function()>{};
     final items = [
@@ -90,6 +90,7 @@ void main() {
           artwork: Uint8List.fromList([9]),
           playing: true,
           shuffle: false,
+          repeat: false,
           hasTracks: true,
           elapsedSec: 5,
           durationSec: 100,
@@ -97,6 +98,7 @@ void main() {
           onTogglePlay: () {},
           onNext: () {},
           onShuffle: () => shuffled++,
+          onRepeat: () {},
         ),
       ),
       NativeMenuItem(label: "Quit", onSelected: () {}),
@@ -110,7 +112,8 @@ void main() {
     expect(card["artwork"], base64Encode([9]));
     expect(card["elapsed"], 5);
     expect(card["duration"], 100);
-    expect(spec[1]["id"], 5);
+    expect(card["repeatId"], 5);
+    expect(spec[1]["id"], 6);
     callbacks[4]!();
     expect(shuffled, 1);
 

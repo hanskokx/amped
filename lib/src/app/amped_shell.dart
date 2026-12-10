@@ -808,7 +808,7 @@ class AmpedShell extends ChangeNotifier {
     final entry = player.playlist.currentEntry;
     final key =
         "${identityHashCode(entry)}|${entry?.playingTitle}|${entry?.artist}|"
-        "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|"
+        "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|${player.repeat}|"
         "${player.playlist.isEmpty}";
     if (key != _trayKey) {
       _trayKey = key;

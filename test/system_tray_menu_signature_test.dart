@@ -61,12 +61,14 @@ void main() {
       showProgress: showProgress,
       playing: playing,
       shuffle: false,
+      repeat: false,
       hasTracks: true,
       elapsedSec: elapsed,
       onPrevious: () {},
       onTogglePlay: () {},
       onNext: () {},
       onShuffle: () {},
+      onRepeat: () {},
     ),
   );
 

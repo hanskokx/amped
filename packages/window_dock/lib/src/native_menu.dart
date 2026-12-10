@@ -96,12 +96,14 @@ class NativePlayerCard {
     required this.title,
     required this.playing,
     required this.shuffle,
+    required this.repeat,
     required this.hasTracks,
     required this.elapsedSec,
     required this.onPrevious,
     required this.onTogglePlay,
     required this.onNext,
     required this.onShuffle,
+    required this.onRepeat,
     this.subtitle,
     this.artwork,
     this.durationSec,
@@ -127,6 +129,7 @@ class NativePlayerCard {
   /// Whether a track is playing (the play button then pauses).
   final bool playing;
   final bool shuffle;
+  final bool repeat;
 
   /// Whether there is anything to play; the transport buttons are off when
   /// there is not.
@@ -139,6 +142,7 @@ class NativePlayerCard {
   final VoidCallback onTogglePlay;
   final VoidCallback onNext;
   final VoidCallback onShuffle;
+  final VoidCallback onRepeat;
 }
 
 /// Native popup menus (NSMenu on macOS, `TrackPopupMenu` on Windows).

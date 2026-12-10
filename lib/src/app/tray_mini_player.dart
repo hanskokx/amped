@@ -59,6 +59,7 @@ List<NativeMenuItem> trayMiniPlayerItems({
   required bool paused,
   required bool hasTracks,
   required bool shuffle,
+  required bool repeat,
   required int elapsedSec,
   required int? durationSec,
   required bool showProgress,
@@ -68,6 +69,7 @@ List<NativeMenuItem> trayMiniPlayerItems({
   required VoidCallback onPrevious,
   required VoidCallback onNext,
   required VoidCallback onShuffle,
+  required VoidCallback onRepeat,
 }) {
   final hasTrack = title != null;
   if (asCard) {
@@ -83,6 +85,7 @@ List<NativeMenuItem> trayMiniPlayerItems({
           showProgress: showProgress,
           playing: playing,
           shuffle: shuffle,
+          repeat: repeat,
           hasTracks: hasTracks,
           elapsedSec: hasTrack && (playing || paused) ? elapsedSec : 0,
           durationSec: hasTrack ? durationSec : null,
@@ -90,6 +93,7 @@ List<NativeMenuItem> trayMiniPlayerItems({
           onTogglePlay: onTogglePlay,
           onNext: onNext,
           onShuffle: onShuffle,
+          onRepeat: onRepeat,
         ),
       ),
       const NativeMenuItem.separator(),
@@ -130,6 +134,12 @@ List<NativeMenuItem> trayMiniPlayerItems({
       checkable: true,
       checked: shuffle,
       onSelected: onShuffle,
+    ),
+    NativeMenuItem(
+      label: localizations.repeat,
+      checkable: true,
+      checked: repeat,
+      onSelected: onRepeat,
     ),
     const NativeMenuItem.separator(),
   ];

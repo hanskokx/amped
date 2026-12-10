@@ -51,7 +51,7 @@ List<Map<String, Object?>> encodeTrayMenu(
 }
 
 /// The description of a now-playing [card]. Its four buttons get ids from
-/// [nextId], in the order previous, play or pause, next, shuffle, and their
+/// [nextId], in the order previous, play or pause, next, shuffle, repeat, and their
 /// callbacks go in [callbacks].
 @visibleForTesting
 Map<String, Object?> encodeCard(
@@ -75,6 +75,7 @@ Map<String, Object?> encodeCard(
     "showProgress": card.showProgress,
     "playing": card.playing,
     "shuffle": card.shuffle,
+    "repeat": card.repeat,
     "enabled": card.hasTracks,
     "elapsed": card.elapsedSec,
     "duration": card.durationSec,
@@ -82,5 +83,6 @@ Map<String, Object?> encodeCard(
     "toggle": register(card.onTogglePlay),
     "next": register(card.onNext),
     "shuffleId": register(card.onShuffle),
+    "repeatId": register(card.onRepeat),
   };
 }
