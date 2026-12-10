@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The Notifications, Video, Playback, Updates and Media Library pages in
+  Preferences have a new look: icons for each page and section, and options
+  that sit in outlined boxes with a short explanation under each.
 - [desktop] The tray menu now starts with a mini-player: the track that is
   playing, how far along it is, and Pause, Previous, Next, Shuffle and Repeat.
   On macOS it is a card in the menu with the cover, a progress bar and one row

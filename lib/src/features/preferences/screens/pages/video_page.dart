@@ -2,6 +2,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../player/player_state.dart";
+import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Plug-ins > Video (`options_video.cpp`): when the Video
 /// window opens and closes by itself, and whether closing it stops the video.
@@ -18,32 +19,29 @@ class VideoPage extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Text(
-            localizations.video,
-            style: Theme.of(context).textTheme.titleMedium,
+          PrefsHeading(
+            icon: Icons.videocam_outlined,
+            text: localizations.video,
           ),
-          const SizedBox(height: 8),
-          CheckboxListTile(
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
+          const SizedBox(height: 12),
+          PrefsToggle(
+            icon: Icons.open_in_new,
             value: player.videoAutoOpen,
-            title: Text(localizations.videoAutoOpen),
-            onChanged: (value) => player.setVideoAutoOpen(value ?? false),
+            title: localizations.videoAutoOpen,
+            onChanged: player.setVideoAutoOpen,
           ),
-          CheckboxListTile(
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
+          PrefsToggle(
+            icon: Icons.close_fullscreen,
             value: player.videoAutoClose,
-            title: Text(localizations.videoAutoClose),
-            onChanged: (value) => player.setVideoAutoClose(value ?? false),
+            title: localizations.videoAutoClose,
+            onChanged: player.setVideoAutoClose,
           ),
-          CheckboxListTile(
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
+          PrefsToggle(
+            icon: Icons.stop_circle_outlined,
             value: player.videoStopOnClose,
-            title: Text(localizations.videoStopOnClose),
-            subtitle: Text(localizations.videoStopOnCloseHint),
-            onChanged: (value) => player.setVideoStopOnClose(value ?? false),
+            title: localizations.videoStopOnClose,
+            subtitle: localizations.videoStopOnCloseHint,
+            onChanged: player.setVideoStopOnClose,
           ),
         ],
       ),
