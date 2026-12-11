@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:convert";
 import "dart:io";
 import "dart:ui" show VoidCallback;
@@ -86,15 +87,64 @@ class TrayManagerHost implements TrayHost {
     return true;
   }
 
+  /// The menus Linux has been given and may still be asked about: the panel
+  /// asks for an item by an id that stands for the item's address, so an item
+  /// freed at once can be asked about, and the library answers from freed
+  /// memory. They are freed once the panel has long since heard of the new menu.
+  final List<_Retired> _retired = [];
+  static const Duration _retireAfter = Duration(seconds: 20);
+
+  /// Rebuilds of the menu are put off for this long on Linux, so that many
+  /// changes in a row (a folder added to the playlist is one per track) make
+  /// one menu.
+  static const Duration _rebuildAfter = Duration(milliseconds: 300);
+  List<NativeMenuItem>? _pendingItems;
+  Timer? _rebuildTimer;
+
   @override
   void setMenu(List<NativeMenuItem> items) {
+    if (!Platform.isLinux) {
+      _rebuild(items);
+      return;
+    }
+    _pendingItems = items;
+    _rebuildTimer ??= Timer(_rebuildAfter, () {
+      _rebuildTimer = null;
+      final pending = _pendingItems;
+      _pendingItems = null;
+      if (pending != null) _rebuild(pending);
+    });
+  }
+
+  void _rebuild(List<NativeMenuItem> items) {
     final icon = _icon;
     if (icon == null) return;
     _bindings.clear();
-    _itemImages.clear();
     icon.setContextMenu(null);
-    _disposeMenus();
+    if (Platform.isLinux) {
+      _retire();
+    } else {
+      _itemImages.clear();
+      _disposeMenus();
+    }
     _buildMenu(icon, items);
+  }
+
+  /// Puts the menu in place aside, to be freed later.
+  void _retire() {
+    final old = _Retired(
+      List.of(_menus),
+      List.of(_menuItems),
+      List.of(_itemImages),
+    );
+    _menus.clear();
+    _menuItems.clear();
+    _itemImages.clear();
+    _retired.add(old);
+    old.timer = Timer(_retireAfter, () {
+      _retired.remove(old);
+      old.dispose();
+    });
   }
 
   @override
@@ -122,6 +172,9 @@ class TrayManagerHost implements TrayHost {
 
   @override
   void dispose() {
+    _rebuildTimer?.cancel();
+    _rebuildTimer = null;
+    _pendingItems = null;
     final icon = _icon;
     if (icon != null) {
       final listenerId = _trayListenerId;
@@ -135,6 +188,11 @@ class TrayManagerHost implements TrayHost {
       _icon = null;
     }
     _disposeMenus();
+    for (final old in _retired) {
+      old.timer?.cancel();
+      old.dispose();
+    }
+    _retired.clear();
     _bindings.clear();
     _itemImages.clear();
     // The picture lives as long as the tray icon that shows it.
@@ -236,6 +294,28 @@ class TrayManagerHost implements TrayHost {
       if (index < path.length - 1) currentItems = current.children;
     }
     return current;
+  }
+}
+
+/// A menu that has been replaced, kept until it is safe to free.
+class _Retired {
+  _Retired(this.menus, this.items, this.images);
+
+  final List<tray.Menu> menus;
+  final List<tray.MenuItem> items;
+  final List<tray.Image> images;
+  Timer? timer;
+
+  void dispose() {
+    for (final menu in menus.reversed) {
+      menu.dispose();
+    }
+    for (final item in items) {
+      item.dispose();
+    }
+    menus.clear();
+    items.clear();
+    images.clear();
   }
 }
 
