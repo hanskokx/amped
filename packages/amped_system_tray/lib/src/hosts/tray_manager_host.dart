@@ -8,8 +8,6 @@ import "package:amped_tray/amped_tray.dart";
 import "package:tray_manager/tray_manager.dart" as tray;
 import "package:window_dock/window_dock.dart";
 
-import "../classes/menu_symbols.dart";
-
 /// The tray on Windows and Linux, over the `tray_manager` package. macOS has
 /// its own host in `amped_tray`; this one goes when those two do.
 class TrayManagerHost implements TrayHost {
@@ -32,10 +30,6 @@ class TrayManagerHost implements TrayHost {
     required List<NativeMenuItem> items,
     VoidCallback? onActivate,
   }) async {
-    if (Platform.isWindows) {
-      await MenuSymbols.prepare();
-      await MenuSymbols.prepareText(_symbolsOf(items));
-    }
     final icon = tray.TrayIcon.create();
     if (icon == null) {
       _log("The system could not create a tray icon", level: Level.warning);
@@ -205,15 +199,6 @@ class TrayManagerHost implements TrayHost {
     if (_iconImage != null) _iconImage = null;
   }
 
-  /// Every symbol the menu names, for the ones that are drawn from text.
-  static Iterable<String> _symbolsOf(List<NativeMenuItem> items) sync* {
-    for (final item in items) {
-      final symbol = item.symbol;
-      if (symbol != null) yield symbol;
-      yield* _symbolsOf(item.children);
-    }
-  }
-
   void _disposeMenus() {
     for (final menu in _menus.reversed) {
       menu.dispose();
@@ -261,13 +246,7 @@ class TrayManagerHost implements TrayHost {
       if (definition.checkable || definition.live) {
         _bindings.add(_Binding(itemPath, menuItem));
       }
-      final symbol = definition.symbol;
-      // Windows draws a symbol's picture where macOS would draw the symbol.
-      final bytes =
-          definition.icon ??
-          (Platform.isWindows && symbol != null
-              ? MenuSymbols.of(symbol)
-              : null);
+      final bytes = definition.icon;
       if (bytes != null && !Platform.isMacOS) {
         final picture = tray.Image.fromBase64(base64Encode(bytes));
         if (picture != null) {
