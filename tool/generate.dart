@@ -12,7 +12,23 @@
 // than the sources they come from, is left alone. The editor's launch
 // configurations run it that way before every launch.
 
+import "dart:async";
 import "dart:io";
+
+const String _reset = "\x1B[0m";
+const String _cyan = "\x1B[36m";
+const String _green = "\x1B[32m";
+const String _red = "\x1B[31m";
+const String _dim = "\x1B[2m";
+const List<String> _spinnerFrames = <String>[
+  "▱▱▱",
+  "▰▱▱",
+  "▰▰▱",
+  "▰▰▰",
+  "▱▰▰",
+  "▱▱▰",
+  "▱▱▱",
+];
 
 Future<void> main(List<String> allArguments) async {
   final bool ifNeeded = allArguments.contains("--if-needed");
@@ -22,7 +38,7 @@ Future<void> main(List<String> allArguments) async {
   ];
   final Directory packages = Directory("packages");
   if (!packages.existsSync()) {
-    stderr.writeln("Run this from the repository root.");
+    stderr.writeln("⚠️ Run this from the repository root.");
     exit(2);
   }
 
@@ -37,31 +53,81 @@ Future<void> main(List<String> allArguments) async {
 
   if (generating.isEmpty) {
     if (ifNeeded) {
-      stdout.writeln("The generated code is up to date.");
+      stdout.writeln("✅ The generated code is up to date.");
       return;
     }
-    stderr.writeln("No package to generate for.");
+    stderr.writeln("✅ No package to generate for.");
     exit(2);
   }
 
+  final bool isTty = stdout.hasTerminal;
+  int completed = 0;
+
   for (final Directory package in generating) {
-    stdout.writeln("::group::${_name(package)}");
-    final bool done =
-        await _run(package, "flutter", <String>["pub", "get"]) &&
-        await _run(package, "dart", <String>[
+    final String pkgName = _name(package);
+    final int index = completed + 1;
+    String stage = "pub get";
+    int tick = 0;
+
+    void renderFrame() {
+      if (!isTty) return;
+      final String frame = _spinnerFrames[tick++ % _spinnerFrames.length];
+      stdout.write(
+        "\r\x1B[2K$_cyan$frame$_reset "
+        "[$index/${generating.length}] "
+        "Generating $pkgName $_dim($stage...)$_reset",
+      );
+    }
+
+    if (!isTty) {
+      stdout.writeln("▸ [$index/${generating.length}] Generating $pkgName...");
+    } else {
+      renderFrame();
+    }
+
+    final Timer? timer = isTty
+        ? Timer.periodic(const Duration(milliseconds: 90), (_) => renderFrame())
+        : null;
+
+    bool done = false;
+    try {
+      final bool pubOk = await _run(package, "flutter", <String>["pub", "get"]);
+      if (pubOk) {
+        stage = "build_runner";
+        renderFrame();
+        done = await _run(package, "dart", <String>[
           "run",
           "build_runner",
           "build",
           "--delete-conflicting-outputs",
         ]);
-    if (done) _markGenerated(package);
-    stdout.writeln("::endgroup::");
-    if (!done) {
+      }
+    } finally {
+      timer?.cancel();
+    }
+
+    if (isTty) {
+      stdout.write("\r\x1B[2K");
+    }
+
+    if (done) {
+      _markGenerated(package);
+      completed++;
+      stdout.writeln(
+        "$_green✔$_reset [$index/${generating.length}] Generated $pkgName",
+      );
+    } else {
+      stdout.writeln(
+        "$_red✖$_reset [$index/${generating.length}] Failed $pkgName",
+      );
       stderr.writeln("Generating failed in ${package.path}.");
       exit(1);
     }
   }
-  stdout.writeln("Generated code for ${generating.length} package(s).");
+
+  stdout.writeln(
+    "\n$_green✨ Done!$_reset Generated code for $completed/${generating.length} package(s).",
+  );
 }
 
 Future<bool> _run(
