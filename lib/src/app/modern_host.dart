@@ -22,7 +22,7 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
 import "amped_menus.dart";
-import "amped_shell.dart";
+import "menu_host.dart";
 
 /// The values of the classic player config attributes skin controls are bound to
 /// with `cfgattrib`. `Shuffle`, `Repeat` and `Enable crossfading` are the
@@ -73,7 +73,7 @@ class WasabiConfigValues extends ChangeNotifier {
 class ShellWasabiHost implements WasabiHost {
   ShellWasabiHost(this.shell);
 
-  final AmpedShell shell;
+  final WindowsHost shell;
 
   /// Where skin scripts keep their settings; loaded before scripts start.
   SharedPreferences? prefs;

@@ -72,7 +72,7 @@ const MethodChannel ampedChannel = MethodChannel("amped");
 ///
 /// The skinned windows are created lazily the first time they open and are
 /// hidden (not destroyed) when closed, so they reopen at their last rect.
-class AmpedShell extends ChangeNotifier implements MenuHost {
+class AmpedShell extends ChangeNotifier implements WindowsHost {
   AmpedShell._({
     required this.player,
     required this.skins,
@@ -101,6 +101,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   }
 
   /// The windows' sizes, scales and where they were left.
+  @override
   late final WindowState windowState;
 
   /// Loads the persisted window state and creates the main window.
@@ -167,6 +168,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   @override
   final AppLocalizations localizations;
 
+  @override
   late final DockManager<SkinWindow> dock =
       DockManager(
           primary: SkinWindow.main,
@@ -207,6 +209,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   /// Text temporarily shown in the main window's song title while a control
   /// is held (volume, seek, EQ band, clutterbar help), like `draw_songname`
   /// with a transient string.
+  @override
   final ValueNotifier<String?> songTitleOverride = ValueNotifier(null);
 
   /// Whether the Thinger was left open, or null to follow the skin's
@@ -237,6 +240,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   WasabiSkinData? _scriptedSkin;
 
   /// The OS media session (Now Playing, media keys).
+  @override
   late final NowPlaying nowPlaying;
   SystemTrayMenu? _systemTrayMenu;
 
@@ -263,10 +267,12 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
       _trayMode.usesTray && (_systemTrayMenu?.available ?? false);
 
   /// The playlist editor's keyboard navigation, while it is showing.
+  @override
   PlaylistNavigator? playlistNavigator;
 
   /// The visualization plug-in host.
   /// The classic skin windows' view of the shell.
+  @override
   late final ShellClassicHost classic = ShellClassicHost(this);
 
   /// The tracks added to the Media Library.
@@ -287,6 +293,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
   /// The visualization's window and the slots of modern skins that run it.
+  @override
   late final VisController visualization = VisController(
     vis: vis,
     dialogs: dialogManager,
@@ -302,6 +309,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   );
 
   /// Where the video is shown when a modern skin takes it from its window.
+  @override
   late final ModernVideo modernVideo = ModernVideo(
     player: player,
     scripts: () => _scripts,
@@ -409,6 +417,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   final Ratings ratings = injector<Ratings>();
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
+  @override
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
   /// How the Media Library was left (source, picks, sorting, column order),
@@ -499,6 +508,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   );
 
   /// The cover from iTunes, for a skin notifier's "Internet" cover.
+  @override
   late final OnlineArt onlineArt = OnlineArt(player);
 
   /// Whether the Album Art window keeps the cover's shape
@@ -891,6 +901,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   }
 
   /// Brings the windows back from the tray, with the main window in front.
+  @override
   void showFromTray() {
     if (!_hiddenToTray) return;
     _hiddenToTray = false;
@@ -909,6 +920,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   void toggleTrayWindows() => _hiddenToTray ? showFromTray() : hideToTray();
 
   /// Brings the tray menu up to date with the shell.
+  @override
   void refreshSystemTrayMenu() =>
       _systemTrayMenu?.refresh(AmpedMenus.dock(this));
 
@@ -1014,6 +1026,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   /// Whether the skin's scripts draw its main window over another window
   /// (the Apple-styled skin's player is a frame over its playlist editor): that window
   /// is the one on screen and the main window has none of its own.
+  @override
   bool get mainIsCompanion =>
       skin is ModernSkin && (_scripts?.isCompanionContainer("main") ?? false);
 
@@ -1119,6 +1132,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   bool get _visInSlotsOnly =>
       skin.modern?.container(SkinWindow.vis)?.isPlaceholder ?? false;
 
+  @override
   bool isShaded(SkinWindow window) => switch (window) {
     SkinWindow.main => player.windowShade,
     SkinWindow.eq => player.eqShade,
@@ -1205,6 +1219,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
 
   /// A drag on a modern skin's resize handle: the layout and its window take
   /// [size] (layout pixels), which is remembered for the skin.
+  @override
   void resizeModern(String containerId, WasabiLayout layout, Size size) {
     final current = skin;
     if (current is! ModernSkin) return;
@@ -1652,6 +1667,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   /// A modern skin's 1x and 2x video buttons (`VID_1X`, `VID_2X`): sizes
   /// the window showing the video so the picture is [zoom] times its own
   /// size.
+  @override
   void zoomModernVideo(double zoom) {
     final scripts = _scripts;
     final picture = player.video?.videoSize;
@@ -1719,6 +1735,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
       (window == SkinWindow.video && player.videoAlwaysOnTop) ||
       _layoutFlag(window, "ontop");
 
+  @override
   void toggleShade(SkinWindow window) {
     final before = skin.modern?.layout(window);
     // The shade toggle (a menu, a double click) overrides a layout a script
@@ -1829,6 +1846,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   /// Resizes a resizable window to [size] (unscaled), snapped to the skin's
   /// 25×29 grid like `do_size`; the Album Art window takes its cover's
   /// shape instead.
+  @override
   void resize(SkinWindow window, Size size) {
     if (!window.resizable || skin.hasModernLook(window)) return;
     final current = windowState.sizes[window] ?? window.defaultSize;
@@ -1945,6 +1963,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
 
   /// Closing the main window hides every window to the tray when it is in
   /// use, and exits otherwise, even if other windows are still open.
+  @override
   void closeMainWindow() {
     if (trayActive) {
       hideToTray();
@@ -1971,11 +1990,13 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   }
 
   /// Whether the player is minimized (`System.isMinimized`).
+  @override
   bool get isMinimized =>
       windowState.controllers[SkinWindow.main]?.isMinimized ?? false;
 
   /// Brings the player back to the front, restored if it was minimized
   /// (`System.restoreApplication`, `activateApplication`).
+  @override
   void activateApplication() {
     final main = windowState.controllers[SkinWindow.main];
     if (main == null) return;
@@ -1986,15 +2007,18 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   /// Whether the video or a fullscreen visualizer fills the screen
   /// (`System.isVideoFullscreen`, which the notifier's "Disable in
   /// fullscreen" waits on).
+  @override
   bool get videoFullscreen =>
       dialogManager.windows.containsKey(AmpedDialog.video) ||
       (vis.isRunning && vis.fullscreen);
 
   /// Minimizes the main window (`ShowWindow(SW_MINIMIZE)`).
+  @override
   void minimize() => dock.nativeWindowOf(SkinWindow.main)?.minimize();
 
   /// Whether quitting must wait: the studio has unsaved changes, which it
   /// is then brought forward to ask about, quitting once that is answered.
+  @override
   bool holdQuit() {
     final studio = this.studio;
     if (_quitConfirmed || studio == null || !studio.hasUnsaved) return false;
@@ -2084,6 +2108,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
 
   /// A click on the classic visualization: the next mode; a double-click
   /// undoes that and starts or stops the plug-in instead (main_mouse.cpp).
+  @override
   void clickClassicVis() {
     final restore = _visClicks.click(player.classicVis.mode);
     if (restore == null) {
@@ -2484,12 +2509,14 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
   // --- Menus ------------------------------------------------------------------
 
   /// Shows the classic player main menu at the pointer (right-click on a window).
+  @override
   void showMainMenu() => showMenu(AmpedMenus.main(this), null);
 
   /// Shows [items] with its top-left corner at the global [position] (the
   /// pointer when null). Deferred until the current pointer event has been
   /// dispatched, since the native menu blocks while open. The menu is as
   /// opaque as the skin's "Popup menu alpha" option says.
+  @override
   void showMenu(List<NativeMenuItem> items, Offset? position) {
     Timer.run(
       () => NativeMenu.show(
@@ -2502,6 +2529,7 @@ class AmpedShell extends ChangeNotifier implements MenuHost {
 
   /// The global position of a point inside [window] given in unscaled skin
   /// pixels.
+  @override
   Offset toGlobal(SkinWindow window, Offset skinPoint) =>
       dock.rectOf(window)!.topLeft + skinPoint * windowState.scaleOf(window);
 }

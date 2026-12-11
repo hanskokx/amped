@@ -313,3 +313,10 @@ read or start, grouped by what they are. The shell implements it for now;
 as the shell is taken apart, the services it is made of implement the parts
 and `MenuHost` shrinks. It is also the list of what the shell's window, tray
 and dialog code still has to hand over, which is the work of the next slices.
+
+`WindowsHost` extends it with what the three window adapters need:
+`ShellClassicHost`, `ShellWasabiHost` and `ShellMenuBar` take it instead of
+`AmpedShell`. It adds the dock and window state, the minimize, resize and
+shade actions, the main menu, and the tray's show action. No class in `lib`
+names `AmpedShell` as a parameter type for these any more, and the tests'
+fakes implement `WindowsHost`, so no test fakes the whole shell.

@@ -1,4 +1,4 @@
-import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/shell_classic_host.dart";
 import "package:amped/src/player/audio_engine.dart";
@@ -21,7 +21,7 @@ class _FakeClassicHost implements ShellClassicHost {
 }
 
 /// Only what running the logo's action reads.
-class _FakeShell implements AmpedShell {
+class _FakeShell implements WindowsHost {
   @override
   final _FakeClassicHost classic = _FakeClassicHost();
 

@@ -1,7 +1,7 @@
 import "dart:ui";
 
 import "package:amped/src/app/amped_menus.dart";
-import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
 import "package:amped/src/features/preferences/preferences_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
@@ -28,7 +28,7 @@ class _NoWasabiHost implements WasabiHost {
 }
 
 /// Notes where Preferences was asked to open.
-class _Shell implements AmpedShell {
+class _Shell implements WindowsHost {
   final List<Object?> opened = [];
 
   @override
