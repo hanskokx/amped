@@ -3,8 +3,7 @@ import "dart:io" show Platform;
 import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_library/amped_library.dart";
-import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -14,7 +13,6 @@ import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show WasabiScriptRuntime, WasabiSkinOption;
-import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -126,11 +124,11 @@ abstract final class AmpedMenus {
         windowToggle(shell, SkinWindow.pl),
       ],
       "wa5:pe_playlist" => [
-        ...playlistSelect(playlist, localizations),
+        ...PlaylistMenu.select(playlist, localizations),
         const NativeMenuItem.separator(),
-        ...playlistRemove(playlist, localizations),
+        ...PlaylistMenu.remove(playlist, localizations),
       ],
-      "wa5:pe_sort" => playlistSort(playlist, localizations),
+      "wa5:pe_sort" => PlaylistMenu.sort(playlist, localizations),
       "wa5:ml_file" => mediaLibraryFile(shell),
       "wa5:ml_view" => mediaLibraryView(shell),
       _ => null,
@@ -141,7 +139,7 @@ abstract final class AmpedMenus {
   /// playlist entries work on the current playlist, the others fill the
   /// library.
   static List<NativeMenuItem> mediaLibraryFile(AmpedShell shell) =>
-      mediaLibraryFileItems(
+      LibraryMenu.fileItems(
         localizations: shell.localizations,
         libraryOpen: shell.isOpen(SkinWindow.library),
         onNew: shell.player.playlist.clear,
@@ -152,47 +150,6 @@ abstract final class AmpedMenus {
             unawaited(shell.libraryActions.addPlaylistToLibrary()),
         onToggleLibrary: () => shell.toggle(SkinWindow.library),
       );
-
-  /// The entries of [mediaLibraryFile], with what they do passed in.
-  @visibleForTesting
-  static List<NativeMenuItem> mediaLibraryFileItems({
-    required AppLocalizations localizations,
-    required bool libraryOpen,
-    required VoidCallback onNew,
-    required VoidCallback onImport,
-    required VoidCallback onExport,
-    required VoidCallback onAddMedia,
-    required VoidCallback onAddPlaylist,
-    required VoidCallback onToggleLibrary,
-  }) => [
-    NativeMenuItem(
-      label: localizations.mlNewPlaylist,
-      shortcut: "Shift+Ins",
-      onSelected: onNew,
-    ),
-    NativeMenuItem(
-      label: localizations.mlImportPlaylist,
-      onSelected: onImport,
-    ),
-    NativeMenuItem(
-      label: localizations.mlExportPlaylist,
-      onSelected: onExport,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(label: localizations.mlAddMedia, onSelected: onAddMedia),
-    NativeMenuItem(
-      label: localizations.mlAddPlaylist,
-      onSelected: onAddPlaylist,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: libraryOpen
-          ? localizations.mlCloseLibrary
-          : localizations.mlOpenLibrary,
-      shortcut: "Alt+L",
-      onSelected: onToggleLibrary,
-    ),
-  ];
 
   /// The Media Library's View menu (`ML_View`): clearing the library and
   /// its preferences.
@@ -808,7 +765,7 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,
-        children: ratingItems(shell.ratings, shell.localizations, [
+        children: LibraryMenu.ratingItems(shell.ratings, shell.localizations, [
           for (final index in selected) playlist.entries[index].location,
         ]),
       ),
@@ -817,207 +774,6 @@ abstract final class AmpedMenus {
         label: shell.localizations.exploreItemsFolder,
         shortcut: "Ctrl+F",
         onSelected: hasSelection ? shell.files.exploreSelection : null,
-      ),
-    ];
-  }
-
-  /// The choices of a "Rate" menu for the items at [locations]: five stars
-  /// down to none, with the rating they all have checked, or each of theirs
-  /// marked when they differ. [starsLabel] writes a rating of one star or
-  /// more; [onRate] rates instead of [ratings] alone.
-  static List<NativeMenuItem> ratingItems(
-    Ratings ratings,
-    AppLocalizations localizations,
-    List<String> locations, {
-    String Function(int stars)? starsLabel,
-    Future<void> Function(List<String> locations, int stars)? onRate,
-  }) {
-    final current = {
-      for (final location in locations) ratings.ratingOf(location),
-    };
-    final rate = onRate ?? ratings.rate;
-    return [
-      for (var stars = maxRating; stars >= 0; stars--)
-        NativeMenuItem(
-          label: stars == 0
-              ? localizations.noRating
-              : starsLabel?.call(stars) ?? "*" * stars,
-          checkable: true,
-          checked: current.length == 1 && current.contains(stars),
-          mixed: current.length > 1 && current.contains(stars),
-          onSelected: locations.isEmpty
-              ? null
-              : () => unawaited(rate(locations, stars)),
-        ),
-    ];
-  }
-
-  /// The Media Library's menu for the tracks at [paths] (right-click): what
-  /// the playlist's context menu offers for files, plus playing and
-  /// enqueueing them and removing them from the library. The labels are
-  /// singular for one track and plural for several.
-  static List<NativeMenuItem> libraryContext(
-    AmpedShell shell,
-    List<String> paths,
-  ) {
-    final localizations = shell.localizations;
-    final count = paths.length;
-    final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
-    // Tracks of a server are no files here: there is nothing to remove from
-    // the library, tag or reveal, and the playlists are generated from the
-    // local library.
-    final fromServer = paths.any(SourceLocation.isSource);
-    return [
-      NativeMenuItem(
-        label: localizations.mlMenuPlay(count),
-        shortcut: "Enter",
-        onSelected: () => unawaited(shell.files.openPaths(paths, play: true)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuEnqueue(count),
-        onSelected: () => unawaited(shell.files.openPaths(paths, play: false)),
-      ),
-      if (!fromServer) const NativeMenuItem.separator(),
-      if (!fromServer)
-        NativeMenuItem(
-          label: localizations.mlMenuGenerate,
-          children: [
-            for (final (criterion, label) in [
-              (PlaylistCriterion.similar, localizations.mlGenerateSimilar),
-              (PlaylistCriterion.artist, localizations.mlGenerateSameArtist),
-              (PlaylistCriterion.album, localizations.mlGenerateSameAlbum),
-              (PlaylistCriterion.genre, localizations.mlGenerateSameGenre),
-            ])
-              NativeMenuItem(
-                label: label,
-                onSelected: () => unawaited(
-                  shell.files.openPaths(
-                    PlaylistGenerator.generate(
-                      library: shell.library.tracks,
-                      seeds: [
-                        for (final track in shell.library.tracks)
-                          if (paths.contains(track.path)) track,
-                      ],
-                      criterion: criterion,
-                    ),
-                    play: true,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      NativeMenuItem(
-        label: localizations.mlMenuAddToPlaylist,
-        children: [
-          NativeMenuItem(
-            label: localizations.mlMenuNewPlaylist,
-            onSelected: () =>
-                unawaited(shell.libraryActions.addToSavedPlaylist(null, paths)),
-          ),
-          if (shell.savedPlaylists.playlists.isNotEmpty)
-            const NativeMenuItem.separator(),
-          for (final playlist in shell.savedPlaylists.playlists)
-            NativeMenuItem(
-              label: playlist.name,
-              onSelected: () => unawaited(
-                shell.libraryActions.addToSavedPlaylist(playlist.id, paths),
-              ),
-            ),
-        ],
-      ),
-      if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookPlayed(count)
-              : localizations.mlMenuMarkPlayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: true)),
-        ),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookUnplayed(count)
-              : localizations.mlMenuMarkUnplayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: false)),
-        ),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuRefreshBooks
-              : localizations.mlMenuRefreshPodcast,
-          onSelected: () {
-            for (final id in LibrarySourceManager.sourcesOf(paths)) {
-              unawaited(shell.sources.reload(id));
-            }
-          },
-        ),
-      ],
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuRate(count),
-        children: ratingItems(shell.ratings, localizations, paths),
-      ),
-      if (!fromServer) ...[
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuRemove(count),
-          onSelected: () => unawaited(shell.library.remove(paths)),
-        ),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuEditMetadata(count),
-          onSelected: () => shell.requests.showEditMetadataFor(paths),
-        ),
-        NativeMenuItem(
-          label: localizations.mlMenuFileInfo(count),
-          onSelected: () => shell.requests.showFileInfo(paths),
-        ),
-        NativeMenuItem(label: localizations.mlMenuBookmark(count)),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuExplore(count),
-          onSelected: () => shell.files.revealPaths(paths),
-        ),
-      ],
-    ];
-  }
-
-  /// The context menu of a saved playlist in the Media Library's tree.
-  static List<NativeMenuItem> savedPlaylistContext(AmpedShell shell, int id) {
-    final localizations = shell.localizations;
-    return [
-      NativeMenuItem(
-        label: localizations.mlMenuPlay(2),
-        onSelected: () =>
-            unawaited(shell.libraryActions.openSavedPlaylist(id, play: true)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuEnqueue(2),
-        onSelected: () =>
-            unawaited(shell.libraryActions.openSavedPlaylist(id, play: false)),
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuRenamePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.renameSavedPlaylist(id)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuDuplicatePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.duplicateSavedPlaylist(id)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuExportPlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.exportSavedPlaylist(id)),
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuDeletePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.deleteSavedPlaylist(id)),
       ),
     ];
   }
@@ -1038,173 +794,6 @@ abstract final class AmpedMenus {
       label: shell.localizations.addUrl,
       shortcut: "Ctrl+L",
       onSelected: () => unawaited(shell.files.addUrl()),
-    ),
-  ];
-
-  /// The playlist REM button's menu (right-click).
-  static List<NativeMenuItem> playlistRemove(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeSelected,
-      shortcut: "Delete",
-      onSelected: playlist.removeSelected,
-    ),
-    NativeMenuItem(
-      label: localizations.cropSelected,
-      shortcut: "Ctrl+Delete",
-      onSelected: playlist.crop,
-    ),
-    NativeMenuItem(
-      label: localizations.clearPlaylist,
-      shortcut: "Ctrl+Shift+Delete",
-      onSelected: playlist.clear,
-    ),
-    NativeMenuItem(
-      label: localizations.remove,
-      children: playlistRemoveMisc(playlist, localizations),
-    ),
-  ];
-
-  /// The REM button's "Remove..." menu (its top option, and a submenu of
-  /// [playlistRemove]).
-  static List<NativeMenuItem> playlistRemoveMisc(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeMissingFiles,
-      shortcut: "Alt+Delete",
-      onSelected: playlist.removeDeadFiles,
-    ),
-    NativeMenuItem(label: localizations.physicallyRemoveFiles),
-  ];
-
-  /// The playlist SEL button's menu (right-click).
-  static List<NativeMenuItem> playlistSelect(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.selectAll,
-      shortcut: "Ctrl+A",
-      onSelected: playlist.selectAll,
-    ),
-    NativeMenuItem(
-      label: localizations.selectNone,
-      onSelected: playlist.selectNone,
-    ),
-    NativeMenuItem(
-      label: localizations.invertSelection,
-      shortcut: "Ctrl+I",
-      onSelected: playlist.invertSelection,
-    ),
-  ];
-
-  /// The playlist MISC button's menu (right-click).
-  static List<NativeMenuItem> playlistMisc(
-    Playlist playlist,
-    AppLocalizations localizations, {
-    VoidCallback? onFileInfo,
-    VoidCallback? onRebuildTitles,
-  }) => [
-    NativeMenuItem(
-      label: localizations.fileInfo,
-      children: playlistFileInfo(localizations, onFileInfo: onFileInfo),
-    ),
-    NativeMenuItem(
-      label: localizations.sort,
-      children: playlistSort(playlist, localizations),
-    ),
-    NativeMenuItem(
-      label: localizations.misc,
-      children: playlistMiscOptions(
-        playlist,
-        localizations,
-        onRebuildTitles: onRebuildTitles,
-      ),
-    ),
-  ];
-
-  /// The playlist MISC button's "Sort" menu.
-  static List<NativeMenuItem> playlistSort(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.sortByTitle,
-      shortcut: "Ctrl+Shift+1",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.title)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByFilename,
-      shortcut: "Ctrl+Shift+2",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.fileName)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByPath,
-      shortcut: "Ctrl+Shift+3",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.path)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByArtist,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.artist)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByAlbum,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.album)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByArtistAlbum,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.artistAlbum)),
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: localizations.reverseList,
-      shortcut: "Ctrl+R",
-      onSelected: playlist.reverse,
-    ),
-    NativeMenuItem(
-      label: localizations.randomizeList,
-      shortcut: "Ctrl+Shift+R",
-      onSelected: playlist.randomize,
-    ),
-  ];
-
-  /// The playlist MISC button's "File info" menu.
-  static List<NativeMenuItem> playlistFileInfo(
-    AppLocalizations localizations, {
-    VoidCallback? onFileInfo,
-  }) => [
-    NativeMenuItem(
-      label: localizations.fileInfoEllipsis,
-      shortcut: "Alt+3",
-      onSelected: onFileInfo,
-    ),
-    NativeMenuItem(
-      label: localizations.playlistEntryEllipsis,
-      shortcut: "Ctrl+E",
-    ),
-  ];
-
-  /// The playlist MISC button's "Misc" menu. [onRebuildTitles] takes the
-  /// place of rebuilding the selected entries' titles.
-  static List<NativeMenuItem> playlistMiscOptions(
-    Playlist playlist,
-    AppLocalizations localizations, {
-    VoidCallback? onRebuildTitles,
-  }) => [
-    NativeMenuItem(
-      label: localizations.generateHtmlPlaylist,
-      shortcut: "Ctrl+Alt+G",
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: localizations.rebuildTitles,
-      shortcut: "Ctrl+Alt+E",
-      onSelected:
-          onRebuildTitles ?? () => unawaited(playlist.rebuildSelectedTitles()),
     ),
   ];
 

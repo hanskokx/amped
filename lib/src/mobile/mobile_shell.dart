@@ -22,7 +22,6 @@ import "package:path_provider/path_provider.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../app/amped_menus.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../player/album_art.dart";
@@ -452,7 +451,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The choices of a "Rate" menu for the items at [locations].
   List<NativeMenuItem> ratingItems(List<String> locations) =>
-      AmpedMenus.ratingItems(
+      LibraryMenu.ratingItems(
         ratings,
         localizations,
         locations,
@@ -971,15 +970,15 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
           onSelected: () => unawaited(addUrl()),
         ),
       ],
-      ClassicMenu.playlistRemove => AmpedMenus.playlistRemove(playlist, text),
-      ClassicMenu.playlistRemoveMisc => AmpedMenus.playlistRemoveMisc(
+      ClassicMenu.playlistRemove => PlaylistMenu.remove(playlist, text),
+      ClassicMenu.playlistRemoveMisc => PlaylistMenu.removeMisc(
         playlist,
         text,
       ),
-      ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(playlist, text),
+      ClassicMenu.playlistSelect => PlaylistMenu.select(playlist, text),
       // File info has nothing to choose from on a phone: it opens at once.
       ClassicMenu.playlistMisc => [
-        for (final item in AmpedMenus.playlistMisc(
+        for (final item in PlaylistMenu.misc(
           playlist,
           text,
           onFileInfo: () => unawaited(showSelectedFileInfo()),
@@ -992,12 +991,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
                 )
               : item,
       ],
-      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
+      ClassicMenu.playlistFileInfo => PlaylistMenu.fileInfo(
         text,
         onFileInfo: () => unawaited(showSelectedFileInfo()),
       ),
-      ClassicMenu.playlistSort => AmpedMenus.playlistSort(playlist, text),
-      ClassicMenu.playlistMiscOptions => AmpedMenus.playlistMiscOptions(
+      ClassicMenu.playlistSort => PlaylistMenu.sort(playlist, text),
+      ClassicMenu.playlistMiscOptions => PlaylistMenu.miscOptions(
         playlist,
         text,
         onRebuildTitles: _rebuildTitles,

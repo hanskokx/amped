@@ -399,7 +399,7 @@ class ShellWasabiHost implements WasabiHost {
         shell.requests.showCurrentFileInfo();
       case "TRACKMENU":
         shell.showMenu(
-          AmpedMenus.playlistFileInfo(
+          PlaylistMenu.fileInfo(
             shell.localizations,
             onFileInfo: shell.requests.showCurrentFileInfo,
           ),

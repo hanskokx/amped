@@ -1,4 +1,5 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
@@ -79,32 +80,32 @@ class ShellClassicHost implements ClassicHost {
       ClassicMenu.eqPresets => AmpedMenus.eqPresets(shell),
       ClassicMenu.playlistContext => AmpedMenus.playlistContext(shell),
       ClassicMenu.playlistAdd => AmpedMenus.playlistAdd(shell),
-      ClassicMenu.playlistRemove => AmpedMenus.playlistRemove(
+      ClassicMenu.playlistRemove => PlaylistMenu.remove(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistRemoveMisc => AmpedMenus.playlistRemoveMisc(
+      ClassicMenu.playlistRemoveMisc => PlaylistMenu.removeMisc(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(
+      ClassicMenu.playlistSelect => PlaylistMenu.select(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistMisc => AmpedMenus.playlistMisc(
+      ClassicMenu.playlistMisc => PlaylistMenu.misc(
         playlist,
         shell.localizations,
         onFileInfo: shell.requests.showSelectedFileInfo,
       ),
-      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
+      ClassicMenu.playlistFileInfo => PlaylistMenu.fileInfo(
         shell.localizations,
         onFileInfo: shell.requests.showSelectedFileInfo,
       ),
-      ClassicMenu.playlistSort => AmpedMenus.playlistSort(
+      ClassicMenu.playlistSort => PlaylistMenu.sort(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistMiscOptions => AmpedMenus.playlistMiscOptions(
+      ClassicMenu.playlistMiscOptions => PlaylistMenu.miscOptions(
         playlist,
         shell.localizations,
       ),

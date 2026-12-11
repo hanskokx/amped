@@ -290,3 +290,15 @@ The Skins menu test no longer needs a fake shell. Still in `AmpedMenus`: the
 playlist and library context menus, the Options and Playback menus, the dock
 and tray menus, and the video and album-art menus. Each moves the same way as
 its feature's other shell dependencies are replaced by arguments.
+
+### Playlist and Media Library menus
+
+The playlist window's button menus (Remove, Select, Misc, Sort, File Info)
+take no shell, so they moved as they were into `PlaylistMenu`
+(`amped_playlist`). The Media Library's menus (a track's context menu, a
+saved playlist's, the File menu and the rating choices) moved into
+`LibraryMenu` (`amped_library_browser`). They need a lot from the app, so they
+take a small contract, `LibraryMenuActions`, which the shell answers through
+`ShellLibraryMenuActions`; the same pattern as `SkinsPreferencesHost`.
+`AmpedMenus` keeps the menus that still read the player and the windows: Main,
+Options, Playback, the dock and tray menus, Video and album art.

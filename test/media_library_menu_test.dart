@@ -1,7 +1,7 @@
 import "dart:ui" show Locale;
 
-import "package:amped/src/app/amped_menus.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
@@ -9,7 +9,7 @@ void main() {
 
   List<String> run({required bool open}) {
     final calls = <String>[];
-    final items = AmpedMenus.mediaLibraryFileItems(
+    final items = LibraryMenu.fileItems(
       localizations: localizations,
       libraryOpen: open,
       onNew: () => calls.add("new"),
@@ -37,7 +37,7 @@ void main() {
   });
 
   test("ML_File offers closing the library when it is open", () {
-    final items = AmpedMenus.mediaLibraryFileItems(
+    final items = LibraryMenu.fileItems(
       localizations: localizations,
       libraryOpen: true,
       onNew: () {},

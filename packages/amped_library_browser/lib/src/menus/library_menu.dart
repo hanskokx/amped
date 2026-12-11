@@ -1,0 +1,272 @@
+import "dart:async";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:flutter/foundation.dart" show VoidCallback;
+import "package:window_dock/window_dock.dart";
+
+/// What the Media Library's menus ask of the app.
+abstract interface class LibraryMenuActions {
+  AppLocalizations get localizations;
+  LibrarySourceManager get sources;
+  MediaLibrary get library;
+  Ratings get ratings;
+  SavedPlaylists get savedPlaylists;
+
+  /// Opens [paths] in the player: playing them, or adding them to the
+  /// playlist.
+  Future<void> openPaths(List<String> paths, {required bool play});
+  void revealPaths(List<String> paths);
+  void showEditMetadata(List<String> paths);
+  void showFileInfo(List<String> paths);
+
+  /// Adds [paths] to the saved playlist [id], or to a new one when null.
+  Future<void> addToSavedPlaylist(int? id, List<String> paths);
+  Future<void> openSavedPlaylist(int id, {required bool play});
+  Future<void> renameSavedPlaylist(int id);
+  Future<void> duplicateSavedPlaylist(int id);
+  Future<void> exportSavedPlaylist(int id);
+  Future<void> deleteSavedPlaylist(int id);
+}
+
+/// The menus of the Media Library: its tracks, its saved playlists and its
+/// File menu.
+abstract final class LibraryMenu {
+  /// The Media Library's menu for the tracks at [paths] (right-click): what
+  /// the playlist's context menu offers for files, plus playing and
+  /// enqueueing them and removing them from the library. The labels are
+  /// singular for one track and plural for several.
+  static List<NativeMenuItem> context(
+    LibraryMenuActions shell,
+    List<String> paths,
+  ) {
+    final localizations = shell.localizations;
+    final count = paths.length;
+    final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
+    // Tracks of a server are no files here: there is nothing to remove from
+    // the library, tag or reveal, and the playlists are generated from the
+    // local library.
+    final fromServer = paths.any(SourceLocation.isSource);
+    return [
+      NativeMenuItem(
+        label: localizations.mlMenuPlay(count),
+        shortcut: "Enter",
+        onSelected: () => unawaited(shell.openPaths(paths, play: true)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuEnqueue(count),
+        onSelected: () => unawaited(shell.openPaths(paths, play: false)),
+      ),
+      if (!fromServer) const NativeMenuItem.separator(),
+      if (!fromServer)
+        NativeMenuItem(
+          label: localizations.mlMenuGenerate,
+          children: [
+            for (final (criterion, label) in [
+              (PlaylistCriterion.similar, localizations.mlGenerateSimilar),
+              (PlaylistCriterion.artist, localizations.mlGenerateSameArtist),
+              (PlaylistCriterion.album, localizations.mlGenerateSameAlbum),
+              (PlaylistCriterion.genre, localizations.mlGenerateSameGenre),
+            ])
+              NativeMenuItem(
+                label: label,
+                onSelected: () => unawaited(
+                  shell.openPaths(
+                    PlaylistGenerator.generate(
+                      library: shell.library.tracks,
+                      seeds: [
+                        for (final track in shell.library.tracks)
+                          if (paths.contains(track.path)) track,
+                      ],
+                      criterion: criterion,
+                    ),
+                    play: true,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      NativeMenuItem(
+        label: localizations.mlMenuAddToPlaylist,
+        children: [
+          NativeMenuItem(
+            label: localizations.mlMenuNewPlaylist,
+            onSelected: () => unawaited(shell.addToSavedPlaylist(null, paths)),
+          ),
+          if (shell.savedPlaylists.playlists.isNotEmpty)
+            const NativeMenuItem.separator(),
+          for (final playlist in shell.savedPlaylists.playlists)
+            NativeMenuItem(
+              label: playlist.name,
+              onSelected: () => unawaited(
+                shell.addToSavedPlaylist(playlist.id, paths),
+              ),
+            ),
+        ],
+      ),
+      if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: books
+              ? localizations.mlMenuMarkBookPlayed(count)
+              : localizations.mlMenuMarkPlayed(count),
+          onSelected: () =>
+              unawaited(shell.sources.markPlayed(paths, played: true)),
+        ),
+        NativeMenuItem(
+          label: books
+              ? localizations.mlMenuMarkBookUnplayed(count)
+              : localizations.mlMenuMarkUnplayed(count),
+          onSelected: () =>
+              unawaited(shell.sources.markPlayed(paths, played: false)),
+        ),
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: books
+              ? localizations.mlMenuRefreshBooks
+              : localizations.mlMenuRefreshPodcast,
+          onSelected: () {
+            for (final id in LibrarySourceManager.sourcesOf(paths)) {
+              unawaited(shell.sources.reload(id));
+            }
+          },
+        ),
+      ],
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.mlMenuRate(count),
+        children: ratingItems(shell.ratings, localizations, paths),
+      ),
+      if (!fromServer) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: localizations.mlMenuRemove(count),
+          onSelected: () => unawaited(shell.library.remove(paths)),
+        ),
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: localizations.mlMenuEditMetadata(count),
+          onSelected: () => shell.showEditMetadata(paths),
+        ),
+        NativeMenuItem(
+          label: localizations.mlMenuFileInfo(count),
+          onSelected: () => shell.showFileInfo(paths),
+        ),
+        NativeMenuItem(label: localizations.mlMenuBookmark(count)),
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: localizations.mlMenuExplore(count),
+          onSelected: () => shell.revealPaths(paths),
+        ),
+      ],
+    ];
+  }
+
+  /// The context menu of a saved playlist in the Media Library's tree.
+  static List<NativeMenuItem> savedPlaylistContext(
+    LibraryMenuActions shell,
+    int id,
+  ) {
+    final localizations = shell.localizations;
+    return [
+      NativeMenuItem(
+        label: localizations.mlMenuPlay(2),
+        onSelected: () => unawaited(shell.openSavedPlaylist(id, play: true)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuEnqueue(2),
+        onSelected: () => unawaited(shell.openSavedPlaylist(id, play: false)),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.mlMenuRenamePlaylist,
+        onSelected: () => unawaited(shell.renameSavedPlaylist(id)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuDuplicatePlaylist,
+        onSelected: () => unawaited(shell.duplicateSavedPlaylist(id)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuExportPlaylist,
+        onSelected: () => unawaited(shell.exportSavedPlaylist(id)),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.mlMenuDeletePlaylist,
+        onSelected: () => unawaited(shell.deleteSavedPlaylist(id)),
+      ),
+    ];
+  }
+
+  /// The choices of a "Rate" menu for the items at [locations]: five stars
+  /// down to none, with the rating they all have checked, or each of theirs
+  /// marked when they differ. [starsLabel] writes a rating of one star or
+  /// more; [onRate] rates instead of [ratings] alone.
+  static List<NativeMenuItem> ratingItems(
+    Ratings ratings,
+    AppLocalizations localizations,
+    List<String> locations, {
+    String Function(int stars)? starsLabel,
+    Future<void> Function(List<String> locations, int stars)? onRate,
+  }) {
+    final current = {
+      for (final location in locations) ratings.ratingOf(location),
+    };
+    final rate = onRate ?? ratings.rate;
+    return [
+      for (var stars = maxRating; stars >= 0; stars--)
+        NativeMenuItem(
+          label: stars == 0
+              ? localizations.noRating
+              : starsLabel?.call(stars) ?? "*" * stars,
+          checkable: true,
+          checked: current.length == 1 && current.contains(stars),
+          mixed: current.length > 1 && current.contains(stars),
+          onSelected: locations.isEmpty
+              ? null
+              : () => unawaited(rate(locations, stars)),
+        ),
+    ];
+  }
+
+  /// The entries of [mediaLibraryFile], with what they do passed in.
+  static List<NativeMenuItem> fileItems({
+    required AppLocalizations localizations,
+    required bool libraryOpen,
+    required VoidCallback onNew,
+    required VoidCallback onImport,
+    required VoidCallback onExport,
+    required VoidCallback onAddMedia,
+    required VoidCallback onAddPlaylist,
+    required VoidCallback onToggleLibrary,
+  }) => [
+    NativeMenuItem(
+      label: localizations.mlNewPlaylist,
+      shortcut: "Shift+Ins",
+      onSelected: onNew,
+    ),
+    NativeMenuItem(
+      label: localizations.mlImportPlaylist,
+      onSelected: onImport,
+    ),
+    NativeMenuItem(
+      label: localizations.mlExportPlaylist,
+      onSelected: onExport,
+    ),
+    const NativeMenuItem.separator(),
+    NativeMenuItem(label: localizations.mlAddMedia, onSelected: onAddMedia),
+    NativeMenuItem(
+      label: localizations.mlAddPlaylist,
+      onSelected: onAddPlaylist,
+    ),
+    const NativeMenuItem.separator(),
+    NativeMenuItem(
+      label: libraryOpen
+          ? localizations.mlCloseLibrary
+          : localizations.mlOpenLibrary,
+      shortcut: "Alt+L",
+      onSelected: onToggleLibrary,
+    ),
+  ];
+}

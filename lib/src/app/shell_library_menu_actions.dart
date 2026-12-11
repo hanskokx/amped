@@ -1,0 +1,55 @@
+import "dart:async";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+
+import "amped_shell.dart";
+
+/// What the Media Library's menus ask of the app, answered by the shell.
+class ShellLibraryMenuActions implements LibraryMenuActions {
+  ShellLibraryMenuActions(this._shell);
+
+  final AmpedShell _shell;
+
+  @override
+  AppLocalizations get localizations => _shell.localizations;
+  @override
+  LibrarySourceManager get sources => _shell.sources;
+  @override
+  MediaLibrary get library => _shell.library;
+  @override
+  Ratings get ratings => _shell.ratings;
+  @override
+  SavedPlaylists get savedPlaylists => _shell.savedPlaylists;
+
+  @override
+  Future<void> openPaths(List<String> paths, {required bool play}) =>
+      _shell.files.openPaths(paths, play: play);
+  @override
+  void revealPaths(List<String> paths) => _shell.files.revealPaths(paths);
+  @override
+  void showEditMetadata(List<String> paths) =>
+      _shell.requests.showEditMetadataFor(paths);
+  @override
+  void showFileInfo(List<String> paths) => _shell.requests.showFileInfo(paths);
+
+  @override
+  Future<void> addToSavedPlaylist(int? id, List<String> paths) =>
+      _shell.libraryActions.addToSavedPlaylist(id, paths);
+  @override
+  Future<void> openSavedPlaylist(int id, {required bool play}) =>
+      _shell.libraryActions.openSavedPlaylist(id, play: play);
+  @override
+  Future<void> renameSavedPlaylist(int id) =>
+      _shell.libraryActions.renameSavedPlaylist(id);
+  @override
+  Future<void> duplicateSavedPlaylist(int id) =>
+      _shell.libraryActions.duplicateSavedPlaylist(id);
+  @override
+  Future<void> exportSavedPlaylist(int id) =>
+      _shell.libraryActions.exportSavedPlaylist(id);
+  @override
+  Future<void> deleteSavedPlaylist(int id) =>
+      _shell.libraryActions.deleteSavedPlaylist(id);
+}

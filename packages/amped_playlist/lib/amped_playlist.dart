@@ -4,4 +4,5 @@ library;
 export "src/bloc/playlist_search_bloc.dart";
 export "src/classes/playlist.dart";
 export "src/classes/playlist_search.dart";
+export "src/menus/playlist_menu.dart";
 export "src/screens/playlist_search_page.dart";

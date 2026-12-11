@@ -7,7 +7,6 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
 
-import "amped_menus.dart";
 import "amped_shell.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
@@ -178,11 +177,13 @@ class LibraryContent extends StatelessWidget {
               onImportPlaylists: () =>
                   unawaited(shell.libraryActions.importPlaylists()),
               onPlaylistMenu: (id) => shell.showMenu(
-                AmpedMenus.savedPlaylistContext(shell, id),
+                LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                 null,
               ),
-              onContextMenu: (paths) =>
-                  shell.showMenu(AmpedMenus.libraryContext(shell, paths), null),
+              onContextMenu: (paths) => shell.showMenu(
+                LibraryMenu.context(shell.libraryMenus, paths),
+                null,
+              ),
             ),
           ),
         ),
