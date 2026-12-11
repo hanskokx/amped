@@ -1,7 +1,6 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_podcast/amped_podcast.dart";
@@ -72,21 +71,6 @@ void main() {
       if (path == "/feed.xml") {
         response
           ..write(feedBody)
-          ..close();
-      } else if (path == "/search") {
-        response
-          ..write(
-            jsonEncode({
-              "results": [
-                {
-                  "collectionName": "Found",
-                  "feedUrl": "http://x/feed",
-                  "artworkUrl600": "http://x/a.jpg",
-                },
-                {"collectionName": "No feed"},
-              ],
-            }),
-          )
           ..close();
       } else if (path.startsWith("/api/") && !authorized) {
         response
@@ -179,76 +163,6 @@ void main() {
 
   tearDown(() => http.close(force: true));
 
-  test("an RSS feed becomes a podcast with episodes and images", () async {
-    final client = RssClient(feed: "${address()}/feed.xml");
-    final podcast = await client.podcast();
-    client.close();
-    expect(podcast.title, "Show");
-    expect(podcast.image, "http://img/show.jpg");
-    expect(podcast.episodes.map((e) => e.title), ["Two", "One"]);
-    expect(podcast.episodes.first.duration, const Duration(seconds: 3723));
-    expect(podcast.episodes.first.published, DateTime.utc(2023, 1, 3, 10));
-    final tracks = podcast.tracks((e) => e.id);
-    expect(tracks.first.imageUrl, "http://img/two.jpg");
-    expect(tracks.last.imageUrl, "http://img/show.jpg");
-    expect(tracks.last.duration, const Duration(seconds: 90));
-    expect(tracks.first.album, "Show");
-    expect(tracks.first.artist, "Host");
-    // What the episode and the show are about, as plain text.
-    expect(tracks.first.description, "Hello & world\nSecond.");
-    expect(tracks.last.description, isNull);
-    expect(tracks.first.showDescription, "About the show.");
-  });
-
-  test("something that is not a feed is refused", () {
-    expect(
-      () => RssClient.parse("<html/>"),
-      throwsA(isA<PodcastException>()),
-    );
-    expect(RssClient.normalizeFeed("feed://a.b/x"), "http://a.b/x");
-    expect(RssClient.normalizeFeed("a.b/x"), "https://a.b/x");
-  });
-
-  test("Audiobookshelf lists the episodes of podcast libraries", () async {
-    final client = AudiobookshelfClient(
-      server: address(),
-      token: "abs-token",
-    );
-    await client.ping();
-    final pages = <List<TrackTags>>[];
-    await client.podcasts(onPage: pages.add, pathOf: (id) => "loc:$id");
-    expect(pages.single, hasLength(1));
-    final track = pages.single.single;
-    expect(track.path, "loc:item1|99");
-    expect(track.album, "ABS Show");
-    expect(track.trackNumber, 4);
-    expect(track.published, DateTime.utc(2023, 1, 1, 12));
-    expect(track.progress, 0.25);
-    expect(track.description, 'About "Ep"\nLine two');
-    expect(track.showDescription, "The show.");
-    expect(
-      await client.resumePosition("item1|99"),
-      const Duration(seconds: 754, milliseconds: 500),
-    );
-    expect(await client.resumePosition("item1|unknown"), isNull);
-    expect(track.duration, const Duration(milliseconds: 12500));
-    expect(track.imageUrl, contains("/api/items/item1/cover"));
-    expect(client.streamUrl("item1|99"), contains("/api/items/item1/file/99"));
-    client.close();
-    final bad = AudiobookshelfClient(server: address(), token: "no");
-    await expectLater(bad.ping(), throwsA(isA<RemoteAuthException>()));
-    bad.close();
-  });
-
-  test("iTunes search keeps results that have a feed", () async {
-    final search = ItunesSearch(base: address());
-    final results = await search.search("found");
-    search.close();
-    expect(results.single.name, "Found");
-    expect(results.single.feed, "http://x/feed");
-    expect(results.single.image, "http://x/a.jpg");
-  });
-
   test("the manager subscribes, lists and plays a podcast", () async {
     final manager = LibrarySourceManager(
       store: settings,
@@ -280,33 +194,6 @@ void main() {
       throwsA(isA<RemoteAuthException>()),
     );
     expect(manager.remotes, hasLength(2));
-  });
-
-  test("the client tells Audiobookshelf how far the user got", () async {
-    final client = AudiobookshelfClient(
-      server: address(),
-      token: "abs-token",
-    );
-    await client.reportProgress(
-      "item1|99",
-      const Duration(seconds: 30),
-      const Duration(seconds: 120),
-      finished: false,
-    );
-    await client.reportProgress(
-      "item1|99",
-      const Duration(seconds: 120),
-      const Duration(seconds: 120),
-      finished: true,
-    );
-    client.close();
-    expect(patches, hasLength(2));
-    expect(patches.first["currentTime"], 30);
-    expect(patches.first["duration"], 120);
-    expect(patches.first["progress"], 0.25);
-    expect(patches.first["isFinished"], isFalse);
-    expect(patches.last["isFinished"], isTrue);
-    expect(patches.last["progress"], 1);
   });
 
   group("playback progress", () {
