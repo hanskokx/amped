@@ -60,6 +60,8 @@ dependencies:
     path: packages/amped_tray
   amped_updates:
     path: packages/amped_updates
+  amped_video_cast:
+    path: packages/amped_video_cast
   amped_vis:
     path: packages/amped_vis
   amped_vis_studio:

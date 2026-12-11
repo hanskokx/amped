@@ -2,13 +2,13 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
 import "../player/video_engine.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
-import "cast_button.dart";
 import "fullscreen_video_controls.dart";
 
 /// The playing video's picture, scaled to fit (keeping its shape) on black;
@@ -123,7 +123,11 @@ class _VideoViewState extends State<VideoView> {
                                 opacity: _hovering ? 1 : 0,
                                 duration: const Duration(milliseconds: 200),
                                 child: SkinNoWindowDrag(
-                                  child: CastButton(shell: shell, size: 18),
+                                  child: CastButton(
+                                    cast: shell.chromecast,
+                                    onCast: shell.castTo,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),

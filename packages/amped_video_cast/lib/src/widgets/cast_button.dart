@@ -1,24 +1,28 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
-import "../player/video_cast.dart";
-import "amped_shell.dart";
-import "fullscreen_video_controls.dart";
+import "../services/video_cast.dart";
 
 /// The Chromecast button of the video: it opens the list of devices to play
 /// the video on, and, while it plays on one, the way back.
 class CastButton extends StatefulWidget {
   const CastButton({
-    required this.shell,
+    required this.cast,
+    required this.onCast,
     this.size = 28,
     this.onActivity,
     super.key,
   });
 
-  final AmpedShell shell;
+  /// The cast the button shows and starts.
+  final VideoCastController cast;
+
+  /// Plays what is playing on the chosen device.
+  final Future<void> Function(CastTarget target) onCast;
   final double size;
 
   /// Called when something is pressed, so the controls stay shown.
@@ -33,26 +37,26 @@ class _CastButtonState extends State<CastButton> {
 
   void _toggle() {
     setState(() => _open = !_open);
-    if (_open) widget.shell.chromecast.discover();
+    if (_open) widget.cast.discover();
     widget.onActivity?.call();
   }
 
   void _cast(CastTarget target) {
     setState(() => _open = false);
     widget.onActivity?.call();
-    unawaited(widget.shell.castTo(target));
+    unawaited(widget.onCast(target));
   }
 
   void _stop() {
     setState(() => _open = false);
-    widget.shell.chromecast.stop();
+    unawaited(widget.cast.stop());
     widget.onActivity?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final cast = widget.shell.chromecast;
+    final cast = widget.cast;
     return ListenableBuilder(
       listenable: cast,
       builder: (context, _) {

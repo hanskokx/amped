@@ -1,0 +1,30 @@
+name: amped_video_cast
+description: >-
+  Playing a video on a Chromecast: finding devices, the session, and the
+  button that picks one.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_l10n:
+    path: ../amped_l10n
+  amped_logging:
+    path: ../amped_logging
+  amped_media_source:
+    path: ../amped_media_source
+  amped_shared_ui:
+    path: ../amped_shared_ui
+  dart_cast:
+    path: ../dart_cast
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

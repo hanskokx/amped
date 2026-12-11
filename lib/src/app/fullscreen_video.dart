@@ -1,11 +1,11 @@
 import "dart:async";
 
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
 import "../common/amped_dialog.dart";
 import "amped_shell.dart";
-import "cast_button.dart";
 import "fullscreen_video_controls.dart";
 import "video_view.dart";
 
@@ -125,7 +125,11 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
                 child: AnimatedOpacity(
                   opacity: _shown ? 1 : 0,
                   duration: const Duration(milliseconds: 250),
-                  child: CastButton(shell: widget.shell, onActivity: _wake),
+                  child: CastButton(
+                    cast: widget.shell.chromecast,
+                    onCast: widget.shell.castTo,
+                    onActivity: _wake,
+                  ),
                 ),
               ),
             ),
