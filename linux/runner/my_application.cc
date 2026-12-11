@@ -29,8 +29,8 @@ static void set_default_window_icon()
   g_autofree gchar *executable_directory =
       g_path_get_dirname(executable_path);
   g_autofree gchar *icon_path = g_build_filename(
-      executable_directory, "data", "flutter_assets", "assets", "icons",
-      "amped_tray.png", nullptr);
+      executable_directory, "data", "flutter_assets", "packages",
+      "amped_system_tray", "assets", "icons", "amped_tray.png", nullptr);
   gtk_window_set_default_icon_from_file(icon_path, nullptr);
   // Falls back to the themed icon once the .desktop entry is installed.
   if (!g_file_test(icon_path, G_FILE_TEST_EXISTS))

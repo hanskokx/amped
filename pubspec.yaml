@@ -149,5 +149,3 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
-    - assets/images/
-    - assets/images/logos/

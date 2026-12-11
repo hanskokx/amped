@@ -79,6 +79,7 @@ class SourceTypeLogo extends StatelessWidget {
   /// [currentColor] fills what the logo leaves to the app to color.
   Widget _logo(String name, {Color? currentColor}) => SvgPicture.asset(
     "assets/images/logos/$name.svg",
+    package: "amped_library",
     width: width,
     theme: currentColor == null ? null : SvgTheme(currentColor: currentColor),
   );

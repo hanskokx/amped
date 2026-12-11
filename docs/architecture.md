@@ -685,8 +685,8 @@ bundle has. Because a package's own tests don't see those keys, the loader
 tests serve fake manifests, while tests that need the real archive read the
 file from the package (or, across packages, from `../<package>/assets/...`).
 
-Moved so far: the skin archives, the ClassicPro plugin and the visualizer
-presets. That let `skin_gate_test` move into `amped_skins`,
+Moved: the skin archives, the ClassicPro plugin, the visualizer presets, the
+tray icon and the source logos. That let `skin_gate_test` move into `amped_skins`,
 `playlist_search_page_test` into `amped_playlist` and `preset_store_test` into
 `amped_visualization`, and removed the duplicated base skin fixtures.
 
@@ -698,4 +698,14 @@ through its dependency on `amped_preset` instead of copying files in
 `tool/build_studio.sh`. The website and CI path filters already watch
 `packages/amped_preset/**`.
 
-Still in the app's `assets/`: the tray and file type icons and the logos.
+The tray icon is in `amped_system_tray` and the source logos (Plex, Jellyfin,
+Navidrome, Audiobookshelf, SoundCloud) in `amped_library`, which loads them
+with `SvgPicture.asset(..., package: "amped_library")`. The tray icon is also
+the Linux window icon, which `linux/runner/my_application.cc` reads from
+`flutter_assets/packages/amped_system_tray/assets/icons/`, so that path has to
+move with the file.
+
+Still in the app's `assets/icons`: the file type icons (`document_*`,
+`guitar_*`, `skull_*`, `preset_*`), which the operating system's file
+registration and the installers use, and the About window's icon. They belong
+to the app, not to a feature.

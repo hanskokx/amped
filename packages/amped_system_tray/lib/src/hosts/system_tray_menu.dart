@@ -11,7 +11,8 @@ class SystemTrayMenu {
   SystemTrayMenu({TrayHost? host})
     : _host = host ?? TrayHost.native() ?? TrayManagerHost();
 
-  static const String _iconAsset = "assets/icons/amped_tray.png";
+  static const String _iconAsset =
+      "packages/amped_system_tray/assets/icons/amped_tray.png";
 
   final TrayHost _host;
   bool _started = false;
