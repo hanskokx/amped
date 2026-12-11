@@ -231,6 +231,11 @@ $dialogues""";
   static String injectTimestampMap(String vtt, int mpegTsPts) {
     final header = "X-TIMESTAMP-MAP=MPEGTS:$mpegTsPts,LOCAL:00:00:00.000";
     // Insert after WEBVTT header line
-    return vtt.replaceFirst(RegExp(r"(WEBVTT[^\n]*\n)"), "\$1$header\n");
+    // replaceFirst does not expand group references, so the header line is
+    // put back by hand.
+    return vtt.replaceFirstMapped(
+      RegExp(r"(WEBVTT[^\n]*\n)"),
+      (match) => "${match[1]}$header\n",
+    );
   }
 }
