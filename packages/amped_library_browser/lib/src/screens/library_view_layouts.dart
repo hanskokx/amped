@@ -32,21 +32,59 @@ abstract interface class _LayoutHost {
   /// The rows of the play statistics list [list].
   List<PlayRow> statRows(PlayList list);
 
+  /// The search field and its focus.
+  TextEditingController get query;
+  FocusNode get queryFocus;
+
+  /// The table of the episodes, which the arrow keys scroll.
+  GlobalKey<_TrackTableState> get podcastTable;
+
+  /// The widths of the columns, as shown.
+  Map<LibraryColumn, double> get widths;
+
+  /// The rating of [track], as the ratings have it.
+  int ratingOf(TrackTags track);
+
+  /// What an empty [source] says.
+  String emptyText(LibrarySource? source);
+
+  /// Opens the context menu for the tracks of a row of a panel.
+  void panelMenu(String panel, String name, List<TrackTags> all);
+
+  /// Lays the audiobooks or podcasts out as [layout].
+  void setBookLayout(MusicLayout layout);
+
+  /// What to sort by, as the headings do, for where they are swiped out of
+  /// sight.
+  List<NativeMenuItem> sortChoices(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+    bool arrow = true,
+  });
+
+  /// By touch: the button that opens [sortChoices].
+  Widget sortButton(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  });
+
+  /// By touch: the buttons beside the layout buttons of the source shown.
+  List<Widget> tools(Widget sort);
+
   _Picks get picks;
   _Panels get panels;
 
   /// How the view is sorted, laid out and filtered, including how the split
   /// layout shares its room.
   _ViewSettings get viewSettings;
-  void resizePanels(
-    String key,
-    int count,
-    int divider,
-    double moved,
-    double width,
-    List<double> leasts,
-  );
-  void moveSplit(double moved);
 
   /// The size of the covers of [kind], or [fallback] when never changed.
   double coverSize(String kind, double fallback);
@@ -131,23 +169,66 @@ class _StateHost implements _LayoutHost {
   List<PlayRow> statRows(PlayList list) => _state._statRows(list);
 
   @override
+  TextEditingController get query => _state._query;
+  @override
+  FocusNode get queryFocus => _state._queryFocus;
+  @override
+  GlobalKey<_TrackTableState> get podcastTable => _state._podcastTable;
+  @override
+  Map<LibraryColumn, double> get widths => _state._widths;
+  @override
+  int ratingOf(TrackTags track) => _state._ratingOf(track);
+  @override
+  String emptyText(LibrarySource? source) => _state._emptyText(source);
+  @override
+  void panelMenu(String panel, String name, List<TrackTags> all) =>
+      _state._panelMenu(panel, name, all);
+  @override
+  void setBookLayout(MusicLayout layout) => _state._setBookLayout(layout);
+  @override
+  List<NativeMenuItem> sortChoices(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+    bool arrow = true,
+  }) => _state._sortChoices(
+    columns,
+    sorted,
+    ascending,
+    onSort,
+    music: music,
+    audiobooks: audiobooks,
+    arrow: arrow,
+  );
+  @override
+  Widget sortButton(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  }) => _state._sortButton(
+    columns,
+    sorted,
+    ascending,
+    onSort,
+    music: music,
+    audiobooks: audiobooks,
+  );
+  @override
+  List<Widget> tools(Widget sort) => _state._tools(sort);
+
+  @override
   _Picks get picks => _state._picks;
   @override
   _Panels get panels => _state._panels;
 
   @override
   _ViewSettings get viewSettings => _state._viewSettings;
-  @override
-  void resizePanels(
-    String key,
-    int count,
-    int divider,
-    double moved,
-    double width,
-    List<double> leasts,
-  ) => _state._resizePanels(key, count, divider, moved, width, leasts);
-  @override
-  void moveSplit(double moved) => _state._moveSplit(moved);
 
   @override
   double coverSize(String kind, double fallback) =>
@@ -412,16 +493,17 @@ class _SplitLayout extends StatelessWidget {
       colors: colors,
       panels: splitPanels!,
       weights: host.viewSettings.splitShares[isMovies ? "movies" : "music"],
-      onWeights: (divider, moved, width, leasts) => host.resizePanels(
-        isMovies ? "movies" : "music",
-        2,
-        divider,
-        moved,
-        width,
-        leasts,
-      ),
+      onWeights: (divider, moved, width, leasts) =>
+          host.viewSettings.resizePanels(
+            isMovies ? "movies" : "music",
+            2,
+            divider,
+            moved,
+            width,
+            leasts,
+          ),
       fraction: host.viewSettings.splitFraction,
-      onMoved: host.moveSplit,
+      onMoved: host.viewSettings.moveSplit,
       focus: host.panels.focus,
       onFocus: host.panels.focusOn,
       scrollOf: host.panels.scrollOf,
@@ -455,7 +537,7 @@ class _MovieCoversLayout extends StatelessWidget {
             moved,
             width,
             leasts,
-          ) => host.resizePanels(
+          ) => host.viewSettings.resizePanels(
             "movies",
             2,
             divider,
@@ -464,7 +546,7 @@ class _MovieCoversLayout extends StatelessWidget {
             leasts,
           ),
       fraction: host.viewSettings.splitFraction,
-      onMoved: host.moveSplit,
+      onMoved: host.viewSettings.moveSplit,
       focus: host.panels.focus,
       onFocus: host.panels.focusOn,
       scrollOf: host.panels.scrollOf,

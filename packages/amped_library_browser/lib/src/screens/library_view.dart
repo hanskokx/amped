@@ -243,7 +243,10 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// How the view is sorted, laid out and filtered, and the widths the user
   /// dragged things to.
-  final _ViewSettings _viewSettings = _ViewSettings();
+  late final _ViewSettings _viewSettings = _ViewSettings(
+    changed: (change) => setState(change),
+    remember: _remember,
+  );
 
   /// What is picked in the panels.
   late final _Picks _picks = _Picks(
@@ -449,21 +452,6 @@ class _LibraryViewState extends State<LibraryView> {
       hiddenColumns: {..._viewSettings.hiddenColumns},
     ),
   );
-
-  /// Makes the details panel [more] taller (less, when negative), never
-  /// shorter than it usually is and never more than [most] taller.
-  void _growDetails(double more, double most) => setState(() {
-    _viewSettings.detailsExtra = (_viewSettings.detailsExtra + more).clamp(
-      0,
-      max(0, most),
-    );
-    _remember();
-  });
-
-  void _toggleCover() => setState(() {
-    _viewSettings.coverCollapsed = !_viewSettings.coverCollapsed;
-    _remember();
-  });
 
   void _takeSearchRequest() {
     final request = LibraryView.searchRequest.value;
@@ -696,11 +684,6 @@ class _LibraryViewState extends State<LibraryView> {
         CoverGrid.minTileWidth,
         CoverGrid.maxTileWidth,
       );
-
-  void _setCoverSize(String kind, double size) => setState(() {
-    _viewSettings.coverSizes = {..._viewSettings.coverSizes, kind: size};
-    _remember();
-  });
 
   void _setLayout(MusicLayout layout) => setState(() {
     if (_source?.movies ?? false) {
@@ -1011,12 +994,13 @@ class _LibraryViewState extends State<LibraryView> {
                     );
                   }
                   if (source?.podcast ?? false) {
-                    return _podcastBody(
-                      context,
-                      source: source,
-                      browsed: browsed,
-                      outer: outer,
-                      frame: frame,
+                    return frame(
+                      _PodcastBody(
+                        host: _host,
+                        source: source,
+                        browsed: browsed,
+                        outer: outer,
+                      ),
                     );
                   }
                   return _musicBody(

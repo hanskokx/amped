@@ -261,7 +261,7 @@ extension on _LibraryViewState {
                   VideoSort.added => l.mlVideoSortAdded,
                 },
                 active: _viewSettings.videoSort == sort,
-                onTap: () => _setVideoSort(sort),
+                onTap: () => _viewSettings.setVideoSort(sort),
               ),
             const _MenuEntry(
               label: "",
@@ -298,7 +298,7 @@ extension on _LibraryViewState {
                   // column is sorted; choosing it
                   // again reverses it.
                   ascending: _viewSettings.musicSortAscending,
-                  onTap: () => _sortMusicBy(column),
+                  onTap: () => _viewSettings.sortMusicBy(column),
                 ),
           ];
     return Column(
@@ -357,7 +357,7 @@ extension on _LibraryViewState {
                   : _viewSettings.musicColumns,
               _viewSettings.musicSortColumn,
               _viewSettings.musicSortAscending,
-              _sortMusicBy,
+              _viewSettings.sortMusicBy,
               music: true,
               arrow: false,
             ),
@@ -375,7 +375,7 @@ extension on _LibraryViewState {
               : _viewSettings.musicColumns,
           _viewSettings.musicSortColumn,
           _viewSettings.musicSortAscending,
-          _sortMusicBy,
+          _viewSettings.sortMusicBy,
           music: true,
         ),
       ),
@@ -390,7 +390,7 @@ extension on _LibraryViewState {
               hideLabel: widget.localizations.mlHideWatched,
               hideTip: widget.localizations.mlHideWatchedTip,
               onHide: _setHideWatched,
-              onSort: _setVideoSort,
+              onSort: _viewSettings.setVideoSort,
               onFilter: _setVideoFilter,
               onShowChoices: widget.onShowChoices,
             )
@@ -426,7 +426,7 @@ extension on _LibraryViewState {
               : "music",
           isMovies ? CoverGrid.defaultTileWidth : 92,
         ),
-        onCoverSize: (size) => _setCoverSize(
+        onCoverSize: (size) => _viewSettings.setCoverSize(
           isMovies
               ? "movies"
               : video
@@ -710,7 +710,7 @@ extension on _LibraryViewState {
             onContextMenu: (path) => _trackMenu(path, paths),
             sortColumn: _viewSettings.musicSortColumn,
             sortAscending: _viewSettings.musicSortAscending,
-            onSort: _sortMusicBy,
+            onSort: _viewSettings.sortMusicBy,
             columns: isMovies
                 ? _viewSettings.movieColumns
                 : video
@@ -727,15 +727,15 @@ extension on _LibraryViewState {
                   ]
                 : _viewSettings.musicColumns,
             widths: _widths,
-            onMoveColumn: (moved, target) => _moveColumn(
+            onMoveColumn: (moved, target) => _viewSettings.moveColumn(
               moved,
               target,
               music: true,
               movies: isMovies,
               shows: video,
             ),
-            onResizeColumn: _resizeColumn,
-            onResetColumn: _resetColumn,
+            onResizeColumn: _viewSettings.resizeColumn,
+            onResetColumn: _viewSettings.resetColumn,
           );
   }
 
@@ -757,7 +757,7 @@ extension on _LibraryViewState {
             everything,
             source?.lists ?? const {},
             sorts: _viewSettings.panelSorts,
-            onSort: _sortPanel,
+            onSort: _viewSettings.sortPanel,
             categories: _picks.categories,
             lists: _picks.lists,
             onCategory: _picks.pickCategory,
@@ -779,7 +779,7 @@ extension on _LibraryViewState {
               everything,
             ),
             sorts: _viewSettings.panelSorts,
-            onSort: _sortPanel,
+            onSort: _viewSettings.sortPanel,
             artists: _picks.artists,
             albums: _picks.albums,
             onAll: _picks.pickAll,
@@ -843,14 +843,14 @@ extension on _LibraryViewState {
           ),
           collapsed: _viewSettings.coverCollapsed,
           extra: _viewSettings.detailsExtra,
-          onGrow: _growDetails,
+          onGrow: _viewSettings.growDetails,
           onOpenArtwork: widget.onOpenArtwork == null
               ? null
               : (image) => widget.onOpenArtwork!(
                   details.title,
                   image,
                 ),
-          onToggle: _toggleCover,
+          onToggle: _viewSettings.toggleCover,
         ),
       ],
     );
