@@ -1,11 +1,11 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 /// Grid layouts that sections share.
 abstract class Columns {
   /// [count] columns of the same width.
   static GridTemplate equal(int count) => GridTemplate(
     columns: GridTracks([
-      GridTrack.repeat(TrackRepeat(count), [GridTrack(TrackSize.fr(1))]),
+      GridTrack.repeat(TrackRepeat(count), [const GridTrack(TrackSize.fr(1))]),
     ]),
   );
 
@@ -19,7 +19,7 @@ abstract class Columns {
 
   /// One column that may shrink below its content, which a wide child (such
   /// as a code listing) needs to scroll instead of stretching the page.
-  static GridTemplate get shrinkable => GridTemplate(
+  static GridTemplate get shrinkable => const GridTemplate(
     columns: GridTracks([GridTrack(TrackSize.minmax(TrackSize(Unit.zero), TrackSize.fr(1)))]),
   );
 }

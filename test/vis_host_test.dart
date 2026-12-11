@@ -3,27 +3,31 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/vis/preset_store.dart";
-import "package:amped/src/vis/vis_host.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+import "vis_test_host.dart";
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory temp;
-  late VisHost host;
+  late TestVisHost host;
 
   PresetStore store({AssetBundle? bundle}) => PresetStore(
     folder: () async => Directory("${temp.path}/presets"),
     bundle: bundle,
   );
 
-  VisHost newHost({AssetBundle? bundle}) {
-    final host = VisHost(
-      PlayerState(engine: AudioEngine()),
+  var settings = MemoryKeyValueStore();
+
+  TestVisHost newHost({AssetBundle? bundle, Map<String, Object>? saved}) {
+    final host = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      store: settings = saved == null ? settings : MemoryKeyValueStore(saved),
       presets: store(bundle: bundle),
     );
     addTearDown(host.dispose);
@@ -44,7 +48,7 @@ void main() {
   }
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_vis_host");
     host = newHost();
     await host.load();
@@ -138,9 +142,8 @@ void main() {
     (first.modules.single as VisTitledModule).showTitle = false;
     host.select(host.plugins[1], 0);
     await Future<void>.delayed(Duration.zero);
-    final prefs = await SharedPreferences.getInstance();
     expect(
-      prefs.getString("amped.vis_config.${first.id}"),
+      settings.getString("amped.vis_config.${first.id}"),
       contains('"@title":false'),
     );
   });
@@ -202,8 +205,7 @@ void main() {
 
   group("a saved selection", () {
     Future<VisHost> loadedWith(String saved) async {
-      SharedPreferences.setMockInitialValues({"amped.vis_plugin": saved});
-      final loaded = newHost();
+      final loaded = newHost(saved: {"amped.vis_plugin": saved});
       await loaded.load();
       return loaded;
     }

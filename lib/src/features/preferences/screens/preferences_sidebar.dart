@@ -2,16 +2,18 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../preferences_navigation.dart";
-import "../preferences_page.dart";
+import "../preferences_registry.dart";
 
 /// The page tree on the left of the Preferences dialog.
 class PreferencesSidebar extends StatelessWidget {
   const PreferencesSidebar({
     required this.navigation,
+    required this.registry,
     super.key,
   });
 
   final PreferencesNavigation navigation;
+  final PreferencesRegistry registry;
 
   @override
   Widget build(BuildContext context) {
@@ -22,15 +24,19 @@ class PreferencesSidebar extends StatelessWidget {
         listenable: navigation,
         builder: (context, _) => ListView(
           children: [
-            for (final page in PreferencesPage.values)
+            for (final spec in registry.pages)
               ListTile(
                 dense: true,
-                selected: page == navigation.page,
+                selected: spec.page == navigation.page,
                 contentPadding: EdgeInsets.only(
-                  left: 12.0 + page.depth * 16,
+                  left: 12.0 + registry.depthOf(spec.page) * 16,
+                  right: 8,
                 ),
-                title: Text(page.label(localizations)),
-                onTap: () => navigation.select(page),
+                leading: spec.icon == null ? null : Icon(spec.icon, size: 18),
+                horizontalTitleGap: 8,
+                minLeadingWidth: 18,
+                title: Text(spec.title(localizations)),
+                onTap: () => navigation.select(spec.page),
               ),
           ],
         ),

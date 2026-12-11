@@ -1,8 +1,8 @@
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/platform/platform.dart';
-import 'package:amped_website/home/hero/downloads/download_platform_selector.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/platform/platform.dart";
+import "package:amped_website/home/hero/downloads/download_platform_selector.dart";
+import "package:jaspr/jaspr.dart";
 
 class PlatformScope extends InheritedComponent {
   const PlatformScope({
@@ -15,7 +15,7 @@ class PlatformScope extends InheritedComponent {
 
   static PlatformInfo of(BuildContext context) {
     final scope = context.dependOnInheritedComponentOfExactType<PlatformScope>();
-    assert(scope != null, 'No PlatformScope found in context');
+    assert(scope != null, "No PlatformScope found in context");
     return scope!.info;
   }
 

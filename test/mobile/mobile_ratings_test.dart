@@ -1,22 +1,23 @@
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/player/playlist.dart";
-import "package:amped/src/player/tag_cache.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -98,11 +99,16 @@ void main() {
   late _Skins skins;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    settings = MemoryKeyValueStore();
     _Server.refuse = false;
     _Server.saved.clear();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
       remoteFactory: (config, password) => _Server(config.id),
@@ -116,14 +122,19 @@ void main() {
     skins = _Skins(
       ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
     );
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      playlist: Playlist()..tagCache = MemoryTagCache(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     shell = MobileShell(
-      player: PlayerState(
-        engine: AudioEngine(),
-        playlist: Playlist()..tagCache = MemoryTagCache(),
-      ),
+      player: phonePlayer,
       skins: skins,
       localizations: text,
-      sources: sources,
     );
     await sources.open(source);
   });
@@ -213,18 +224,26 @@ void main() {
   ) async {
     // A new run: the playlist has the track, its source isn't loaded.
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: shell.sources.credentials,
       remoteFactory: (config, password) => _Server(config.id),
     );
     await tester.runAsync(() async {
-      await sources.restore(await SharedPreferences.getInstance());
+      await sources.restore();
     });
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     final again = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
+      player: phonePlayer,
       skins: skins,
       localizations: text,
-      sources: sources,
     );
     await tester.pumpWidget(
       MaterialApp(

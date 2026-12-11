@@ -1,0 +1,364 @@
+part of "library_view.dart";
+
+/// The covers, tiles and grids the Media Library draws its panes from.
+extension on LibraryViewState {
+  /// The tracks the row [name] of the split panel [panel] stands for (all the
+  /// panel lists, when [name] is empty), among [all]: those of the artist or
+  /// author, series or book, within what the panels before it have picked.
+  List<String> _groupPaths(String panel, String name, List<TrackTags> all) {
+    bool byAuthor(TrackTags t) =>
+        _picks.artists.isEmpty || _picks.artists.contains(t.artist);
+    bool bySeries(TrackTags t) =>
+        _picks.series.isEmpty || _picks.series.contains(t.series);
+    bool named(String? value) => name.isEmpty || value == name;
+    final matches = switch (panel) {
+      "artists" ||
+      "authors" => (TrackTags t) => t.artist != null && named(t.artist),
+      "albums" =>
+        (
+          TrackTags t,
+        ) => t.album != null && named(t.album) && byAuthor(t),
+      "series" =>
+        (
+          TrackTags t,
+        ) => t.series != null && named(t.series) && byAuthor(t),
+      "books" =>
+        (
+          TrackTags t,
+        ) => t.album != null && named(t.album) && byAuthor(t) && bySeries(t),
+      _ => (TrackTags t) => false,
+    };
+    return [
+      for (final track in all)
+        if (matches(track)) track.path,
+    ];
+  }
+
+  /// The tiles of the cover grid for [all]: an album of music, a book, a
+  /// podcast or a show, or a movie by itself. [paths] are the tracks as
+  /// listed, which the arrow keys move through.
+  List<CoverItem> _coverItems(
+    List<TrackTags> all,
+    List<String> paths, {
+    required bool books,
+    required bool podcasts,
+    required bool movies,
+    required bool shows,
+  }) {
+    final l = widget.localizations;
+    if (movies) {
+      return [
+        for (final track in all)
+          CoverItem(
+            key: track.path,
+            title: track.title ?? TrackItem.label(track),
+            subtitle: "${track.year ?? ""}",
+            badge: (track.progress ?? 0) >= 1 ? "✓" : null,
+            coverPath: track.path,
+            picked: _picks.selected.contains(track.path),
+            onTap: () => _picks.selectTrack(track.path, paths),
+            onPlay: () => widget.onPlay([track.path]),
+            onMenu: () => _trackMenu(track.path, paths),
+          ),
+      ];
+    }
+    // Groups, in the order the tracks list them.
+    final groups = <String, List<TrackTags>>{};
+    String name(TrackTags t) => shows
+        ? (t.artist ?? "")
+        : (t.album ?? (books || podcasts ? "" : t.artist ?? ""));
+    for (final track in all) {
+      final key = podcasts || books || shows
+          ? name(track)
+          : "${track.artist}\u0000${track.album}";
+      (groups[key] ??= []).add(track);
+    }
+    final titles = [
+      for (final group in groups.values) name(group.first),
+    ];
+    final counts = podcasts && !books
+        ? episodeCountsOf(all, _source?.completion ?? const PodcastCompletion())
+        : const <String, ({int total, int unplayed})>{};
+    return [
+      for (final entry in groups.entries)
+        () {
+          final group = entry.value;
+          final first = group.first;
+          final title = name(first);
+          final groupPaths = [for (final t in group) t.path];
+          final bool picked;
+          final VoidCallback tap;
+          final String subtitle;
+          if (shows) {
+            picked = _picks.artists.contains(first.artist);
+            tap = () => _picks.pickArtist(title, titles);
+            subtitle = l.mlSeasonCount(
+              {
+                for (final t in group) t.album,
+              }.length,
+            );
+          } else if (books) {
+            picked = _picks.albums.contains(first.album);
+            tap = () => _picks.pickAlbumOnly(title, titles);
+            subtitle = first.artist ?? "";
+          } else if (podcasts) {
+            picked = _picks.albums.contains(first.album);
+            tap = () => _picks.pickAlbum(null, title, titles);
+            final count = counts[title];
+            subtitle = count == null
+                ? ""
+                : "${count.unplayed} (${count.total})";
+          } else {
+            picked =
+                _picks.albums.contains(first.album) &&
+                (_picks.artists.isEmpty ||
+                    _picks.artists.contains(first.artist));
+            tap = () =>
+                _picks.pickAlbum(first.artist, first.album ?? "", titles);
+            subtitle = first.artist ?? "";
+          }
+          return CoverItem(
+            key: entry.key,
+            title: title,
+            subtitle: subtitle,
+            coverPath: first.path,
+            picked: picked,
+            onTap: tap,
+            onPlay: () => widget.onPlay(groupPaths),
+            onMenu: () {
+              if (!picked) tap();
+              widget.onContextMenu(groupPaths);
+            },
+          );
+        }(),
+    ];
+  }
+
+  /// The groups of [all] by what [key] says (those without it left out), in
+  /// the order they first come.
+  Map<String, List<TrackTags>> _groupsBy(
+    List<TrackTags> all,
+    String? Function(TrackTags track) key,
+  ) {
+    final groups = <String, List<TrackTags>>{};
+    for (final track in all) {
+      final name = key(track);
+      if (name != null) (groups[name] ??= []).add(track);
+    }
+    return groups;
+  }
+
+  /// The tiles of the shows, or of the artists, of [all]: the picture of a
+  /// show or an artist, which the first of their tracks knows.
+  List<CoverItem> _artistTiles(List<TrackTags> all, {required bool shows}) {
+    final l = widget.localizations;
+    final groups = _groupsBy(all, (t) => t.artist);
+    final names = groups.keys.toList();
+    final dates = shows ? datesOfShows(all, _viewSettings.videoSort) : null;
+    if (dates != null && _viewSettings.videoSort != VideoSort.name) {
+      names.sort((a, b) {
+        final x = dates[a];
+        final y = dates[b];
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return y.compareTo(x);
+      });
+    }
+    return [
+      for (final name in names)
+        () {
+          final group = groups[name]!;
+          final first = group.first;
+          final count = {for (final t in group) t.album}.length;
+          final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
+          void tap() {
+            _picks.pickArtist(name, names);
+            _browsePage.advance();
+          }
+
+          final picked = _picks.artists.contains(name);
+          return CoverItem(
+            key: "artist:$name",
+            title: name,
+            subtitle: shows ? l.mlSeasonCount(count) : l.mlAlbumCount(count),
+            badge: watched ? "✓" : null,
+            coverPath: first.path,
+            imageUrl: shows ? first.showImageUrl : first.artistImageUrl,
+            picked: picked,
+            onTap: tap,
+            onPlay: () => widget.onPlay([for (final t in group) t.path]),
+            onMenu: () {
+              if (!picked) tap();
+              widget.onContextMenu([for (final t in group) t.path]);
+            },
+          );
+        }(),
+    ];
+  }
+
+  /// The tiles of the seasons, or of the albums, of [all] that belong to
+  /// the shows or artists picked.
+  List<CoverItem> _albumTiles(List<TrackTags> all, {required bool shows}) {
+    final l = widget.localizations;
+    final here = [
+      for (final t in all)
+        if (_picks.artists.isEmpty || _picks.artists.contains(t.artist)) t,
+    ];
+    final groups = <String, List<TrackTags>>{};
+    for (final t in here) {
+      if (t.album == null) continue;
+      (groups["${t.artist}\u0000${t.album}"] ??= []).add(t);
+    }
+    final titles = {for (final g in groups.values) g.first.album!}.toList();
+    return [
+      for (final entry in groups.entries)
+        () {
+          final group = entry.value;
+          final first = group.first;
+          final title = first.album!;
+          final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
+          void tap() {
+            _picks.pickAlbumOnly(title, titles);
+            _browsePage.advance();
+          }
+
+          final picked = _picks.albums.contains(title);
+          return CoverItem(
+            key: "album:${entry.key}",
+            title: title,
+            subtitle: shows
+                ? "${l.mlColumnEpisodes}: ${group.length}"
+                : first.artist ?? "",
+            badge: watched ? "✓" : null,
+            coverPath: first.path,
+            imageUrl: shows ? first.seasonImageUrl : null,
+            picked: picked,
+            onTap: tap,
+            onPlay: () => widget.onPlay([for (final t in group) t.path]),
+            onMenu: () {
+              if (!picked) tap();
+              widget.onContextMenu([for (final t in group) t.path]);
+            },
+          );
+        }(),
+    ];
+  }
+
+  /// The tiles of the episodes in [tracks], each with its own picture.
+  List<CoverItem> _episodeTiles(List<TrackTags> tracks, List<String> paths) => [
+    for (final track in tracks)
+      CoverItem(
+        key: "episode:${track.path}",
+        title: track.title ?? TrackItem.label(track),
+        subtitle: "S${track.discNumber ?? "?"}E${track.trackNumber ?? "?"}",
+        badge: (track.progress ?? 0) >= 1 ? "✓" : null,
+        coverPath: track.path,
+        imageUrl: track.imageUrl,
+        picked: _picks.selected.contains(track.path),
+        onTap: () => _picks.selectTrack(track.path, paths),
+        onPlay: () => widget.onPlay([track.path]),
+        onMenu: () => _trackMenu(track.path, paths),
+      ),
+  ];
+
+  /// Panels side by side with a bar between them, sharing the width as
+  /// [flex] says.
+  /// [pages] as swipeable pages under tabs, for a phone's width.
+  Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
+      BrowsePages(
+        key: _browsePages,
+        pager: _browsePage,
+        colors: colors,
+        pages: pages,
+        labels: labels,
+      );
+
+  /// What the filter is on a page: what is picked, or [all].
+  String _pickedOr(Set<String> picked, String all) =>
+      picked.isEmpty ? all : picked.join(" · ");
+
+  /// The grid of albums or seasons, or none when there is one or no album to
+  /// pick from: the column would only be empty.
+  Widget? _albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  }) {
+    final tiles = _albumTiles(all, shows: shows);
+    if (tiles.length <= 1) return null;
+    return _coverGrid(tiles, colors, id: id, tileWidth: size);
+  }
+
+  Widget _coverColumns(
+    List<Widget?> all,
+    PlEditConfig colors, {
+    List<int>? flex,
+    List<String>? labels,
+  }) {
+    // Without a pane (no albums), its flex and label go too.
+    final panes = [for (final pane in all) ?pane];
+    final kept = [
+      for (final (i, pane) in all.indexed)
+        if (pane != null) i,
+    ];
+    if (labels != null) {
+      return _paged(colors, panes, [for (final i in kept) labels[i]]);
+    }
+    return _rowOf(colors, panes, [for (final i in kept) flex?[i] ?? 1]);
+  }
+
+  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, pane) in panes.indexed) ...[
+        if (i > 0)
+          SizedBox(
+            width: widget.touch ? touchDividerWidth : PaneDivider.width,
+            child: Center(
+              child: SizedBox(
+                width: dividerLine,
+                child: ColoredBox(color: colors.normal.withAlpha(215)),
+              ),
+            ),
+          ),
+        Expanded(flex: flex[i], child: pane),
+      ],
+    ],
+  );
+
+  /// The grid of covers for [items], with the scroll and keys of its panel.
+  Widget _coverGrid(
+    List<CoverItem> items,
+    PlEditConfig colors, {
+    String id = "covers",
+    double tileWidth = CoverGrid.defaultTileWidth,
+  }) {
+    _panels.rows[id] = [
+      for (final item in items) (selected: item.picked, pick: item.onTap),
+    ];
+    return PaneFocus(
+      key: _panels.keyOf(id),
+      id: id,
+      focus: _panels.focus,
+      onFocus: _panels.focusOn,
+      colors: colors,
+      child: CoverGrid(
+        longPressMenu: widget.touch,
+        items: items,
+        colors: colors,
+        controller: _panels.scrollOf(id),
+        loader: widget.coverLoader,
+        provider: widget.coverProvider,
+        tileWidth: tileWidth,
+        scrollbar: (controller) => ListScrollbar(
+          skin: widget.skin,
+          colors: colors,
+          controller: controller,
+        ),
+      ),
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -36,7 +37,10 @@ void main() {
 
   setUp(() async {
     final skin = await loadBaseSkin();
-    host = _FakeHost(skin, PlayerState(engine: AudioEngine()));
+    host = _FakeHost(
+      skin,
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    );
   });
 
   Future<void> pumpMainWindow(WidgetTester tester) {

@@ -1,0 +1,52 @@
+/// The key of a dialog window (native frame, or drawn in the skin). Keys are
+/// open: a feature makes its own and registers how it is shown (its size, title
+/// and contents) in the `DialogRegistry`, and nothing else needs to know it.
+/// The ones below are the app's own.
+final class AmpedDialog {
+  const AmpedDialog(this.name);
+
+  /// What the dialog is called, also what its last place is saved under.
+  final String name;
+
+  static const presets = AmpedDialog("presets");
+  static const preferences = AmpedDialog("preferences");
+  static const about = AmpedDialog("about");
+  static const vis = AmpedDialog("vis");
+
+  /// The playing video, filling the screen.
+  static const video = AmpedDialog("video");
+
+  /// The visualizer studio: a preset's code beside it running.
+  static const visStudio = AmpedDialog("visStudio");
+
+  /// File Info (Alt+3), `IDD_FILEINFO`.
+  static const fileInfo = AmpedDialog("fileInfo");
+
+  /// Edit metadata for selection (Shift+E), `IDD_EDIT_INFO`.
+  static const editMetadata = AmpedDialog("editMetadata");
+
+  /// The name and password of a network share.
+  static const remoteLogin = AmpedDialog("remoteLogin");
+
+  /// Whether to continue an episode where it was left off.
+  static const resume = AmpedDialog("resume");
+
+  /// Where the log went after Report a bug in the Help menu.
+  static const bugReport = AmpedDialog("bugReport");
+
+  /// What to do after a start that didn't finish.
+  static const startupRecovery = AmpedDialog("startupRecovery");
+
+  /// A new release of Amped, with its release notes.
+  static const update = AmpedDialog("update");
+
+  /// A picture from the Media Library, in a window like the Album Art
+  /// window's but of its own.
+  static const artwork = AmpedDialog("artwork");
+
+  /// Jump to file (J): searches the playlist.
+  static const searchPlaylist = AmpedDialog("searchPlaylist");
+
+  @override
+  String toString() => "AmpedDialog($name)";
+}

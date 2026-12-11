@@ -442,7 +442,10 @@ class _LinuxWindow implements NativeWindow {
       gtk.setAcceptFocus(_window, activatable);
 
   @override
-  void setMinSize(Size size) {}
+  void setMinSize(Size size) {
+    final least = size * DesktopScale.factor;
+    gtk.setMinSizeOnly(_window, least.width.round(), least.height.round());
+  }
 
   @override
   void setResizable(bool resizable) {}

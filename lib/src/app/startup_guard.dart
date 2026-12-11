@@ -1,12 +1,14 @@
 import "dart:async";
 
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
 /// Notices a start that didn't finish, such as a crash while a skin was being
 /// put on: a mark is saved before anything risky, and taken away once the app
 /// has stayed up for a while, or is quit.
 class StartupGuard {
-  StartupGuard({this.settleAfter = const Duration(seconds: 10)});
+  StartupGuard(this._store, {this.settleAfter = const Duration(seconds: 10)});
+
+  final KeyValueStore _store;
 
   static const _key = "amped.starting";
 
@@ -18,9 +20,8 @@ class StartupGuard {
   /// Saves the mark, and gives whether the one before was never taken away.
   Future<bool> begin() async {
     _timer?.cancel();
-    final prefs = await SharedPreferences.getInstance();
-    final unfinished = prefs.getBool(_key) ?? false;
-    await prefs.setBool(_key, true);
+    final unfinished = _store.getBool(_key) ?? false;
+    await _store.setBool(_key, true);
     return unfinished;
   }
 
@@ -33,7 +34,6 @@ class StartupGuard {
   /// Takes the mark away now.
   Future<void> finish() async {
     _timer?.cancel();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key);
+    await _store.remove(_key);
   }
 }

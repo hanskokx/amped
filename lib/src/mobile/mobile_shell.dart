@@ -1,54 +1,50 @@
 import "dart:async";
 import "dart:io";
-import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_logging/amped_logging.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:file_selector/file_selector.dart" as picker;
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../app/amped_menus.dart";
-import "../app/content_width.dart";
 import "../app/playlist_persistence.dart";
-import "../dialogs/resume_page.dart";
-import "../library/library_source_manager.dart";
-import "../library/library_view_settings.dart";
-import "../library/media_library.dart";
-import "../library/play_stats.dart";
-import "../library/ratings.dart";
-import "../library/saved_playlists.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
-import "../player/eq_presets.dart";
 import "../player/player_state.dart";
-import "../player/playlist.dart";
-import "../player/tag_cache.dart";
-import "../remote/remote_credentials.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_views.dart";
-import "../vis/preset_store.dart";
-import "../vis/vis_host.dart";
+import "../player/player_tag_cache.dart";
+import "../player/player_vis_source.dart";
 import "background_refresh.dart";
 import "device_bridge.dart";
 import "device_music.dart";
-import "eq_preview.dart";
 import "mobile_about_page.dart";
+import "mobile_device_music.dart";
 import "mobile_file_info.dart";
-import "mobile_files.dart";
+import "mobile_file_picker.dart";
 import "mobile_menu_sheet.dart";
+import "mobile_menus.dart";
+import "mobile_navigator.dart";
+import "mobile_playback_sources.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_presets.dart";
+import "mobile_saved_playlists.dart";
+import "mobile_sheets.dart";
 import "mobile_skins_page.dart";
+import "mobile_sources_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
+import "mobile_window_state.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -58,22 +54,28 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     required this.skins,
     required this.localizations,
     PlaylistPersistence? persistence,
-    LibrarySourceManager? sources,
     DeviceBridge? bridge,
     DeviceMusic? music,
     this._presetStore,
   }) : bridge = bridge ?? DeviceBridge(),
-       persistence = persistence ?? PlaylistPersistence.playlistOnly(player) {
-    this.sources = sources ?? _makeSources();
-    this.music = music ?? _makeMusic();
+       _musicOverride = music,
+       persistence =
+           persistence ??
+           PlaylistPersistence.playlistOnly(
+             player,
+             injector<KeyValueStore>(),
+           ) {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
-    player.addListener(_loadPlayingRating);
-    if (Platform.isAndroid) player.onUnreadable = _recoverAccess;
+    player.addListener(playbackSources.loadPlayingRating);
+    if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
   }
 
   /// Where the visualizer's presets are, when not the app's own folder.
   final PresetStore? _presetStore;
+
+  /// The music of a test, in place of the phone's.
+  final DeviceMusic? _musicOverride;
 
   /// Counts each time the feature guide is asked for again; the guide shows
   /// itself from the start whenever this changes.
@@ -89,272 +91,108 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   final PlaylistPersistence persistence;
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
-  late final LibrarySourceManager sources;
+  final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
-  late final Ratings ratings = Ratings(
-    () => switch (player.playlist.tagCache) {
-      final RatingStore store => store,
-      _ => null,
-    },
-    servers: sources,
-  );
+  final Ratings ratings = injector<Ratings>();
 
   /// The playlists kept by name, in the tag cache's database.
-  final SavedPlaylists savedPlaylists = SavedPlaylists();
+  final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
   /// How often things were played, for the Media Library's statistics.
-  late final PlayStats playStats = PlayStats(
-    () => switch (player.playlist.tagCache) {
-      final PlayStatsStore store => store,
-      _ => null,
-    },
+  final PlayStats playStats = injector<PlayStats>();
+
+  /// How the Media Library was left.
+  late final LibraryBrowserBloc libraryBrowser = LibraryBrowserBloc(
+    LibraryBrowserApi(injector<KeyValueStore>()),
   );
 
   /// How the Media Library was left; null if it never was.
-  LibraryViewSettings? libraryViewSettings;
-  Future<void>? _librarySettings;
+  LibraryViewSettings? get libraryViewSettings =>
+      libraryBrowser.state.saved ? libraryBrowser.state.settings : null;
 
   /// Whether [libraryViewSettings] has been read.
-  bool get libraryViewSettingsRead => _librarySettingsRead;
-  bool _librarySettingsRead = false;
+  bool get libraryViewSettingsRead => libraryBrowser.state.read;
 
   /// Reads [libraryViewSettings], once.
-  Future<void> readLibraryViewSettings() => _librarySettings ??= () async {
-    final prefs = await SharedPreferences.getInstance();
-    if (LibraryViewSettings.saved(prefs)) {
-      libraryViewSettings ??= LibraryViewSettings.load(prefs);
-    }
-    _librarySettingsRead = true;
-  }();
-
-  void saveLibraryViewSettings(LibraryViewSettings settings) {
-    libraryViewSettings = settings;
-    unawaited(SharedPreferences.getInstance().then(settings.save));
+  Future<void> readLibraryViewSettings() {
+    libraryBrowser.add(const LibraryBrowserStarted());
+    return libraryBrowser.stream.firstWhere((state) => state.read);
   }
 
-  /// Counts a play of [entry] in the statistics: a song or a podcast episode
-  /// (audiobooks are not counted).
-  void _countPlay(PlaylistEntry entry) {
-    final location = entry.location;
-    if (sources.isBook(location)) return;
-    unawaited(
-      playStats.record(
-        location,
-        sources.isPodcast(location) ? PlayKind.podcast : PlayKind.music,
-        title: entry.trackTitle ?? entry.title,
-        artist: entry.artist,
-        album: entry.album,
-      ),
-    );
-  }
+  void saveLibraryViewSettings(LibraryViewSettings settings) =>
+      libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
+
+  /// The saved playlists: saving, loading, renaming, importing.
+  late final MobileSavedPlaylists saving = MobileSavedPlaylists(
+    player: player,
+    playlists: savedPlaylists,
+    localizations: localizations,
+    showMessage: showMessage,
+    context: () => _context,
+    supportFolder: () => supportFolder(),
+    goHome: () => navigatorKey.currentState?.popUntil((route) => route.isFirst),
+    showPlaylists: () => _push((_) => MobilePlaylistsPage(shell: this)),
+  );
 
   /// Asks for a name, offering [value]; null when cancelled.
   Future<String?> askName(String title, String value) =>
-      _promptName(title, value);
+      saving.askName(title, value);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
   @override
-  Future<void> saveList() async {
-    if (player.playlist.isEmpty) {
-      showMessage(localizations.mobilePlaylistEmpty);
-      return;
-    }
-    final name = await _promptName(
-      localizations.mlPlaylistNamePrompt,
-      localizations.mlPlaylistDefaultName,
-    );
-    if (name != null) await savePlaylistAs(name);
-  }
+  Future<void> saveList() => saving.saveList();
 
   /// Saves the playlist as [name].
-  Future<void> savePlaylistAs(String name) async {
-    final replaced = [
-      for (final saved in savedPlaylists.playlists)
-        if (saved.name == name) saved.id,
-    ];
-    await savedPlaylists.create(name, [
-      for (final entry in player.playlist.entries)
-        SavedPlaylistItem(
-          entry.location,
-          title: entry.title,
-          duration: entry.duration,
-        ),
-    ]);
-    for (final id in replaced) {
-      await savedPlaylists.delete(id);
-    }
-    showMessage(localizations.mobilePlaylistSaved(name));
-  }
+  Future<void> savePlaylistAs(String name) => saving.saveAs(name);
 
   /// The saved playlists, to load one.
   @override
-  Future<void> loadList() async =>
-      _push((_) => MobilePlaylistsPage(shell: this));
+  Future<void> loadList() async => saving.showPlaylists();
 
   /// Puts [saved] in place of the playlist and goes back to the player.
-  Future<void> loadPlaylist(SavedPlaylist saved) async {
-    navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    final support = await supportFolder();
-    // Through a list file, which keeps the titles it was saved with.
-    final folder = await Directory(support).createTemp("amped-list");
-    try {
-      final path = "${folder.path}/list.m3u8";
-      await savedPlaylists.export(
-        SavedPlaylist(saved.id, saved.name, [
-          for (final item in saved.items)
-            SavedPlaylistItem(
-              relocatedLocation(item.location, support),
-              title: item.title,
-              duration: item.duration,
-            ),
-        ]),
-        path,
-      );
-      player.stop();
-      if (saved.items.isEmpty) {
-        player.playlist.clear();
-      } else {
-        await player.playlist.replace([path], trustListTitles: false);
-      }
-    } finally {
-      await folder.delete(recursive: true);
-    }
-  }
+  Future<void> loadPlaylist(SavedPlaylist saved) => saving.load(saved);
 
-  Future<void> renamePlaylist(SavedPlaylist saved) async {
-    final name = await _promptName(
-      localizations.mlRenamePlaylistTitle,
-      saved.name,
-    );
-    if (name != null) await savedPlaylists.rename(saved.id, name);
-  }
+  Future<void> renamePlaylist(SavedPlaylist saved) => saving.rename(saved);
 
   /// Keeps the playlist file at [path], called [fileName], as a saved
-  /// playlist and loads it (unless [load] is false). Of its entries, those
-  /// that can be reached from here are kept: addresses, and files the app can
-  /// read. Returns whether there were any.
+  /// playlist and loads it (unless [load] is false).
   Future<bool> importPlaylist(
     String path,
     String fileName, {
     bool load = true,
-  }) async {
-    final listed = await Playlist.readList(path);
-    final items = [
-      for (final item in listed)
-        if (item.location.contains("://") || File(item.location).existsSync())
-          SavedPlaylistItem(
-            item.location,
-            title: item.title,
-            duration: item.duration,
-          ),
-    ];
-    if (items.isEmpty) {
-      showMessage(localizations.mobileNothingInPlaylist);
-      return false;
-    }
-    final dot = fileName.lastIndexOf(".");
-    final saved = await savedPlaylists.create(
-      dot > 0 ? fileName.substring(0, dot) : fileName,
-      items,
-    );
-    if (load) await loadPlaylist(saved);
-    if (items.length < listed.length) {
-      showMessage(
-        localizations.mobileSkippedEntries(listed.length - items.length),
-      );
-    }
-    return true;
-  }
+  }) => saving.import(path, fileName, load: load);
 
   /// The app's own folder, where its files are.
   Future<String> Function() supportFolder = () async =>
       (await getApplicationSupportDirectory()).path;
 
-  Future<String?> _promptName(String title, String value) async {
-    final context = _context;
-    if (context == null) return null;
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _NameDialog(title: title, value: value, text: localizations),
-    );
-    final trimmed = name?.trim() ?? "";
-    return trimmed.isEmpty ? null : trimmed;
-  }
-
   /// What the app asks of the phone's system.
   final DeviceBridge bridge;
 
+  /// The music on the phone itself, and the access it needs.
+  late final MobileDeviceMusic device = MobileDeviceMusic(
+    bridge: bridge,
+    player: player,
+    sources: sources,
+    music: _musicOverride,
+    keepTags: player.keepSourceTags,
+    accessNeeded: _accessNeeded,
+  );
+
   /// The music on the phone itself: the Music library on iOS, folders on
   /// Android; null elsewhere.
-  late final DeviceMusic? music;
-
-  DeviceMusic? _makeMusic() => Platform.isIOS
-      ? MusicAppLibrary(
-          bridge,
-          exportFolder: () async =>
-              "${(await getTemporaryDirectory()).path}/amped_music",
-          onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
-        )
-      : Platform.isAndroid
-      ? FolderMusic(bridge)
-      : null;
-
-  /// The song of the Music library [location] names, or null.
-  (MusicAppLibrary, String)? _song(String location) {
-    final library = music;
-    final parsed = SourceLocation.parse(location);
-    return library is MusicAppLibrary && parsed?.sourceId == musicSourceId
-        ? (library, parsed!.itemId)
-        : null;
-  }
+  DeviceMusic? get music => device.music;
 
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.
-  Future<String> resolveLocation(String location) async {
-    if (_song(location) case (final library, final id)) {
-      return library.resolve(id);
-    }
-    return sources.resolve(location);
-  }
+  Future<String> resolveLocation(String location) =>
+      device.resolveLocation(location);
 
   /// The cover of the source track [location].
-  Future<Uint8List?> artworkOf(String location) async {
-    if (_song(location) case (final library, final id)) {
-      return library.artwork(id);
-    }
-    return sources.artwork(location);
-  }
-
-  /// Tracks that were tried again after asking for access.
-  final Set<String> _askedFor = {};
-
-  /// Android: a track that won't open may only be one Amped is not allowed
-  /// to read, such as when the permission was refused or taken back. Asks
-  /// for it and plays the track again, or says what to do. Returns whether
-  /// that was the trouble.
-  Future<bool> _recoverAccess(PlaylistEntry entry, int index) async {
-    if (entry.isUrl) return false;
-    try {
-      final file = await File(entry.location).open();
-      await file.close();
-      return false;
-    } on FileSystemException catch (error) {
-      // EACCES: the file is there, and Android won't let Amped read it.
-      if (error.osError?.errorCode != 13) return false;
-    } on Object {
-      return false;
-    }
-    if (_askedFor.add(entry.location) && await bridge.audioAccess()) {
-      unawaited(player.playIndex(index));
-    } else {
-      _accessNeeded();
-    }
-    return true;
-  }
+  Future<Uint8List?> artworkOf(String location) => device.artworkOf(location);
 
   void _accessNeeded() => _showBar(
     localizations.mobileNeedsAccess,
@@ -385,204 +223,55 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// The widest a message at the bottom gets.
   static const maxSnackBarWidth = 560.0;
 
-  /// Android's folder picker, once the app may read audio files.
-  Future<String?> _pickAndroidFolder() async {
-    if (!await bridge.audioAccess()) {
-      _accessNeeded();
-      return null;
-    }
-    try {
-      return await picker.getDirectoryPath();
-    } on Object catch (error) {
-      // One that is no path, such as on a card or in the cloud.
-      Arcane.log(
-        "Could not pick the folder",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileFolderUnreadable);
-      return null;
-    }
-  }
-
-  /// The tracks of a folder the user picks, to put on the playlist. Android
-  /// plays them where they are; iOS only lends a folder for a moment, so
-  /// they are copied into the app.
-  Future<List<String>> pickFolderTracks() async {
-    try {
-      final List<String> found;
-      if (Platform.isIOS) {
-        final picked = await bridge.pickFolder(
-          "${await supportFolder()}/amped/Music",
-          handheldExtensions,
-        );
-        if (picked == null) return const [];
-        if (picked.failed > 0) {
-          showMessage(localizations.mobileFilesFailed(picked.failed));
-        }
-        found = picked.paths;
-      } else {
-        final folder = await _pickAndroidFolder();
-        if (folder == null) return const [];
-        found = await playableFilesIn(folder);
-      }
-      final tracks = [
-        for (final path in found)
-          if (isHandheldPlayable(path)) path,
-      ];
-      if (tracks.isEmpty) showMessage(localizations.mobileNoMusicInFolder);
-      return tracks;
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not add the folder",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileImportFailed);
-      return const [];
-    }
-  }
+  /// The tracks of a folder the user picks, to put on the playlist.
+  Future<List<String>> pickFolderTracks() => picking.pickFolderTracks();
 
   /// Android: adds a folder to the Media Library, watched for changes.
-  Future<void> addMusicFolder() async {
-    final folders = music;
-    if (folders is! FolderMusic) return;
-    final folder = await _pickAndroidFolder();
-    if (folder != null) await folders.add(folder);
-  }
-
-  /// A rating as stars: `★★★`.
-  static String starsOf(int stars) => "★" * stars;
-
-  /// The choices of a "Rate" menu for the items at [locations].
-  List<NativeMenuItem> ratingItems(List<String> locations) =>
-      AmpedMenus.ratingItems(
-        ratings,
-        localizations,
-        locations,
-        starsLabel: starsOf,
-        onRate: rate,
-      );
-
-  /// Rates [locations] with [stars], 0 for none, and says so when a server
-  /// didn't take it.
-  Future<void> rate(List<String> locations, int stars) async {
-    await ratings.rate(locations, stars);
-    if (locations.any((location) => ratings.ratingOf(location) != stars)) {
-      showMessage(localizations.mobileRatingFailed);
-    }
-  }
-
-  /// Fetches what is needed to show the server's ratings of [locations]:
-  /// items of the playlist whose source wasn't looked at yet in this run.
-  Future<void> loadRatings(Iterable<String> locations) => Future.wait([
-    for (final location in locations) sources.loadRating(location),
-  ]);
-
-  /// How long the playlist's track menu waits for a server before it opens
-  /// without knowing the ratings.
-  static const Duration ratingWait = Duration(seconds: 2);
+  Future<void> addMusicFolder() => picking.addMusicFolder();
 
   /// Opens the playlist's track menu, with the ratings the tracks have: a
   /// menu opened before they are known would tick "No rating".
   Future<void> _showTrackMenu() async {
     final playlist = player.playlist;
-    await loadRatings([
-      for (final index in playlist.selected) playlist.entries[index].location,
-    ]).timeout(ratingWait, onTimeout: () => const []);
-    await showItems(_trackMenu());
+    await playbackSources
+        .loadRatings([
+          for (final index in playlist.selected)
+            playlist.entries[index].location,
+        ])
+        .timeout(MobilePlaybackSources.ratingWait, onTimeout: () => const []);
+    await showItems(menus.trackMenu());
   }
 
-  /// The item whose rating was last asked for.
-  String? _ratingAskedFor;
+  /// A rating as stars: `★★★`.
+  static String starsOf(int stars) => MobilePlaybackSources.starsOf(stars);
 
-  void _loadPlayingRating() {
-    final location = player.playing
-        ? player.playlist.currentEntry?.location
-        : null;
-    if (location == null || location == _ratingAskedFor) return;
-    _ratingAskedFor = location;
-    unawaited(loadRatings([location]));
-  }
+  /// The choices of a "Rate" menu for the items at [locations].
+  List<NativeMenuItem> ratingItems(List<String> locations) =>
+      playbackSources.ratingItems(locations);
 
-  LibrarySourceManager _makeSources() => LibrarySourceManager(
-    local: MediaLibrary(),
-    credentials: SecureCredentialStore(),
-    // The playlist takes the titles of source tracks from the tag cache.
-    onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
-    progressStore: () => switch (player.playlist.tagCache) {
-      final ProgressStore store => store,
-      _ => null,
-    },
+  /// Rates [locations] with [stars], 0 for none, and says so when a server
+  /// didn't take it.
+  Future<void> rate(List<String> locations, int stars) =>
+      playbackSources.rate(locations, stars);
+
+  /// What the player asks of the sources: ratings, where an episode was left
+  /// off, counting plays.
+  late final MobilePlaybackSources playbackSources = MobilePlaybackSources(
+    player: player,
+    sources: sources,
+    ratings: ratings,
+    playStats: playStats,
+    localizations: localizations,
+    showMessage: showMessage,
+    context: () => _context,
+    resolveLocation: resolveLocation,
+    artworkOf: artworkOf,
+    isDeviceSong: (location) => device.song(location) != null,
   );
-
-  Future<void> _keepSourceTags(List<TrackTags> tracks) async {
-    await player.playlist.tagCache?.store(tracks);
-    await player.playlist.takeSourceTags();
-  }
 
   /// Lets the player and playlist play what the sources hold: their
   /// addresses, covers and how far an episode was heard.
-  void attachSources() {
-    SourceLocation.resolver = resolveLocation;
-    SourceLocation.artworkResolver = artworkOf;
-    player.resumeOffer = _offerResume;
-    player.playCounter = _countPlay;
-    player.progressReporter = (entry, position, length, {required finished}) {
-      // The Music library keeps no place in its songs for us.
-      if (_song(entry.location) != null) return;
-      unawaited(
-        sources.saveProgress(
-          entry.location,
-          position,
-          length,
-          finished: finished,
-        ),
-      );
-    };
-  }
-
-  Future<Duration?> _offerResume(PlaylistEntry entry) async {
-    if (_song(entry.location) != null) return null;
-    final position = await sources.resumePosition(entry.location);
-    // Seconds into an episode are not worth a question.
-    if (position == null || position < const Duration(seconds: 10)) {
-      return null;
-    }
-    if (player.autoResume) return position;
-    final context = _context;
-    // In the background there is nobody to ask, and the music must go on:
-    // it continues where it was left.
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (context == null ||
-        !context.mounted ||
-        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
-      return position;
-    }
-    final title = entry.title.isEmpty ? entry.location : entry.title;
-    final resume = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.resumeTitle),
-        content: Text(
-          localizations.resumePrompt(title, ResumePage.clock(position)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(localizations.resumeStartOver),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(localizations.resumeContinue),
-          ),
-        ],
-      ),
-    );
-    return resume ?? false ? position : null;
-  }
+  void attachSources() => playbackSources.attach();
 
   /// The cover of what is at [location], for the system's media controls.
   Future<Uint8List?> readCover(String location) async {
@@ -644,7 +333,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
     // First: the playlist's source tracks need their sources.
-    await sources.restore(await SharedPreferences.getInstance());
+    await sources.restore();
     _watchBackgroundRefresh();
     // Looks at the sources as their settings say while the app is open; the
     // system does it when it isn't (see BackgroundRefresh).
@@ -684,10 +373,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     _saveTimer?.cancel();
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
-    player.removeListener(_loadPlayingRating);
-    ratings.dispose();
-    savedPlaylists.dispose();
-    playStats.dispose();
+    player.removeListener(playbackSources.loadPlayingRating);
     music?.dispose();
     _albumArt?.dispose();
     windows.dispose();
@@ -712,11 +398,23 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   PlaylistNavigator? playlistNavigator;
 
+  /// Which windows are open, shaded and how big: the classic host's state.
+  late final MobileWindowState windowState = MobileWindowState(
+    player: player,
+    skins: skins,
+    store: injector<KeyValueStore>(),
+    changed: notifyListeners,
+  );
+
   /// The unscaled sizes of the windows whose places the screen sets.
-  Size playlistSize = SkinWindow.pl.defaultSize;
-  Size visSize = SkinWindow.vis.defaultSize;
-  Size albumArtSize = SkinWindow.albumArt.defaultSize;
-  Size librarySize = SkinWindow.library.defaultSize;
+  Size get playlistSize => windowState.playlistSize;
+  set playlistSize(Size value) => windowState.playlistSize = value;
+  Size get visSize => windowState.visSize;
+  set visSize(Size value) => windowState.visSize = value;
+  Size get albumArtSize => windowState.albumArtSize;
+  set albumArtSize(Size value) => windowState.albumArtSize = value;
+  Size get librarySize => windowState.librarySize;
+  set librarySize(Size value) => windowState.librarySize = value;
 
   /// Where the player's windows are.
   final WindowStack windows = WindowStack();
@@ -729,33 +427,23 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _albumArt ??= NowPlayingArt(player, read: readCover);
   NowPlayingArt? _albumArt;
 
-  static const _libraryOpenKey = "amped.mobile_library_open";
-
   /// Whether the Media Library's window is open.
-  bool get libraryOpen => _libraryOpen;
-  bool _libraryOpen = false;
+  bool get libraryOpen => windowState.libraryOpen;
 
-  void setLibraryOpen(bool value) {
-    if (_libraryOpen == value) return;
-    _libraryOpen = value;
-    notifyListeners();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_libraryOpenKey, value),
-      ),
-    );
-  }
+  void setLibraryOpen(bool value) => windowState.setLibraryOpen(value);
 
   /// Loads which of the app's own windows were open, and where they all were.
   Future<void> loadWindows() async {
-    final prefs = await SharedPreferences.getInstance();
-    _libraryOpen = prefs.getBool(_libraryOpenKey) ?? false;
-    await loadVisOpen();
+    await windowState.load();
     await windows.load();
   }
 
   /// The visualization presets, and when they run.
-  late final VisHost vis = VisHost(player, presets: _presetStore);
+  late final VisHost vis = VisHost(
+    PlayerVisSource(player),
+    store: injector<KeyValueStore>(),
+    presets: _presetStore,
+  );
   late final MobileVisualizer visualizer = MobileVisualizer(this);
   late final MobilePresets presets = MobilePresets(this);
 
@@ -768,109 +456,43 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       ..value = SkinWindow.vis;
   }
 
-  static const _visOpenKey = "amped.mobile_vis_open";
-
   /// Whether the visualizer's window was opened. Only the user opens it.
-  bool get visOpen => _visOpen;
-  bool _visOpen = false;
+  bool get visOpen => windowState.visOpen;
 
-  void setVisOpen(bool value) {
-    if (_visOpen == value) return;
-    _visOpen = value;
-    notifyListeners();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_visOpenKey, value),
-      ),
-    );
-  }
+  void setVisOpen(bool value) => windowState.setVisOpen(value);
 
-  Future<void> loadVisOpen() async {
-    final prefs = await SharedPreferences.getInstance();
-    _visOpen = prefs.getBool(_visOpenKey) ?? false;
-  }
+  Future<void> loadVisOpen() => windowState.loadVisOpen();
 
   /// Whether [window] is in windowshade mode.
-  bool isShaded(SkinWindow window) => switch (window) {
-    SkinWindow.main => player.windowShade,
-    SkinWindow.eq => player.eqShade,
-    SkinWindow.pl => player.plShade,
-    _ => false,
-  };
+  bool isShaded(SkinWindow window) => windowState.isShaded(window);
 
   /// The shape the skin cuts [window] to (`region.txt`), in skin pixels, or
   /// null when it is a plain rectangle.
-  Path? windowShape(SkinWindow window) {
-    final key = skins.current.regionKey(window);
-    return key == null ? null : skin?.region(key);
-  }
+  Path? windowShape(SkinWindow window) => windowState.windowShape(window);
 
   /// Shades or unshades [window].
-  void toggleShade(SkinWindow window) {
-    switch (window) {
-      case SkinWindow.main:
-        player.toggleWindowShade();
-      case SkinWindow.eq:
-        player.toggleEqShade();
-      case SkinWindow.pl:
-        player.togglePlShade();
-      default:
-        break;
-    }
-  }
+  void toggleShade(SkinWindow window) => windowState.toggleShade(window);
 
   @override
-  Size baseSize(SkinWindow window) {
-    final full = fullSize(window);
-    return isShaded(window) ? Size(full.width, SkinWindow.shadeHeight) : full;
-  }
+  Size baseSize(SkinWindow window) => windowState.baseSize(window);
 
   @override
-  Size fullSize(SkinWindow window) => switch (window) {
-    SkinWindow.main => skin?.mainSize ?? window.defaultSize,
-    SkinWindow.pl => playlistSize,
-    SkinWindow.vis => visSize,
-    SkinWindow.albumArt => albumArtSize,
-    SkinWindow.library => librarySize,
-    _ => window.defaultSize,
-  };
+  Size fullSize(SkinWindow window) => windowState.fullSize(window);
 
   /// The windows are as big as the screen makes them.
   @override
   void resize(SkinWindow window, Size size) {}
 
   @override
-  void setOpen(SkinWindow window, bool open) {
-    switch (window) {
-      case SkinWindow.eq:
-        player.setEqOpen(open);
-      case SkinWindow.pl:
-        player.setPlOpen(open);
-      case SkinWindow.vis:
-        setVisOpen(open);
-      case SkinWindow.albumArt:
-        player.setAlbumArtOpen(open);
-      case SkinWindow.library:
-        setLibraryOpen(open);
-      default:
-        // The main window stays, and there are no other windows.
-        break;
-    }
-  }
+  void setOpen(SkinWindow window, bool open) =>
+      windowState.setOpen(window, open);
 
   @override
-  bool isWindowVisible(SkinWindow window) => switch (window) {
-    SkinWindow.main => true,
-    SkinWindow.eq => player.eqOpen,
-    SkinWindow.pl => player.plOpen,
-    SkinWindow.vis => visOpen,
-    SkinWindow.albumArt => player.albumArtOpen,
-    SkinWindow.library => libraryOpen,
-    _ => false,
-  };
+  bool isWindowVisible(SkinWindow window) =>
+      windowState.isWindowVisible(window);
 
   @override
-  void toggle(SkinWindow window) => setOpen(window, !isWindowVisible(window));
+  void toggle(SkinWindow window) => windowState.toggle(window);
 
   /// Menus are sheets, which don't open at a point.
   @override
@@ -889,7 +511,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       return;
     }
     if (menu == ClassicMenu.eqPresets) {
-      unawaited(_showEqPresets());
+      unawaited(sheets.showEqPresets());
       return;
     }
     if (menu == ClassicMenu.playlistFileInfo) {
@@ -951,439 +573,116 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     );
   }
 
+  /// The menus' items: what [menu] holds on a phone.
+  late final MobileMenus menus = MobileMenus(
+    player: player,
+    localizations: localizations,
+    windowState: windowState,
+    picking: picking,
+    saving: saving,
+    ratingItems: ratingItems,
+    showMessage: showMessage,
+    showSkins: showSkins,
+    showPreferences: showPreferences,
+    showAbout: showAbout,
+    showFileInfo: showSelectedFileInfo,
+  );
+
   /// What [menu] holds on a phone.
-  List<NativeMenuItem> menuItems(ClassicMenu menu) {
-    final playlist = player.playlist;
-    final text = localizations;
-    return switch (menu) {
-      ClassicMenu.main || ClassicMenu.options => _mainMenu(),
-      ClassicMenu.visualization || ClassicMenu.eqPresets => const [],
-      ClassicMenu.playlistContext => _trackMenu(),
-      ClassicMenu.playlistAdd => [
-        NativeMenuItem(
-          label: text.addFiles,
-          onSelected: () => unawaited(addFiles()),
-        ),
-        NativeMenuItem(
-          label: text.addFolder,
-          onSelected: () => unawaited(addFolder()),
-        ),
-        NativeMenuItem(
-          label: text.addUrl,
-          onSelected: () => unawaited(addUrl()),
-        ),
-      ],
-      ClassicMenu.playlistRemove => AmpedMenus.playlistRemove(playlist, text),
-      ClassicMenu.playlistRemoveMisc => AmpedMenus.playlistRemoveMisc(
-        playlist,
-        text,
-      ),
-      ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(playlist, text),
-      // File info has nothing to choose from on a phone: it opens at once.
-      ClassicMenu.playlistMisc => [
-        for (final item in AmpedMenus.playlistMisc(
-          playlist,
-          text,
-          onFileInfo: () => unawaited(showSelectedFileInfo()),
-          onRebuildTitles: _rebuildTitles,
-        ))
-          item.label == text.fileInfo
-              ? NativeMenuItem(
-                  label: text.fileInfoEllipsis,
-                  onSelected: () => unawaited(showSelectedFileInfo()),
-                )
-              : item,
-      ],
-      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
-        text,
-        onFileInfo: () => unawaited(showSelectedFileInfo()),
-      ),
-      ClassicMenu.playlistSort => AmpedMenus.playlistSort(playlist, text),
-      ClassicMenu.playlistMiscOptions => AmpedMenus.playlistMiscOptions(
-        playlist,
-        text,
-        onRebuildTitles: _rebuildTitles,
-      ),
-      ClassicMenu.playlistList => [
-        NativeMenuItem(label: text.newPlaylist, onSelected: playlist.clear),
-        NativeMenuItem(
-          label: text.savePlaylist,
-          onSelected: () => unawaited(saveList()),
-        ),
-        NativeMenuItem(
-          label: text.openPlaylist,
-          onSelected: () => unawaited(loadList()),
-        ),
-      ],
-    };
-  }
+  List<NativeMenuItem> menuItems(ClassicMenu menu) => menus.items(menu);
 
-  /// The main menu. Adding to the playlist, and saving and opening one, are
-  /// in the playlist window's own menus and the Media Library.
-  List<NativeMenuItem> _mainMenu() {
-    final text = localizations;
-    return [
-      NativeMenuItem(
-        label: text.equalizer,
-        checked: player.eqOpen,
-        onSelected: () => toggle(SkinWindow.eq),
-      ),
-      NativeMenuItem(
-        label: text.playlistEditor,
-        checked: player.plOpen,
-        onSelected: () => toggle(SkinWindow.pl),
-      ),
-      NativeMenuItem(
-        label: text.albumArt,
-        checked: player.albumArtOpen,
-        onSelected: () => toggle(SkinWindow.albumArt),
-      ),
-      NativeMenuItem(
-        label: text.visualizerTitle,
-        checked: visOpen,
-        onSelected: () => toggle(SkinWindow.vis),
-      ),
-      NativeMenuItem(
-        label: text.mediaLibrary,
-        checked: libraryOpen,
-        onSelected: () => toggle(SkinWindow.library),
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(label: text.skins, onSelected: showSkins),
-      NativeMenuItem(label: text.preferences, onSelected: showPreferences),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(label: text.aboutAmpedTitle, onSelected: showAbout),
-    ];
-  }
-
-  List<NativeMenuItem> _trackMenu() {
-    final playlist = player.playlist;
-    final selected = playlist.selected;
-    final any = selected.isNotEmpty;
-    return [
-      NativeMenuItem(
-        label: localizations.playItems,
-        onSelected: any
-            ? () => unawaited(player.playIndex(selected.reduce(min)))
-            : null,
-      ),
-      NativeMenuItem(
-        label: localizations.removeItems,
-        onSelected: any ? playlist.removeSelected : null,
-      ),
-      NativeMenuItem(
-        label: localizations.cropFiles,
-        onSelected: any ? playlist.crop : null,
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(label: localizations.rateItems, children: _rate()),
-    ];
-  }
-
-  /// The "Rate" choices for the playlist's selected items.
-  List<NativeMenuItem> _rate() {
-    final playlist = player.playlist;
-    return ratingItems([
-      for (final index in playlist.selected) playlist.entries[index].location,
-    ]);
-  }
-
-  /// Reads anew the titles of the picked tracks, or of all with none picked:
-  /// a finger rarely has some picked, and the entry must do something.
-  void _rebuildTitles() {
-    final playlist = player.playlist;
-    if (playlist.isEmpty) {
-      showMessage(localizations.mobilePlaylistEmpty);
-    } else if (playlist.selected.isEmpty) {
-      unawaited(
-        playlist.rebuildTitles({
-          for (var i = 0; i < playlist.length; i++) i,
-        }),
-      );
-    } else {
-      unawaited(playlist.rebuildSelectedTitles());
-    }
-  }
+  /// The pages and sheets about the playing music.
+  late final MobileSheets sheets = MobileSheets(
+    player: player,
+    localizations: localizations,
+    navigator: () => navigatorKey.currentState,
+    showItems: (items, {previews = const {}, sections = const []}) =>
+        showItems(items, previews: previews, sections: sections),
+    showMessage: showMessage,
+    readCover: readCover,
+    filePage: (path, position, total) => MobileFileInfoPage(
+      shell: this,
+      path: path,
+      position: position,
+      total: total,
+    ),
+  );
 
   /// File info of the picked tracks, or of the current one with none picked.
-  Future<void> showSelectedFileInfo() {
-    final playlist = player.playlist;
-    final picked = [
-      for (final index in playlist.selected.toList()..sort())
-        playlist.entries[index],
-    ];
-    return _showFileInfoOf(
-      picked.isEmpty ? [?playlist.currentEntry] : picked,
-    );
-  }
-
-  /// One entry after another, until one is cancelled or backed out of.
-  Future<void> _showFileInfoOf(List<PlaylistEntry> entries) async {
-    if (entries.isEmpty) {
-      showMessage(localizations.mobilePlaylistEmpty);
-      return;
-    }
-    for (final (index, entry) in entries.indexed) {
-      final navigator = navigatorKey.currentState;
-      if (navigator == null) return;
-      final position = index + 1;
-      final ok = await navigator.push(
-        MaterialPageRoute<bool>(
-          builder: (_) => entry.isUrl
-              ? MobileTrackDetails(
-                  entry: entry,
-                  localizations: localizations,
-                  readCover: readCover,
-                  position: position,
-                  total: entries.length,
-                )
-              : MobileFileInfoPage(
-                  shell: this,
-                  path: entry.location,
-                  position: position,
-                  total: entries.length,
-                ),
-        ),
-      );
-      if (ok != true) return;
-    }
-  }
-
-  Future<void> _showEqPresets() async {
-    final presets = await EqPresets.load();
-    // The preset the sliders are at: the last applied when it still is,
-    // else the first that matches (AUTO applies presets without recording).
-    final last = await EqPresets.lastPreset();
-    bool isCurrent(EqPreset preset) =>
-        preset.preamp == player.preamp &&
-        EqPreset(name: "", preamp: player.preamp, bands: player.eqBands) ==
-            EqPreset(name: "", preamp: preset.preamp, bands: preset.bands);
-    final matching = presets.values.where(isCurrent).toList();
-    final active = matching.isEmpty
-        ? null
-        : matching.firstWhere(
-            (preset) => preset.name == last,
-            orElse: () => matching.first,
-          );
-    final previews = <NativeMenuItem, Widget>{};
-    NativeMenuItem entry(EqPreset preset) {
-      final item = NativeMenuItem(
-        label: preset.name,
-        checked: preset == active,
-        onSelected: () {
-          player.applyEq(preset.preamp, preset.bands);
-          unawaited(EqPresets.setLastPreset(preset.name));
-        },
-      );
-      previews[item] = EqPreview(bands: preset.bands);
-      return item;
-    }
-
-    // Each kind by name, those that come with the app first.
-    int byName(EqPreset a, EqPreset b) =>
-        a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    final all = presets.values.toList()..sort(byName);
-    final builtIn = [
-      for (final preset in all)
-        if (EqPresets.isBuiltin(preset.name)) entry(preset),
-    ];
-    final custom = [
-      for (final preset in all)
-        if (!EqPresets.isBuiltin(preset.name)) entry(preset),
-    ];
-    // Headings are only of use once there is something to tell apart.
-    final sections = custom.isEmpty
-        ? const <TouchMenuSection>[]
-        : [
-            if (builtIn.isNotEmpty)
-              (
-                id: "builtIn",
-                title: localizations.visBuiltInHeading,
-                items: builtIn,
-              ),
-            (
-              id: "custom",
-              title: localizations.visCustomHeading,
-              items: custom,
-            ),
-          ];
-    await showItems(
-      [
-        NativeMenuItem(
-          label: localizations.reset,
-          onSelected: () => player.applyEq(31, List.filled(10, 31)),
-        ),
-        const NativeMenuItem.separator(),
-        ...builtIn,
-        ...custom,
-      ],
-      previews: previews,
-      sections: sections,
-    );
-  }
+  Future<void> showSelectedFileInfo() => sheets.showSelectedFileInfo();
 
   /// The main menu, as the main window's button opens it.
   void showMainMenu() => showMenu(ClassicMenu.main, null);
 
   /// The main menu's icons, by label.
-  Map<String, IconData> get menuIcons => {
-    localizations.equalizer: Icons.equalizer,
-    localizations.playlistEditor: Icons.queue_music,
-    localizations.albumArt: Icons.album,
-    localizations.visualizerTitle: Icons.graphic_eq,
-    localizations.mediaLibrary: Icons.library_music,
-    localizations.skins: Icons.palette,
-    localizations.preferences: Icons.settings,
-    localizations.aboutAmpedTitle: Icons.info_outline,
-  };
+  Map<String, IconData> get menuIcons => menus.mainIcons;
 
   /// The sort list's icons, by label.
-  Map<String, IconData> get sortIcons => {
-    localizations.sortByTitle: Icons.title,
-    localizations.sortByFilename: Icons.description,
-    localizations.sortByPath: Icons.folder,
-    localizations.sortByArtist: Icons.person,
-    localizations.sortByAlbum: Icons.album,
-    localizations.sortByArtistAlbum: Icons.recent_actors,
-    localizations.reverseList: Icons.swap_vert,
-    localizations.randomizeList: Icons.shuffle,
-  };
+  Map<String, IconData> get sortIcons => menus.sortIcons;
 
-  void showSkins() => _push((_) => MobileSkinsPage(shell: this));
+  /// How the app moves to its preferences and its about page.
+  late final AppNavigator navigator = MobileNavigator(
+    navigator: () => navigatorKey.currentState,
+    pages: {
+      AppDestination.preferences: (_) => MobilePreferencesPage(shell: this),
+      AppDestination.about: (_) => MobileAboutPage(shell: this),
+      AppDestination.skins: (_) => MobileSkinsPage(shell: this),
+      AppDestination.mediaSources: (_) => MobileSourcesPage(shell: this),
+    },
+  );
 
-  void showPreferences() => _push((_) => MobilePreferencesPage(shell: this));
+  void showSkins() => navigator.open(AppDestination.skins);
 
-  void _push(WidgetBuilder page) {
-    unawaited(
-      navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: page)),
+  /// Opens a page that has more to say than a destination does (the server
+  /// to edit, the visualizer to set up), and completes when it is closed.
+  Future<void> pushPage(WidgetBuilder page) async {
+    await navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: page),
     );
   }
+
+  /// The context for a dialog or sheet over the page that is on top, [fallback]
+  /// when there is none.
+  BuildContext dialogContext(BuildContext fallback) =>
+      navigatorKey.currentContext ?? fallback;
+
+  void showPreferences() => navigator.open(AppDestination.preferences);
+
+  void _push(WidgetBuilder page) => unawaited(pushPage(page));
 
   // --- Files -------------------------------------------------------------
 
-  /// Picks tracks, keeps copies of them and returns the copies' paths.
-  Future<List<String>> _pickTracks() async {
-    try {
-      final picked = await picker.openFiles(
-        acceptedTypeGroups: const [
-          picker.XTypeGroup(
-            label: "audio",
-            mimeTypes: ["audio/*", "application/ogg"],
-            uniformTypeIdentifiers: ["public.audio"],
-          ),
-        ],
-      );
-      if (picked.isEmpty) return const [];
-      final support = await getApplicationSupportDirectory();
-      final store = ImportedTracks(Directory("${support.path}/amped/Music"));
-      final kept = <String>[];
-      var unsupported = 0;
-      for (final file in picked) {
-        // By name first: the check by content reads the picked file.
-        if (!isHandheldName(file.name)) {
-          unsupported++;
-          continue;
-        }
-        final path = await store.keep(file.path, file.name);
-        if (isHandheldPlayable(path)) {
-          kept.add(path);
-        } else {
-          unsupported++;
-          await File(path).delete();
-        }
-      }
-      if (unsupported > 0) {
-        showMessage(localizations.mobileUnsupportedFiles(unsupported));
-      }
-      return kept;
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not add the picked files",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileImportFailed);
-      return const [];
-    }
-  }
+  /// Picks files and folders, and URLs to type in.
+  late final MobileFilePicker picking = MobileFilePicker(
+    player: player,
+    bridge: bridge,
+    localizations: localizations,
+    music: () => music,
+    supportFolder: () => supportFolder(),
+    showMessage: showMessage,
+    accessNeeded: _accessNeeded,
+    context: () => _context,
+    play: playTracks,
+  );
 
   /// Eject: the picked tracks replace the playlist and play.
   @override
-  Future<void> openFiles() async {
-    final tracks = await _pickTracks();
-    if (tracks.isEmpty) return;
-    player.stop();
-    player.playlist.clear();
-    await player.playlist.add(tracks);
-    await player.playIndex(0);
-  }
+  Future<void> openFiles() => picking.openFiles();
 
   @override
-  Future<void> addFiles() async {
-    final tracks = await _pickTracks();
-    if (tracks.isNotEmpty) await player.playlist.add(tracks);
-  }
+  Future<void> addFiles() => picking.addFiles();
 
   @override
-  Future<void> addUrl() async {
-    final url = await _promptUrl();
-    if (url != null) await player.playlist.add([url]);
-  }
+  Future<void> addUrl() => picking.addUrl();
 
   @override
-  Future<void> openUrl() async {
-    final url = await _promptUrl();
-    if (url == null) return;
-    player.stop();
-    player.playlist.clear();
-    await player.playlist.add([url]);
-    await player.playIndex(0);
-  }
-
-  Future<String?> _promptUrl() async {
-    final context = _context;
-    if (context == null) return null;
-    var entered = "";
-    final url = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.addUrl),
-        content: TextField(
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(hintText: "https://"),
-          onChanged: (value) => entered = value,
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(localizations.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(entered),
-            child: Text(localizations.ok),
-          ),
-        ],
-      ),
-    );
-    final trimmed = url?.trim() ?? "";
-    return trimmed.contains("://") ? trimmed : null;
-  }
+  Future<void> openUrl() => picking.openUrl();
 
   @override
-  Future<void> openFolder() async {
-    final tracks = await pickFolderTracks();
-    if (tracks.isNotEmpty) await playTracks(tracks);
-  }
+  Future<void> openFolder() => picking.openFolder();
 
   @override
-  Future<void> addFolder() async {
-    final tracks = await pickFolderTracks();
-    if (tracks.isNotEmpty) await player.playlist.add(tracks);
-  }
+  Future<void> addFolder() => picking.addFolder();
 
   // --- The rest of the host ----------------------------------------------
 
@@ -1403,80 +702,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void showFileInfo() {
     final entry = player.playlist.currentEntry;
-    if (entry != null) unawaited(_showFileInfoOf([entry]));
+    if (entry != null) unawaited(sheets.showFileInfoOf([entry]));
   }
 
   @override
-  void showAbout() => _push((_) => MobileAboutPage(shell: this));
+  void showAbout() => navigator.open(AppDestination.about);
 }
 
 /// Asks for a name, offering [value] picked out so typing replaces it.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({
-    required this.title,
-    required this.value,
-    required this.text,
-  });
-
-  final String title;
-  final String value;
-  final AppLocalizations text;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.value,
-  );
-
-  final FocusNode _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_pickOut);
-  }
-
-  /// After the frame: taking the focus puts the cursor at the end.
-  void _pickOut() {
-    if (!_focus.hasFocus) return;
-    _focus.removeListener(_pickOut);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _name.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _name.text.length,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _name,
-      focusNode: _focus,
-      autofocus: true,
-      onSubmitted: (name) => Navigator.of(context).pop(name),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(widget.text.cancel),
-      ),
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(_name.text),
-        child: Text(widget.text.ok),
-      ),
-    ],
-  );
-}

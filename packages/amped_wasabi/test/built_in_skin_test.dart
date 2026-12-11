@@ -18,7 +18,7 @@ Uint8List _archive(Map<String, String> files) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test("loads every skin archive in the application's assets/skins", () async {
+  test("loads every skin archive in the package's assets/skins", () async {
     final named = _archive({
       "skin.xml":
           "<WasabiXML><skininfo><name>Test Modern</name> "
@@ -26,11 +26,11 @@ void main() {
     });
     final unnamed = _archive({"readme.txt": "no skin.xml here"});
     final assets = <String, Uint8List>{
-      "assets/skins/named.wal": named,
-      "assets/skins/plain.wal": unnamed,
-      "assets/skins/classic.wsz": unnamed,
+      "${AmpedModernSkinLoader.assetFolder}named.wal": named,
+      "${AmpedModernSkinLoader.assetFolder}plain.wal": unnamed,
+      "${AmpedModernSkinLoader.assetFolder}classic.wsz": unnamed,
       "assets/images/ignored.wal": named,
-      "packages/amped_wasabi/assets/skins/ignored.wal": named,
+      "packages/another_package/assets/skins/ignored.wal": named,
     };
     final manifest = <Object?, Object?>{
       for (final key in assets.keys)

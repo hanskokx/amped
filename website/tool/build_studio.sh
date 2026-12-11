@@ -10,11 +10,6 @@ website="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app="$website/studio_app"
 out="$website/web/studio_app"
 
-# The presets that come with Amped are the app's own files.
-mkdir -p "$app/assets/visualizers"
-rm -f "$app/assets/visualizers/"*.ampvis
-cp "$website/../assets/visualizers/"*.ampvis "$app/assets/visualizers/"
-
 cd "$app"
 flutter pub get
 flutter build web --release --no-web-resources-cdn --no-wasm-dry-run \

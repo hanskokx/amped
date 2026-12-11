@@ -1,11 +1,11 @@
-import 'package:amped_website/common/components/chips.dart';
-import 'package:amped_website/common/components/more_link.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
-import 'package:amped_website/common/styles/reveal.dart';
-import 'package:amped_website/home/skins/skin_image_format.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/chips.dart";
+import "package:amped_website/common/components/more_link.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/linear_gradient.dart";
+import "package:amped_website/common/styles/reveal.dart";
+import "package:amped_website/home/skins/skin_image_format.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// Tells people they can draw a skin in a picture format of their choice.
 class MakeYourOwn extends StatelessComponent {
@@ -14,7 +14,7 @@ class MakeYourOwn extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return Reveal(
-      classes: 'make-your-own',
+      classes: "make-your-own",
       [
         div(
           styles: Styles(flex: Flex(grow: 1, shrink: 1, basis: 380.px)),
@@ -24,22 +24,22 @@ class MakeYourOwn extends StatelessComponent {
                 margin: Margin.only(top: Unit.zero, bottom: 4.px),
                 fontSize: 1.4.rem,
               ),
-              [Component.text('Make your own.')],
+              const [Component.text("Make your own.")],
             ),
-            p(
+            const p(
               styles: Styles(margin: Spacing.zero, color: AppColors.muted),
               [
                 Component.text(
-                  'Your artwork doesn\'t have to be .bmp anymore. Draw a '
-                  'classic-style skin in PNG, JPG or GIF: keep the classic file '
-                  'names and change the extension, so main.png stands in for '
-                  'main.bmp.',
+                  "Your artwork doesn't have to be .bmp anymore. Draw a "
+                  "classic-style skin in PNG, JPG or GIF: keep the classic file "
+                  "names and change the extension, so main.png stands in for "
+                  "main.bmp.",
                 ),
               ],
             ),
             MoreLink(
-              'Read the classic skin tutorial',
-              href: 'https://winampskins.neocities.org/',
+              "Read the classic skin tutorial",
+              href: "https://winampskins.neocities.org/",
               layout: Styles(margin: Margin.only(top: 14.px)),
             ),
           ],
@@ -51,7 +51,7 @@ class MakeYourOwn extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css('.make-your-own').styles(
+    css(".make-your-own").styles(
       display: Display.flex,
       padding: Spacing.all(28.px),
       margin: Margin.only(top: 18.px, bottom: 96.px),
@@ -67,11 +67,11 @@ class MakeYourOwn extends StatelessComponent {
       gap: Gap(row: 18.px, column: 40.px),
       backgroundImage: LinearGradientStyle(
         angle: 120.deg,
-        stops: [Color.rgba(139, 77, 255, 0.18), Color.rgba(255, 178, 62, 0.08)],
+        stops: [const Color.rgba(139, 77, 255, 0.18), const Color.rgba(255, 178, 62, 0.08)],
       ),
     ),
-    css.media(MediaQuery.raw('(max-width: 860px)'), [
-      css('.make-your-own').styles(margin: Margin.only(bottom: 64.px)),
+    css.media(const MediaQuery.raw("(max-width: 860px)"), [
+      css(".make-your-own").styles(margin: Margin.only(bottom: 64.px)),
     ]),
   ];
 }

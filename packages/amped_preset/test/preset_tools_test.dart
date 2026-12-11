@@ -6,11 +6,8 @@ import "package:test/test.dart";
 
 import "web_parity/render.dart";
 
-/// The app's presets, from the package's folder (as CI runs the tests) or
-/// the repository's.
-final String _presets = Directory("assets/visualizers").existsSync()
-    ? "assets/visualizers"
-    : "../../assets/visualizers";
+/// The presets that come with Amped, in this package's folder.
+const String _presets = "assets/visualizers";
 
 String _bundled(String name) =>
     File("$_presets/$name.ampvis").readAsStringSync();

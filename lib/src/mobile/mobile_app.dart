@@ -1,33 +1,46 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 
+import "../app/app_injector.dart";
 import "../app/now_playing.dart";
 import "../dialogs/dialog_theme.dart";
+import "../player/eq_presets.dart";
 import "../player/player_state.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_views.dart";
 import "background_refresh.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
 import "mobile_player_screen.dart";
+import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+
+/// What the features of the phone and tablet app say about the saved settings
+/// of their earlier releases.
+const List<SettingsMigrations> mobileSettingsMigrations = [
+  EqPresetMigrations(),
+  MobileMenuGuideMigrations(),
+  SkinMigrations(),
+];
 
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
+  await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -37,14 +50,16 @@ Future<void> runAmpedMobile() async {
     locale,
   );
 
+  final KeyValueStore store = injector<KeyValueStore>();
   final PlayerState player = PlayerState(
-    eqOpen: await PlayerState.loadEqOpen(fallback: true),
-    plOpen: await PlayerState.loadPlOpen(fallback: true),
-    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
-    timeRemaining: await PlayerState.loadTimeRemaining(),
-    windowShade: await PlayerState.loadWindowShade(),
-    eqShade: await PlayerState.loadEqShade(),
-    plShade: await PlayerState.loadPlShade(),
+    store: store,
+    eqOpen: PlayerState.loadEqOpen(store, fallback: true),
+    plOpen: PlayerState.loadPlOpen(store, fallback: true),
+    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
+    timeRemaining: PlayerState.loadTimeRemaining(store),
+    windowShade: PlayerState.loadWindowShade(store),
+    eqShade: PlayerState.loadEqShade(store),
+    plShade: PlayerState.loadPlShade(store),
   );
   await player.loadEqualizer();
   await player.loadCrossfade();
@@ -52,9 +67,13 @@ Future<void> runAmpedMobile() async {
   await player.loadClassicVis();
   unawaited(player.engine.init());
 
+  MobileServices.register(player: player);
   final MobileShell shell = MobileShell(
     player: player,
-    skins: await SkinManager.load(classicOnly: true),
+    skins: await SkinManager.load(
+      store: injector<KeyValueStore>(),
+      classicOnly: true,
+    ),
     localizations: localizations,
   );
   shell.attachSources();
@@ -63,7 +82,12 @@ Future<void> runAmpedMobile() async {
   await shell.loadWindows();
   shell.visualizer.attach();
   await _startMediaSession(shell);
-  runApp(AmpedMobileApp(shell: shell, locale: locale));
+  runApp(
+    ArcaneApp(
+      services: MobileServices.services,
+      builder: (_, _) => AmpedMobileApp(shell: shell, locale: locale),
+    ),
+  );
   // After the first frame: reading the playlist's tags can take a while.
   final Future<void> restored = shell.restore();
   unawaited(restored);

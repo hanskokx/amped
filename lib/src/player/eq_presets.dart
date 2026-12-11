@@ -1,17 +1,16 @@
 import "dart:convert";
 
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
 import "equalizer.dart";
 
 const String _kPresetsKey = "amped.eq_presets";
 const String _kAutoPresetsKey = "amped.eq_autoload_presets";
 const String _kLastPresetKey = "amped.eq_last_preset";
-const String _kSeedVersionKey = "amped.eq_presets_seed_version";
 
-/// Bumped whenever presets are added to [EqPresets.builtins]; stores seeded
-/// by an older version get the new ones added once (see [EqPresets.load]).
-const int _kSeedVersion = 3;
+/// What releases before [EqPresetMigrations] used to tell which built-in
+/// presets a store was seeded with. Only the migration uses it now.
+const String _kSeedVersionKey = "amped.eq_presets_seed_version";
 
 /// A single saved Equalizer preset: the preamp gain plus the 10 band gains.
 ///
@@ -67,7 +66,7 @@ class EqPreset {
   }
 }
 
-/// The Equalizer preset store, persisted as a JSON map in `SharedPreferences`.
+/// The Equalizer preset store, persisted as a JSON map in a [KeyValueStore].
 ///
 /// Mirrors the original `Winamp EQ library file` (`eqpresets/eqm.preset`,
 /// Eq.cpp): a flat set of named presets seeded with the built-in set on first
@@ -75,6 +74,10 @@ class EqPreset {
 /// on preset names, and the last applied preset is remembered so the presets
 /// window can preselect it.
 class EqPresets {
+  const EqPresets(this._store);
+
+  final KeyValueStore _store;
+
   /// The built-in presets with their 10 band values, seeded on first run:
   /// the original's 18 (`CreateEQPresets` in main.cpp) followed by
   /// [roomPresets] and [spokenPresets].
@@ -169,49 +172,45 @@ class EqPresets {
   /// Loads all presets, seeding the built-ins on first run. With
   /// [autoLoad], the auto-load library instead (`EQDIR2`: presets named
   /// after the files they load for, which starts empty).
-  static Future<Map<String, EqPreset>> load({bool autoLoad = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    return _read(prefs, autoLoad: autoLoad);
+  Future<Map<String, EqPreset>> load({bool autoLoad = false}) async {
+    return _read(autoLoad: autoLoad);
   }
 
   /// Saves or overwrites [preset] (matched case-insensitively by name), in
   /// the auto-load library with [autoLoad].
-  static Future<void> save(EqPreset preset, {bool autoLoad = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final presets = await _read(prefs, autoLoad: autoLoad);
+  Future<void> save(EqPreset preset, {bool autoLoad = false}) async {
+    final presets = await _read(autoLoad: autoLoad);
     final key = _findKey(presets, preset.name) ?? preset.name;
     presets[key] = preset;
-    await _write(prefs, presets, autoLoad: autoLoad);
+    await _write(presets, autoLoad: autoLoad);
   }
 
   /// Deletes the preset named [name] (matched case-insensitively), if present.
-  static Future<void> remove(String name, {bool autoLoad = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final presets = await _read(prefs, autoLoad: autoLoad);
+  Future<void> remove(String name, {bool autoLoad = false}) async {
+    final presets = await _read(autoLoad: autoLoad);
     final key = _findKey(presets, name);
     if (key == null) return;
     presets.remove(key);
-    await _write(prefs, presets, autoLoad: autoLoad);
+    await _write(presets, autoLoad: autoLoad);
   }
 
   /// The preset named [name] (matched case-insensitively), or `null`.
-  static Future<EqPreset?> byName(String name, {bool autoLoad = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final presets = await _read(prefs, autoLoad: autoLoad);
+  Future<EqPreset?> byName(String name, {bool autoLoad = false}) async {
+    final presets = await _read(autoLoad: autoLoad);
     final key = _findKey(presets, name);
     return key == null ? null : presets[key];
   }
 
   /// The auto-load preset for [path]: the one named after its file
   /// (`eq_autoload`), or `null`.
-  static Future<EqPreset?> forFile(String path) =>
+  Future<EqPreset?> forFile(String path) =>
       byName(path.split(RegExp(r"[/\\]")).last, autoLoad: true);
 
   /// The preset AUTO applies when [path] becomes the current track: its
   /// auto-load preset ([forFile]), else the preset for one of its [genres]
   /// ([matchGenre]), else none. [genres] is only asked for when there is no
   /// auto-load preset, as reading the tags may take a moment.
-  static Future<EqPreset?> forTrack(
+  Future<EqPreset?> forTrack(
     String path, {
     required Future<List<String>> Function() genres,
   }) async {
@@ -297,32 +296,27 @@ class EqPresets {
     return null;
   }
 
-  static Future<Map<String, EqPreset>> _read(
-    SharedPreferences prefs, {
-    required bool autoLoad,
-  }) async => autoLoad
-      ? _decode(prefs.getString(_kAutoPresetsKey) ?? "{}")
-      : _readOrSeed(prefs);
+  Future<Map<String, EqPreset>> _read({required bool autoLoad}) async =>
+      autoLoad
+      ? _decode(_store.getString(_kAutoPresetsKey) ?? "{}")
+      : _readOrSeed();
 
-  static Future<void> _write(
-    SharedPreferences prefs,
+  Future<void> _write(
     Map<String, EqPreset> presets, {
     required bool autoLoad,
-  }) => prefs.setString(
+  }) => _store.setString(
     autoLoad ? _kAutoPresetsKey : _kPresetsKey,
     jsonEncode(_encode(presets)),
   );
 
   /// The name of the last applied preset, or `null`.
-  static Future<String?> lastPreset() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_kLastPresetKey);
+  Future<String?> lastPreset() async {
+    return _store.getString(_kLastPresetKey);
   }
 
   /// Remembers [name] as the last applied preset.
-  static Future<void> setLastPreset(String name) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLastPresetKey, name);
+  Future<void> setLastPreset(String name) async {
+    await _store.setString(_kLastPresetKey, name);
   }
 
   static Map<String, EqPreset> _builtinPresets() {
@@ -347,28 +341,15 @@ class EqPresets {
     return changed;
   }
 
-  static Future<Map<String, EqPreset>> _readOrSeed(
-    SharedPreferences prefs,
-  ) async {
-    final raw = prefs.getString(_kPresetsKey);
+  Future<Map<String, EqPreset>> _readOrSeed() async {
+    final raw = _store.getString(_kPresetsKey);
     if (raw == null) {
       final seeded = _builtinPresets();
-      await prefs.setString(_kPresetsKey, jsonEncode(_encode(seeded)));
-      await prefs.setInt(_kSeedVersionKey, _kSeedVersion);
+      await _store.setString(_kPresetsKey, jsonEncode(_encode(seeded)));
       return seeded;
     }
     final decoded = _decode(raw);
-    if (decoded.isEmpty) return _builtinPresets();
-    final legacy = _migrateLegacy(decoded);
-    final seeded = prefs.getInt(_kSeedVersionKey) ?? 1;
-    final added = seeded < _kSeedVersion;
-    if (seeded < 2) _addMissing(decoded, roomPresets);
-    if (seeded < 3) _addMissing(decoded, spokenPresets);
-    if (legacy || added) {
-      await prefs.setString(_kPresetsKey, jsonEncode(_encode(decoded)));
-    }
-    if (added) await prefs.setInt(_kSeedVersionKey, _kSeedVersion);
-    return decoded;
+    return decoded.isEmpty ? _builtinPresets() : decoded;
   }
 
   /// Adds the [presets] not already stored under the same name (matched
@@ -418,5 +399,46 @@ class EqPresets {
       if (preset != null) result[entry.key as String] = preset;
     }
     return result;
+  }
+}
+
+/// The saved Equalizer presets of earlier releases.
+class EqPresetMigrations implements SettingsMigrations {
+  const EqPresetMigrations();
+
+  @override
+  String get id => "eq_presets";
+
+  @override
+  List<SettingsMigration> get migrations => const [
+    SettingsMigration(
+      version: 1,
+      name: "bring the saved built-in presets up to date",
+      run: updateBuiltins,
+    ),
+  ];
+
+  /// Earlier releases fixed the built-ins of a store when it was read, and
+  /// added the ones a later release brought (the room set at seed version 2,
+  /// the spoken set at 3) once, going by a seed version they saved with the
+  /// presets. Does that once, and saves seed version 3 so that running it
+  /// again adds nothing a user deleted since. A user's own preset with the
+  /// name of a new built-in is kept.
+  static Future<void> updateBuiltins(KeyValueStore store) async {
+    final raw = store.getString(_kPresetsKey);
+    if (raw == null) return;
+    final seeded = store.getInt(_kSeedVersionKey) ?? 1;
+    final presets = EqPresets._decode(raw);
+    if (presets.isEmpty) return;
+    final legacy = EqPresets._migrateLegacy(presets);
+    if (seeded < 2) EqPresets._addMissing(presets, EqPresets.roomPresets);
+    if (seeded < 3) EqPresets._addMissing(presets, EqPresets.spokenPresets);
+    if (legacy || seeded < 3) {
+      await store.setString(
+        _kPresetsKey,
+        jsonEncode(EqPresets._encode(presets)),
+      );
+    }
+    await store.setInt(_kSeedVersionKey, 3);
   }
 }

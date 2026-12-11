@@ -14,11 +14,21 @@ class PreferencesLayout extends StatelessWidget {
   final Widget page;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      FocusTraversalGroup(child: sidebar),
-      const VerticalDivider(width: 1),
-      Expanded(child: FocusTraversalGroup(child: page)),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // A window is first made far smaller than it ends up. Nothing fits in
+      // it yet, and laying out then only throws.
+      if (constraints.maxWidth < _smallest) return const SizedBox.shrink();
+      return Row(
+        children: [
+          FocusTraversalGroup(child: sidebar),
+          const VerticalDivider(width: 1),
+          Expanded(child: FocusTraversalGroup(child: page)),
+        ],
+      );
+    },
   );
+
+  /// The sidebar and the divider, and a little for the page.
+  static const double _smallest = 240;
 }

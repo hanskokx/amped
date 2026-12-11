@@ -2,9 +2,14 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
@@ -12,6 +17,9 @@ import "package:window_dock/window_dock.dart";
 import "src/app/album_art_view.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
+import "src/app/app_injector.dart";
+import "src/app/desktop_services.dart";
+import "src/app/dialog_windows.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
@@ -19,17 +27,20 @@ import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
 import "src/app/tray_popup.dart";
 import "src/app/video_view.dart";
-import "src/dialogs/dialog_windows.dart";
-import "src/library/track_drag_out.dart";
 import "src/mobile/mobile_app.dart";
 import "src/platform/file_types.dart";
 import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
+import "src/player/eq_presets.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
-import "src/skin/skin_manager.dart";
-import "src/skin/skin_views.dart";
-import "src/vis/vis_window.dart";
+
+/// What the features of the desktop app say about the saved settings of their
+/// earlier releases.
+const List<SettingsMigrations> desktopSettingsMigrations = [
+  EqPresetMigrations(),
+  SkinMigrations(),
+];
 
 Future<void> main(List<String> arguments) => runAmped(arguments);
 
@@ -42,6 +53,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // Before anything asks for the settings' folder, which creates it.
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
+  await AppInjector.init(migrations: desktopSettingsMigrations);
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -63,19 +75,21 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   SkinPointerClaim.claim = WindowDragArea.claimPointer;
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
+  final KeyValueStore store = injector<KeyValueStore>();
   final PlayerState player = PlayerState(
-    windowShade: await PlayerState.loadWindowShade(),
-    alwaysOnTop: await PlayerState.loadAlwaysOnTop(),
-    mainOpen: await PlayerState.loadMainOpen(),
-    eqOpen: await PlayerState.loadEqOpen(),
-    eqShade: await PlayerState.loadEqShade(),
-    plOpen: await PlayerState.loadPlOpen(),
-    plShade: await PlayerState.loadPlShade(),
-    videoOpen: await PlayerState.loadVideoOpen(),
-    libraryOpen: await PlayerState.loadLibraryOpen(),
-    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
-    timeRemaining: await PlayerState.loadTimeRemaining(),
-    uiScale: await PlayerState.loadUiScale(),
+    store: store,
+    windowShade: PlayerState.loadWindowShade(store),
+    alwaysOnTop: PlayerState.loadAlwaysOnTop(store),
+    mainOpen: PlayerState.loadMainOpen(store),
+    eqOpen: PlayerState.loadEqOpen(store),
+    eqShade: PlayerState.loadEqShade(store),
+    plOpen: PlayerState.loadPlOpen(store),
+    plShade: PlayerState.loadPlShade(store),
+    videoOpen: PlayerState.loadVideoOpen(store),
+    libraryOpen: PlayerState.loadLibraryOpen(store),
+    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
+    timeRemaining: PlayerState.loadTimeRemaining(store),
+    uiScale: PlayerState.loadUiScale(store),
     video: MediaKitVideoEngine(),
   );
   await player.loadVideoOptions();
@@ -87,10 +101,12 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins
   // can crash the app.
-  final startupGuard = StartupGuard();
+  final startupGuard = StartupGuard(injector<KeyValueStore>());
   final SkinManager skins = await SkinManager.load(
+    store: injector<KeyValueStore>(),
     safeStart: await startupGuard.begin(),
   );
+  DesktopServices.register(player: player, skins: skins);
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
@@ -99,7 +115,14 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     instance: instance,
   );
   shell.startupGuard = startupGuard;
-  runWidget(AmpedApp(shell: shell, locale: locale));
+  // One ArcaneApp for every window: it owns the process-wide service registry,
+  // which a window's own ArcaneApp would overwrite, and clear when it closed.
+  runWidget(
+    ArcaneApp(
+      services: DesktopServices.services,
+      builder: (_, _) => AmpedApp(shell: shell, locale: locale),
+    ),
+  );
   startupGuard.settle();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(shell.initializeSystemTrayMenu());

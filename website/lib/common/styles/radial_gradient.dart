@@ -1,4 +1,4 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 /// A gradient that spreads out from a point, which fades to its last stop at
 /// the nearest edge of the box.
@@ -12,5 +12,6 @@ class RadialGradientStyle implements ImageStyle {
   final Unit y;
 
   @override
-  String get value => 'radial-gradient(closest-side at ${x.value} ${y.value}, ${[for (final s in stops) s.value].join(', ')})';
+  String get value =>
+      'radial-gradient(closest-side at ${x.value} ${y.value}, ${[for (final s in stops) s.value].join(', ')})';
 }

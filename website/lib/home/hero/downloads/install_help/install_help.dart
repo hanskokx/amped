@@ -1,13 +1,13 @@
-import 'package:amped_website/common/components/modal.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/button.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/home/hero/downloads/install_help/android_install_help.dart';
-import 'package:amped_website/home/hero/downloads/install_help/ios_install_help.dart';
-import 'package:amped_website/home/hero/downloads/install_help/macos_install_help.dart';
-import 'package:amped_website/home/hero/downloads/install_help/windows_install_help.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/modal.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/styles/button.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/home/hero/downloads/install_help/android_install_help.dart";
+import "package:amped_website/home/hero/downloads/install_help/ios_install_help.dart";
+import "package:amped_website/home/hero/downloads/install_help/macos_install_help.dart";
+import "package:amped_website/home/hero/downloads/install_help/windows_install_help.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// The steps for getting past a system's warning about an unsigned app.
 ///
@@ -47,18 +47,18 @@ abstract class InstallHelp {
     onClose: onClose,
     title: Component.text(title),
     actions: [
-      Button.primary(onClick: onClose, [Component.text('Got it')]),
+      Button.primary(onClick: onClose, const [Component.text("Got it")]),
     ],
     children: [body()],
   );
 
   /// The intro, steps and caution, without the modal around them.
   Component body() => div(
-    styles: Styles(color: AppColors.muted),
+    styles: const Styles(color: AppColors.muted),
     [
       p([Component.text(intro)]),
       ol(
-        classes: 'install-steps',
+        classes: "install-steps",
         styles: Styles(
           padding: Spacing.only(left: 1.4.em),
           boxSizing: BoxSizing.borderBox,
@@ -81,10 +81,10 @@ abstract class InstallHelp {
       if (after case final after?) p([Component.text(after)]),
       p(
         styles: Styles(fontSize: 0.9.rem),
-        [
+        const [
           Component.text(
-            'Only do this for a copy you downloaded from this site or from '
-            'Amped\'s releases on GitHub.',
+            "Only do this for a copy you downloaded from this site or from "
+            "Amped's releases on GitHub.",
           ),
         ],
       ),
@@ -94,7 +94,7 @@ abstract class InstallHelp {
 
   @css
   static List<StyleRule> get styles => [
-    css('.install-steps li::marker').styles(
+    css(".install-steps li::marker").styles(
       color: AppColors.accentSoft,
       fontWeight: FontWeight.w700,
     ),

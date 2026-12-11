@@ -1,0 +1,40 @@
+name: amped_playlist
+description: >-
+  The playlist (its entries, sorting and reading) and Jump to file.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_classic_skin:
+    path: ../amped_classic_skin
+  amped_core:
+    path: ../amped_core
+  amped_l10n:
+    path: ../amped_l10n
+  amped_library:
+    path: ../amped_library
+  amped_logging:
+    path: ../amped_logging
+  amped_media_source:
+    path: ../amped_media_source
+  audio_metadata_reader: ^1.8.1
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  window_dock:
+    path: ../window_dock
+
+dev_dependencies:
+  amped_tags:
+    path: ../amped_tags
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter
+  material_ui: ^1.0.0

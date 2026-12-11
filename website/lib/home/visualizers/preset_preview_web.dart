@@ -1,13 +1,13 @@
-import 'dart:js_interop';
-import 'dart:typed_data';
+import "dart:js_interop";
+import "dart:typed_data";
 
-import 'package:amped_preset/amped_preset.dart';
-import 'package:amped_website/studio/client/preview.dart';
-import 'package:universal_web/web.dart' as web;
+import "package:amped_preset/amped_preset.dart";
+import "package:amped_website/studio/client/preview.dart";
+import "package:universal_web/web.dart" as web;
 
-import 'preset_preview_stub.dart' show PreviewControl;
+import "preset_preview_stub.dart" show PreviewControl;
 
-export 'preset_preview_stub.dart' show PreviewControl;
+export "preset_preview_stub.dart" show PreviewControl;
 
 /// How many samples of each channel the engine is given, as the app does.
 const int _window = 1024;
@@ -44,7 +44,7 @@ PreviewControl runPreview(Object canvas, String source, {required bool still}) {
   void draw() => preview.draw(
     time: time,
     samples: samples(),
-    title: '',
+    title: "",
     position: 0,
     length: 0,
     titleAge: time,
@@ -82,7 +82,7 @@ PreviewControl runPreview(Object canvas, String source, {required bool still}) {
     }
     ..onFailed = (reason, {required slow}) {
       stopped = true;
-      web.console.error('The preset preview stopped: $reason'.toJS);
+      web.console.error("The preset preview stopped: $reason".toJS);
     };
 
   final observer = web.IntersectionObserver(
@@ -91,7 +91,7 @@ PreviewControl runPreview(Object canvas, String source, {required bool still}) {
       if (!visible) return;
       if (!loadStarted) {
         loadStarted = true;
-        preview.load(source, '{}');
+        preview.load(source, "{}");
       } else {
         schedule();
       }

@@ -1,8 +1,8 @@
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class ArchBadge extends StatelessComponent {
   final Arch? arch;

@@ -1,6 +1,6 @@
-import 'package:amped_website/common/components/platform_info_provider.dart';
-import 'package:amped_website/home/hero/downloads/download_platform_selector.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/components/platform_info_provider.dart";
+import "package:amped_website/home/hero/downloads/download_platform_selector.dart";
+import "package:jaspr/jaspr.dart";
 
 @client
 class HeroProvider extends StatefulComponent {

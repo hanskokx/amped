@@ -1,14 +1,14 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../library/media_library.dart";
 import "../platform/file_dialogs.dart";
 import "../player/player_state.dart";
-import "../tags/tag_io.dart";
 import "file_actions.dart";
 
 /// Saving tags and artwork for the File Info and Edit Metadata dialogs.

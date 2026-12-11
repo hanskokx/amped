@@ -1,20 +1,18 @@
 import "dart:ui" as ui;
 
-import "package:amped/src/app/amped_dialog.dart";
-import "package:amped/src/library/cover_grid.dart";
-import "package:amped/src/library/library_sources.dart";
-import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/library_view_settings.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/player/tag_cache.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:window_dock/window_dock.dart" show NativeMenuItem;
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+import "registered_dialogs.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
@@ -186,7 +184,7 @@ void main() {
     final saved = <LibraryViewSettings>[];
     await show(tester, await filled(), onChanged: saved.add);
     final dividers = find.byWidgetPredicate(
-      (w) => w.runtimeType.toString() == "_PaneDivider",
+      (w) => w.runtimeType.toString() == "PaneDivider",
     );
     await tester.drag(dividers.first, const Offset(40, 0));
     await tester.pump();
@@ -345,10 +343,10 @@ void main() {
   });
 
   test("the artwork window is drawn in the skin", () {
-    expect(AmpedDialog.artwork.skinned, isTrue);
+    expect(specOf(AmpedDialog.artwork).skinned, isTrue);
     // And it is not the Album Art window, nor one of the other dialogs.
     expect(
-      AmpedDialog.values.where((d) => d.skinned),
+      registeredDialogs.where((d) => specOf(d).skinned),
       contains(AmpedDialog.artwork),
     );
   });
@@ -1286,8 +1284,7 @@ void main() {
   );
 
   test("the order, sort and widths of music are saved", () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = MemoryKeyValueStore();
     await const LibraryViewSettings(
       musicColumns: [LibraryColumn.genre, LibraryColumn.title],
       musicSortColumn: LibraryColumn.artist,
@@ -1338,7 +1335,4 @@ void main() {
   });
 }
 
-Future<SharedPreferences> _empty() async {
-  SharedPreferences.setMockInitialValues({});
-  return SharedPreferences.getInstance();
-}
+Future<KeyValueStore> _empty() async => MemoryKeyValueStore();

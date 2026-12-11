@@ -1,0 +1,227 @@
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+import "../player/player_state.dart";
+import "mobile_file_picker.dart";
+import "mobile_saved_playlists.dart";
+import "mobile_window_state.dart";
+
+/// What the classic player's menus hold on a phone: the items of each menu,
+/// and the icons of the main and sort menus. Showing them (as sheets) is the
+/// shell's, which has the screen.
+class MobileMenus {
+  MobileMenus({
+    required this.player,
+    required this.localizations,
+    required this.windowState,
+    required this.picking,
+    required this.saving,
+    required this._ratingItems,
+    required this._showMessage,
+    required this._showSkins,
+    required this._showPreferences,
+    required this._showAbout,
+    required this._showFileInfo,
+  });
+
+  final PlayerState player;
+  final AppLocalizations localizations;
+  final MobileWindowState windowState;
+  final MobileFilePicker picking;
+  final MobileSavedPlaylists saving;
+
+  /// The "Rate" choices for the items at some locations.
+  final List<NativeMenuItem> Function(List<String> locations) _ratingItems;
+  final void Function(String message) _showMessage;
+  final VoidCallback _showSkins;
+  final VoidCallback _showPreferences;
+  final VoidCallback _showAbout;
+
+  /// Shows the file info of the picked tracks.
+  final Future<void> Function() _showFileInfo;
+
+  /// What [menu] holds on a phone.
+  List<NativeMenuItem> items(ClassicMenu menu) {
+    final playlist = player.playlist;
+    final text = localizations;
+    return switch (menu) {
+      ClassicMenu.main || ClassicMenu.options => mainMenu(),
+      ClassicMenu.visualization || ClassicMenu.eqPresets => const [],
+      ClassicMenu.playlistContext => trackMenu(),
+      ClassicMenu.playlistAdd => [
+        NativeMenuItem(
+          label: text.addFiles,
+          onSelected: () => unawaited(picking.addFiles()),
+        ),
+        NativeMenuItem(
+          label: text.addFolder,
+          onSelected: () => unawaited(picking.addFolder()),
+        ),
+        NativeMenuItem(
+          label: text.addUrl,
+          onSelected: () => unawaited(picking.addUrl()),
+        ),
+      ],
+      ClassicMenu.playlistRemove => PlaylistMenu.remove(playlist, text),
+      ClassicMenu.playlistRemoveMisc => PlaylistMenu.removeMisc(
+        playlist,
+        text,
+      ),
+      ClassicMenu.playlistSelect => PlaylistMenu.select(playlist, text),
+      // File info has nothing to choose from on a phone: it opens at once.
+      ClassicMenu.playlistMisc => [
+        for (final item in PlaylistMenu.misc(
+          playlist,
+          text,
+          onFileInfo: () => unawaited(_showFileInfo()),
+          onRebuildTitles: rebuildTitles,
+        ))
+          item.label == text.fileInfo
+              ? NativeMenuItem(
+                  label: text.fileInfoEllipsis,
+                  onSelected: () => unawaited(_showFileInfo()),
+                )
+              : item,
+      ],
+      ClassicMenu.playlistFileInfo => PlaylistMenu.fileInfo(
+        text,
+        onFileInfo: () => unawaited(_showFileInfo()),
+      ),
+      ClassicMenu.playlistSort => PlaylistMenu.sort(playlist, text),
+      ClassicMenu.playlistMiscOptions => PlaylistMenu.miscOptions(
+        playlist,
+        text,
+        onRebuildTitles: rebuildTitles,
+      ),
+      ClassicMenu.playlistList => [
+        NativeMenuItem(label: text.newPlaylist, onSelected: playlist.clear),
+        NativeMenuItem(
+          label: text.savePlaylist,
+          onSelected: () => unawaited(saving.saveList()),
+        ),
+        NativeMenuItem(
+          label: text.openPlaylist,
+          onSelected: () => saving.showPlaylists(),
+        ),
+      ],
+    };
+  }
+
+  /// The main menu. Adding to the playlist, and saving and opening one, are
+  /// in the playlist window's own menus and the Media Library.
+  List<NativeMenuItem> mainMenu() {
+    final text = localizations;
+    return [
+      NativeMenuItem(
+        label: text.equalizer,
+        checked: player.eqOpen,
+        onSelected: () => windowState.toggle(SkinWindow.eq),
+      ),
+      NativeMenuItem(
+        label: text.playlistEditor,
+        checked: player.plOpen,
+        onSelected: () => windowState.toggle(SkinWindow.pl),
+      ),
+      NativeMenuItem(
+        label: text.albumArt,
+        checked: player.albumArtOpen,
+        onSelected: () => windowState.toggle(SkinWindow.albumArt),
+      ),
+      NativeMenuItem(
+        label: text.visualizerTitle,
+        checked: windowState.visOpen,
+        onSelected: () => windowState.toggle(SkinWindow.vis),
+      ),
+      NativeMenuItem(
+        label: text.mediaLibrary,
+        checked: windowState.libraryOpen,
+        onSelected: () => windowState.toggle(SkinWindow.library),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(label: text.skins, onSelected: _showSkins),
+      NativeMenuItem(label: text.preferences, onSelected: _showPreferences),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(label: text.aboutAmpedTitle, onSelected: _showAbout),
+    ];
+  }
+
+  List<NativeMenuItem> trackMenu() {
+    final playlist = player.playlist;
+    final selected = playlist.selected;
+    final any = selected.isNotEmpty;
+    return [
+      NativeMenuItem(
+        label: localizations.playItems,
+        onSelected: any
+            ? () => unawaited(player.playIndex(selected.reduce(min)))
+            : null,
+      ),
+      NativeMenuItem(
+        label: localizations.removeItems,
+        onSelected: any ? playlist.removeSelected : null,
+      ),
+      NativeMenuItem(
+        label: localizations.cropFiles,
+        onSelected: any ? playlist.crop : null,
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(label: localizations.rateItems, children: _rate()),
+    ];
+  }
+
+  /// The "Rate" choices for the playlist's selected items.
+  List<NativeMenuItem> _rate() {
+    final playlist = player.playlist;
+    return _ratingItems([
+      for (final index in playlist.selected) playlist.entries[index].location,
+    ]);
+  }
+
+  /// Reads anew the titles of the picked tracks, or of all with none picked:
+  /// a finger rarely has some picked, and the entry must do something.
+  void rebuildTitles() {
+    final playlist = player.playlist;
+    if (playlist.isEmpty) {
+      _showMessage(localizations.mobilePlaylistEmpty);
+    } else if (playlist.selected.isEmpty) {
+      unawaited(
+        playlist.rebuildTitles({
+          for (var i = 0; i < playlist.length; i++) i,
+        }),
+      );
+    } else {
+      unawaited(playlist.rebuildSelectedTitles());
+    }
+  }
+
+  /// The main menu's icons, by label.
+  Map<String, IconData> get mainIcons => {
+    localizations.equalizer: Icons.equalizer,
+    localizations.playlistEditor: Icons.queue_music,
+    localizations.albumArt: Icons.album,
+    localizations.visualizerTitle: Icons.graphic_eq,
+    localizations.mediaLibrary: Icons.library_music,
+    localizations.skins: Icons.palette,
+    localizations.preferences: Icons.settings,
+    localizations.aboutAmpedTitle: Icons.info_outline,
+  };
+
+  /// The sort list's icons, by label.
+  Map<String, IconData> get sortIcons => {
+    localizations.sortByTitle: Icons.title,
+    localizations.sortByFilename: Icons.description,
+    localizations.sortByPath: Icons.folder,
+    localizations.sortByArtist: Icons.person,
+    localizations.sortByAlbum: Icons.album,
+    localizations.sortByArtistAlbum: Icons.recent_actors,
+    localizations.reverseList: Icons.swap_vert,
+    localizations.randomizeList: Icons.shuffle,
+  };
+}

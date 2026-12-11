@@ -7,19 +7,24 @@ import "package:crypto/crypto.dart";
 import "package:meta/meta.dart";
 
 import "auth_exception.dart";
+import "source_exception.dart";
+import "source_failure.dart";
 
 /// Opens [url] in the user's own browser, where they sign in.
 typedef BrowserOpener = Future<void> Function(Uri url);
 
 /// The sign-in was not finished: the user closed the browser, denied the
 /// request, or it took too long.
-class BrowserSignInException implements Exception {
-  const BrowserSignInException(this.message);
+class BrowserSignInException extends SourceException {
+  const BrowserSignInException(super.message);
 
-  final String message;
+  const BrowserSignInException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+  }) : super.problem();
 
-  @override
-  String toString() => "BrowserSignInException: $message";
+  BrowserSignInException.from(super.failure) : super.from();
 }
 
 /// Waits for a sign-in that happens elsewhere (the user approves a code in
@@ -40,7 +45,9 @@ Future<T> pollSignIn<T extends Object>(
     if (result != null) return result;
     await Future<void>.delayed(interval);
   }
-  throw const BrowserSignInException("The sign-in took too long.");
+  throw const BrowserSignInException.problem(
+    SourceProblem.signInTookTooLong,
+  );
 }
 
 /// An OAuth 2 access token with its refresh token.
@@ -66,7 +73,7 @@ class OAuthTokens {
   }) {
     final access = json["access_token"];
     if (access is! String || access.isEmpty) {
-      throw const BrowserSignInException("The server sent no access token.");
+      throw const BrowserSignInException.problem(SourceProblem.noAccessToken);
     }
     final seconds = json["expires_in"];
     return OAuthTokens(
@@ -149,8 +156,9 @@ class PkceSignIn {
     try {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     } on SocketException {
-      throw BrowserSignInException(
-        "Port $port is in use, so the browser can't send the sign-in back.",
+      throw BrowserSignInException.problem(
+        SourceProblem.portInUse,
+        subject: "$port",
       );
     }
     try {
@@ -193,8 +201,9 @@ class PkceSignIn {
       // The browser may answer before it is awaited below.
       final pending = result.future.timeout(
         timeout,
-        onTimeout: () =>
-            throw const BrowserSignInException("The sign-in took too long."),
+        onTimeout: () => throw const BrowserSignInException.problem(
+          SourceProblem.signInTookTooLong,
+        ),
       )..ignore();
       await open(
         authorizeUrl.replace(
@@ -227,7 +236,7 @@ class PkceSignIn {
   Future<OAuthTokens> refresh(OAuthTokens tokens) {
     final refreshToken = tokens.refreshToken;
     if (refreshToken == null) {
-      throw const RemoteAuthException("The sign-in expired. Sign in again.");
+      throw const RemoteAuthException.problem(SourceProblem.signInExpired);
     }
     return _token({
       "grant_type": "refresh_token",
@@ -264,27 +273,36 @@ class PkceSignIn {
       );
       final text = await response.transform(utf8.decoder).join();
       if (response.statusCode == 400 || response.statusCode == 401) {
-        throw const RemoteAuthException(
-          "The server refused the sign-in (check the client id and secret).",
+        throw const RemoteAuthException.problem(
+          SourceProblem.refusedCredentials,
         );
       }
       if (response.statusCode != 200) {
-        throw BrowserSignInException("HTTP ${response.statusCode}");
+        throw BrowserSignInException.problem(
+          SourceProblem.serverAnswered,
+          status: response.statusCode,
+        );
       }
       final json = jsonDecode(text);
       if (json is! Map<String, dynamic>) {
-        throw const BrowserSignInException("Not an OAuth server.");
+        throw const BrowserSignInException.problem(
+          SourceProblem.notAServer,
+          subject: "OAuth",
+        );
       }
       return OAuthTokens.fromResponse(
         json,
         previousRefreshToken: previousRefreshToken,
       );
     } on FormatException {
-      throw const BrowserSignInException("Not an OAuth server.");
+      throw const BrowserSignInException.problem(
+        SourceProblem.notAServer,
+        subject: "OAuth",
+      );
     } on SocketException catch (error) {
       throw BrowserSignInException(error.message);
     } on TimeoutException {
-      throw const BrowserSignInException("The server did not answer.");
+      throw const BrowserSignInException.problem(SourceProblem.noAnswer);
     } finally {
       client.close(force: true);
     }

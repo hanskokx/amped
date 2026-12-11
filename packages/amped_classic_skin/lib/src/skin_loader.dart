@@ -132,7 +132,7 @@ void clearOverlayColor(BmpImage bmp) {
 bool _isOverlay(Uint8List rgba, int at) =>
     rgba[at] == 0x10 && rgba[at + 1] == 0x00 && rgba[at + 2] == 0x10;
 
-/// Loads the built-in base skin from the application's `assets/skins`.
+/// Loads the built-in base skin from the package's `assets/skins`.
 Future<ClassicSkinData> loadBaseSkin({
   SkinFormats formats = const SkinFormats(),
 }) async {

@@ -1,17 +1,12 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:workmanager/workmanager.dart";
-
-import "../library/library_source_manager.dart";
-import "../library/media_library.dart";
-import "../library/source_settings.dart";
-import "../player/tag_cache.dart";
-import "../remote/remote_credentials.dart";
 
 /// Refreshes the remote sources when the app isn't running, on Android and
 /// iOS: the system wakes Amped up now and then, which looks at the sources
@@ -84,7 +79,6 @@ class BackgroundRefresh {
   /// it worked (false asks the system to try again later).
   static Future<bool> run({
     LibrarySourceManager? manager,
-    SharedPreferences? preferences,
   }) async {
     TagCache? cache;
     var own = false;
@@ -96,17 +90,18 @@ class BackgroundRefresh {
         cache = await SqliteTagCache.tryOpen(
           "${support.path}/amped/tags.sqlite",
         );
+        // This runs in an engine of its own, where nothing has set up the
+        // injector, so the settings are opened here.
         sources = LibrarySourceManager(
           local: MediaLibrary(),
           credentials: SecureCredentialStore(),
+          store: await SharedPreferencesStore.open(),
           onTracks: cache == null
               ? null
               : (tracks) => unawaited(cache!.store(tracks)),
         );
       }
-      await sources.restore(
-        preferences ?? await SharedPreferences.getInstance(),
-      );
+      await sources.restore();
       await sources.refreshDue();
       return true;
     } on Object catch (error) {

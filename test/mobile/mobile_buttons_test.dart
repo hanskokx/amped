@@ -1,21 +1,23 @@
 import "dart:async";
 
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_file_info.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart" show AudioEngine;
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
-import "package:amped/src/tags/tag_io.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   @override
@@ -39,16 +41,28 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    shell = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
-      skins: _Skins(),
-      localizations: text,
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(),
+      localizations: text,
     );
   });
 

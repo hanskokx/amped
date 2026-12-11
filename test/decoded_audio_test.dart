@@ -2,11 +2,11 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/player/playlist.dart";
 import "package:amped/src/player/video_engine.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _FakeAudio extends AudioEngine {
   final List<String> played = [];
@@ -96,11 +96,14 @@ void main() {
       (File("${dir.path}/$name")..writeAsBytesSync(bytes)).path;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     dir = Directory.systemTemp.createTempSync("decoded_audio_test");
     audio = _FakeAudio();
     decoder = _FakeDecoder();
-    player = PlayerState(engine: audio, video: decoder);
+    player = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: audio,
+      video: decoder,
+    );
   });
 
   tearDown(() {
@@ -174,7 +177,7 @@ void main() {
   test("without a decoder they are skipped", () async {
     final ape = file("a.ape");
     final mp3 = file("b.mp3");
-    final bare = PlayerState(engine: audio);
+    final bare = PlayerState(store: MemoryKeyValueStore(), engine: audio);
     await bare.playlist.add([ape, mp3]);
     await bare.playIndex(0);
     expect(audio.played, [mp3]);

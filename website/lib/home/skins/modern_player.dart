@@ -1,5 +1,5 @@
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// Amped Modern playing: frames recorded from the app's own skin engine.
 /// Visitors who ask for less motion get one still frame.
@@ -12,25 +12,25 @@ class ModernPlayer extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'stage',
+      classes: "stage",
       styles: Styles(maxWidth: 480.px),
-      attributes: {'data-tilt': ''},
-      [
-        div(classes: 'tilt', [
-          div(classes: 'player', [
+      attributes: const {"data-tilt": ""},
+      const [
+        div(classes: "tilt", [
+          div(classes: "player", [
             Component.element(
-              tag: 'picture',
+              tag: "picture",
               children: [
                 source(
                   attributes: {
-                    'srcset': 'images/modern.webp',
-                    'type': 'image/webp',
-                    'media': '(prefers-reduced-motion: no-preference)',
+                    "srcset": "images/modern.webp",
+                    "type": "image/webp",
+                    "media": "(prefers-reduced-motion: no-preference)",
                   },
                 ),
                 img(
-                  src: 'images/modern.png',
-                  alt: 'The Amped Modern skin, with its player and playlist windows',
+                  src: "images/modern.png",
+                  alt: "The Amped Modern skin, with its player and playlist windows",
                   width: 1062,
                   height: 1134,
                 ),

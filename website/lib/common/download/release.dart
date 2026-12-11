@@ -1,10 +1,10 @@
-import 'dart:convert';
+import "dart:convert";
 
-import 'package:amped_website/common/download/download.dart';
-import 'package:amped_website/common/download/package_format.dart';
-import 'package:amped_website/common/platform/arch.dart';
-import 'package:amped_website/common/platform/os.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/download/download.dart";
+import "package:amped_website/common/download/package_format.dart";
+import "package:amped_website/common/platform/arch.dart";
+import "package:amped_website/common/platform/os.dart";
+import "package:jaspr/jaspr.dart";
 
 class Release {
   final String version;
@@ -21,11 +21,11 @@ class Release {
 
   @decoder
   factory Release.fromJson(Map<String, Object?> json) => Release(
-    version: json['version'] as String,
-    published: DateTime.parse(json['published'] as String),
-    notes: Uri.parse(json['notes'] as String),
+    version: json["version"] as String,
+    published: DateTime.parse(json["published"] as String),
+    notes: Uri.parse(json["notes"] as String),
     downloads: [
-      for (final a in (json['assets'] as List).cast<Map<String, Object?>>())
+      for (final a in (json["assets"] as List).cast<Map<String, Object?>>())
         if (Download.tryParse(a) case final Download d) d,
     ],
   );
@@ -95,9 +95,9 @@ class Release {
 
   @encoder
   Map<String, Object?> toJson() => {
-    'version': version,
-    'published': published.toIso8601String(),
-    'notes': notes.toString(),
-    'downloads': [for (final d in downloads) d.toJson()],
+    "version": version,
+    "published": published.toIso8601String(),
+    "notes": notes.toString(),
+    "downloads": [for (final d in downloads) d.toJson()],
   };
 }

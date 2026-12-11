@@ -4,13 +4,10 @@ import "dart:io";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
-import "package:amped/src/remote/remote_file_system.dart";
-import "package:amped/src/remote/remote_files.dart";
-import "package:amped/src/remote/remote_location.dart";
-import "package:amped/src/remote/remote_stream_server.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Share implements RemoteFileSystem {
   _Share(this.content);
@@ -109,24 +106,11 @@ class _Audio extends AudioEngine {
 }
 
 void main() {
-  test("reads Range headers", () {
-    const size = 100;
-    expect(RemoteStreamServer.parseRange(null, size), isNull);
-    expect(RemoteStreamServer.parseRange("bytes=0-9", size), (0, 10));
-    expect(RemoteStreamServer.parseRange("bytes=90-", size), (90, 100));
-    expect(RemoteStreamServer.parseRange("bytes=-10", size), (90, 100));
-    expect(RemoteStreamServer.parseRange("bytes=95-500", size), (95, 100));
-    expect(RemoteStreamServer.parseRange("bytes=100-", size), isNull);
-    expect(RemoteStreamServer.parseRange("bytes=5-2", size), isNull);
-    expect(RemoteStreamServer.parseRange("bytes=0-1,5-6", size), isNull);
-  });
-
   group("on a share", () {
     late _Share share;
     late RemoteFiles remote;
 
     setUp(() {
-      SharedPreferences.setMockInitialValues({});
       share = _Share("0123456789");
       remote = RemoteFiles(
         factories: {
@@ -138,73 +122,11 @@ void main() {
 
     tearDown(() => remote.dispose());
 
-    Future<(int, Map<String, String>, String)> get(
-      String url, {
-      String? range,
-      String method = "GET",
-    }) async {
-      final client = HttpClient();
-      try {
-        final request = await client.openUrl(method, Uri.parse(url));
-        if (range != null) request.headers.set("Range", range);
-        final response = await request.close();
-        final body = await utf8.decodeStream(response);
-        final headers = <String, String>{};
-        response.headers.forEach(
-          (name, values) => headers[name] = values.first,
-        );
-        return (response.statusCode, headers, body);
-      } finally {
-        client.close(force: true);
-      }
-    }
-
-    test("serves a file whole, and in ranges", () async {
-      final url = await remote.stream("smb://nas/s/movie.mp4");
-      expect(url, startsWith("http://127.0.0.1:"));
-      expect(url, endsWith("/movie.mp4"));
-
-      final whole = await get(url);
-      expect(whole.$1, 200);
-      expect(whole.$2["accept-ranges"], "bytes");
-      expect(whole.$3, "0123456789");
-
-      final part = await get(url, range: "bytes=2-5");
-      expect(part.$1, 206);
-      expect(part.$2["content-range"], "bytes 2-5/10");
-      expect(part.$3, "2345");
-
-      final tail = await get(url, range: "bytes=-3");
-      expect(tail.$3, "789");
-
-      final head = await get(url, method: "HEAD");
-      expect(head.$1, 200);
-      expect(head.$2["content-length"], "10");
-      expect(head.$3, isEmpty);
-    });
-
-    test("turns down a range past the end and unknown files", () async {
-      final url = await remote.stream("smb://nas/s/movie.mp4");
-      final past = await get(url, range: "bytes=10-");
-      expect(past.$1, 416);
-      expect(past.$2["content-range"], "bytes */10");
-      final other = await get(
-        url.replaceFirst(RegExp(r"/\d+/"), "/999/"),
-      );
-      expect(other.$1, 404);
-    });
-
-    test("a file that is not there can't be streamed", () async {
-      await expectLater(
-        remote.stream("smb://nas/s/missing.mp4"),
-        throwsA(isA<RemoteFileException>()),
-      );
-    });
-
     test("the player streams a video from a share, with no copy", () async {
       final video = _Video();
       final audio = _Audio();
       final player = PlayerState(
+        store: MemoryKeyValueStore(),
         engine: audio,
         video: video,
         remoteFiles: remote,

@@ -1,5 +1,6 @@
-import "package:amped_media_source/amped_media_source.dart";
 import "package:arcane_framework/arcane_framework.dart";
+
+import "redact.dart";
 
 /// Masks every token and secret in a log event (message, metadata at any
 /// depth, error) before any interface sees it. Registered globally by

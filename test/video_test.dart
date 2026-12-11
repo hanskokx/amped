@@ -2,11 +2,11 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/player/playlist.dart";
 import "package:amped/src/player/video_engine.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// "Plays" every location with a fixed length and never ends it.
 class _FakeAudio extends AudioEngine {
@@ -114,13 +114,16 @@ void main() {
   String file(String name) => (File("${dir.path}/$name")..createSync()).path;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
     dir = Directory.systemTemp.createTempSync("video_test");
     song = file("song.mp3");
     clip = file("clip.mp4");
     audio = _FakeAudio();
     video = _FakeVideo();
-    player = PlayerState(engine: audio, video: video);
+    player = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: audio,
+      video: video,
+    );
     await player.playlist.add([song, clip]);
   });
 
@@ -270,7 +273,7 @@ void main() {
   });
 
   test("without a video engine a video file does not play", () async {
-    final plain = PlayerState(engine: audio);
+    final plain = PlayerState(store: MemoryKeyValueStore(), engine: audio);
     await plain.playlist.add([clip]);
     await plain.playIndex(0);
     expect(audio.played, isEmpty);

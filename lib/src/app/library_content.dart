@@ -1,15 +1,12 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
 
-import "../library/library_view.dart";
-import "../library/track_drag_out.dart";
-import "../library/watch_folders.dart";
-
-import "../skin/skin_views.dart";
-import "amped_menus.dart";
 import "amped_shell.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
@@ -121,6 +118,21 @@ class LibraryContent extends StatelessWidget {
     );
   }
 
+  /// Reads the source [id] anew.
+  Future<void> _refresh(String id) async {
+    final server = shell.sources.remoteOf(id);
+    if (server == null) return;
+    await shell.sources.reload(server.id);
+  }
+
+  /// Opens the form of the server the source [id] is of, where it is signed
+  /// in again.
+  void _signInAgain(String id) {
+    if (shell.sources.remoteOf(id) case final server?) {
+      shell.editSource(server);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = shell.skins.current.classicData;
@@ -153,6 +165,8 @@ class LibraryContent extends StatelessWidget {
               // Menus the desktop shows natively, outside the window.
               onShowChoices: (items) => shell.showMenu(items, null),
               localizations: shell.localizations,
+              onRefresh: _refresh,
+              onSignInAgain: _signInAgain,
               onPlay: (paths) =>
                   unawaited(shell.files.openPaths(paths, play: true)),
               onEnqueue: (paths) =>
@@ -180,11 +194,13 @@ class LibraryContent extends StatelessWidget {
               onImportPlaylists: () =>
                   unawaited(shell.libraryActions.importPlaylists()),
               onPlaylistMenu: (id) => shell.showMenu(
-                AmpedMenus.savedPlaylistContext(shell, id),
+                LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                 null,
               ),
-              onContextMenu: (paths) =>
-                  shell.showMenu(AmpedMenus.libraryContext(shell, paths), null),
+              onContextMenu: (paths) => shell.showMenu(
+                LibraryMenu.context(shell.libraryMenus, paths),
+                null,
+              ),
             ),
           ),
         ),

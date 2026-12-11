@@ -1,8 +1,8 @@
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
-import 'package:amped_website/common/styles/motion.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/linear_gradient.dart";
+import "package:amped_website/common/styles/motion.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// A little equalizer that dances while something around it is pointed at.
 ///
@@ -17,8 +17,8 @@ class EqualizerBars extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'bars',
-      attributes: {'aria-hidden': 'true'},
+      classes: "bars",
+      attributes: const {"aria-hidden": "true"},
       styles: Styles(
         display: Display.flex,
         height: 22.px,
@@ -32,9 +32,9 @@ class EqualizerBars extends StatelessComponent {
               width: 5.px,
               height: height.percent,
               radius: BorderRadius.circular(2.px),
-              backgroundImage: LinearGradientStyle(stops: [AppColors.hot, AppColors.accent]),
+              backgroundImage: const LinearGradientStyle(stops: [AppColors.hot, AppColors.accent]),
             ),
-            [],
+            const [],
           ),
       ],
     );
@@ -44,10 +44,10 @@ class EqualizerBars extends StatelessComponent {
   /// matches, such as `.card:hover`.
   static List<StyleRule> playWhen(String host) => [
     for (final (n, delay) in _delays.indexed)
-      css('$host .bars i:nth-child(${n + 1})').styles(
+      css("$host .bars i:nth-child(${n + 1})").styles(
         animation: Animation(
-          name: 'equalizer-bounce',
-          duration: Duration(milliseconds: 700),
+          name: "equalizer-bounce",
+          duration: const Duration(milliseconds: 700),
           curve: Curve.easeInOut,
           delay: Duration(milliseconds: delay),
           direction: AnimationDirection.alternate,
@@ -58,9 +58,9 @@ class EqualizerBars extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css.keyframes('equalizer-bounce', {
-      'from': Styles(height: 20.percent),
-      'to': Styles(height: 100.percent),
+    css.keyframes("equalizer-bounce", {
+      "from": Styles(height: 20.percent),
+      "to": Styles(height: 100.percent),
     }),
   ];
 }

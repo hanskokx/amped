@@ -33,7 +33,7 @@ class WebBackend extends StudioBackend {
     final bundled = <_Bundled>[];
     for (final file in bundledPresets) {
       final source = (await rootBundle.loadString(
-        "assets/visualizers/$file.ampvis",
+        "packages/amped_preset/assets/visualizers/$file.ampvis",
       )).replaceAll("\r\n", "\n");
       bundled.add(_Bundled(file, Preset.parse(source).name, source));
     }

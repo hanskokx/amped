@@ -46,7 +46,7 @@ abstract final class FileDrop {
   }) {
     void deliver(List<String> paths) {
       for (final path in paths) {
-        if (_accepts(path, extensions, directories)) onDrop(path);
+        if (accepts(path, extensions, directories)) onDrop(path);
       }
     }
 
@@ -77,7 +77,8 @@ abstract final class FileDrop {
 
   /// Whether a dropped [path] passes the [extensions] and [directories]
   /// filters of [enable].
-  static bool _accepts(
+  @visibleForTesting
+  static bool accepts(
     String path,
     List<String> extensions,
     bool directories,

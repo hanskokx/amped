@@ -1,21 +1,21 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playback_preferences/amped_playback_preferences.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "../remote/remote_file_system.dart";
-import "../remote/remote_files.dart";
-import "../remote/remote_location.dart";
 import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer.dart";
-import "playlist.dart";
 import "subtitle_files.dart";
-import "video_cast.dart";
 import "video_engine.dart";
 
 const String _kWindowShadeKey = "amped.window_shade";
@@ -63,8 +63,10 @@ String _windowPosKey(String window, String axis) =>
 /// Playback and UI state for the player, mirroring the flags tracked by the
 /// original main window. Playback goes through [AudioEngine]; the
 /// tracks come from [playlist].
-class PlayerState extends ChangeNotifier implements ClassicPlayer {
+class PlayerState extends ArcaneService
+    implements ClassicPlayer, VideoSettings, PlaybackSettings {
   PlayerState({
+    required KeyValueStore store,
     this.windowShade = false,
     this.alwaysOnTop = false,
     this.eqOpen = false,
@@ -81,13 +83,21 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     this.video,
     Playlist? playlist,
     RemoteFiles? remoteFiles,
-  }) : playlist = playlist ?? Playlist(),
+  }) : _store = store,
+       eqPresets = EqPresets(store),
+       playlist = playlist ?? Playlist(),
        _remoteFiles = remoteFiles ?? RemoteFiles.shared,
        _uiScale = uiScale.clamp(1.0, 2.0),
        _engine = engine ?? AudioEngine() {
     this.playlist.addListener(notifyListeners);
     _engine.streamInfo.addListener(_streamInfoChanged);
   }
+
+  /// Where the player's settings are saved.
+  final KeyValueStore _store;
+
+  /// The Equalizer presets, saved in the same store.
+  final EqPresets eqPresets;
 
   /// Copies the tracks on network shares to this machine to play them.
   final RemoteFiles _remoteFiles;
@@ -186,16 +196,20 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Whether the Video window opens when a video starts
   /// (`config_video_autoopen`).
+  @override
   bool videoAutoOpen = true;
 
   /// Whether the Video window closes when the video stops
   /// (`config_video_autoclose`).
+  @override
   bool videoAutoClose = true;
 
   /// Whether closing the Video window stops a playing video
   /// (`config_video_stopclose`); the sound plays on otherwise.
+  @override
   bool videoStopOnClose = true;
 
+  @override
   void setVideoAutoOpen(bool value) {
     if (videoAutoOpen == value) return;
     videoAutoOpen = value;
@@ -203,6 +217,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     notifyListeners();
   }
 
+  @override
   void setVideoAutoClose(bool value) {
     if (videoAutoClose == value) return;
     videoAutoClose = value;
@@ -210,6 +225,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     notifyListeners();
   }
 
+  @override
   void setVideoStopOnClose(bool value) {
     if (videoStopOnClose == value) return;
     videoStopOnClose = value;
@@ -219,11 +235,10 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Restores the saved Video options.
   Future<void> loadVideoOptions() async {
-    final prefs = await SharedPreferences.getInstance();
-    videoAutoOpen = prefs.getBool(_kVideoAutoOpenKey) ?? true;
-    videoAutoClose = prefs.getBool(_kVideoAutoCloseKey) ?? true;
-    videoStopOnClose = prefs.getBool(_kVideoStopCloseKey) ?? true;
-    videoAlwaysOnTop = prefs.getBool(_kVideoAlwaysOnTopKey) ?? false;
+    videoAutoOpen = _store.getBool(_kVideoAutoOpenKey) ?? true;
+    videoAutoClose = _store.getBool(_kVideoAutoCloseKey) ?? true;
+    videoStopOnClose = _store.getBool(_kVideoStopCloseKey) ?? true;
+    videoAlwaysOnTop = _store.getBool(_kVideoAlwaysOnTopKey) ?? false;
     notifyListeners();
   }
 
@@ -728,7 +743,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     if (handler != null && index >= 0 && index < playlist.length) {
       final request = _playRequest;
       unawaited(
-        handler(playlist.entries[index], index).then((handled) {
+        handler(playlist.entryAt(index), index).then((handled) {
           // Another track was chosen while it asked.
           if (request != _playRequest) return;
           if (!handled) _playNextAfter(index);
@@ -744,13 +759,13 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     if (next >= 0 && next != index) unawaited(playIndex(next));
   }
 
-  /// The preset AUTO picks for [entry] ([EqPresets.forTrack]), waiting for
+  /// The preset AUTO picks for [entry] ([eqPresets.forTrack]), waiting for
   /// its tags when its genre is needed; `null` for streams, which have none.
   /// A source's track (a phone's music library, a server's) has tags, so
   /// its genre picks a preset as a file's does.
   Future<EqPreset?> _autoPreset(PlaylistEntry entry) async {
     if (!entry.hasTags) return null;
-    return EqPresets.forTrack(
+    return eqPresets.forTrack(
       entry.location,
       genres: () async {
         await playlist.tagsRead(entry);
@@ -781,8 +796,10 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Whether a podcast episode or audiobook continues where it was left off
   /// without asking. When off, the app asks first.
+  @override
   bool autoResume = true;
 
+  @override
   void setAutoResume(bool value) {
     if (autoResume == value) return;
     autoResume = value;
@@ -792,8 +809,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Restores the saved automatic resuming setting; on unless turned off.
   Future<void> loadAutoResume() async {
-    final prefs = await SharedPreferences.getInstance();
-    autoResume = prefs.getBool(_kAutoResumeKey) ?? true;
+    autoResume = _store.getBool(_kAutoResumeKey) ?? true;
     notifyListeners();
   }
 
@@ -818,7 +834,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Restores the saved crossfading setting.
   Future<void> loadCrossfade() async {
-    crossfade = await _loadBool(_kCrossfadeKey);
+    crossfade = _loadBool(_store, _kCrossfadeKey);
     notifyListeners();
   }
 
@@ -836,8 +852,8 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     final next = _nextAfterTrack();
     if (next < 0) return false;
     // A video's sound does not pass through SoLoud, so it cannot fade.
-    if (Playlist.isVideo(playlist.entries[next].location) ||
-        SourceLocation.playsInVideoEngine(playlist.entries[next].location)) {
+    if (Playlist.isVideo(playlist.entryAt(next).location) ||
+        SourceLocation.playsInVideoEngine(playlist.entryAt(next).location)) {
       return false;
     }
     // The new request supersedes the fading track's end report.
@@ -1201,9 +1217,8 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   Future<void> _saveClassicVis() async {
-    final prefs = await SharedPreferences.getInstance();
     final o = classicVis;
-    await prefs.setStringList(_kClassicVisKey, [
+    await _store.setStringList(_kClassicVisKey, [
       "${o.mode.index}",
       "${o.analyzerStyle.index}",
       "${o.thinBands ? 1 : 0}",
@@ -1217,8 +1232,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
 
   /// Restores the saved classic visualization options.
   Future<void> loadClassicVis() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList(_kClassicVisKey);
+    final saved = _store.getStringList(_kClassicVisKey);
     if (saved == null || saved.length < 8) return;
     int at(int i, int max) => (int.tryParse(saved[i]) ?? 0).clamp(0, max);
     classicVis = ClassicVisOptions(
@@ -1242,25 +1256,23 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   Future<void> _saveEqualizer() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_kEqPreampKey, preamp);
-    await prefs.setStringList(_kEqBandsKey, [
+    await _store.setInt(_kEqPreampKey, preamp);
+    await _store.setStringList(_kEqBandsKey, [
       for (final band in eqBands) "$band",
     ]);
-    await prefs.setBool(_kEqEnabledKey, eqEnabled);
-    await prefs.setBool(_kEqAutoKey, eqAuto);
+    await _store.setBool(_kEqEnabledKey, eqEnabled);
+    await _store.setBool(_kEqAutoKey, eqAuto);
   }
 
   /// Restores the saved EQ settings and hands them to the audio engine.
   Future<void> loadEqualizer() async {
-    final prefs = await SharedPreferences.getInstance();
-    preamp = (prefs.getInt(_kEqPreampKey) ?? Equalizer.neutral).clamp(0, 63);
-    final bands = prefs.getStringList(_kEqBandsKey) ?? const [];
+    preamp = (_store.getInt(_kEqPreampKey) ?? Equalizer.neutral).clamp(0, 63);
+    final bands = _store.getStringList(_kEqBandsKey) ?? const [];
     for (var i = 0; i < eqBands.length && i < bands.length; i++) {
       eqBands[i] = (int.tryParse(bands[i]) ?? Equalizer.neutral).clamp(0, 63);
     }
-    eqEnabled = prefs.getBool(_kEqEnabledKey) ?? false;
-    eqAuto = prefs.getBool(_kEqAutoKey) ?? false;
+    eqEnabled = _store.getBool(_kEqEnabledKey) ?? false;
+    eqAuto = _store.getBool(_kEqAutoKey) ?? false;
     _engine.setEqualizer(enabled: eqEnabled, preamp: preamp, bands: eqBands);
     notifyListeners();
   }
@@ -1283,9 +1295,8 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
     notifyListeners();
   }
 
-  static Future<bool> loadMainOpen() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kMainOpenKey) ?? true;
+  static bool loadMainOpen(KeyValueStore store) {
+    return store.getBool(_kMainOpenKey) ?? true;
   }
 
   void togglePlaylist() {
@@ -1369,8 +1380,7 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   Future<void> _saveVideoAlwaysOnTop(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kVideoAlwaysOnTopKey, value);
+    await _store.setBool(_kVideoAlwaysOnTopKey, value);
   }
 
   void setAlwaysOnTop(bool value) {
@@ -1434,141 +1444,133 @@ class PlayerState extends ChangeNotifier implements ClassicPlayer {
   }
 
   Future<void> _saveBool(String key, bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, value);
+    await _store.setBool(key, value);
   }
 
-  static Future<bool> _loadBool(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(key) ?? false;
+  static bool _loadBool(KeyValueStore store, String key) {
+    return store.getBool(key) ?? false;
   }
 
-  static Future<bool> loadVideoOpen() => _loadBool(_kVideoOpenKey);
+  static bool loadVideoOpen(KeyValueStore store) =>
+      _loadBool(store, _kVideoOpenKey);
 
-  static Future<bool> loadLibraryOpen() => _loadBool(_kLibraryOpenKey);
+  static bool loadLibraryOpen(KeyValueStore store) =>
+      _loadBool(store, _kLibraryOpenKey);
 
-  static Future<bool> loadAlbumArtOpen() => _loadBool(_kAlbumArtOpenKey);
+  static bool loadAlbumArtOpen(KeyValueStore store) =>
+      _loadBool(store, _kAlbumArtOpenKey);
 
-  static Future<bool> loadTimeRemaining() => _loadBool(_kTimeRemainingKey);
+  static bool loadTimeRemaining(KeyValueStore store) =>
+      _loadBool(store, _kTimeRemainingKey);
 
   Future<void> _saveWindowShade(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kWindowShadeKey, value);
+    await _store.setBool(_kWindowShadeKey, value);
   }
 
   Future<void> _saveAlwaysOnTop(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kAlwaysOnTopKey, value);
+    await _store.setBool(_kAlwaysOnTopKey, value);
   }
 
   Future<void> _saveEqOpen(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kEqOpenKey, value);
+    await _store.setBool(_kEqOpenKey, value);
   }
 
   Future<void> _saveEqShade(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kEqShadeKey, value);
+    await _store.setBool(_kEqShadeKey, value);
   }
 
   Future<void> _savePlOpen(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kPlOpenKey, value);
+    await _store.setBool(_kPlOpenKey, value);
   }
 
   Future<void> _savePlShade(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kPlShadeKey, value);
+    await _store.setBool(_kPlShadeKey, value);
   }
 
   Future<void> _saveUiScale(double value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_kUiScaleKey, value);
+    await _store.setDouble(_kUiScaleKey, value);
   }
 
-  static Future<bool> loadWindowShade() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kWindowShadeKey) ?? false;
+  static bool loadWindowShade(KeyValueStore store) {
+    return store.getBool(_kWindowShadeKey) ?? false;
   }
 
-  static Future<bool> loadAlwaysOnTop() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kAlwaysOnTopKey) ?? false;
+  static bool loadAlwaysOnTop(KeyValueStore store) {
+    return store.getBool(_kAlwaysOnTopKey) ?? false;
   }
 
-  static Future<bool> loadEqOpen({bool fallback = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kEqOpenKey) ?? fallback;
+  static bool loadEqOpen(KeyValueStore store, {bool fallback = false}) {
+    return store.getBool(_kEqOpenKey) ?? fallback;
   }
 
-  static Future<bool> loadEqShade() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kEqShadeKey) ?? false;
+  static bool loadEqShade(KeyValueStore store) {
+    return store.getBool(_kEqShadeKey) ?? false;
   }
 
-  static Future<bool> loadPlOpen({bool fallback = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kPlOpenKey) ?? fallback;
+  static bool loadPlOpen(KeyValueStore store, {bool fallback = false}) {
+    return store.getBool(_kPlOpenKey) ?? fallback;
   }
 
-  static Future<bool> loadPlShade() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kPlShadeKey) ?? false;
+  static bool loadPlShade(KeyValueStore store) {
+    return store.getBool(_kPlShadeKey) ?? false;
   }
 
-  static Future<double> loadUiScale() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getDouble(_kUiScaleKey) ?? 1.0).clamp(1.0, 3.0);
+  static double loadUiScale(KeyValueStore store) {
+    return (store.getDouble(_kUiScaleKey) ?? 1.0).clamp(1.0, 3.0);
   }
 
   /// The name of the active skin, or `null` when the default (Base) applies.
-  static Future<String?> loadActiveSkin() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_kActiveSkinKey);
+  static String? loadActiveSkin(KeyValueStore store) {
+    return store.getString(_kActiveSkinKey);
   }
 
   /// Persists the active skin name; `null` restores the default.
-  static Future<void> saveActiveSkin(String? name) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveActiveSkin(KeyValueStore store, String? name) async {
     if (name == null) {
-      await prefs.remove(_kActiveSkinKey);
+      await store.remove(_kActiveSkinKey);
     } else {
-      await prefs.setString(_kActiveSkinKey, name);
+      await store.setString(_kActiveSkinKey, name);
     }
   }
 
   /// Loads the saved top-left position of the window named [window]
   /// (`"main"`, `"eq"`, or `"pl"`), or `null` when never moved.
-  static Future<(double, double)?> loadWindowPos(String window) async {
-    final prefs = await SharedPreferences.getInstance();
-    final x = prefs.getDouble(_windowPosKey(window, "x"));
-    final y = prefs.getDouble(_windowPosKey(window, "y"));
+  static (double, double)? loadWindowPos(KeyValueStore store, String window) {
+    final x = store.getDouble(_windowPosKey(window, "x"));
+    final y = store.getDouble(_windowPosKey(window, "y"));
     if (x == null || y == null) return null;
     return (x, y);
   }
 
   /// Persists the top-left position of the window named [window].
-  static Future<void> saveWindowPos(String window, double x, double y) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_windowPosKey(window, "x"), x);
-    await prefs.setDouble(_windowPosKey(window, "y"), y);
+  static Future<void> saveWindowPos(
+    KeyValueStore store,
+    String window,
+    double x,
+    double y,
+  ) async {
+    await store.setDouble(_windowPosKey(window, "x"), x);
+    await store.setDouble(_windowPosKey(window, "y"), y);
   }
 
   /// Loads the saved size (width, height) of the window named [window], or
   /// `null` when never resized.
-  static Future<(double, double)?> loadWindowSize(String window) async {
-    final prefs = await SharedPreferences.getInstance();
-    final w = prefs.getDouble(_windowSizeKey(window, "w"));
-    final h = prefs.getDouble(_windowSizeKey(window, "h"));
+  static (double, double)? loadWindowSize(KeyValueStore store, String window) {
+    final w = store.getDouble(_windowSizeKey(window, "w"));
+    final h = store.getDouble(_windowSizeKey(window, "h"));
     if (w == null || h == null) return null;
     return (w, h);
   }
 
   /// Persists the size (width, height) of the window named [window].
-  static Future<void> saveWindowSize(String window, double w, double h) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_windowSizeKey(window, "w"), w);
-    await prefs.setDouble(_windowSizeKey(window, "h"), h);
+  static Future<void> saveWindowSize(
+    KeyValueStore store,
+    String window,
+    double w,
+    double h,
+  ) async {
+    await store.setDouble(_windowSizeKey(window, "w"), w);
+    await store.setDouble(_windowSizeKey(window, "h"), h);
   }
 
   /// Follows the playback position for the display and seek bar.

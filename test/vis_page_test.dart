@@ -1,30 +1,17 @@
 import "dart:io";
 
-import "package:amped/src/app/amped_shell.dart";
-import "package:amped/src/features/preferences/screens/pages/vis_page.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/vis/preset_store.dart";
-import "package:amped/src/vis/vis_host.dart";
+import "package:amped/src/player/player_vis_source.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-/// Only what the page's list asks of the app.
-class _Shell implements AmpedShell {
-  _Shell(this.vis);
-
-  @override
-  final VisHost vis;
-
-  @override
-  PlayerState get player => vis.player;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import "vis_test_host.dart";
 
 /// Lets file writes and what follows them happen.
 Future<void> settle(WidgetTester tester) async {
@@ -38,11 +25,16 @@ Future<void> settle(WidgetTester tester) async {
 
 /// The page alone, without the preview, which draws in an isolate of its own.
 Future<VisHost> showPage(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({});
   final temp = Directory.systemTemp.createTempSync("amped_vis_page");
   addTearDown(() => temp.deleteSync(recursive: true));
-  final vis = VisHost(
-    PlayerState(engine: AudioEngine()),
+  if (injector.isRegistered<KeyValueStore>()) {
+    await injector.unregister<KeyValueStore>();
+  }
+  final store = MemoryKeyValueStore();
+  injector.registerSingleton<KeyValueStore>(store);
+  final vis = TestVisHost(
+    PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    store: store,
     presets: PresetStore(folder: () async => Directory("${temp.path}/p")),
   );
   addTearDown(vis.dispose);
@@ -55,7 +47,17 @@ Future<VisHost> showPage(WidgetTester tester) async {
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: VisPage(shell: _Shell(vis), active: false)),
+      home: Scaffold(
+        body: VisPage(
+          vis: vis,
+          source: PlayerVisSource(vis.player),
+          onOpenStudio: ([preset]) {},
+          onImport: () async {},
+          onExport: (_) async {},
+          onRemove: (_) async {},
+          active: false,
+        ),
+      ),
     ),
   );
   return vis;

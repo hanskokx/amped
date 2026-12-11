@@ -1,4 +1,4 @@
-import 'package:jaspr/dom.dart';
+import "package:jaspr/dom.dart";
 
 abstract class AppColors {
   static const Color background = Color.rgba(14, 11, 22, 1);

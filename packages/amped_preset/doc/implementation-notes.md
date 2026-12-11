@@ -33,7 +33,7 @@ app keeps added presets in the `presets` folder of its support directory, each
 with the extension it came with, and loads every `.ampvis`, `.avz` and
 `.aviz` file there. On macOS, Windows and Linux, each of the three extensions
 is a file type that opens in Amped. The app ships [its own](#bundled-presets)
-presets in `assets/visualizers`.
+presets in this package's `assets/visualizers`.
 
 ## Bundled presets
 
@@ -70,7 +70,7 @@ column that thick.
 
 ## What porting MilkDrop showed
 
-`assets/visualizers/milkdrop.ampvis` ports MilkDrop 2's per-vertex warp, decay,
+`packages/amped_preset/assets/visualizers/milkdrop.ampvis` ports MilkDrop 2's per-vertex warp, decay,
 and circle and spiral waves, from a mirror of its BSD-licensed source. The
 warp, with its zoom, zoom exponent, stretch, rotation, translation and
 time-varying ripple, is written out in full. `rad` and `ang` are taken to be

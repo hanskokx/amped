@@ -41,7 +41,10 @@ class AudiobookshelfClient {
       );
       return await decodeJson(text);
     } on FormatException {
-      throw const PodcastException("Not an Audiobookshelf server.");
+      throw const PodcastException.problem(
+        SourceProblem.notAServer,
+        subject: "Audiobookshelf",
+      );
     }
   }
 
@@ -263,7 +266,11 @@ class AudiobookshelfClient {
   /// `<item id>|<audio file ino>`.
   String streamUrl(String id) {
     final split = id.split("|");
-    if (split.length != 2) throw PodcastException("Unknown episode: $id");
+    if (split.length != 2)
+      throw PodcastException.problem(
+        SourceProblem.unknownEpisode,
+        subject: id,
+      );
     return _uri("/api/items/${split[0]}/file/${inoOf(id)}", {
       "token": _token,
     }).toString();

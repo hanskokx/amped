@@ -38,8 +38,8 @@ Arcane.log(
 
 - `ConsoleInterface` prints to the console.
 - `redactingInterceptor` masks tokens, passwords and secret URLs in every
-  event before any interface sees it (using `redact` from
-  [amped_media_source](../amped_media_source)).
+  event before any interface sees it. `redact` and `redactError`, which do
+  the masking, are exported for anything else that shows a URL or an error.
 - `AppLogging.init` registers both and routes `debugPrint` and unhandled
   errors through `Arcane.log`.
 

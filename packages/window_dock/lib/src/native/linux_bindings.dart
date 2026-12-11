@@ -256,6 +256,16 @@ external void _gtkWindowSetAcceptFocus(Pointer<Void> window, int accept);
 )
 external void _gtkWindowSetSkipTaskbarHint(Pointer<Void> window, int skip);
 
+@Native<Void Function(Pointer<Void>, Pointer<Void>, Pointer<Void>, Int32)>(
+  symbol: "gtk_window_set_geometry_hints",
+)
+external void _gtkWindowSetGeometryHints(
+  Pointer<Void> window,
+  Pointer<Void> widget,
+  Pointer<Void> geometry,
+  int mask,
+);
+
 @Native<Pointer<Void> Function(Pointer<_GdkRectangle>, Int32)>(
   symbol: "cairo_region_create_rectangles",
 )
@@ -357,6 +367,27 @@ window.amped-frameless decoration {
       "amped-frameless".toNativeUtf8(allocator: arena),
     );
   });
+}
+
+/// Gives [window] a smallest size and no largest. The windowing layer sets a
+/// largest size of its own, however big, and a compositor may then refuse to
+/// maximize a window it thinks has one.
+void setMinSizeOnly(Pointer<Void> window, int width, int height) {
+  // GdkGeometry starts with min_width and min_height; the rest is left zero.
+  final geometry = calloc<Int32>(16);
+  try {
+    geometry[0] = width;
+    geometry[1] = height;
+    const gdkHintMinSize = 1 << 1;
+    _gtkWindowSetGeometryHints(
+      window,
+      nullptr,
+      geometry.cast(),
+      gdkHintMinSize,
+    );
+  } finally {
+    calloc.free(geometry);
+  }
 }
 
 void setSkipTaskbar(Pointer<Void> window, bool skip) =>

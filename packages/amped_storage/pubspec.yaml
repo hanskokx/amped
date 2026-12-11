@@ -1,0 +1,21 @@
+name: amped_storage
+description: >-
+  Where Amped keeps settings and secrets, behind interfaces that tests can
+  replace with in-memory fakes.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

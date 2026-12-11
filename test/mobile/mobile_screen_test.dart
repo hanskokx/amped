@@ -1,21 +1,22 @@
 import "package:amped/src/dialogs/dialog_theme.dart";
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_backdrop.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
-import "package:amped/src/skin/skin_views.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -53,18 +54,32 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      eqOpen: true,
+      plOpen: true,
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      player: phonePlayer,
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
-      sources: LibrarySourceManager(
-        local: MediaLibrary(),
-        credentials: _Credentials(),
-      ),
     );
   });
 
@@ -186,8 +201,10 @@ void main() {
   test("an opened visualizer stays open the next time", () async {
     shell.setVisOpen(true);
     await Future<void>.delayed(Duration.zero);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool("amped.mobile_vis_open"), isTrue);
+    expect(
+      injector<KeyValueStore>().getBool("amped.mobile_vis_open"),
+      isTrue,
+    );
     await shell.loadVisOpen();
     expect(shell.visOpen, isTrue);
   });
@@ -400,14 +417,24 @@ PointList=0,0, 100,0, 100,14, 0,14
       regions: regions,
       regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
     );
-    shell = MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
-      skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
-      localizations: text,
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      eqOpen: true,
+      plOpen: true,
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
+      localizations: text,
     );
     await pump(tester);
 

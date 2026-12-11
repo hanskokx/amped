@@ -1,12 +1,11 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
 
-import "../player/playlist.dart";
-import "../player/tag_cache.dart";
-import "../skin/skin_views.dart";
 import "amped_shell.dart";
-import "notifications.dart";
 import "skin_scaling.dart";
 import "skinned_window.dart";
 
@@ -34,12 +33,12 @@ class NotificationView extends StatelessWidget {
         // Not draggable and not closable: a click brings the player
         // forward, and the frame's own buttons never see the pointer.
         return _Slide(
-          anchor: shell.notifications.position.slideAnchor,
-          revealed: shell.notifications.revealed,
-          duration: Notifications.slide,
+          anchor: shell.notifications.state.position.slideAnchor,
+          revealed: shell.notifications.state.revealed,
+          duration: shell.notifications.slide,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: shell.activateApplication,
+            onTap: shell.skinnedWindows.activate,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: Directionality(

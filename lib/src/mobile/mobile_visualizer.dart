@@ -1,14 +1,15 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../app/fullscreen_video_controls.dart" show VideoButton, videoJump;
-import "../vis/preset_store.dart";
-import "../vis/vis_window.dart";
+import "../app/fullscreen_video_controls.dart" show videoJump;
 import "mobile_menu_sheet.dart";
 import "mobile_shell.dart";
 import "mobile_vis_page.dart";
@@ -70,20 +71,12 @@ class MobileVisualizer with WidgetsBindingObserver {
   /// A double tap, the window's button or its menu asked for the whole screen.
   void _visChanged() {
     if (!shell.vis.fullscreen || _fullscreenOpen) return;
-    final navigator = shell.navigatorKey.currentState;
-    if (navigator == null) return;
     _fullscreenOpen = true;
     unawaited(
-      navigator
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) => _FullscreenVis(shell: shell),
-            ),
-          )
-          .whenComplete(() {
-            _fullscreenOpen = false;
-            shell.vis.setFullscreen(false);
-          }),
+      shell.pushPage((_) => _FullscreenVis(shell: shell)).whenComplete(() {
+        _fullscreenOpen = false;
+        shell.vis.setFullscreen(false);
+      }),
     );
   }
 
@@ -101,9 +94,9 @@ class MobileVisualizer with WidgetsBindingObserver {
 
   /// Opens the menu of the window's options button.
   Future<void> showOptions() async {
-    final prefs = await SharedPreferences.getInstance();
+    final KeyValueStore store = injector<KeyValueStore>();
     // The categories stay folded as they were left.
-    final folded = {...?prefs.getStringList(_foldedKey)};
+    final folded = {...?store.getStringList(_foldedKey)};
     TouchMenuContent content() {
       final details = <NativeMenuItem, TouchMenuDetail>{};
       final sections = <TouchMenuSection>[];
@@ -119,7 +112,7 @@ class MobileVisualizer with WidgetsBindingObserver {
       changes: shell.vis,
       latest: content,
       folded: folded,
-      onFold: () => unawaited(prefs.setStringList(_foldedKey, folded.toList())),
+      onFold: () => unawaited(store.setStringList(_foldedKey, folded.toList())),
     );
   }
 

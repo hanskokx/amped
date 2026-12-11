@@ -29,8 +29,8 @@ static void set_default_window_icon()
   g_autofree gchar *executable_directory =
       g_path_get_dirname(executable_path);
   g_autofree gchar *icon_path = g_build_filename(
-      executable_directory, "data", "flutter_assets", "assets", "icons",
-      "amped_tray.png", nullptr);
+      executable_directory, "data", "flutter_assets", "packages",
+      "amped_system_tray", "assets", "icons", "amped_tray.png", nullptr);
   gtk_window_set_default_icon_from_file(icon_path, nullptr);
   // Falls back to the themed icon once the .desktop entry is installed.
   if (!g_file_test(icon_path, G_FILE_TEST_EXISTS))
@@ -254,6 +254,13 @@ MyApplication *my_application_new()
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
+  // Windows that are not the application's own (every window but the first
+  // is made by Flutter's windowing, outside the GtkApplication) get their
+  // class, and their Wayland app id, from here, which by default is the
+  // program name with a capital first letter. Spelled out, they match the
+  // desktop entry and are grouped with the main window instead of getting an
+  // icon of their own.
+  gdk_set_program_class(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",

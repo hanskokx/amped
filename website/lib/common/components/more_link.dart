@@ -1,5 +1,5 @@
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// A link out to another site.
 class MoreLink extends StatelessComponent {
@@ -16,9 +16,9 @@ class MoreLink extends StatelessComponent {
     return a(
       href: href,
       target: Target.blank,
-      classes: 'more-link',
+      classes: "more-link",
       styles: Styles.combine([
-        Styles(
+        const Styles(
           display: Display.inlineBlock,
           fontWeight: FontWeight.w700,
           textDecoration: TextDecoration.none,
@@ -31,6 +31,6 @@ class MoreLink extends StatelessComponent {
 
   @css
   static List<StyleRule> get styleRules => [
-    css('.more-link:hover').styles(textDecoration: TextDecoration(line: TextDecorationLine.underline)),
+    css(".more-link:hover").styles(textDecoration: const TextDecoration(line: TextDecorationLine.underline)),
   ];
 }

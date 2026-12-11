@@ -1,0 +1,188 @@
+part of "library_view.dart";
+
+/// The Media Library window, as the layouts see it.
+class StateHost implements LayoutHost {
+  StateHost(this._state);
+
+  final LibraryViewState _state;
+
+  @override
+  LibraryView get view => _state.widget;
+  @override
+  PlEditConfig get colors => _state.widget.colors;
+  @override
+  ClassicSkinData? get skin => _state.widget.skin;
+  @override
+  AppLocalizations get localizations => _state.widget.localizations;
+  @override
+  bool get sourcesOnTop => _state.widget.sourcesOnTop;
+  @override
+  void Function(List<String> paths) get onContextMenu =>
+      _state.widget.onContextMenu;
+
+  @override
+  void update(VoidCallback change) => _state._update(change);
+  @override
+  List<String> get navPaths => _state._navPaths;
+  @override
+  set navPaths(List<String> paths) => _state._navPaths = paths;
+  @override
+  ScrollController get playlistScroll => _state._playlistScroll;
+  @override
+  void trackMenu(
+    String path,
+    List<String> paths, [
+    void Function(List<String> picked)? show,
+  ]) => _state._trackMenu(path, paths, show);
+  @override
+  List<PlayRow> statRows(PlayList list) => _state._statRows(list);
+
+  @override
+  TextEditingController get query => _state._query;
+  @override
+  FocusNode get queryFocus => _state._queryFocus;
+  @override
+  GlobalKey<TrackTableState> get podcastTable => _state._podcastTable;
+  @override
+  Map<LibraryColumn, double> get widths => _state._widths;
+  @override
+  int ratingOf(TrackTags track) => _state._ratingOf(track);
+  @override
+  String emptyText(LibrarySource? source) => _state._emptyText(source);
+  @override
+  void panelMenu(String panel, String name, List<TrackTags> all) =>
+      _state._panelMenu(panel, name, all);
+  @override
+  void setBookLayout(MusicLayout layout) => _state._setBookLayout(layout);
+  @override
+  List<NativeMenuItem> sortChoices(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+    bool arrow = true,
+  }) => _state._sortChoices(
+    columns,
+    sorted,
+    ascending,
+    onSort,
+    music: music,
+    audiobooks: audiobooks,
+    arrow: arrow,
+  );
+  @override
+  Widget sortButton(
+    List<LibraryColumn> columns,
+    LibraryColumn? sorted,
+    bool ascending,
+    ValueChanged<LibraryColumn> onSort, {
+    bool music = false,
+    bool audiobooks = false,
+  }) => _state._sortButton(
+    columns,
+    sorted,
+    ascending,
+    onSort,
+    music: music,
+    audiobooks: audiobooks,
+  );
+  @override
+  List<Widget> tools(Widget sort) => _state._tools(sort);
+
+  @override
+  Timer? get cancelPrompt => _state._cancelPrompt;
+  @override
+  ScrollController get compactScroll => _state._compactScroll;
+  @override
+  GlobalKey<TrackTableState> get musicTable => _state._musicTable;
+  @override
+  void setHideWatched(bool hide) => _state._setHideWatched(hide);
+  @override
+  void setVideoFilter(VideoFilter filter) => _state._setVideoFilter(filter);
+  @override
+  void setLayout(MusicLayout layout) => _state._setLayout(layout);
+
+  @override
+  Picks get picks => _state._picks;
+  @override
+  Panels get panels => _state._panels;
+
+  @override
+  ViewSettings get viewSettings => _state._viewSettings;
+
+  @override
+  double coverSize(String kind, double fallback) =>
+      _state._coverSize(kind, fallback);
+  @override
+  Widget coverGrid(
+    List<CoverItem> items,
+    PlEditConfig colors, {
+    String id = "covers",
+    double tileWidth = CoverGrid.defaultTileWidth,
+  }) => _state._coverGrid(items, colors, id: id, tileWidth: tileWidth);
+  @override
+  Widget coverColumns(
+    List<Widget?> all,
+    PlEditConfig colors, {
+    List<int>? flex,
+    List<String>? labels,
+  }) => _state._coverColumns(all, colors, flex: flex, labels: labels);
+  @override
+  Widget? albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  }) => _state._albumGrid(colors, all: all, shows: shows, id: id, size: size);
+  @override
+  List<CoverItem> artistTiles(List<TrackTags> all, {required bool shows}) =>
+      _state._artistTiles(all, shows: shows);
+  @override
+  List<CoverItem> episodeTiles(List<TrackTags> tracks, List<String> paths) =>
+      _state._episodeTiles(tracks, paths);
+  @override
+  List<CoverItem> coverItems(
+    List<TrackTags> all,
+    List<String> paths, {
+    required bool books,
+    required bool podcasts,
+    required bool movies,
+    required bool shows,
+  }) => _state._coverItems(
+    all,
+    paths,
+    books: books,
+    podcasts: podcasts,
+    movies: movies,
+    shows: shows,
+  );
+  @override
+  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
+      _state._paged(colors, pages, labels);
+
+  @override
+  String pickedOr(Set<String> picked, String all) =>
+      _state._pickedOr(picked, all);
+
+  @override
+  void showTracks() => _state._showTracks();
+  @override
+  void nextBrowsePage() => _state._browsePage.advance();
+
+  @override
+  void dragBrowser(double dx, double widest) => _state._update(() {
+    // From the width as it is now: several moves can arrive before the next
+    // build.
+    _state._viewSettings.browserWidth =
+        (_state._viewSettings.browserWidth.clamp(
+                  LibraryViewState.minPaneWidth,
+                  widest,
+                ) +
+                dx)
+            .clamp(LibraryViewState.minPaneWidth, widest);
+    _state._remember();
+  });
+}

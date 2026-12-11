@@ -3,12 +3,11 @@ import "dart:math";
 import "dart:ui";
 
 import "package:amped_skin/amped_skin.dart";
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../player/player_state.dart";
-
-import "../skin/skin_views.dart";
 import "main_window_scale.dart";
 
 /// The skinned windows' sizes, scales and positions: what size each has, how
@@ -17,6 +16,7 @@ import "main_window_scale.dart";
 class WindowState {
   WindowState({
     required this.dock,
+    required this._store,
     required this._skin,
     required this._isShaded,
     required this._ownNotifier,
@@ -29,6 +29,7 @@ class WindowState {
   });
 
   final DockManager<SkinWindow> dock;
+  final KeyValueStore _store;
   final Skin Function() _skin;
   final bool Function(SkinWindow window) _isShaded;
 
@@ -65,14 +66,14 @@ class WindowState {
       double? mainScale,
     })
   >
-  loadSaved(SharedPreferences prefs) async {
+  loadSaved(KeyValueStore store) async {
     final positions = <SkinWindow, Offset>{};
     final sizes = <SkinWindow, Size>{};
     for (final window in SkinWindow.values) {
-      final pos = await PlayerState.loadWindowPos(window.key);
+      final pos = PlayerState.loadWindowPos(store, window.key);
       if (pos != null) positions[window] = Offset(pos.$1, pos.$2);
       if (window.resizable) {
-        final size = await PlayerState.loadWindowSize("${window.key}_base");
+        final size = PlayerState.loadWindowSize(store, "${window.key}_base");
         if (size != null) {
           final saved = Size(size.$1, size.$2);
           // The Album Art window was sized to its cover, not the grid.
@@ -88,7 +89,7 @@ class WindowState {
     return (
       positions: positions,
       sizes: sizes,
-      mainScale: prefs
+      mainScale: store
           .getDouble(mainScaleKey)
           ?.clamp(MainWindowScale.minScale, MainWindowScale.maxScale)
           .toDouble(),
@@ -98,18 +99,18 @@ class WindowState {
   /// Keeps where the windows are, how big the resizable ones are and the
   /// main window's scale.
   Future<void> save() async {
-    final prefs = await SharedPreferences.getInstance();
     for (final window in dock.windows) {
       // The notifier is placed by its script each time.
       if (window == SkinWindow.notifier) continue;
       final rect = dock.rectOf(window)!;
       savedPositions[window] = rect.topLeft;
-      await prefs.setDouble("amped.window_${window.key}_x", rect.left);
-      await prefs.setDouble("amped.window_${window.key}_y", rect.top);
+      await _store.setDouble("amped.window_${window.key}_x", rect.left);
+      await _store.setDouble("amped.window_${window.key}_y", rect.top);
     }
-    await prefs.setDouble(mainScaleKey, mainScale);
+    await _store.setDouble(mainScaleKey, mainScale);
     for (final entry in sizes.entries) {
       await PlayerState.saveWindowSize(
+        _store,
         "${entry.key.key}_base",
         entry.value.width,
         entry.value.height,
@@ -226,11 +227,7 @@ class WindowState {
     // Saved now, not with the positions a moment later: the UI scale is saved
     // as soon as it is chosen, and a crash in between left the main window
     // starting at the old scale beside windows at the new one.
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setDouble(mainScaleKey, mainScale),
-      ),
-    );
+    unawaited(_store.setDouble(mainScaleKey, mainScale));
     _changed();
   }
 

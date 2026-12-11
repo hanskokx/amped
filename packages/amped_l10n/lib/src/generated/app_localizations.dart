@@ -4317,12 +4317,6 @@ abstract class AppLocalizations {
   /// **'Remote sources'**
   String get libraryRemoteSources;
 
-  /// Preferences > Library: shown when no server was added.
-  ///
-  /// In en, this message translates to:
-  /// **'No remote sources added.'**
-  String get libraryNoRemoteSources;
-
   /// Preferences > Remote sources: explanation under the heading.
   ///
   /// In en, this message translates to:
@@ -4592,12 +4586,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connecting...'**
   String get librarySourceChecking;
-
-  /// Preferences > Library: why the server could not be added.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not connect: {error}'**
-  String librarySourceFailed(String error);
 
   /// Preferences > Library: heading of the notice on the SoundCloud form saying the feature needs a SoundCloud Pro subscription.
   ///
@@ -5282,6 +5270,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parts only'**
   String get mlLayoutParts;
+
+  /// A source's address answered, but not as the named kind of server would. {service} is the server software, such as Plex or Jellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a {service} server.'**
+  String sourceNotAServer(String service);
+
+  /// Why a source failed: nothing came back in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer.'**
+  String get sourceNoAnswer;
+
+  /// Why a source failed: nothing came back from the named service in time.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} did not answer.'**
+  String sourceNoAnswerFrom(String service);
+
+  /// Why signing in to a source failed: the answer held no access token.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent no access token.'**
+  String get sourceNoAccessToken;
+
+  /// Why signing in to a source failed: the named service's answer held no access token.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} sent no access token.'**
+  String sourceNoAccessTokenFrom(String service);
+
+  /// Why signing in to a source failed: its client id or secret was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the sign-in. Check the client id and secret.'**
+  String get sourceRefusedCredentials;
+
+  /// Why signing in to a source failed: the named service refused its client id or secret.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refused the client id or secret.'**
+  String sourceRefusedCredentialsBy(String service);
+
+  /// Why a source failed: its saved token was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the token.'**
+  String get sourceTokenRefused;
+
+  /// Why a source failed: the server refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the sign-in.'**
+  String get sourceSignInRefused;
+
+  /// Why a source failed: the named service refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refused the sign-in.'**
+  String sourceSignInRefusedBy(String service);
+
+  /// Why signing in to a source failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the user name or password.'**
+  String get sourcePasswordRefused;
+
+  /// Why a source failed: the server said it had an error without saying which.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reported an error.'**
+  String get sourceReportedError;
+
+  /// Why a source failed: the server's own error code.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reported error {code}.'**
+  String sourceReportedErrorCode(String code);
+
+  /// Why switching to a Plex Home user failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN for that user.'**
+  String get sourceWrongPin;
+
+  /// Why a source failed: what was asked for is not on the named service.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on {service}.'**
+  String sourceNotFound(String service);
+
+  /// Why a source failed: the named service asked to slow down.
+  ///
+  /// In en, this message translates to:
+  /// **'{service}\'s rate limit was reached. Try again later.'**
+  String sourceRateLimited(String service);
+
+  /// Why a source failed: too many redirects.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent the request on too many times.'**
+  String get sourceTooManyRedirects;
+
+  /// Why a source failed: a redirect to another host.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent the request to a different host, which is refused.'**
+  String get sourceUnexpectedRedirect;
+
+  /// Why a SoundCloud track did not play.
+  ///
+  /// In en, this message translates to:
+  /// **'That track can\'t be streamed.'**
+  String get sourceCannotStream;
+
+  /// Why adding a SoundCloud source failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a SoundCloud profile.'**
+  String get sourceNotAProfile;
+
+  /// Why adding a podcast failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a feed of episodes.'**
+  String get sourceNotAFeed;
+
+  /// Why a podcast or audiobook episode did not play. {id} is the episode's id.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown episode: {id}'**
+  String sourceUnknownEpisode(String id);
+
+  /// Why a Plex action failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The item is not in the Plex library.'**
+  String get sourceNotInLibrary;
+
+  /// Why signing in with Plex failed.
+  ///
+  /// In en, this message translates to:
+  /// **'plex.tv gave no sign-in code.'**
+  String get sourceNoSignInCode;
+
+  /// Why switching Plex Home user failed.
+  ///
+  /// In en, this message translates to:
+  /// **'plex.tv gave no token for that user.'**
+  String get sourceNoUserToken;
+
+  /// Why signing in with the browser failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in took too long.'**
+  String get sourceSignInTookTooLong;
+
+  /// Why a source failed: its saved sign-in ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in expired. Sign in again.'**
+  String get sourceSignInExpired;
+
+  /// Why signing in with the browser failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get sourceCannotOpenBrowser;
+
+  /// Why signing in with the browser failed. {port} is a port number.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is in use, so the browser can\'t send the sign-in back.'**
+  String sourcePortInUse(String port);
+
+  /// Why a source failed. {source} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved password for {source}.'**
+  String sourceNoSavedPassword(String source);
+
+  /// Why a track of a source did not play. {location} is where the track was.
+  ///
+  /// In en, this message translates to:
+  /// **'The source of {location} was removed.'**
+  String sourceRemoved(String location);
+
+  /// Why a source failed: the server refused a request. {answer} is its status and reason, such as 400 Bad Request; {request} is the part of the address that was asked for, or none.
+  ///
+  /// In en, this message translates to:
+  /// **'{request, select, none{The server answered {answer}.} other{The server answered {answer} to {request}.}}'**
+  String sourceServerAnswered(String answer, String request);
+
+  /// Added after the server answered 400 Bad Request.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address: its http or https, and its port. Behind a reverse proxy, the proxy may have refused the request.'**
+  String get sourceHintBadRequest;
+
+  /// Added after the server answered 404 Not Found.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address; nothing is there.'**
+  String get sourceHintNotFound;
+
+  /// Added after the server answered with an error of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has a problem; try again later.'**
+  String get sourceHintServerError;
+
+  /// Why a file's tags can't be read or written: the editor does not open this kind of file.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file type'**
+  String get tagProblemUnsupportedFileType;
+
+  /// Why tags can't be written to an Ogg file: it holds a codec that is not Vorbis, Opus, Speex or FLAC.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Ogg codec'**
+  String get tagProblemUnsupportedOggCodec;
+
+  /// Why tags can't be written to an Ogg file: its headers are laid out in a way the editor can't rewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual Ogg header layout'**
+  String get tagProblemUnusualOggLayout;
+
+  /// Why tags can't be written to an Ogg file: it holds more than one stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiplexed Ogg streams aren\'t supported'**
+  String get tagProblemMultiplexedOgg;
+
+  /// Why tags can't be written to an Ogg FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Block too large for Ogg FLAC'**
+  String get tagProblemOggBlockTooLarge;
+
+  /// Why tags can't be written to a FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments too large for FLAC'**
+  String get tagProblemFlacCommentsTooLarge;
+
+  /// Why a picture can't be written to a FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture too large for FLAC'**
+  String get tagProblemFlacPictureTooLarge;
+
+  /// Why a network location can't be opened. {scheme} is the part of the address before the colon, such as ftp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported address scheme: {scheme}'**
+  String sourceUnsupportedScheme(String scheme);
+
+  /// Why a network location can't be played. {location} is the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a file on a network share: {location}'**
+  String sourceNotAFile(String location);
+
+  /// Why a file on a network share can't be opened. {path} is where it was looked for.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} was not found.'**
+  String sourceFileNotFound(String path);
+
+  /// Why a network share can't be opened. {location} is its address and {reason} what the system said.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to {location}: {reason}'**
+  String sourceCannotConnect(String location, String reason);
+
+  /// Why a song of the phone's music library did not play.
+  ///
+  /// In en, this message translates to:
+  /// **'The song can\'t be read from the library.'**
+  String get sourceCannotReadSong;
 }
 
 class _AppLocalizationsDelegate

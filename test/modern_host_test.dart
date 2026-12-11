@@ -1,13 +1,15 @@
-import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/shell_classic_host.dart";
+import "package:amped/src/app/window_hosts.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/vis/vis_host.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter_test/flutter_test.dart";
+
+import "vis_test_host.dart";
 
 class _FakeClassicHost implements ShellClassicHost {
   int aboutShown = 0;
@@ -20,12 +22,15 @@ class _FakeClassicHost implements ShellClassicHost {
 }
 
 /// Only what running the logo's action reads.
-class _FakeShell implements AmpedShell {
+class _FakeShell implements ModernShell {
   @override
   final _FakeClassicHost classic = _FakeClassicHost();
 
   @override
-  final PlayerState player = PlayerState(engine: AudioEngine());
+  final PlayerState player = PlayerState(
+    store: MemoryKeyValueStore(),
+    engine: AudioEngine(),
+  );
 
   @override
   final Skin skin = _FakeSkin();
@@ -79,7 +84,9 @@ void main() {
   });
 
   test("the visualization stays shown in the skin while fullscreen", () {
-    final vis = VisHost(PlayerState(engine: AudioEngine()))..start();
+    final vis = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    )..start();
     expect(ShellWasabiHost.visComponentVisible(vis), isTrue);
     vis.setFullscreen(true);
     expect(ShellWasabiHost.visComponentVisible(vis), isTrue);
@@ -91,7 +98,9 @@ void main() {
   });
 
   test("stopping while fullscreen leaves fullscreen", () {
-    final vis = VisHost(PlayerState(engine: AudioEngine()))..start();
+    final vis = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    )..start();
     vis.setFullscreen(true);
     vis.stop();
     expect(vis.fullscreen, isFalse);

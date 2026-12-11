@@ -1,11 +1,10 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
 import "package:material_ui/material_ui.dart";
-
-import "../tags/tag_io.dart";
-import "file_info_page.dart" show TagSaver;
 
 /// Reads the tags of several files.
 typedef TagBatchReader = Future<List<FileTags>> Function(List<String> paths);
@@ -63,7 +62,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
 
   /// Files written so far while updating, or null when not updating.
   int? _done;
-  final List<(String, String)> _errors = [];
+  final List<(String, TagFailure)> _errors = [];
   bool _finished = false;
 
   @override
@@ -79,7 +78,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
     } on Object catch (error) {
       files = [
         for (final _ in widget.paths)
-          FileTags.unreadable(TagFormat.unknown, "$error"),
+          FileTags.unreadable(TagFormat.unknown, TagFailure.text("$error")),
       ];
     }
     if (!mounted) return;
@@ -127,7 +126,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
         } on Object catch (error) {
           _errors.add((
             widget.paths[i],
-            error is TagWriteException ? error.message : "$error",
+            tagFailureOf(error),
           ));
         }
       }
@@ -347,7 +346,7 @@ abstract final class _FieldLabel {
 class _ErrorList extends StatelessWidget {
   const _ErrorList({required this.errors});
 
-  final List<(String, String)> errors;
+  final List<(String, TagFailure)> errors;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +359,10 @@ class _ErrorList extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text(path, style: const TextStyle(fontSize: 12)),
-            subtitle: Text(message, style: const TextStyle(fontSize: 12)),
+            subtitle: Text(
+              message.describe(localizations),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
       ],
     );

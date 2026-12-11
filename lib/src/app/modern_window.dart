@@ -2,11 +2,11 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
 
-import "../skin/skin_views.dart";
-import "../vis/vis_window.dart";
 import "amped_shell.dart";
 import "glass_blur.dart";
 import "library_content.dart";
@@ -109,7 +109,7 @@ class _NotifierBody extends StatelessWidget {
       opacity: shell.notifierFade.clamp(0.0, 1.0),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: shell.activateApplication,
+        onTap: shell.skinnedWindows.activate,
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Align(

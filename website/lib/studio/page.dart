@@ -1,6 +1,6 @@
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/colors.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// The visualizer studio: a preset's code beside the preset running. This is
 /// the page as it is served. The studio itself is a Flutter app, shared with
@@ -11,43 +11,43 @@ class StudioPage extends StatelessComponent {
   const StudioPage({super.key});
 
   /// The class the page's root wears while the studio fills the window.
-  static const String expanded = 'studio-expanded';
+  static const String expanded = "studio-expanded";
 
-  static const String _host = 'studio-host';
+  static const String _host = "studio-host";
 
   @override
   Component build(BuildContext context) {
     return Component.fragment([
-      Document.head(
-        title: 'Amped - Visualizer Studio',
+      const Document.head(
+        title: "Amped - Visualizer Studio",
         meta: {
-          'description':
-              'Write Amped visualizer presets in your browser, and watch them '
-              'run as you type.',
+          "description":
+              "Write Amped visualizer presets in your browser, and watch them "
+              "run as you type.",
         },
         children: [
-          script(src: '/studio_app/studio_boot.js', defer: true),
+          script(src: "/studio_app/studio_boot.js", defer: true),
         ],
       ),
       main_(
-        id: 'studio-root',
+        id: "studio-root",
         [
-          div(id: 'studio-title', [
+          div(id: "studio-title", [
             h1(
               styles: Styles(
                 margin: Margin.zero,
                 fontSize: 1.6.rem,
                 letterSpacing: (-0.02).em,
-                lineHeight: Unit.expression('1.2'),
+                lineHeight: const Unit.expression("1.2"),
               ),
-              [Component.text('Visualizer Studio')],
+              const [Component.text("Visualizer Studio")],
             ),
           ]),
           div(
             id: _host,
             [
               Component.element(
-                tag: 'noscript',
+                tag: "noscript",
                 children: [
                   p(
                     styles: Styles(
@@ -56,7 +56,7 @@ class StudioPage extends StatelessComponent {
                       border: Border.all(color: AppColors.hot, width: 1.px),
                       radius: BorderRadius.circular(10.px),
                     ),
-                    [Component.text('The studio needs JavaScript.')],
+                    const [Component.text("The studio needs JavaScript.")],
                   ),
                 ],
               ),
@@ -69,31 +69,31 @@ class StudioPage extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    css('#studio-root').styles(
-      width: Unit.expression('min(1600px, 100% - 32px)'),
+    css("#studio-root").styles(
+      width: const Unit.expression("min(1600px, 100% - 32px)"),
       padding: Padding.only(bottom: 48.px),
-      margin: Margin.symmetric(horizontal: Unit.auto),
-      raw: {'color-scheme': 'dark'},
+      margin: const Margin.symmetric(horizontal: Unit.auto),
+      raw: {"color-scheme": "dark"},
     ),
     // The studio's view is as tall as the studio is. Until it is there, the
     // page holds the room it will take.
-    css('#$_host').styles(
-      position: Position.relative(),
+    css("#$_host").styles(
+      position: const Position.relative(),
       minHeight: 640.px,
       overflow: Overflow.hidden,
     ),
     // The studio fills the window: the site's header, title and footer make
     // way, and the view is the window's size.
     css.media(MediaQuery.all(minWidth: 901.px), [
-      css('html.$expanded').styles(overflow: Overflow.hidden),
-      css('html.$expanded header, html.$expanded footer, html.$expanded #studio-title').styles(display: Display.none),
-      css('html.$expanded #$_host').styles(
-        position: Position.fixed(top: Unit.zero, left: Unit.zero, right: Unit.zero, bottom: Unit.zero),
-        zIndex: ZIndex(100),
+      css("html.$expanded").styles(overflow: Overflow.hidden),
+      css("html.$expanded header, html.$expanded footer, html.$expanded #studio-title").styles(display: Display.none),
+      css("html.$expanded #$_host").styles(
+        position: const Position.fixed(top: Unit.zero, left: Unit.zero, right: Unit.zero, bottom: Unit.zero),
+        zIndex: const ZIndex(100),
         width: 100.percent,
         minHeight: Unit.zero,
         backgroundColor: AppColors.background,
-        raw: {'height': '100dvh !important'},
+        raw: {"height": "100dvh !important"},
       ),
     ]),
   ];

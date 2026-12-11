@@ -13,9 +13,11 @@ dependencies:
   amped_vis_api:
     path: ../amped_vis_api
 
-# The language's reference, which the app's studio shows.
+# The language's reference, which the app's studio shows, and the presets that
+# come with Amped (listed by `bundledPresets`).
 flutter:
   assets:
+    - assets/visualizers/
     - doc/preset-language.md
 
 dev_dependencies:

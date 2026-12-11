@@ -1,11 +1,8 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 
-import "../library/media_library.dart";
-import "../library/saved_playlists.dart";
-import "../library/watch_folders.dart";
 import "../player/player_state.dart";
-import "../player/tag_cache.dart" show SavedPlaylist, SavedPlaylistItem;
 import "file_actions.dart";
 
 /// What the Media Library asks of the app: keeping the player's playlist,

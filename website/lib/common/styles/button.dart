@@ -1,9 +1,9 @@
-import 'package:amped_website/common/components/smooth_size.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
-import 'package:universal_web/web.dart';
+import "package:amped_website/common/components/smooth_size.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/linear_gradient.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
+import "package:universal_web/web.dart";
 
 class Button extends StatelessComponent {
   final List<Component> children;
@@ -39,7 +39,7 @@ class Button extends StatelessComponent {
       animateWidth: animateWidth,
       events: events,
       onClick: onClick,
-      classes: 'button-primary',
+      classes: "button-primary",
       styles: Styles(
         display: Display.inlineBlock,
         padding: Padding.symmetric(
@@ -57,34 +57,34 @@ class Button extends StatelessComponent {
           angle: 135.deg,
           stops: ButtonColors.background,
         ),
-      ).combine(styles ?? Styles()),
+      ).combine(styles ?? const Styles()),
       children,
     );
   }
 
   factory Button.toggle(
     List<Component> children, {
+    required bool expanded,
     Map<String, void Function(Event event)>? events,
     VoidCallback? onClick,
-    required bool expanded,
     Styles? styles,
   }) {
     return Button(
       events: events,
       onClick: onClick,
-      classes: 'button-toggle',
-      attributes: {'aria-expanded': '$expanded'},
-      styles: Styles(
+      classes: "button-toggle",
+      attributes: {"aria-expanded": "$expanded"},
+      styles: const Styles(
         display: Display.inlineBlock,
         border: Border.none,
         cursor: Cursor.pointer,
         textDecoration: TextDecoration.none,
         backgroundColor: Color.unset,
-      ).combine(styles ?? Styles()),
+      ).combine(styles ?? const Styles()),
       [
-        span(
-          classes: 'toggle-arrow',
-          [Component.text('\u25B8')],
+        const span(
+          classes: "toggle-arrow",
+          [Component.text("\u25B8")],
         ),
         ...children,
       ],
@@ -92,23 +92,23 @@ class Button extends StatelessComponent {
   }
 
   static const List<Transition> _primaryTransitions = [
-    Transition('transform', duration: Duration(milliseconds: 180)),
-    Transition('box-shadow', duration: Duration(milliseconds: 180)),
+    Transition("transform", duration: Duration(milliseconds: 180)),
+    Transition("box-shadow", duration: Duration(milliseconds: 180)),
   ];
 
   @css
   static List<StyleRule> get styleRules => [
     // Primary button
-    css('.button-primary').styles(
+    css(".button-primary").styles(
       shadow: BoxShadow(
         color: ButtonColors.shadow,
         offsetX: 0.px,
         offsetY: 10.px,
         blur: 30.px,
       ),
-      transition: Transition.combine(_primaryTransitions),
+      transition: const Transition.combine(_primaryTransitions),
     ),
-    css('.button-primary:hover').styles(
+    css(".button-primary:hover").styles(
       shadow: BoxShadow(
         color: ButtonColors.shadowHover,
         offsetX: 0.px,
@@ -117,23 +117,23 @@ class Button extends StatelessComponent {
       ),
       transform: Transform.translate(x: 0.px, y: (-2).px),
     ),
-    css('.button-primary a').styles(
+    css(".button-primary a").styles(
       color: AppColors.text,
       textDecoration: TextDecoration.none,
     ),
 
     // Toggle button
-    css('.button-toggle').styles(
+    css(".button-toggle").styles(
       color: AppColors.muted,
     ),
-    css('.button-toggle:hover').styles(
+    css(".button-toggle:hover").styles(
       color: AppColors.text,
     ),
-    css('.button-toggle .toggle-arrow').styles(
+    css(".button-toggle .toggle-arrow").styles(
       display: Display.inlineBlock,
       margin: Margin.only(right: 8.px),
-      transition: Transition(
-        'transform',
+      transition: const Transition(
+        "transform",
         duration: Duration(milliseconds: 180),
       ),
     ),
@@ -146,11 +146,11 @@ class Button extends StatelessComponent {
   Component build(BuildContext context) {
     if (animateWidth) {
       return SmoothSize(
-        tag: 'button',
+        tag: "button",
         width: true,
         // What the stylesheet gives the button, which this would replace.
-        otherTransitions: classes == 'button-primary' ? _primaryTransitions : const [],
-        events: events ?? (onClick == null ? null : {'click': (_) => onClick!()}),
+        otherTransitions: classes == "button-primary" ? _primaryTransitions : const [],
+        events: events ?? (onClick == null ? null : {"click": (_) => onClick!()}),
         styles: styles,
         classes: classes,
         attributes: attributes,

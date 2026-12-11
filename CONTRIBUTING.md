@@ -35,6 +35,40 @@ Amped to.
 7. **No warranty.** You provide your contribution as is, without any warranty,
    except for what you confirm above. You don't have to support it.
 
+## Working on the code
+
+How the code is laid out, and the rules it follows, are in
+[docs/architecture.md](docs/architecture.md). In short: most of Amped is
+packages in [`packages/`](packages), a feature is a package with one entry
+point, and a package depends only on packages of the layer below it. Run these
+from the repository root; CI runs the same.
+
+```shell
+flutter pub get
+dart run tool/generate.dart            # the generated code; see below
+dart run tool/check_dependencies.dart  # the layer rules
+flutter analyze
+flutter test
+```
+
+Each package has its own analysis and tests too:
+
+```shell
+for package in packages/*/; do
+  (cd "$package" && flutter pub get && flutter analyze && \
+    { [ -d test ] && flutter test || true; })
+done
+```
+
+- A test goes in the package whose code it tests. The app's `test/` is for what
+  needs the app: its player, shells, menus, windows and dialogs, and its bundled
+  assets and platform files.
+- The `*.mapper.dart` files next to the Bloc events and states are generated and
+  not committed. Run `dart run tool/generate.dart` after a checkout and after
+  changing an event, a state or another `@MappableClass`.
+- Format with `dart format`, and use American English in the app, the docs and
+  comments.
+
 ## Changelog
 
 Every entry in [CHANGELOG.md](CHANGELOG.md) starts with the platforms it

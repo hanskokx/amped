@@ -1,12 +1,12 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 
-import "../library/media_library.dart";
-import "../library/watch_folders.dart";
 import "device_bridge.dart";
 import "mobile_files.dart";
 
@@ -112,9 +112,7 @@ class MusicAppLibrary extends DeviceMusic {
   Future<String> resolve(String id) async {
     final path = await bridge.musicExport(id, await exportFolder());
     if (path == null) {
-      throw const RemoteAuthException(
-        "The song can't be read from the library.",
-      );
+      throw const RemoteAuthException.problem(SourceProblem.cannotReadSong);
     }
     _exports
       ..remove(path)
@@ -144,9 +142,12 @@ class MusicAppLibrary extends DeviceMusic {
 
 /// Android: the folders added to the Media Library, watched for changes.
 class FolderMusic extends DeviceMusic {
-  FolderMusic(this.bridge, {MediaLibrary? library})
-    : library = library ?? MediaLibrary(accepts: isHandheldName) {
-    watched = WatchFolders(library: this.library);
+  FolderMusic(
+    this.bridge, {
+    required KeyValueStore store,
+    MediaLibrary? library,
+  }) : library = library ?? MediaLibrary(accepts: isHandheldName) {
+    watched = WatchFolders(library: this.library, store: store);
     this.library.addListener(_split);
     watched.addListener(_split);
   }

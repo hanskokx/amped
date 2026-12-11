@@ -1,20 +1,22 @@
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
 import "package:amped/src/mobile/mobile_window_stack_view.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -328,20 +330,36 @@ void main() {
     late MobileShell shell;
     late AppLocalizations text;
 
-    MobileShell makeShell(ClassicSkinData skin) => MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
-      skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
-      localizations: text,
-      sources: LibrarySourceManager(
-        local: MediaLibrary(),
-        credentials: _Credentials(),
-      ),
-    );
+    MobileShell makeShell(ClassicSkinData skin) {
+      final player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+        eqOpen: true,
+        plOpen: true,
+      );
+      MobileServices.register(
+        player: player,
+        sources: LibrarySourceManager(
+          store: settings,
+          local: MediaLibrary(),
+          credentials: _Credentials(),
+        ),
+      );
+      return MobileShell(
+        player: player,
+        skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
+        localizations: text,
+      );
+    }
 
     late ClassicSkinData skin;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
+      if (injector.isRegistered<KeyValueStore>()) {
+        await injector.unregister<KeyValueStore>();
+      }
+      settings = MemoryKeyValueStore();
+      injector.registerSingleton<KeyValueStore>(settings);
       text = await AppLocalizations.delegate.load(const Locale("en"));
       skin = await loadBaseSkin();
       shell = makeShell(skin);
@@ -1119,9 +1137,7 @@ void main() {
     });
 
     test("a saved arrangement that can't be read is forgotten", () async {
-      SharedPreferences.setMockInitialValues({
-        WindowStack.prefsKey: "not an arrangement",
-      });
+      await settings.setString(WindowStack.prefsKey, "not an arrangement");
       final stack = WindowStack();
       await stack.load();
       expect(stack.columns, WindowStack.defaultColumns);

@@ -33,7 +33,7 @@ Loads `.wal` skins and renders their layouts as Flutter widgets:
   themes behave as the skin's author scripted them.
 - Plugin files that skins pull in through path variables (such as ClassicPro)
   can be mounted from a zip with `WasabiSkinData.mountPlugins`.
-- `AmpedModernSkinLoader` loads the `.wal` skins bundled in the application's
+- `AmpedModernSkinLoader` loads the `.wal` skins bundled in the package's
   `assets/skins`.
 
 ## Tests

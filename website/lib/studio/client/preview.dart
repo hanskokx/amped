@@ -2,16 +2,16 @@
 /// and shows what comes back.
 library;
 
-import 'dart:async';
-import 'dart:js_interop';
-import 'dart:math';
-import 'dart:typed_data';
+import "dart:async";
+import "dart:js_interop";
+import "dart:math";
+import "dart:typed_data";
 
-import 'package:amped_preset/amped_preset.dart';
-import 'package:universal_web/web.dart' as web;
+import "package:amped_preset/amped_preset.dart";
+import "package:universal_web/web.dart" as web;
 
-import 'messages.dart';
-import 'title.dart';
+import "messages.dart";
+import "title.dart";
 
 /// How long one answer may take before the worker is stopped.
 const Duration _patience = Duration(seconds: 4);
@@ -26,7 +26,7 @@ class StudioPreview {
   final web.HTMLCanvasElement canvas;
 
   /// The latest picture, at the size the engine drew it.
-  final web.HTMLCanvasElement _picture = web.document.createElement('canvas') as web.HTMLCanvasElement;
+  final web.HTMLCanvasElement _picture = web.document.createElement("canvas") as web.HTMLCanvasElement;
 
   web.Worker? _worker;
   Timer? _watch;
@@ -64,11 +64,11 @@ class StudioPreview {
   bool get idle => _ready && !_waiting;
 
   web.Worker _start() {
-    final worker = web.Worker('/studio_worker.dart.js'.toJS);
+    final worker = web.Worker("/studio_worker.dart.js".toJS);
     worker.onmessage = ((web.MessageEvent event) => _receive(event.data as Message)).toJS;
     worker.onerror = ((web.Event event) {
       stop();
-      onFailed?.call('The preview’s worker could not run.', slow: false);
+      onFailed?.call("The preview’s worker could not run.", slow: false);
     }).toJS;
     return worker;
   }
@@ -91,7 +91,7 @@ class StudioPreview {
     _mask = null;
     _title = null;
     _expect();
-    worker.postMessage(Message(t: 'load', run: ++_run, source: source, config: config));
+    worker.postMessage(Message(t: "load", run: ++_run, source: source, config: config));
   }
 
   void stop() {
@@ -106,7 +106,7 @@ class StudioPreview {
     _watch?.cancel();
     _watch = Timer(_patience, () {
       stop();
-      onFailed?.call('A frame took more than ${_patience.inSeconds} seconds.', slow: true);
+      onFailed?.call("A frame took more than ${_patience.inSeconds} seconds.", slow: true);
     });
   }
 
@@ -128,7 +128,7 @@ class StudioPreview {
     _mask = null;
     worker.postMessage(
       Message(
-        t: 'frame',
+        t: "frame",
         run: _run,
         time: time,
         left: samples.$1.toJS,
@@ -162,13 +162,13 @@ class StudioPreview {
     _watch?.cancel();
     _waiting = false;
     switch (message.t) {
-      case 'loaded':
+      case "loaded":
         _ready = true;
         onLoaded?.call();
-      case 'failed':
+      case "failed":
         stop();
         onFailed?.call(message.reason, slow: false);
-      case 'picture':
+      case "picture":
         final width = message.width, height = message.height;
         if (_picture.width != width || _picture.height != height) {
           _picture
@@ -181,7 +181,7 @@ class StudioPreview {
           width,
           height.toJS,
         );
-        (_picture.getContext('2d') as web.CanvasRenderingContext2D).putImageData(data, 0, 0);
+        (_picture.getContext("2d") as web.CanvasRenderingContext2D).putImageData(data, 0, 0);
         _title = message.title;
         final style = message.style;
         _style = VisTitleStyle(
@@ -210,7 +210,7 @@ class StudioPreview {
         ..width = width
         ..height = height;
     }
-    final context = canvas.getContext('2d') as web.CanvasRenderingContext2D;
+    final context = canvas.getContext("2d") as web.CanvasRenderingContext2D;
     context.drawImage(_picture, 0, 0, width, height);
     if (_title case final title?) {
       paintTitle(context, title, _style, width: width, height: height, density: density);
@@ -219,7 +219,7 @@ class StudioPreview {
 
   void clear() {
     _picture.width = 0;
-    final context = canvas.getContext('2d') as web.CanvasRenderingContext2D;
+    final context = canvas.getContext("2d") as web.CanvasRenderingContext2D;
     context.clearRect(0, 0, canvas.width, canvas.height);
   }
 

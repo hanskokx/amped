@@ -1,0 +1,46 @@
+import "package:material_ui/material_ui.dart";
+
+import "../features/preferences/preferences_registry.dart";
+import "../features/preferences/screens/preferences_layout.dart";
+import "../features/preferences/screens/preferences_sidebar.dart";
+import "amped_shell.dart";
+
+/// The Preferences dialog: the registered pages in a tree, and the one chosen.
+class PreferencesScreen extends StatelessWidget {
+  const PreferencesScreen({required this.shell, super.key});
+
+  final AmpedShell shell;
+
+  @override
+  Widget build(BuildContext context) {
+    final navigation = shell.preferences;
+    final PreferencesRegistry registry = shell.preferencePages;
+    return ListenableBuilder(
+      listenable: navigation,
+      builder: (context, _) {
+        final page = navigation.page;
+        return PreferencesLayout(
+          sidebar: PreferencesSidebar(
+            navigation: navigation,
+            registry: registry,
+          ),
+          // Pages are mounted on their first visit, then kept alive by
+          // the IndexedStack, so switching back doesn't rebuild them.
+          page: IndexedStack(
+            index: registry.indexOf(page),
+            children: [
+              for (final spec in registry.pages)
+                if (navigation.hasVisited(spec.page))
+                  KeyedSubtree(
+                    key: ValueKey(spec.page),
+                    child: spec.builder(context, active: page == spec.page),
+                  )
+                else
+                  const SizedBox.shrink(),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

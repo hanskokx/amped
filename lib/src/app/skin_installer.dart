@@ -3,13 +3,11 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "../skin/input_idle_tracker.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_preview_store.dart";
 import "file_actions.dart";
 
 /// Putting skins in: from the Add skins dialog, a dropped or opened archive,
@@ -17,12 +15,14 @@ import "file_actions.dart";
 class SkinInstaller {
   SkinInstaller({
     required this._skins,
+    required this._store,
     required this._localizations,
     required this._files,
     required this._songTitle,
   });
 
   final SkinManager _skins;
+  final KeyValueStore _store;
   final AppLocalizations _localizations;
   final FileActions Function() _files;
 
@@ -40,9 +40,8 @@ class SkinInstaller {
   /// from up to date, a while after the app has started.
   void remakePreviewsLater() {
     Timer(const Duration(seconds: 45), () async {
-      final prefs = await SharedPreferences.getInstance();
       for (final path
-          in prefs.getStringList(_skinFoldersKey) ?? const <String>[]) {
+          in _store.getStringList(_skinFoldersKey) ?? const <String>[]) {
         if (Directory(path).existsSync()) {
           await _makePreviews(Directory(path), remember: false);
         }
@@ -56,10 +55,9 @@ class SkinInstaller {
   }) async {
     try {
       if (remember) {
-        final prefs = await SharedPreferences.getInstance();
-        final folders = prefs.getStringList(_skinFoldersKey) ?? [];
+        final folders = _store.getStringList(_skinFoldersKey) ?? [];
         if (!folders.contains(folder.path)) {
-          await prefs.setStringList(_skinFoldersKey, [
+          await _store.setStringList(_skinFoldersKey, [
             ...folders.take(19),
             folder.path,
           ]);

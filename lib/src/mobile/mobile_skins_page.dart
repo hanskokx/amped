@@ -3,15 +3,12 @@ import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/content_width.dart";
-import "../features/preferences/screens/pages/skin_browser_page.dart";
-import "../skin/archive_skin_library.dart";
-import "../skin/skin_manager.dart";
-import "../skin/skin_previewer.dart";
 import "mobile_files.dart";
 import "mobile_shell.dart";
 

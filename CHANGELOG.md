@@ -16,6 +16,32 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [linux] On GNOME, where a click on the tray icon opens the menu, the
+  mini-player is in the tray menu: the track, play or pause, previous, next,
+  shuffle and repeat.
+- [desktop] Preferences shows a picture beside each page in its list, and the
+  Media Sources page lays out the kinds of source in even rows, with the local
+  folder looking like the others and no line about "no remote sources" when
+  there are none.
+- [linux] The Preferences window and the other windows can be maximized again,
+  the tray menu's Windows list shows which windows are open, and the windows
+  other than the main one are grouped with it in the dock instead of getting an
+  icon of their own.
+- [all] When a media server refuses a request without saying why, Amped now says
+  which request it was and what usually causes it, such as a wrong address or a
+  reverse proxy, instead of a bare "HTTP 400". A server's own error page is read
+  for its words too.
+- [macos] The About window has a Report a bug button again.
+- [all] A source whose sign-in was refused now has a "Sign in again" button in the
+  Media Library on the desktop too, and it opens the same form on both: a Plex
+  source signs in again in the browser and can present as a Plex Home user, with
+  their PIN. The form now shows the server's own message when it cannot connect,
+  not the same message behind a prefix, and Plex, Jellyfin, Navidrome,
+  Audiobookshelf and podcast servers' own explanations of a refusal or failure
+  are shown instead of a bare "HTTP 500".
+- [desktop] Opening Preferences no longer keeps a processor core busy while Amped
+  plays, and the playlist time that a modern skin shows no longer slows Amped
+  down on a long playlist.
 - [desktop] Preferences has a new System Tray page. With the tray on, closing the
   main window hides Amped to the tray and keeps playing, and the tray menu or a
   click on its icon brings it back. With the tray off, closing the main window

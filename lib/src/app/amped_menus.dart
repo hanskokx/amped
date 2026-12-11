@@ -2,39 +2,31 @@ import "dart:async";
 import "dart:io" show Platform;
 import "dart:math";
 
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
-    show
-        WasabiScriptRuntime,
-        WasabiSkinOption,
-        wasabiSelectColorTheme,
-        wasabiShareColorTheme,
-        wasabiSharesColorTheme;
-import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
+    show WasabiScriptRuntime, WasabiSkinOption;
 import "package:window_dock/window_dock.dart";
 
-import "../dialogs/dialog_windows.dart";
-import "../features/preferences/preferences_page.dart";
-import "../library/library_source_manager.dart";
-import "../library/playlist_generator.dart";
-import "../library/ratings.dart";
+import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
-import "../player/playlist.dart";
-import "../player/video_cast.dart" show VideoCastController;
 import "../player/video_engine.dart" show TrackOption;
-import "../skin/skin_views.dart";
-import "amped_dialog.dart";
-import "amped_shell.dart";
-import "tray_mini_player.dart";
+import "menu_host.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
 /// the current shell state. Entries without a feature behind them yet are
 /// shown disabled.
 abstract final class AmpedMenus {
   /// The main menu: right-click on a window, or the main window's menu button.
-  static List<NativeMenuItem> main(AmpedShell shell) {
+  static List<NativeMenuItem> main(MenuHost shell) {
     return [
       about(shell),
       const NativeMenuItem.separator(),
@@ -66,7 +58,7 @@ abstract final class AmpedMenus {
   /// The layouts the main window of a modern skin can take, to pick one from
   /// a menu: a skin's own mode button may be out of reach in a layout (a
   /// strip too small for it), and there would be no way back.
-  static List<NativeMenuItem> skinLayouts(AmpedShell shell) {
+  static List<NativeMenuItem> skinLayouts(SkinMenus shell) {
     final modern = shell.skin.modern;
     final container = modern?.container(SkinWindow.main);
     if (modern == null || container == null || container.layouts.length < 2) {
@@ -83,7 +75,7 @@ abstract final class AmpedMenus {
               checked: identical(layout, current),
               checkable: true,
               onSelected: () =>
-                  shell.switchModernLayout(SkinWindow.main, layout.id),
+                  shell.modernLayouts.switchLayout(SkinWindow.main, layout.id),
             ),
         ],
       ),
@@ -93,7 +85,7 @@ abstract final class AmpedMenus {
   /// The menus a modern skin's menu bars open (Wasabi 5's
   /// `WA5_MENUBAR`: `WA5:File`, `WA5:PE_Sort`, ...), made of the
   /// entries of the menus above; null for a menu amped does not have.
-  static List<NativeMenuItem>? skinMenu(AmpedShell shell, String name) {
+  static List<NativeMenuItem>? skinMenu(MenuHost shell, String name) {
     final playlist = shell.player.playlist;
     final localizations = shell.localizations;
     return switch (name.trim().toLowerCase()) {
@@ -131,11 +123,11 @@ abstract final class AmpedMenus {
         windowToggle(shell, SkinWindow.pl),
       ],
       "wa5:pe_playlist" => [
-        ...playlistSelect(playlist, localizations),
+        ...PlaylistMenu.select(playlist, localizations),
         const NativeMenuItem.separator(),
-        ...playlistRemove(playlist, localizations),
+        ...PlaylistMenu.remove(playlist, localizations),
       ],
-      "wa5:pe_sort" => playlistSort(playlist, localizations),
+      "wa5:pe_sort" => PlaylistMenu.sort(playlist, localizations),
       "wa5:ml_file" => mediaLibraryFile(shell),
       "wa5:ml_view" => mediaLibraryView(shell),
       _ => null,
@@ -145,63 +137,22 @@ abstract final class AmpedMenus {
   /// The Media Library's File menu (`ML_File` in the classic player's menus). The
   /// playlist entries work on the current playlist, the others fill the
   /// library.
-  static List<NativeMenuItem> mediaLibraryFile(AmpedShell shell) =>
-      mediaLibraryFileItems(
+  static List<NativeMenuItem> mediaLibraryFile(AppLibraryMenus shell) =>
+      LibraryMenu.fileItems(
         localizations: shell.localizations,
-        libraryOpen: shell.isOpen(SkinWindow.library),
+        libraryOpen: shell.windowOpenness.isOpen(SkinWindow.library),
         onNew: shell.player.playlist.clear,
         onImport: () => unawaited(shell.files.loadList()),
         onExport: () => unawaited(shell.files.saveList()),
         onAddMedia: () => unawaited(shell.libraryActions.addToLibrary()),
         onAddPlaylist: () =>
             unawaited(shell.libraryActions.addPlaylistToLibrary()),
-        onToggleLibrary: () => shell.toggle(SkinWindow.library),
+        onToggleLibrary: () => shell.windowOpenness.toggle(SkinWindow.library),
       );
-
-  /// The entries of [mediaLibraryFile], with what they do passed in.
-  @visibleForTesting
-  static List<NativeMenuItem> mediaLibraryFileItems({
-    required AppLocalizations localizations,
-    required bool libraryOpen,
-    required VoidCallback onNew,
-    required VoidCallback onImport,
-    required VoidCallback onExport,
-    required VoidCallback onAddMedia,
-    required VoidCallback onAddPlaylist,
-    required VoidCallback onToggleLibrary,
-  }) => [
-    NativeMenuItem(
-      label: localizations.mlNewPlaylist,
-      shortcut: "Shift+Ins",
-      onSelected: onNew,
-    ),
-    NativeMenuItem(
-      label: localizations.mlImportPlaylist,
-      onSelected: onImport,
-    ),
-    NativeMenuItem(
-      label: localizations.mlExportPlaylist,
-      onSelected: onExport,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(label: localizations.mlAddMedia, onSelected: onAddMedia),
-    NativeMenuItem(
-      label: localizations.mlAddPlaylist,
-      onSelected: onAddPlaylist,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: libraryOpen
-          ? localizations.mlCloseLibrary
-          : localizations.mlOpenLibrary,
-      shortcut: "Alt+L",
-      onSelected: onToggleLibrary,
-    ),
-  ];
 
   /// The Media Library's View menu (`ML_View`): clearing the library and
   /// its preferences.
-  static List<NativeMenuItem> mediaLibraryView(AmpedShell shell) => [
+  static List<NativeMenuItem> mediaLibraryView(AppLibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.mlClearLibrary,
       enabled: !shell.library.isEmpty,
@@ -210,18 +161,18 @@ abstract final class AmpedMenus {
     const NativeMenuItem.separator(),
     NativeMenuItem(
       label: shell.localizations.mlPreferences,
-      onSelected: () => shell.showPreferences(PreferencesPage.mediaLibrary),
+      onSelected: () => shell.showPreferences(mediaLibraryPreferences),
     ),
   ];
 
   /// The About entry.
-  static NativeMenuItem about(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem about(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.menuAmped,
-    onSelected: () => shell.dialogManager.open(AmpedDialog.about),
+    onSelected: () => shell.navigator.open(AppDestination.about),
   );
 
   /// The Report a bug entry: opens a new issue with the log filled in.
-  static NativeMenuItem reportBug(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem reportBug(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.aboutReportBug,
     onSelected: () => unawaited(
       shell.requests.reportBug(locale: shell.localizations.localeName),
@@ -229,13 +180,13 @@ abstract final class AmpedMenus {
   );
 
   /// The Exit entry.
-  static NativeMenuItem exit(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem exit(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.exit,
-    onSelected: () => unawaited(shell.quit()),
+    onSelected: () => unawaited(shell.quitSequence.quit()),
   );
 
   /// The "Play" submenu of the main menu: open a file, URL or folder.
-  static List<NativeMenuItem> openMedia(AmpedShell shell) => [
+  static List<NativeMenuItem> openMedia(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.file,
       shortcut: "L",
@@ -264,19 +215,19 @@ abstract final class AmpedMenus {
   ];
 
   /// The main menu's window entries.
-  static List<NativeMenuItem> windows(AmpedShell shell) => [
+  static List<NativeMenuItem> windows(AppSkinMenus shell) => [
     for (final (window, _) in _menuWindows) windowToggle(shell, window),
     // The panels the active modern skin brings of its own.
     for (final (window, container) in shell.skin.windows)
       NativeMenuItem(
         label: container.name.trim().isEmpty ? container.id : container.name,
-        checked: shell.isOpen(window),
-        onSelected: () => shell.toggle(window),
+        checked: shell.windowOpenness.isOpen(window),
+        onSelected: () => shell.windowOpenness.toggle(window),
       ),
   ];
 
   /// The entry that opens or closes [window].
-  static NativeMenuItem windowToggle(AmpedShell shell, SkinWindow window) {
+  static NativeMenuItem windowToggle(AppMenus shell, SkinWindow window) {
     String? shortcut;
     for (final (w, s) in _menuWindows) {
       if (w == window) shortcut = s;
@@ -284,13 +235,13 @@ abstract final class AmpedMenus {
     return NativeMenuItem(
       label: windowLabel(window, shell.localizations),
       shortcut: shortcut,
-      checked: shell.isOpen(window),
-      onSelected: () => shell.toggle(window),
+      checked: shell.windowOpenness.isOpen(window),
+      onSelected: () => shell.windowOpenness.toggle(window),
     );
   }
 
   /// The Playback submenu.
-  static List<NativeMenuItem> playback(AmpedShell shell) {
+  static List<NativeMenuItem> playback(MediaMenus shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
@@ -338,63 +289,29 @@ abstract final class AmpedMenus {
 
   /// The Cast submenu: the devices to play what is playing on, or the way
   /// back while it plays on one.
-  static NativeMenuItem cast(AmpedShell shell) {
-    final l = shell.localizations;
-    final device = shell.chromecast;
+  static NativeMenuItem cast(MediaMenus shell) {
     final player = shell.player;
-    final casting = device.active || device.connecting;
-    if (!casting && device.targets.isEmpty && !device.discovering) {
-      device.discover();
-    }
-    return NativeMenuItem(
-      label: l.videoCast,
+    return CastMenu.item(
+      localizations: shell.localizations,
+      device: shell.chromecast,
       // Only what a device plays as it is can be sent to one.
-      enabled:
-          casting ||
-          ((player.playing || player.paused) &&
-              VideoCastController.canCast(
-                player.playlist.currentEntry?.location ?? "",
-              )),
-      children: [
-        if (casting) ...[
-          NativeMenuItem(
-            label: l.videoCastingTo(device.current?.name ?? ""),
-            enabled: false,
+      canStart:
+          (player.playing || player.paused) &&
+          VideoCastController.canCast(
+            player.playlist.currentEntry?.location ?? "",
           ),
-          NativeMenuItem(label: l.videoCastStop, onSelected: device.stop),
-        ] else ...[
-          for (final target in device.targets)
-            NativeMenuItem(
-              label: target.name,
-              onSelected: () => unawaited(shell.castTo(target)),
-            ),
-          if (device.targets.isEmpty)
-            NativeMenuItem(
-              label: device.discovering
-                  ? l.videoCastSearching
-                  : l.videoCastNone,
-              enabled: false,
-            ),
-          if (!device.discovering) ...[
-            const NativeMenuItem.separator(),
-            NativeMenuItem(
-              label: l.videoCastSearchAgain,
-              onSelected: device.discover,
-            ),
-          ],
-        ],
-      ],
+      onCast: shell.casting.castTo,
     );
   }
 
   /// The Options menu (also the clutterbar "O" button).
-  static List<NativeMenuItem> options(AmpedShell shell) {
+  static List<NativeMenuItem> options(AppSkinMenus shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
         label: shell.localizations.preferences,
         shortcut: "Ctrl+P",
-        onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
+        onSelected: () => shell.navigator.open(AppDestination.preferences),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
@@ -427,13 +344,15 @@ abstract final class AmpedMenus {
         label: shell.localizations.playbackNotifications,
         checked: shell.notifications.enabled,
         checkable: true,
-        onSelected: shell.notifications.toggle,
+        onSelected: () =>
+            shell.notifications.add(const NotificationsEnabledChanged()),
       ),
       NativeMenuItem(
         label: shell.localizations.nativeNotifications,
-        checked: shell.notifications.native,
+        checked: shell.notifications.state.native,
         checkable: true,
-        onSelected: shell.notifications.toggleNative,
+        onSelected: () =>
+            shell.notifications.add(const NotificationsNativeChanged()),
       ),
       NativeMenuItem(
         label: shell.localizations.mainWindowShade,
@@ -448,7 +367,7 @@ abstract final class AmpedMenus {
   /// The options the active modern skin's scripts add to the Options menu,
   /// below a separator (`MenuActions::installSkinOptions`), such as the classic player
   /// Modern's "Animate Config Drawer"; empty for other skins.
-  static List<NativeMenuItem> skinOptions(AmpedShell shell) {
+  static List<NativeMenuItem> skinOptions(SkinMenus shell) {
     final scripts = shell.wasabiScripts;
     if (scripts == null) return const [];
     final options = scripts.skinOptions;
@@ -505,82 +424,44 @@ abstract final class AmpedMenus {
   }
 
   /// The Skins submenu.
-  static List<NativeMenuItem> skins(AmpedShell shell) {
-    final active = shell.skins.active.name;
-    return [
-      NativeMenuItem(
-        label: shell.localizations.skinBrowser,
-        shortcut: "Alt+S",
-        onSelected: shell.openSkinBrowser,
-      ),
-      NativeMenuItem(
-        label: shell.localizations.onlineSkinBrowser,
-        symbol: "globe",
-        onSelected: shell.openOnlineSkinBrowser,
-      ),
-      const NativeMenuItem.separator(),
-      for (final info in shell.skins.sortedSkins)
-        NativeMenuItem(
-          label: info.name,
-          checked: info.name == active,
-          onSelected: () => shell.skins.apply(info),
-        ),
-      ...colorThemes(shell),
-    ];
-  }
+  static List<NativeMenuItem> skins(SkinMenus shell) => SkinsMenu.items(
+    localizations: shell.localizations,
+    skins: shell.skins,
+    skin: shell.skin,
+    wasabi: shell.wasabiHost,
+    onOpenBrowser: shell.openSkinBrowser,
+    onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
+  );
 
-  /// The active modern skin's color themes, to choose from, below a
-  /// separator (the classic player's Color Themes menu); empty when the skin has fewer
-  /// than two.
-  static List<NativeMenuItem> colorThemes(AmpedShell shell) {
-    final skin = shell.skin.wasabi;
-    if (skin == null || skin.colorThemes.sets.length < 2) return const [];
-    final themes = skin.colorThemes;
-    final current = themes.current?.name;
-    return [
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: shell.localizations.colorThemes,
-        children: [
-          for (final name in themes.names)
-            NativeMenuItem(
-              label: name,
-              checked: name == current,
-              onSelected: () =>
-                  wasabiSelectColorTheme(skin, shell.wasabiHost, name),
-            ),
-          const NativeMenuItem.separator(),
-          NativeMenuItem(
-            label: shell.localizations.shareColorThemes,
-            checkable: true,
-            checked: wasabiSharesColorTheme(shell.wasabiHost),
-            onSelected: () => wasabiShareColorTheme(
-              shell.wasabiHost,
-              share: !wasabiSharesColorTheme(shell.wasabiHost),
-            ),
-          ),
-        ],
-      ),
-    ];
-  }
+  static List<NativeMenuItem> colorThemes(SkinMenus shell) =>
+      SkinsMenu.colorThemes(
+        localizations: shell.localizations,
+        skin: shell.skin,
+        wasabi: shell.wasabiHost,
+      );
 
   /// The mini-player at the top of the tray menu: a card on macOS, where a
   /// menu can hold a view; the popup that opens on a click shows it
   /// elsewhere, and text rows stand in where there is none.
-  static List<NativeMenuItem> miniPlayer(AmpedShell shell) {
-    if (!Platform.isMacOS && shell.trayPopup.available) return const [];
+  static List<NativeMenuItem> miniPlayer(TrayMenus shell) {
+    if (!Platform.isMacOS && shell.trayPopup.reachable) return const [];
     return _miniPlayerItems(shell, asCard: Platform.isMacOS);
   }
 
+  /// Whether the menu's own mini-player can show the track's progress: a
+  /// panel that exports the menu to the desktop (Linux) is told of a new menu,
+  /// not of a label that changes every second.
+  static bool get _menuShowsProgress => !Platform.isLinux;
+
   /// What the tray popup shows, or null with the mini-player turned off.
-  static NativePlayerCard? miniPlayerCard(AmpedShell shell) =>
+  static NativePlayerCard? miniPlayerCard(TrayMenus shell) =>
       _miniPlayerItems(shell, asCard: true).firstOrNull?.card;
 
   static List<NativeMenuItem> _miniPlayerItems(
-    AmpedShell shell, {
+    TrayMenus shell, {
     required bool asCard,
   }) {
-    final options = shell.trayMiniPlayer;
+    final options = shell.tray.miniPlayer;
     if (!options.enabled) return const [];
     final player = shell.player;
     final entry = player.playlist.currentEntry;
@@ -611,12 +492,10 @@ abstract final class AmpedMenus {
       repeatMode: player.repeatValue,
       elapsedSec: player.elapsedSec,
       durationSec: entry?.duration?.inSeconds,
-      showProgress: options.progress,
+      showProgress: options.progress && (asCard || _menuShowsProgress),
       showArtwork: options.artwork,
       asCard: asCard,
-      accent: DialogWindowContent.skinThemeOf(
-        shell,
-      ).colorScheme.primary.toARGB32(),
+      accent: shell.skinAccent,
       onTogglePlay: () => player.playing || player.paused
           ? player.pause()
           : player.togglePlay(),
@@ -633,17 +512,17 @@ abstract final class AmpedMenus {
   }
 
   /// The tray menu (taskbar, launcher, dock).
-  static List<NativeMenuItem> dock(AmpedShell shell) {
+  static List<NativeMenuItem> dock(DockMenus shell) {
     final player = shell.player;
     return [
       ...miniPlayer(shell),
-      if (shell.trayActive) ...[
+      if (shell.tray.active) ...[
         NativeMenuItem(
-          label: shell.hiddenToTray
+          label: shell.tray.hidden
               ? shell.localizations.trayShowAmped
               : shell.localizations.trayHideAmped,
-          symbol: shell.hiddenToTray ? "eye" : "eye.slash",
-          onSelected: shell.toggleTrayWindows,
+          symbol: shell.tray.hidden ? "eye" : "eye.slash",
+          onSelected: shell.tray.toggleWindows,
         ),
         const NativeMenuItem.separator(),
       ],
@@ -653,56 +532,56 @@ abstract final class AmpedMenus {
         children: [
           NativeMenuItem(
             label: shell.localizations.equalizer,
-            checked: shell.isOpen(SkinWindow.eq),
+            checked: shell.windowOpenness.isOpen(SkinWindow.eq),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.eq,
-              !shell.isOpen(SkinWindow.eq),
+              !shell.windowOpenness.isOpen(SkinWindow.eq),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.playlistEditor,
-            checked: shell.isOpen(SkinWindow.pl),
+            checked: shell.windowOpenness.isOpen(SkinWindow.pl),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.pl,
-              !shell.isOpen(SkinWindow.pl),
+              !shell.windowOpenness.isOpen(SkinWindow.pl),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.video,
-            checked: shell.isOpen(SkinWindow.video),
+            checked: shell.windowOpenness.isOpen(SkinWindow.video),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.video,
-              !shell.isOpen(SkinWindow.video),
+              !shell.windowOpenness.isOpen(SkinWindow.video),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.library,
-            checked: shell.isOpen(SkinWindow.library),
+            checked: shell.windowOpenness.isOpen(SkinWindow.library),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.library,
-              !shell.isOpen(SkinWindow.library),
+              !shell.windowOpenness.isOpen(SkinWindow.library),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.visualization,
-            checked: shell.isOpen(SkinWindow.vis),
+            checked: shell.windowOpenness.isOpen(SkinWindow.vis),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.vis,
-              !shell.isOpen(SkinWindow.vis),
+              !shell.windowOpenness.isOpen(SkinWindow.vis),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.albumArt,
-            checked: shell.isOpen(SkinWindow.albumArt),
+            checked: shell.windowOpenness.isOpen(SkinWindow.albumArt),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.albumArt,
-              !shell.isOpen(SkinWindow.albumArt),
+              !shell.windowOpenness.isOpen(SkinWindow.albumArt),
             ),
           ),
           // The panels the active modern skin brings of its own.
@@ -711,9 +590,9 @@ abstract final class AmpedMenus {
               label: container.name.trim().isEmpty
                   ? container.id
                   : container.name,
-              checked: shell.isOpen(window),
+              checked: shell.windowOpenness.isOpen(window),
               checkable: true,
-              onSelected: () => shell.toggle(window),
+              onSelected: () => shell.windowOpenness.toggle(window),
             ),
         ],
       ),
@@ -729,7 +608,7 @@ abstract final class AmpedMenus {
           NativeMenuItem(
             label: shell.localizations.preferences,
             symbol: "gearshape",
-            onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
+            onSelected: () => shell.navigator.open(AppDestination.preferences),
           ),
           NativeMenuItem(
             label: shell.localizations.alwaysOnTop,
@@ -744,14 +623,16 @@ abstract final class AmpedMenus {
             symbol: "bell",
             checked: shell.notifications.enabled,
             checkable: true,
-            onSelected: shell.notifications.toggle,
+            onSelected: () =>
+                shell.notifications.add(const NotificationsEnabledChanged()),
           ),
           NativeMenuItem(
             label: shell.localizations.nativeNotifications,
             symbol: "bell.badge",
-            checked: shell.notifications.native,
+            checked: shell.notifications.state.native,
             checkable: true,
-            onSelected: shell.notifications.toggleNative,
+            onSelected: () =>
+                shell.notifications.add(const NotificationsNativeChanged()),
           ),
         ],
       ),
@@ -773,13 +654,13 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: shell.localizations.quit,
         symbol: "power",
-        onSelected: () => unawaited(shell.quit()),
+        onSelected: () => unawaited(shell.quitSequence.quit()),
       ),
     ];
   }
 
   /// The Equalizer presets button menu (`Eq.cpp`).
-  static List<NativeMenuItem> eqPresets(AmpedShell shell) {
+  static List<NativeMenuItem> eqPresets(AppLibraryMenus shell) {
     return [
       NativeMenuItem(
         label: shell.localizations.load,
@@ -841,7 +722,7 @@ abstract final class AmpedMenus {
 
   /// The playlist's per-track menu (right-click in the list; the original's
   /// "Context" menu).
-  static List<NativeMenuItem> playlistContext(AmpedShell shell) {
+  static List<NativeMenuItem> playlistContext(AppLibraryMenus shell) {
     final playlist = shell.player.playlist;
     final selected = playlist.selected;
     final hasSelection = selected.isNotEmpty;
@@ -886,7 +767,7 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,
-        children: ratingItems(shell.ratings, shell.localizations, [
+        children: LibraryMenu.ratingItems(shell.ratings, shell.localizations, [
           for (final index in selected) playlist.entries[index].location,
         ]),
       ),
@@ -899,209 +780,8 @@ abstract final class AmpedMenus {
     ];
   }
 
-  /// The choices of a "Rate" menu for the items at [locations]: five stars
-  /// down to none, with the rating they all have checked, or each of theirs
-  /// marked when they differ. [starsLabel] writes a rating of one star or
-  /// more; [onRate] rates instead of [ratings] alone.
-  static List<NativeMenuItem> ratingItems(
-    Ratings ratings,
-    AppLocalizations localizations,
-    List<String> locations, {
-    String Function(int stars)? starsLabel,
-    Future<void> Function(List<String> locations, int stars)? onRate,
-  }) {
-    final current = {
-      for (final location in locations) ratings.ratingOf(location),
-    };
-    final rate = onRate ?? ratings.rate;
-    return [
-      for (var stars = maxRating; stars >= 0; stars--)
-        NativeMenuItem(
-          label: stars == 0
-              ? localizations.noRating
-              : starsLabel?.call(stars) ?? "*" * stars,
-          checkable: true,
-          checked: current.length == 1 && current.contains(stars),
-          mixed: current.length > 1 && current.contains(stars),
-          onSelected: locations.isEmpty
-              ? null
-              : () => unawaited(rate(locations, stars)),
-        ),
-    ];
-  }
-
-  /// The Media Library's menu for the tracks at [paths] (right-click): what
-  /// the playlist's context menu offers for files, plus playing and
-  /// enqueueing them and removing them from the library. The labels are
-  /// singular for one track and plural for several.
-  static List<NativeMenuItem> libraryContext(
-    AmpedShell shell,
-    List<String> paths,
-  ) {
-    final localizations = shell.localizations;
-    final count = paths.length;
-    final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
-    // Tracks of a server are no files here: there is nothing to remove from
-    // the library, tag or reveal, and the playlists are generated from the
-    // local library.
-    final fromServer = paths.any(SourceLocation.isSource);
-    return [
-      NativeMenuItem(
-        label: localizations.mlMenuPlay(count),
-        shortcut: "Enter",
-        onSelected: () => unawaited(shell.files.openPaths(paths, play: true)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuEnqueue(count),
-        onSelected: () => unawaited(shell.files.openPaths(paths, play: false)),
-      ),
-      if (!fromServer) const NativeMenuItem.separator(),
-      if (!fromServer)
-        NativeMenuItem(
-          label: localizations.mlMenuGenerate,
-          children: [
-            for (final (criterion, label) in [
-              (PlaylistCriterion.similar, localizations.mlGenerateSimilar),
-              (PlaylistCriterion.artist, localizations.mlGenerateSameArtist),
-              (PlaylistCriterion.album, localizations.mlGenerateSameAlbum),
-              (PlaylistCriterion.genre, localizations.mlGenerateSameGenre),
-            ])
-              NativeMenuItem(
-                label: label,
-                onSelected: () => unawaited(
-                  shell.files.openPaths(
-                    PlaylistGenerator.generate(
-                      library: shell.library.tracks,
-                      seeds: [
-                        for (final track in shell.library.tracks)
-                          if (paths.contains(track.path)) track,
-                      ],
-                      criterion: criterion,
-                    ),
-                    play: true,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      NativeMenuItem(
-        label: localizations.mlMenuAddToPlaylist,
-        children: [
-          NativeMenuItem(
-            label: localizations.mlMenuNewPlaylist,
-            onSelected: () =>
-                unawaited(shell.libraryActions.addToSavedPlaylist(null, paths)),
-          ),
-          if (shell.savedPlaylists.playlists.isNotEmpty)
-            const NativeMenuItem.separator(),
-          for (final playlist in shell.savedPlaylists.playlists)
-            NativeMenuItem(
-              label: playlist.name,
-              onSelected: () => unawaited(
-                shell.libraryActions.addToSavedPlaylist(playlist.id, paths),
-              ),
-            ),
-        ],
-      ),
-      if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookPlayed(count)
-              : localizations.mlMenuMarkPlayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: true)),
-        ),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookUnplayed(count)
-              : localizations.mlMenuMarkUnplayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: false)),
-        ),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuRefreshBooks
-              : localizations.mlMenuRefreshPodcast,
-          onSelected: () {
-            for (final id in LibrarySourceManager.sourcesOf(paths)) {
-              unawaited(shell.sources.reload(id));
-            }
-          },
-        ),
-      ],
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuRate(count),
-        children: ratingItems(shell.ratings, localizations, paths),
-      ),
-      if (!fromServer) ...[
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuRemove(count),
-          onSelected: () => unawaited(shell.library.remove(paths)),
-        ),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuEditMetadata(count),
-          onSelected: () => shell.requests.showEditMetadataFor(paths),
-        ),
-        NativeMenuItem(
-          label: localizations.mlMenuFileInfo(count),
-          onSelected: () => shell.requests.showFileInfo(paths),
-        ),
-        NativeMenuItem(label: localizations.mlMenuBookmark(count)),
-        const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: localizations.mlMenuExplore(count),
-          onSelected: () => shell.files.revealPaths(paths),
-        ),
-      ],
-    ];
-  }
-
-  /// The context menu of a saved playlist in the Media Library's tree.
-  static List<NativeMenuItem> savedPlaylistContext(AmpedShell shell, int id) {
-    final localizations = shell.localizations;
-    return [
-      NativeMenuItem(
-        label: localizations.mlMenuPlay(2),
-        onSelected: () =>
-            unawaited(shell.libraryActions.openSavedPlaylist(id, play: true)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuEnqueue(2),
-        onSelected: () =>
-            unawaited(shell.libraryActions.openSavedPlaylist(id, play: false)),
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuRenamePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.renameSavedPlaylist(id)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuDuplicatePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.duplicateSavedPlaylist(id)),
-      ),
-      NativeMenuItem(
-        label: localizations.mlMenuExportPlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.exportSavedPlaylist(id)),
-      ),
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: localizations.mlMenuDeletePlaylist,
-        onSelected: () =>
-            unawaited(shell.libraryActions.deleteSavedPlaylist(id)),
-      ),
-    ];
-  }
-
   /// The playlist ADD button's menu (right-click).
-  static List<NativeMenuItem> playlistAdd(AmpedShell shell) => [
+  static List<NativeMenuItem> playlistAdd(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.addFiles,
       shortcut: "L",
@@ -1119,175 +799,8 @@ abstract final class AmpedMenus {
     ),
   ];
 
-  /// The playlist REM button's menu (right-click).
-  static List<NativeMenuItem> playlistRemove(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeSelected,
-      shortcut: "Delete",
-      onSelected: playlist.removeSelected,
-    ),
-    NativeMenuItem(
-      label: localizations.cropSelected,
-      shortcut: "Ctrl+Delete",
-      onSelected: playlist.crop,
-    ),
-    NativeMenuItem(
-      label: localizations.clearPlaylist,
-      shortcut: "Ctrl+Shift+Delete",
-      onSelected: playlist.clear,
-    ),
-    NativeMenuItem(
-      label: localizations.remove,
-      children: playlistRemoveMisc(playlist, localizations),
-    ),
-  ];
-
-  /// The REM button's "Remove..." menu (its top option, and a submenu of
-  /// [playlistRemove]).
-  static List<NativeMenuItem> playlistRemoveMisc(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeMissingFiles,
-      shortcut: "Alt+Delete",
-      onSelected: playlist.removeDeadFiles,
-    ),
-    NativeMenuItem(label: localizations.physicallyRemoveFiles),
-  ];
-
-  /// The playlist SEL button's menu (right-click).
-  static List<NativeMenuItem> playlistSelect(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.selectAll,
-      shortcut: "Ctrl+A",
-      onSelected: playlist.selectAll,
-    ),
-    NativeMenuItem(
-      label: localizations.selectNone,
-      onSelected: playlist.selectNone,
-    ),
-    NativeMenuItem(
-      label: localizations.invertSelection,
-      shortcut: "Ctrl+I",
-      onSelected: playlist.invertSelection,
-    ),
-  ];
-
-  /// The playlist MISC button's menu (right-click).
-  static List<NativeMenuItem> playlistMisc(
-    Playlist playlist,
-    AppLocalizations localizations, {
-    VoidCallback? onFileInfo,
-    VoidCallback? onRebuildTitles,
-  }) => [
-    NativeMenuItem(
-      label: localizations.fileInfo,
-      children: playlistFileInfo(localizations, onFileInfo: onFileInfo),
-    ),
-    NativeMenuItem(
-      label: localizations.sort,
-      children: playlistSort(playlist, localizations),
-    ),
-    NativeMenuItem(
-      label: localizations.misc,
-      children: playlistMiscOptions(
-        playlist,
-        localizations,
-        onRebuildTitles: onRebuildTitles,
-      ),
-    ),
-  ];
-
-  /// The playlist MISC button's "Sort" menu.
-  static List<NativeMenuItem> playlistSort(
-    Playlist playlist,
-    AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.sortByTitle,
-      shortcut: "Ctrl+Shift+1",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.title)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByFilename,
-      shortcut: "Ctrl+Shift+2",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.fileName)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByPath,
-      shortcut: "Ctrl+Shift+3",
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.path)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByArtist,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.artist)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByAlbum,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.album)),
-    ),
-    NativeMenuItem(
-      label: localizations.sortByArtistAlbum,
-      onSelected: () => unawaited(playlist.sort(PlaylistSort.artistAlbum)),
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: localizations.reverseList,
-      shortcut: "Ctrl+R",
-      onSelected: playlist.reverse,
-    ),
-    NativeMenuItem(
-      label: localizations.randomizeList,
-      shortcut: "Ctrl+Shift+R",
-      onSelected: playlist.randomize,
-    ),
-  ];
-
-  /// The playlist MISC button's "File info" menu.
-  static List<NativeMenuItem> playlistFileInfo(
-    AppLocalizations localizations, {
-    VoidCallback? onFileInfo,
-  }) => [
-    NativeMenuItem(
-      label: localizations.fileInfoEllipsis,
-      shortcut: "Alt+3",
-      onSelected: onFileInfo,
-    ),
-    NativeMenuItem(
-      label: localizations.playlistEntryEllipsis,
-      shortcut: "Ctrl+E",
-    ),
-  ];
-
-  /// The playlist MISC button's "Misc" menu. [onRebuildTitles] takes the
-  /// place of rebuilding the selected entries' titles.
-  static List<NativeMenuItem> playlistMiscOptions(
-    Playlist playlist,
-    AppLocalizations localizations, {
-    VoidCallback? onRebuildTitles,
-  }) => [
-    NativeMenuItem(
-      label: localizations.generateHtmlPlaylist,
-      shortcut: "Ctrl+Alt+G",
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: localizations.rebuildTitles,
-      shortcut: "Ctrl+Alt+E",
-      onSelected:
-          onRebuildTitles ?? () => unawaited(playlist.rebuildSelectedTitles()),
-    ),
-  ];
-
   /// The playlist LIST button's menu (right-click).
-  static List<NativeMenuItem> playlistList(AmpedShell shell) => [
+  static List<NativeMenuItem> playlistList(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.openPlaylist,
       shortcut: "Ctrl+O",
@@ -1321,7 +834,7 @@ abstract final class AmpedMenus {
   /// The video's menu (right-click on the picture, the Video window's misc
   /// button): the audio and subtitle tracks, fullscreen, the classic
   /// window's zoom and always on top.
-  static List<NativeMenuItem> video(AmpedShell shell) {
+  static List<NativeMenuItem> video(MediaSkinMenus shell) {
     final l = shell.localizations;
     final playing = shell.player.videoPlaying;
     // The zoom buttons are the classic skin's; a modern skin has its own.
@@ -1334,12 +847,12 @@ abstract final class AmpedMenus {
         NativeMenuItem(
           label: "1x",
           enabled: playing,
-          onSelected: () => shell.zoomVideo(1),
+          onSelected: () => shell.videoWindow.zoom(1),
         ),
         NativeMenuItem(
           label: "2x",
           enabled: playing,
-          onSelected: () => shell.zoomVideo(2),
+          onSelected: () => shell.videoWindow.zoom(2),
         ),
       ],
       const NativeMenuItem.separator(),
@@ -1358,7 +871,7 @@ abstract final class AmpedMenus {
   }
 
   /// The audio and subtitle tracks of the playing video, and fullscreen.
-  static List<NativeMenuItem> videoTracks(AmpedShell shell) {
+  static List<NativeMenuItem> videoTracks(MediaMenus shell) {
     final l = shell.localizations;
     final video = shell.player.video;
     final audio = video?.audioTracks ?? const <TrackOption>[];
@@ -1405,13 +918,13 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: l.fullscreen,
         enabled: shell.player.videoPlaying,
-        onSelected: shell.toggleVideoFullscreen,
+        onSelected: shell.videoWindow.toggleFullscreen,
       ),
     ];
   }
 
   static List<NativeMenuItem> albumArt(
-    AmpedShell shell, {
+    MediaMenus shell, {
     required bool lockAspect,
   }) {
     final localizations = shell.localizations;
@@ -1478,44 +991,20 @@ abstract final class AmpedMenus {
 
   /// The visualization menu (clutterbar \"V\" button). The analyzer is
   /// simulated, so its modes are placeholders.
-  static List<NativeMenuItem> visualization(AmpedShell shell) {
-    return [
-      NativeMenuItem(
-        label: shell.localizations.startStopPlugin,
-        shortcut: "Ctrl+Shift+K",
-        onSelected: shell.toggleVisPlugin,
-      ),
-      NativeMenuItem(
-        label: shell.localizations.selectPlugin,
-        shortcut: "Ctrl+K",
-        onSelected: shell.selectVisPlugin,
-      ),
-    ];
-  }
+  static List<NativeMenuItem> visualization(VisMenus shell) =>
+      VisualizationMenu.items(
+        localizations: shell.localizations,
+        onToggle: shell.toggleVisPlugin,
+        onSelect: shell.selectVisPlugin,
+      );
 
   /// The options menu of a classic skin's visualization window: the
   /// Visualization menu with the module navigation of the classic player's base skin.
-  static List<NativeMenuItem> visualizerOptions(AmpedShell shell) {
-    final localizations = shell.localizations;
-    return [
-      NativeMenuItem(
-        label: localizations.previous,
-        onSelected: shell.vis.previous,
-      ),
-      NativeMenuItem(label: localizations.next, onSelected: shell.vis.next),
-      NativeMenuItem(
-        label: localizations.random,
-        checkable: true,
-        checked: shell.vis.random,
-        onSelected: () => shell.vis.setRandom(!shell.vis.random),
-      ),
-      NativeMenuItem(
-        label: localizations.fullscreen,
-        shortcut: "Alt+Enter",
-        onSelected: shell.vis.toggleFullscreen,
-      ),
-      const NativeMenuItem.separator(),
-      ...visualization(shell),
-    ];
-  }
+  static List<NativeMenuItem> visualizerOptions(VisMenus shell) =>
+      VisualizationMenu.options(
+        localizations: shell.localizations,
+        vis: shell.vis,
+        onToggle: shell.toggleVisPlugin,
+        onSelect: shell.selectVisPlugin,
+      );
 }

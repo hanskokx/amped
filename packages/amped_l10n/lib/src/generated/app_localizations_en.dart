@@ -2537,9 +2537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryRemoteSources => 'Remote sources';
 
   @override
-  String get libraryNoRemoteSources => 'No remote sources added.';
-
-  @override
   String get libraryRemoteSourcesHint =>
       'Music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
 
@@ -2690,11 +2687,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get librarySourceChecking => 'Connecting...';
-
-  @override
-  String librarySourceFailed(String error) {
-    return 'Could not connect: $error';
-  }
 
   @override
   String get librarySoundCloudProOnly => 'SoundCloud Pro subscribers only';
@@ -3125,4 +3117,194 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlLayoutParts => 'Parts only';
+
+  @override
+  String sourceNotAServer(String service) {
+    return 'That is not a $service server.';
+  }
+
+  @override
+  String get sourceNoAnswer => 'The server did not answer.';
+
+  @override
+  String sourceNoAnswerFrom(String service) {
+    return '$service did not answer.';
+  }
+
+  @override
+  String get sourceNoAccessToken => 'The server sent no access token.';
+
+  @override
+  String sourceNoAccessTokenFrom(String service) {
+    return '$service sent no access token.';
+  }
+
+  @override
+  String get sourceRefusedCredentials =>
+      'The server refused the sign-in. Check the client id and secret.';
+
+  @override
+  String sourceRefusedCredentialsBy(String service) {
+    return '$service refused the client id or secret.';
+  }
+
+  @override
+  String get sourceTokenRefused => 'The server refused the token.';
+
+  @override
+  String get sourceSignInRefused => 'The server refused the sign-in.';
+
+  @override
+  String sourceSignInRefusedBy(String service) {
+    return '$service refused the sign-in.';
+  }
+
+  @override
+  String get sourcePasswordRefused =>
+      'The server refused the user name or password.';
+
+  @override
+  String get sourceReportedError => 'The server reported an error.';
+
+  @override
+  String sourceReportedErrorCode(String code) {
+    return 'The server reported error $code.';
+  }
+
+  @override
+  String get sourceWrongPin => 'Wrong PIN for that user.';
+
+  @override
+  String sourceNotFound(String service) {
+    return 'Not found on $service.';
+  }
+
+  @override
+  String sourceRateLimited(String service) {
+    return '$service\'s rate limit was reached. Try again later.';
+  }
+
+  @override
+  String get sourceTooManyRedirects =>
+      'The server sent the request on too many times.';
+
+  @override
+  String get sourceUnexpectedRedirect =>
+      'The server sent the request to a different host, which is refused.';
+
+  @override
+  String get sourceCannotStream => 'That track can\'t be streamed.';
+
+  @override
+  String get sourceNotAProfile => 'That is not a SoundCloud profile.';
+
+  @override
+  String get sourceNotAFeed => 'That is not a feed of episodes.';
+
+  @override
+  String sourceUnknownEpisode(String id) {
+    return 'Unknown episode: $id';
+  }
+
+  @override
+  String get sourceNotInLibrary => 'The item is not in the Plex library.';
+
+  @override
+  String get sourceNoSignInCode => 'plex.tv gave no sign-in code.';
+
+  @override
+  String get sourceNoUserToken => 'plex.tv gave no token for that user.';
+
+  @override
+  String get sourceSignInTookTooLong => 'The sign-in took too long.';
+
+  @override
+  String get sourceSignInExpired => 'The sign-in expired. Sign in again.';
+
+  @override
+  String get sourceCannotOpenBrowser => 'Could not open the browser.';
+
+  @override
+  String sourcePortInUse(String port) {
+    return 'Port $port is in use, so the browser can\'t send the sign-in back.';
+  }
+
+  @override
+  String sourceNoSavedPassword(String source) {
+    return 'No saved password for $source.';
+  }
+
+  @override
+  String sourceRemoved(String location) {
+    return 'The source of $location was removed.';
+  }
+
+  @override
+  String sourceServerAnswered(String answer, String request) {
+    String _temp0 = intl.Intl.selectLogic(
+      request,
+      {
+        'none': 'The server answered $answer.',
+        'other': 'The server answered $answer to $request.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sourceHintBadRequest =>
+      'Check the address: its http or https, and its port. Behind a reverse proxy, the proxy may have refused the request.';
+
+  @override
+  String get sourceHintNotFound => 'Check the address; nothing is there.';
+
+  @override
+  String get sourceHintServerError =>
+      'The server has a problem; try again later.';
+
+  @override
+  String get tagProblemUnsupportedFileType => 'Unsupported file type';
+
+  @override
+  String get tagProblemUnsupportedOggCodec => 'Unsupported Ogg codec';
+
+  @override
+  String get tagProblemUnusualOggLayout => 'Unusual Ogg header layout';
+
+  @override
+  String get tagProblemMultiplexedOgg =>
+      'Multiplexed Ogg streams aren\'t supported';
+
+  @override
+  String get tagProblemOggBlockTooLarge => 'Block too large for Ogg FLAC';
+
+  @override
+  String get tagProblemFlacCommentsTooLarge => 'Comments too large for FLAC';
+
+  @override
+  String get tagProblemFlacPictureTooLarge => 'Picture too large for FLAC';
+
+  @override
+  String sourceUnsupportedScheme(String scheme) {
+    return 'Unsupported address scheme: $scheme';
+  }
+
+  @override
+  String sourceNotAFile(String location) {
+    return 'Not a file on a network share: $location';
+  }
+
+  @override
+  String sourceFileNotFound(String path) {
+    return '$path was not found.';
+  }
+
+  @override
+  String sourceCannotConnect(String location, String reason) {
+    return 'Could not connect to $location: $reason';
+  }
+
+  @override
+  String get sourceCannotReadSong =>
+      'The song can\'t be read from the library.';
 }

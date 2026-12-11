@@ -5,9 +5,9 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
-import "../dialogs/dialog_windows.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
+import "dialog_windows.dart";
 
 /// The mini-player that opens under the tray icon on Windows and Linux, where
 /// a tray menu cannot hold a view: a small frameless window with the cover,
@@ -23,6 +23,10 @@ class TrayPopup extends ChangeNotifier {
   /// Whether the popup can be used here: Windows and Linux with the windowing
   /// API on (macOS shows the card in the menu itself).
   bool get available => !Platform.isMacOS && windowingEnabled;
+
+  /// Whether a click on the tray icon can reach the popup. Where the panel
+  /// opens the menu on a click instead (GNOME's), the menu holds the player.
+  bool get reachable => available && (!Platform.isLinux || _isKde);
 
   /// Wayland leaves where a window goes to the compositor, so the popup can
   /// only open beside the tray icon where the compositor can be asked to

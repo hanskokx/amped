@@ -1,12 +1,10 @@
 import "dart:async";
 
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
-import "package:amped_media_source/amped_media_source.dart";
 import "package:file_selector/file_selector.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../library/library_source_manager.dart";
-import "../player/tag_cache.dart" show SavedPlaylistItem;
 import "mobile_playlists_page.dart" show anyPlaylistFile;
 import "mobile_shell.dart";
 

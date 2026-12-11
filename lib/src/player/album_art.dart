@@ -2,10 +2,10 @@ import "dart:async";
 import "dart:ui" as ui;
 import "dart:ui" show Size;
 
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/foundation.dart";
 
 import "player_state.dart";
-import "playlist.dart";
 
 /// Decodes [bytes] (a JPEG, PNG, ... cover read by [readArtwork]), or
 /// null when they aren't a picture the engine can read.

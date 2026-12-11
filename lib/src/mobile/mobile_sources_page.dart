@@ -1,10 +1,9 @@
 import "dart:async";
 
+import "package:amped_library/amped_library.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../features/preferences/screens/pages/library_preferences_page.dart";
-import "../features/remote_source/widgets/source_panel.dart";
-import "../library/library_source_manager.dart";
 import "device_music.dart";
 import "mobile_library_view.dart" show folderName;
 import "mobile_shell.dart";
@@ -90,7 +89,7 @@ class MobileSourcesPage extends StatelessWidget {
               ],
               localChoices: [
                 if (!direct && music is FolderMusic)
-                  _Choice(
+                  SourceChoice.icon(
                     icon: Icons.folder,
                     title: text.mobileFolderSource,
                     description: text.mobileFolderSourceHint,
@@ -100,7 +99,7 @@ class MobileSourcesPage extends StatelessWidget {
                 if (!direct &&
                     music is MusicAppLibrary &&
                     !(music.allowed ?? false))
-                  _Choice(
+                  SourceChoice.icon(
                     icon: Icons.smartphone,
                     title: text.mobileMusicLibrary,
                     description: text.mobileMusicLibraryHint,
@@ -120,29 +119,4 @@ class MobileSourcesPage extends StatelessWidget {
     await music.load();
     if (music.allowed == false) await shell.bridge.openSettings();
   }
-}
-
-/// A source on this device, among the kinds that can be added.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => SourcePanel(
-    onTap: onTap,
-    child: ListTile(
-      leading: Icon(icon, size: 32),
-      title: Text(title),
-      subtitle: Text(description),
-    ),
-  );
 }

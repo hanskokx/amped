@@ -1,14 +1,18 @@
 import "dart:ui";
 
 import "package:amped/src/app/amped_menus.dart";
-import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/menu_host.dart";
+import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
-import "package:amped/src/features/preferences/preferences_page.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/skin/skin_manager.dart";
+import "package:amped/src/app/window_hosts.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -21,8 +25,13 @@ class _Skins implements SkinManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _NoWasabiHost implements WasabiHost {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Notes where Preferences was asked to open.
-class _Shell implements AmpedShell {
+class _Shell implements MenuBarShell, AppLibraryMenus {
   final List<Object?> opened = [];
 
   @override
@@ -50,17 +59,63 @@ class _Shell implements AmpedShell {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Only the app's own windows and dialogs, which is all that Exit asks of it.
+class _AppOnly implements AppMenus {
+  int quits = 0;
+
+  @override
+  final AppLocalizations localizations = lookupAppLocalizations(
+    const Locale("en"),
+  );
+
+  @override
+  late final QuitSequence quitSequence = _Quit(this);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Quit implements QuitSequence {
+  _Quit(this.shell);
+
+  final _AppOnly shell;
+
+  @override
+  Future<void> quit() async => shell.quits++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test("a menu is built from only the part of the app it uses", () {
+    final shell = _AppOnly();
+
+    AmpedMenus.exit(shell).onSelected!();
+
+    expect(shell.quits, 1);
+  });
+
   test("the Skins menu opens each skin browser", () {
-    final shell = _Shell();
-    final items = AmpedMenus.skins(shell);
+    final opened = <String>[];
+    final items = SkinsMenu.items(
+      localizations: lookupAppLocalizations(const Locale("en")),
+      skins: _Skins(),
+      skin: ClassicSkin(
+        const SkinInfo(name: "Amped Classic"),
+        ClassicSkinData(name: "Amped Classic", images: const {}),
+      ),
+      wasabi: _NoWasabiHost(),
+      onOpenBrowser: () => opened.add("skin browser"),
+      onOpenOnlineBrowser: () => opened.add("online skin browser"),
+    );
     void choose(String label) =>
         items.singleWhere((item) => item.label == label).onSelected!();
 
     choose("Skin Browser...");
     choose("Online Skin Browser...");
 
-    expect(shell.opened, ["skin browser", "online skin browser"]);
+    expect(opened, ["skin browser", "online skin browser"]);
   });
 
   test("Media Library Preferences opens its own page", () {
@@ -70,7 +125,7 @@ void main() {
         .singleWhere((item) => item.label == "Media Library Preferences...")
         .onSelected!();
 
-    expect(shell.opened, [PreferencesPage.mediaLibrary]);
+    expect(shell.opened, [mediaLibraryPreferences]);
   });
 
   test("the macOS menu bar tells the skin browsers apart", () async {

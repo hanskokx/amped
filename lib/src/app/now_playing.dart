@@ -1,10 +1,10 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/services.dart";
 
 import "../player/player_state.dart";
-import "../player/playlist.dart";
 import "media_session.dart";
 import "mpris_session.dart";
 

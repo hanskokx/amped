@@ -1,7 +1,7 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "../player/playlist.dart";
+import "package:amped_playlist/amped_playlist.dart";
 
 /// The name to import the skin in [bytes] under, which the picker handed
 /// over as [name]. Android's names its copy for the file's MIME type, so a

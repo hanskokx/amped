@@ -1,7 +1,7 @@
-import 'package:amped_website/common/platform/os.dart';
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/platform/os.dart";
+import "package:amped_website/common/styles/colors.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 class SelectableOs extends StatelessComponent {
   const SelectableOs(
@@ -18,7 +18,7 @@ class SelectableOs extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return div(
-      classes: isSelected ? 'os-item selected' : 'os-item',
+      classes: isSelected ? "os-item selected" : "os-item",
       styles: Styles(
         display: Display.inlineFlex,
         padding: Padding.symmetric(horizontal: 10.px, vertical: 2.px),
@@ -26,18 +26,18 @@ class SelectableOs extends StatelessComponent {
         radius: BorderRadius.circular(99.px),
         cursor: Cursor.pointer,
         userSelect: UserSelect.none,
-        transition: Transition('all', duration: 150.ms, curve: Curve.easeInOut),
+        transition: Transition("all", duration: 150.ms, curve: Curve.easeInOut),
         alignItems: AlignItems.center,
         gap: Gap.all(6.px),
         fontSize: 14.px,
       ),
       events: {
-        'click': (_) => onSelect(),
+        "click": (_) => onSelect(),
       },
       [
         // The system's mark, as in the list of all downloads.
         span(
-          styles: Styles(
+          styles: const Styles(
             display: Display.flex,
             justifyContent: JustifyContent.center,
             alignItems: AlignItems.center,
@@ -51,14 +51,14 @@ class SelectableOs extends StatelessComponent {
 
   @css
   static List<StyleRule> get styleRules => [
-    css('.os-item').styles(
+    css(".os-item").styles(
       border: Border.all(
         color: AppColors.line,
         width: 1.px,
       ),
       color: AppColors.muted,
     ),
-    css('.os-item:hover').styles(
+    css(".os-item:hover").styles(
       border: Border.all(
         color: AppColors.accentSoftest,
         width: 1.px,
@@ -66,7 +66,7 @@ class SelectableOs extends StatelessComponent {
 
       color: AppColors.text,
     ),
-    css('.os-item.selected').styles(
+    css(".os-item.selected").styles(
       border: Border.all(
         color: AppColors.accentSoft,
         width: 1.px,

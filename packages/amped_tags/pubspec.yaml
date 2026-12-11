@@ -1,0 +1,25 @@
+name: amped_tags
+description: >-
+  Reads and writes the tags, pictures and stream details of audio files (ID3,
+  Vorbis, APE, RIFF, FLAC), and looks tracks up by fingerprint.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  audio_metadata_reader: ^1.8.1
+  chromaprint_dart: ^1.0.0
+  flutter:
+    sdk: flutter
+  pcm_decoder:
+    path: ../pcm_decoder
+
+dev_dependencies:
+  amped_playlist:
+    path: ../amped_playlist
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

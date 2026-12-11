@@ -2,7 +2,9 @@ import "dart:async";
 import "dart:collection";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -50,6 +52,9 @@ class PresetsWindow extends StatefulWidget {
 }
 
 class _PresetsWindowState extends State<PresetsWindow> {
+  late final EqPresets _eq =
+      widget.player?.eqPresets ?? EqPresets(injector<KeyValueStore>());
+
   final TextEditingController _nameController = TextEditingController();
   final FocusNode _nameFocus = FocusNode();
   final ScrollController _scroll = ScrollController();
@@ -119,7 +124,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
   }
 
   Future<void> _initPresets() async {
-    final loaded = await EqPresets.load(autoLoad: widget.autoLoad);
+    final loaded = await _eq.load(autoLoad: widget.autoLoad);
     // Saving an auto-load preset suggests the playing file's name.
     final file = widget.player?.playlist.currentEntry;
     if (widget.autoLoad && file != null && !file.isUrl) {
@@ -127,7 +132,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
     }
     var selected = widget.autoLoad
         ? _nameController.text
-        : await EqPresets.lastPreset();
+        : await _eq.lastPreset();
     final sorted = _sorted(loaded);
     if (selected != null && !sorted.containsKey(selected)) {
       selected = sorted.isEmpty ? null : sorted.keys.first;
@@ -150,7 +155,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
   }
 
   Future<void> _reloadPresets({String? select}) async {
-    final loaded = await EqPresets.load(autoLoad: widget.autoLoad);
+    final loaded = await _eq.load(autoLoad: widget.autoLoad);
     final sorted = _sorted(loaded);
     final current = _selected;
     final selection =
@@ -168,13 +173,13 @@ class _PresetsWindowState extends State<PresetsWindow> {
   Future<void> _load() async {
     final name = _selected;
     if (name == null) return;
-    final preset = await EqPresets.byName(name, autoLoad: widget.autoLoad);
+    final preset = await _eq.byName(name, autoLoad: widget.autoLoad);
     if (preset == null) return;
     await _applyPreset(preset);
   }
 
   Future<void> _applyDefault() async {
-    final stored = await EqPresets.byName("Default");
+    final stored = await _eq.byName("Default");
     await _applyPreset(stored ?? EqPresets.defaultPreset);
   }
 
@@ -184,7 +189,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
       _message = null;
     });
     widget.player?.applyEq(preset.preamp, preset.bands);
-    if (!widget.autoLoad) await EqPresets.setLastPreset(preset.name);
+    if (!widget.autoLoad) await _eq.setLastPreset(preset.name);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -201,7 +206,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
       _message = null;
     });
     final player = widget.player;
-    await EqPresets.save(
+    await _eq.save(
       EqPreset(
         name: name,
         preamp: player?.preamp ?? 31,
@@ -209,7 +214,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
       ),
       autoLoad: widget.autoLoad,
     );
-    if (!widget.autoLoad) await EqPresets.setLastPreset(name);
+    if (!widget.autoLoad) await _eq.setLastPreset(name);
     _nameController.clear();
     await _reloadPresets(select: name);
     if (mounted) setState(() => _busy = false);
@@ -218,7 +223,7 @@ class _PresetsWindowState extends State<PresetsWindow> {
   Future<void> _delete() async {
     final name = _selected;
     if (name == null) return;
-    await EqPresets.remove(name, autoLoad: widget.autoLoad);
+    await _eq.remove(name, autoLoad: widget.autoLoad);
     if (mounted) setState(() => _selected = null);
     await _reloadPresets();
   }

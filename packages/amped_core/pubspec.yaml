@@ -1,0 +1,21 @@
+name: amped_core
+description: >-
+  What every Amped package builds on: the dependency injector, and the Result
+  and error types that APIs return.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  arcane_framework: ^3.0.0-dev.1
+  flutter:
+    sdk: flutter
+  get_it: ^8.0.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

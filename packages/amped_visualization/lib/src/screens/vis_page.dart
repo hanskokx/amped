@@ -1,0 +1,557 @@
+import "dart:async";
+import "dart:convert";
+
+import "package:amped_core/amped_core.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_vis/amped_vis.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../contracts/vis_source.dart";
+import "../services/preset_store.dart";
+import "../services/vis_host.dart";
+import "../widgets/vis_about.dart";
+import "../widgets/vis_preview.dart";
+import "../widgets/vis_settings.dart";
+
+/// The Visualizers page of the Preferences dialog.
+const PreferencesPage visualizationPreferences = PreferencesPage(
+  "visualization",
+);
+
+/// Preferences > Visualizers: the presets, with a check mark by the one the
+/// visualization shows, and beside them the selected one running, what it
+/// says about itself and its settings. Selecting a preset and changing its
+/// settings only previews them, until Apply.
+class VisPage extends StatefulWidget {
+  const VisPage({
+    required this.vis,
+    required this.source,
+    required this.onOpenStudio,
+    required this.onImport,
+    required this.onExport,
+    required this.onRemove,
+    this.active = true,
+    super.key,
+  });
+
+  final VisHost vis;
+
+  /// What the preview plays along with.
+  final VisSource source;
+
+  /// Opens the studio, on [preset] when given.
+  final void Function([PresetVisPlugin? preset]) onOpenStudio;
+  final Future<void> Function() onImport;
+  final Future<void> Function(PresetVisPlugin plugin) onExport;
+  final Future<void> Function(PresetVisPlugin preset) onRemove;
+
+  /// Whether the page is the one showing: its preview rests while it isn't.
+  final bool active;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required VisHost vis,
+    required VisSource source,
+    required void Function([PresetVisPlugin? preset]) onOpenStudio,
+    required Future<void> Function() onImport,
+    required Future<void> Function(PresetVisPlugin plugin) onExport,
+    required Future<void> Function(PresetVisPlugin preset) onRemove,
+  }) => PreferencesPageSpec(
+    page: visualizationPreferences,
+    title: (localizations) => localizations.visualizers,
+    icon: Icons.graphic_eq,
+    builder: (context, {required active}) => VisPage(
+      vis: vis,
+      source: source,
+      onOpenStudio: onOpenStudio,
+      onImport: onImport,
+      onExport: onExport,
+      onRemove: onRemove,
+      active: active,
+    ),
+  );
+
+  @override
+  State<VisPage> createState() => _VisPageState();
+}
+
+class _VisPageState extends State<VisPage> {
+  late final VisPreviewHost _preview = VisPreviewHost(
+    widget.source,
+    store: injector<KeyValueStore>(),
+  );
+
+  /// How long a setting rests before it is shown: a slider being dragged
+  /// changes many times a second, and each change starts the preview anew.
+  static const Duration _settle = Duration(milliseconds: 150);
+
+  Timer? _settleTimer;
+
+  /// The ID of the preset selected in the list, or null to go along with the
+  /// one the visualization shows, as Random changes it.
+  String? _picked;
+
+  /// The settings as changed here and not yet applied, by preset ID.
+  final Map<String, _Draft> _drafts = {};
+
+  /// The list's tiles by preset ID, and the one last scrolled to.
+  final Map<String, GlobalKey> _tileKeys = {};
+  String? _revealed;
+
+  /// The list's closed groups: true for the user's, false for the built-ins.
+  final Set<bool> _collapsed = {};
+
+  @override
+  void dispose() {
+    _settleTimer?.cancel();
+    _preview.dispose();
+    super.dispose();
+  }
+
+  /// [plugin] with the settings as they are here. One that has none changed
+  /// follows what is saved.
+  PresetVisPlugin _draftOf(PresetVisPlugin plugin) {
+    final saved = _configOf(plugin);
+    var draft = _drafts[plugin.id];
+    if (draft == null ||
+        // The studio saved the preset anew.
+        !identical(draft.of, plugin) ||
+        (draft.base != saved && _configOf(draft.preset) == draft.base)) {
+      draft = _drafts[plugin.id] = _Draft(plugin, saved);
+    }
+    return draft.preset;
+  }
+
+  static String _configOf(PresetVisPlugin plugin) =>
+      jsonEncode(plugin.saveConfig());
+
+  /// A setting of [plugin]'s draft changed.
+  void _changed(PresetVisPlugin plugin) {
+    // Random must not take the preset away while it is being set up.
+    _picked = plugin.id;
+    _settleTimer?.cancel();
+    _settleTimer = Timer(_settle, () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  /// Saves [plugin]'s settings as they are here, and has the visualization
+  /// show it.
+  Future<void> _apply(PresetVisPlugin plugin) async {
+    plugin.loadConfig(_draftOf(plugin).saveConfig());
+    _drafts.remove(plugin.id);
+    // Saved before it is selected, so that a running visualization starts
+    // only once.
+    await widget.vis.saveConfig(plugin);
+    if (!mounted || !widget.vis.plugins.contains(plugin)) return;
+    if (!identical(plugin, widget.vis.plugin)) widget.vis.select(plugin, 0);
+    setState(() => _picked = null);
+  }
+
+  /// Makes a copy of [plugin], with the settings as they are here, and
+  /// selects it.
+  Future<void> _copy(PresetVisPlugin plugin) async {
+    final copy = await widget.vis.copyPreset(
+      _draftOf(plugin),
+      AppLocalizations.of(context).visPresetCopyName(plugin.description),
+    );
+    if (mounted && copy != null) setState(() => _picked = copy.id);
+  }
+
+  Future<void> _import() async {
+    await widget.onImport();
+    // What was added is the one shown now.
+    if (mounted) setState(() => _picked = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final vis = widget.vis;
+    return ListenableBuilder(
+      listenable: vis,
+      builder: (context, _) {
+        final active = vis.plugin;
+        final selected =
+            vis.plugins.where((p) => p.id == _picked).firstOrNull ?? active;
+        final draft = selected == null ? null : _draftOf(selected);
+        // Whether Apply would change anything.
+        final pending =
+            selected != null &&
+            (!identical(selected, active) ||
+                _configOf(draft!) != _configOf(selected));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      localizations.visualizers,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenStudio,
+                    icon: const Icon(Icons.code, size: 18),
+                    label: Text(localizations.launchVisStudio),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 250, child: _list(context, selected, active)),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: selected == null
+                        ? const SizedBox.shrink()
+                        : _details(context, selected, draft!),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            if (vis.presetProblem case final problem?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: SelectableText(
+                  problem,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => unawaited(_import()),
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: Text(localizations.importVisPreset),
+                  ),
+                  FilledButton.icon(
+                    onPressed: pending
+                        ? () => unawaited(_apply(selected))
+                        : null,
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(localizations.applyAction),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The presets that come with the app, then the user's, each group by name.
+  /// Once the user has any, each group has a heading.
+  Widget _list(
+    BuildContext context,
+    PresetVisPlugin? selected,
+    PresetVisPlugin? active,
+  ) {
+    final localizations = AppLocalizations.of(context);
+    final builtIn = <PresetVisPlugin>[], custom = <PresetVisPlugin>[];
+    for (final plugin in widget.vis.listedPlugins) {
+      (PresetStore.isUserPreset(plugin) ? custom : builtIn).add(plugin);
+    }
+    // With nothing of the user's, there is nothing to tell apart.
+    final headed = custom.isNotEmpty;
+    _reveal(selected);
+    return InkClip(
+      // Not a lazy list: the selected tile must be there to scroll to.
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (own, heading, presets) in [
+              (false, localizations.visBuiltInHeading, builtIn),
+              (true, localizations.visCustomHeading, custom),
+            ]) ...[
+              if (headed)
+                _ListHeading(
+                  heading,
+                  expanded: !_collapsed.contains(own),
+                  onTap: () => setState(() {
+                    if (!_collapsed.remove(own)) _collapsed.add(own);
+                  }),
+                ),
+              // Without its heading, a group can't be opened again.
+              if (!headed || !_collapsed.contains(own))
+                for (final plugin in presets)
+                  _tile(
+                    plugin,
+                    selected: identical(plugin, selected),
+                    active: identical(plugin, active),
+                    indented: headed,
+                  ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(
+    PresetVisPlugin plugin, {
+    required bool selected,
+    required bool active,
+    required bool indented,
+  }) {
+    return KeyedSubtree(
+      key: _tileKeys.putIfAbsent(plugin.id, GlobalKey.new),
+      child: ListTile(
+        dense: true,
+        selected: selected,
+        // Set in under a heading, to tell the two apart.
+        contentPadding: EdgeInsets.only(left: indented ? 32 : 16, right: 16),
+        title: Text(
+          plugin.description,
+          style: const TextStyle(fontWeight: FontWeight.normal),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (active)
+              Icon(
+                Icons.check,
+                size: 18,
+                semanticLabel: AppLocalizations.of(context).visActive,
+              ),
+            IconButton(
+              onPressed: () => widget.onOpenStudio(plugin),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              tooltip: AppLocalizations.of(context).editVisPreset,
+              visualDensity: VisualDensity.compact,
+            ),
+            if (PresetStore.isUserPreset(plugin))
+              IconButton(
+                onPressed: () => _confirmRemoval(context, plugin),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                tooltip: AppLocalizations.of(context).removeVisPreset,
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
+        onTap: () => setState(() {
+          // Picking the one that is shown goes back to following it.
+          final unchanged = _configOf(_draftOf(plugin)) == _configOf(plugin);
+          _picked = identical(plugin, widget.vis.plugin) && unchanged
+              ? null
+              : plugin.id;
+        }),
+      ),
+    );
+  }
+
+  /// Scrolls the list to [selected] when it becomes the selected one, such as
+  /// a new copy, which may be out of sight. A group the user closed is opened
+  /// for a preset picked here or the first shown, not for each that Random
+  /// moves to.
+  void _reveal(PresetVisPlugin? selected) {
+    final id = selected?.id;
+    if (id == null || id == _revealed) return;
+    if (_revealed == null || id == _picked) {
+      _collapsed.remove(PresetStore.isUserPreset(selected!));
+    }
+    _revealed = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tile = _tileKeys[id]?.currentContext;
+      if (!mounted || tile == null || !tile.mounted) return;
+      // Each moves the list only if the tile is out of sight that way.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ]) {
+        unawaited(Scrollable.ensureVisible(tile, alignmentPolicy: policy));
+      }
+    });
+  }
+
+  Widget _details(
+    BuildContext context,
+    PresetVisPlugin plugin,
+    PresetVisPlugin draft,
+  ) {
+    final localizations = AppLocalizations.of(context);
+    final own = PresetStore.isUserPreset(plugin);
+    final module = draft.modules.single;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 190),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: VisPreview(
+                  host: _preview,
+                  plugin: draft,
+                  active: widget.active,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            key: ValueKey("details ${plugin.id}"),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
+              VisAbout(preset: plugin.preset),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!own)
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(_copy(plugin)),
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: Text(localizations.copyVisPreset),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () => widget.onExport(plugin),
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: Text(localizations.exportVisPreset),
+                  ),
+                  if (own)
+                    OutlinedButton.icon(
+                      onPressed: () => _confirmRemoval(context, plugin),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(localizations.removeVisPreset),
+                    ),
+                ],
+              ),
+              const Divider(height: 24),
+              VisSettings(
+                key: ObjectKey(module),
+                module: module,
+                onChanged: () => _changed(plugin),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () {
+                    // With nothing to load, every setting is its default.
+                    draft.loadConfig(const <String, Object?>{});
+                    _changed(plugin);
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.restart_alt, size: 18),
+                  label: Text(localizations.visResetSettings),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Asks before deleting [preset]'s file.
+  Future<void> _confirmRemoval(
+    BuildContext context,
+    PresetVisPlugin preset,
+  ) async {
+    final localizations = AppLocalizations.of(context);
+    // A DialogRoute, not showDialog: with windowing on, showDialog opens a
+    // native window that macOS leaves at 0x0, an invisible modal.
+    final remove = await Navigator.of(context).push(
+      DialogRoute<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(
+            localizations.removeVisPresetQuestion(preset.description),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(localizations.removeAction),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (remove ?? false) await widget.onRemove(preset);
+  }
+}
+
+/// A preset's settings being changed, apart from the saved ones.
+class _Draft {
+  _Draft(this.of, this.base)
+    : preset = PresetVisPlugin(of.id, of.preset)..loadConfig(of.saveConfig());
+
+  /// The preset they are the settings of.
+  final PresetVisPlugin of;
+
+  /// What was saved when they were taken up.
+  final String base;
+
+  final PresetVisPlugin preset;
+}
+
+/// The heading over a group of the list's presets, which opens and closes
+/// it.
+class _ListHeading extends StatelessWidget {
+  const _ListHeading(
+    this.title, {
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      button: true,
+      expanded: expanded,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Icon(
+                expanded ? Icons.expand_less : Icons.expand_more,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

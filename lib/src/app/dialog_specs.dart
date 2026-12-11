@@ -1,0 +1,210 @@
+import "dart:async";
+
+import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_tags/amped_tags.dart";
+import "package:amped_updates/amped_updates.dart";
+import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
+import "package:amped_visualization/amped_visualization.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../common/amped_dialog.dart";
+import "../dialogs/about_window.dart";
+import "../dialogs/bug_report_page.dart";
+import "../dialogs/edit_metadata_page.dart";
+import "../dialogs/remote_login_page.dart";
+import "../dialogs/resume_page.dart";
+import "../dialogs/startup_recovery_page.dart";
+import "dialog_registry.dart";
+import "dialog_windows.dart";
+import "fullscreen_video.dart";
+import "preferences_screen.dart";
+
+/// Registers every dialog the app opens: its window's title and contents.
+void registerAmpedDialogs(DialogRegistry registry) {
+  registry
+    ..register(
+      AmpedDialog.presets,
+      DialogSpec(
+        size: const Size(275, 190),
+        skinned: true,
+        title: (text) => text.ampedPresetsTitle,
+        body: presetsDialog,
+      ),
+    )
+    ..register(
+      AmpedDialog.searchPlaylist,
+      DialogSpec(
+        size: const Size(275, 190),
+        skinned: true,
+        title: (text) => text.jumpToFileTitle,
+        body: searchPlaylistDialog,
+      ),
+    )
+    ..register(
+      AmpedDialog.artwork,
+      DialogSpec(
+        size: const Size(300, 320),
+        skinned: true,
+        title: (text) => text.artworkTitle,
+        body: artworkDialog,
+      ),
+    )
+    ..register(
+      AmpedDialog.preferences,
+      DialogSpec(
+        // Wide enough for Skins > Installed: beside the page tree (200) and the
+        // skin preview (300), the list needs room for a skin's name while its
+        // removal is being confirmed.
+        size: const Size(860, 560),
+        minSize: const Size(860, 560),
+        title: (text) => text.ampedPreferencesTitle,
+        body: (shell, _) => PreferencesScreen(shell: shell),
+      ),
+    )
+    ..register(
+      AmpedDialog.about,
+      DialogSpec(
+        // Tall enough for its tabs and the bug report's note.
+        size: const Size(400, 520),
+        resizable: false,
+        title: (text) => text.aboutAmpedTitle,
+        body: (shell, _) => AboutWindow(
+          skin: shell.skin.wasabi,
+          host: shell.wasabiHost,
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.vis,
+      DialogSpec(
+        size: const Size(640, 480),
+        title: (text) => text.ampedVisualizationWindow,
+        themed: false,
+        body: (shell, _) => VisWindowContent(host: shell.vis, fullscreen: true),
+      ),
+    )
+    ..register(
+      AmpedDialog.video,
+      DialogSpec(
+        size: const Size(640, 480),
+        title: (text) => text.ampedVideoWindow,
+        themed: false,
+        body: (shell, _) => FullscreenVideo(shell: shell),
+      ),
+    )
+    ..register(
+      AmpedDialog.visStudio,
+      DialogSpec(
+        size: const Size(1100, 720),
+        minSize: const Size(1000, 600),
+        title: (text) => text.visStudioTitle,
+        body: (shell, _) => switch (shell.studio) {
+          final studio? => StudioView(
+            key: ObjectKey(studio),
+            controller: studio,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
+      AmpedDialog.editMetadata,
+      DialogSpec(
+        size: const Size(520, 600),
+        minSize: const Size(520, 600),
+        title: (text) => text.editMetadataTitle,
+        body: (shell, _) => EditMetadataPage(
+          key: ObjectKey(shell.requests.editMetadataPaths),
+          paths: shell.requests.editMetadataPaths,
+          read: readAllFileTagsInBackground,
+          save: shell.tags.saveFileTags,
+          onClose: () => shell.dialogManager.close(AmpedDialog.editMetadata),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.remoteLogin,
+      DialogSpec(
+        size: const Size(440, 300),
+        title: (text) => text.remoteLoginTitle,
+        body: (shell, _) => RemoteLoginPage(
+          key: ObjectKey(shell.requests.remoteLoginRequest),
+          request: shell.requests.remoteLoginRequest,
+          onAnswer: shell.requests.answerRemoteLogin,
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.resume,
+      DialogSpec(
+        size: const Size(420, 170),
+        title: (text) => text.resumeTitle,
+        body: (shell, _) => ResumePage(
+          key: ObjectKey(shell.requests.resumeRequest),
+          title: shell.requests.resumeRequest?.title ?? "",
+          position: shell.requests.resumeRequest?.position ?? Duration.zero,
+          onAnswer: (resume) => shell.requests.answerResume(resume: resume),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.bugReport,
+      DialogSpec(
+        size: const Size(420, 200),
+        resizable: false,
+        title: (text) => text.aboutReportBug,
+        body: (shell, _) => BugReportPage(
+          opened: shell.requests.bugReportOpened,
+          onClose: () => shell.dialogManager.close(AmpedDialog.bugReport),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.startupRecovery,
+      DialogSpec(
+        size: const Size(600, 260),
+        title: (text) => text.startupRecoveryTitle,
+        body: (shell, _) => StartupRecoveryPage(
+          skin: shell.skins.skippedSkin?.name ?? "",
+          canReset: shell.skippedSkinHasSettings,
+          onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.update,
+      DialogSpec(
+        // Its width fits the notes as the changelog wraps them, at 80 columns (up
+        // to 568 pixels in the macOS font), with the padding and the
+        // scrollbar beside them.
+        size: const Size(620, 520),
+        resizable: false,
+        title: (text) => text.updateTitle,
+        body: (shell, _) => UpdatesFlow(
+          key: ObjectKey(shell.updates.state.release),
+          bloc: shell.updates,
+          onClose: shell.requests.closeUpdate,
+          onOpenLink: shell.requests.openLink,
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.fileInfo,
+      DialogSpec(
+        size: const Size(600, 440),
+        minSize: const Size(600, 440),
+        title: (text) => text.fileInfoTitle,
+        body: (shell, _) => FileInfoFlow(
+          key: ValueKey(shell.requests.fileInfoPath),
+          path: shell.requests.fileInfoPath ?? "",
+          save: shell.tags.saveFileTags,
+          openImage: shell.tags.openArtworkImage,
+          storeImage: shell.covers.storeCover,
+          exportImage: shell.tags.saveArtworkAs,
+          onClose: shell.requests.closeFileInfo,
+          lookup: lookUpTags,
+        ),
+      ),
+    );
+}

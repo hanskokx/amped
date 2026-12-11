@@ -1,6 +1,7 @@
 import "package:amped/src/app/fullscreen_video_controls.dart";
 import "package:amped/src/app/video_view.dart";
 import "package:amped/src/player/video_engine.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";

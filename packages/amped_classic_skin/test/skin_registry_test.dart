@@ -32,7 +32,7 @@ void main() {
   test("an import named like the base skin leaves the base listed", () async {
     final registry = await SkinRegistry.load(tempDir);
     final bytes = File(
-      "../../assets/skins/Amped-Classic.wsz",
+      "assets/skins/Amped-Classic.wsz",
     ).readAsBytesSync();
     final info = await registry.importArchive(
       bytes,

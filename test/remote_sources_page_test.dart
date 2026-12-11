@@ -1,18 +1,19 @@
 import "package:amped/src/features/preferences/preferences_navigation.dart";
-import "package:amped/src/features/preferences/screens/pages/library_preferences_page.dart";
 import "package:amped/src/features/preferences/screens/preferences_layout.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
-import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
-import "package:amped/src/features/remote_source/widgets/remove_source_button.dart";
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
-import "package:amped/src/remote/remote_credentials.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_plex/amped_plex.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+import "preferences_test_registry.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A server that is reachable unless [failure] says why not.
 class _Remote implements RemoteLibrarySource {
@@ -61,16 +62,49 @@ class _MemoryStore implements RemoteCredentialStore {
   Future<void> delete(String server) async => logins.remove(server);
 }
 
+/// A plex.tv that approves at once and has a Plex Home of two users, the
+/// second of them behind the PIN 1234.
+class _FakePlexSignIn extends PlexSignIn {
+  @override
+  Future<String> signIn(
+    BrowserOpener opener, {
+    Duration interval = const Duration(seconds: 2),
+    Duration timeout = const Duration(minutes: 5),
+  }) async => "account-token";
+
+  @override
+  Future<List<String>> servers(String token) async => const [];
+
+  @override
+  Future<List<PlexUser>> homeUsers(String token) async => const [
+    PlexUser(uuid: "u1", name: "Dad"),
+    PlexUser(uuid: "u2", name: "Kid", protected: true),
+  ];
+
+  @override
+  Future<String> switchUser(
+    String token,
+    PlexUser user, {
+    String? pin,
+  }) async {
+    if (user.protected && pin != "1234") {
+      throw const PlexException("Wrong PIN for that user.");
+    }
+    return "${user.name.toLowerCase()}-token";
+  }
+}
+
 void main() {
   late _MemoryStore store;
   late LibrarySourceManager sources;
   String? failure;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     failure = null;
     store = _MemoryStore();
     sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       credentials: store,
       remoteFactory: (config, password) => _Remote(failure),
@@ -110,7 +144,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    expect(find.text("No remote sources added."), findsOneWidget);
+    expect(find.text("No remote sources added."), findsNothing);
     for (final type in RemoteSourceType.values) {
       expect(find.byKey(ValueKey(type)), findsOneWidget);
     }
@@ -129,7 +163,10 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: PreferencesLayout(
-              sidebar: PreferencesSidebar(navigation: PreferencesNavigation()),
+              sidebar: PreferencesSidebar(
+                navigation: PreferencesNavigation(),
+                registry: testPreferencePages(),
+              ),
               page: RemoteSourcesView(sources: sources),
             ),
           ),
@@ -221,10 +258,8 @@ void main() {
     await tester.tap(find.text("Save"));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text("Could not connect: Wrong username or password."),
-      findsOneWidget,
-    );
+    // What the server said, as it said it.
+    expect(find.text("Wrong username or password."), findsOneWidget);
     expect(find.text("Edit Home"), findsOneWidget);
   });
 
@@ -281,5 +316,90 @@ void main() {
 
     expect(sources.remotes, isEmpty);
     expect(store.logins, isEmpty);
+  });
+
+  group("signing in to Plex again", () {
+    late LibrarySourceManager plex;
+
+    setUp(() async {
+      plex = LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(readTags: (files) async => const []),
+        credentials: store,
+        remoteFactory: (config, password) => _Remote(null),
+        plexSignIn: _FakePlexSignIn.new,
+      );
+      await plex.addPlex(
+        name: "Plex",
+        server: "http://plex.local:32400",
+        token: "stale",
+      );
+    });
+
+    tearDown(() => plex.dispose());
+
+    Future<void> openForm(WidgetTester tester) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: RemoteSourcesView(
+            sources: plex,
+            startEditing: plex.remotes.single,
+          ),
+        ),
+      ),
+    );
+
+    Future<void> signIn(WidgetTester tester) async {
+      await tester.tap(find.text("Sign in with Plex"));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> presentAs(WidgetTester tester, String user) async {
+      await tester.tap(find.text("Present as"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(user).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("keeps the account's token when no Home user is picked", (
+      tester,
+    ) async {
+      await openForm(tester);
+      await signIn(tester);
+
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+
+      expect(store.logins.values.single.password, "account-token");
+    });
+
+    testWidgets("takes the token of the Home user picked, with their PIN", (
+      tester,
+    ) async {
+      await openForm(tester);
+      await signIn(tester);
+
+      await presentAs(tester, "Kid");
+      await tester.enterText(field("PIN"), "1234");
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+
+      expect(store.logins.values.single.password, "kid-token");
+    });
+
+    testWidgets("a wrong PIN says so, and changes nothing", (tester) async {
+      await openForm(tester);
+      await signIn(tester);
+
+      await presentAs(tester, "Kid");
+      await tester.enterText(field("PIN"), "0000");
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Wrong PIN for that user."), findsOneWidget);
+      expect(store.logins.values.single.password, "stale");
+    });
   });
 }

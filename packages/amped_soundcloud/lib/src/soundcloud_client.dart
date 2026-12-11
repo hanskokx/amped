@@ -6,13 +6,18 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:meta/meta.dart";
 
 /// SoundCloud answered, but with an error (or something unexpected).
-class SoundCloudException implements Exception {
-  const SoundCloudException(this.message);
+class SoundCloudException extends SourceException {
+  const SoundCloudException(super.message);
 
-  final String message;
+  const SoundCloudException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+    super.reason,
+    super.path,
+  }) : super.problem();
 
-  @override
-  String toString() => "SoundCloudException: $message";
+  SoundCloudException.from(super.failure) : super.from();
 }
 
 /// What is kept in the secure store for a SoundCloud source, in the place of
@@ -171,12 +176,15 @@ class SoundCloudClient {
         HttpHeaders.acceptHeader: "application/json",
       },
       body: "grant_type=client_credentials",
-      authFailure: "SoundCloud refused the client id or secret.",
+      authFailure: SourceProblem.refusedCredentials,
     );
     final map = json is Map<String, dynamic> ? json : const {};
     final value = map["access_token"];
     if (value is! String) {
-      throw const SoundCloudException("SoundCloud sent no access token.");
+      throw const SoundCloudException.problem(
+        SourceProblem.noAccessToken,
+        subject: "SoundCloud",
+      );
     }
     final expires = map["expires_in"];
     final seconds = expires is num ? expires.toInt() : 3600;
@@ -193,7 +201,7 @@ class SoundCloudClient {
     Future<HttpClientRequest> Function() open, {
     required Map<String, String> headers,
     String? body,
-    String authFailure = "SoundCloud refused the sign-in.",
+    SourceProblem authFailure = SourceProblem.signInRefused,
     Uri? redirectFrom,
     int redirects = 0,
   }) async {
@@ -211,11 +219,15 @@ class SoundCloudClient {
         await response.drain<void>();
         final from = redirectFrom ?? request.uri;
         if (location == null || redirects >= 3) {
-          throw const SoundCloudException("Too many redirects.");
+          throw const SoundCloudException.problem(
+            SourceProblem.tooManyRedirects,
+          );
         }
         final target = from.resolve(location);
         if (target.host != Uri.parse(apiBase).host) {
-          throw const SoundCloudException("Unexpected redirect.");
+          throw const SoundCloudException.problem(
+            SourceProblem.unexpectedRedirect,
+          );
         }
         return await _send(
           () => _client.getUrl(target),
@@ -227,30 +239,43 @@ class SoundCloudClient {
       }
       if (status == 401 || status == 403) {
         await response.drain<void>();
-        throw RemoteAuthException(authFailure);
+        throw RemoteAuthException.problem(authFailure, subject: "SoundCloud");
       }
       if (status == 404) {
         await response.drain<void>();
-        throw const SoundCloudException("Not found on SoundCloud.");
+        throw const SoundCloudException.problem(
+          SourceProblem.notFound,
+          subject: "SoundCloud",
+        );
       }
       if (status == 429) {
         await response.drain<void>();
-        throw const SoundCloudException(
-          "SoundCloud's rate limit was reached. Try again later.",
+        throw const SoundCloudException.problem(
+          SourceProblem.rateLimited,
+          subject: "SoundCloud",
         );
       }
       if (status < 200 || status >= 300) {
         await response.drain<void>();
-        throw SoundCloudException("HTTP $status");
+        throw SoundCloudException.problem(
+          SourceProblem.serverAnswered,
+          status: status,
+        );
       }
       final text = await response.transform(utf8.decoder).join();
       return jsonDecode(text);
     } on FormatException {
-      throw const SoundCloudException("Not the SoundCloud API.");
+      throw const SoundCloudException.problem(
+        SourceProblem.notAServer,
+        subject: "SoundCloud",
+      );
     } on SocketException catch (error) {
       throw SoundCloudException(error.message);
     } on TimeoutException {
-      throw const SoundCloudException("SoundCloud did not answer.");
+      throw const SoundCloudException.problem(
+        SourceProblem.noAnswer,
+        subject: "SoundCloud",
+      );
     } on HandshakeException catch (error) {
       throw SoundCloudException(error.message);
     }
@@ -276,7 +301,7 @@ class SoundCloudClient {
     final json = await _get(_api("/resolve", {"url": profile}));
     final urn = json is Map ? (json["urn"] ?? json["id"]) : null;
     if (urn == null) {
-      throw const SoundCloudException("That is not a SoundCloud profile.");
+      throw const SoundCloudException.problem(SourceProblem.notAProfile);
     }
     final text = "$urn";
     return text.contains(":") ? text : "soundcloud:users:$text";
@@ -373,7 +398,7 @@ class SoundCloudClient {
         if (url is String && url.isNotEmpty) return url;
       }
     }
-    throw const SoundCloudException("That track can't be streamed.");
+    throw const SoundCloudException.problem(SourceProblem.cannotStream);
   }
 
   void close() => _client.close(force: true);

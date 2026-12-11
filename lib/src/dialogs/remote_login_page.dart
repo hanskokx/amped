@@ -1,7 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:material_ui/material_ui.dart";
-
-import "../remote/remote_credentials.dart";
 
 /// Asks for the name and password of a network share. The ones saved for
 /// it come filled in; [onAnswer] gets the entered login, or null on Cancel.

@@ -4,18 +4,18 @@ import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart" show Preset;
 import "package:file_drop/file_drop.dart";
 import "package:flutter/services.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../platform/file_dialogs.dart";
 import "../platform/linux_reveal.dart";
 import "../player/eqf.dart";
 import "../player/player_state.dart";
-import "../player/playlist.dart";
 
 /// Opening, adding, saving and revealing files for the app: the Play and
 /// playlist ADD/LIST menus, the EQ file items, text prompts and drag and
@@ -24,6 +24,7 @@ import "../player/playlist.dart";
 class FileActions {
   FileActions({
     required this.player,
+    required this._store,
     required this.localizations,
     required MethodChannel channel,
     required this.owner,
@@ -34,6 +35,7 @@ class FileActions {
        dialogs = FileDialogs(channel);
 
   final PlayerState player;
+  final KeyValueStore _store;
   final AppLocalizations localizations;
   final MethodChannel _channel;
   final Future<void> Function(String path) _installSkin;
@@ -140,9 +142,7 @@ class FileActions {
   /// the file's extension names. The chosen type is remembered (`plsflt`,
   /// M3U8 at first).
   Future<void> saveList() async {
-    // TODO(any): Pass in the SharedPreferences instance, so it can be mocked in tests.
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final int format = prefs.getInt("amped.pl_save_format") ?? 2;
+    final int format = _store.getInt("amped.pl_save_format") ?? 2;
     final (String, int)? result = await dialogs.save(
       title: localizations.savePlaylistTitle,
       formatLabel: localizations.saveAsTypeLabel,
@@ -153,7 +153,7 @@ class FileActions {
     );
     if (result == null) return;
     final (String path, int chosen) = result;
-    await prefs.setInt("amped.pl_save_format", chosen);
+    await _store.setInt("amped.pl_save_format", chosen);
     try {
       await player.playlist.save(path);
     } on Object catch (error) {

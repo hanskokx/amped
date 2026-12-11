@@ -3,10 +3,10 @@ import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:file_selector/file_selector.dart";
 import "package:path_provider/path_provider.dart";
 
-import "../vis/preset_store.dart";
 import "mobile_shell.dart";
 
 /// What the preset importer lets be picked: any file, as presets have no type

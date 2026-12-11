@@ -5,9 +5,13 @@ import "skin_formats.dart";
 import "skin_loader.dart";
 
 abstract final class AmpedClassicSkinLoader {
+  /// Where the package keeps its skin archives, as the asset manifest lists
+  /// them.
+  static const String assetFolder = "packages/amped_classic_skin/assets/skins/";
+
   /// Loads the classic skins bundled with the application.
   ///
-  /// Every skin archive in `assets/skins` that [formats] can open is keyed by
+  /// Every skin archive in the package's `assets/skins` that [formats] can open is keyed by
   /// its display name, or by its file name when the archive has none. The
   /// base skin archive (the first `.wsz` in the folder, by name) is left out: it
   /// is the fallback beneath other skins. Modern `.wal` skins are not matched
@@ -19,7 +23,7 @@ abstract final class AmpedClassicSkinLoader {
     final base = _baseSkinAsset(manifest);
     final skins = <String, BuiltInSkin>{};
     for (final asset in manifest.listAssets()) {
-      if (!asset.startsWith("assets/skins/") ||
+      if (!asset.startsWith(assetFolder) ||
           !formats.matchesFile(asset) ||
           asset == base) {
         continue;
@@ -38,7 +42,7 @@ abstract final class AmpedClassicSkinLoader {
     return skins;
   }
 
-  /// Loads the built-in base skin from the application's `assets/skins`.
+  /// Loads the built-in base skin from the package's `assets/skins`.
   ///
   /// The base skin is the first `.wsz` archive there, by name.
   ///
@@ -47,7 +51,7 @@ abstract final class AmpedClassicSkinLoader {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final base = _baseSkinAsset(manifest);
     if (base == null) {
-      throw StateError("No base skin archive in assets/skins");
+      throw StateError("No base skin archive in $assetFolder");
     }
     return _loadAsset(base);
   }
@@ -57,9 +61,9 @@ abstract final class AmpedClassicSkinLoader {
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
-  /// Whether [asset] is a classic skin archive in the application's assets.
+  /// Whether [asset] is a classic skin archive in the package's assets.
   static bool _isSkinAsset(String asset) {
-    if (!asset.startsWith("assets/skins/")) return false;
+    if (!asset.startsWith(assetFolder)) return false;
     return SkinFileType.zip.matches(asset);
   }
 

@@ -1,17 +1,6 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped/src/app/content_width.dart";
-import "package:amped/src/features/remote_source/classes/remote_source_type.dart";
-import "package:amped/src/features/remote_source/widgets/preferences_subpage_header.dart";
-import "package:amped/src/features/remote_source/widgets/source_panel.dart";
-import "package:amped/src/features/remote_source/widgets/source_type_icon.dart";
-import "package:amped/src/features/remote_source/widgets/source_type_picker.dart";
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/library_sources.dart";
-import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/library_view_settings.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_app.dart";
@@ -19,22 +8,28 @@ import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_preferences_page.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/player/playlist.dart";
-import "package:amped/src/player/tag_cache.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -139,10 +134,15 @@ void main() {
   late String other;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    settings = MemoryKeyValueStore();
     _Server.loads = 0;
     text = await AppLocalizations.delegate.load(const Locale("en"));
     sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
       remoteFactory: (config, password) => _Server(config.id),
@@ -155,16 +155,21 @@ void main() {
     )).id;
     home = await add("Home");
     other = await add("Away");
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      playlist: Playlist()..tagCache = MemoryTagCache(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     shell = MobileShell(
-      player: PlayerState(
-        engine: AudioEngine(),
-        playlist: Playlist()..tagCache = MemoryTagCache(),
-      ),
+      player: phonePlayer,
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
-      sources: sources,
     );
     await sources.open(home);
   });
@@ -365,11 +370,11 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -383,11 +388,11 @@ void main() {
     tester,
   ) async {
     final bridge = _DeniedBridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -512,12 +517,12 @@ void main() {
 
   testWidgets("on Android, Add folder ends the Library tab", (tester) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
-      music: FolderMusic(bridge),
+      music: FolderMusic(bridge, store: settings),
       bridge: bridge,
     );
     await pump(tester);
@@ -527,11 +532,11 @@ void main() {
 
   testWidgets("iOS offers no folders for its library", (tester) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -544,11 +549,11 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -571,15 +576,15 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
-    final music = FolderMusic(bridge);
+    final music = FolderMusic(bridge, store: settings);
     final folder = Directory.systemTemp.createTempSync("EmptyFolder");
     addTearDown(() => folder.deleteSync(recursive: true));
     final song = File("${folder.path}/notes.txt")..writeAsStringSync("x");
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: music,
       bridge: bridge,
     );
@@ -953,11 +958,11 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, chip(other));
+    MobileServices.register(player: shell.player, sources: sources);
     final next = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
     );
     await tester.runAsync(next.readLibraryViewSettings);
     expect(next.libraryViewSettings?.sourceId, other);

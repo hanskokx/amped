@@ -1,0 +1,140 @@
+import "package:amped_video_cast/amped_video_cast.dart";
+import "package:dart_cast/dart_cast.dart";
+import "package:fake_async/fake_async.dart";
+import "package:flutter_test/flutter_test.dart";
+
+import "fake_cast.dart";
+
+VideoCastController _controller(FakeDiscovery discovery) => VideoCastController(
+  service: CastService(discoveryProviders: [discovery]),
+);
+
+void main() {
+  group("what a device plays", () {
+    test("MP4, M4V, MOV and WebM files, and music a Chromecast plays", () {
+      for (final path in [
+        "/v/a.mp4",
+        "/v/a.M4V",
+        "/v/a.mov",
+        "/v/a.webm",
+        "/m/a.mp3",
+        "/m/a.flac",
+        "/m/a.opus",
+      ]) {
+        expect(
+          VideoCastController.mediaType(path),
+          CastMediaType.mp4,
+          reason: path,
+        );
+      }
+    });
+
+    test("not Matroska, other containers, or a local playlist", () {
+      for (final path in [
+        "/v/a.mkv",
+        "/v/a.avi",
+        "/v/a.wmv",
+        "/m/a.ape",
+        "/m/a.m3u",
+        "/m/a.pls",
+        "/v/noextension",
+        "/v/a.xyz",
+      ]) {
+        expect(VideoCastController.mediaType(path), isNull, reason: path);
+      }
+    });
+
+    test("addresses are tried, except the formats a device can't play", () {
+      expect(
+        VideoCastController.mediaType("https://example.com/stream"),
+        CastMediaType.mp4,
+      );
+      expect(
+        VideoCastController.mediaType("http://example.com/a.mp4?x=1"),
+        CastMediaType.mp4,
+      );
+      expect(
+        VideoCastController.mediaType("https://example.com/a.mkv"),
+        isNull,
+      );
+    });
+
+    test("HLS is only for addresses", () {
+      expect(
+        VideoCastController.mediaType("https://example.com/live.m3u8"),
+        CastMediaType.hls,
+      );
+      expect(VideoCastController.mediaType("/files/live.m3u8"), isNull);
+    });
+
+    test("a dot in a folder's name is not an extension", () {
+      expect(VideoCastController.mediaType("/my.mkv/clip"), isNull);
+      expect(
+        VideoCastController.mediaType("https://e.com/v1.2/stream"),
+        CastMediaType.mp4,
+      );
+    });
+
+    test("canCast takes what mediaType takes", () {
+      expect(VideoCastController.canCast("/v/a.mp4"), isTrue);
+      expect(VideoCastController.canCast("/v/a.mkv"), isFalse);
+    });
+  });
+
+  group("the type a device is told", () {
+    test("music is audio, by its extension", () async {
+      expect(await VideoCastController.audioType("/m/a.mp3"), "audio/mpeg");
+      expect(await VideoCastController.audioType("/m/a.M4A"), "audio/mp4");
+      expect(await VideoCastController.audioType("/m/a.opus"), "audio/ogg");
+    });
+
+    test("video and unknown files are not audio", () async {
+      expect(await VideoCastController.audioType("/v/a.mp4"), isNull);
+      expect(await VideoCastController.audioType("/v/noextension"), isNull);
+    });
+  });
+
+  group("looking for devices", () {
+    test("lists what is found, then stops looking when the time is up", () {
+      fakeAsync((async) {
+        final cast = _controller(
+          FakeDiscovery([device("1", "Living room"), device("2", "Kitchen")]),
+        );
+
+        cast.discover();
+        expect(cast.discovering, isTrue);
+        async.flushMicrotasks();
+        expect(cast.targets.map((t) => t.name), ["Living room", "Kitchen"]);
+        expect(cast.discovering, isTrue);
+
+        async.elapse(const Duration(seconds: 7));
+        expect(cast.discovering, isFalse);
+        expect(cast.targets, hasLength(2));
+        cast.dispose();
+      });
+    });
+
+    test("a search under way is not started twice", () async {
+      final discovery = FakeDiscovery([device("1", "Living room")]);
+      final cast = _controller(discovery);
+      addTearDown(cast.dispose);
+
+      cast
+        ..discover()
+        ..discover();
+      await pumpEventQueue();
+
+      expect(discovery.scans, 1);
+    });
+
+    test("it is not casting until it is told to", () {
+      final cast = _controller(FakeDiscovery(const []));
+      addTearDown(cast.dispose);
+
+      expect(cast.active, isFalse);
+      expect(cast.connecting, isFalse);
+      expect(cast.current, isNull);
+      expect(cast.failure, isNull);
+    });
+  });
+}

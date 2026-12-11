@@ -1,0 +1,24 @@
+name: amped_shared_ui
+description: Widgets that several Amped features share.
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ^3.12.2
+  flutter: ^3.50.0
+
+dependencies:
+  amped_l10n:
+    path: ../amped_l10n
+  amped_media_source:
+    path: ../amped_media_source
+  amped_tags:
+    path: ../amped_tags
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

@@ -1,8 +1,8 @@
-import 'package:amped_website/common/styles/layered_image.dart';
-import 'package:amped_website/common/styles/motion.dart';
-import 'package:amped_website/common/styles/radial_gradient.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/layered_image.dart";
+import "package:amped_website/common/styles/motion.dart";
+import "package:amped_website/common/styles/radial_gradient.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// The purple and amber haze behind the top of the landing page, drifting
 /// slowly.
@@ -14,18 +14,18 @@ class Glow extends StatelessComponent {
     return div(
       styles: Styles(
         position: Position.absolute(top: (-180).px, left: 50.percent),
-        zIndex: ZIndex(-1),
-        width: Unit.expression('min(1200px, 100%)'),
+        zIndex: const ZIndex(-1),
+        width: const Unit.expression("min(1200px, 100%)"),
         height: 900.px,
         pointerEvents: PointerEvents.none,
-        animation: Animation(
-          name: 'drift',
+        animation: const Animation(
+          name: "drift",
           duration: Duration(seconds: 14),
           curve: Curve.easeInOut,
           direction: AnimationDirection.alternate,
         ),
         transform: Transform.translate(x: (-50).percent),
-        backgroundImage: LayeredImageStyle(const [
+        backgroundImage: const LayeredImageStyle([
           RadialGradientStyle(
             x: Unit.percent(30),
             y: Unit.percent(40),
@@ -39,17 +39,17 @@ class Glow extends StatelessComponent {
         ]),
         raw: Motion.infinite,
       ),
-      [],
+      const [],
     );
   }
 
   @css
   static List<StyleRule> get styles => [
-    css.keyframes('drift', {
-      'to': Styles(
+    css.keyframes("drift", {
+      "to": Styles(
         transform: Transform.combine([
           Transform.translate(x: (-50).percent, y: 40.px),
-          Transform.scale(1.08),
+          const Transform.scale(1.08),
         ]),
       ),
     }),

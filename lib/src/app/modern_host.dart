@@ -4,26 +4,25 @@ import "dart:ui" as ui;
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicMenu, SkinSecondaryClaim;
+import "package:amped_core/amped_core.dart" show AppDestination;
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart" show HardwareKeyboard;
 import "package:flutter/widgets.dart" show PointerDownEvent, Size;
-import "package:shared_preferences/shared_preferences.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../library/library_view.dart" show LibraryView;
 import "../player/player_state.dart";
-import "../player/playlist.dart";
-import "../player/playlist_search.dart";
-import "../skin/skin_views.dart";
-import "../vis/vis_host.dart";
-import "amped_dialog.dart";
 import "amped_menus.dart";
-import "amped_shell.dart";
+import "window_hosts.dart";
 
 /// The values of the classic player config attributes skin controls are bound to
 /// with `cfgattrib`. `Shuffle`, `Repeat` and `Enable crossfading` are the
@@ -74,10 +73,10 @@ class WasabiConfigValues extends ChangeNotifier {
 class ShellWasabiHost implements WasabiHost {
   ShellWasabiHost(this.shell);
 
-  final AmpedShell shell;
+  final ModernShell shell;
 
   /// Where skin scripts keep their settings; loaded before scripts start.
-  SharedPreferences? prefs;
+  KeyValueStore? prefs;
 
   /// Settings written before [prefs] was loaded, or when it is missing.
   final Map<String, String> _private = {};
@@ -135,10 +134,10 @@ class ShellWasabiHost implements WasabiHost {
   bool get videoFullscreen => shell.videoFullscreen;
 
   @override
-  bool get appMinimized => shell.isMinimized;
+  bool get appMinimized => shell.skinnedWindows.isMinimized;
 
   @override
-  void activateApplication() => shell.activateApplication();
+  void activateApplication() => shell.skinnedWindows.activate();
 
   @override
   double layoutScale(String container) {
@@ -311,11 +310,11 @@ class ShellWasabiHost implements WasabiHost {
       "REPEAT" || "TOGGLE_REPEAT" => player.repeat,
       "VIS_RANDOM" => shell.vis.random,
       "TOGGLE" => switch (_windowNamed(param)) {
-        final window? => shell.isOpen(window),
+        final window? => shell.windowOpenness.isOpen(window),
         null => false,
       },
-      "PL" => shell.isOpen(SkinWindow.pl),
-      "EQ" => shell.isOpen(SkinWindow.eq),
+      "PL" => shell.windowOpenness.isOpen(SkinWindow.pl),
+      "EQ" => shell.windowOpenness.isOpen(SkinWindow.eq),
       _ => false,
     };
   }
@@ -345,19 +344,20 @@ class ShellWasabiHost implements WasabiHost {
         }
         if (window == null) return;
         // A layout of the container by that name, whatever it is called.
-        if (shell.switchModernLayout(window, action.param)) return;
+        if (shell.modernLayouts.switchLayout(window, action.param)) return;
         // Else switching to a `shade` layout is windowshade mode.
         final shade = action.param?.toLowerCase().contains("shade") ?? false;
-        if (shade != shell.isShaded(window)) shell.toggleShade(window);
+        if (shade != shell.isShaded(window))
+          shell.modernLayouts.toggleShade(window);
       case "MINIMIZE":
-        shell.minimize();
+        shell.skinnedWindows.minimize();
       case "EXIT":
-        unawaited(shell.quit());
+        unawaited(shell.quitSequence.quit());
       case "CLOSE":
         if (window == null || window == SkinWindow.main) {
           shell.closeMainWindow();
         } else {
-          shell.setOpen(window, false);
+          shell.windowOpenness.setOpen(window, false);
         }
       case "TOGGLE":
         // A skin's own windows (Anexa's `colour_window`, its colour themes,
@@ -367,7 +367,7 @@ class ShellWasabiHost implements WasabiHost {
         if ((action.param ?? "").toLowerCase().contains(
           "b397a4ce-455a-4d62-8bf6-d0f91acb70e6",
         )) {
-          shell.dialogManager.open(AmpedDialog.preferences);
+          shell.navigator.open(AppDestination.preferences);
           return;
         }
         // The lightning bolt (Amped Modern's bottom right logo): the same as a
@@ -379,11 +379,11 @@ class ShellWasabiHost implements WasabiHost {
           return;
         }
         final target = _windowNamed(action.param);
-        if (target != null) shell.toggle(target);
+        if (target != null) shell.windowOpenness.toggle(target);
       case "PL":
-        shell.toggle(SkinWindow.pl);
+        shell.windowOpenness.toggle(SkinWindow.pl);
       case "EQ":
-        shell.toggle(SkinWindow.eq);
+        shell.windowOpenness.toggle(SkinWindow.eq);
       case "CONTROLMENU" || "SYSMENU":
         shell.showMainMenu();
       case "MENU":
@@ -400,7 +400,7 @@ class ShellWasabiHost implements WasabiHost {
         shell.requests.showCurrentFileInfo();
       case "TRACKMENU":
         shell.showMenu(
-          AmpedMenus.playlistFileInfo(
+          PlaylistMenu.fileInfo(
             shell.localizations,
             onFileInfo: shell.requests.showCurrentFileInfo,
           ),
@@ -426,13 +426,13 @@ class ShellWasabiHost implements WasabiHost {
         shell.selectVisPlugin();
       // The video's buttons.
       case "VID_FS":
-        shell.toggleVideoFullscreen();
+        shell.videoWindow.toggleFullscreen();
       case "VID_1X":
-        shell.zoomModernVideo(1);
+        shell.videoWindow.zoomModern(1);
       case "VID_2X":
-        shell.zoomModernVideo(2);
+        shell.videoWindow.zoomModern(2);
       case "VID_TV":
-        shell.setOpen(SkinWindow.library, true);
+        shell.windowOpenness.setOpen(SkinWindow.library, true);
       case "VID_MISC":
         shell.showMenu(AmpedMenus.video(shell), null);
       case "SHUFFLE" || "TOGGLE_SHUFFLE":
@@ -631,7 +631,7 @@ class ShellWasabiHost implements WasabiHost {
       return;
     }
     LibraryView.searchRequest.value = artist;
-    shell.setOpen(SkinWindow.library, true);
+    shell.windowOpenness.setOpen(SkinWindow.library, true);
   }
 
   /// Hands [uri] to the system (the file manager, or the program a file
@@ -697,20 +697,15 @@ class ShellWasabiHost implements WasabiHost {
     shell.player.setSeek((ms.clamp(0, length) * 256 / length).round());
   }
 
-  /// The preference that keeps a skin's private setting [item] of
-  /// [section].
-  static String privateKey(String section, String item) =>
-      "wasabi.private.$section.$item";
-
   @override
   String? readPrivate(String section, String item) {
-    final key = privateKey(section, item);
+    final key = wasabiPrivateKey(section, item);
     return _private[key] ?? prefs?.getString(key);
   }
 
   @override
   void writePrivate(String section, String item, String value) {
-    final key = privateKey(section, item);
+    final key = wasabiPrivateKey(section, item);
     final prefs = this.prefs;
     if (prefs == null) {
       _private[key] = value;
@@ -737,7 +732,7 @@ class ShellWasabiHost implements WasabiHost {
     if (window == null && wasabiComponentOf(id) == "video") {
       return shell.modernVideo.shown;
     }
-    return window != null && shell.isOpen(window);
+    return window != null && shell.windowOpenness.isOpen(window);
   }
 
   @override
@@ -762,8 +757,8 @@ class ShellWasabiHost implements WasabiHost {
           : shell.modernVideo.hideComponent();
       return;
     }
-    if (window != null && shell.isOpen(window) != visible) {
-      shell.setOpen(window, visible);
+    if (window != null && shell.windowOpenness.isOpen(window) != visible) {
+      shell.windowOpenness.setOpen(window, visible);
     }
   }
 
@@ -775,13 +770,13 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   void resizeLayout(String container, WasabiLayout layout, Size size) =>
-      shell.resizeModern(container, layout, size);
+      shell.modernLayouts.resize(container, layout, size);
 
   @override
   int get playlistLength => shell.player.playlist.length;
 
   @override
-  String playlistTitle(int index) => shell.player.playlist.entries[index].title;
+  String playlistTitle(int index) => shell.player.playlist.entryAt(index).title;
 
   @override
   int get currentTrackRating => switch (shell.player.playlist.currentEntry) {
@@ -798,24 +793,24 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   int playlistItemRating(int index) =>
-      shell.ratings.ratingOf(shell.player.playlist.entries[index].location);
+      shell.ratings.ratingOf(shell.player.playlist.entryAt(index).location);
 
   @override
   void ratePlaylistItem(int index, int stars) => unawaited(
-    shell.ratings.rate([shell.player.playlist.entries[index].location], stars),
+    shell.ratings.rate([shell.player.playlist.entryAt(index).location], stars),
   );
 
   @override
   int playlistItemLengthMs(int index) =>
-      shell.player.playlist.entries[index].duration?.inMilliseconds ?? -1;
+      shell.player.playlist.entryAt(index).duration?.inMilliseconds ?? -1;
 
   @override
   String playlistLocation(int index) =>
-      shell.player.playlist.entries[index].location;
+      shell.player.playlist.entryAt(index).location;
 
   @override
   String playlistMetadata(int index, String name) =>
-      _metadata(shell.player.playlist.entries[index], name);
+      _metadata(shell.player.playlist.entryAt(index), name);
 
   @override
   void removePlaylistItem(int index) => shell.player.playlist.removeAt({index});
@@ -858,10 +853,10 @@ class ShellWasabiHost implements WasabiHost {
     // A frame drawn over another window (the Apple-styled skin's player) focuses that
     // window; a closed window has no window to focus, and focusing it would
     // show it.
-    if (window == SkinWindow.main && shell.mainIsCompanion) {
+    if (window == SkinWindow.main && shell.windowOpenness.mainIsCompanion) {
       window = SkinWindow.pl;
     }
-    if (window == null || !shell.isOpen(window)) return;
+    if (window == null || !shell.windowOpenness.isOpen(window)) return;
     // As Windows' SetFocus: it moves the keyboard among the app's windows
     // but does not bring the app forward from behind another one (a skin's
     // timer focusing its frames would never let the user switch away), and
@@ -876,8 +871,7 @@ class ShellWasabiHost implements WasabiHost {
   int get playlistCurrent => shell.player.playlist.current;
 
   @override
-  bool isPlaylistSelected(int index) =>
-      shell.player.playlist.selected.contains(index);
+  bool isPlaylistSelected(int index) => shell.player.playlist.isSelected(index);
 
   /// The anchor of Shift-click range selections.
   int? _selectionAnchor;

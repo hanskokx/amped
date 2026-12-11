@@ -5,13 +5,18 @@ import "dart:io";
 import "package:amped_media_source/amped_media_source.dart";
 
 /// The server answered, but with an error (or something that isn't Plex).
-class PlexException implements Exception {
-  const PlexException(this.message);
+class PlexException extends SourceException {
+  const PlexException(super.message);
 
-  final String message;
+  const PlexException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+    super.reason,
+    super.path,
+  }) : super.problem();
 
-  @override
-  String toString() => "PlexException: $message";
+  PlexException.from(super.failure) : super.from();
 }
 
 /// A client for a Plex Media Server's music libraries, signed in with an
@@ -76,20 +81,24 @@ class PlexClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        await response.drain<void>();
-        throw const RemoteAuthException("The server refused the token.");
+        final said = await readServerMessage(response);
+        throw said == null
+            ? const RemoteAuthException.problem(SourceProblem.tokenRefused)
+            : RemoteAuthException(said);
       }
       if (response.statusCode != 200) {
-        await response.drain<void>();
-        throw PlexException("HTTP ${response.statusCode}");
+        throw PlexException.from(await failureOf(response, path: path));
       }
       return await response.transform(utf8.decoder).join();
     } on FormatException {
-      throw const PlexException("Not a Plex server.");
+      throw const PlexException.problem(
+        SourceProblem.notAServer,
+        subject: "Plex",
+      );
     } on SocketException catch (error) {
       throw PlexException(error.message);
     } on TimeoutException {
-      throw const PlexException("The server did not answer.");
+      throw const PlexException.problem(SourceProblem.noAnswer);
     } on HandshakeException catch (error) {
       throw PlexException(error.message);
     }
@@ -104,11 +113,17 @@ class PlexClient {
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic> ||
           decoded["MediaContainer"] is! Map<String, dynamic>) {
-        throw const PlexException("Not a Plex server.");
+        throw const PlexException.problem(
+          SourceProblem.notAServer,
+          subject: "Plex",
+        );
       }
       return decoded["MediaContainer"] as Map<String, dynamic>;
     } on FormatException {
-      throw const PlexException("Not a Plex server.");
+      throw const PlexException.problem(
+        SourceProblem.notAServer,
+        subject: "Plex",
+      );
     }
   }
 

@@ -1,20 +1,23 @@
 import "dart:async";
 
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
+import "package:amped/src/app/app_injector.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_menu_guide.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -49,18 +52,32 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    settings = MemoryKeyValueStore();
+    injector.registerSingleton<KeyValueStore>(settings);
     text = await AppLocalizations.delegate.load(const Locale("en"));
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      eqOpen: true,
+      plOpen: true,
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      player: phonePlayer,
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
-      sources: LibrarySourceManager(
-        local: MediaLibrary(),
-        credentials: _Credentials(),
-      ),
     );
   });
 
@@ -70,9 +87,13 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// Starts the app afresh, with what was saved before.
+  /// Starts the app afresh, with what was saved before, brought up to date as
+  /// a start does.
   Future<void> launch(WidgetTester tester, {Size size = _phone}) async {
     screen(tester, size);
+    await tester.runAsync(
+      () => AppInjector.migrateSettings(settings, mobileSettingsMigrations),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
       AmpedMobileApp(shell: shell, locale: const Locale("en")),
@@ -108,10 +129,26 @@ void main() {
   }
 
   Future<Set<String>> seen() async => {
-    ...?(await SharedPreferences.getInstance()).getStringList(
-      MobileMenuGuide.seenStepsKey,
-    ),
+    ...?settings.getStringList(MobileMenuGuide.seenStepsKey),
   };
+
+  /// Starts with [saved] settings, as an earlier run left them.
+  Future<void> seed(Map<String, Object> saved) async {
+    for (final MapEntry(:key, :value) in saved.entries) {
+      switch (value) {
+        case final bool v:
+          await settings.setBool(key, v);
+        case final int v:
+          await settings.setInt(key, v);
+        case final String v:
+          await settings.setString(key, v);
+        case final List<String> v:
+          await settings.setStringList(key, v);
+        default:
+          throw ArgumentError("$key: ${value.runtimeType}");
+      }
+    }
+  }
 
   // What is saved for each step; these never change once released.
   const menuId = "f31621a2-22f3-4edf-a40e-4ed303ab5c22";
@@ -403,15 +440,14 @@ void main() {
   });
 
   testWidgets("the first guide's progress carries over, once", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
+    await seed({MobileMenuGuide.legacyStepKey: 2});
     await launch(tester);
     expect(find.text(text.mobileMenuGuideResize), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList(MobileMenuGuide.seenStepsKey), [
+    expect(settings.getStringList(MobileMenuGuide.seenStepsKey), [
       menuId,
       arrangeId,
     ]);
-    expect(prefs.containsKey(MobileMenuGuide.legacyStepKey), isFalse);
+    expect(settings.containsKey(MobileMenuGuide.legacyStepKey), isFalse);
   });
 
   testWidgets("each step is saved as seen once it is left", (tester) async {
@@ -432,7 +468,7 @@ void main() {
 
   testWidgets("a step that is new shows by itself", (tester) async {
     // As if the guide had one more step than this one has seen.
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.seenStepsKey: [menuId, arrangeId, resizeId, shadeId],
     });
     await launch(tester);
@@ -442,7 +478,7 @@ void main() {
   });
 
   testWidgets("it can be shown again from the About screen", (tester) async {
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
@@ -464,7 +500,7 @@ void main() {
   testWidgets("one who finished the first guide sees only the new step", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.legacySeenKey: true,
     });
     await launch(tester);
@@ -474,7 +510,7 @@ void main() {
   });
 
   testWidgets("one who has seen every step sees none of it", (tester) async {
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
@@ -490,7 +526,7 @@ void main() {
       testWidgets("$way skips it at step ${reached + 1}, for good", (
         tester,
       ) async {
-        SharedPreferences.setMockInitialValues({
+        await seed({
           MobileMenuGuide.legacyStepKey: reached,
         });
         await launch(tester);
@@ -541,7 +577,7 @@ void main() {
     testWidgets("a $how playlist leaves no grip, and the guide says why", (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({
+      await seed({
         MobileMenuGuide.legacyStepKey: 2,
       });
       hide(shell);
@@ -563,7 +599,7 @@ void main() {
   testWidgets("without the playlist's grip, it points at the visualizer's", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
+    await seed({MobileMenuGuide.legacyStepKey: 2});
     shell
       ..setOpen(SkinWindow.pl, false)
       ..setOpen(SkinWindow.vis, true);
@@ -578,7 +614,7 @@ void main() {
   });
 
   testWidgets("it scrolls to a playlist moved off the screen", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
+    await seed({MobileMenuGuide.legacyStepKey: 1});
     shell
       ..setOpen(SkinWindow.library, true)
       ..setOpen(SkinWindow.albumArt, true)
@@ -603,7 +639,7 @@ void main() {
   });
 
   testWidgets("its marks follow other screens and orders", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
+    await seed({MobileMenuGuide.legacyStepKey: 1});
     await launch(tester);
     for (final size in const [
       Size(850, 400),
@@ -648,7 +684,7 @@ void main() {
 
   testWidgets("each step is read out, with its buttons", (tester) async {
     final semantics = tester.ensureSemantics();
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 1});
+    await seed({MobileMenuGuide.legacyStepKey: 1});
     await launch(tester);
     for (final read in [
       [text.mobileMenuGuideMove],
@@ -677,7 +713,7 @@ void main() {
   testWidgets("the double tap is shown a few times, then rests", (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 3});
+    await seed({MobileMenuGuide.legacyStepKey: 3});
     // Settling at all is what shows that it ends.
     await launch(tester);
     expect(demo, findsOneWidget);
@@ -690,21 +726,21 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 3});
+    await seed({MobileMenuGuide.legacyStepKey: 3});
     await launch(tester);
     expect(demo, findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets("the drag is shown a few times, then rests", (tester) async {
-    SharedPreferences.setMockInitialValues({MobileMenuGuide.legacyStepKey: 2});
+    await seed({MobileMenuGuide.legacyStepKey: 2});
     await launch(tester);
     expect(drag, findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets("what it says about shading is true", (tester) async {
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
@@ -870,7 +906,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    SharedPreferences.setMockInitialValues({
+    await seed({
       MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);

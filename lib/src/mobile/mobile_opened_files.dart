@@ -1,8 +1,8 @@
 import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 
-import "../player/playlist.dart";
 import "mobile_shell.dart";
 
 /// Takes the files other apps asked Amped to open, which the system's side

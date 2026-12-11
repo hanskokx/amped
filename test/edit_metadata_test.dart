@@ -1,8 +1,8 @@
 import "dart:io";
 
 import "package:amped/src/dialogs/edit_metadata_page.dart";
-import "package:amped/src/tags/tag_io.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

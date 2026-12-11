@@ -16,7 +16,6 @@ on:
       - packages/amped_vis_api/**
       - packages/amped_vis_studio/**
       - packages/amped_theme/**
-      - assets/visualizers/**
       - tool/release_json.sh
       - .github/workflows/website.yml
   workflow_dispatch:

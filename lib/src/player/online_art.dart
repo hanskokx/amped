@@ -1,12 +1,12 @@
 import "dart:async";
 import "dart:ui" as ui;
 
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
 
 import "album_art.dart";
-import "album_art_fetch.dart";
 import "player_state.dart";
-import "playlist.dart";
 
 /// The playing item's cover from iTunes ([fetchAlbumArt]), for a skin's
 /// notifier set to an "Internet" cover (the classic player's own looked it up online).

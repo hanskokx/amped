@@ -1,29 +1,29 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped/src/library/library_source_manager.dart";
-import "package:amped/src/library/media_library.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_opened_files.dart";
 import "package:amped/src/mobile/mobile_presets.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_vis_page.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/remote/remote_credentials.dart";
-import "package:amped/src/skin/skin_manager.dart";
-import "package:amped/src/vis/preset_store.dart";
-import "package:amped/src/vis/vis_about.dart";
-import "package:amped/src/vis/vis_settings.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
@@ -66,7 +66,11 @@ void main() {
   String? shared;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    if (injector.isRegistered<KeyValueStore>()) {
+      await injector.unregister<KeyValueStore>();
+    }
+    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_mobile_presets");
     calls.clear();
     opened = [];
@@ -80,16 +84,24 @@ void main() {
       }
       return null;
     });
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(),
+        credentials: _Credentials(),
+      ),
+    );
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
+      player: phonePlayer,
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
-      sources: LibrarySourceManager(
-        local: MediaLibrary(),
-        credentials: _Credentials(),
-      ),
       presetStore: PresetStore(
         folder: () async => Directory("${temp.path}/presets"),
       ),
@@ -531,9 +543,7 @@ void main() {
     final module = plugin.modules.single as VisTitledModule;
     final before = module.showTitle;
     Future<String?> saved() async =>
-        (await SharedPreferences.getInstance()).getString(
-          "amped.vis_config.${plugin.id}",
-        );
+        injector<KeyValueStore>().getString("amped.vis_config.${plugin.id}");
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,

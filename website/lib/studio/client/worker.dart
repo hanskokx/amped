@@ -2,17 +2,17 @@
 /// can't hold up the editor. It is the same engine the app runs in an isolate.
 library;
 
-import 'dart:convert';
-import 'dart:js_interop';
+import "dart:convert";
+import "dart:js_interop";
 
-import 'package:amped_preset/amped_preset.dart';
-import 'package:universal_web/web.dart' as web;
+import "package:amped_preset/amped_preset.dart";
+import "package:universal_web/web.dart" as web;
 
-import 'messages.dart';
+import "messages.dart";
 
 class _Context implements VisContext {
   @override
-  String title = '';
+  String title = "";
 
   @override
   int positionSeconds = 0;
@@ -34,24 +34,24 @@ void runWorker() {
     final message = event.data as Message;
     try {
       switch (message.t) {
-        case 'load':
+        case "load":
           run = message.run;
           plugin = null;
           final loaded = PresetVisPlugin(
-            'studio',
+            "studio",
             Preset.parse(message.source),
             clock: () => now,
           )..loadConfig(jsonDecode(message.config));
-          if (!loaded.modules.single.init(context)) throw StateError('The preset did not start.');
+          if (!loaded.modules.single.init(context)) throw StateError("The preset did not start.");
           plugin = loaded;
-          scope.postMessage(Message(t: 'loaded', run: run));
-        case 'frame':
+          scope.postMessage(Message(t: "loaded", run: run));
+        case "frame":
           final running = plugin;
           if (running == null || message.run != run) return;
           final watch = Stopwatch()..start();
           now = Duration(microseconds: (message.time * 1e6).round());
           context
-            ..title = message.title ?? ''
+            ..title = message.title ?? ""
             ..positionSeconds = message.position
             ..lengthSeconds = message.length;
           final module = running.modules.single as VisTitledModule;
@@ -80,7 +80,7 @@ void runWorker() {
           final pixels = target.pixels.buffer.asUint8List().sublist(0).buffer.toJS;
           scope.postMessage(
             Message(
-              t: 'picture',
+              t: "picture",
               run: run,
               pixels: pixels,
               width: target.width,
@@ -103,7 +103,7 @@ void runWorker() {
     } on Object catch (error) {
       // Without an answer the page would wait for this one for good.
       plugin = null;
-      scope.postMessage(Message(t: 'failed', run: message.run, reason: '$error'));
+      scope.postMessage(Message(t: "failed", run: message.run, reason: "$error"));
     }
   }).toJS;
 }

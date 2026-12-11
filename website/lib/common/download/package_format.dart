@@ -1,15 +1,15 @@
-import 'package:jaspr/jaspr.dart';
+import "package:jaspr/jaspr.dart";
 
 enum PackageFormat {
-  exe('Installer (.exe)'),
-  dmg('Disk image (.dmg)'),
-  ipa('IPA (.ipa)'),
-  apk('APK (.apk)'),
-  appImage('AppImage'),
-  deb('.deb'),
-  rpm('.rpm'),
-  flatpak('Flatpak'),
-  source('Source code (.tar.gz)');
+  exe("Installer (.exe)"),
+  dmg("Disk image (.dmg)"),
+  ipa("IPA (.ipa)"),
+  apk("APK (.apk)"),
+  appImage("AppImage"),
+  deb(".deb"),
+  rpm(".rpm"),
+  flatpak("Flatpak"),
+  source("Source code (.tar.gz)");
 
   final String label;
   const PackageFormat(this.label);

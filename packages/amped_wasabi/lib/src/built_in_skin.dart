@@ -4,9 +4,13 @@ import "package:flutter/services.dart";
 import "wasabi_archive.dart";
 
 abstract final class AmpedModernSkinLoader {
+  /// Where the package keeps its skin archives, as the asset manifest lists
+  /// them.
+  static const String assetFolder = "packages/amped_wasabi/assets/skins/";
+
   /// Loads the built-in modern skins bundled with the application.
   ///
-  /// Every `.wal` asset in the application's `assets/skins` folder is keyed by
+  /// Every `.wal` asset in the package's `assets/skins` folder is keyed by
   /// its `<skininfo><name>`, or by its file name when the archive declares no
   /// name. The archive bytes travel with their [SkinFormat] so the composition
   /// root does not have to guess which renderer they belong to.
@@ -26,9 +30,9 @@ abstract final class AmpedModernSkinLoader {
     return skins;
   }
 
-  /// Whether [asset] is a modern skin archive in the application's assets.
+  /// Whether [asset] is a modern skin archive in the package's assets.
   static bool _isSkinAsset(String asset) =>
-      asset.startsWith("assets/skins/") && SkinFileType.wal.matches(asset);
+      asset.startsWith(assetFolder) && SkinFileType.wal.matches(asset);
 
   /// The name to use for [asset] when its archive declares none.
   static String _assetName(String asset) {

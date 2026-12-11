@@ -1,33 +1,35 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart" show AppDestination;
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show wasabiSelectColorTheme, wasabiShareColorTheme, wasabiSharesColorTheme;
 import "package:flutter/services.dart";
 
-import "../skin/skin_views.dart";
-import "amped_dialog.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
+import "window_hosts.dart";
 
 /// The native menu bar (macOS) and tray's side of the shell: what its items
 /// ask the app to do, and what the shell tells it to show.
 class ShellMenuBar {
   ShellMenuBar(this.shell);
 
-  final AmpedShell shell;
+  final MenuBarShell shell;
 
   Future<dynamic> handleCall(MethodCall call) async {
     switch (call.method) {
       case "toggleWindow":
         final key = call.arguments as String;
         for (final window in SkinWindow.values) {
-          if (window.key == key) shell.toggle(window);
+          if (window.key == key) shell.windowOpenness.toggle(window);
         }
       case "showMainWindow":
-        shell.showFromTray();
-        shell.setOpen(SkinWindow.main, true);
+        shell.tray.showFromTray();
+        shell.windowOpenness.setOpen(SkinWindow.main, true);
         shell.dock.nativeWindowOf(SkinWindow.main)?.focus();
       case "toggleAlwaysOnTop":
         shell.player.toggleAlwaysOnTop();
@@ -47,8 +49,8 @@ class ShellMenuBar {
           play: true,
         );
       case "notificationClicked":
-        await shell.notifications.clicked(
-          (call.arguments as List).cast<String>(),
+        shell.notifications.add(
+          NotificationsClicked((call.arguments as List).cast<String>()),
         );
       case "remoteCommand":
         final args = call.arguments as Map;
@@ -80,13 +82,17 @@ class ShellMenuBar {
           share: !wasabiSharesColorTheme(shell.wasabiHost),
         );
       case "preferences":
-        shell.dialogManager.open(AmpedDialog.preferences);
+        shell.navigator.open(AppDestination.preferences);
       case "about":
-        shell.dialogManager.open(AmpedDialog.about);
+        shell.navigator.open(AppDestination.about);
+      case "reportBug":
+        await shell.requests.reportBug(
+          locale: shell.localizations.localeName,
+        );
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
-        if (shell.holdQuit()) return false;
-        await shell.quit();
+        if (shell.quitSequence.hold()) return false;
+        await shell.quitSequence.quit();
     }
   }
 
@@ -106,7 +112,7 @@ class ShellMenuBar {
   void syncSoon() => unawaited(sync());
 
   Future<void> sync() async {
-    shell.refreshSystemTrayMenu();
+    shell.tray.refresh();
     try {
       if (Platform.isMacOS) {
         await ampedChannel.invokeMethod("setNativeMenuLabels", {
@@ -132,6 +138,7 @@ class ShellMenuBar {
             "doubleSizeMode": shell.localizations.doubleSizeMode,
             "quit": shell.localizations.quit,
             "ampedTagline": shell.localizations.ampedTagline,
+            "aboutReportBug": shell.localizations.aboutReportBug,
             "macAboutMenu": shell.localizations.macAboutMenu,
             "macHideMenu": shell.localizations.macHideMenu,
             "macQuitMenu": shell.localizations.macQuitMenu,
@@ -149,7 +156,7 @@ class ShellMenuBar {
           {
             "key": window.key,
             "title": container.name,
-            "open": shell.isOpen(window),
+            "open": shell.windowOpenness.isOpen(window),
           },
         for (final (window, shortcut) in _menuBarWindows)
           if (window != SkinWindow.thinger ||
@@ -157,7 +164,7 @@ class ShellMenuBar {
             {
               "key": window.key,
               "title": AmpedMenus.windowLabel(window, shell.localizations),
-              "open": shell.isOpen(window),
+              "open": shell.windowOpenness.isOpen(window),
               "shortcut": ?shortcut,
             },
       ]);

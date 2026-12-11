@@ -2,12 +2,12 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/player/video_cast.dart";
 import "package:amped/src/player/video_engine.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Audio extends AudioEngine {
   @override
@@ -158,12 +158,15 @@ void main() {
     late PlayerState player;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
       dir = Directory.systemTemp.createTempSync("video_cast_test");
       final clip = (File("${dir.path}/clip.mp4")..createSync()).path;
       video = _Video();
       device = _Device();
-      player = PlayerState(engine: _Audio(), video: video)..cast = device;
+      player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: _Audio(),
+        video: video,
+      )..cast = device;
       await player.playlist.add([clip]);
       await player.playIndex(0);
       device.running = true;

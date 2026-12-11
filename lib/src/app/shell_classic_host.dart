@@ -1,19 +1,20 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart" show AppDestination;
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../player/player_state.dart";
-import "../skin/skin_views.dart";
-import "amped_dialog.dart";
 import "amped_menus.dart";
-import "amped_shell.dart";
+import "window_hosts.dart";
 
-/// What the classic skin windows need from the app, over [AmpedShell].
+/// What the classic skin windows need from the app, over [WindowsHost].
 class ShellClassicHost implements ClassicHost {
   ShellClassicHost(this.shell);
 
-  final AmpedShell shell;
+  final ClassicShell shell;
 
   late final Listenable _changes = Listenable.merge([shell, shell.dock]);
 
@@ -50,10 +51,11 @@ class ShellClassicHost implements ClassicHost {
   void resize(SkinWindow window, Size size) => shell.resize(window, size);
 
   @override
-  void setOpen(SkinWindow window, bool open) => shell.setOpen(window, open);
+  void setOpen(SkinWindow window, bool open) =>
+      shell.windowOpenness.setOpen(window, open);
 
   @override
-  void toggle(SkinWindow window) => shell.toggle(window);
+  void toggle(SkinWindow window) => shell.windowOpenness.toggle(window);
 
   @override
   bool isWindowVisible(SkinWindow window) => shell.dock.isVisible(window);
@@ -79,32 +81,32 @@ class ShellClassicHost implements ClassicHost {
       ClassicMenu.eqPresets => AmpedMenus.eqPresets(shell),
       ClassicMenu.playlistContext => AmpedMenus.playlistContext(shell),
       ClassicMenu.playlistAdd => AmpedMenus.playlistAdd(shell),
-      ClassicMenu.playlistRemove => AmpedMenus.playlistRemove(
+      ClassicMenu.playlistRemove => PlaylistMenu.remove(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistRemoveMisc => AmpedMenus.playlistRemoveMisc(
+      ClassicMenu.playlistRemoveMisc => PlaylistMenu.removeMisc(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistSelect => AmpedMenus.playlistSelect(
+      ClassicMenu.playlistSelect => PlaylistMenu.select(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistMisc => AmpedMenus.playlistMisc(
+      ClassicMenu.playlistMisc => PlaylistMenu.misc(
         playlist,
         shell.localizations,
         onFileInfo: shell.requests.showSelectedFileInfo,
       ),
-      ClassicMenu.playlistFileInfo => AmpedMenus.playlistFileInfo(
+      ClassicMenu.playlistFileInfo => PlaylistMenu.fileInfo(
         shell.localizations,
         onFileInfo: shell.requests.showSelectedFileInfo,
       ),
-      ClassicMenu.playlistSort => AmpedMenus.playlistSort(
+      ClassicMenu.playlistSort => PlaylistMenu.sort(
         playlist,
         shell.localizations,
       ),
-      ClassicMenu.playlistMiscOptions => AmpedMenus.playlistMiscOptions(
+      ClassicMenu.playlistMiscOptions => PlaylistMenu.miscOptions(
         playlist,
         shell.localizations,
       ),
@@ -137,10 +139,10 @@ class ShellClassicHost implements ClassicHost {
   Future<void> saveList() => shell.files.saveList();
 
   @override
-  void minimize() => shell.minimize();
+  void minimize() => shell.skinnedWindows.minimize();
 
   @override
-  Future<void> quit() => shell.quit();
+  Future<void> quit() => shell.quitSequence.quit();
 
   @override
   void closeMainWindow() => shell.closeMainWindow();
@@ -149,7 +151,7 @@ class ShellClassicHost implements ClassicHost {
   void clickClassicVis() => shell.clickClassicVis();
 
   @override
-  void showAbout() => shell.dialogManager.open(AmpedDialog.about);
+  void showAbout() => shell.navigator.open(AppDestination.about);
 
   @override
   void showFileInfo() => shell.requests.showCurrentFileInfo();

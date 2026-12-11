@@ -17,7 +17,7 @@ The engine of Amped's visualizer presets. It is pure Dart, with no Flutter,
 - `formatPreset` lays a preset out the usual way, `highlightPreset` says how
   to color it, and `presetErrorHelp` says what to do about an error.
 - `bundledPresets` lists the presets in
-  [`assets/visualizers`](../../assets/visualizers).
+  [`assets/visualizers`](assets/visualizers).
 
 ## Web builds
 

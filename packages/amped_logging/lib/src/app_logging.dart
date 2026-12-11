@@ -19,7 +19,7 @@ abstract class AppLogging {
   static Future<void> init() async {
     Arcane.logger.reset();
     Arcane.logger.interceptors.add(redactingInterceptor);
-    await Arcane.logger.registerInterface(const ConsoleInterface());
+    await Arcane.logger.registerInterface(ConsoleInterface());
     recent.clear();
     await Arcane.logger.registerInterface(recent);
     _routeDebugPrint();

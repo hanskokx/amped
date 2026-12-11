@@ -1,7 +1,7 @@
-import 'package:amped_website/common/styles/colors.dart';
-import 'package:amped_website/common/styles/linear_gradient.dart';
-import 'package:jaspr/dom.dart';
-import 'package:jaspr/jaspr.dart';
+import "package:amped_website/common/styles/colors.dart";
+import "package:amped_website/common/styles/linear_gradient.dart";
+import "package:jaspr/dom.dart";
+import "package:jaspr/jaspr.dart";
 
 /// The cover over a running picture that pauses it. All of it is the button,
 /// so a tap anywhere pauses. Pointed at, the picture dims and a round button
@@ -23,27 +23,27 @@ class PauseOverlay extends StatelessComponent {
   Component build(BuildContext context) {
     return button(
       id: id,
-      classes: 'pause-overlay',
+      classes: "pause-overlay",
       type: ButtonType.button,
-      attributes: {'aria-pressed': '$paused', 'aria-label': 'Pause the visualizer'},
+      attributes: {"aria-pressed": "$paused", "aria-label": "Pause the visualizer"},
       onClick: onClick,
-      [
-        span(classes: 'pause-button', attributes: {'aria-hidden': 'true'}, [i([]), i([])]),
+      const [
+        span(classes: "pause-button", attributes: {"aria-hidden": "true"}, [i([]), i([])]),
       ],
     );
   }
 
   @css
   static List<StyleRule> get styles => [
-    css('.pause-overlay').styles(
+    css(".pause-overlay").styles(
       display: Display.flex,
-      position: Position.absolute(top: Unit.zero, right: Unit.zero, bottom: Unit.zero, left: Unit.zero),
+      position: const Position.absolute(top: Unit.zero, right: Unit.zero, bottom: Unit.zero, left: Unit.zero),
       padding: Spacing.zero,
       border: Border.none,
       opacity: 0,
       backdropFilter: Filter.blur(8.px),
       cursor: Cursor.pointer,
-      transition: Transition('opacity', duration: _fade, curve: Curve.ease),
+      transition: const Transition("opacity", duration: _fade, curve: Curve.ease),
       justifyContent: JustifyContent.center,
       alignItems: AlignItems.center,
       backgroundColor: AppColors.background.withOpacity(0.45),
@@ -55,7 +55,7 @@ class PauseOverlay extends StatelessComponent {
     ).styles(opacity: 1),
 
     // The round button, colored like the equalizer bars.
-    css('.pause-button').styles(
+    css(".pause-button").styles(
       display: Display.flex,
       width: 76.px,
       height: 76.px,
@@ -64,19 +64,19 @@ class PauseOverlay extends StatelessComponent {
         offsetX: Unit.zero,
         offsetY: 10.px,
         blur: 36.px,
-        color: Color.rgba(139, 77, 255, 0.55),
+        color: const Color.rgba(139, 77, 255, 0.55),
       ),
-      transition: Transition('transform', duration: _fade, curve: Curve.ease),
+      transition: const Transition("transform", duration: _fade, curve: Curve.ease),
       justifyContent: JustifyContent.center,
       alignItems: AlignItems.center,
       gap: Gap.all(7.px),
       backgroundImage: LinearGradientStyle(angle: 135.deg, stops: [AppColors.hot, AppColors.accent]),
     ),
-    css('.pause-overlay:hover .pause-button, .pause-overlay:focus-visible .pause-button').styles(
-      transform: Transform.scale(1.08),
+    css(".pause-overlay:hover .pause-button, .pause-overlay:focus-visible .pause-button").styles(
+      transform: const Transform.scale(1.08),
     ),
     // Pause is two bars...
-    css('.pause-button i').styles(
+    css(".pause-button i").styles(
       width: 7.px,
       height: 26.px,
       radius: BorderRadius.circular(3.px),
@@ -87,8 +87,8 @@ class PauseOverlay extends StatelessComponent {
       width: 24.px,
       height: 28.px,
       margin: Margin.only(left: 5.px),
-      radius: BorderRadius.circular(Unit.zero),
-      raw: {'clip-path': 'polygon(0 0, 100% 50%, 0 100%)'},
+      radius: const BorderRadius.circular(Unit.zero),
+      raw: {"clip-path": "polygon(0 0, 100% 50%, 0 100%)"},
     ),
     css('.pause-overlay[aria-pressed="true"] .pause-button i:last-child').styles(display: Display.none),
   ];
