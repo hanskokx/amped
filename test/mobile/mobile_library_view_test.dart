@@ -8,6 +8,7 @@ import "package:amped/src/mobile/mobile_library_frame.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_preferences_page.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
@@ -154,17 +155,21 @@ void main() {
     )).id;
     home = await add("Home");
     other = await add("Away");
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      playlist: Playlist()..tagCache = MemoryTagCache(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     shell = MobileShell(
-      player: PlayerState(
-        store: MemoryKeyValueStore(),
-        engine: AudioEngine(),
-        playlist: Playlist()..tagCache = MemoryTagCache(),
-      ),
+      player: phonePlayer,
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
-      sources: sources,
     );
     await sources.open(home);
   });
@@ -365,11 +370,11 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -383,11 +388,11 @@ void main() {
     tester,
   ) async {
     final bridge = _DeniedBridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -512,11 +517,11 @@ void main() {
 
   testWidgets("on Android, Add folder ends the Library tab", (tester) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: FolderMusic(bridge, store: settings),
       bridge: bridge,
     );
@@ -527,11 +532,11 @@ void main() {
 
   testWidgets("iOS offers no folders for its library", (tester) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -544,11 +549,11 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -575,11 +580,11 @@ void main() {
     final folder = Directory.systemTemp.createTempSync("EmptyFolder");
     addTearDown(() => folder.deleteSync(recursive: true));
     final song = File("${folder.path}/notes.txt")..writeAsStringSync("x");
+    MobileServices.register(player: shell.player, sources: sources);
     shell = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
       music: music,
       bridge: bridge,
     );
@@ -953,11 +958,11 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, chip(other));
+    MobileServices.register(player: shell.player, sources: sources);
     final next = MobileShell(
       player: shell.player,
       skins: shell.skins,
       localizations: text,
-      sources: sources,
     );
     await tester.runAsync(next.readLibraryViewSettings);
     expect(next.libraryViewSettings?.sourceId, other);

@@ -23,6 +23,7 @@ import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
 import "mobile_player_screen.dart";
+import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
 
@@ -65,6 +66,7 @@ Future<void> runAmpedMobile() async {
   await player.loadClassicVis();
   unawaited(player.engine.init());
 
+  MobileServices.register(player: player);
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(
@@ -81,6 +83,7 @@ Future<void> runAmpedMobile() async {
   await _startMediaSession(shell);
   runApp(
     ArcaneApp(
+      services: MobileServices.services,
       builder: (_, _) => AmpedMobileApp(shell: shell, locale: locale),
     ),
   );

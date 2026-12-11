@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped/src/mobile/mobile_file_info.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart" show AudioEngine;
 import "package:amped/src/player/player_state.dart";
@@ -46,15 +47,22 @@ void main() {
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    shell = MobileShell(
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
-      skins: _Skins(),
-      localizations: text,
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
         store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(),
+      localizations: text,
     );
   });
 

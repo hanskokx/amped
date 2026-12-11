@@ -68,7 +68,7 @@ A service is a singleton `ArcaneService` that holds information several features
 
 There is exactly one `ArcaneApp`, at the top of the app and outside the window views. Arcane keeps one process-wide registry, so a second `ArcaneApp` would overwrite it and clear it when any window closed.
 
-Playback, the library, skins and storage are services. `DesktopServices.register` (`lib/src/app/desktop_services.dart`) builds the shared ones once and registers them with the injector. A service that renders or tracks something many times a second (`VisHost`, the player's position) keeps that state in a `ValueListenable`, not in a Bloc.
+Playback, the library, skins and storage are services. `DesktopServices.register` (`lib/src/app/desktop_services.dart`) and `MobileServices.register` (`lib/src/mobile/mobile_services.dart`) build the shared ones once and register them with the injector. A shell takes its services from the injector and never builds its own. A service that renders or tracks something many times a second (`VisHost`, the player's position) keeps that state in a `ValueListenable`, not in a Bloc.
 
 ## Dependency injection
 
@@ -204,7 +204,6 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 
 These are open and are the next work, in no particular order.
 
-- The phone shell still builds its own sources, ratings and play counts instead of taking them from the injector.
 - The shells implement the narrow contracts one member at a time; pointing the contracts at the pieces themselves would remove those delegates.
 - Preferences pages are composed by hand; a registration API where each feature contributes its page is not built. The Video and Playback pages are written against `PlayerState`, which is not a feature.
 - `SkinManager.load` keeps a fallback for the classic skin's old name, because a settings step on the store alone cannot check a saved name against the skin registry.

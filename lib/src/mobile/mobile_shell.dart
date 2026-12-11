@@ -22,6 +22,7 @@ import "../app/playlist_persistence.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/player_state.dart";
+import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
 import "background_refresh.dart";
 import "device_bridge.dart";
@@ -53,7 +54,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     required this.skins,
     required this.localizations,
     PlaylistPersistence? persistence,
-    LibrarySourceManager? sources,
     DeviceBridge? bridge,
     DeviceMusic? music,
     this._presetStore,
@@ -65,7 +65,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
              player,
              injector<KeyValueStore>(),
            ) {
-    this.sources = sources ?? _makeSources();
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
     player.addListener(playbackSources.loadPlayingRating);
@@ -92,28 +91,17 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   final PlaylistPersistence persistence;
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
-  late final LibrarySourceManager sources;
+  final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
-  late final Ratings ratings = Ratings(
-    () => switch (player.playlist.tagCache) {
-      final RatingStore store => store,
-      _ => null,
-    },
-    servers: sources,
-  );
+  final Ratings ratings = injector<Ratings>();
 
   /// The playlists kept by name, in the tag cache's database.
-  final SavedPlaylists savedPlaylists = SavedPlaylists();
+  final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
   /// How often things were played, for the Media Library's statistics.
-  late final PlayStats playStats = PlayStats(
-    () => switch (player.playlist.tagCache) {
-      final PlayStatsStore store => store,
-      _ => null,
-    },
-  );
+  final PlayStats playStats = injector<PlayStats>();
 
   /// How the Media Library was left.
   late final LibraryBrowserBloc libraryBrowser = LibraryBrowserBloc(
@@ -190,7 +178,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player: player,
     sources: sources,
     music: _musicOverride,
-    keepTags: _keepSourceTags,
+    keepTags: player.keepSourceTags,
     accessNeeded: _accessNeeded,
   );
 
@@ -265,23 +253,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// didn't take it.
   Future<void> rate(List<String> locations, int stars) =>
       playbackSources.rate(locations, stars);
-
-  LibrarySourceManager _makeSources() => LibrarySourceManager(
-    local: MediaLibrary(),
-    credentials: SecureCredentialStore(),
-    store: injector<KeyValueStore>(),
-    // The playlist takes the titles of source tracks from the tag cache.
-    onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
-    progressStore: () => switch (player.playlist.tagCache) {
-      final ProgressStore store => store,
-      _ => null,
-    },
-  );
-
-  Future<void> _keepSourceTags(List<TrackTags> tracks) async {
-    await player.playlist.tagCache?.store(tracks);
-    await player.playlist.takeSourceTags();
-  }
 
   /// What the player asks of the sources: ratings, where an episode was left
   /// off, counting plays.
@@ -403,9 +374,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
-    ratings.dispose();
-    savedPlaylists.dispose();
-    playStats.dispose();
     music?.dispose();
     _albumArt?.dispose();
     windows.dispose();

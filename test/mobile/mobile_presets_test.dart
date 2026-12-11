@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_opened_files.dart";
 import "package:amped/src/mobile/mobile_presets.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_vis_page.dart";
 import "package:amped/src/player/audio_engine.dart";
@@ -83,17 +84,24 @@ void main() {
       }
       return null;
     });
-    shell = MobileShell(
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
-      skins: _Skins(
-        ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
-      ),
-      localizations: await AppLocalizations.delegate.load(const Locale("en")),
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
         store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(
+        ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
+      ),
+      localizations: await AppLocalizations.delegate.load(const Locale("en")),
       presetStore: PresetStore(
         folder: () async => Directory("${temp.path}/presets"),
       ),

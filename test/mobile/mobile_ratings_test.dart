@@ -1,5 +1,6 @@
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -121,15 +122,19 @@ void main() {
     skins = _Skins(
       ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
     );
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      playlist: Playlist()..tagCache = MemoryTagCache(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     shell = MobileShell(
-      player: PlayerState(
-        store: MemoryKeyValueStore(),
-        engine: AudioEngine(),
-        playlist: Playlist()..tagCache = MemoryTagCache(),
-      ),
+      player: phonePlayer,
       skins: skins,
       localizations: text,
-      sources: sources,
     );
     await sources.open(source);
   });
@@ -227,11 +232,18 @@ void main() {
     await tester.runAsync(() async {
       await sources.restore();
     });
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+    MobileServices.register(
+      player: phonePlayer,
+      sources: sources,
+    );
     final again = MobileShell(
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      player: phonePlayer,
       skins: skins,
       localizations: text,
-      sources: sources,
     );
     await tester.pumpWidget(
       MaterialApp(

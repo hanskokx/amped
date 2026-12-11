@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/mobile/mobile_files.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -40,19 +41,23 @@ void main() {
     Playlist.takesSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
-    shell = MobileShell(
-      player: PlayerState(
-        store: MemoryKeyValueStore(),
-        engine: AudioEngine(),
-        playlist: Playlist()..tagCache = cache,
-      ),
-      skins: _Skins(),
-      localizations: await AppLocalizations.delegate.load(const Locale("en")),
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      playlist: Playlist()..tagCache = cache,
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
         store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(),
+      localizations: await AppLocalizations.delegate.load(const Locale("en")),
     )..supportFolder = () async => root.path;
     await shell.savedPlaylists.open(cache);
   });

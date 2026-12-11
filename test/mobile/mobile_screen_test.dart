@@ -2,6 +2,7 @@ import "package:amped/src/dialogs/dialog_theme.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_backdrop.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -59,22 +60,26 @@ void main() {
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    shell = MobileShell(
-      player: PlayerState(
-        store: MemoryKeyValueStore(),
-        engine: AudioEngine(),
-        eqOpen: true,
-        plOpen: true,
-      ),
-      skins: _Skins(
-        ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
-      ),
-      localizations: text,
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      eqOpen: true,
+      plOpen: true,
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
         store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(
+        ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
+      ),
+      localizations: text,
     );
   });
 
@@ -412,20 +417,24 @@ PointList=0,0, 100,0, 100,14, 0,14
       regions: regions,
       regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
     );
-    shell = MobileShell(
-      player: PlayerState(
-        store: MemoryKeyValueStore(),
-        engine: AudioEngine(),
-        eqOpen: true,
-        plOpen: true,
-      ),
-      skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
-      localizations: text,
+    final phonePlayer = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+      eqOpen: true,
+      plOpen: true,
+    );
+    MobileServices.register(
+      player: phonePlayer,
       sources: LibrarySourceManager(
         store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
+    );
+    shell = MobileShell(
+      player: phonePlayer,
+      skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
+      localizations: text,
     );
     await pump(tester);
 

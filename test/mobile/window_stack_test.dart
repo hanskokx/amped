@@ -1,4 +1,5 @@
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
 import "package:amped/src/mobile/mobile_window_stack_view.dart";
@@ -329,21 +330,27 @@ void main() {
     late MobileShell shell;
     late AppLocalizations text;
 
-    MobileShell makeShell(ClassicSkinData skin) => MobileShell(
-      player: PlayerState(
+    MobileShell makeShell(ClassicSkinData skin) {
+      final player = PlayerState(
         store: MemoryKeyValueStore(),
         engine: AudioEngine(),
         eqOpen: true,
         plOpen: true,
-      ),
-      skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
-      localizations: text,
-      sources: LibrarySourceManager(
-        store: settings,
-        local: MediaLibrary(),
-        credentials: _Credentials(),
-      ),
-    );
+      );
+      MobileServices.register(
+        player: player,
+        sources: LibrarySourceManager(
+          store: settings,
+          local: MediaLibrary(),
+          credentials: _Credentials(),
+        ),
+      );
+      return MobileShell(
+        player: player,
+        skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
+        localizations: text,
+      );
+    }
 
     late ClassicSkinData skin;
 
