@@ -52,6 +52,7 @@ import "modern_host.dart";
 import "modern_video.dart";
 import "now_playing.dart";
 import "playlist_persistence.dart";
+import "quit_sequence.dart";
 import "shell_classic_host.dart";
 import "shell_library_menu_actions.dart";
 import "shell_menu_bar.dart";
@@ -61,6 +62,7 @@ import "shell_tray_host.dart";
 import "skin_installer.dart";
 import "skinned_windows.dart";
 import "startup_guard.dart";
+import "startup_recovery.dart";
 import "tag_actions.dart";
 import "tray_popup.dart";
 import "video_window.dart";
@@ -1564,28 +1566,24 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   void minimize() => skinnedWindows.minimize();
 
+  /// How the app ends.
+  late final QuitSequence quitSequence = QuitSequence(
+    dialogs: dialogManager,
+    studio: () => studio,
+    save: _saveForQuit,
+    exit: () => exit(0),
+  );
+
   /// Whether quitting must wait: the studio has unsaved changes, which it
   /// is then brought forward to ask about, quitting once that is answered.
   @override
-  bool holdQuit() {
-    final studio = this.studio;
-    if (_quitConfirmed || studio == null || !studio.hasUnsaved) return false;
-    dialogManager.open(AmpedDialog.visStudio);
-    unawaited(() async {
-      if (!await studio.confirmLeaving()) return;
-      _quitConfirmed = true;
-      await quit();
-    }());
-    return true;
-  }
-
-  /// Whether the studio's unsaved changes were answered for the quit.
-  bool _quitConfirmed = false;
+  bool holdQuit() => quitSequence.hold();
 
   /// Saves the window layout and the playlist, and quits.
   @override
-  Future<void> quit() async {
-    if (holdQuit()) return;
+  Future<void> quit() => quitSequence.quit();
+
+  Future<void> _saveForQuit() async {
     // A quit is not a crash, however soon after the start.
     await startupGuard?.finish();
     _scripts?.quitting();
@@ -1595,7 +1593,6 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     await persistence.savePlaylist(player.playlist);
     // Scripts save their settings as they unload.
     _stopScripts();
-    exit(0);
   }
 
   // --- Starting ----------------------------------------------------------------
@@ -1603,48 +1600,24 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// Watches over the start, and over a skin that is tried again.
   StartupGuard? startupGuard;
 
-  /// Whether anything is saved for the skin a safe start left off.
-  bool skippedSkinHasSettings = false;
+  /// What is asked, and done about the answer, after a safe start.
+  late final StartupRecovery startupRecovery = StartupRecovery(
+    skins: skins,
+    dialogs: dialogManager,
+    store: injector<KeyValueStore>(),
+    guard: () => startupGuard,
+    saveActiveSkin: PlayerState.saveActiveSkin,
+  );
 
-  /// The skins other than [skin], whose settings a reset must leave alone.
-  Iterable<String> _skinsBeside(String skin) => [
-    for (final info in skins.skins)
-      if (info.name != skin) info.name,
-  ];
+  /// Whether anything is saved for the skin a safe start left off.
+  bool get skippedSkinHasSettings => startupRecovery.skippedSkinHasSettings;
 
   /// Asks what to go on with after a safe start.
-  Future<void> offerStartupRecovery() async {
-    final skipped = skins.skippedSkin;
-    if (skipped == null) return;
-    skippedSkinHasSettings = SkinSettings.any(
-      injector<KeyValueStore>(),
-      skipped.name,
-      others: _skinsBeside(skipped.name),
-    );
-    dialogManager.open(AmpedDialog.startupRecovery);
-  }
+  Future<void> offerStartupRecovery() => startupRecovery.offer();
 
   /// After a safe start: goes on as [choice] says.
-  Future<void> answerStartupRecovery(StartupRecoveryChoice choice) async {
-    final skipped = skins.skippedSkin;
-    dialogManager.close(AmpedDialog.startupRecovery);
-    if (skipped == null) return;
-    skins.skippedSkin = null;
-    if (choice == StartupRecoveryChoice.keep) {
-      await PlayerState.saveActiveSkin(skins.active.name);
-      return;
-    }
-    if (choice == StartupRecoveryChoice.resetAndRetry) {
-      await SkinSettings.reset(
-        injector<KeyValueStore>(),
-        skipped.name,
-        others: _skinsBeside(skipped.name),
-      );
-    }
-    await startupGuard?.begin();
-    await skins.apply(skipped);
-    startupGuard?.settle();
-  }
+  Future<void> answerStartupRecovery(StartupRecoveryChoice choice) =>
+      startupRecovery.answer(choice);
 
   // --- Visualization ----------------------------------------------------------
 

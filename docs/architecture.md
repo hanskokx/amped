@@ -438,3 +438,15 @@ on the phone's navigator and remembers it, so opening it twice shows one page.
 `AmpedShell` and `MobileShell` each expose `navigator`, and the menus,
 shortcuts and hosts that used to open the dialogs by name ask it instead.
 More destinations are added as flows need to be started from another flow.
+
+## `StartupRecovery` and `QuitSequence`
+
+Two more pieces left `AmpedShell`, both about how the app starts and ends.
+`StartupRecovery` (`lib/src/app/startup_recovery.dart`) asks what to do after a
+start that didn't finish (keep what runs, try the skin again, or reset its
+settings first) and carries out the answer. `QuitSequence`
+(`lib/src/app/quit_sequence.dart`) holds the quit while the visualizer studio
+has unsaved work, then saves and exits; the save and the exit are passed in, so
+the sequence is tested without ending the test process. The shell keeps
+`quit`, `holdQuit`, `offerStartupRecovery` and `answerStartupRecovery` as
+delegates, and what the quit saves stays in the shell for now.

@@ -1,0 +1,83 @@
+import "package:amped/src/app/dialog_manager.dart";
+import "package:amped/src/app/quit_sequence.dart";
+import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
+import "package:flutter_test/flutter_test.dart";
+
+class _Dialogs implements DialogManager {
+  final List<AmpedDialog> opened = [];
+
+  @override
+  void open(AmpedDialog dialog) => opened.add(dialog);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Studio implements StudioController {
+  _Studio({required this.unsaved, required this.leave});
+
+  final bool unsaved;
+  final bool leave;
+
+  @override
+  bool get hasUnsaved => unsaved;
+
+  @override
+  Future<bool> confirmLeaving() async => leave;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late _Dialogs dialogs;
+  late List<String> steps;
+
+  QuitSequence sequence(StudioController? studio) => QuitSequence(
+    dialogs: dialogs,
+    studio: () => studio,
+    save: () async => steps.add("saved"),
+    exit: () => steps.add("exited"),
+  );
+
+  setUp(() {
+    dialogs = _Dialogs();
+    steps = [];
+  });
+
+  test("with nothing unsaved the app saves and then exits", () async {
+    await sequence(null).quit();
+
+    expect(steps, ["saved", "exited"]);
+    expect(dialogs.opened, isEmpty);
+  });
+
+  test("a studio with no unsaved work does not hold the quit", () async {
+    final quitting = sequence(_Studio(unsaved: false, leave: true));
+
+    expect(quitting.hold(), isFalse);
+    await quitting.quit();
+
+    expect(steps, ["saved", "exited"]);
+  });
+
+  test("unsaved work holds the quit and shows the studio", () async {
+    final quitting = sequence(_Studio(unsaved: true, leave: false));
+
+    await quitting.quit();
+    await pumpEventQueue();
+
+    expect(steps, isEmpty);
+    expect(dialogs.opened, [AmpedDialog.visStudio]);
+  });
+
+  test("once leaving is confirmed the quit goes on", () async {
+    final quitting = sequence(_Studio(unsaved: true, leave: true));
+
+    await quitting.quit();
+    await pumpEventQueue();
+
+    expect(steps, ["saved", "exited"]);
+  });
+}
