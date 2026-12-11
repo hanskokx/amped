@@ -1,5 +1,6 @@
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -79,7 +80,7 @@ void main() {
     bloc.add(const RemoteSourceFormSaved(request));
     final state = await bloc.stream.firstWhere((s) => !s.saving);
     expect(state.saved, isFalse);
-    expect(state.error, "Wrong password");
+    expect(state.error, const SourceFailure.text("Wrong password"));
   });
 
   test("signing in to Plex hands over what it found", () async {
@@ -94,7 +95,7 @@ void main() {
     api.failure = const NetworkError("plex.tv is down");
     bloc.add(const RemoteSourceFormPlexSignInRequested());
     final state = await bloc.stream.firstWhere((s) => !s.signingIn);
-    expect(state.error, "plex.tv is down");
+    expect(state.error, const SourceFailure.text("plex.tv is down"));
     expect(state.plexSignIns, 0);
   });
 

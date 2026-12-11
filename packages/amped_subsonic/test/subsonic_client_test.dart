@@ -183,10 +183,13 @@ void main() {
       at(await answering(500, "")).ping(),
       throwsA(
         isA<SubsonicException>().having(
-          (e) => e.message,
-          "message",
-          "The server answered 500 Internal Server Error. "
-              "The server has a problem; try again later.",
+          (e) => e.failure,
+          "failure",
+          const SourceFailure.problem(
+            SourceProblem.serverAnswered,
+            status: 500,
+            reason: "Internal Server Error",
+          ),
         ),
       ),
     );

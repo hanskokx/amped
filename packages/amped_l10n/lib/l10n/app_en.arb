@@ -3601,5 +3601,185 @@
   "mlLayoutParts": "Parts only",
   "@mlLayoutParts": {
     "description": "Media Library layout button for audiobooks: the parts of all the books in one list."
+  },
+  "sourceNotAServer": "That is not a {service} server.",
+  "@sourceNotAServer": {
+    "description": "A source's address answered, but not as the named kind of server would. {service} is the server software, such as Plex or Jellyfin.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceNoAnswer": "The server did not answer.",
+  "@sourceNoAnswer": {
+    "description": "Why a source failed: nothing came back in time."
+  },
+  "sourceNoAnswerFrom": "{service} did not answer.",
+  "@sourceNoAnswerFrom": {
+    "description": "Why a source failed: nothing came back from the named service in time.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceNoAccessToken": "The server sent no access token.",
+  "@sourceNoAccessToken": {
+    "description": "Why signing in to a source failed: the answer held no access token."
+  },
+  "sourceNoAccessTokenFrom": "{service} sent no access token.",
+  "@sourceNoAccessTokenFrom": {
+    "description": "Why signing in to a source failed: the named service's answer held no access token.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceRefusedCredentials": "The server refused the sign-in. Check the client id and secret.",
+  "@sourceRefusedCredentials": {
+    "description": "Why signing in to a source failed: its client id or secret was refused."
+  },
+  "sourceRefusedCredentialsBy": "{service} refused the client id or secret.",
+  "@sourceRefusedCredentialsBy": {
+    "description": "Why signing in to a source failed: the named service refused its client id or secret.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceTokenRefused": "The server refused the token.",
+  "@sourceTokenRefused": {
+    "description": "Why a source failed: its saved token was refused."
+  },
+  "sourceSignInRefused": "The server refused the sign-in.",
+  "@sourceSignInRefused": {
+    "description": "Why a source failed: the server refused the sign-in."
+  },
+  "sourceSignInRefusedBy": "{service} refused the sign-in.",
+  "@sourceSignInRefusedBy": {
+    "description": "Why a source failed: the named service refused the sign-in.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourcePasswordRefused": "The server refused the user name or password.",
+  "@sourcePasswordRefused": {
+    "description": "Why signing in to a source failed."
+  },
+  "sourceReportedError": "The server reported an error.",
+  "@sourceReportedError": {
+    "description": "Why a source failed: the server said it had an error without saying which."
+  },
+  "sourceReportedErrorCode": "The server reported error {code}.",
+  "@sourceReportedErrorCode": {
+    "description": "Why a source failed: the server's own error code.",
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "sourceWrongPin": "Wrong PIN for that user.",
+  "@sourceWrongPin": {
+    "description": "Why switching to a Plex Home user failed."
+  },
+  "sourceNotFound": "Not found on {service}.",
+  "@sourceNotFound": {
+    "description": "Why a source failed: what was asked for is not on the named service.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceRateLimited": "{service}'s rate limit was reached. Try again later.",
+  "@sourceRateLimited": {
+    "description": "Why a source failed: the named service asked to slow down.",
+    "placeholders": {
+      "service": {"type": "String"}
+    }
+  },
+  "sourceTooManyRedirects": "The server sent the request on too many times.",
+  "@sourceTooManyRedirects": {
+    "description": "Why a source failed: too many redirects."
+  },
+  "sourceUnexpectedRedirect": "The server sent the request to a different host, which is refused.",
+  "@sourceUnexpectedRedirect": {
+    "description": "Why a source failed: a redirect to another host."
+  },
+  "sourceCannotStream": "That track can't be streamed.",
+  "@sourceCannotStream": {
+    "description": "Why a SoundCloud track did not play."
+  },
+  "sourceNotAProfile": "That is not a SoundCloud profile.",
+  "@sourceNotAProfile": {
+    "description": "Why adding a SoundCloud source failed."
+  },
+  "sourceNotAFeed": "That is not a feed of episodes.",
+  "@sourceNotAFeed": {
+    "description": "Why adding a podcast failed."
+  },
+  "sourceUnknownEpisode": "Unknown episode: {id}",
+  "@sourceUnknownEpisode": {
+    "description": "Why a podcast or audiobook episode did not play. {id} is the episode's id.",
+    "placeholders": {
+      "id": {"type": "String"}
+    }
+  },
+  "sourceNotInLibrary": "The item is not in the Plex library.",
+  "@sourceNotInLibrary": {
+    "description": "Why a Plex action failed."
+  },
+  "sourceNoSignInCode": "plex.tv gave no sign-in code.",
+  "@sourceNoSignInCode": {
+    "description": "Why signing in with Plex failed."
+  },
+  "sourceNoUserToken": "plex.tv gave no token for that user.",
+  "@sourceNoUserToken": {
+    "description": "Why switching Plex Home user failed."
+  },
+  "sourceSignInTookTooLong": "The sign-in took too long.",
+  "@sourceSignInTookTooLong": {
+    "description": "Why signing in with the browser failed."
+  },
+  "sourceSignInExpired": "The sign-in expired. Sign in again.",
+  "@sourceSignInExpired": {
+    "description": "Why a source failed: its saved sign-in ran out."
+  },
+  "sourceCannotOpenBrowser": "Could not open the browser.",
+  "@sourceCannotOpenBrowser": {
+    "description": "Why signing in with the browser failed."
+  },
+  "sourcePortInUse": "Port {port} is in use, so the browser can't send the sign-in back.",
+  "@sourcePortInUse": {
+    "description": "Why signing in with the browser failed. {port} is a port number.",
+    "placeholders": {
+      "port": {"type": "String"}
+    }
+  },
+  "sourceNoSavedPassword": "No saved password for {source}.",
+  "@sourceNoSavedPassword": {
+    "description": "Why a source failed. {source} is its name.",
+    "placeholders": {
+      "source": {"type": "String"}
+    }
+  },
+  "sourceRemoved": "The source of {location} was removed.",
+  "@sourceRemoved": {
+    "description": "Why a track of a source did not play. {location} is where the track was.",
+    "placeholders": {
+      "location": {"type": "String"}
+    }
+  },
+  "sourceServerAnswered": "{request, select, none{The server answered {answer}.} other{The server answered {answer} to {request}.}}",
+  "@sourceServerAnswered": {
+    "description": "Why a source failed: the server refused a request. {answer} is its status and reason, such as 400 Bad Request; {request} is the part of the address that was asked for, or none.",
+    "placeholders": {
+      "answer": {"type": "String"},
+      "request": {"type": "String"}
+    }
+  },
+  "sourceHintBadRequest": "Check the address: its http or https, and its port. Behind a reverse proxy, the proxy may have refused the request.",
+  "@sourceHintBadRequest": {
+    "description": "Added after the server answered 400 Bad Request."
+  },
+  "sourceHintNotFound": "Check the address; nothing is there.",
+  "@sourceHintNotFound": {
+    "description": "Added after the server answered 404 Not Found."
+  },
+  "sourceHintServerError": "The server has a problem; try again later.",
+  "@sourceHintServerError": {
+    "description": "Added after the server answered with an error of its own."
   }
 }

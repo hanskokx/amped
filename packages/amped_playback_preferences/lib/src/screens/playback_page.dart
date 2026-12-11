@@ -2,7 +2,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../player/player_state.dart";
+import "../contracts/playback_settings.dart";
 
 /// The Playback page of the Preferences dialog.
 const PreferencesPage playbackPreferences = PreferencesPage("playback");
@@ -10,23 +10,24 @@ const PreferencesPage playbackPreferences = PreferencesPage("playback");
 /// Preferences > Playback: whether podcasts and audiobooks pick up where they
 /// were left off without asking.
 class PlaybackPage extends StatelessWidget {
-  const PlaybackPage({required this.player, super.key});
+  const PlaybackPage({required this.settings, super.key});
 
-  final PlayerState player;
+  final PlaybackSettings settings;
 
   /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required PlayerState player}) =>
+  static PreferencesPageSpec spec({required PlaybackSettings settings}) =>
       PreferencesPageSpec(
         page: playbackPreferences,
         title: (localizations) => localizations.playbackPreferences,
-        builder: (context, {required active}) => PlaybackPage(player: player),
+        builder: (context, {required active}) =>
+            PlaybackPage(settings: settings),
       );
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: player,
+      listenable: settings,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -37,10 +38,10 @@ class PlaybackPage extends StatelessWidget {
           const SizedBox(height: 12),
           PrefsToggle(
             icon: Icons.restore,
-            value: player.autoResume,
+            value: settings.autoResume,
             title: localizations.autoResume,
             subtitle: localizations.autoResumeHint,
-            onChanged: player.setAutoResume,
+            onChanged: settings.setAutoResume,
           ),
         ],
       ),

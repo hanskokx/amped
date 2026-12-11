@@ -25,11 +25,11 @@ class ShellMenuBar {
       case "toggleWindow":
         final key = call.arguments as String;
         for (final window in SkinWindow.values) {
-          if (window.key == key) shell.toggle(window);
+          if (window.key == key) shell.windowOpenness.toggle(window);
         }
       case "showMainWindow":
         shell.tray.showFromTray();
-        shell.setOpen(SkinWindow.main, true);
+        shell.windowOpenness.setOpen(SkinWindow.main, true);
         shell.dock.nativeWindowOf(SkinWindow.main)?.focus();
       case "toggleAlwaysOnTop":
         shell.player.toggleAlwaysOnTop();
@@ -156,7 +156,7 @@ class ShellMenuBar {
           {
             "key": window.key,
             "title": container.name,
-            "open": shell.isOpen(window),
+            "open": shell.windowOpenness.isOpen(window),
           },
         for (final (window, shortcut) in _menuBarWindows)
           if (window != SkinWindow.thinger ||
@@ -164,7 +164,7 @@ class ShellMenuBar {
             {
               "key": window.key,
               "title": AmpedMenus.windowLabel(window, shell.localizations),
-              "open": shell.isOpen(window),
+              "open": shell.windowOpenness.isOpen(window),
               "shortcut": ?shortcut,
             },
       ]);

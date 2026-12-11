@@ -18,6 +18,8 @@ dependencies:
     path: ../amped_l10n
   amped_library:
     path: ../amped_library
+  amped_media_source:
+    path: ../amped_media_source
   amped_plex:
     path: ../amped_plex
   amped_podcast:

@@ -2,6 +2,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -35,7 +36,9 @@ void main() {
                       LibrarySource(
                         id: "plex-1",
                         label: "Plex",
-                        error: "The server refused the token.",
+                        error: const SourceFailure.problem(
+                          SourceProblem.tokenRefused,
+                        ),
                         needsLogin: needsLogin,
                       ),
                     ],

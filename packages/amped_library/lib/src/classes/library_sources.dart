@@ -1,3 +1,4 @@
+import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/widgets.dart";
 
 import "../services/media_library.dart";
@@ -60,7 +61,7 @@ class LibrarySource {
   final int? playlistId;
 
   /// Why [library] couldn't be loaded, shown in place of the tracks.
-  final String? error;
+  final SourceFailure? error;
 
   /// Whether [error] is a login that was lost or refused, which loading again
   /// can't mend: the user has to sign in again.

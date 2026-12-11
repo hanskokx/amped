@@ -39,6 +39,7 @@ import "src/player/video_engine.dart";
 /// earlier releases.
 const List<SettingsMigrations> desktopSettingsMigrations = [
   EqPresetMigrations(),
+  SkinMigrations(),
 ];
 
 Future<void> main(List<String> arguments) => runAmped(arguments);

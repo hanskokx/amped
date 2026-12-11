@@ -9,13 +9,18 @@ import "package:crypto/crypto.dart";
 
 /// The server answered, but with an error (or something that isn't the
 /// Subsonic API).
-class SubsonicException implements Exception {
-  const SubsonicException(this.message);
+class SubsonicException extends SourceException {
+  const SubsonicException(super.message);
 
-  final String message;
+  const SubsonicException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+    super.reason,
+    super.path,
+  }) : super.problem();
 
-  @override
-  String toString() => "SubsonicException: $message";
+  SubsonicException.from(super.failure) : super.from();
 }
 
 /// A client for the Subsonic API (1.16.1) that Navidrome and other servers
@@ -96,43 +101,50 @@ class SubsonicClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        throw RemoteAuthException(
-          await readServerMessage(response) ??
-              "The server refused the sign-in.",
-        );
+        final said = await readServerMessage(response);
+        throw said == null
+            ? const RemoteAuthException.problem(SourceProblem.signInRefused)
+            : RemoteAuthException(said);
       }
       if (response.statusCode != 200) {
-        throw SubsonicException(
-          await failureOf(response),
-        );
+        throw SubsonicException.from(await failureOf(response));
       }
       final text = await response.transform(utf8.decoder).join();
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic> ||
           decoded["subsonic-response"] is! Map<String, dynamic>) {
-        throw const SubsonicException("Not a Subsonic server.");
+        throw const SubsonicException.problem(
+          SourceProblem.notAServer,
+          subject: "Subsonic",
+        );
       }
       body = decoded["subsonic-response"] as Map<String, dynamic>;
     } on FormatException {
-      throw const SubsonicException("Not a Subsonic server.");
+      throw const SubsonicException.problem(
+        SourceProblem.notAServer,
+        subject: "Subsonic",
+      );
     } on SocketException catch (error) {
       throw SubsonicException(error.message);
     } on TimeoutException {
-      throw const SubsonicException("The server did not answer.");
+      throw const SubsonicException.problem(SourceProblem.noAnswer);
     } on HandshakeException catch (error) {
       throw SubsonicException(error.message);
     }
     if (body["status"] != "ok") {
       final error = body["error"];
       final code = error is Map ? error["code"] : null;
-      final message = error is Map
-          ? "${error["message"] ?? "Error $code"}"
-          : "The server reported an error.";
+      final said = error is Map ? error["message"] : null;
       // 40: wrong name or password; 41: token auth not supported.
-      if (code == 40 || code == 41 || code == 44) {
-        throw RemoteAuthException(message);
+      final auth = code == 40 || code == 41 || code == 44;
+      if (said != null) {
+        throw auth ? RemoteAuthException("$said") : SubsonicException("$said");
       }
-      throw SubsonicException(message);
+      const problem = SourceProblem.reportedError;
+      final subject = error is Map ? "$code" : null;
+      throw auth
+          ? RemoteAuthException.problem(problem, subject: subject)
+          : SubsonicException.problem(problem, subject: subject);
     }
     return body;
   }

@@ -2,7 +2,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../player/player_state.dart";
+import "../contracts/video_settings.dart";
 
 /// The Video page of the Preferences dialog.
 const PreferencesPage videoPreferences = PreferencesPage("video");
@@ -10,23 +10,23 @@ const PreferencesPage videoPreferences = PreferencesPage("video");
 /// Preferences > Plug-ins > Video (`options_video.cpp`): when the Video
 /// window opens and closes by itself, and whether closing it stops the video.
 class VideoPage extends StatelessWidget {
-  const VideoPage({required this.player, super.key});
+  const VideoPage({required this.settings, super.key});
 
-  final PlayerState player;
+  final VideoSettings settings;
 
   /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required PlayerState player}) =>
+  static PreferencesPageSpec spec({required VideoSettings settings}) =>
       PreferencesPageSpec(
         page: videoPreferences,
         title: (localizations) => localizations.video,
-        builder: (context, {required active}) => VideoPage(player: player),
+        builder: (context, {required active}) => VideoPage(settings: settings),
       );
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: player,
+      listenable: settings,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -37,22 +37,22 @@ class VideoPage extends StatelessWidget {
           const SizedBox(height: 12),
           PrefsToggle(
             icon: Icons.open_in_new,
-            value: player.videoAutoOpen,
+            value: settings.videoAutoOpen,
             title: localizations.videoAutoOpen,
-            onChanged: player.setVideoAutoOpen,
+            onChanged: settings.setVideoAutoOpen,
           ),
           PrefsToggle(
             icon: Icons.close_fullscreen,
-            value: player.videoAutoClose,
+            value: settings.videoAutoClose,
             title: localizations.videoAutoClose,
-            onChanged: player.setVideoAutoClose,
+            onChanged: settings.setVideoAutoClose,
           ),
           PrefsToggle(
             icon: Icons.stop_circle_outlined,
-            value: player.videoStopOnClose,
+            value: settings.videoStopOnClose,
             title: localizations.videoStopOnClose,
             subtitle: localizations.videoStopOnCloseHint,
-            onChanged: player.setVideoStopOnClose,
+            onChanged: settings.setVideoStopOnClose,
           ),
         ],
       ),

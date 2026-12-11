@@ -5,6 +5,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
@@ -15,7 +16,6 @@ import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer.dart";
 import "subtitle_files.dart";
-
 import "video_engine.dart";
 
 const String _kWindowShadeKey = "amped.window_shade";
@@ -63,7 +63,8 @@ String _windowPosKey(String window, String axis) =>
 /// Playback and UI state for the player, mirroring the flags tracked by the
 /// original main window. Playback goes through [AudioEngine]; the
 /// tracks come from [playlist].
-class PlayerState extends ArcaneService implements ClassicPlayer {
+class PlayerState extends ArcaneService
+    implements ClassicPlayer, VideoSettings, PlaybackSettings {
   PlayerState({
     required KeyValueStore store,
     this.windowShade = false,
@@ -195,16 +196,20 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
 
   /// Whether the Video window opens when a video starts
   /// (`config_video_autoopen`).
+  @override
   bool videoAutoOpen = true;
 
   /// Whether the Video window closes when the video stops
   /// (`config_video_autoclose`).
+  @override
   bool videoAutoClose = true;
 
   /// Whether closing the Video window stops a playing video
   /// (`config_video_stopclose`); the sound plays on otherwise.
+  @override
   bool videoStopOnClose = true;
 
+  @override
   void setVideoAutoOpen(bool value) {
     if (videoAutoOpen == value) return;
     videoAutoOpen = value;
@@ -212,6 +217,7 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
     notifyListeners();
   }
 
+  @override
   void setVideoAutoClose(bool value) {
     if (videoAutoClose == value) return;
     videoAutoClose = value;
@@ -219,6 +225,7 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
     notifyListeners();
   }
 
+  @override
   void setVideoStopOnClose(bool value) {
     if (videoStopOnClose == value) return;
     videoStopOnClose = value;
@@ -789,8 +796,10 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
 
   /// Whether a podcast episode or audiobook continues where it was left off
   /// without asking. When off, the app asks first.
+  @override
   bool autoResume = true;
 
+  @override
   void setAutoResume(bool value) {
     if (autoResume == value) return;
     autoResume = value;

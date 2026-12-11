@@ -35,10 +35,11 @@ class ShellSkinsHost implements SkinsPreferencesHost {
   Skin get skin => _shell.skin;
 
   @override
-  bool isOpen(SkinWindow window) => _shell.isOpen(window);
+  bool isOpen(SkinWindow window) => _shell.windowOpenness.isOpen(window);
 
   @override
-  void setOpen(SkinWindow window, bool open) => _shell.setOpen(window, open);
+  void setOpen(SkinWindow window, bool open) =>
+      _shell.windowOpenness.setOpen(window, open);
 
   @override
   String optionLabel(String label) => AmpedMenus.skinOptionLabel(label);

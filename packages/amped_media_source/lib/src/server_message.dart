@@ -1,6 +1,8 @@
 import "dart:convert";
 import "dart:io";
 
+import "source_failure.dart";
+
 /// What a server said was wrong, in its own words, from the [body] of an
 /// error response: the message of a JSON error (`message`, `error`, `detail`,
 /// `title` or the first of `errors`), or a short plain-text or markup body as its words.
@@ -20,39 +22,36 @@ String? serverMessage(String body) {
 }
 
 /// What to tell the user about a failed answer: the server's own [message]
-/// when it gave one, else its status and reason, and what usually causes it.
+/// when it gave one, else its status and reason, which a screen words with
+/// what usually causes it.
 ///
 /// [path] is the part of the address that was asked for (never its query,
 /// which can hold a token); it says which request the server refused.
-String failureText(
+SourceFailure failureFor(
   int status,
   String? reason,
   String? message, {
   String? path,
-}) {
-  if (message != null) return message;
-  final said = reason == null || reason.isEmpty ? "$status" : "$status $reason";
-  final hint = switch (status) {
-    400 =>
-      " Check the address: its http or https, and its port. Behind a "
-          "reverse proxy, the proxy may have refused the request.",
-    404 => " Check the address; nothing is there.",
-    >= 500 => " The server has a problem; try again later.",
-    _ => "",
-  };
-  final to = path == null || path.isEmpty ? "" : " to $path";
-  return "The server answered $said$to.$hint";
-}
+}) => message != null
+    ? SourceFailure.text(message)
+    : SourceFailure.problem(
+        SourceProblem.serverAnswered,
+        status: status,
+        reason: reason,
+        path: path,
+      );
 
 /// What went wrong in the failed [response]: what its server said in its own
-/// words, or [failureText].
-Future<String> failureOf(HttpClientResponse response, {String? path}) async =>
-    failureText(
-      response.statusCode,
-      response.reasonPhrase,
-      await readServerMessage(response),
-      path: path,
-    );
+/// words, or [failureFor].
+Future<SourceFailure> failureOf(
+  HttpClientResponse response, {
+  String? path,
+}) async => failureFor(
+  response.statusCode,
+  response.reasonPhrase,
+  await readServerMessage(response),
+  path: path,
+);
 
 /// The message of the response [body], read up to the first few kilobytes: an
 /// error answer is short, and a page that is not is not a message.

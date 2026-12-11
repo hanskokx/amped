@@ -1,5 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "source_panel.dart";
@@ -22,7 +24,7 @@ class RemoteSourceCard extends StatelessWidget {
   final bool loading;
 
   /// Why they couldn't be loaded, or null.
-  final String? error;
+  final SourceFailure? error;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +70,7 @@ class RemoteSourceCard extends StatelessWidget {
                         Text(localizations.librarySourceLoading, style: quiet)
                       else if (error != null)
                         Text(
-                          error,
+                          error.describe(localizations),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.error,
                           ),

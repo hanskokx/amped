@@ -8,13 +8,18 @@ import "package:xml/xml.dart";
 
 /// A podcast server or feed answered with an error, or with something that
 /// isn't a podcast.
-class PodcastException implements Exception {
-  const PodcastException(this.message);
+class PodcastException extends SourceException {
+  const PodcastException(super.message);
 
-  final String message;
+  const PodcastException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+    super.reason,
+    super.path,
+  }) : super.problem();
 
-  @override
-  String toString() => "PodcastException: $message";
+  PodcastException.from(super.failure) : super.from();
 }
 
 /// One episode of a podcast: where its audio is and what to show of it.
@@ -139,20 +144,19 @@ Future<String> fetchText(
     headers.forEach(request.headers.set);
     final response = await request.close().timeout(const Duration(seconds: 60));
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw RemoteAuthException(
-        await readServerMessage(response) ?? "The server refused the sign-in.",
-      );
+      final said = await readServerMessage(response);
+      throw said == null
+          ? const RemoteAuthException.problem(SourceProblem.signInRefused)
+          : RemoteAuthException(said);
     }
     if (response.statusCode != 200) {
-      throw PodcastException(
-        await failureOf(response),
-      );
+      throw PodcastException.from(await failureOf(response));
     }
     return await response.transform(utf8.decoder).join();
   } on SocketException catch (error) {
     throw PodcastException(error.message);
   } on TimeoutException {
-    throw const PodcastException("The server did not answer.");
+    throw const PodcastException.problem(SourceProblem.noAnswer);
   } on HandshakeException catch (error) {
     throw PodcastException(error.message);
   }
@@ -179,13 +183,14 @@ Future<String> sendJson(
     final response = await request.close().timeout(const Duration(seconds: 30));
     final answer = await response.transform(utf8.decoder).join();
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw RemoteAuthException(
-        serverMessage(answer) ?? "The server refused the sign-in.",
-      );
+      final said = serverMessage(answer);
+      throw said == null
+          ? const RemoteAuthException.problem(SourceProblem.signInRefused)
+          : RemoteAuthException(said);
     }
     if (response.statusCode >= 300) {
-      throw PodcastException(
-        failureText(
+      throw PodcastException.from(
+        failureFor(
           response.statusCode,
           response.reasonPhrase,
           serverMessage(answer),
@@ -196,7 +201,7 @@ Future<String> sendJson(
   } on SocketException catch (error) {
     throw PodcastException(error.message);
   } on TimeoutException {
-    throw const PodcastException("The server did not answer.");
+    throw const PodcastException.problem(SourceProblem.noAnswer);
   } on HandshakeException catch (error) {
     throw PodcastException(error.message);
   } finally {
@@ -231,10 +236,11 @@ class RssClient {
     try {
       document = XmlDocument.parse(xml);
     } on XmlException {
-      throw const PodcastException("Not an RSS feed.");
+      throw const PodcastException.problem(SourceProblem.notAFeed);
     }
     final channel = document.findAllElements("channel").firstOrNull;
-    if (channel == null) throw const PodcastException("Not an RSS feed.");
+    if (channel == null)
+      throw const PodcastException.problem(SourceProblem.notAFeed);
     String? text(XmlElement parent, String name) {
       final value = parent.childElements
           .where((element) => element.name.qualified == name)
@@ -384,7 +390,10 @@ class ItunesSearch {
             ),
       ];
     } on Object {
-      throw const PodcastException("Not an iTunes answer.");
+      throw const PodcastException.problem(
+        SourceProblem.notAServer,
+        subject: "iTunes",
+      );
     }
   }
 

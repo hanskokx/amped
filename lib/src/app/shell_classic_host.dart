@@ -51,10 +51,11 @@ class ShellClassicHost implements ClassicHost {
   void resize(SkinWindow window, Size size) => shell.resize(window, size);
 
   @override
-  void setOpen(SkinWindow window, bool open) => shell.setOpen(window, open);
+  void setOpen(SkinWindow window, bool open) =>
+      shell.windowOpenness.setOpen(window, open);
 
   @override
-  void toggle(SkinWindow window) => shell.toggle(window);
+  void toggle(SkinWindow window) => shell.windowOpenness.toggle(window);
 
   @override
   bool isWindowVisible(SkinWindow window) => shell.dock.isVisible(window);

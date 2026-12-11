@@ -186,16 +186,18 @@ Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
     // Jump to file: search the playlist.
     _key(LogicalKeyboardKey.keyJ): shell.showPlaylistSearch,
     _key(LogicalKeyboardKey.keyW, alt: true): () =>
-        shell.toggle(SkinWindow.main),
-    _key(LogicalKeyboardKey.keyE, alt: true): () => shell.toggle(SkinWindow.pl),
-    _key(LogicalKeyboardKey.keyG, alt: true): () => shell.toggle(SkinWindow.eq),
+        shell.windowOpenness.toggle(SkinWindow.main),
+    _key(LogicalKeyboardKey.keyE, alt: true): () =>
+        shell.windowOpenness.toggle(SkinWindow.pl),
+    _key(LogicalKeyboardKey.keyG, alt: true): () =>
+        shell.windowOpenness.toggle(SkinWindow.eq),
     _key(LogicalKeyboardKey.keyV, alt: true): () =>
-        shell.toggle(SkinWindow.video),
+        shell.windowOpenness.toggle(SkinWindow.video),
     _key(LogicalKeyboardKey.keyL, alt: true): () =>
-        shell.toggle(SkinWindow.library),
+        shell.windowOpenness.toggle(SkinWindow.library),
     // gen_classicart's global accelerator.
     _key(LogicalKeyboardKey.keyA, alt: true): () =>
-        shell.toggle(SkinWindow.albumArt),
+        shell.windowOpenness.toggle(SkinWindow.albumArt),
     _key(LogicalKeyboardKey.keyM, alt: true): shell.skinnedWindows.minimize,
     _key(LogicalKeyboardKey.keyF, alt: true): shell.showMainMenu,
     _key(LogicalKeyboardKey.keyS, alt: true): shell.openSkinBrowser,
@@ -373,7 +375,7 @@ Map<ShortcutActivator, VoidCallback> _playlistKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.digit3, alt: true):
         shell.requests.showSelectedFileInfo,
     _key(LogicalKeyboardKey.f4, control: true): () =>
-        shell.setOpen(SkinWindow.pl, false),
+        shell.windowOpenness.setOpen(SkinWindow.pl, false),
   };
 }
 
@@ -436,7 +438,7 @@ Map<ShortcutActivator, VoidCallback> _equalizerKeys(AmpedShell shell) {
       _speedStep(player, 1),
     ),
     _key(LogicalKeyboardKey.f4, control: true): () =>
-        shell.setOpen(SkinWindow.eq, false),
+        shell.windowOpenness.setOpen(SkinWindow.eq, false),
   };
 }
 

@@ -1,5 +1,6 @@
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
@@ -7,8 +8,6 @@ import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
 
 import "../features/preferences/preferences_registry.dart";
-import "../features/preferences/screens/pages/playback_page.dart";
-import "../features/preferences/screens/pages/video_page.dart";
 import "../player/player_vis_source.dart";
 import "amped_shell.dart";
 
@@ -41,8 +40,8 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ),
       under: mediaLibraryPreferences,
     )
-    ..add(VideoPage.spec(player: shell.player))
-    ..add(PlaybackPage.spec(player: shell.player))
+    ..add(VideoPage.spec(settings: shell.player))
+    ..add(PlaybackPage.spec(settings: shell.player))
     ..add(
       SystemTrayPage.spec(
         tray: shell.systemTray,

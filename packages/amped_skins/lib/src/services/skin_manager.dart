@@ -31,7 +31,8 @@ final class DesktopOnlySkinException implements Exception {
 /// and broadcast to the Equalizer/Playlist sub-windows by whoever owns the
 /// manager.
 class SkinManager extends ArcaneService {
-  static const _activeSkinKey = "amped.active_skin";
+  /// The key the active skin's name is saved under.
+  static const activeSkinKey = "amped.active_skin";
 
   SkinManager._(
     this._registry,
@@ -179,13 +180,8 @@ class SkinManager extends ArcaneService {
 
     await _installBuiltIn(registry, skins, defaultFormats);
 
-    final saved = store.getString(_activeSkinKey);
-    var savedInfo = saved == null
-        ? null
-        : registry.byName(saved) ??
-              (saved == legacyBaseSkinName
-                  ? registry.byName(baseSkinName)
-                  : null);
+    final saved = store.getString(activeSkinKey);
+    var savedInfo = saved == null ? null : registry.byName(saved);
     if (savedInfo != null && !_allowed(savedInfo, classicOnly: classicOnly)) {
       savedInfo = null;
     }
@@ -416,7 +412,7 @@ class SkinManager extends ArcaneService {
   /// Selects [info] as the active skin, persists it, and reloads.
   Future<void> apply(SkinInfo info) async {
     if (info.name == _current.info.name) return;
-    await _store.setString(_activeSkinKey, info.name);
+    await _store.setString(activeSkinKey, info.name);
     await _reload(info);
   }
 

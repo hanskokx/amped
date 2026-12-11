@@ -140,14 +140,14 @@ abstract final class AmpedMenus {
   static List<NativeMenuItem> mediaLibraryFile(AppLibraryMenus shell) =>
       LibraryMenu.fileItems(
         localizations: shell.localizations,
-        libraryOpen: shell.isOpen(SkinWindow.library),
+        libraryOpen: shell.windowOpenness.isOpen(SkinWindow.library),
         onNew: shell.player.playlist.clear,
         onImport: () => unawaited(shell.files.loadList()),
         onExport: () => unawaited(shell.files.saveList()),
         onAddMedia: () => unawaited(shell.libraryActions.addToLibrary()),
         onAddPlaylist: () =>
             unawaited(shell.libraryActions.addPlaylistToLibrary()),
-        onToggleLibrary: () => shell.toggle(SkinWindow.library),
+        onToggleLibrary: () => shell.windowOpenness.toggle(SkinWindow.library),
       );
 
   /// The Media Library's View menu (`ML_View`): clearing the library and
@@ -221,8 +221,8 @@ abstract final class AmpedMenus {
     for (final (window, container) in shell.skin.windows)
       NativeMenuItem(
         label: container.name.trim().isEmpty ? container.id : container.name,
-        checked: shell.isOpen(window),
-        onSelected: () => shell.toggle(window),
+        checked: shell.windowOpenness.isOpen(window),
+        onSelected: () => shell.windowOpenness.toggle(window),
       ),
   ];
 
@@ -235,8 +235,8 @@ abstract final class AmpedMenus {
     return NativeMenuItem(
       label: windowLabel(window, shell.localizations),
       shortcut: shortcut,
-      checked: shell.isOpen(window),
-      onSelected: () => shell.toggle(window),
+      checked: shell.windowOpenness.isOpen(window),
+      onSelected: () => shell.windowOpenness.toggle(window),
     );
   }
 
@@ -527,56 +527,56 @@ abstract final class AmpedMenus {
         children: [
           NativeMenuItem(
             label: shell.localizations.equalizer,
-            checked: shell.isOpen(SkinWindow.eq),
+            checked: shell.windowOpenness.isOpen(SkinWindow.eq),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.eq,
-              !shell.isOpen(SkinWindow.eq),
+              !shell.windowOpenness.isOpen(SkinWindow.eq),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.playlistEditor,
-            checked: shell.isOpen(SkinWindow.pl),
+            checked: shell.windowOpenness.isOpen(SkinWindow.pl),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.pl,
-              !shell.isOpen(SkinWindow.pl),
+              !shell.windowOpenness.isOpen(SkinWindow.pl),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.video,
-            checked: shell.isOpen(SkinWindow.video),
+            checked: shell.windowOpenness.isOpen(SkinWindow.video),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.video,
-              !shell.isOpen(SkinWindow.video),
+              !shell.windowOpenness.isOpen(SkinWindow.video),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.library,
-            checked: shell.isOpen(SkinWindow.library),
+            checked: shell.windowOpenness.isOpen(SkinWindow.library),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.library,
-              !shell.isOpen(SkinWindow.library),
+              !shell.windowOpenness.isOpen(SkinWindow.library),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.visualization,
-            checked: shell.isOpen(SkinWindow.vis),
+            checked: shell.windowOpenness.isOpen(SkinWindow.vis),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.vis,
-              !shell.isOpen(SkinWindow.vis),
+              !shell.windowOpenness.isOpen(SkinWindow.vis),
             ),
           ),
           NativeMenuItem(
             label: shell.localizations.albumArt,
-            checked: shell.isOpen(SkinWindow.albumArt),
+            checked: shell.windowOpenness.isOpen(SkinWindow.albumArt),
             checkable: true,
-            onSelected: () => shell.setOpen(
+            onSelected: () => shell.windowOpenness.setOpen(
               SkinWindow.albumArt,
-              !shell.isOpen(SkinWindow.albumArt),
+              !shell.windowOpenness.isOpen(SkinWindow.albumArt),
             ),
           ),
           // The panels the active modern skin brings of its own.
@@ -585,9 +585,9 @@ abstract final class AmpedMenus {
               label: container.name.trim().isEmpty
                   ? container.id
                   : container.name,
-              checked: shell.isOpen(window),
+              checked: shell.windowOpenness.isOpen(window),
               checkable: true,
-              onSelected: () => shell.toggle(window),
+              onSelected: () => shell.windowOpenness.toggle(window),
             ),
         ],
       ),

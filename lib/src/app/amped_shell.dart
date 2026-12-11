@@ -809,7 +809,8 @@ class AmpedShell extends ChangeNotifier
     // The main window always exists (it anchors the others), hidden when
     // closed.
     skinnedWindows.create(SkinWindow.main);
-    if (!isOpen(SkinWindow.main)) dock.setVisible(SkinWindow.main, false);
+    if (!windowOpenness.isOpen(SkinWindow.main))
+      dock.setVisible(SkinWindow.main, false);
     for (final window in SkinWindow.values.skip(1)) {
       if (windowOpenness.hasOpenWindow(window)) skinnedWindows.create(window);
     }
@@ -953,9 +954,6 @@ class AmpedShell extends ChangeNotifier
   bool get skinShowsEq => windowOpenness.skinShowsEq;
 
   @override
-  bool isOpen(SkinWindow window) => windowOpenness.isOpen(window);
-
-  @override
   bool isShaded(SkinWindow window) => switch (window) {
     SkinWindow.main => player.windowShade,
     SkinWindow.eq => player.eqShade,
@@ -1011,13 +1009,6 @@ class AmpedShell extends ChangeNotifier
 
   /// Gives the main window [scale], resizing it around its top-left corner.
   void setMainScale(double scale) => modernLayouts.setMainScale(scale);
-
-  @override
-  void setOpen(SkinWindow window, bool open) =>
-      windowOpenness.setOpen(window, open);
-
-  @override
-  void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
 
   void _toggleShade(SkinWindow window) {
     switch (window) {
@@ -1128,7 +1119,7 @@ class AmpedShell extends ChangeNotifier
     if (window == SkinWindow.main) {
       closeMainWindow();
     } else {
-      setOpen(window, false);
+      windowOpenness.setOpen(window, false);
     }
   }
 

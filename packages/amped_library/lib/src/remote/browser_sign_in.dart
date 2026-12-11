@@ -19,6 +19,8 @@ Future<void> openInSystemBrowser(Uri url) async {
       ? LaunchMode.inAppBrowserView
       : LaunchMode.externalApplication;
   if (!await launchUrl(url, mode: mode)) {
-    throw const BrowserSignInException("Could not open the browser.");
+    throw const BrowserSignInException.problem(
+      SourceProblem.cannotOpenBrowser,
+    );
   }
 }

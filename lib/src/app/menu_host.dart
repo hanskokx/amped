@@ -23,6 +23,7 @@ import "modern_layouts.dart";
 import "quit_sequence.dart";
 import "tray_popup.dart";
 import "video_window.dart";
+import "window_openness.dart";
 
 /// What every menu reads: its words and the player.
 abstract interface class MenuBase {
@@ -41,9 +42,8 @@ abstract interface class AppMenus implements MenuBase {
   /// How the app ends.
   QuitSequence get quitSequence;
 
-  bool isOpen(SkinWindow window);
-  void setOpen(SkinWindow window, bool open);
-  void toggle(SkinWindow window);
+  /// Which windows are open, and the way to open and close them.
+  WindowOpenness get windowOpenness;
   void openPresets(PresetsMode mode, {bool autoLoad = false});
   void showPreferences([PreferencesPage? page]);
 }

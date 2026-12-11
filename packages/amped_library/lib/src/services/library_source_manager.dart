@@ -142,7 +142,7 @@ class _Remote {
   bool loaded = false;
   bool videosLoaded = false;
   bool booksLoaded = false;
-  String? error;
+  SourceFailure? error;
 
   /// Whether the last load failed for want of a login: none is saved, or the
   /// server turned the saved one down. Retrying is useless until a new
@@ -294,7 +294,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   bool isLoading(String id) => _find(id)?.library.scanning ?? false;
 
   /// The reason the source with [id] couldn't load, or null.
-  String? errorOf(String id) => _find(id)?.error;
+  SourceFailure? errorOf(String id) => _find(id)?.error;
 
   /// The name of the source with [id], or null.
   String? nameOf(String id) => _find(id)?.config.name;
@@ -758,7 +758,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     remote.needsLogin = false;
     final login = await credentials.read(_credentialKey(id));
     if (login == null) {
-      remote.error = "No saved password for ${remote.config.name}.";
+      remote.error = SourceFailure.problem(
+        SourceProblem.noSavedPassword,
+        subject: remote.config.name,
+      );
       remote.needsLogin = true;
       notifyListeners();
       return;
@@ -783,19 +786,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.loaded = true;
     } on Object catch (error) {
       remote.needsLogin = error is RemoteAuthException;
-      remote.error = error is RemoteAuthException
-          ? error.message
-          : error is SubsonicException
-          ? error.message
-          : error is SoundCloudException
-          ? error.message
-          : error is PlexException
-          ? error.message
-          : error is JellyfinException
-          ? error.message
-          : error is PodcastException
-          ? error.message
-          : "$error";
+      remote.error = sourceFailureOf(error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -918,11 +909,17 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     if (parsed == null || remote == null) {
-      throw SubsonicException("The source of $location was removed.");
+      throw SubsonicException.problem(
+        SourceProblem.sourceRemoved,
+        subject: location,
+      );
     }
     final login = await credentials.read(_credentialKey(parsed.sourceId));
     if (login == null) {
-      throw RemoteAuthException("No saved password for ${remote.config.name}.");
+      throw RemoteAuthException.problem(
+        SourceProblem.noSavedPassword,
+        subject: remote.config.name,
+      );
     }
     final connection = remoteFactory(remote.config, login.password);
     try {

@@ -55,14 +55,15 @@ class PlexSignIn {
       final text = await response.transform(utf8.decoder).join();
       if (response.statusCode == 401 || response.statusCode == 403) {
         if (wrap) {
-          throw PlexException(
-            serverMessage(text) ?? "Wrong PIN for that user.",
-          );
+          final said = serverMessage(text);
+          throw said == null
+              ? const PlexException.problem(SourceProblem.wrongPin)
+              : PlexException(said);
         }
       }
       if (response.statusCode >= 400) {
-        throw PlexException(
-          failureText(
+        throw PlexException.from(
+          failureFor(
             response.statusCode,
             response.reasonPhrase,
             serverMessage(text),
@@ -73,11 +74,17 @@ class PlexSignIn {
       if (decoded is List && wrap) return {"users": decoded};
       return decoded is Map<String, dynamic> ? decoded : {};
     } on FormatException {
-      throw const PlexException("Not plex.tv.");
+      throw const PlexException.problem(
+        SourceProblem.notAServer,
+        subject: "plex.tv",
+      );
     } on SocketException catch (error) {
       throw PlexException(error.message);
     } on TimeoutException {
-      throw const PlexException("plex.tv did not answer.");
+      throw const PlexException.problem(
+        SourceProblem.noAnswer,
+        subject: "plex.tv",
+      );
     }
   }
 
@@ -87,7 +94,7 @@ class PlexSignIn {
     final id = body["id"];
     final code = body["code"];
     if (id is! int || code is! String) {
-      throw const PlexException("plex.tv gave no sign-in code.");
+      throw const PlexException.problem(SourceProblem.noSignInCode);
     }
     final url = Uri.parse(web).replace(
       path: "/auth",
@@ -188,7 +195,7 @@ class PlexSignIn {
     );
     final switched = body["authToken"];
     if (switched is! String || switched.isEmpty) {
-      throw const PlexException("plex.tv gave no token for that user.");
+      throw const PlexException.problem(SourceProblem.noUserToken);
     }
     return switched;
   }

@@ -1,10 +1,8 @@
 import "package:amped_core/amped_core.dart";
-import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
-import "package:amped_soundcloud/amped_soundcloud.dart";
-import "package:amped_subsonic/amped_subsonic.dart";
 
 /// What the source form saves: a new source of one kind, or the changes to
 /// one that exists.
@@ -220,12 +218,7 @@ class RemoteSourcesApi {
       message,
       cause: exception,
     ),
-    SubsonicException(:final message) ||
-    SoundCloudException(:final message) ||
-    PlexException(:final message) ||
-    JellyfinException(:final message) ||
-    PodcastException(:final message) ||
-    BrowserSignInException(:final message) => UnexpectedError(
+    SourceException(:final message) => UnexpectedError(
       message,
       cause: exception,
     ),

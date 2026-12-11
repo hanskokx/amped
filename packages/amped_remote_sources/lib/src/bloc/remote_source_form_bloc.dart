@@ -1,3 +1,5 @@
+import "package:amped_core/amped_core.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:dart_mappable/dart_mappable.dart";
@@ -26,6 +28,13 @@ class RemoteSourceFormBloc
 
   final RemoteSourcesApi _api;
 
+  /// What the form shows of a failed call: the words of the source type's
+  /// own exception, or what the error says.
+  static SourceFailure _failure(AppError error) => switch (error.cause) {
+    final Object cause => sourceFailureOf(cause),
+    null => SourceFailure.text(error.message),
+  };
+
   Future<void> _onSaved(
     RemoteSourceFormSaved event,
     Emitter<RemoteSourceFormState> emit,
@@ -35,7 +44,7 @@ class RemoteSourceFormBloc
     final result = await _api.save(event.request);
     emit(
       result.isFailure
-          ? state.copyWith(saving: false, error: result.error.message)
+          ? state.copyWith(saving: false, error: _failure(result.error))
           : state.copyWith(saving: false, saved: true),
     );
   }
@@ -48,7 +57,7 @@ class RemoteSourceFormBloc
     final result = await _api.signInToPlex();
     emit(
       result.isFailure
-          ? state.copyWith(signingIn: false, error: result.error.message)
+          ? state.copyWith(signingIn: false, error: _failure(result.error))
           : state.copyWith(
               signingIn: false,
               plexSignIn: result.value,
@@ -69,7 +78,7 @@ class RemoteSourceFormBloc
     );
     emit(
       result.isFailure
-          ? state.copyWith(saving: false, error: result.error.message)
+          ? state.copyWith(saving: false, error: _failure(result.error))
           : state.copyWith(
               saving: false,
               plexToken: result.value,
@@ -86,7 +95,7 @@ class RemoteSourceFormBloc
     final result = await _api.searchPodcasts(event.term);
     emit(
       result.isFailure
-          ? state.copyWith(searching: false, error: result.error.message)
+          ? state.copyWith(searching: false, error: _failure(result.error))
           : state.copyWith(searching: false, results: result.value),
     );
   }

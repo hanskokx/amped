@@ -32,6 +32,7 @@ import "mobile_system_volume.dart";
 const List<SettingsMigrations> mobileSettingsMigrations = [
   EqPresetMigrations(),
   MobileMenuGuideMigrations(),
+  SkinMigrations(),
 ];
 
 /// Loads the saved state and starts the phone and tablet app: one screen,

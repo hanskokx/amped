@@ -16,7 +16,6 @@ import "now_playing.dart";
 import "shell_classic_host.dart";
 import "skinned_windows.dart";
 import "vis_controller.dart";
-import "window_openness.dart";
 import "window_state.dart";
 
 /// What the tray asks of the app, on top of the menus it shows.
@@ -67,9 +66,8 @@ abstract interface class ModernShell implements MenuHost, Listenable {
   LibrarySourceManager get sources;
   ValueNotifier<String?> get songTitleOverride;
 
-  /// The player's own window, which windows are open, and the video window.
+  /// The player's own windows.
   SkinnedWindows get skinnedWindows;
-  WindowOpenness get windowOpenness;
 
   bool get videoFullscreen;
   bool isShaded(SkinWindow window);

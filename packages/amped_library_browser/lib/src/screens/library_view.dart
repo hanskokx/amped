@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
@@ -32,10 +33,10 @@ export "library_view_columns.dart"
 export "library_view_tracks.dart" show ScanningText, libraryColumnLabel;
 
 part "library_view_covers.dart";
-part "library_view_sorting.dart";
 part "library_view_host.dart";
 part "library_view_keys.dart";
 part "library_view_selection.dart";
+part "library_view_sorting.dart";
 
 ImageProvider networkImage(String url) => NetworkImage(url);
 
@@ -889,7 +890,7 @@ class LibraryViewState extends State<LibraryView> {
                           children: [
                             Flexible(
                               child: Text(
-                                source?.error ??
+                                source?.error?.describe(widget.localizations) ??
                                     widget.localizations.mlSourceUnavailable,
                               ),
                             ),

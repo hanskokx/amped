@@ -28,6 +28,8 @@ dependencies:
     path: packages/amped_media_source
   amped_notifications:
     path: packages/amped_notifications
+  amped_playback_preferences:
+    path: packages/amped_playback_preferences
   amped_playlist:
     path: packages/amped_playlist
   amped_remote_sources:

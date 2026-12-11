@@ -310,11 +310,11 @@ class ShellWasabiHost implements WasabiHost {
       "REPEAT" || "TOGGLE_REPEAT" => player.repeat,
       "VIS_RANDOM" => shell.vis.random,
       "TOGGLE" => switch (_windowNamed(param)) {
-        final window? => shell.isOpen(window),
+        final window? => shell.windowOpenness.isOpen(window),
         null => false,
       },
-      "PL" => shell.isOpen(SkinWindow.pl),
-      "EQ" => shell.isOpen(SkinWindow.eq),
+      "PL" => shell.windowOpenness.isOpen(SkinWindow.pl),
+      "EQ" => shell.windowOpenness.isOpen(SkinWindow.eq),
       _ => false,
     };
   }
@@ -357,7 +357,7 @@ class ShellWasabiHost implements WasabiHost {
         if (window == null || window == SkinWindow.main) {
           shell.closeMainWindow();
         } else {
-          shell.setOpen(window, false);
+          shell.windowOpenness.setOpen(window, false);
         }
       case "TOGGLE":
         // A skin's own windows (Anexa's `colour_window`, its colour themes,
@@ -379,11 +379,11 @@ class ShellWasabiHost implements WasabiHost {
           return;
         }
         final target = _windowNamed(action.param);
-        if (target != null) shell.toggle(target);
+        if (target != null) shell.windowOpenness.toggle(target);
       case "PL":
-        shell.toggle(SkinWindow.pl);
+        shell.windowOpenness.toggle(SkinWindow.pl);
       case "EQ":
-        shell.toggle(SkinWindow.eq);
+        shell.windowOpenness.toggle(SkinWindow.eq);
       case "CONTROLMENU" || "SYSMENU":
         shell.showMainMenu();
       case "MENU":
@@ -432,7 +432,7 @@ class ShellWasabiHost implements WasabiHost {
       case "VID_2X":
         shell.videoWindow.zoomModern(2);
       case "VID_TV":
-        shell.setOpen(SkinWindow.library, true);
+        shell.windowOpenness.setOpen(SkinWindow.library, true);
       case "VID_MISC":
         shell.showMenu(AmpedMenus.video(shell), null);
       case "SHUFFLE" || "TOGGLE_SHUFFLE":
@@ -631,7 +631,7 @@ class ShellWasabiHost implements WasabiHost {
       return;
     }
     LibraryView.searchRequest.value = artist;
-    shell.setOpen(SkinWindow.library, true);
+    shell.windowOpenness.setOpen(SkinWindow.library, true);
   }
 
   /// Hands [uri] to the system (the file manager, or the program a file
@@ -732,7 +732,7 @@ class ShellWasabiHost implements WasabiHost {
     if (window == null && wasabiComponentOf(id) == "video") {
       return shell.modernVideo.shown;
     }
-    return window != null && shell.isOpen(window);
+    return window != null && shell.windowOpenness.isOpen(window);
   }
 
   @override
@@ -757,8 +757,8 @@ class ShellWasabiHost implements WasabiHost {
           : shell.modernVideo.hideComponent();
       return;
     }
-    if (window != null && shell.isOpen(window) != visible) {
-      shell.setOpen(window, visible);
+    if (window != null && shell.windowOpenness.isOpen(window) != visible) {
+      shell.windowOpenness.setOpen(window, visible);
     }
   }
 
@@ -856,7 +856,7 @@ class ShellWasabiHost implements WasabiHost {
     if (window == SkinWindow.main && shell.windowOpenness.mainIsCompanion) {
       window = SkinWindow.pl;
     }
-    if (window == null || !shell.isOpen(window)) return;
+    if (window == null || !shell.windowOpenness.isOpen(window)) return;
     // As Windows' SetFocus: it moves the keyboard among the app's windows
     // but does not bring the app forward from behind another one (a skin's
     // timer focusing its frames would never let the user switch away), and

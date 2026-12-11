@@ -64,35 +64,50 @@ void main() {
     });
   });
 
-  group("what the user is told of a failed answer", () {
+  group("what is told of a failed answer", () {
     test("is the server's own message when it gave one", () {
       expect(
-        failureText(500, "Internal Server Error", "Disk full."),
-        "Disk full.",
+        failureFor(500, "Internal Server Error", "Disk full."),
+        const SourceFailure.text("Disk full."),
       );
     });
 
-    test("names the status and what usually causes it", () {
+    test("is the status, the reason and the request when it gave none", () {
       expect(
-        failureText(400, "Bad Request", null),
-        startsWith("The server answered 400 Bad Request. Check the address"),
-      );
-      expect(
-        failureText(404, "Not Found", null),
-        "The server answered 404 Not Found. Check the address; nothing is there.",
-      );
-      expect(
-        failureText(502, "Bad Gateway", null),
-        "The server answered 502 Bad Gateway. The server has a problem; try again later.",
-      );
-      expect(failureText(418, null, null), "The server answered 418.");
-      expect(
-        failureText(400, "Bad Request", null, path: "/library/sections/1/all"),
-        startsWith(
-          "The server answered 400 Bad Request to /library/sections/1/all.",
+        failureFor(400, "Bad Request", null, path: "/library/sections/1/all"),
+        const SourceFailure.problem(
+          SourceProblem.serverAnswered,
+          status: 400,
+          reason: "Bad Request",
+          path: "/library/sections/1/all",
         ),
       );
+      expect(
+        failureFor(418, null, null).english,
+        "The server answered 418.",
+      );
+      expect(
+        failureFor(404, "Not Found", null, path: "/a").english,
+        "The server answered 404 Not Found to /a.",
+      );
     });
+  });
+
+  test("the failure of an exception is what it says, or its text", () {
+    expect(
+      sourceFailureOf(const SourceException("Disk full.")),
+      const SourceFailure.text("Disk full."),
+    );
+    expect(
+      sourceFailureOf(
+        const RemoteAuthException.problem(SourceProblem.tokenRefused),
+      ),
+      const SourceFailure.problem(SourceProblem.tokenRefused),
+    );
+    expect(
+      sourceFailureOf(const FormatException("bad")),
+      const SourceFailure.text("FormatException: bad"),
+    );
   });
 
   test("a body is read from its start, however long it is", () async {

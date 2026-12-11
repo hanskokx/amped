@@ -172,6 +172,9 @@ class WindowOpenness {
     _menusChanged();
   }
 
+  /// Opens [window] if it is closed, closes it if it is open.
+  void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
+
   void setOpen(SkinWindow window, bool open) {
     // What the skin shows inside its own window is shown or hidden there.
     if (skinEmbeds(window)) {

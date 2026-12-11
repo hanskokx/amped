@@ -333,7 +333,7 @@ class ClassicVideoWindow extends StatelessWidget {
           // no video plays; the TV button opens the Media Library anyway, and the misc menu its Always on top.
           onZoom: playing ? shell.videoWindow.zoom : null,
           onFullscreen: playing ? shell.videoWindow.toggleFullscreen : null,
-          onTv: () => shell.setOpen(SkinWindow.library, true),
+          onTv: () => shell.windowOpenness.setOpen(SkinWindow.library, true),
           // The menu opens stopped too, for Always on top.
           onMisc: () => shell.showMenu(AmpedMenus.video(shell), null),
           content: VideoView(shell: shell, controls: true),

@@ -58,7 +58,7 @@ A feature that would otherwise need two features joins them in the app layer, ne
 
 Each feature owns its Preferences page, and a page never takes the shell. It takes what it needs as arguments or as a small contract.
 
-A feature contributes a page by declaring a `PreferencesPageSpec` (`amped_shared_ui`): its key, its name in the sidebar and a builder. The key is an open `PreferencesPage`, a name with a const instance per page (`skinsPreferences`, `systemTrayPreferences`), so a feature adds a page without touching a shared enum. The page class has a static `spec(...)` that takes what the page shows. The app registers each in `registerPreferencePages` (`lib/src/app/preferences_pages.dart`), in the order of the tree, and says which pages sit under which: `PreferencesRegistry` holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts the one chosen on its first visit. The Video and Playback pages are written against `PlayerState`, which is the app's, so they are specs in the app registered the same way. Shared widgets (`PrefsHeading`, `PrefsToggle`, `PrefsRadio`, `PrefsOptionBox`) live in `amped_shared_ui`.
+A feature contributes a page by declaring a `PreferencesPageSpec` (`amped_shared_ui`): its key, its name in the sidebar and a builder. The key is an open `PreferencesPage`, a name with a const instance per page (`skinsPreferences`, `systemTrayPreferences`), so a feature adds a page without touching a shared enum. The page class has a static `spec(...)` that takes what the page shows. The app registers each in `registerPreferencePages` (`lib/src/app/preferences_pages.dart`), in the order of the tree, and says which pages sit under which: `PreferencesRegistry` holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts the one chosen on its first visit. The Video and Playback pages live in `amped_playback_preferences` and read the narrow `VideoSettings` and `PlaybackSettings`; `PlayerState` implements them, so the page never names the player. Shared widgets (`PrefsHeading`, `PrefsToggle`, `PrefsRadio`, `PrefsOptionBox`) live in `amped_shared_ui`.
 
 ### Menus
 
@@ -82,7 +82,9 @@ Nothing builds its own dependencies when the injector can provide them. A piece 
 
 Every API call returns a `Result<T, E>` and never throws. Errors are values: each API has a sealed error type, and exceptions from the network or the platform are mapped to it at the API boundary. Nothing above the API catches exceptions to learn what went wrong.
 
-When a server says why it refused, the user sees that, unchanged. `serverMessage` and `readServerMessage` (`amped_media_source`) read a message from a JSON body or short plain text; when there is none, the client keeps its own text (for example "HTTP 500"). Do not wrap a server's message in a localized sentence.
+When a server says why it refused, the user sees that, unchanged. `serverMessage` and `readServerMessage` (`amped_media_source`) read a message from a JSON body or short plain text; when there is none, the client says what it knows. Do not wrap a server's message in a localized sentence.
+
+What our own code has to say about a source is never English text in an exception. A source type throws a `SourceException` (every type's own exception extends it, as do `RemoteAuthException` and `BrowserSignInException`): `SourceException(message)` for words that were someone else's, `SourceException.problem(SourceProblem.notAServer, subject: "Plex")` for what the app found out. Its `failure` is a `SourceFailure`, which the library keeps as a source's error and the form keeps in its state. A screen words it with `failure.describe(localizations)` (`amped_shared_ui`), so every problem has one wording, in the user's language, in `app_en.arb`. `message` is the English for the log. A new problem is a new `SourceProblem` and a new pair of strings, not a sentence in a client.
 
 ## Logging
 
@@ -182,7 +184,7 @@ The tray icon is also the Linux window icon, read by `linux/runner/my_applicatio
 | --- | --- |
 | `amped_core`, `amped_storage`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | the source adapters `amped_plex`, `amped_jellyfin`, `amped_subsonic`, `amped_soundcloud`, `amped_podcast`, `amped_audiobookshelf`; the skin formats `amped_classic_skin`, `amped_bamp_skin`, `amped_audacious_skin`, `amped_wasabi` | core |
-| `amped_file_info`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast` | feature |
+| `amped_file_info`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences` | feature |
 | the `amped` application in `lib/` | app |
 
 What each feature owns:
@@ -199,6 +201,7 @@ What each feature owns:
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
+| `amped_playback_preferences` | the Video and Playback pages of Preferences and the settings they read |
 
 The Media Library window (`LibraryView`) is split by concern. What is picked lives in `Picks`, the panels in `Panels`, the sort, column, layout and filter settings in `ViewSettings`. Every body (`MusicBody`, `PodcastBody`, `PlaylistBody`, `StatsBody`, the layouts) is a widget in a file of its own that asks the window for what it needs through the `LayoutHost` interface. Selection, scroll, focus and the search text stay widget state in `LibraryViewState`.
 
@@ -206,9 +209,6 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 
 These are open and are the next work, in no particular order.
 
-- `AmpedShell` still answers `isOpen`, `setOpen` and `toggle` for the windows itself, with about a hundred callers; they delegate to `WindowOpenness` and move when those callers are pointed at it.
-- The Video and Playback pages are written against `PlayerState`, which is not a feature, so they live in the app.
-- `SkinManager.load` keeps a fallback for the classic skin's old name, because a settings step on the store alone cannot check a saved name against the skin registry.
-- SoundCloud and the browser sign-in still use their own error wording, and messages written by our own code ("Not a Plex server.") are fixed English.
+- The messages inside `dart_cast`, `amped_tags`, the tag cache and the network-share file systems are English text in exceptions that mostly reach the log; where one reaches the user, it needs a `SourceProblem` as the sources have.
 - `dart_cast` is a vendored copy of upstream with two patches (listed in its pubspec). Its pure parts are tested; the proxy, sessions and discovery need sockets and devices and have no tests.
 - The Linux window icon path and the tray icon path have not been checked since the icons moved.

@@ -5276,6 +5276,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parts only'**
   String get mlLayoutParts;
+
+  /// A source's address answered, but not as the named kind of server would. {service} is the server software, such as Plex or Jellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a {service} server.'**
+  String sourceNotAServer(String service);
+
+  /// Why a source failed: nothing came back in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer.'**
+  String get sourceNoAnswer;
+
+  /// Why a source failed: nothing came back from the named service in time.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} did not answer.'**
+  String sourceNoAnswerFrom(String service);
+
+  /// Why signing in to a source failed: the answer held no access token.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent no access token.'**
+  String get sourceNoAccessToken;
+
+  /// Why signing in to a source failed: the named service's answer held no access token.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} sent no access token.'**
+  String sourceNoAccessTokenFrom(String service);
+
+  /// Why signing in to a source failed: its client id or secret was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the sign-in. Check the client id and secret.'**
+  String get sourceRefusedCredentials;
+
+  /// Why signing in to a source failed: the named service refused its client id or secret.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refused the client id or secret.'**
+  String sourceRefusedCredentialsBy(String service);
+
+  /// Why a source failed: its saved token was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the token.'**
+  String get sourceTokenRefused;
+
+  /// Why a source failed: the server refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the sign-in.'**
+  String get sourceSignInRefused;
+
+  /// Why a source failed: the named service refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refused the sign-in.'**
+  String sourceSignInRefusedBy(String service);
+
+  /// Why signing in to a source failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the user name or password.'**
+  String get sourcePasswordRefused;
+
+  /// Why a source failed: the server said it had an error without saying which.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reported an error.'**
+  String get sourceReportedError;
+
+  /// Why a source failed: the server's own error code.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reported error {code}.'**
+  String sourceReportedErrorCode(String code);
+
+  /// Why switching to a Plex Home user failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN for that user.'**
+  String get sourceWrongPin;
+
+  /// Why a source failed: what was asked for is not on the named service.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on {service}.'**
+  String sourceNotFound(String service);
+
+  /// Why a source failed: the named service asked to slow down.
+  ///
+  /// In en, this message translates to:
+  /// **'{service}\'s rate limit was reached. Try again later.'**
+  String sourceRateLimited(String service);
+
+  /// Why a source failed: too many redirects.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent the request on too many times.'**
+  String get sourceTooManyRedirects;
+
+  /// Why a source failed: a redirect to another host.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent the request to a different host, which is refused.'**
+  String get sourceUnexpectedRedirect;
+
+  /// Why a SoundCloud track did not play.
+  ///
+  /// In en, this message translates to:
+  /// **'That track can\'t be streamed.'**
+  String get sourceCannotStream;
+
+  /// Why adding a SoundCloud source failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a SoundCloud profile.'**
+  String get sourceNotAProfile;
+
+  /// Why adding a podcast failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a feed of episodes.'**
+  String get sourceNotAFeed;
+
+  /// Why a podcast or audiobook episode did not play. {id} is the episode's id.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown episode: {id}'**
+  String sourceUnknownEpisode(String id);
+
+  /// Why a Plex action failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The item is not in the Plex library.'**
+  String get sourceNotInLibrary;
+
+  /// Why signing in with Plex failed.
+  ///
+  /// In en, this message translates to:
+  /// **'plex.tv gave no sign-in code.'**
+  String get sourceNoSignInCode;
+
+  /// Why switching Plex Home user failed.
+  ///
+  /// In en, this message translates to:
+  /// **'plex.tv gave no token for that user.'**
+  String get sourceNoUserToken;
+
+  /// Why signing in with the browser failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in took too long.'**
+  String get sourceSignInTookTooLong;
+
+  /// Why a source failed: its saved sign-in ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in expired. Sign in again.'**
+  String get sourceSignInExpired;
+
+  /// Why signing in with the browser failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get sourceCannotOpenBrowser;
+
+  /// Why signing in with the browser failed. {port} is a port number.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is in use, so the browser can\'t send the sign-in back.'**
+  String sourcePortInUse(String port);
+
+  /// Why a source failed. {source} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved password for {source}.'**
+  String sourceNoSavedPassword(String source);
+
+  /// Why a track of a source did not play. {location} is where the track was.
+  ///
+  /// In en, this message translates to:
+  /// **'The source of {location} was removed.'**
+  String sourceRemoved(String location);
+
+  /// Why a source failed: the server refused a request. {answer} is its status and reason, such as 400 Bad Request; {request} is the part of the address that was asked for, or none.
+  ///
+  /// In en, this message translates to:
+  /// **'{request, select, none{The server answered {answer}.} other{The server answered {answer} to {request}.}}'**
+  String sourceServerAnswered(String answer, String request);
+
+  /// Added after the server answered 400 Bad Request.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address: its http or https, and its port. Behind a reverse proxy, the proxy may have refused the request.'**
+  String get sourceHintBadRequest;
+
+  /// Added after the server answered 404 Not Found.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address; nothing is there.'**
+  String get sourceHintNotFound;
+
+  /// Added after the server answered with an error of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has a problem; try again later.'**
+  String get sourceHintServerError;
 }
 
 class _AppLocalizationsDelegate

@@ -204,10 +204,13 @@ void main() {
       silent.ping(),
       throwsA(
         isA<JellyfinException>().having(
-          (e) => e.message,
-          "message",
-          "The server answered 502 Bad Gateway. "
-              "The server has a problem; try again later.",
+          (e) => e.failure,
+          "failure",
+          const SourceFailure.problem(
+            SourceProblem.serverAnswered,
+            status: 502,
+            reason: "Bad Gateway",
+          ),
         ),
       ),
     );

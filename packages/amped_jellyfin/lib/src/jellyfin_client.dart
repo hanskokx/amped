@@ -5,13 +5,18 @@ import "dart:io";
 import "package:amped_media_source/amped_media_source.dart";
 
 /// The server answered, but with an error (or something that isn't Jellyfin).
-class JellyfinException implements Exception {
-  const JellyfinException(this.message);
+class JellyfinException extends SourceException {
+  const JellyfinException(super.message);
 
-  final String message;
+  const JellyfinException.problem(
+    super.problem, {
+    super.subject,
+    super.status,
+    super.reason,
+    super.path,
+  }) : super.problem();
 
-  @override
-  String toString() => "JellyfinException: $message";
+  JellyfinException.from(super.failure) : super.from();
 }
 
 /// A client for a Jellyfin server's music and video libraries, signed in with
@@ -74,7 +79,10 @@ class JellyfinClient {
         ? (body["User"] as Map<String, dynamic>)["Id"]
         : null;
     if (token is! String || id is! String) {
-      throw const JellyfinException("Not a Jellyfin server.");
+      throw const JellyfinException.problem(
+        SourceProblem.notAServer,
+        subject: "Jellyfin",
+      );
     }
     _token = token;
     return (token: token, userId: id);
@@ -113,31 +121,37 @@ class JellyfinClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        throw RemoteAuthException(
-          await readServerMessage(response) ??
-              (token == null
-                  ? "The server refused the user name or password."
-                  : "The server refused the sign-in."),
-        );
+        final said = await readServerMessage(response);
+        throw said != null
+            ? RemoteAuthException(said)
+            : RemoteAuthException.problem(
+                token == null
+                    ? SourceProblem.passwordRefused
+                    : SourceProblem.signInRefused,
+              );
       }
       if (response.statusCode != 200 && response.statusCode != 204) {
-        throw JellyfinException(
-          await failureOf(response),
-        );
+        throw JellyfinException.from(await failureOf(response));
       }
       final text = await response.transform(utf8.decoder).join();
       if (text.isEmpty) return const {};
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic>) {
-        throw const JellyfinException("Not a Jellyfin server.");
+        throw const JellyfinException.problem(
+          SourceProblem.notAServer,
+          subject: "Jellyfin",
+        );
       }
       return decoded;
     } on FormatException {
-      throw const JellyfinException("Not a Jellyfin server.");
+      throw const JellyfinException.problem(
+        SourceProblem.notAServer,
+        subject: "Jellyfin",
+      );
     } on SocketException catch (error) {
       throw JellyfinException(error.message);
     } on TimeoutException {
-      throw const JellyfinException("The server did not answer.");
+      throw const JellyfinException.problem(SourceProblem.noAnswer);
     } on HandshakeException catch (error) {
       throw JellyfinException(error.message);
     }

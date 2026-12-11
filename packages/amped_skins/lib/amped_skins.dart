@@ -19,4 +19,5 @@ export "src/screens/skin_browser_page.dart";
 export "src/screens/skins_pages.dart";
 export "src/services/skin_color_themes.dart";
 export "src/services/skin_manager.dart";
+export "src/services/skin_migrations.dart";
 export "src/services/skin_settings.dart";

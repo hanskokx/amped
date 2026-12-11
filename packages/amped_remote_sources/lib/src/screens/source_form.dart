@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -109,7 +110,7 @@ class _SourceFormState extends State<SourceForm> {
   bool get _busy => _bloc.state.saving;
   bool get _searching => _bloc.state.searching;
   bool get _signingIn => _bloc.state.signingIn;
-  String? get _error => _bloc.state.error;
+  SourceFailure? get _error => _bloc.state.error;
   List<PodcastSearchResult>? get _results => _bloc.state.results;
 
   void _search() => _bloc.add(RemoteSourceFormPodcastsSearched(_term.text));
@@ -786,7 +787,7 @@ class _SourceFormState extends State<SourceForm> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                error,
+                error.describe(localizations),
                 style: TextStyle(color: theme.colorScheme.onErrorContainer),
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,

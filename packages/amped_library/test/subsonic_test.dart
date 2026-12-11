@@ -127,7 +127,13 @@ void main() {
         final config = await add();
         store.logins.clear();
         await manager.open(config.id);
-        expect(manager.errorOf(config.id), contains("No saved password"));
+        expect(
+          manager.errorOf(config.id),
+          SourceFailure.problem(
+            SourceProblem.noSavedPassword,
+            subject: config.name,
+          ),
+        );
         expect(manager.needsLogin(config.id), isTrue);
         // A wrong password changes nothing.
         await expectLater(

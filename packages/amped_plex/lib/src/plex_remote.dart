@@ -45,7 +45,7 @@ class PlexRemote
   @override
   Future<void> setRating(String id, int stars, {String? ratingId}) {
     if (ratingId == null) {
-      throw const PlexException("The item is not in the Plex library.");
+      throw const PlexException.problem(SourceProblem.notInLibrary);
     }
     return _client.setRating(ratingId, stars);
   }

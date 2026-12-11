@@ -27,8 +27,8 @@ class RemoteSourceFormState with RemoteSourceFormStateMappable {
   final bool signingIn;
   final bool searching;
 
-  /// What went wrong, in words for the user.
-  final String? error;
+  /// What went wrong; a screen puts it into words for the user.
+  final SourceFailure? error;
 
   /// What the last podcast search found; null when there is none to show.
   final List<PodcastSearchResult>? results;
