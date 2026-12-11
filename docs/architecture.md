@@ -397,3 +397,10 @@ cover of a song of it or of a remote source, and asking for the permission to
 read a track Android will not open. The shell builds it with the bridge, the
 player and the sources, and keeps `music`, `resolveLocation` and `artworkOf`
 as delegates.
+
+The fourth `MobileShell` piece is `MobileWindowState`
+(`lib/src/mobile/mobile_window_state.dart`): which of the player's windows are
+open (and which of the app's own were left open), which are shaded, the sizes
+the screen sets, and the shape a skin cuts each to. It has no UI and is tested
+without a device. The shell implements the classic host's window methods by
+asking it.

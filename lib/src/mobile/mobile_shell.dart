@@ -43,6 +43,7 @@ import "mobile_saved_playlists.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
+import "mobile_window_state.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -510,11 +511,22 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   PlaylistNavigator? playlistNavigator;
 
+  /// Which windows are open, shaded and how big: the classic host's state.
+  late final MobileWindowState windowState = MobileWindowState(
+    player: player,
+    skins: skins,
+    changed: notifyListeners,
+  );
+
   /// The unscaled sizes of the windows whose places the screen sets.
-  Size playlistSize = SkinWindow.pl.defaultSize;
-  Size visSize = SkinWindow.vis.defaultSize;
-  Size albumArtSize = SkinWindow.albumArt.defaultSize;
-  Size librarySize = SkinWindow.library.defaultSize;
+  Size get playlistSize => windowState.playlistSize;
+  set playlistSize(Size value) => windowState.playlistSize = value;
+  Size get visSize => windowState.visSize;
+  set visSize(Size value) => windowState.visSize = value;
+  Size get albumArtSize => windowState.albumArtSize;
+  set albumArtSize(Size value) => windowState.albumArtSize = value;
+  Size get librarySize => windowState.librarySize;
+  set librarySize(Size value) => windowState.librarySize = value;
 
   /// Where the player's windows are.
   final WindowStack windows = WindowStack();
@@ -527,28 +539,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       _albumArt ??= NowPlayingArt(player, read: readCover);
   NowPlayingArt? _albumArt;
 
-  static const _libraryOpenKey = "amped.mobile_library_open";
-
   /// Whether the Media Library's window is open.
-  bool get libraryOpen => _libraryOpen;
-  bool _libraryOpen = false;
+  bool get libraryOpen => windowState.libraryOpen;
 
-  void setLibraryOpen(bool value) {
-    if (_libraryOpen == value) return;
-    _libraryOpen = value;
-    notifyListeners();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_libraryOpenKey, value),
-      ),
-    );
-  }
+  void setLibraryOpen(bool value) => windowState.setLibraryOpen(value);
 
   /// Loads which of the app's own windows were open, and where they all were.
   Future<void> loadWindows() async {
-    final prefs = await SharedPreferences.getInstance();
-    _libraryOpen = prefs.getBool(_libraryOpenKey) ?? false;
-    await loadVisOpen();
+    await windowState.load();
     await windows.load();
   }
 
@@ -570,109 +568,43 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       ..value = SkinWindow.vis;
   }
 
-  static const _visOpenKey = "amped.mobile_vis_open";
-
   /// Whether the visualizer's window was opened. Only the user opens it.
-  bool get visOpen => _visOpen;
-  bool _visOpen = false;
+  bool get visOpen => windowState.visOpen;
 
-  void setVisOpen(bool value) {
-    if (_visOpen == value) return;
-    _visOpen = value;
-    notifyListeners();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_visOpenKey, value),
-      ),
-    );
-  }
+  void setVisOpen(bool value) => windowState.setVisOpen(value);
 
-  Future<void> loadVisOpen() async {
-    final prefs = await SharedPreferences.getInstance();
-    _visOpen = prefs.getBool(_visOpenKey) ?? false;
-  }
+  Future<void> loadVisOpen() => windowState.loadVisOpen();
 
   /// Whether [window] is in windowshade mode.
-  bool isShaded(SkinWindow window) => switch (window) {
-    SkinWindow.main => player.windowShade,
-    SkinWindow.eq => player.eqShade,
-    SkinWindow.pl => player.plShade,
-    _ => false,
-  };
+  bool isShaded(SkinWindow window) => windowState.isShaded(window);
 
   /// The shape the skin cuts [window] to (`region.txt`), in skin pixels, or
   /// null when it is a plain rectangle.
-  Path? windowShape(SkinWindow window) {
-    final key = skins.current.regionKey(window);
-    return key == null ? null : skin?.region(key);
-  }
+  Path? windowShape(SkinWindow window) => windowState.windowShape(window);
 
   /// Shades or unshades [window].
-  void toggleShade(SkinWindow window) {
-    switch (window) {
-      case SkinWindow.main:
-        player.toggleWindowShade();
-      case SkinWindow.eq:
-        player.toggleEqShade();
-      case SkinWindow.pl:
-        player.togglePlShade();
-      default:
-        break;
-    }
-  }
+  void toggleShade(SkinWindow window) => windowState.toggleShade(window);
 
   @override
-  Size baseSize(SkinWindow window) {
-    final full = fullSize(window);
-    return isShaded(window) ? Size(full.width, SkinWindow.shadeHeight) : full;
-  }
+  Size baseSize(SkinWindow window) => windowState.baseSize(window);
 
   @override
-  Size fullSize(SkinWindow window) => switch (window) {
-    SkinWindow.main => skin?.mainSize ?? window.defaultSize,
-    SkinWindow.pl => playlistSize,
-    SkinWindow.vis => visSize,
-    SkinWindow.albumArt => albumArtSize,
-    SkinWindow.library => librarySize,
-    _ => window.defaultSize,
-  };
+  Size fullSize(SkinWindow window) => windowState.fullSize(window);
 
   /// The windows are as big as the screen makes them.
   @override
   void resize(SkinWindow window, Size size) {}
 
   @override
-  void setOpen(SkinWindow window, bool open) {
-    switch (window) {
-      case SkinWindow.eq:
-        player.setEqOpen(open);
-      case SkinWindow.pl:
-        player.setPlOpen(open);
-      case SkinWindow.vis:
-        setVisOpen(open);
-      case SkinWindow.albumArt:
-        player.setAlbumArtOpen(open);
-      case SkinWindow.library:
-        setLibraryOpen(open);
-      default:
-        // The main window stays, and there are no other windows.
-        break;
-    }
-  }
+  void setOpen(SkinWindow window, bool open) =>
+      windowState.setOpen(window, open);
 
   @override
-  bool isWindowVisible(SkinWindow window) => switch (window) {
-    SkinWindow.main => true,
-    SkinWindow.eq => player.eqOpen,
-    SkinWindow.pl => player.plOpen,
-    SkinWindow.vis => visOpen,
-    SkinWindow.albumArt => player.albumArtOpen,
-    SkinWindow.library => libraryOpen,
-    _ => false,
-  };
+  bool isWindowVisible(SkinWindow window) =>
+      windowState.isWindowVisible(window);
 
   @override
-  void toggle(SkinWindow window) => setOpen(window, !isWindowVisible(window));
+  void toggle(SkinWindow window) => windowState.toggle(window);
 
   /// Menus are sheets, which don't open at a point.
   @override
