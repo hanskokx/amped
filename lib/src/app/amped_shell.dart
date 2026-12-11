@@ -58,6 +58,7 @@ import "shell_notifications_host.dart";
 import "shell_skins_host.dart";
 import "shell_tray_host.dart";
 import "skin_installer.dart";
+import "skinned_windows.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
 import "tray_popup.dart";
@@ -671,7 +672,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     scripts: () => _scripts,
     hiddenToTray: () => tray.hidden,
     isOpen: _hasOpenWindow,
-    create: _createWindow,
+    create: skinnedWindows.create,
     resize: resize,
     resizeModern: resizeModern,
   );
@@ -770,10 +771,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     player.buffering.addListener(_onBufferingChanged);
     // The main window always exists (it anchors the others), hidden when
     // closed.
-    _createWindow(SkinWindow.main);
+    skinnedWindows.create(SkinWindow.main);
     if (!isOpen(SkinWindow.main)) dock.setVisible(SkinWindow.main, false);
     for (final window in SkinWindow.values.skip(1)) {
-      if (_hasOpenWindow(window)) _createWindow(window);
+      if (_hasOpenWindow(window)) skinnedWindows.create(window);
     }
     player.addListener(_onPlayerChanged);
     player.video?.addListener(videoWindow.fit);
@@ -1274,8 +1275,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     if (shadeLike != isShaded(window)) _toggleShade(window);
     _onScriptsChanged();
     _onPlayerChanged();
-    _applyLayoutFlags(window);
-    dock.nativeWindowOf(window)?.setAlwaysOnTop(_staysOnTop(window));
+    skinnedWindows.applyLayoutFlags(window);
+    dock
+        .nativeWindowOf(window)
+        ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
     if (before != null) {
       _scripts?.layoutSwitched(container.id, before, layout);
     }
@@ -1387,14 +1390,6 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   void toggleVideoFullscreen() => videoWindow.toggleFullscreen();
 
-  /// Whether [window] floats above other windows: all do with Always on
-  /// top, the Video window also on its own, and a modern skin's layout may
-  /// ask for it.
-  bool _staysOnTop(SkinWindow window) =>
-      player.alwaysOnTop ||
-      (window == SkinWindow.video && player.videoAlwaysOnTop) ||
-      _layoutFlag(window, "ontop");
-
   @override
   void toggleShade(SkinWindow window) {
     final before = skin.modern?.layout(window);
@@ -1406,8 +1401,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     // The skin's scripts hear of the layout it changed to.
     final after = skin.modern?.layout(window);
     if (before != null && after != null && !identical(before, after)) {
-      _applyLayoutFlags(window);
-      dock.nativeWindowOf(window)?.setAlwaysOnTop(_staysOnTop(window));
+      skinnedWindows.applyLayoutFlags(window);
+      dock
+          .nativeWindowOf(window)
+          ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
     }
     if (before != null &&
         after != null &&
@@ -1500,57 +1497,25 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   // --- Window lifecycle -------------------------------------------------------
 
-  void _createWindow(SkinWindow window) {
-    final size = windowState.scaled(window);
-    final controller = AppWindowController(
-      size: size,
-      title:
-          skin.modern?.container(window)?.name.trim().isNotEmpty == true &&
-              window.isExtra
-          ? "Amped ${skin.modern?.container(window)!.name.trim()}"
-          : AmpedMenus.windowTitle(window, localizations),
-      delegate: _SkinnedWindowDelegate(this, window),
-    );
-    windowState.controllers[window] = controller;
-    final native = NativeWindow.of(controller)..configure(transparent: true);
-    final notifier = window == SkinWindow.notifier;
-    native.setAlwaysOnTop(
-      notifier || _staysOnTop(window),
-    );
-    if (!notifier) {
-      files.acceptDrops(controller, playDropped: window == SkinWindow.main);
-    }
-    dock.register(
-      window,
-      rect: windowState.initialPosition(window, size) & size,
-      window: native,
-    );
-    _applyLayoutFlags(window);
-    geometry.applyShapes();
-    if (notifier) geometry.placeNotifier();
-    notifyListeners();
-  }
+  /// Creates the skinned windows and looks after them.
+  late final SkinnedWindows skinnedWindows = SkinnedWindows(
+    player: player,
+    windowState: windowState,
+    dock: dock,
+    geometry: geometry,
+    files: files,
+    skin: () => skin,
+    title: _windowTitle,
+    isOpen: _hasOpenWindow,
+    closeRequested: _onWindowClosed,
+    changed: notifyListeners,
+  );
 
-  /// Whether the layout [window] shows has the flag [name] on (`ontop="1"`).
-  bool _layoutFlag(SkinWindow window, String name) =>
-      skin.modern?.layout(window)?.root[name]?.trim() == "1";
-
-  /// The window flags of a modern layout: `nodock` keeps the window out of
-  /// docking, `noactivation` keeps a click from giving it the focus, and
-  /// `ontop` keeps it above the others. (`noparent`, `appbar`, `forcealpha`,
-  /// `indesktop` and `osframe` have no meaning for these windows.)
-  void _applyLayoutFlags(SkinWindow window) {
-    if (window == SkinWindow.notifier) return;
-    final layout = skin.modern?.layout(window);
-    if (layout == null) return;
-    dock.setDockable(window, !_layoutFlag(window, "nodock"));
-    dock.setSnapPoints(window, [
-      for (final point in layout.snapPoints)
-        DockSnapPoint(point.id, point.at(layout.windowSize) * player.uiScale),
-    ]);
-    dock
-        .nativeWindowOf(window)
-        ?.setActivatable(!_layoutFlag(window, "noactivation"));
+  String _windowTitle(SkinWindow window) {
+    final name = skin.modern?.container(window)?.name.trim();
+    return name != null && name.isNotEmpty && window.isExtra
+        ? "Amped $name"
+        : AmpedMenus.windowTitle(window, localizations);
   }
 
   void _onWindowClosed(SkinWindow window) {
@@ -1573,36 +1538,15 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   }
 
   /// Ctrl+Tab (`NEXT_WINDOW`): focuses the next open window.
-  void focusNextWindow() {
-    final open = [
-      for (final window in SkinWindow.values)
-        if (window != SkinWindow.notifier &&
-            _hasOpenWindow(window) &&
-            windowState.controllers.containsKey(window))
-          window,
-    ];
-    if (open.length < 2) return;
-    final active = open.indexWhere(
-      (w) => windowState.controllers[w]!.isActivated,
-    );
-    final next = open[(active + 1) % open.length];
-    dock.nativeWindowOf(next)?.focus();
-  }
+  void focusNextWindow() => skinnedWindows.focusNext();
 
   /// Whether the player is minimized (`System.isMinimized`).
   @override
-  bool get isMinimized =>
-      windowState.controllers[SkinWindow.main]?.isMinimized ?? false;
+  bool get isMinimized => skinnedWindows.isMinimized;
 
-  /// Brings the player back to the front, restored if it was minimized
-  /// (`System.restoreApplication`, `activateApplication`).
+  /// Brings the player back to the front, restored if it was minimized.
   @override
-  void activateApplication() {
-    final main = windowState.controllers[SkinWindow.main];
-    if (main == null) return;
-    if (main.isMinimized) main.setMinimized(false);
-    main.activate();
-  }
+  void activateApplication() => skinnedWindows.activate();
 
   /// Whether the video or a fullscreen visualizer fills the screen
   /// (`System.isVideoFullscreen`, which the notifier's "Disable in
@@ -1614,7 +1558,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   /// Minimizes the main window (`ShowWindow(SW_MINIMIZE)`).
   @override
-  void minimize() => dock.nativeWindowOf(SkinWindow.main)?.minimize();
+  void minimize() => skinnedWindows.minimize();
 
   /// Whether quitting must wait: the studio has unsaved changes, which it
   /// is then brought forward to ask about, quitting once that is answered.
@@ -2011,7 +1955,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
           : _hasOpenWindow(window) &&
                 (!tray.hidden || window == SkinWindow.notifier);
       if (open && !windowState.controllers.containsKey(window)) {
-        _createWindow(window);
+        skinnedWindows.create(window);
       } else if (windowState.controllers.containsKey(window) &&
           dock.isVisible(window) != open) {
         dock.setVisible(window, open);
@@ -2038,8 +1982,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       dock.nativeWindowOf(window)?.setSkipTaskbar(_skipTaskbar);
       // The notifier always floats.
       if (window == SkinWindow.notifier) continue;
-      dock.nativeWindowOf(window)?.setAlwaysOnTop(_staysOnTop(window));
-      _applyLayoutFlags(window);
+      dock
+          .nativeWindowOf(window)
+          ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
+      skinnedWindows.applyLayoutFlags(window);
     }
     for (final dialog in dialogManager.windows.values) {
       NativeWindow.of(dialog)
@@ -2132,16 +2078,4 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   Offset toGlobal(SkinWindow window, Offset skinPoint) =>
       dock.rectOf(window)!.topLeft + skinPoint * windowState.scaleOf(window);
-}
-
-class _SkinnedWindowDelegate with AppWindowDelegate {
-  _SkinnedWindowDelegate(this.shell, this.window);
-
-  final AmpedShell shell;
-  final SkinWindow window;
-
-  @override
-  void onWindowCloseRequested(AppWindowController controller) {
-    shell._onWindowClosed(window);
-  }
 }

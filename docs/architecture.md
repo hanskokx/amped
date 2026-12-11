@@ -354,3 +354,11 @@ picture, the fullscreen picture over everything, and whether the Video window
 shows. The shell hands it the player, the dialogs, the dock and window state,
 and the few shell actions it needs (open, create, resize); the fit to the
 picture's shape is a static function with tests.
+
+`SkinnedWindows` (`lib/src/app/skinned_windows.dart`) is the third: making the
+native window of each skin window and registering it with the dock, the
+layout flags a modern skin sets (`nodock`, `noactivation`, `ontop`), which
+windows stay on top, Ctrl+Tab focus, and the player's own window (minimize,
+bring forward). The close request goes back to the shell through one callback,
+because closing the main window means hiding to the tray or quitting, which
+the shell still decides. The skinned window delegate went with it.
