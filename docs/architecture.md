@@ -601,7 +601,7 @@ unit tests only.
 ### Still open
 
 - Tests that belong to `amped_library` still sit in the app's `test/`.
-- `LibraryViewState` is about 750 lines; every body is a widget of its own reaching it through `LayoutHost`. `Picks`, `ViewSettings`, `StatsBody`, `PlaylistBody` and all six layouts have tests of their own (`test/screens/`), against a `FakeHost` that has real picks, panels and settings and records what the window was asked to draw. What the music view works out (`MusicRows.of`: the filtering, sorting, pruning of the picks and the target of the buttons) is tested too. The podcast body's equivalent is still inline in its `build` and runs only through the whole window.
+- `LibraryViewState` is about 750 lines; every body is a widget of its own reaching it through `LayoutHost`. `Picks`, `ViewSettings`, `StatsBody`, `PlaylistBody` and all six layouts have tests of their own (`test/screens/`), against a `FakeHost` that has real picks, panels and settings and records what the window was asked to draw. What the music view works out (`MusicRows.of`: the filtering, sorting, pruning of the picks and the target of the buttons) is tested too. `PodcastRows.of` does the same for podcasts and audiobooks (completion, author and series narrowing, book order, the panels to move between) and is tested the same way.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
