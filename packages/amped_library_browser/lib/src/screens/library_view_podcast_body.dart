@@ -31,8 +31,10 @@ extension on _LibraryViewState {
           // series.
           bool inBooks(TrackTags track) =>
               !books ||
-              ((_artists.isEmpty || _artists.contains(track.artist)) &&
-                  (_series.isEmpty || _series.contains(track.series)));
+              ((_picks.artists.isEmpty ||
+                      _picks.artists.contains(track.artist)) &&
+                  (_picks.series.isEmpty ||
+                      _picks.series.contains(track.series)));
           final titles = books
               ? {
                   for (final track in everything)
@@ -40,19 +42,20 @@ extension on _LibraryViewState {
                 }.toList()
               : browsed.albums();
           final known = titles.toSet();
-          if (!known.containsAll(_albums)) {
-            _albums = _albums.intersection(known);
-            _selected = {};
+          if (!known.containsAll(_picks.albums)) {
+            _picks.albums = _picks.albums.intersection(known);
+            _picks.selected = {};
           }
           final listed = [
             for (final track in everything)
               if (inBooks(track) &&
-                  (_albums.isEmpty || _albums.contains(track.album)))
+                  (_picks.albums.isEmpty ||
+                      _picks.albums.contains(track.album)))
                 track,
           ];
           // Several books: the Book column first and the
           // parts grouped by it, unless sorted otherwise.
-          final severalBooks = titles.length > 1 && _albums.length != 1;
+          final severalBooks = titles.length > 1 && _picks.albums.length != 1;
           final bookSort = _bookSortColumn;
           final tracks = !books
               ? LibraryColumn.sorted(
@@ -74,26 +77,26 @@ extension on _LibraryViewState {
                   widget.localizations,
                   _BookStats.of(
                     everything,
-                    _artists,
-                    _series,
+                    _picks.artists,
+                    _picks.series,
                   ),
                   onMenu: (panel, name) => _panelMenu(panel, name, everything),
                   sorts: _panelSorts,
                   onSort: _sortPanel,
-                  authors: _artists,
-                  series: _series,
-                  books: _albums,
-                  onAll: _pickAll,
-                  onAuthor: _pickArtist,
-                  onAllSeries: _pickNoSeries,
-                  onSeries: _pickSeries,
-                  onAllBooks: _pickNoAlbums,
-                  onBook: _pickAlbumOnly,
+                  authors: _picks.artists,
+                  series: _picks.series,
+                  books: _picks.albums,
+                  onAll: _picks.pickAll,
+                  onAuthor: _picks.pickArtist,
+                  onAllSeries: _picks.pickNoSeries,
+                  onSeries: _picks.pickSeries,
+                  onAllBooks: _picks.pickNoAlbums,
+                  onBook: _picks.pickAlbumOnly,
                 )
               : null;
           // The panels the arrow keys move between, and
           // what each lists.
-          _panes = bookPanels != null
+          _panels.names = bookPanels != null
               ? const [
                   "authors",
                   "series",
@@ -103,27 +106,27 @@ extension on _LibraryViewState {
               : titles.length > 1
               ? const ["list", "tracks"]
               : const ["tracks"];
-          _paneRows = {
+          _panels.rows = {
             for (final panel in bookPanels ?? const <_PanelSpec>[])
               panel.id: [
                 for (final row in panel.rows)
                   (selected: row.selected, pick: row.onTap),
               ],
           };
-          if (!_panes.contains(_focusPane)) {
-            _focusPane = "tracks";
+          if (!_panels.names.contains(_panels.focus)) {
+            _panels.focus = "tracks";
           }
           final paths = [for (final t in tracks) t.path];
           _navPaths = paths;
           final shown = paths.toSet();
-          if (!shown.containsAll(_selected)) {
-            _selected = _selected.intersection(shown);
+          if (!shown.containsAll(_picks.selected)) {
+            _picks.selected = _picks.selected.intersection(shown);
           }
-          final target = _selected.isEmpty
+          final target = _picks.selected.isEmpty
               ? paths
               : [
                   for (final path in paths)
-                    if (_selected.contains(path)) path,
+                    if (_picks.selected.contains(path)) path,
                 ];
           return Column(
             children: [
@@ -161,7 +164,7 @@ extension on _LibraryViewState {
                     value: _hideListened,
                     onChanged: (hide) => _update(() {
                       _hideListened = hide;
-                      _selected = {};
+                      _picks.selected = {};
                       _remember();
                     }),
                   ),
@@ -189,7 +192,7 @@ extension on _LibraryViewState {
                   hideTip: widget.localizations.mlHideListenedTip,
                   onHide: (hide) => _update(() {
                     _hideListened = hide;
-                    _selected = {};
+                    _picks.selected = {};
                     _remember();
                   }),
                 ),
@@ -246,11 +249,11 @@ extension on _LibraryViewState {
                           ),
                         )
                       : null,
-                  focus: _focusPane,
-                  onFocus: _focusOn,
-                  scrollOf: _scrollOf,
-                  keyOf: _keyOf,
-                  onListRows: (rows) => _paneRows["list"] = [
+                  focus: _panels.focus,
+                  onFocus: _panels.focusOn,
+                  scrollOf: _panels.scrollOf,
+                  keyOf: _panels.keyOf,
+                  onListRows: (rows) => _panels.rows["list"] = [
                     for (final row in rows)
                       (
                         selected: row.selected,
@@ -286,12 +289,12 @@ extension on _LibraryViewState {
                     browsed.tracks,
                     source?.completion ?? const PodcastCompletion(),
                   ),
-                  picked: _albums,
-                  onAll: _pickAll,
-                  onPodcast: (title) => _pickAlbum(null, title, titles),
+                  picked: _picks.albums,
+                  onAll: _picks.pickAll,
+                  onPodcast: (title) => _picks.pickAlbum(null, title, titles),
                   tracks: tracks,
-                  selected: _selected,
-                  onSelect: (path) => _selectTrack(path, paths),
+                  selected: _picks.selected,
+                  onSelect: (path) => _picks.selectTrack(path, paths),
                   onPlay: (path) => widget.onPlay([path]),
                   onContextMenu: (path) => _trackMenu(path, paths),
                   sortColumn: !books
@@ -332,12 +335,12 @@ extension on _LibraryViewState {
                         count: browsed.scanned,
                       )
                     : Text(
-                        _selected.isEmpty
+                        _picks.selected.isEmpty
                             ? widget.localizations.mlTrackCount(
                                 tracks.length,
                               )
                             : widget.localizations.mlSelectedTrackCount(
-                                _selected.length,
+                                _picks.selected.length,
                               ),
                         maxLines: 1,
                         softWrap: false,
@@ -348,7 +351,7 @@ extension on _LibraryViewState {
                 onAdd: widget.onAddMedia,
                 enqueueLabel: widget.localizations.mlEnqueue,
                 enabled: target.isNotEmpty,
-                selected: _selected.length,
+                selected: _picks.selected.length,
                 onPlay: () => widget.onPlay(target),
                 onEnqueue: () => widget.onEnqueue(target),
               ),

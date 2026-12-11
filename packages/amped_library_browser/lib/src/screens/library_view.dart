@@ -34,11 +34,14 @@ part "library_view_columns.dart";
 part "library_view_covers.dart";
 part "library_view_sorting.dart";
 part "library_view_keys.dart";
+part "library_view_layouts.dart";
 part "library_view_selection.dart";
 part "library_view_compact.dart";
 part "library_view_controls.dart";
 part "library_view_music_body.dart";
 part "library_view_playlist_body.dart";
+part "library_view_panels.dart";
+part "library_view_picks.dart";
 part "library_view_podcast.dart";
 part "library_view_podcast_body.dart";
 part "library_view_split.dart";
@@ -229,17 +232,19 @@ class _LibraryViewState extends State<LibraryView> {
       widget.searchController ?? TextEditingController();
   final FocusNode _queryFocus = FocusNode();
 
-  /// The artists and albums picked on the left; none of either shows
-  /// everything.
-  Set<String> _artists = {};
-  Set<String> _albums = {};
+  /// The panels there are, and the one the arrow keys act on.
+  late final _Panels _panels = _Panels(
+    changed: (change) => setState(change),
+  );
 
-  /// The categories (genres) and playlists picked among the movies.
-  Set<String> _categories = {};
-  Set<String> _lists = {};
+  /// The window, as the layouts of the panes see it.
+  late final _LayoutHost _host = _StateHost(this);
 
-  /// The tracks selected on the right.
-  Set<String> _selected = {};
+  /// What is picked in the panels.
+  late final _Picks _picks = _Picks(
+    changed: (change) => setState(change),
+    remember: _remember,
+  );
 
   /// The source picked in the tree, and the sections folded away.
   String _sourceId = localSourceId;
@@ -252,18 +257,6 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// How wide the sources are before they are resized.
   static const double _defaultTreeWidth = 170;
-
-  /// Where a shift-click on the artists and albums starts its range.
-  String? _artistAnchor;
-  String? _albumAnchor;
-
-  /// Where a shift-click on the tracks starts its range.
-  String? _trackAnchor;
-
-  /// By touch: whether taps select several, and whether the one being
-  /// handled selects the range from the anchor, as a Shift-click does.
-  bool _selecting = false;
-  bool _rangeNext = false;
 
   /// By touch: the source that was left open and isn't there yet (its
   /// server or the phone's music is still being read), with what was picked
@@ -288,31 +281,7 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// The track the arrow keys moved to last, and the paths of the tracks
   /// listed, in order, which they move through.
-  String? _cursor;
   List<String> _navPaths = const [];
-
-  /// The panel the arrow keys act on (by its name: `tracks`, `artists`,
-  /// `albums`, `authors`, `series`, `books`, `browser` or `list`), the
-  /// panels there are now left to right, what each lists to move through,
-  /// and how each scrolls.
-  String _focusPane = "tracks";
-  List<String> _panes = const ["tracks"];
-  Map<String, List<_PaneRow>> _paneRows = {};
-  final Map<String, ScrollController> _paneScrolls = {};
-
-  ScrollController _scrollOf(String pane) =>
-      _paneScrolls.putIfAbsent(pane, ScrollController.new);
-
-  /// Keeps a panel and its scroll where it is when the tree around it is
-  /// rebuilt differently (the details panel appearing under it): a scroll
-  /// controller must not be on two lists at once.
-  final Map<String, GlobalKey> _paneKeys = {};
-  Key _keyOf(String pane) => _paneKeys.putIfAbsent(pane, GlobalKey.new);
-
-  void _focusOn(String pane) {
-    if (_focusPane == pane) return;
-    setState(() => _focusPane = pane);
-  }
 
   /// The tables of tracks, which the arrow keys scroll to keep the track they
   /// reach in view, and the list of a saved playlist.
@@ -356,7 +325,6 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// The series picked among the audiobooks, and how they are laid out
   /// (split by default: authors, series and books above the parts).
-  Set<String> _series = {};
   MusicLayout _bookLayout = MusicLayout.split;
   MusicLayout _movieLayout = MusicLayout.tracks;
   VideoSort _videoSort = VideoSort.name;
@@ -414,8 +382,8 @@ class _LibraryViewState extends State<LibraryView> {
     super.initState();
     final saved = widget.settings;
     _sourceId = saved.sourceId;
-    _artists = {...saved.artists};
-    _albums = {...saved.albums};
+    _picks.artists = {...saved.artists};
+    _picks.albums = {...saved.albums};
     _sortColumn = saved.sortColumn;
     _sortAscending = saved.sortAscending;
     _columns = saved.columns;
@@ -502,8 +470,8 @@ class _LibraryViewState extends State<LibraryView> {
   void _remember() => widget.onSettingsChanged?.call(
     LibraryViewSettings(
       sourceId: _sourceId,
-      artists: {..._artists},
-      albums: {..._albums},
+      artists: {..._picks.artists},
+      albums: {..._picks.albums},
       sortColumn: _sortColumn,
       sortAscending: _sortAscending,
       columns: _columns,
@@ -569,7 +537,7 @@ class _LibraryViewState extends State<LibraryView> {
     _queryFocus.dispose();
     _playlistScroll.dispose();
     _compactScroll.dispose();
-    for (final controller in _paneScrolls.values) {
+    for (final controller in _panels.scrolls.values) {
       controller.dispose();
     }
     super.dispose();
@@ -675,15 +643,15 @@ class _LibraryViewState extends State<LibraryView> {
     if (_emptySection != null) setState(() => _emptySection = null);
     if (id == _sourceId) return;
     setState(() {
-      _selecting = false;
+      _picks.selecting = false;
       _sourceId = id;
-      _artists = {};
-      _albums = {};
-      _categories = {};
-      _lists = {};
-      _series = {};
-      _selected = {};
-      _artistAnchor = _albumAnchor = _trackAnchor = null;
+      _picks.artists = {};
+      _picks.albums = {};
+      _picks.categories = {};
+      _picks.lists = {};
+      _picks.series = {};
+      _picks.selected = {};
+      _picks.artistAnchor = _picks.albumAnchor = _picks.trackAnchor = null;
       _query.clear();
     });
     _remember();
@@ -700,9 +668,9 @@ class _LibraryViewState extends State<LibraryView> {
       if (_sections.any((s) => s.sources.any((x) => x.id == awaited.id))) {
         _awaited = null;
         _sourceId = awaited.id;
-        _artists = awaited.artists;
-        _albums = awaited.albums;
-        _selected = {};
+        _picks.artists = awaited.artists;
+        _picks.albums = awaited.albums;
+        _picks.selected = {};
         _openSoon();
       }
     }
@@ -717,10 +685,14 @@ class _LibraryViewState extends State<LibraryView> {
         ? localSourceId
         : all.first.id;
     if (fallback == _sourceId) return;
-    _awaited ??= (id: _sourceId, artists: _artists, albums: _albums);
-    _artists = {};
-    _albums = {};
-    _selected = {};
+    _awaited ??= (
+      id: _sourceId,
+      artists: _picks.artists,
+      albums: _picks.albums,
+    );
+    _picks.artists = {};
+    _picks.albums = {};
+    _picks.selected = {};
     _sourceId = fallback;
     _openSoon();
   }
@@ -802,24 +774,24 @@ class _LibraryViewState extends State<LibraryView> {
   ]) {
     // While selecting by touch, a long press on a track that isn't selected
     // selects everything from the last one tapped to it.
-    if (_selecting &&
-        !_selected.contains(path) &&
-        paths.contains(_trackAnchor)) {
-      _rangeNext = true;
-      _selectTrack(path, paths);
-      _rangeNext = false;
+    if (_picks.selecting &&
+        !_picks.selected.contains(path) &&
+        paths.contains(_picks.trackAnchor)) {
+      _picks.rangeNext = true;
+      _picks.selectTrack(path, paths);
+      _picks.rangeNext = false;
       return;
     }
-    if (!_selected.contains(path)) {
+    if (!_picks.selected.contains(path)) {
       setState(() {
-        _selected = {path};
-        _trackAnchor = path;
-        _cursor = path;
+        _picks.selected = {path};
+        _picks.trackAnchor = path;
+        _picks.cursor = path;
       });
     }
     (show ?? widget.onContextMenu)([
       for (final p in paths)
-        if (_selected.contains(p)) p,
+        if (_picks.selected.contains(p)) p,
     ]);
   }
 
@@ -844,9 +816,9 @@ class _LibraryViewState extends State<LibraryView> {
             final bytes = await loader(track.path);
             return bytes == null ? null : MemoryImage(bytes);
           });
-    final selected = _selected.isEmpty
+    final selected = _picks.selected.isEmpty
         ? null
-        : tracks.where((t) => t.path == _selected.last).firstOrNull;
+        : tracks.where((t) => t.path == _picks.selected.last).firstOrNull;
     if (selected != null) {
       return _Details(
         title: selected.title ?? _TrackItem.label(selected),
@@ -859,23 +831,23 @@ class _LibraryViewState extends State<LibraryView> {
         cover: coverOf(selected),
       );
     }
-    final String? name = _albums.length == 1
-        ? _albums.single
-        : (_artists.length == 1 ? _artists.single : null);
+    final String? name = _picks.albums.length == 1
+        ? _picks.albums.single
+        : (_picks.artists.length == 1 ? _picks.artists.single : null);
     if (name == null || tracks.isEmpty) return null;
     final first = tracks.first;
     // The picture of what is picked: a season's or show's poster, an
     // artist's picture; else the first track's cover.
-    final url = _albums.length == 1
+    final url = _picks.albums.length == 1
         ? first.seasonImageUrl
         : first.showImageUrl ?? first.artistImageUrl;
     return _Details(
       title: name,
       meta: [
-        if (_albums.length == 1) ?first.artist,
+        if (_picks.albums.length == 1) ?first.artist,
         widget.localizations.mlTrackCount(tracks.length),
       ].join("  ·  "),
-      text: _albums.isEmpty ? first.showDescription : null,
+      text: _picks.albums.isEmpty ? first.showDescription : null,
       cover: url == null
           ? coverOf(first)
           : _Cover(url, () async => widget.coverProvider(url)),
@@ -886,14 +858,16 @@ class _LibraryViewState extends State<LibraryView> {
   /// tracks listed when nothing is.
   String _status(List<TrackTags> tracks) {
     final l = widget.localizations;
-    if (_artists.isEmpty && _albums.isEmpty && _selected.isEmpty) {
+    if (_picks.artists.isEmpty &&
+        _picks.albums.isEmpty &&
+        _picks.selected.isEmpty) {
       return l.mlTrackCount(tracks.length);
     }
     return [
-      if (_artists.isNotEmpty) l.mlArtistCount(_artists.length),
-      if (_albums.isNotEmpty) l.mlAlbumCount(_albums.length),
+      if (_picks.artists.isNotEmpty) l.mlArtistCount(_picks.artists.length),
+      if (_picks.albums.isNotEmpty) l.mlAlbumCount(_picks.albums.length),
       l.mlSelectedTrackCount(
-        _selected.isEmpty ? tracks.length : _selected.length,
+        _picks.selected.isEmpty ? tracks.length : _picks.selected.length,
       ),
     ].join(", ");
   }
@@ -1142,9 +1116,9 @@ class _LibraryViewState extends State<LibraryView> {
         builder: (context, box) => _Touch(
           short: _short = box.maxHeight < _touchShortBelow,
           compact: widget.sourcesOnTop,
-          selectedCount: _selected.length,
-          selecting: _selecting,
-          onSelecting: _toggleSelecting,
+          selectedCount: _picks.selected.length,
+          selecting: _picks.selecting,
+          onSelecting: _picks.toggleSelecting,
           onSelectAll: _selectAll,
           child: view,
         ),

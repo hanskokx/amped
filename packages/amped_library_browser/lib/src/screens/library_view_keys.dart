@@ -12,7 +12,7 @@ extension on _LibraryViewState {
   }) {
     final paths = _navPaths;
     if (paths.isEmpty) return;
-    final at = _cursor == null ? -1 : paths.indexOf(_cursor!);
+    final at = _picks.cursor == null ? -1 : paths.indexOf(_picks.cursor!);
     final scroll =
         (_compactScroll.hasClients ? _compactScroll : null) ??
         _musicTable.currentState?.scroll ??
@@ -23,16 +23,18 @@ extension on _LibraryViewState {
     final page = max(1, (viewport / _rowHeight).floor() - 1);
     final to = target(at, paths.length, page).clamp(0, paths.length - 1);
     _update(() {
-      final anchor = _trackAnchor == null ? -1 : paths.indexOf(_trackAnchor!);
+      final anchor = _picks.trackAnchor == null
+          ? -1
+          : paths.indexOf(_picks.trackAnchor!);
       if (extend && anchor >= 0) {
         // The tracks from the anchor to the new one, the new one last.
         final range = paths.sublist(min(anchor, to), max(anchor, to) + 1);
-        _selected = {...range.where((p) => p != paths[to]), paths[to]};
+        _picks.selected = {...range.where((p) => p != paths[to]), paths[to]};
       } else {
-        _selected = {paths[to]};
-        _trackAnchor = paths[to];
+        _picks.selected = {paths[to]};
+        _picks.trackAnchor = paths[to];
       }
-      _cursor = paths[to];
+      _picks.cursor = paths[to];
     });
     // Scrolled the least that shows it.
     if (positions.isNotEmpty) {
@@ -60,10 +62,10 @@ extension on _LibraryViewState {
     String pane,
     int Function(int at, int count, int page) target,
   ) {
-    final rows = _paneRows[pane] ?? const <_PaneRow>[];
+    final rows = _panels.rows[pane] ?? const <_PaneRow>[];
     if (rows.isEmpty) return;
     final at = rows.lastIndexWhere((row) => row.selected);
-    final positions = _scrollOf(pane).positions;
+    final positions = _panels.scrollOf(pane).positions;
     final viewport = positions.isEmpty ? 0.0 : positions.last.viewportDimension;
     final page = max(1, (viewport / _rowHeight).floor() - 1);
     final to = target(at, rows.length, page).clamp(0, rows.length - 1);
@@ -73,14 +75,16 @@ extension on _LibraryViewState {
       final top = to * _rowHeight;
       final bottom = top + _rowHeight;
       if (top < position.pixels) {
-        _scrollOf(pane).jumpTo(top);
+        _panels.scrollOf(pane).jumpTo(top);
       } else if (bottom > position.pixels + position.viewportDimension) {
-        _scrollOf(pane).jumpTo(
-          (bottom - position.viewportDimension).clamp(
-            0,
-            position.maxScrollExtent,
-          ),
-        );
+        _panels
+            .scrollOf(pane)
+            .jumpTo(
+              (bottom - position.viewportDimension).clamp(
+                0,
+                position.maxScrollExtent,
+              ),
+            );
       }
     }
   }
@@ -99,10 +103,10 @@ extension on _LibraryViewState {
     final extend = keys.isShiftPressed;
     final key = event.logicalKey;
     final onTracks =
-        _focusPane == "tracks" || !_paneRows.containsKey(_focusPane);
+        _panels.focus == "tracks" || !_panels.rows.containsKey(_panels.focus);
     void move(int Function(int at, int count, int page) target) => onTracks
         ? _moveTrack(target, extend: extend)
-        : _movePane(_focusPane, target);
+        : _movePane(_panels.focus, target);
     if (key == LogicalKeyboardKey.arrowDown) {
       move((at, count, page) => at + 1);
     } else if (key == LogicalKeyboardKey.arrowUp) {
@@ -119,10 +123,12 @@ extension on _LibraryViewState {
         key == LogicalKeyboardKey.arrowRight) {
       // To the panel beside this one, if there is one.
       final to =
-          _panes.indexOf(_focusPane) +
+          _panels.names.indexOf(_panels.focus) +
           (key == LogicalKeyboardKey.arrowLeft ? -1 : 1);
-      if (to >= 0 && to < _panes.length && _panes[to] != _focusPane) {
-        _update(() => _focusPane = _panes[to]);
+      if (to >= 0 &&
+          to < _panels.names.length &&
+          _panels.names[to] != _panels.focus) {
+        _update(() => _panels.focus = _panels.names[to]);
       }
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
@@ -131,7 +137,7 @@ extension on _LibraryViewState {
       // all the tracks it has narrowed the tracks to.
       final paths = [
         for (final path in _navPaths)
-          if (!onTracks || _selected.contains(path)) path,
+          if (!onTracks || _picks.selected.contains(path)) path,
       ];
       if (paths.isNotEmpty) {
         (extend ? widget.onEnqueue : widget.onPlay)(paths);
@@ -150,12 +156,12 @@ extension on _LibraryViewState {
         (event.logicalKey == LogicalKeyboardKey.delete ||
             event.logicalKey == LogicalKeyboardKey.backspace) &&
         !_queryFocus.hasFocus &&
-        _selected.isNotEmpty &&
+        _picks.selected.isNotEmpty &&
         playlistId != null) {
       final items = widget.playlists?.byId(playlistId)?.items ?? const [];
       widget.onRemoveFromPlaylist?.call(playlistId, [
         for (final (i, item) in items.indexed)
-          if (_selected.contains(item.location)) i,
+          if (_picks.selected.contains(item.location)) i,
       ]);
       return KeyEventResult.handled;
     }
@@ -164,12 +170,12 @@ extension on _LibraryViewState {
         (event.logicalKey == LogicalKeyboardKey.arrowUp ||
             event.logicalKey == LogicalKeyboardKey.arrowDown) &&
         !_queryFocus.hasFocus &&
-        _selected.isNotEmpty &&
+        _picks.selected.isNotEmpty &&
         playlistId != null) {
       final items = widget.playlists?.byId(playlistId)?.items ?? const [];
       final indices = [
         for (final (i, item) in items.indexed)
-          if (_selected.contains(item.location)) i,
+          if (_picks.selected.contains(item.location)) i,
       ];
       if (indices.isNotEmpty) {
         final up = event.logicalKey == LogicalKeyboardKey.arrowUp;

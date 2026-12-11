@@ -23,17 +23,17 @@ extension on _LibraryViewState {
       for (final item in playlist.items) item.location,
     ];
     _navPaths = paths;
-    _panes = const ["tracks"];
-    _focusPane = "tracks";
+    _panels.names = const ["tracks"];
+    _panels.focus = "tracks";
     final shown = paths.toSet();
-    if (!shown.containsAll(_selected)) {
-      _selected = _selected.intersection(shown);
+    if (!shown.containsAll(_picks.selected)) {
+      _picks.selected = _picks.selected.intersection(shown);
     }
-    final target = _selected.isEmpty
+    final target = _picks.selected.isEmpty
         ? paths
         : [
             for (final path in paths)
-              if (_selected.contains(path)) path,
+              if (_picks.selected.contains(path)) path,
           ];
     return frame(
       Column(
@@ -44,8 +44,8 @@ extension on _LibraryViewState {
               skin: widget.skin,
               tracks: tracks,
               colors: colors,
-              selected: _selected,
-              onSelect: (path) => _selectTrack(path, paths),
+              selected: _picks.selected,
+              onSelect: (path) => _picks.selectTrack(path, paths),
               onPlay: (path) => widget.onPlay([path]),
               onContextMenu: (path) {
                 final show = widget.onPlaylistTrackMenu;
@@ -58,7 +58,7 @@ extension on _LibraryViewState {
                   paths,
                   (picked) => show(playlist.id, [
                     for (final (i, item) in playlist.items.indexed)
-                      if (_selected.contains(item.location)) i,
+                      if (_picks.selected.contains(item.location)) i,
                   ], picked),
                 );
               },
@@ -72,12 +72,12 @@ extension on _LibraryViewState {
             buttonBuilder: widget.buttonBuilder,
             colors: colors,
             status: Text(
-              _selected.isEmpty
+              _picks.selected.isEmpty
                   ? widget.localizations.mlTrackCount(
                       tracks.length,
                     )
                   : widget.localizations.mlSelectedTrackCount(
-                      _selected.length,
+                      _picks.selected.length,
                     ),
               maxLines: 1,
               softWrap: false,
@@ -88,7 +88,7 @@ extension on _LibraryViewState {
             onAdd: widget.onSavePlaylist ?? () {},
             enqueueLabel: widget.localizations.mlEnqueue,
             enabled: target.isNotEmpty,
-            selected: _selected.length,
+            selected: _picks.selected.length,
             onPlay: () => widget.onPlay(target),
             onEnqueue: () => widget.onEnqueue(target),
           ),
@@ -110,17 +110,17 @@ extension on _LibraryViewState {
         if (row.location != null) row.location!,
     ];
     _navPaths = paths;
-    _panes = const ["tracks"];
-    _focusPane = "tracks";
+    _panels.names = const ["tracks"];
+    _panels.focus = "tracks";
     final shown = paths.toSet();
-    if (!shown.containsAll(_selected)) {
-      _selected = _selected.intersection(shown);
+    if (!shown.containsAll(_picks.selected)) {
+      _picks.selected = _picks.selected.intersection(shown);
     }
-    final target = _selected.isEmpty
+    final target = _picks.selected.isEmpty
         ? paths
         : [
             for (final path in paths)
-              if (_selected.contains(path)) path,
+              if (_picks.selected.contains(path)) path,
           ];
     final texts = widget.localizations;
     return frame(
@@ -144,10 +144,12 @@ extension on _LibraryViewState {
                         row: _BrowserRow(
                           "${i + 1}. ${row.label}",
                           0,
-                          location != null && _selected.contains(location),
+                          location != null &&
+                              _picks.selected.contains(location),
                           () => _update(
-                            () =>
-                                _selected = location == null ? {} : {location},
+                            () => _picks.selected = location == null
+                                ? {}
+                                : {location},
                           ),
                           trailing: (
                             strong: "",
@@ -175,7 +177,7 @@ extension on _LibraryViewState {
             onAdd: widget.onAddMedia,
             enqueueLabel: texts.mlEnqueue,
             enabled: target.isNotEmpty,
-            selected: _selected.length,
+            selected: _picks.selected.length,
             onPlay: () => widget.onPlay(target),
             onEnqueue: () => widget.onEnqueue(target),
           ),

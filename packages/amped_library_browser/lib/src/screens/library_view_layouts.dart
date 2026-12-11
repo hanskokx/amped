@@ -1,0 +1,565 @@
+part of "library_view.dart";
+
+/// What the layouts of the music, movie and show panes ask of the Media
+/// Library window besides what they are given: how it is set up, what is
+/// picked, and the covers and panels it draws for them.
+abstract interface class _LayoutHost {
+  PlEditConfig get colors;
+  ClassicSkinData? get skin;
+  AppLocalizations get localizations;
+  bool get sourcesOnTop;
+  void Function(List<String> paths) get onContextMenu;
+
+  _Picks get picks;
+  _Panels get panels;
+
+  /// How the split layout shares its room: each kind's panel weights, and
+  /// the share of the height the panels get.
+  Map<String, List<double>> get splitShares;
+  double get splitFraction;
+  void resizePanels(
+    String key,
+    int count,
+    int divider,
+    double moved,
+    double width,
+    List<double> leasts,
+  );
+  void moveSplit(double moved);
+
+  /// The size of the covers of [kind], or [fallback] when never changed.
+  double coverSize(String kind, double fallback);
+  Widget coverGrid(
+    List<CoverItem> items,
+    PlEditConfig colors, {
+    String id,
+    double tileWidth,
+  });
+  Widget coverColumns(
+    List<Widget?> all,
+    PlEditConfig colors, {
+    List<int>? flex,
+    List<String>? labels,
+  });
+  Widget? albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  });
+  List<CoverItem> artistTiles(List<TrackTags> all, {required bool shows});
+  List<CoverItem> episodeTiles(List<TrackTags> tracks, List<String> paths);
+  List<CoverItem> coverItems(
+    List<TrackTags> all,
+    List<String> paths, {
+    required bool books,
+    required bool podcasts,
+    required bool movies,
+    required bool shows,
+  });
+  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels);
+
+  /// The heading of a panel that shows what is [picked], or [all].
+  String pickedOr(Set<String> picked, String all);
+
+  /// By phone, the artists and albums are a page beside the tracks: opens the
+  /// tracks, or the next page.
+  void showTracks();
+  void nextBrowsePage();
+
+  /// Drags the divider of the browser pane by [dx], within [widest].
+  void dragBrowser(double dx, double widest);
+}
+
+/// The Media Library window, as the layouts see it.
+class _StateHost implements _LayoutHost {
+  _StateHost(this._state);
+
+  final _LibraryViewState _state;
+
+  @override
+  PlEditConfig get colors => _state.widget.colors;
+  @override
+  ClassicSkinData? get skin => _state.widget.skin;
+  @override
+  AppLocalizations get localizations => _state.widget.localizations;
+  @override
+  bool get sourcesOnTop => _state.widget.sourcesOnTop;
+  @override
+  void Function(List<String> paths) get onContextMenu =>
+      _state.widget.onContextMenu;
+
+  @override
+  _Picks get picks => _state._picks;
+  @override
+  _Panels get panels => _state._panels;
+
+  @override
+  Map<String, List<double>> get splitShares => _state._splitShares;
+  @override
+  double get splitFraction => _state._splitFraction;
+  @override
+  void resizePanels(
+    String key,
+    int count,
+    int divider,
+    double moved,
+    double width,
+    List<double> leasts,
+  ) => _state._resizePanels(key, count, divider, moved, width, leasts);
+  @override
+  void moveSplit(double moved) => _state._moveSplit(moved);
+
+  @override
+  double coverSize(String kind, double fallback) =>
+      _state._coverSize(kind, fallback);
+  @override
+  Widget coverGrid(
+    List<CoverItem> items,
+    PlEditConfig colors, {
+    String id = "covers",
+    double tileWidth = CoverGrid.defaultTileWidth,
+  }) => _state._coverGrid(items, colors, id: id, tileWidth: tileWidth);
+  @override
+  Widget coverColumns(
+    List<Widget?> all,
+    PlEditConfig colors, {
+    List<int>? flex,
+    List<String>? labels,
+  }) => _state._coverColumns(all, colors, flex: flex, labels: labels);
+  @override
+  Widget? albumGrid(
+    PlEditConfig colors, {
+    required List<TrackTags> all,
+    required bool shows,
+    required String id,
+    required double size,
+  }) => _state._albumGrid(colors, all: all, shows: shows, id: id, size: size);
+  @override
+  List<CoverItem> artistTiles(List<TrackTags> all, {required bool shows}) =>
+      _state._artistTiles(all, shows: shows);
+  @override
+  List<CoverItem> episodeTiles(List<TrackTags> tracks, List<String> paths) =>
+      _state._episodeTiles(tracks, paths);
+  @override
+  List<CoverItem> coverItems(
+    List<TrackTags> all,
+    List<String> paths, {
+    required bool books,
+    required bool podcasts,
+    required bool movies,
+    required bool shows,
+  }) => _state._coverItems(
+    all,
+    paths,
+    books: books,
+    podcasts: podcasts,
+    movies: movies,
+    shows: shows,
+  );
+  @override
+  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
+      _state._paged(colors, pages, labels);
+
+  @override
+  String pickedOr(Set<String> picked, String all) =>
+      _state._pickedOr(picked, all);
+
+  @override
+  void showTracks() => _state._showTracks();
+  @override
+  void nextBrowsePage() => _state._browsePage.advance();
+
+  @override
+  void dragBrowser(double dx, double widest) => _state._update(() {
+    // From the width as it is now: several moves can arrive before the next
+    // build.
+    _state._browserWidth =
+        (_state._browserWidth.clamp(_LibraryViewState._minPaneWidth, widest) +
+                dx)
+            .clamp(_LibraryViewState._minPaneWidth, widest);
+    _state._remember();
+  });
+}
+
+/// The drill-down: artists, then albums, then tracks.
+class _DrillLayout extends StatelessWidget {
+  const _DrillLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final drillPane = kit.drillPane;
+    final colors = host.colors;
+    final everything = kit.rows.everything;
+    final tracks = kit.rows.tracks;
+    final content = kit.content;
+    final pagedLabels = kit.pagedLabels;
+    final drillArtists = kit.drillArtists;
+    final drillAlbums = kit.drillAlbums;
+    final drillHasAlbums = kit.drillHasAlbums;
+    return host.coverColumns(
+      [
+        drillPane("artists", [
+          _BrowserRow(
+            host.localizations.mlAllArtists,
+            0,
+            host.picks.artists.isEmpty,
+            () {
+              host.picks.pickAll();
+              host.showTracks();
+            },
+          ),
+          for (final name in drillArtists)
+            _BrowserRow(
+              name,
+              0,
+              host.picks.artists.contains(name),
+              () {
+                host.picks.pickArtist(name, drillArtists);
+                host.nextBrowsePage();
+              },
+              onSecondaryTap: () {
+                if (!host.picks.artists.contains(name)) {
+                  host.picks.pickArtist(
+                    name,
+                    drillArtists,
+                  );
+                }
+                host.onContextMenu([
+                  for (final t in everything)
+                    if (t.artist == name) t.path,
+                ]);
+              },
+            ),
+        ]),
+        if (drillHasAlbums)
+          drillPane("albums", [
+            _BrowserRow(
+              host.localizations.mlAllAlbums,
+              0,
+              host.picks.albums.isEmpty,
+              () {
+                host.picks.pickNoAlbums();
+                host.showTracks();
+              },
+            ),
+            for (final title in drillAlbums.toSet())
+              _BrowserRow(
+                title,
+                0,
+                host.picks.albums.contains(title),
+                () {
+                  host.picks.pickAlbumOnly(
+                    title,
+                    drillAlbums,
+                  );
+                  host.nextBrowsePage();
+                },
+                onSecondaryTap: () {
+                  if (!host.picks.albums.contains(
+                    title,
+                  )) {
+                    host.picks.pickAlbumOnly(
+                      title,
+                      drillAlbums,
+                    );
+                  }
+                  host.onContextMenu([
+                    for (final t in everything)
+                      if (t.album == title &&
+                          (host.picks.artists.isEmpty ||
+                              host.picks.artists.contains(
+                                t.artist,
+                              )))
+                        t.path,
+                  ]);
+                },
+              ),
+          ]),
+        content,
+      ],
+      colors,
+      flex: const [2, 2, 3],
+      labels: pagedLabels(
+        host.pickedOr(
+          host.picks.artists,
+          host.localizations.mlAllArtists,
+        ),
+        host.pickedOr(
+          host.picks.albums,
+          host.localizations.mlAllAlbums,
+        ),
+        host.localizations.mlTrackCount(
+          tracks.length,
+        ),
+      ),
+    );
+  }
+}
+
+/// One list of artists and albums beside the tracks.
+class _BrowserLayout extends StatelessWidget {
+  const _BrowserLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = host.colors;
+    final tracks = kit.rows.tracks;
+    final constraints = kit.constraints;
+    final widest = kit.widest;
+    final browserWidth = kit.browserWidth;
+    final content = kit.content;
+    final browserPane = kit.browserPane;
+    return host.sourcesOnTop && constraints.maxWidth < _pagedBelow
+        ? host.paged(
+            colors,
+            [browserPane, content],
+            [
+              host.pickedOr(
+                {
+                  ...host.picks.artists,
+                  ...host.picks.albums,
+                },
+                host.localizations.mlAllArtists,
+              ),
+              host.localizations.mlTrackCount(
+                tracks.length,
+              ),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: browserWidth,
+                child: browserPane,
+              ),
+              _PaneDivider(
+                color: colors.normal.withAlpha(
+                  90,
+                ),
+                onDrag: (dx) => host.dragBrowser(dx, widest),
+              ),
+              Expanded(child: content),
+            ],
+          );
+  }
+}
+
+/// Panels of the library's groups above the tracks.
+class _SplitLayout extends StatelessWidget {
+  const _SplitLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = host.colors;
+    final isMovies = kit.rows.isMovies;
+    final content = kit.content;
+    final splitPanels = kit.splitPanels;
+    return _SplitPanels(
+      skin: host.skin,
+      colors: colors,
+      panels: splitPanels!,
+      weights: host.splitShares[isMovies ? "movies" : "music"],
+      onWeights: (divider, moved, width, leasts) => host.resizePanels(
+        isMovies ? "movies" : "music",
+        2,
+        divider,
+        moved,
+        width,
+        leasts,
+      ),
+      fraction: host.splitFraction,
+      onMoved: host.moveSplit,
+      focus: host.panels.focus,
+      onFocus: host.panels.focusOn,
+      scrollOf: host.panels.scrollOf,
+      keyOf: host.panels.keyOf,
+      bottom: content,
+    );
+  }
+}
+
+/// Movie panels over a grid of covers.
+class _MovieCoversLayout extends StatelessWidget {
+  const _MovieCoversLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = host.colors;
+    final tracks = kit.rows.tracks;
+    final paths = kit.rows.paths;
+    final splitPanels = kit.splitPanels;
+    return _SplitPanels(
+      skin: host.skin,
+      colors: colors,
+      panels: splitPanels!,
+      weights: host.splitShares["movies"],
+      onWeights:
+          (
+            divider,
+            moved,
+            width,
+            leasts,
+          ) => host.resizePanels(
+            "movies",
+            2,
+            divider,
+            moved,
+            width,
+            leasts,
+          ),
+      fraction: host.splitFraction,
+      onMoved: host.moveSplit,
+      focus: host.panels.focus,
+      onFocus: host.panels.focusOn,
+      scrollOf: host.panels.scrollOf,
+      keyOf: host.panels.keyOf,
+      bottom: host.coverGrid(
+        host.coverItems(
+          tracks,
+          paths,
+          books: false,
+          podcasts: false,
+          movies: true,
+          shows: false,
+        ),
+        colors,
+        tileWidth: host.coverSize(
+          "movies",
+          CoverGrid.defaultTileWidth,
+        ),
+      ),
+    );
+  }
+}
+
+/// Covers of shows, seasons and episodes.
+class _ShowCoversLayout extends StatelessWidget {
+  const _ShowCoversLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = host.colors;
+    final everything = kit.rows.everything;
+    final tracks = kit.rows.tracks;
+    final paths = kit.rows.paths;
+    final pagedLabels = kit.pagedLabels;
+    return host.coverColumns(
+      [
+        host.coverGrid(
+          host.artistTiles(
+            everything,
+            shows: true,
+          ),
+          colors,
+          id: "showCovers",
+          tileWidth: host.coverSize(
+            "shows",
+            92,
+          ),
+        ),
+        ?host.albumGrid(
+          colors,
+          all: everything,
+          shows: true,
+          id: "seasonCovers",
+          size: host.coverSize("shows", 92),
+        ),
+        host.coverGrid(
+          host.episodeTiles(tracks, paths),
+          colors,
+          id: "episodeCovers",
+          tileWidth: host.coverSize(
+            "shows",
+            92,
+          ),
+        ),
+      ],
+      colors,
+      labels: pagedLabels(
+        host.pickedOr(
+          host.picks.artists,
+          host.localizations.mlColumnShow,
+        ),
+        host.pickedOr(
+          host.picks.albums,
+          host.localizations.mlColumnSeasons,
+        ),
+        host.localizations.mlColumnEpisodes,
+      ),
+    );
+  }
+}
+
+/// Covers of artists and albums beside the tracks.
+class _MusicCoversLayout extends StatelessWidget {
+  const _MusicCoversLayout({required this.host, required this.kit});
+
+  final _LayoutHost host;
+  final _PaneKit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = host.colors;
+    final everything = kit.rows.everything;
+    final tracks = kit.rows.tracks;
+    final content = kit.content;
+    final pagedLabels = kit.pagedLabels;
+    return host.coverColumns(
+      [
+        host.coverGrid(
+          host.artistTiles(
+            everything,
+            shows: false,
+          ),
+          colors,
+          id: "artistCovers",
+          tileWidth: host.coverSize(
+            "music",
+            92,
+          ),
+        ),
+        ?host.albumGrid(
+          colors,
+          all: everything,
+          shows: false,
+          id: "albumCovers",
+          size: host.coverSize("music", 92),
+        ),
+        content,
+      ],
+      colors,
+      flex: const [2, 2, 3],
+      labels: pagedLabels(
+        host.pickedOr(
+          host.picks.artists,
+          host.localizations.mlAllArtists,
+        ),
+        host.pickedOr(
+          host.picks.albums,
+          host.localizations.mlAllAlbums,
+        ),
+        host.localizations.mlTrackCount(
+          tracks.length,
+        ),
+      ),
+    );
+  }
+}

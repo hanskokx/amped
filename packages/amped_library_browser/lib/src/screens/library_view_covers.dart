@@ -7,8 +7,9 @@ extension on _LibraryViewState {
   /// author, series or book, within what the panels before it have picked.
   List<String> _groupPaths(String panel, String name, List<TrackTags> all) {
     bool byAuthor(TrackTags t) =>
-        _artists.isEmpty || _artists.contains(t.artist);
-    bool bySeries(TrackTags t) => _series.isEmpty || _series.contains(t.series);
+        _picks.artists.isEmpty || _picks.artists.contains(t.artist);
+    bool bySeries(TrackTags t) =>
+        _picks.series.isEmpty || _picks.series.contains(t.series);
     bool named(String? value) => name.isEmpty || value == name;
     final matches = switch (panel) {
       "artists" ||
@@ -54,8 +55,8 @@ extension on _LibraryViewState {
             subtitle: "${track.year ?? ""}",
             badge: (track.progress ?? 0) >= 1 ? "✓" : null,
             coverPath: track.path,
-            picked: _selected.contains(track.path),
-            onTap: () => _selectTrack(track.path, paths),
+            picked: _picks.selected.contains(track.path),
+            onTap: () => _picks.selectTrack(track.path, paths),
             onPlay: () => widget.onPlay([track.path]),
             onMenu: () => _trackMenu(track.path, paths),
           ),
@@ -89,29 +90,31 @@ extension on _LibraryViewState {
           final VoidCallback tap;
           final String subtitle;
           if (shows) {
-            picked = _artists.contains(first.artist);
-            tap = () => _pickArtist(title, titles);
+            picked = _picks.artists.contains(first.artist);
+            tap = () => _picks.pickArtist(title, titles);
             subtitle = l.mlSeasonCount(
               {
                 for (final t in group) t.album,
               }.length,
             );
           } else if (books) {
-            picked = _albums.contains(first.album);
-            tap = () => _pickAlbumOnly(title, titles);
+            picked = _picks.albums.contains(first.album);
+            tap = () => _picks.pickAlbumOnly(title, titles);
             subtitle = first.artist ?? "";
           } else if (podcasts) {
-            picked = _albums.contains(first.album);
-            tap = () => _pickAlbum(null, title, titles);
+            picked = _picks.albums.contains(first.album);
+            tap = () => _picks.pickAlbum(null, title, titles);
             final count = counts[title];
             subtitle = count == null
                 ? ""
                 : "${count.unplayed} (${count.total})";
           } else {
             picked =
-                _albums.contains(first.album) &&
-                (_artists.isEmpty || _artists.contains(first.artist));
-            tap = () => _pickAlbum(first.artist, first.album ?? "", titles);
+                _picks.albums.contains(first.album) &&
+                (_picks.artists.isEmpty ||
+                    _picks.artists.contains(first.artist));
+            tap = () =>
+                _picks.pickAlbum(first.artist, first.album ?? "", titles);
             subtitle = first.artist ?? "";
           }
           return CoverItem(
@@ -170,11 +173,11 @@ extension on _LibraryViewState {
           final count = {for (final t in group) t.album}.length;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
           void tap() {
-            _pickArtist(name, names);
+            _picks.pickArtist(name, names);
             _browsePage.advance();
           }
 
-          final picked = _artists.contains(name);
+          final picked = _picks.artists.contains(name);
           return CoverItem(
             key: "artist:$name",
             title: name,
@@ -200,7 +203,7 @@ extension on _LibraryViewState {
     final l = widget.localizations;
     final here = [
       for (final t in all)
-        if (_artists.isEmpty || _artists.contains(t.artist)) t,
+        if (_picks.artists.isEmpty || _picks.artists.contains(t.artist)) t,
     ];
     final groups = <String, List<TrackTags>>{};
     for (final t in here) {
@@ -216,11 +219,11 @@ extension on _LibraryViewState {
           final title = first.album!;
           final watched = shows && group.every((t) => (t.progress ?? 0) >= 1);
           void tap() {
-            _pickAlbumOnly(title, titles);
+            _picks.pickAlbumOnly(title, titles);
             _browsePage.advance();
           }
 
-          final picked = _albums.contains(title);
+          final picked = _picks.albums.contains(title);
           return CoverItem(
             key: "album:${entry.key}",
             title: title,
@@ -252,8 +255,8 @@ extension on _LibraryViewState {
         badge: (track.progress ?? 0) >= 1 ? "✓" : null,
         coverPath: track.path,
         imageUrl: track.imageUrl,
-        picked: _selected.contains(track.path),
-        onTap: () => _selectTrack(track.path, paths),
+        picked: _picks.selected.contains(track.path),
+        onTap: () => _picks.selectTrack(track.path, paths),
         onPlay: () => widget.onPlay([track.path]),
         onMenu: () => _trackMenu(track.path, paths),
       ),
@@ -333,20 +336,20 @@ extension on _LibraryViewState {
     String id = "covers",
     double tileWidth = CoverGrid.defaultTileWidth,
   }) {
-    _paneRows[id] = [
+    _panels.rows[id] = [
       for (final item in items) (selected: item.picked, pick: item.onTap),
     ];
     return _PaneFocus(
-      key: _keyOf(id),
+      key: _panels.keyOf(id),
       id: id,
-      focus: _focusPane,
-      onFocus: _focusOn,
+      focus: _panels.focus,
+      onFocus: _panels.focusOn,
       colors: colors,
       child: CoverGrid(
         longPressMenu: widget.touch,
         items: items,
         colors: colors,
-        controller: _scrollOf(id),
+        controller: _panels.scrollOf(id),
         loader: widget.coverLoader,
         provider: widget.coverProvider,
         tileWidth: tileWidth,

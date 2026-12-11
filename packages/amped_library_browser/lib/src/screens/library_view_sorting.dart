@@ -80,7 +80,7 @@ extension on _LibraryViewState {
 
   void _setHideWatched(bool hide) => _update(() {
     _hideWatched = hide;
-    _selected = {};
+    _picks.selected = {};
     _remember();
   });
 
@@ -91,7 +91,7 @@ extension on _LibraryViewState {
 
   void _setVideoFilter(VideoFilter filter) => _update(() {
     _videoFilter = filter;
-    _selected = {};
+    _picks.selected = {};
     _remember();
   });
 

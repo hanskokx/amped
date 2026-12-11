@@ -213,11 +213,14 @@ The 9.2k-line `library_view.dart` is split into `part` files by concern
 (toolbar, split panels, controls, source browser, podcast details, track
 table, chrome, columns and layouts). What the user is doing in the window
 (selection, scroll, focus, search text) is still widget state in
-`_LibraryViewState` (about 0.9k lines; its pane bodies, covers, sorting,
-selection and key handling are extensions in parts of the same file), not Bloc
-state: it is short-lived and tied to the widget tree. Moving the layouts out of the state class,
-and turning the parts into public widgets of their own, is the remaining work
-here.
+`_LibraryViewState` (about 0.9k lines), not Bloc state: it is short-lived and
+tied to the widget tree. What is picked lives in `_Picks`, the panels and their
+scrolling in `_Panels`, and the pane bodies, covers, sorting and key handling
+are extensions in parts of the same file. The drill-down, browser, split and
+cover layouts are widgets of their own (`_DrillLayout` and the like) that ask
+the window for what they need through `_LayoutHost`. Turning the remaining
+methods (`_musicPanes`, `_compactMusic`, the search row) into widgets, and the
+parts into public ones, is the remaining work here.
 
 ## Eighth to tenth features: video cast, system tray, playlist
 
@@ -593,7 +596,7 @@ unit tests only.
 ### Still open
 
 - Tests that belong to `amped_library` still sit in the app's `test/`.
-- `_LibraryViewState` is about 900 lines now; the largest methods left are `_musicPanes` (the setup of the music, movies and shows panes) at about 230 lines and the layouts, at most about 110.
+- `_LibraryViewState` is about 900 lines; `_musicPanes` (about 230 lines) and the compact, search and details parts of the music body are still methods, and the layouts reach the window through `_LayoutHost`.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
