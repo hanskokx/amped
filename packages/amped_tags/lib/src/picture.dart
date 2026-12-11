@@ -7,6 +7,7 @@ import "dart:convert";
 import "dart:typed_data";
 
 import "tag_bytes.dart";
+import "tag_failure.dart";
 
 /// What a picture shows: the picture types of ID3v2 `APIC` frames and FLAC
 /// `PICTURE` blocks (which share them), in code order.
@@ -145,7 +146,7 @@ class FilePictures {
   final bool editable;
 
   /// Why reading failed, when it did.
-  final String? error;
+  final TagFailure? error;
 
   /// The front cover, else the first picture.
   EmbeddedPicture? get cover => coverOf(pictures);

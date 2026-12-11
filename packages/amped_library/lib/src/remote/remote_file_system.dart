@@ -1,5 +1,7 @@
 import "dart:io";
 
+import "package:amped_media_source/amped_media_source.dart";
+
 /// One name in a folder of a network share.
 class RemoteEntry {
   const RemoteEntry(this.name, {required this.isDirectory});
@@ -69,11 +71,12 @@ class RemoteProgress {
 }
 
 /// Something went wrong talking to a network share.
-class RemoteFileException implements Exception {
-  const RemoteFileException(this.message);
+class RemoteFileException extends SourceException {
+  const RemoteFileException(super.message);
 
-  final String message;
-
-  @override
-  String toString() => "RemoteFileException: $message";
+  const RemoteFileException.problem(
+    super.problem, {
+    super.subject,
+    super.reason,
+  }) : super.problem();
 }

@@ -5486,6 +5486,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server has a problem; try again later.'**
   String get sourceHintServerError;
+
+  /// Why a file's tags can't be read or written: the editor does not open this kind of file.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file type'**
+  String get tagProblemUnsupportedFileType;
+
+  /// Why tags can't be written to an Ogg file: it holds a codec that is not Vorbis, Opus, Speex or FLAC.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Ogg codec'**
+  String get tagProblemUnsupportedOggCodec;
+
+  /// Why tags can't be written to an Ogg file: its headers are laid out in a way the editor can't rewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual Ogg header layout'**
+  String get tagProblemUnusualOggLayout;
+
+  /// Why tags can't be written to an Ogg file: it holds more than one stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiplexed Ogg streams aren\'t supported'**
+  String get tagProblemMultiplexedOgg;
+
+  /// Why tags can't be written to an Ogg FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Block too large for Ogg FLAC'**
+  String get tagProblemOggBlockTooLarge;
+
+  /// Why tags can't be written to a FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments too large for FLAC'**
+  String get tagProblemFlacCommentsTooLarge;
+
+  /// Why a picture can't be written to a FLAC file.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture too large for FLAC'**
+  String get tagProblemFlacPictureTooLarge;
+
+  /// Why a network location can't be opened. {scheme} is the part of the address before the colon, such as ftp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported address scheme: {scheme}'**
+  String sourceUnsupportedScheme(String scheme);
+
+  /// Why a network location can't be played. {location} is the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a file on a network share: {location}'**
+  String sourceNotAFile(String location);
+
+  /// Why a file on a network share can't be opened. {path} is where it was looked for.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} was not found.'**
+  String sourceFileNotFound(String path);
+
+  /// Why a network share can't be opened. {location} is its address and {reason} what the system said.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to {location}: {reason}'**
+  String sourceCannotConnect(String location, String reason);
+
+  /// Why a song of the phone's music library did not play.
+  ///
+  /// In en, this message translates to:
+  /// **'The song can\'t be read from the library.'**
+  String get sourceCannotReadSong;
 }
 
 class _AppLocalizationsDelegate

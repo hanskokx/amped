@@ -52,6 +52,16 @@ extension SourceFailureText on SourceFailure {
         service ?? "",
       ),
       SourceProblem.sourceRemoved => l10n.sourceRemoved(service ?? ""),
+      SourceProblem.unsupportedScheme => l10n.sourceUnsupportedScheme(
+        service ?? "",
+      ),
+      SourceProblem.notAFile => l10n.sourceNotAFile(service ?? ""),
+      SourceProblem.fileNotFound => l10n.sourceFileNotFound(service ?? ""),
+      SourceProblem.cannotConnect => l10n.sourceCannotConnect(
+        service ?? "",
+        reason ?? "",
+      ),
+      SourceProblem.cannotReadSong => l10n.sourceCannotReadSong,
       SourceProblem.serverAnswered => _answered(l10n),
     };
   }

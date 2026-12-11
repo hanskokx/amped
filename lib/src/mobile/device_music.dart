@@ -112,9 +112,7 @@ class MusicAppLibrary extends DeviceMusic {
   Future<String> resolve(String id) async {
     final path = await bridge.musicExport(id, await exportFolder());
     if (path == null) {
-      throw const RemoteAuthException(
-        "The song can't be read from the library.",
-      );
+      throw const RemoteAuthException.problem(SourceProblem.cannotReadSong);
     }
     _exports
       ..remove(path)

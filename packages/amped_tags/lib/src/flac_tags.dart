@@ -4,6 +4,7 @@ import "dart:typed_data";
 import "id3v2.dart";
 import "picture.dart";
 import "tag_bytes.dart";
+import "tag_failure.dart";
 import "tag_model.dart";
 import "vorbis_comment.dart";
 
@@ -111,7 +112,9 @@ class FlacMetadata {
     changes.forEach(comment.set);
     final commentBytes = comment.toBytes();
     if (commentBytes.length >= 1 << 24) {
-      throw const TagWriteException("Comments too large for FLAC");
+      throw const TagWriteException.problem(
+        TagProblem.flacCommentsTooLarge,
+      );
     }
     final kept = <(int, Uint8List)>[];
     var commentAt = -1;
@@ -139,7 +142,7 @@ class FlacMetadata {
         for (final picture in pictures) (_picture, picture.toFlacBlock()),
       ];
       if (blocks.any((b) => b.$2.length >= 1 << 24)) {
-        throw const TagWriteException("Picture too large for FLAC");
+        throw const TagWriteException.problem(TagProblem.flacPictureTooLarge);
       }
       kept.insertAll(pictureAt, blocks);
     }

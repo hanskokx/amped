@@ -12,6 +12,8 @@ dependencies:
     path: ../amped_l10n
   amped_media_source:
     path: ../amped_media_source
+  amped_tags:
+    path: ../amped_tags
   flutter:
     sdk: flutter
   material_ui: ^1.0.0

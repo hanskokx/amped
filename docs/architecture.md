@@ -84,7 +84,7 @@ Every API call returns a `Result<T, E>` and never throws. Errors are values: eac
 
 When a server says why it refused, the user sees that, unchanged. `serverMessage` and `readServerMessage` (`amped_media_source`) read a message from a JSON body or short plain text; when there is none, the client says what it knows. Do not wrap a server's message in a localized sentence.
 
-What our own code has to say about a source is never English text in an exception. A source type throws a `SourceException` (every type's own exception extends it, as do `RemoteAuthException` and `BrowserSignInException`): `SourceException(message)` for words that were someone else's, `SourceException.problem(SourceProblem.notAServer, subject: "Plex")` for what the app found out. Its `failure` is a `SourceFailure`, which the library keeps as a source's error and the form keeps in its state. A screen words it with `failure.describe(localizations)` (`amped_shared_ui`), so every problem has one wording, in the user's language, in `app_en.arb`. `message` is the English for the log. A new problem is a new `SourceProblem` and a new pair of strings, not a sentence in a client.
+What our own code has to say about a source is never English text in an exception. A source type throws a `SourceException` (every type's own exception extends it, as do `RemoteAuthException` and `BrowserSignInException`): `SourceException(message)` for words that were someone else's, `SourceException.problem(SourceProblem.notAServer, subject: "Plex")` for what the app found out. Its `failure` is a `SourceFailure`, which the library keeps as a source's error and the form keeps in its state. A screen words it with `failure.describe(localizations)` (`amped_shared_ui`), so every problem has one wording, in the user's language, in `app_en.arb`. `message` is the English for the log. A new problem is a new `SourceProblem` and a new pair of strings, not a sentence in a client. The network-share file systems (`RemoteFileException`) follow the same rule. Tags follow it with `TagFailure`: `TagWriteException.problem(TagProblem.flacPictureTooLarge)`, `FileTags.error` and `FilePictures.error` are `TagFailure`s, and `failure.describe(localizations)` words them.
 
 ## Logging
 
@@ -209,6 +209,6 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 
 These are open and are the next work, in no particular order.
 
-- The messages inside `dart_cast`, `amped_tags`, the tag cache and the network-share file systems are English text in exceptions that mostly reach the log; where one reaches the user, it needs a `SourceProblem` as the sources have.
+- `dart_cast`, the tag cache and the WebDAV and SMB error text from the system are English in exceptions that only reach the log (a cast failure is logged and the Cast button shows its own state); if one is ever shown, it needs a problem the way the sources have.
 - `dart_cast` is a vendored copy of upstream with two patches (listed in its pubspec). Its pure parts are tested; the proxy, sessions and discovery need sockets and devices and have no tests.
 - The Linux window icon path and the tray icon path have not been checked since the icons moved.

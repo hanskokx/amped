@@ -3,6 +3,7 @@ import "dart:typed_data";
 
 import "picture.dart";
 import "tag_bytes.dart";
+import "tag_failure.dart";
 import "tag_model.dart";
 import "vorbis_comment.dart";
 
@@ -90,9 +91,7 @@ class OggComments {
       offset += page.length;
       serial ??= page.serial;
       if (page.serial != serial) {
-        throw const TagWriteException(
-          "Multiplexed Ogg streams aren't supported",
-        );
+        throw const TagWriteException.problem(TagProblem.multiplexedOgg);
       }
       pages.add(page);
       var o = 0;
@@ -127,7 +126,9 @@ class OggComments {
                   ? 1 + flacHeaders
                   : 1 << 30;
             } else {
-              throw const TagWriteException("Unsupported Ogg codec");
+              throw const TagWriteException.problem(
+                TagProblem.unsupportedOggCodec,
+              );
             }
           } else if (format == TagFormat.oggFlac &&
               flacHeaders == 0 &&
@@ -147,7 +148,7 @@ class OggComments {
         firstLacing.last == 255 ||
         firstLacing.where((l) => l < 255).length != 1) {
       // Audio shares the last header page; it could not be repaged safely.
-      throw const TagWriteException("Unusual Ogg header layout");
+      throw const TagWriteException.problem(TagProblem.unusualOggLayout);
     }
     if (format == TagFormat.oggFlac) {
       return OggComments._flac(pages, packets);
@@ -322,7 +323,7 @@ class OggComments {
     }
     for (final (_, data) in blocks) {
       if (data.length >= 1 << 24) {
-        throw const TagWriteException("Block too large for Ogg FLAC");
+        throw const TagWriteException.problem(TagProblem.oggBlockTooLarge);
       }
     }
     return blocks;

@@ -48,7 +48,7 @@ class FileInfoState with FileInfoStateMappable {
   final bool storedInDatabase;
 
   final bool saving;
-  final String? saveError;
+  final TagFailure? saveError;
 
   /// Whether a lookup's tags were put into the fields.
   final bool lookupApplied;

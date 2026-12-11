@@ -3264,4 +3264,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sourceHintServerError =>
       'The server has a problem; try again later.';
+
+  @override
+  String get tagProblemUnsupportedFileType => 'Unsupported file type';
+
+  @override
+  String get tagProblemUnsupportedOggCodec => 'Unsupported Ogg codec';
+
+  @override
+  String get tagProblemUnusualOggLayout => 'Unusual Ogg header layout';
+
+  @override
+  String get tagProblemMultiplexedOgg =>
+      'Multiplexed Ogg streams aren\'t supported';
+
+  @override
+  String get tagProblemOggBlockTooLarge => 'Block too large for Ogg FLAC';
+
+  @override
+  String get tagProblemFlacCommentsTooLarge => 'Comments too large for FLAC';
+
+  @override
+  String get tagProblemFlacPictureTooLarge => 'Picture too large for FLAC';
+
+  @override
+  String sourceUnsupportedScheme(String scheme) {
+    return 'Unsupported address scheme: $scheme';
+  }
+
+  @override
+  String sourceNotAFile(String location) {
+    return 'Not a file on a network share: $location';
+  }
+
+  @override
+  String sourceFileNotFound(String path) {
+    return '$path was not found.';
+  }
+
+  @override
+  String sourceCannotConnect(String location, String reason) {
+    return 'Could not connect to $location: $reason';
+  }
+
+  @override
+  String get sourceCannotReadSong =>
+      'The song can\'t be read from the library.';
 }

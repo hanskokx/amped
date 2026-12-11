@@ -16,6 +16,8 @@ dependencies:
     path: ../amped_l10n
   amped_logging:
     path: ../amped_logging
+  amped_shared_ui:
+    path: ../amped_shared_ui
   amped_tags:
     path: ../amped_tags
   chromaprint_dart: ^1.0.0

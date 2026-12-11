@@ -89,6 +89,23 @@ enum SourceProblem {
 
   /// The source at [SourceFailure.subject] was removed meanwhile.
   sourceRemoved,
+
+  /// The address uses a scheme ([SourceFailure.subject]) that no network
+  /// share has.
+  unsupportedScheme,
+
+  /// The address ([SourceFailure.subject]) is not a file on a network share.
+  notAFile,
+
+  /// The path ([SourceFailure.subject]) is not on the share.
+  fileNotFound,
+
+  /// The share at [SourceFailure.subject] could not be connected to;
+  /// [SourceFailure.reason] is what the system said.
+  cannotConnect,
+
+  /// A song of the phone's music library could not be read.
+  cannotReadSong,
 }
 
 /// Why something with a source failed: the words of a server or of the
@@ -184,5 +201,11 @@ String _english(SourceFailure failure) {
           "${failure.path == null || failure.path!.isEmpty ? "" : " to ${failure.path}"}.",
     SourceProblem.noSavedPassword => "No saved password for $subject.",
     SourceProblem.sourceRemoved => "The source of $subject was removed.",
+    SourceProblem.unsupportedScheme => "Unsupported scheme '$subject'",
+    SourceProblem.notAFile => "Not a file on a network share: $subject",
+    SourceProblem.fileNotFound => "$subject not found",
+    SourceProblem.cannotConnect =>
+      "Could not connect to $subject: ${failure.reason}",
+    SourceProblem.cannotReadSong => "The song can't be read from the library.",
   };
 }

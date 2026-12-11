@@ -14,6 +14,7 @@ export "src/picture.dart";
 export "src/riff_tags.dart";
 export "src/stream_info.dart";
 export "src/tag_bytes.dart";
+export "src/tag_failure.dart";
 export "src/tag_io.dart";
 export "src/tag_lookup.dart";
 export "src/tag_model.dart";

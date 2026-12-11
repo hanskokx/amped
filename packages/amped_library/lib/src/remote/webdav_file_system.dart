@@ -1,9 +1,9 @@
 import "dart:convert";
 import "dart:io";
 
+import "package:amped_media_source/amped_media_source.dart";
 import "package:xml/xml.dart";
 
-import "remote_credentials.dart";
 import "remote_file_system.dart";
 import "remote_location.dart";
 
@@ -49,7 +49,10 @@ class WebDavFileSystem implements RemoteFileSystem {
 
   static void _checkStatus(int status) {
     if (status == HttpStatus.unauthorized || status == HttpStatus.forbidden) {
-      throw RemoteAuthException("HTTP $status");
+      throw RemoteAuthException.problem(
+        SourceProblem.serverAnswered,
+        status: status,
+      );
     }
   }
 

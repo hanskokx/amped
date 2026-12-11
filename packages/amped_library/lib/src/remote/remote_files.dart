@@ -1,6 +1,8 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_media_source/amped_media_source.dart";
+
 import "remote_credentials.dart";
 import "remote_file_system.dart";
 import "remote_location.dart";
@@ -74,7 +76,10 @@ class RemoteFiles {
   Future<RemoteFileSystem> _connect(RemoteLocation location) async {
     final factory = _factories[location.scheme];
     if (factory == null) {
-      throw RemoteFileException("Unsupported scheme '${location.uri.scheme}'");
+      throw RemoteFileException.problem(
+        SourceProblem.unsupportedScheme,
+        subject: location.uri.scheme,
+      );
     }
     if (location.user != null) return factory(location);
     final server = location.server;
@@ -137,8 +142,10 @@ class RemoteFiles {
     try {
       system = await _connect(location);
     } on Object catch (error) {
-      throw RemoteFileException(
-        "Could not connect to ${location.display}: $error",
+      throw RemoteFileException.problem(
+        SourceProblem.cannotConnect,
+        subject: location.display,
+        reason: "$error",
       );
     }
     try {
@@ -240,7 +247,10 @@ class RemoteFiles {
   Future<String> stream(String location) async {
     final remote = RemoteLocation.tryParse(location);
     if (remote == null || remote.segments.isEmpty) {
-      throw RemoteFileException("Not a file on a network share: $location");
+      throw RemoteFileException.problem(
+        SourceProblem.notAFile,
+        subject: "$location",
+      );
     }
     return _server.serve(remote.path, () => _connect(remote));
   }
@@ -271,7 +281,10 @@ class RemoteFiles {
   ) async {
     final remote = RemoteLocation.tryParse(location);
     if (remote == null || remote.segments.isEmpty) {
-      throw RemoteFileException("Not a file on a network share: $location");
+      throw RemoteFileException.problem(
+        SourceProblem.notAFile,
+        subject: "$location",
+      );
     }
     final directory = await _folder();
     final target = File(

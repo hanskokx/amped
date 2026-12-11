@@ -88,8 +88,8 @@ void main() {
       bloc,
       (s) => s.tags != null && s.filePictures != null,
     );
-    expect(state.tags!.error, contains("no such file"));
-    expect(state.filePictures!.error, contains("no such file"));
+    expect(state.tags!.error?.english, contains("no such file"));
+    expect(state.filePictures!.error?.english, contains("no such file"));
     await bloc.close();
   });
 
@@ -112,7 +112,7 @@ void main() {
         },
       )..add(const FileInfoSaveRequested(changes: {TagField.title: "New"}));
       var state = await until(bloc, (s) => s.saveError != null);
-      expect(state.saveError, "disk is read-only");
+      expect(state.saveError, const TagFailure.text("disk is read-only"));
       expect(state.saving, isFalse);
       expect(state.saved, isFalse);
 

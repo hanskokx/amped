@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -353,7 +354,9 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         );
                   final status = saveError != null
                       ? Text(
-                          localizations.fileInfoWriteError(saveError),
+                          localizations.fileInfoWriteError(
+                            saveError.describe(localizations),
+                          ),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                             fontSize: 12,
@@ -428,7 +431,7 @@ class _BasicInfoTab extends StatelessWidget {
     final metadata = _GroupBox(
       label: localizations.metadataGroup,
       child: error != null
-          ? Text(localizations.fileInfoReadError(error))
+          ? Text(localizations.fileInfoReadError(error.describe(localizations)))
           : _MetadataFields(tags: tags, controllers: controllers),
     );
     final details = Column(
@@ -1138,7 +1141,9 @@ class _ArtworkTab extends StatelessWidget {
           Text(localizations.artworkStoredInDatabase, style: style),
         if (error != null)
           Text(
-            localizations.fileInfoPicturesReadError(error),
+            localizations.fileInfoPicturesReadError(
+              error.describe(localizations),
+            ),
             style: style.copyWith(
               color: Theme.of(context).colorScheme.error,
             ),

@@ -13,6 +13,7 @@ import "picture.dart";
 import "riff_tags.dart";
 import "stream_info.dart";
 import "tag_bytes.dart";
+import "tag_failure.dart";
 import "tag_model.dart";
 
 export "multi_tags.dart";
@@ -121,7 +122,7 @@ FileTags readFileTags(String path) {
         TagFormat.wav => _readWav(raf, stream),
         TagFormat.unknown => FileTags.unreadable(
           format,
-          "Unsupported file type",
+          const TagFailure.problem(TagProblem.unsupportedFileType),
           stream: stream,
         ),
       };
@@ -129,7 +130,11 @@ FileTags readFileTags(String path) {
       raf.closeSync();
     }
   } on Object catch (error) {
-    return FileTags.unreadable(format, "$error", stream: stream);
+    return FileTags.unreadable(
+      format,
+      TagFailure.text("$error"),
+      stream: stream,
+    );
   }
 }
 
@@ -166,7 +171,7 @@ void writeFileTags(
     case TagFormat.wav:
       RiffTags.write(file, changes, pictures: pictures);
     case TagFormat.unknown:
-      throw const TagWriteException("Unsupported file type");
+      throw const TagWriteException.problem(TagProblem.unsupportedFileType);
   }
 }
 
@@ -224,13 +229,15 @@ FilePictures readFilePictures(String path) {
             editable: true,
           );
         case TagFormat.unknown:
-          return const FilePictures.unreadable("Unsupported file type");
+          return const FilePictures.unreadable(
+            TagFailure.problem(TagProblem.unsupportedFileType),
+          );
       }
     } finally {
       raf.closeSync();
     }
   } on Object catch (error) {
-    return FilePictures.unreadable("$error");
+    return FilePictures.unreadable(TagFailure.text("$error"));
   }
 }
 

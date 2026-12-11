@@ -45,6 +45,13 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     await Future.wait([_readTags(emit), _readPictures(emit)]);
   }
 
+  /// What a failed call says: the tag writer's own wording of what it found,
+  /// or the system's words.
+  static TagFailure _failure(AppError error) => switch (error.cause) {
+    final Object cause => tagFailureOf(cause),
+    null => TagFailure.text(error.message),
+  };
+
   Future<void> _readTags(Emitter<FileInfoState> emit) async {
     final result = await api.tags(path);
     if (emit.isDone) return;
@@ -52,7 +59,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
       state.copyWith(
         tags: result.isSuccess
             ? result.value
-            : FileTags.unreadable(TagFormat.unknown, result.error.message),
+            : FileTags.unreadable(TagFormat.unknown, _failure(result.error)),
       ),
     );
   }
@@ -62,7 +69,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     if (emit.isDone) return;
     final pictures = result.isSuccess
         ? result.value
-        : FilePictures.unreadable(result.error.message);
+        : FilePictures.unreadable(_failure(result.error));
     emit(
       state.copyWith(
         filePictures: pictures,
@@ -245,7 +252,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     if (emit.isDone) return;
     if (saved.isFailure) {
       emit(
-        state.copyWith(saving: false, saveError: saved.error.message),
+        state.copyWith(saving: false, saveError: _failure(saved.error)),
       );
       return;
     }

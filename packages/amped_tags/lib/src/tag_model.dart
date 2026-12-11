@@ -2,6 +2,8 @@
 /// and edits.
 library;
 
+import "tag_failure.dart";
+
 /// The fields of the File Info dialog's Basic Info tab
 /// (`IDD_FILEINFO_METADATA` and `strfields` in the classic player's FileInfo.cpp).
 enum TagField {
@@ -111,7 +113,7 @@ class FileTags {
   final StreamInfo stream;
 
   /// Why reading failed, when it did.
-  final String? error;
+  final TagFailure? error;
 
   String operator [](TagField field) => fields[field] ?? "";
 }
@@ -165,13 +167,33 @@ class StreamInfo {
 
 /// Thrown when tags can't be written to a file.
 class TagWriteException implements Exception {
-  const TagWriteException(this.message);
+  const TagWriteException(String this._text) : _problem = null;
 
-  final String message;
+  /// Tags can't be written for a reason the app knows.
+  const TagWriteException.problem(TagProblem this._problem) : _text = null;
+
+  final String? _text;
+  final TagProblem? _problem;
+
+  /// Why, for a screen to word.
+  TagFailure get failure {
+    final problem = _problem;
+    return problem == null
+        ? TagFailure.text(_text ?? "")
+        : TagFailure.problem(problem);
+  }
+
+  /// Why, in English, for the log.
+  String get message => failure.english;
 
   @override
   String toString() => "TagWriteException: $message";
 }
+
+/// The failure in [error]: what a [TagWriteException] says, and the system's
+/// own words for anything else.
+TagFailure tagFailureOf(Object error) =>
+    error is TagWriteException ? error.failure : TagFailure.text("$error");
 
 /// The genre list of the File Info dialog's combo box: the ID3v1 genres
 /// with the classic player's extensions, in index order (`genres` in FileInfo.cpp).

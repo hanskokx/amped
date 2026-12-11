@@ -3781,5 +3781,66 @@
   "sourceHintServerError": "The server has a problem; try again later.",
   "@sourceHintServerError": {
     "description": "Added after the server answered with an error of its own."
+  },
+  "tagProblemUnsupportedFileType": "Unsupported file type",
+  "@tagProblemUnsupportedFileType": {
+    "description": "Why a file's tags can't be read or written: the editor does not open this kind of file."
+  },
+  "tagProblemUnsupportedOggCodec": "Unsupported Ogg codec",
+  "@tagProblemUnsupportedOggCodec": {
+    "description": "Why tags can't be written to an Ogg file: it holds a codec that is not Vorbis, Opus, Speex or FLAC."
+  },
+  "tagProblemUnusualOggLayout": "Unusual Ogg header layout",
+  "@tagProblemUnusualOggLayout": {
+    "description": "Why tags can't be written to an Ogg file: its headers are laid out in a way the editor can't rewrite."
+  },
+  "tagProblemMultiplexedOgg": "Multiplexed Ogg streams aren't supported",
+  "@tagProblemMultiplexedOgg": {
+    "description": "Why tags can't be written to an Ogg file: it holds more than one stream."
+  },
+  "tagProblemOggBlockTooLarge": "Block too large for Ogg FLAC",
+  "@tagProblemOggBlockTooLarge": {
+    "description": "Why tags can't be written to an Ogg FLAC file."
+  },
+  "tagProblemFlacCommentsTooLarge": "Comments too large for FLAC",
+  "@tagProblemFlacCommentsTooLarge": {
+    "description": "Why tags can't be written to a FLAC file."
+  },
+  "tagProblemFlacPictureTooLarge": "Picture too large for FLAC",
+  "@tagProblemFlacPictureTooLarge": {
+    "description": "Why a picture can't be written to a FLAC file."
+  },
+  "sourceUnsupportedScheme": "Unsupported address scheme: {scheme}",
+  "@sourceUnsupportedScheme": {
+    "description": "Why a network location can't be opened. {scheme} is the part of the address before the colon, such as ftp.",
+    "placeholders": {
+      "scheme": {"type": "String"}
+    }
+  },
+  "sourceNotAFile": "Not a file on a network share: {location}",
+  "@sourceNotAFile": {
+    "description": "Why a network location can't be played. {location} is the address.",
+    "placeholders": {
+      "location": {"type": "String"}
+    }
+  },
+  "sourceFileNotFound": "{path} was not found.",
+  "@sourceFileNotFound": {
+    "description": "Why a file on a network share can't be opened. {path} is where it was looked for.",
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "sourceCannotConnect": "Could not connect to {location}: {reason}",
+  "@sourceCannotConnect": {
+    "description": "Why a network share can't be opened. {location} is its address and {reason} what the system said.",
+    "placeholders": {
+      "location": {"type": "String"},
+      "reason": {"type": "String"}
+    }
+  },
+  "sourceCannotReadSong": "The song can't be read from the library.",
+  "@sourceCannotReadSong": {
+    "description": "Why a song of the phone's music library did not play."
   }
 }

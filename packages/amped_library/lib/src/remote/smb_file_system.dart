@@ -1,9 +1,9 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_media_source/amped_media_source.dart";
 import "package:smb_connect/smb_connect.dart";
 
-import "remote_credentials.dart";
 import "remote_file_system.dart";
 import "remote_location.dart";
 
@@ -56,7 +56,11 @@ class SmbFileSystem implements RemoteFileSystem {
     void Function(int received, int? total)? onProgress,
   }) async {
     final file = await _connection.file(path);
-    if (!file.isExists) throw RemoteFileException("$path not found");
+    if (!file.isExists)
+      throw RemoteFileException.problem(
+        SourceProblem.fileNotFound,
+        subject: path,
+      );
     final sink = destination.openWrite();
     var received = 0;
     try {
@@ -75,14 +79,22 @@ class SmbFileSystem implements RemoteFileSystem {
   @override
   Future<int> size(String path) async {
     final file = await _connection.file(path);
-    if (!file.isExists) throw RemoteFileException("$path not found");
+    if (!file.isExists)
+      throw RemoteFileException.problem(
+        SourceProblem.fileNotFound,
+        subject: path,
+      );
     return file.size;
   }
 
   @override
   Stream<List<int>> openRead(String path, int start, [int? end]) async* {
     final file = await _connection.file(path);
-    if (!file.isExists) throw RemoteFileException("$path not found");
+    if (!file.isExists)
+      throw RemoteFileException.problem(
+        SourceProblem.fileNotFound,
+        subject: path,
+      );
     yield* await _connection.openRead(file, start, end);
   }
 

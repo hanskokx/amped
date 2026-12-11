@@ -7,6 +7,7 @@ class RemoteAuthException extends SourceException {
   const RemoteAuthException.problem(
     super.problem, {
     super.subject,
+    super.status,
   }) : super.problem();
 
   RemoteAuthException.from(super.failure) : super.from();
