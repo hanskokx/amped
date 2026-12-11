@@ -37,6 +37,7 @@ import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "amped_menus.dart";
+import "cast_playback.dart";
 import "cover_art.dart";
 import "desktop_navigator.dart";
 import "desktop_services.dart";
@@ -70,7 +71,9 @@ import "video_window.dart";
 import "vis_controller.dart";
 import "vis_studio.dart";
 import "window_geometry.dart";
+import "window_openness.dart";
 import "window_state.dart";
+import "window_sync.dart";
 
 /// The platform channel to the native menu bar (macOS app menu).
 const MethodChannel ampedChannel = MethodChannel("amped");
@@ -151,7 +154,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       savedSizes: saved.sizes,
       launch: launch,
       instance: instance,
-      thingerOpen: prefs.getBool(_thingerOpenKey),
+      thingerOpen: prefs.getBool(WindowOpenness.thingerOpenKey),
       albumArtLockAspect: prefs.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
     );
@@ -236,9 +239,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   /// Whether the Thinger was left open, or null to follow the skin's
   /// `default_visible`.
-  bool? _thingerOpen;
-
-  static const String _thingerOpenKey = "amped.thinger_open";
+  final bool? _thingerOpen;
 
   /// What modern skins' controls act on.
   @override
@@ -273,6 +274,39 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     changed: notifyListeners,
   );
 
+  /// Brings the windows up to date with the player and the skin.
+  late final WindowSync windowSync = WindowSync(
+    player: player,
+    windowState: windowState,
+    dock: dock,
+    skinnedWindows: skinnedWindows,
+    geometry: geometry,
+    dialogs: dialogManager,
+    openness: windowOpenness,
+    videoWindow: videoWindow,
+    modernScripts: modernScripts,
+    skin: () => skin,
+    trayHidden: () => tray.hidden,
+    ownNotifier: () => _ownNotifier,
+    skipTaskbar: () => _skipTaskbar,
+  );
+
+  /// Which of the player's windows are open, and how each is opened.
+  late final WindowOpenness windowOpenness = WindowOpenness(
+    player: player,
+    modernVideo: modernVideo,
+    visualization: visualization,
+    notifications: notifications,
+    skin: () => skin,
+    scripts: () => _scripts,
+    playerChanged: _onPlayerChanged,
+    menusChanged: () {
+      tray.refresh();
+      unawaited(menuBar.sync());
+    },
+    thingerOpen: _thingerOpen,
+  );
+
   /// Starts and stops the active modern skin's scripts.
   late final ModernScripts modernScripts = ModernScripts(
     skins: skins,
@@ -286,7 +320,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     followSkinEq: _followSkinEq,
     playerChanged: _onPlayerChanged,
     changed: notifyListeners,
-    stopped: () => _notifierShown = false,
+    stopped: () => windowOpenness.notifierShown = false,
   );
 
   /// The active modern skin's running scripts.
@@ -359,7 +393,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     dialogs: dialogManager,
     dock: dock,
     scripts: () => _scripts,
-    slotsOnly: () => _visInSlotsOnly,
+    slotsOnly: () => windowOpenness.visInSlotsOnly,
     playerChanged: _onPlayerChanged,
     detached: () => _scripts?.configAttribute(_skinVisDetachOption) == "1",
     reattach: () => _scripts?.setConfigAttribute(_skinVisDetachOption, "0"),
@@ -385,73 +419,16 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     onFinished: player.castFinished,
   );
 
-  /// The address a device fetches for [location]: a media server's track
-  /// by its signed address, anything else as it is. `null` when none could
-  /// be found.
-  Future<String?> _castLocation(String location) async {
-    if (SourceLocation.isSource(location)) {
-      try {
-        return await SourceLocation.resolve(location);
-      } on Object {
-        return null;
-      }
-    }
-    return location;
-  }
-
-  /// The picture that goes with [location] to a device: the cover of a
-  /// track or the one beside a video, else a frame of the video playing.
-  Future<Uint8List?> _castPicture(String location) async {
-    try {
-      final cover = await covers.readCoverBytes(location);
-      if (cover != null) return cover;
-      // A frame is only worth it from where the video plays, not from the
-      // first frame of a track that follows.
-      if (player.videoPlaying && !chromecast.holding) {
-        return await player.video?.screenshot();
-      }
-    } on Object {
-      // No picture, then.
-    }
-    return null;
-  }
+  /// Hands what is playing to a cast device.
+  late final CastPlayback casting = CastPlayback(
+    player: player,
+    chromecast: chromecast,
+    readCover: covers.readCoverBytes,
+  );
 
   /// Plays what is playing on [target], from where it is.
   @override
-  Future<void> castTo(CastTarget target) async {
-    final entry = player.playlist.currentEntry;
-    if (entry == null || !(player.playing || player.paused)) return;
-    // A track the device can't play, or whose address is not found, ends
-    // the cast, and plays here.
-    final location = VideoCastController.canCast(entry.location)
-        ? await _castLocation(entry.location)
-        : null;
-    // The track may have changed while its address was looked for.
-    if (!identical(player.playlist.currentEntry, entry) ||
-        !(player.playing || player.paused)) {
-      return;
-    }
-    if (location == null) {
-      chromecast.failed();
-      if (chromecast.holding) unawaited(chromecast.stop());
-      return;
-    }
-    final picture = await _castPicture(entry.location);
-    if (!identical(player.playlist.currentEntry, entry)) return;
-    // A station has no position to start from.
-    final length = entry.duration ?? Duration.zero;
-    await chromecast.cast(
-      target,
-      location,
-      title: entry.playingTitle,
-      picture: picture,
-      from: length > Duration.zero
-          ? Duration(seconds: player.elapsedSec)
-          : Duration.zero,
-      volume: player.volume / 255,
-      paused: player.paused,
-    );
-  }
+  Future<void> castTo(CastTarget target) => casting.castTo(target);
 
   /// The native menu bar's two-way link with the shell.
   late final ShellMenuBar menuBar = ShellMenuBar(this);
@@ -712,7 +689,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     skin: () => skin,
     scripts: () => _scripts,
     hiddenToTray: () => tray.hidden,
-    isOpen: _hasOpenWindow,
+    isOpen: windowOpenness.hasOpenWindow,
     create: skinnedWindows.create,
     resize: resize,
     resizeModern: resizeModern,
@@ -816,7 +793,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     skinnedWindows.create(SkinWindow.main);
     if (!isOpen(SkinWindow.main)) dock.setVisible(SkinWindow.main, false);
     for (final window in SkinWindow.values.skip(1)) {
-      if (_hasOpenWindow(window)) skinnedWindows.create(window);
+      if (windowOpenness.hasOpenWindow(window)) skinnedWindows.create(window);
     }
     player.addListener(_onPlayerChanged);
     player.video?.addListener(videoWindow.fit);
@@ -962,114 +939,23 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   // --- Window state -----------------------------------------------------------
 
-  /// Whether the skin's scripts draw its main window over another window
-  /// (the Apple-styled skin's player is a frame over its playlist editor): that window
-  /// is the one on screen and the main window has none of its own.
-  @override
-  bool get mainIsCompanion =>
-      skin is ModernSkin && (_scripts?.isCompanionContainer("main") ?? false);
-
-  /// The component ("pl", "ml", "video", "vis") the modern skin shows inside
-  /// its own main window in place of [window], or null: the player has no
-  /// window of its own for it then.
-  String? _embeddedComponent(SkinWindow window) {
-    final data = skin.wasabi;
-    if (data == null || skin.modern?.container(window) != null) return null;
-    final name = switch (window) {
-      SkinWindow.pl => "pl",
-      SkinWindow.library => "ml",
-      SkinWindow.video => "video",
-      SkinWindow.vis => "vis",
-      _ => null,
-    };
-    if (name == null || data.embeddedComponents(name).isEmpty) return null;
-    return name;
-  }
-
-  /// Whether the modern skin has what [window] shows built into its own main
-  /// window (its equalizer's sliders, its playlist, library, video or
-  /// visualization): then the player opens no window of that kind.
-  bool skinEmbeds(SkinWindow window) {
-    if (window == SkinWindow.eq) {
-      final data = skin.wasabi;
-      return data != null &&
-          skin.modern?.container(SkinWindow.eq) == null &&
-          data.hasBuiltInEq;
-    }
-    return _embeddedComponent(window) != null;
-  }
-
-  @override
-  bool isOpen(SkinWindow window) => switch (window) {
-    SkinWindow.eq when skinEmbeds(window) => true,
-    SkinWindow.main => player.mainOpen && !mainIsCompanion,
-    _ when _embeddedComponent(window) != null =>
-      _scripts?.isEmbeddedComponentShown(_embeddedComponent(window)!) ?? false,
-    SkinWindow.pl when mainIsCompanion => player.mainOpen,
-    SkinWindow.eq when skinShowsEq =>
-      _scripts?.configAttribute(_skinEqOption) == "1",
-    SkinWindow.eq => player.eqOpen,
-    SkinWindow.pl => player.plOpen,
-    // A skin showing the video in another window (Amped Modern's
-    // drawer) has it instead of the Video window.
-    SkinWindow.video => modernVideo.windowShows,
-    SkinWindow.library => player.libraryOpen,
-    SkinWindow.thinger => switch (skin.modern?.container(SkinWindow.thinger)) {
-      final container? => _thingerOpen ?? container.defaultVisible,
-      null => false,
-    },
-    // A skin showing it in another window (Amped Modern's drawer) has
-    // it instead of its own window.
-    SkinWindow.vis => visualization.isOpen,
-    SkinWindow.albumArt => player.albumArtOpen,
-    SkinWindow.notifier => notifications.windowShows(
-      skinShown: _notifierShown,
-    ),
-    _ => switch (skin.modern?.container(window)) {
-      final container? => skin.modern?.isExtraOpen(container) ?? false,
-      null => false,
-    },
-  };
-
-  /// Whether the skin's scripts have the notifier showing, and the layout
-  /// of its container they chose (`Layout.show`).
-  bool _notifierShown = false;
-
-  /// The skin option Amped Modern shows its equalizer with: a tab of the
-  /// main window's config drawer (`attribs.m`, `configtabs.m`). The classic player lists
-  /// it in the Windows menu as "Equalizer" (`localizeSkinWindowName`).
-  static const _skinEqOption = "Equalizer\tAlt+G";
-
-  /// Whether the active modern skin shows the equalizer itself, in place of
-  /// an equalizer window: it has no `eq` container, and its scripts made
-  /// the [_skinEqOption] option (or are still loading).
-  bool get skinShowsEq {
-    if (skin is! ModernSkin || skin.modern?.container(SkinWindow.eq) != null) {
-      return false;
-    }
-    final scripts = _scripts;
-    return scripts == null || scripts.hasConfigAttribute(_skinEqOption);
-  }
-
   /// The skin option Amped Modern gives the visualization a window of its
   /// own with (`attribs.m`), in place of its drawer.
   static const _skinVisDetachOption = "Detach Vis Window";
 
-  /// [isOpen] for the equalizer as of the last scripts change, while the
-  /// skin shows it itself.
-  bool? _skinEqOpen;
+  /// Whether the skin's scripts draw its main window over another window.
+  @override
+  bool get mainIsCompanion => windowOpenness.mainIsCompanion;
 
-  /// Whether [window] is open as a window of its own (the equalizer may be
-  /// part of the skin's main window instead).
-  bool _hasOpenWindow(SkinWindow window) =>
-      !(window == SkinWindow.eq && skinShowsEq) &&
-      !skinEmbeds(window) &&
-      !(window == SkinWindow.vis && _visInSlotsOnly) &&
-      isOpen(window);
+  /// Whether the modern skin has what [window] shows built into its own main
+  /// window: then the player opens no window of that kind.
+  bool skinEmbeds(SkinWindow window) => windowOpenness.skinEmbeds(window);
 
-  /// Whether the modern skin's visualization window is only a placeholder.
-  bool get _visInSlotsOnly =>
-      skin.modern?.container(SkinWindow.vis)?.isPlaceholder ?? false;
+  /// Whether the active modern skin shows the equalizer itself.
+  bool get skinShowsEq => windowOpenness.skinShowsEq;
+
+  @override
+  bool isOpen(SkinWindow window) => windowOpenness.isOpen(window);
 
   @override
   bool isShaded(SkinWindow window) => switch (window) {
@@ -1090,36 +976,13 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   void resizeModern(String containerId, WasabiLayout layout, Size size) =>
       modernLayouts.resize(containerId, layout, size);
 
-  /// The skin opened or closed its equalizer (through the menus, or the
-  /// user clicking its drawer): the menus follow, and so does the equalizer
-  /// window, so a classic skin shows it if the skin's equalizer was open.
-  void _followSkinEq() {
-    final eqOpen = _scripts != null && skinShowsEq
-        ? isOpen(SkinWindow.eq)
-        : null;
-    if (eqOpen == _skinEqOpen) return;
-    _skinEqOpen = eqOpen;
-    if (eqOpen != null) player.setEqOpen(eqOpen);
-    tray.refresh();
-    unawaited(menuBar.sync());
-  }
-
-  /// Flutter shows a window once its first frame is drawn, which can be
-  /// after the shell hid it (the main window of a skin whose scripts draw
-  /// it over another window): hide such a window again.
-  void _keepClosedWindowsHidden() {
-    for (final window in windowState.controllers.keys) {
-      if (dock.isVisible(window)) continue;
-      final native = dock.nativeWindowOf(window);
-      if (native != null && native.isVisible) native.hide();
-    }
-  }
+  void _followSkinEq() => windowOpenness.followSkinEq();
 
   /// Scripts moved or resized something: windows follow their layouts.
   bool _wasCompanion = false;
 
   void _onScriptsChanged() {
-    _keepClosedWindowsHidden();
+    windowSync.keepClosedHidden();
     _followSkinEq();
     visualization.followDetached();
     // A script made the main window a frame over another one: that window
@@ -1164,59 +1027,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   void setMainScale(double scale) => modernLayouts.setMainScale(scale);
 
   @override
-  void setOpen(SkinWindow window, bool open) {
-    // What the skin shows inside its own window is shown or hidden there.
-    if (skinEmbeds(window)) {
-      final name = _embeddedComponent(window);
-      if (name != null) _scripts?.setEmbeddedComponent(name, open);
-      _onPlayerChanged();
-      return;
-    }
-    switch (window) {
-      case SkinWindow.main:
-        player.setMainOpen(open);
-      case SkinWindow.eq when skinShowsEq:
-        _scripts?.setConfigAttribute(_skinEqOption, open ? "1" : "0");
-      case SkinWindow.eq:
-        player.setEqOpen(open);
-      case SkinWindow.pl:
-        player.setPlOpen(open);
-      case SkinWindow.video:
-        // Closing it stops a playing video unless Shift is held or the
-        // Video options say otherwise (`HideVideoWindow(1)`).
-        open
-            ? player.setVideoOpen(true)
-            : player.closeVideoWindow(
-                keepPlaying: HardwareKeyboard.instance.isShiftPressed,
-              );
-      case SkinWindow.library:
-        player.setLibraryOpen(open);
-      case SkinWindow.vis:
-        // Closing the window ends the visualization.
-        visualization.setRunning(open);
-      case SkinWindow.albumArt:
-        player.setAlbumArtOpen(open);
-      case SkinWindow.notifier:
-        _notifierShown = open;
-        if (!open) notifications.add(const NotificationsHidden());
-        _onPlayerChanged();
-      case SkinWindow.thinger:
-        _thingerOpen = open;
-        unawaited(
-          SharedPreferences.getInstance().then(
-            (prefs) => prefs.setBool(_thingerOpenKey, open),
-          ),
-        );
-        _onPlayerChanged();
-      default:
-        final container = skin.modern?.container(window);
-        if (container == null) return;
-        if (skin.modern?.setExtraOpen(container, open) ?? false) {
-          _scripts?.containerVisibilityChanged(container.id, open);
-        }
-        _onPlayerChanged();
-    }
-  }
+  void setOpen(SkinWindow window, bool open) =>
+      windowOpenness.setOpen(window, open);
 
   @override
   void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
@@ -1329,7 +1141,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     files: files,
     skin: () => skin,
     title: _windowTitle,
-    isOpen: _hasOpenWindow,
+    isOpen: windowOpenness.hasOpenWindow,
     closeRequested: _onWindowClosed,
     changed: notifyListeners,
   );
@@ -1565,7 +1377,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   void _onPlayerChanged() {
     _followPlayerInTray();
     _loadPlayingRating();
-    _keepClosedWindowsHidden();
+    windowSync.keepClosedHidden();
     modernVideo.follow();
     videoWindow.fit();
     notifications.add(
@@ -1574,49 +1386,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
         playing: player.playIcon == 0,
       ),
     );
-    for (final window in SkinWindow.values) {
-      final open = window == SkinWindow.video
-          ? videoWindow.shows
-          : _hasOpenWindow(window) &&
-                (!tray.hidden || window == SkinWindow.notifier);
-      if (open && !windowState.controllers.containsKey(window)) {
-        skinnedWindows.create(window);
-      } else if (windowState.controllers.containsKey(window) &&
-          dock.isVisible(window) != open) {
-        dock.setVisible(window, open);
-      }
-      final size = windowState.scaled(window);
-      if (windowState.controllers.containsKey(window) &&
-          dock.rectOf(window)!.size != size) {
-        if (player.uiScale == windowState.scale) dock.resize(window, size);
-      }
-    }
-    // A new skin may change the notifier's size: keep its corner on screen.
-    if (_ownNotifier) geometry.placeNotifier();
-    if (player.uiScale != windowState.scale) {
-      windowState.rescale(player.uiScale);
-      // What was dragged out at one scale may not fit at the next.
-      final modern = skin;
-      if (modern is ModernSkin) geometry.fitLayoutsToDisplay(modern);
-      // A skin that sized itself to the screen did it in the old pixels.
-      if (_scripts?.sizesDependOnScale ?? false) {
-        unawaited(modernScripts.start());
-      }
-    }
-    for (final window in dock.windows) {
-      dock.nativeWindowOf(window)?.setSkipTaskbar(_skipTaskbar);
-      // The notifier always floats.
-      if (window == SkinWindow.notifier) continue;
-      dock
-          .nativeWindowOf(window)
-          ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
-      skinnedWindows.applyLayoutFlags(window);
-    }
-    for (final dialog in dialogManager.windows.values) {
-      NativeWindow.of(dialog)
-        ..setAlwaysOnTop(player.alwaysOnTop)
-        ..setSkipTaskbar(_skipTaskbar);
-    }
+    windowSync.follow();
     geometry.applyShapes();
     tray.refresh();
     unawaited(menuBar.sync());

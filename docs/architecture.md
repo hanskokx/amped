@@ -486,3 +486,25 @@ share is coming along, and why a track won't open in a folder macOS keeps Amped
 out of. A notice takes the title only when no control is showing text of its
 own, and gives it back when it ends. Dragging tracks out of the Media Library
 was already its own class, `TrackDragOut`.
+
+## `CastPlayback`, `WindowOpenness` and `WindowSync`
+
+Three more pieces left `AmpedShell`.
+
+- `CastPlayback` (`lib/src/app/cast_playback.dart`) hands what is playing to a
+  cast device: it finds an address the device can fetch (a media server's
+  track by its signed address), the picture that goes with it, and plays it
+  from where it is. A track with no address ends the cast, and plays here.
+- `WindowOpenness` (`lib/src/app/window_openness.dart`) says which of the
+  player's windows are open and opens or closes them. It depends on the skin:
+  a modern skin may build the equalizer, playlist, library, video or
+  visualization into its own main window, or draw the main window over
+  another; the player then opens no window of that kind, and the skin's
+  scripts show or hide what it has instead.
+- `WindowSync` (`lib/src/app/window_sync.dart`) brings the windows up to date
+  when the player or the skin changes: it creates the ones that should be
+  open, shows and hides the rest, sizes them, follows a new UI scale and sets
+  every window's flags.
+
+The shell builds each and keeps one-line delegates for `MenuHost` and
+`WindowsHost`.
