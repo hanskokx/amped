@@ -20,7 +20,6 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/playlist_persistence.dart";
-import "../dialogs/resume_page.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/player_state.dart";
@@ -35,6 +34,7 @@ import "mobile_file_picker.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
 import "mobile_navigator.dart";
+import "mobile_playback_sources.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_presets.dart";
@@ -63,7 +63,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     this.sources = sources ?? _makeSources();
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
-    player.addListener(_loadPlayingRating);
+    player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
   }
 
@@ -130,22 +130,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   void saveLibraryViewSettings(LibraryViewSettings settings) =>
       libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
-
-  /// Counts a play of [entry] in the statistics: a song or a podcast episode
-  /// (audiobooks are not counted).
-  void _countPlay(PlaylistEntry entry) {
-    final location = entry.location;
-    if (sources.isBook(location)) return;
-    unawaited(
-      playStats.record(
-        location,
-        sources.isPodcast(location) ? PlayKind.podcast : PlayKind.music,
-        title: entry.trackTitle ?? entry.title,
-        artist: entry.artist,
-        album: entry.album,
-      ),
-    );
-  }
 
   /// The saved playlists: saving, loading, renaming, importing.
   late final MobileSavedPlaylists saving = MobileSavedPlaylists(
@@ -252,59 +236,30 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Android: adds a folder to the Media Library, watched for changes.
   Future<void> addMusicFolder() => picking.addMusicFolder();
 
-  /// A rating as stars: `★★★`.
-  static String starsOf(int stars) => "★" * stars;
-
-  /// The choices of a "Rate" menu for the items at [locations].
-  List<NativeMenuItem> ratingItems(List<String> locations) =>
-      LibraryMenu.ratingItems(
-        ratings,
-        localizations,
-        locations,
-        starsLabel: starsOf,
-        onRate: rate,
-      );
-
-  /// Rates [locations] with [stars], 0 for none, and says so when a server
-  /// didn't take it.
-  Future<void> rate(List<String> locations, int stars) async {
-    await ratings.rate(locations, stars);
-    if (locations.any((location) => ratings.ratingOf(location) != stars)) {
-      showMessage(localizations.mobileRatingFailed);
-    }
-  }
-
-  /// Fetches what is needed to show the server's ratings of [locations]:
-  /// items of the playlist whose source wasn't looked at yet in this run.
-  Future<void> loadRatings(Iterable<String> locations) => Future.wait([
-    for (final location in locations) sources.loadRating(location),
-  ]);
-
-  /// How long the playlist's track menu waits for a server before it opens
-  /// without knowing the ratings.
-  static const Duration ratingWait = Duration(seconds: 2);
-
   /// Opens the playlist's track menu, with the ratings the tracks have: a
   /// menu opened before they are known would tick "No rating".
   Future<void> _showTrackMenu() async {
     final playlist = player.playlist;
-    await loadRatings([
-      for (final index in playlist.selected) playlist.entries[index].location,
-    ]).timeout(ratingWait, onTimeout: () => const []);
+    await playbackSources
+        .loadRatings([
+          for (final index in playlist.selected)
+            playlist.entries[index].location,
+        ])
+        .timeout(MobilePlaybackSources.ratingWait, onTimeout: () => const []);
     await showItems(menus.trackMenu());
   }
 
-  /// The item whose rating was last asked for.
-  String? _ratingAskedFor;
+  /// A rating as stars: `★★★`.
+  static String starsOf(int stars) => MobilePlaybackSources.starsOf(stars);
 
-  void _loadPlayingRating() {
-    final location = player.playing
-        ? player.playlist.currentEntry?.location
-        : null;
-    if (location == null || location == _ratingAskedFor) return;
-    _ratingAskedFor = location;
-    unawaited(loadRatings([location]));
-  }
+  /// The choices of a "Rate" menu for the items at [locations].
+  List<NativeMenuItem> ratingItems(List<String> locations) =>
+      playbackSources.ratingItems(locations);
+
+  /// Rates [locations] with [stars], 0 for none, and says so when a server
+  /// didn't take it.
+  Future<void> rate(List<String> locations, int stars) =>
+      playbackSources.rate(locations, stars);
 
   LibrarySourceManager _makeSources() => LibrarySourceManager(
     local: MediaLibrary(),
@@ -322,66 +277,24 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await player.playlist.takeSourceTags();
   }
 
+  /// What the player asks of the sources: ratings, where an episode was left
+  /// off, counting plays.
+  late final MobilePlaybackSources playbackSources = MobilePlaybackSources(
+    player: player,
+    sources: sources,
+    ratings: ratings,
+    playStats: playStats,
+    localizations: localizations,
+    showMessage: showMessage,
+    context: () => _context,
+    resolveLocation: resolveLocation,
+    artworkOf: artworkOf,
+    isDeviceSong: (location) => device.song(location) != null,
+  );
+
   /// Lets the player and playlist play what the sources hold: their
   /// addresses, covers and how far an episode was heard.
-  void attachSources() {
-    SourceLocation.resolver = resolveLocation;
-    SourceLocation.artworkResolver = artworkOf;
-    player.resumeOffer = _offerResume;
-    player.playCounter = _countPlay;
-    player.progressReporter = (entry, position, length, {required finished}) {
-      // The Music library keeps no place in its songs for us.
-      if (device.song(entry.location) != null) return;
-      unawaited(
-        sources.saveProgress(
-          entry.location,
-          position,
-          length,
-          finished: finished,
-        ),
-      );
-    };
-  }
-
-  Future<Duration?> _offerResume(PlaylistEntry entry) async {
-    if (device.song(entry.location) != null) return null;
-    final position = await sources.resumePosition(entry.location);
-    // Seconds into an episode are not worth a question.
-    if (position == null || position < const Duration(seconds: 10)) {
-      return null;
-    }
-    if (player.autoResume) return position;
-    final context = _context;
-    // In the background there is nobody to ask, and the music must go on:
-    // it continues where it was left.
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (context == null ||
-        !context.mounted ||
-        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
-      return position;
-    }
-    final title = entry.title.isEmpty ? entry.location : entry.title;
-    final resume = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.resumeTitle),
-        content: Text(
-          localizations.resumePrompt(title, ResumePage.clock(position)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(localizations.resumeStartOver),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(localizations.resumeContinue),
-          ),
-        ],
-      ),
-    );
-    return resume ?? false ? position : null;
-  }
+  void attachSources() => playbackSources.attach();
 
   /// The cover of what is at [location], for the system's media controls.
   Future<Uint8List?> readCover(String location) async {
@@ -483,7 +396,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     _saveTimer?.cancel();
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
-    player.removeListener(_loadPlayingRating);
+    player.removeListener(playbackSources.loadPlayingRating);
     ratings.dispose();
     savedPlaylists.dispose();
     playStats.dispose();

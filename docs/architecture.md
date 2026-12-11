@@ -515,3 +515,11 @@ page after another, and the equalizer's presets sheet (with the built-in
 presets apart from the user's, a preview of each, and Reset). They need the
 screen, so the shell gives it its navigator and the function that shows a menu
 as a sheet.
+
+The seventh `MobileShell` piece is `MobilePlaybackSources`
+(`lib/src/mobile/mobile_playback_sources.dart`): what the player and the
+playlist ask of the sources on a phone. It has the ratings (the "Rate" choices,
+rating items, and fetching what a menu or the playing track needs), where an
+episode was left off and the offer to go on from there (taken without asking
+when the app is in the background or "auto resume" is on), and the count of
+plays. `attachSources` hands it to the player at start.
