@@ -154,8 +154,8 @@ extension on _LibraryViewState {
     final l = widget.localizations;
     final groups = _groupsBy(all, (t) => t.artist);
     final names = groups.keys.toList();
-    final dates = shows ? _showDates(all, _videoSort) : null;
-    if (dates != null && _videoSort != VideoSort.name) {
+    final dates = shows ? _showDates(all, _viewSettings.videoSort) : null;
+    if (dates != null && _viewSettings.videoSort != VideoSort.name) {
       names.sort((a, b) {
         final x = dates[a];
         final y = dates[b];

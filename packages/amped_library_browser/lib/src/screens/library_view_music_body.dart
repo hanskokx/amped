@@ -108,10 +108,10 @@ extension on _LibraryViewState {
     final video = source?.shows ?? false;
     // Shows have no albums to drill through: their list.
     final layout = (source?.movies ?? false)
-        ? _movieLayout
-        : video && _musicLayout == MusicLayout.drill
+        ? _viewSettings.movieLayout
+        : video && _viewSettings.musicLayout == MusicLayout.drill
         ? MusicLayout.browser
-        : _musicLayout;
+        : _viewSettings.musicLayout;
     final isMovies = source?.movies ?? false;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
@@ -135,9 +135,9 @@ extension on _LibraryViewState {
               for (final t in library.search(
                 query: _query.text,
               ))
-                if (!_hideWatched || (t.progress ?? 0) < 1) t,
+                if (!_viewSettings.hideWatched || (t.progress ?? 0) < 1) t,
             ],
-            _videoFilter,
+            _viewSettings.videoFilter,
             shows: video,
           )
         : library.search(query: _query.text);
@@ -157,24 +157,25 @@ extension on _LibraryViewState {
           track,
     ];
     // Sorted as the headings say, else as the library has them.
-    final sortedBy = _musicSortColumn;
-    final byDate = (isMovies || video) && _videoSort != VideoSort.name;
+    final sortedBy = _viewSettings.musicSortColumn;
+    final byDate =
+        (isMovies || video) && _viewSettings.videoSort != VideoSort.name;
     final sortedTracks = sortedBy == null
         ? unsorted
         : LibraryColumn.sorted(
             unsorted,
             sortedBy,
-            _musicSortAscending,
+            _viewSettings.musicSortAscending,
             ratingOf: _ratingOf,
           );
     // Movies the most recent first when asked; a
     // show's episodes stay in their order, the shows
     // follow the date of their latest episode.
     final dates = video
-        ? _showDates(unsorted, _videoSort)
+        ? _showDates(unsorted, _viewSettings.videoSort)
         : const <String, DateTime?>{};
     DateTime? dateOf(TrackTags t) =>
-        video ? dates[t.artist] : _videoDate(t, _videoSort);
+        video ? dates[t.artist] : _videoDate(t, _viewSettings.videoSort);
     final tracks = !byDate
         ? sortedTracks
         : ([...sortedTracks]..sort((a, b) {
@@ -259,7 +260,7 @@ extension on _LibraryViewState {
                   VideoSort.aired => l.mlVideoSortAired,
                   VideoSort.added => l.mlVideoSortAdded,
                 },
-                active: _videoSort == sort,
+                active: _viewSettings.videoSort == sort,
                 onTap: () => _setVideoSort(sort),
               ),
             const _MenuEntry(
@@ -274,7 +275,7 @@ extension on _LibraryViewState {
                     video ? l.mlVideoFilterWatching : l.mlVideoFilterInProgress,
                   VideoFilter.unwatched => l.mlVideoFilterUnwatched,
                 },
-                active: _videoFilter == filter,
+                active: _viewSettings.videoFilter == filter,
                 onTap: () => _setVideoFilter(filter),
               ),
             const _MenuEntry(
@@ -283,8 +284,8 @@ extension on _LibraryViewState {
             ),
             _MenuEntry(
               label: l.mlHideWatched,
-              active: _hideWatched,
-              onTap: () => _setHideWatched(!_hideWatched),
+              active: _viewSettings.hideWatched,
+              onTap: () => _setHideWatched(!_viewSettings.hideWatched),
             ),
           ]
         : <_MenuEntry>[
@@ -292,11 +293,11 @@ extension on _LibraryViewState {
               if (musicLabel(column) case final name?)
                 _MenuEntry(
                   label: name,
-                  active: _musicSortColumn == column,
+                  active: _viewSettings.musicSortColumn == column,
                   // The arrow says which way the
                   // column is sorted; choosing it
                   // again reverses it.
-                  ascending: _musicSortAscending,
+                  ascending: _viewSettings.musicSortAscending,
                   onTap: () => _sortMusicBy(column),
                 ),
           ];
@@ -350,30 +351,30 @@ extension on _LibraryViewState {
           ? const []
           : _sortChoices(
               isMovies
-                  ? _movieColumns
+                  ? _viewSettings.movieColumns
                   : video
-                  ? _showColumns
-                  : _musicColumns,
-              _musicSortColumn,
-              _musicSortAscending,
+                  ? _viewSettings.showColumns
+                  : _viewSettings.musicColumns,
+              _viewSettings.musicSortColumn,
+              _viewSettings.musicSortAscending,
               _sortMusicBy,
               music: true,
               arrow: false,
             ),
-      sortAscending: _musicSortAscending,
+      sortAscending: _viewSettings.musicSortAscending,
       onFlipSort: () => _update(() {
-        _musicSortAscending = !_musicSortAscending;
+        _viewSettings.musicSortAscending = !_viewSettings.musicSortAscending;
         _remember();
       }),
       tools: _tools(
         _sortButton(
           isMovies
-              ? _movieColumns
+              ? _viewSettings.movieColumns
               : video
-              ? _showColumns
-              : _musicColumns,
-          _musicSortColumn,
-          _musicSortAscending,
+              ? _viewSettings.showColumns
+              : _viewSettings.musicColumns,
+          _viewSettings.musicSortColumn,
+          _viewSettings.musicSortAscending,
           _sortMusicBy,
           music: true,
         ),
@@ -382,10 +383,10 @@ extension on _LibraryViewState {
           ? _VideoControls(
               colors: colors,
               localizations: widget.localizations,
-              sort: _videoSort,
-              filter: _videoFilter,
+              sort: _viewSettings.videoSort,
+              filter: _viewSettings.videoFilter,
               shows: video,
-              hide: _hideWatched,
+              hide: _viewSettings.hideWatched,
               hideLabel: widget.localizations.mlHideWatched,
               hideTip: widget.localizations.mlHideWatchedTip,
               onHide: _setHideWatched,
@@ -457,7 +458,7 @@ extension on _LibraryViewState {
                 (widget.touch ? _touchDividerWidth : _PaneDivider.width) -
                 _LibraryViewState._minPaneWidth,
           );
-          final browserWidth = _browserWidth.clamp(
+          final browserWidth = _viewSettings.browserWidth.clamp(
             _LibraryViewState._minPaneWidth,
             widest,
           );
@@ -707,24 +708,24 @@ extension on _LibraryViewState {
             onSelect: (path) => _picks.selectTrack(path, paths),
             onPlay: (path) => widget.onPlay([path]),
             onContextMenu: (path) => _trackMenu(path, paths),
-            sortColumn: _musicSortColumn,
-            sortAscending: _musicSortAscending,
+            sortColumn: _viewSettings.musicSortColumn,
+            sortAscending: _viewSettings.musicSortAscending,
             onSort: _sortMusicBy,
             columns: isMovies
-                ? _movieColumns
+                ? _viewSettings.movieColumns
                 : video
                 ? [
                     // One show or season
                     // needs no column
                     // to say which.
-                    for (final c in _showColumns)
+                    for (final c in _viewSettings.showColumns)
                       if (!(c == LibraryColumn.showName &&
                               _picks.artists.length == 1) &&
                           !(c == LibraryColumn.season &&
                               _picks.albums.length == 1))
                         c,
                   ]
-                : _musicColumns,
+                : _viewSettings.musicColumns,
             widths: _widths,
             onMoveColumn: (moved, target) => _moveColumn(
               moved,
@@ -755,7 +756,7 @@ extension on _LibraryViewState {
             widget.localizations,
             everything,
             source?.lists ?? const {},
-            sorts: _panelSorts,
+            sorts: _viewSettings.panelSorts,
             onSort: _sortPanel,
             categories: _picks.categories,
             lists: _picks.lists,
@@ -777,7 +778,7 @@ extension on _LibraryViewState {
               name,
               everything,
             ),
-            sorts: _panelSorts,
+            sorts: _viewSettings.panelSorts,
             onSort: _sortPanel,
             artists: _picks.artists,
             albums: _picks.albums,
@@ -803,7 +804,9 @@ extension on _LibraryViewState {
                         ),
                   )
                 : null,
-            showDates: video && _videoSort != VideoSort.name ? dates : null,
+            showDates: video && _viewSettings.videoSort != VideoSort.name
+                ? dates
+                : null,
           )
         : null;
   }
@@ -838,8 +841,8 @@ extension on _LibraryViewState {
             0,
             constraints.maxHeight * 0.6 - 21,
           ),
-          collapsed: _coverCollapsed,
-          extra: _detailsExtra,
+          collapsed: _viewSettings.coverCollapsed,
+          extra: _viewSettings.detailsExtra,
           onGrow: _growDetails,
           onOpenArtwork: widget.onOpenArtwork == null
               ? null

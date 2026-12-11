@@ -35,10 +35,9 @@ abstract interface class _LayoutHost {
   _Picks get picks;
   _Panels get panels;
 
-  /// How the split layout shares its room: each kind's panel weights, and
-  /// the share of the height the panels get.
-  Map<String, List<double>> get splitShares;
-  double get splitFraction;
+  /// How the view is sorted, laid out and filtered, including how the split
+  /// layout shares its room.
+  _ViewSettings get viewSettings;
   void resizePanels(
     String key,
     int count,
@@ -137,9 +136,7 @@ class _StateHost implements _LayoutHost {
   _Panels get panels => _state._panels;
 
   @override
-  Map<String, List<double>> get splitShares => _state._splitShares;
-  @override
-  double get splitFraction => _state._splitFraction;
+  _ViewSettings get viewSettings => _state._viewSettings;
   @override
   void resizePanels(
     String key,
@@ -216,8 +213,11 @@ class _StateHost implements _LayoutHost {
   void dragBrowser(double dx, double widest) => _state._update(() {
     // From the width as it is now: several moves can arrive before the next
     // build.
-    _state._browserWidth =
-        (_state._browserWidth.clamp(_LibraryViewState._minPaneWidth, widest) +
+    _state._viewSettings.browserWidth =
+        (_state._viewSettings.browserWidth.clamp(
+                  _LibraryViewState._minPaneWidth,
+                  widest,
+                ) +
                 dx)
             .clamp(_LibraryViewState._minPaneWidth, widest);
     _state._remember();
@@ -411,7 +411,7 @@ class _SplitLayout extends StatelessWidget {
       skin: host.skin,
       colors: colors,
       panels: splitPanels!,
-      weights: host.splitShares[isMovies ? "movies" : "music"],
+      weights: host.viewSettings.splitShares[isMovies ? "movies" : "music"],
       onWeights: (divider, moved, width, leasts) => host.resizePanels(
         isMovies ? "movies" : "music",
         2,
@@ -420,7 +420,7 @@ class _SplitLayout extends StatelessWidget {
         width,
         leasts,
       ),
-      fraction: host.splitFraction,
+      fraction: host.viewSettings.splitFraction,
       onMoved: host.moveSplit,
       focus: host.panels.focus,
       onFocus: host.panels.focusOn,
@@ -448,7 +448,7 @@ class _MovieCoversLayout extends StatelessWidget {
       skin: host.skin,
       colors: colors,
       panels: splitPanels!,
-      weights: host.splitShares["movies"],
+      weights: host.viewSettings.splitShares["movies"],
       onWeights:
           (
             divider,
@@ -463,7 +463,7 @@ class _MovieCoversLayout extends StatelessWidget {
             width,
             leasts,
           ),
-      fraction: host.splitFraction,
+      fraction: host.viewSettings.splitFraction,
       onMoved: host.moveSplit,
       focus: host.panels.focus,
       onFocus: host.panels.focusOn,

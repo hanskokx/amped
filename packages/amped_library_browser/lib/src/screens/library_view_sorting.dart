@@ -62,47 +62,47 @@ extension on _LibraryViewState {
 
   /// Sorts by [column]; again on the same column reverses the order.
   void _sortBy(LibraryColumn column) => _update(() {
-    if (_sortColumn == column) {
-      _sortAscending = !_sortAscending;
+    if (_viewSettings.sortColumn == column) {
+      _viewSettings.sortAscending = !_viewSettings.sortAscending;
     } else {
-      _sortColumn = column;
+      _viewSettings.sortColumn = column;
       // Dates and numbers start with the newest, text with A.
-      _sortAscending =
+      _viewSettings.sortAscending =
           column == LibraryColumn.title ||
           column == LibraryColumn.album ||
           column == LibraryColumn.length;
       if (column == LibraryColumn.progress || column == LibraryColumn.rating) {
-        _sortAscending = false;
+        _viewSettings.sortAscending = false;
       }
     }
     _remember();
   });
 
   void _setHideWatched(bool hide) => _update(() {
-    _hideWatched = hide;
+    _viewSettings.hideWatched = hide;
     _picks.selected = {};
     _remember();
   });
 
   void _setVideoSort(VideoSort sort) => _update(() {
-    _videoSort = sort;
+    _viewSettings.videoSort = sort;
     _remember();
   });
 
   void _setVideoFilter(VideoFilter filter) => _update(() {
-    _videoFilter = filter;
+    _viewSettings.videoFilter = filter;
     _picks.selected = {};
     _remember();
   });
 
   /// Sorts the music by [column]; again on the same column reverses it.
   void _sortMusicBy(LibraryColumn column) => _update(() {
-    if (_musicSortColumn == column) {
-      _musicSortAscending = !_musicSortAscending;
+    if (_viewSettings.musicSortColumn == column) {
+      _viewSettings.musicSortAscending = !_viewSettings.musicSortAscending;
     } else {
-      _musicSortColumn = column;
+      _viewSettings.musicSortColumn = column;
       // The best rated first.
-      _musicSortAscending = column != LibraryColumn.rating;
+      _viewSettings.musicSortAscending = column != LibraryColumn.rating;
     }
     _remember();
   });
@@ -110,11 +110,11 @@ extension on _LibraryViewState {
   /// Sorts the parts of audiobooks by [column]; again on the same column
   /// reverses it.
   void _sortBooksBy(LibraryColumn column) => _update(() {
-    if (_bookSortColumn == column) {
-      _bookSortAscending = !_bookSortAscending;
+    if (_viewSettings.bookSortColumn == column) {
+      _viewSettings.bookSortAscending = !_viewSettings.bookSortAscending;
     } else {
-      _bookSortColumn = column;
-      _bookSortAscending = column != LibraryColumn.rating;
+      _viewSettings.bookSortColumn = column;
+      _viewSettings.bookSortAscending = column != LibraryColumn.rating;
     }
     _remember();
   });
@@ -132,14 +132,14 @@ extension on _LibraryViewState {
     if (moved == target) return;
     _update(() {
       final was = movies
-          ? _movieColumns
+          ? _viewSettings.movieColumns
           : shows
-          ? _showColumns
+          ? _viewSettings.showColumns
           : music
-          ? _musicColumns
+          ? _viewSettings.musicColumns
           : books
-          ? _bookColumns
-          : _columns;
+          ? _viewSettings.bookColumns
+          : _viewSettings.columns;
       final order = [...was]..remove(moved);
       order.insert(
         order.indexOf(target) +
@@ -147,15 +147,15 @@ extension on _LibraryViewState {
         moved,
       );
       if (movies) {
-        _movieColumns = order;
+        _viewSettings.movieColumns = order;
       } else if (shows) {
-        _showColumns = order;
+        _viewSettings.showColumns = order;
       } else if (music) {
-        _musicColumns = order;
+        _viewSettings.musicColumns = order;
       } else if (books) {
-        _bookColumns = order;
+        _viewSettings.bookColumns = order;
       } else {
-        _columns = order;
+        _viewSettings.columns = order;
       }
       _remember();
     });
@@ -163,9 +163,11 @@ extension on _LibraryViewState {
 
   /// A heading of the split panel [panel] was clicked.
   void _sortPanel(String panel, int column) => _update(() {
-    _panelSorts = {
-      ..._panelSorts,
-      panel: (_panelSorts[panel] ?? _PanelSort.byName).click(column),
+    _viewSettings.panelSorts = {
+      ..._viewSettings.panelSorts,
+      panel: (_viewSettings.panelSorts[panel] ?? _PanelSort.byName).click(
+        column,
+      ),
     };
     _remember();
   });
@@ -182,7 +184,9 @@ extension on _LibraryViewState {
     List<double> leasts,
   ) {
     if (width <= 0) return;
-    final shares = [..._SplitPanels.sharesOf(_splitShares[key], count)];
+    final shares = [
+      ..._SplitPanels.sharesOf(_viewSettings.splitShares[key], count),
+    ];
     final pair = shares[divider] + shares[divider + 1];
     // Neither keeps less than its least (if both cannot, the split stays).
     final leastLeft = leasts[divider] / width;
@@ -195,27 +199,31 @@ extension on _LibraryViewState {
     shares[divider] = left;
     shares[divider + 1] = pair - left;
     _update(() {
-      _splitShares = {..._splitShares, key: shares};
+      _viewSettings.splitShares = {..._viewSettings.splitShares, key: shares};
       _remember();
     });
   }
 
   /// The bar of the split layout moved by [moved] of the height.
   void _moveSplit(double moved) => _update(() {
-    _splitFraction = (_splitFraction + moved).clamp(0.1, 0.9);
+    _viewSettings.splitFraction = (_viewSettings.splitFraction + moved).clamp(
+      0.1,
+      0.9,
+    );
     _remember();
   });
 
   void _resizeColumn(LibraryColumn column, double width) => _update(() {
-    _columnWidths = {
-      ..._columnWidths,
+    _viewSettings.columnWidths = {
+      ..._viewSettings.columnWidths,
       column: width.clamp(_columnMinWidth, 800.0),
     };
     _remember();
   });
 
   void _resetColumn(LibraryColumn column) => _update(() {
-    _columnWidths = {..._columnWidths}..remove(column);
+    _viewSettings.columnWidths = {..._viewSettings.columnWidths}
+      ..remove(column);
     _remember();
   });
 }

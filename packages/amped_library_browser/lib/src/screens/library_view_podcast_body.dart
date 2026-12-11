@@ -20,7 +20,7 @@ extension on _LibraryViewState {
             for (final t in browsed.search(
               query: _query.text,
             ))
-              if (!_hideListened ||
+              if (!_viewSettings.hideListened ||
                   !completion.isCompletedAt(
                     t.progress ?? 0,
                     t.duration,
@@ -56,12 +56,12 @@ extension on _LibraryViewState {
           // Several books: the Book column first and the
           // parts grouped by it, unless sorted otherwise.
           final severalBooks = titles.length > 1 && _picks.albums.length != 1;
-          final bookSort = _bookSortColumn;
+          final bookSort = _viewSettings.bookSortColumn;
           final tracks = !books
               ? LibraryColumn.sorted(
                   listed,
-                  _sortColumn,
-                  _sortAscending,
+                  _viewSettings.sortColumn,
+                  _viewSettings.sortAscending,
                   ratingOf: _ratingOf,
                 )
               : bookSort == null
@@ -69,10 +69,11 @@ extension on _LibraryViewState {
               : LibraryColumn.sorted(
                   listed,
                   bookSort,
-                  _bookSortAscending,
+                  _viewSettings.bookSortAscending,
                   ratingOf: _ratingOf,
                 );
-          final bookPanels = books && _bookLayout == MusicLayout.split
+          final bookPanels =
+              books && _viewSettings.bookLayout == MusicLayout.split
               ? _bookPanels(
                   widget.localizations,
                   _BookStats.of(
@@ -81,7 +82,7 @@ extension on _LibraryViewState {
                     _picks.series,
                   ),
                   onMenu: (panel, name) => _panelMenu(panel, name, everything),
-                  sorts: _panelSorts,
+                  sorts: _viewSettings.panelSorts,
                   onSort: _sortPanel,
                   authors: _picks.artists,
                   series: _picks.series,
@@ -142,28 +143,37 @@ extension on _LibraryViewState {
                 sortChoices: widget.onShowChoices == null
                     ? const []
                     : _sortChoices(
-                        books ? _bookColumns : _columns,
-                        books ? _bookSortColumn : _sortColumn,
-                        books ? _bookSortAscending : _sortAscending,
+                        books
+                            ? _viewSettings.bookColumns
+                            : _viewSettings.columns,
+                        books
+                            ? _viewSettings.bookSortColumn
+                            : _viewSettings.sortColumn,
+                        books
+                            ? _viewSettings.bookSortAscending
+                            : _viewSettings.sortAscending,
                         books ? _sortBooksBy : _sortBy,
                         audiobooks: books,
                         arrow: false,
                       ),
-                sortAscending: books ? _bookSortAscending : _sortAscending,
+                sortAscending: books
+                    ? _viewSettings.bookSortAscending
+                    : _viewSettings.sortAscending,
                 onFlipSort: () => _update(() {
                   if (books) {
-                    _bookSortAscending = !_bookSortAscending;
+                    _viewSettings.bookSortAscending =
+                        !_viewSettings.bookSortAscending;
                   } else {
-                    _sortAscending = !_sortAscending;
+                    _viewSettings.sortAscending = !_viewSettings.sortAscending;
                   }
                   _remember();
                 }),
                 toggles: [
                   _ViewToggle(
                     label: widget.localizations.mlHideListened,
-                    value: _hideListened,
+                    value: _viewSettings.hideListened,
                     onChanged: (hide) => _update(() {
-                      _hideListened = hide;
+                      _viewSettings.hideListened = hide;
                       _picks.selected = {};
                       _remember();
                     }),
@@ -171,9 +181,13 @@ extension on _LibraryViewState {
                 ],
                 tools: _tools(
                   _sortButton(
-                    books ? _bookColumns : _columns,
-                    books ? _bookSortColumn : _sortColumn,
-                    books ? _bookSortAscending : _sortAscending,
+                    books ? _viewSettings.bookColumns : _viewSettings.columns,
+                    books
+                        ? _viewSettings.bookSortColumn
+                        : _viewSettings.sortColumn,
+                    books
+                        ? _viewSettings.bookSortAscending
+                        : _viewSettings.sortAscending,
                     books ? _sortBooksBy : _sortBy,
                     audiobooks: books,
                   ),
@@ -181,17 +195,17 @@ extension on _LibraryViewState {
                 trailing: _VideoControls(
                   colors: colors,
                   localizations: widget.localizations,
-                  sort: _videoSort,
-                  filter: _videoFilter,
+                  sort: _viewSettings.videoSort,
+                  filter: _viewSettings.videoFilter,
                   shows: false,
                   onSort: (_) {},
                   onFilter: (_) {},
                   onlyHide: true,
-                  hide: _hideListened,
+                  hide: _viewSettings.hideListened,
                   hideLabel: widget.localizations.mlHideListened,
                   hideTip: widget.localizations.mlHideListenedTip,
                   onHide: (hide) => _update(() {
-                    _hideListened = hide;
+                    _viewSettings.hideListened = hide;
                     _picks.selected = {};
                     _remember();
                   }),
@@ -199,7 +213,9 @@ extension on _LibraryViewState {
                 leading: _LayoutButtons(
                   colors: colors,
                   localizations: widget.localizations,
-                  layout: books ? _bookLayout : _podcastLayout,
+                  layout: books
+                      ? _viewSettings.bookLayout
+                      : _viewSettings.podcastLayout,
                   layouts: books
                       ? const [
                           MusicLayout.tracks,
@@ -228,7 +244,9 @@ extension on _LibraryViewState {
                 child: _PodcastBrowser(
                   panels: bookPanels,
                   cover:
-                      (books ? _bookLayout : _podcastLayout) ==
+                      (books
+                              ? _viewSettings.bookLayout
+                              : _viewSettings.podcastLayout) ==
                           MusicLayout.covers
                       ? _coverGrid(
                           _coverItems(
@@ -265,9 +283,9 @@ extension on _LibraryViewState {
                       if (inBooks(t) && (podcast == null || t.album == podcast))
                         t.path,
                   ]),
-                  splitFraction: _splitFraction,
+                  splitFraction: _viewSettings.splitFraction,
                   onSplitMoved: _moveSplit,
-                  splitWeights: _splitShares["books"],
+                  splitWeights: _viewSettings.splitShares["books"],
                   onSplitWeights: (divider, moved, width, leasts) =>
                       _resizePanels(
                         "books",
@@ -282,7 +300,9 @@ extension on _LibraryViewState {
                   localizations: widget.localizations,
                   audiobooks: source?.audiobooks ?? false,
                   episodesOnly:
-                      (books ? _bookLayout : _podcastLayout) ==
+                      (books
+                          ? _viewSettings.bookLayout
+                          : _viewSettings.podcastLayout) ==
                       MusicLayout.tracks,
                   podcasts: titles,
                   counts: _episodeCounts(
@@ -298,12 +318,16 @@ extension on _LibraryViewState {
                   onPlay: (path) => widget.onPlay([path]),
                   onContextMenu: (path) => _trackMenu(path, paths),
                   sortColumn: !books
-                      ? _sortColumn
-                      : _bookSortColumn ??
+                      ? _viewSettings.sortColumn
+                      : _viewSettings.bookSortColumn ??
                             (severalBooks ? LibraryColumn.album : null),
-                  sortAscending: books ? _bookSortAscending : _sortAscending,
+                  sortAscending: books
+                      ? _viewSettings.bookSortAscending
+                      : _viewSettings.sortAscending,
                   onSort: books ? _sortBooksBy : _sortBy,
-                  columns: books ? _bookColumns : _columns,
+                  columns: books
+                      ? _viewSettings.bookColumns
+                      : _viewSettings.columns,
                   onMoveColumn: (moved, target) => _moveColumn(
                     moved,
                     target,
@@ -312,9 +336,9 @@ extension on _LibraryViewState {
                   widths: _widths,
                   onResizeColumn: _resizeColumn,
                   onResetColumn: _resetColumn,
-                  coverCollapsed: _coverCollapsed,
+                  coverCollapsed: _viewSettings.coverCollapsed,
                   onToggleCover: _toggleCover,
-                  detailsExtra: _detailsExtra,
+                  detailsExtra: _viewSettings.detailsExtra,
                   onGrowDetails: _growDetails,
                   tableKey: _podcastTable,
                   onOpenArtwork: widget.onOpenArtwork,

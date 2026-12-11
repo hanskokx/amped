@@ -41,6 +41,7 @@ part "library_view_controls.dart";
 part "library_view_music_body.dart";
 part "library_view_playlist_body.dart";
 part "library_view_panels.dart";
+part "library_view_view_settings.dart";
 part "library_view_picks.dart";
 part "library_view_podcast.dart";
 part "library_view_podcast_body.dart";
@@ -240,6 +241,10 @@ class _LibraryViewState extends State<LibraryView> {
   /// The window, as the layouts of the panes see it.
   late final _LayoutHost _host = _StateHost(this);
 
+  /// How the view is sorted, laid out and filtered, and the widths the user
+  /// dragged things to.
+  final _ViewSettings _viewSettings = _ViewSettings();
+
   /// What is picked in the panels.
   late final _Picks _picks = _Picks(
     changed: (change) => setState(change),
@@ -276,8 +281,8 @@ class _LibraryViewState extends State<LibraryView> {
       : _touchRowHeight;
 
   Map<LibraryColumn, double> get _widths => widget.touch
-      ? {LibraryColumn.rating: _touchRatingWidth, ..._columnWidths}
-      : _columnWidths;
+      ? {LibraryColumn.rating: _touchRatingWidth, ..._viewSettings.columnWidths}
+      : _viewSettings.columnWidths;
 
   /// The track the arrow keys moved to last, and the paths of the tracks
   /// listed, in order, which they move through.
@@ -304,72 +309,8 @@ class _LibraryViewState extends State<LibraryView> {
   /// and a menu: the rest has no room.
   static const double _compactBelow = 300;
 
-  /// The column the episodes of a podcast are sorted by, and the direction;
-  /// newest first until a heading is clicked.
-  LibraryColumn _sortColumn = LibraryColumn.published;
-  bool _sortAscending = false;
-
-  /// The episode columns, in the order they are shown.
-  List<LibraryColumn> _columns = LibraryColumn.values;
-
-  /// How each split panel is sorted, by the panel's name, and how the width is
-  /// shared among the panels of each split layout ("music", "books").
-  Map<String, _PanelSort> _panelSorts = {};
-  Map<String, List<double>> _splitShares = {};
-
-  /// The columns of the parts of audiobooks, in order, and how they are sorted
-  /// (null: by book, then part).
-  List<LibraryColumn> _bookColumns = LibraryColumn.book;
-  LibraryColumn? _bookSortColumn;
-  bool _bookSortAscending = true;
-
-  /// The series picked among the audiobooks, and how they are laid out
-  /// (split by default: authors, series and books above the parts).
-  MusicLayout _bookLayout = MusicLayout.split;
-  MusicLayout _movieLayout = MusicLayout.tracks;
-  VideoSort _videoSort = VideoSort.name;
-
-  /// Whether what was watched (movies, shows) or listened to (podcasts,
-  /// audiobooks) is left out.
-  bool _hideWatched = false;
-  bool _hideListened = false;
-
-  /// How wide the covers are, by what is shown ("music", "books",
-  /// "podcasts", "movies", "shows").
-  Map<String, double> _coverSizes = {};
-  VideoFilter _videoFilter = VideoFilter.all;
-  MusicLayout _podcastLayout = MusicLayout.browser;
-
-  /// How music is laid out, and how much of the height the artist and album
-  /// panels have in the split layout.
-  MusicLayout _musicLayout = MusicLayout.drill;
-  double _splitFraction = 0.4;
-
-  /// The columns of music, in order, and how music is sorted (null: as the
-  /// library has it).
-  List<LibraryColumn> _musicColumns = LibraryColumn.music;
-  List<LibraryColumn> _movieColumns = LibraryColumn.movies;
-  List<LibraryColumn> _showColumns = LibraryColumn.shows;
-  LibraryColumn? _musicSortColumn;
-  bool _musicSortAscending = true;
-
-  /// The widths columns were dragged to; the others have their usual one.
-  Map<LibraryColumn, double> _columnWidths = {};
-
-  /// The columns hidden, in every table.
-  Set<LibraryColumn> _hiddenColumns = {};
-
-  /// Whether the cover under the podcasts is folded away.
-  bool _coverCollapsed = false;
-
-  /// How much taller than its usual height the details panel was dragged.
-  double _detailsExtra = 0;
-
   /// The least width of either pane: how wide the artists pane starts.
   static const double _minPaneWidth = 120;
-
-  /// The artists pane's width, dragged with the divider.
-  double _browserWidth = _minPaneWidth;
 
   /// Set for [_cancelWindow] after the first Escape of a scan.
   Timer? _cancelPrompt;
@@ -384,44 +325,45 @@ class _LibraryViewState extends State<LibraryView> {
     _sourceId = saved.sourceId;
     _picks.artists = {...saved.artists};
     _picks.albums = {...saved.albums};
-    _sortColumn = saved.sortColumn;
-    _sortAscending = saved.sortAscending;
-    _columns = saved.columns;
-    _musicColumns = saved.musicColumns;
-    _movieColumns = saved.movieColumns;
-    _showColumns = saved.showColumns;
-    _musicLayout = saved.musicLayout;
+    _viewSettings.sortColumn = saved.sortColumn;
+    _viewSettings.sortAscending = saved.sortAscending;
+    _viewSettings.columns = saved.columns;
+    _viewSettings.musicColumns = saved.musicColumns;
+    _viewSettings.movieColumns = saved.movieColumns;
+    _viewSettings.showColumns = saved.showColumns;
+    _viewSettings.musicLayout = saved.musicLayout;
     // The panels of the split layout are no use on a phone: the parts are
     // listed, with the books' covers.
-    _bookLayout = widget.sourcesOnTop && saved.bookLayout == MusicLayout.split
+    _viewSettings.bookLayout =
+        widget.sourcesOnTop && saved.bookLayout == MusicLayout.split
         ? MusicLayout.tracks
         : saved.bookLayout;
-    _movieLayout = saved.movieLayout;
-    _videoSort = saved.videoSort;
+    _viewSettings.movieLayout = saved.movieLayout;
+    _viewSettings.videoSort = saved.videoSort;
     _treeWidth = saved.treeWidth > 0
         ? max(_minTreeWidth, saved.treeWidth)
         : _defaultTreeWidth;
-    _browserWidth = max(_minPaneWidth, saved.browserWidth);
-    _hideWatched = saved.hideWatched;
-    _hideListened = saved.hideListened;
-    _coverSizes = {...saved.coverSizes};
-    _videoFilter = saved.videoFilter;
-    _podcastLayout = saved.podcastLayout;
-    _bookColumns = saved.bookColumns;
-    _bookSortColumn = saved.bookSortColumn;
-    _bookSortAscending = saved.bookSortAscending;
-    _panelSorts = {
+    _viewSettings.browserWidth = max(_minPaneWidth, saved.browserWidth);
+    _viewSettings.hideWatched = saved.hideWatched;
+    _viewSettings.hideListened = saved.hideListened;
+    _viewSettings.coverSizes = {...saved.coverSizes};
+    _viewSettings.videoFilter = saved.videoFilter;
+    _viewSettings.podcastLayout = saved.podcastLayout;
+    _viewSettings.bookColumns = saved.bookColumns;
+    _viewSettings.bookSortColumn = saved.bookSortColumn;
+    _viewSettings.bookSortAscending = saved.bookSortAscending;
+    _viewSettings.panelSorts = {
       for (final entry in saved.panelSorts.entries)
         entry.key: _PanelSort(entry.value.$1, ascending: entry.value.$2),
     };
-    _splitShares = {...saved.splitShares};
-    _splitFraction = saved.splitFraction;
-    _musicSortColumn = saved.musicSortColumn;
-    _musicSortAscending = saved.musicSortAscending;
-    _columnWidths = {...saved.columnWidths};
-    _hiddenColumns = {...saved.hiddenColumns};
-    _coverCollapsed = saved.coverCollapsed;
-    _detailsExtra = saved.detailsExtra;
+    _viewSettings.splitShares = {...saved.splitShares};
+    _viewSettings.splitFraction = saved.splitFraction;
+    _viewSettings.musicSortColumn = saved.musicSortColumn;
+    _viewSettings.musicSortAscending = saved.musicSortAscending;
+    _viewSettings.columnWidths = {...saved.columnWidths};
+    _viewSettings.hiddenColumns = {...saved.hiddenColumns};
+    _viewSettings.coverCollapsed = saved.coverCollapsed;
+    _viewSettings.detailsExtra = saved.detailsExtra;
     _collapsed.addAll(saved.collapsed);
     _query.addListener(_changed);
     LibraryView.searchRequest.addListener(_takeSearchRequest);
@@ -441,28 +383,28 @@ class _LibraryViewState extends State<LibraryView> {
     if (identical(saved, oldWidget.settings)) return;
     // Preferences changed how things are sorted and filtered.
     final changed =
-        _sortColumn != saved.sortColumn ||
-        _sortAscending != saved.sortAscending ||
-        _musicSortColumn != saved.musicSortColumn ||
-        _musicSortAscending != saved.musicSortAscending ||
-        _bookSortColumn != saved.bookSortColumn ||
-        _bookSortAscending != saved.bookSortAscending ||
-        _videoSort != saved.videoSort ||
-        _videoFilter != saved.videoFilter ||
-        _hideWatched != saved.hideWatched ||
-        _hideListened != saved.hideListened;
+        _viewSettings.sortColumn != saved.sortColumn ||
+        _viewSettings.sortAscending != saved.sortAscending ||
+        _viewSettings.musicSortColumn != saved.musicSortColumn ||
+        _viewSettings.musicSortAscending != saved.musicSortAscending ||
+        _viewSettings.bookSortColumn != saved.bookSortColumn ||
+        _viewSettings.bookSortAscending != saved.bookSortAscending ||
+        _viewSettings.videoSort != saved.videoSort ||
+        _viewSettings.videoFilter != saved.videoFilter ||
+        _viewSettings.hideWatched != saved.hideWatched ||
+        _viewSettings.hideListened != saved.hideListened;
     if (!changed) return;
     setState(() {
-      _sortColumn = saved.sortColumn;
-      _sortAscending = saved.sortAscending;
-      _musicSortColumn = saved.musicSortColumn;
-      _musicSortAscending = saved.musicSortAscending;
-      _bookSortColumn = saved.bookSortColumn;
-      _bookSortAscending = saved.bookSortAscending;
-      _videoSort = saved.videoSort;
-      _videoFilter = saved.videoFilter;
-      _hideWatched = saved.hideWatched;
-      _hideListened = saved.hideListened;
+      _viewSettings.sortColumn = saved.sortColumn;
+      _viewSettings.sortAscending = saved.sortAscending;
+      _viewSettings.musicSortColumn = saved.musicSortColumn;
+      _viewSettings.musicSortAscending = saved.musicSortAscending;
+      _viewSettings.bookSortColumn = saved.bookSortColumn;
+      _viewSettings.bookSortAscending = saved.bookSortAscending;
+      _viewSettings.videoSort = saved.videoSort;
+      _viewSettings.videoFilter = saved.videoFilter;
+      _viewSettings.hideWatched = saved.hideWatched;
+      _viewSettings.hideListened = saved.hideListened;
     });
   }
 
@@ -472,51 +414,54 @@ class _LibraryViewState extends State<LibraryView> {
       sourceId: _sourceId,
       artists: {..._picks.artists},
       albums: {..._picks.albums},
-      sortColumn: _sortColumn,
-      sortAscending: _sortAscending,
-      columns: _columns,
-      musicColumns: _musicColumns,
-      movieColumns: _movieColumns,
-      showColumns: _showColumns,
-      musicLayout: _musicLayout,
-      bookLayout: _bookLayout,
-      movieLayout: _movieLayout,
-      videoSort: _videoSort,
+      sortColumn: _viewSettings.sortColumn,
+      sortAscending: _viewSettings.sortAscending,
+      columns: _viewSettings.columns,
+      musicColumns: _viewSettings.musicColumns,
+      movieColumns: _viewSettings.movieColumns,
+      showColumns: _viewSettings.showColumns,
+      musicLayout: _viewSettings.musicLayout,
+      bookLayout: _viewSettings.bookLayout,
+      movieLayout: _viewSettings.movieLayout,
+      videoSort: _viewSettings.videoSort,
       treeWidth: _treeWidth,
-      browserWidth: _browserWidth,
-      hideWatched: _hideWatched,
-      hideListened: _hideListened,
-      coverSizes: _coverSizes,
-      videoFilter: _videoFilter,
-      podcastLayout: _podcastLayout,
-      bookColumns: _bookColumns,
-      bookSortColumn: _bookSortColumn,
-      bookSortAscending: _bookSortAscending,
+      browserWidth: _viewSettings.browserWidth,
+      hideWatched: _viewSettings.hideWatched,
+      hideListened: _viewSettings.hideListened,
+      coverSizes: _viewSettings.coverSizes,
+      videoFilter: _viewSettings.videoFilter,
+      podcastLayout: _viewSettings.podcastLayout,
+      bookColumns: _viewSettings.bookColumns,
+      bookSortColumn: _viewSettings.bookSortColumn,
+      bookSortAscending: _viewSettings.bookSortAscending,
       panelSorts: {
-        for (final entry in _panelSorts.entries)
+        for (final entry in _viewSettings.panelSorts.entries)
           entry.key: (entry.value.column, entry.value.ascending),
       },
-      splitShares: {..._splitShares},
-      splitFraction: _splitFraction,
-      musicSortColumn: _musicSortColumn,
-      musicSortAscending: _musicSortAscending,
-      columnWidths: {..._columnWidths},
+      splitShares: {..._viewSettings.splitShares},
+      splitFraction: _viewSettings.splitFraction,
+      musicSortColumn: _viewSettings.musicSortColumn,
+      musicSortAscending: _viewSettings.musicSortAscending,
+      columnWidths: {..._viewSettings.columnWidths},
       collapsed: {..._collapsed},
-      coverCollapsed: _coverCollapsed,
-      detailsExtra: _detailsExtra,
-      hiddenColumns: {..._hiddenColumns},
+      coverCollapsed: _viewSettings.coverCollapsed,
+      detailsExtra: _viewSettings.detailsExtra,
+      hiddenColumns: {..._viewSettings.hiddenColumns},
     ),
   );
 
   /// Makes the details panel [more] taller (less, when negative), never
   /// shorter than it usually is and never more than [most] taller.
   void _growDetails(double more, double most) => setState(() {
-    _detailsExtra = (_detailsExtra + more).clamp(0, max(0, most));
+    _viewSettings.detailsExtra = (_viewSettings.detailsExtra + more).clamp(
+      0,
+      max(0, most),
+    );
     _remember();
   });
 
   void _toggleCover() => setState(() {
-    _coverCollapsed = !_coverCollapsed;
+    _viewSettings.coverCollapsed = !_viewSettings.coverCollapsed;
     _remember();
   });
 
@@ -737,9 +682,9 @@ class _LibraryViewState extends State<LibraryView> {
 
   void _setBookLayout(MusicLayout layout) => setState(() {
     if (_source?.audiobooks ?? false) {
-      _bookLayout = layout;
+      _viewSettings.bookLayout = layout;
     } else {
-      _podcastLayout = layout;
+      _viewSettings.podcastLayout = layout;
     }
     _carryPicks(books: true);
     _remember();
@@ -747,21 +692,21 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// How wide the covers of [kind] are: as set, else [fallback].
   double _coverSize(String kind, double fallback) =>
-      (_coverSizes[kind] ?? fallback).clamp(
+      (_viewSettings.coverSizes[kind] ?? fallback).clamp(
         CoverGrid.minTileWidth,
         CoverGrid.maxTileWidth,
       );
 
   void _setCoverSize(String kind, double size) => setState(() {
-    _coverSizes = {..._coverSizes, kind: size};
+    _viewSettings.coverSizes = {..._viewSettings.coverSizes, kind: size};
     _remember();
   });
 
   void _setLayout(MusicLayout layout) => setState(() {
     if (_source?.movies ?? false) {
-      _movieLayout = layout;
+      _viewSettings.movieLayout = layout;
     } else {
-      _musicLayout = layout;
+      _viewSettings.musicLayout = layout;
     }
     _carryPicks(books: false);
     _remember();
@@ -1090,11 +1035,12 @@ class _LibraryViewState extends State<LibraryView> {
       ),
     );
     final view = _ColumnMenu(
-      hidden: _hiddenColumns,
+      hidden: _viewSettings.hiddenColumns,
       toggle: (column) => setState(() {
-        _hiddenColumns = _hiddenColumns.contains(column)
-            ? ({..._hiddenColumns}..remove(column))
-            : {..._hiddenColumns, column};
+        _viewSettings.hiddenColumns =
+            _viewSettings.hiddenColumns.contains(column)
+            ? ({..._viewSettings.hiddenColumns}..remove(column))
+            : {..._viewSettings.hiddenColumns, column};
         _remember();
       }),
       show: widget.onShowChoices,
