@@ -1,7 +1,6 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -132,55 +131,6 @@ void main() {
   });
 
   tearDown(() => server.close());
-
-  test("the server address is tidied", () {
-    expect(JellyfinClient.normalizeServer(" nas:8096/ "), "http://nas:8096");
-  });
-
-  test("a wrong password is refused", () async {
-    final client = JellyfinClient(
-      server: server.address,
-      user: "hans",
-      password: "nope",
-    );
-    await expectLater(client.ping(), throwsA(isA<RemoteAuthException>()));
-    client.close();
-  });
-
-  test("tracks and videos are read", () async {
-    final client = JellyfinClient(
-      server: server.address,
-      user: "hans",
-      password: "secret",
-    );
-    final tracks = <TrackTags>[];
-    await client.tracks(onPage: tracks.addAll);
-    expect(tracks.length, 3);
-    final first = tracks.first;
-    expect(first.path, "song0.flac");
-    expect(first.title, "Song 0");
-    expect(first.artist, "Alpha");
-    expect(first.album, "Album 0");
-    expect(first.duration, const Duration(seconds: 180));
-    expect(first.bitrate, 320);
-    expect(first.channels, 2);
-    expect(first.genres, ["Rock"]);
-    expect(first.imageUrl, contains("/Items/album0/Images/Primary"));
-    expect(tracks.last.path, "song2.m4a");
-
-    final videos = <TrackTags>[];
-    await client.videos(onPage: videos.addAll);
-    expect(videos.single.title, "A Movie");
-    expect(videos.single.path, "movie1.mkv");
-    expect(videos.single.progress, 0.5);
-    expect(videos.single.description, "About things.");
-
-    expect(
-      Uri.parse(await client.streamUrl("song0.flac")).queryParameters,
-      {"api_key": "tok3n"},
-    );
-    client.close();
-  });
 
   group("LibrarySourceManager", () {
     late _MemoryStore store;

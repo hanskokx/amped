@@ -12,9 +12,7 @@ KeyValueStore settings = MemoryKeyValueStore();
 
 /// A Navidrome that knows one user and [songCount] songs.
 class _FakeServer {
-  _FakeServer({this.songCount = 3});
-
-  final int songCount;
+  final int songCount = 3;
   late final HttpServer _http;
   final List<Uri> requests = [];
 
@@ -98,79 +96,6 @@ void main() {
   });
 
   tearDown(() => server.stop());
-
-  SubsonicClient client({String password = "secret"}) => SubsonicClient(
-    server: "${server.address}/",
-    user: "alice",
-    password: password,
-    salt: "abc123",
-  );
-
-  test("source locations hold no secrets and parse back", () {
-    final location = SourceLocation.build("navidrome-1", "id/with space");
-    expect(location, startsWith("amped-source://navidrome-1/"));
-    final parsed = SourceLocation.parse(location)!;
-    expect(parsed.sourceId, "navidrome-1");
-    expect(parsed.itemId, "id/with space");
-    expect(SourceLocation.parse("http://x/y"), isNull);
-    expect(SourceLocation.isSource("smb://nas/x"), isFalse);
-  });
-
-  test("signs requests with a token and never sends the password", () async {
-    await client().ping();
-    final query = server.requests.single.queryParameters;
-    expect(query["s"], "abc123");
-    expect(query["t"], md5.convert(utf8.encode("secretabc123")).toString());
-    expect(query.containsKey("p"), isFalse);
-    expect(server.requests.single.toString(), isNot(contains("secret")));
-  });
-
-  test("a wrong password is an auth error", () async {
-    await expectLater(
-      client(password: "nope").ping(),
-      throwsA(isA<RemoteAuthException>()),
-    );
-  });
-
-  test("something that is not a Subsonic server is reported", () async {
-    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    other.listen(
-      (request) => request.response
-        ..write("<html>")
-        ..close(),
-    );
-    final bad = SubsonicClient(
-      server: "127.0.0.1:${other.port}",
-      user: "alice",
-      password: "secret",
-    );
-    await expectLater(bad.ping(), throwsA(isA<SubsonicException>()));
-    await other.close(force: true);
-  });
-
-  test("lists every song, a page at a time, with its tags", () async {
-    await server.stop();
-    server = _FakeServer(songCount: SubsonicClient.pageSize + 2);
-    await server.start();
-    final pages = <List<TrackTags>>[];
-    await client().songs(onPage: pages.add);
-    expect(pages.map((p) => p.length), [SubsonicClient.pageSize, 2]);
-    final first = pages.first.first;
-    expect(first.title, "Song 0");
-    expect(first.artist, "Alpha");
-    expect(first.album, "Album 0");
-    expect(first.duration, const Duration(seconds: 180));
-    expect(first.bitrate, 320);
-    expect(first.genres, ["Rock"]);
-    expect(first.path, contains("/rest/stream"));
-    expect(first.path, contains("id=s0"));
-    final named = <TrackTags>[];
-    await client().songs(
-      onPage: named.addAll,
-      pathOf: (id) => "x://$id",
-    );
-    expect(named.first.path, "x://s0");
-  });
 
   group("LibrarySourceManager", () {
     late _MemoryStore store;

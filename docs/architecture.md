@@ -604,8 +604,8 @@ unit tests only.
 - `LibraryViewState` is about 750 lines; every body is a widget of its own reaching it through `LayoutHost`. `Picks`, `ViewSettings`, `StatsBody`, `PlaylistBody` and all six layouts have tests of their own (`test/screens/`), against a `FakeHost` that has real picks, panels and settings and records what the window was asked to draw. What the music view works out (`MusicRows.of`: the filtering, sorting, pruning of the picks and the target of the buttons) is tested too. `PodcastRows.of` does the same for podcasts and audiobooks (completion, author and series narrowing, book order, the panels to move between) and is tested the same way.
 - The Audiobookshelf client and the RSS and iTunes clients have their own tests
   in `amped_audiobookshelf` and `amped_podcast`, against a loopback fake server.
-  The tests of the source manager that use them stay in `amped_library`, and the
-  Plex, Jellyfin and Subsonic adapters' tests still sit there too.
+  The Plex, Jellyfin and Subsonic clients do the same in their packages. The tests
+  of the source manager that use them stay in `amped_library`.
 - `dart_cast` is a vendored copy of upstream with two patches (listed in its
   pubspec). Its pure parts have tests (TLV8, subtitle conversion, the HLS
   parser, `CastMedia`); the proxy, the sessions and discovery, which need
