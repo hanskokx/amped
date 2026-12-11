@@ -62,7 +62,12 @@ void main() {
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      player: PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+        eqOpen: true,
+        plOpen: true,
+      ),
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
@@ -408,7 +413,12 @@ PointList=0,0, 100,0, 100,14, 0,14
       regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
     );
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      player: PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+        eqOpen: true,
+        plOpen: true,
+      ),
       skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
       localizations: text,
       sources: LibrarySourceManager(

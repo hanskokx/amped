@@ -158,6 +158,7 @@ void main() {
     other = await add("Away");
     shell = MobileShell(
       player: PlayerState(
+        store: MemoryKeyValueStore(),
         engine: AudioEngine(),
         playlist: Playlist()..tagCache = MemoryTagCache(),
       ),

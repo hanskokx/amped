@@ -1,11 +1,12 @@
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 Widget localizedApp(Widget child) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
@@ -16,9 +17,9 @@ Widget localizedApp(Widget child) => MaterialApp(
 void main() {
   late ClassicSkinData skin;
 
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  setUp(() => injector.registerOnce<KeyValueStore>(MemoryKeyValueStore()));
+
+  tearDown(() => injector.reset());
 
   Future<void> pump(WidgetTester tester, PresetsMode mode) async {
     skin = (await tester.runAsync(loadBaseSkin))!;

@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
@@ -22,7 +23,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    player = PlayerState(engine: AudioEngine());
+    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     changes = 0;
     state = MobileWindowState(
       player: player,

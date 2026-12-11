@@ -15,6 +15,7 @@ import "package:path_provider/path_provider.dart";
 import "../app/app_injector.dart";
 import "../app/now_playing.dart";
 import "../dialogs/dialog_theme.dart";
+import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "background_refresh.dart";
 import "mobile_audio_focus.dart";
@@ -28,6 +29,7 @@ import "mobile_system_volume.dart";
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
 const List<SettingsMigrations> mobileSettingsMigrations = [
+  EqPresetMigrations(),
   MobileMenuGuideMigrations(),
 ];
 
@@ -46,14 +48,16 @@ Future<void> runAmpedMobile() async {
     locale,
   );
 
+  final KeyValueStore store = injector<KeyValueStore>();
   final PlayerState player = PlayerState(
-    eqOpen: await PlayerState.loadEqOpen(fallback: true),
-    plOpen: await PlayerState.loadPlOpen(fallback: true),
-    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
-    timeRemaining: await PlayerState.loadTimeRemaining(),
-    windowShade: await PlayerState.loadWindowShade(),
-    eqShade: await PlayerState.loadEqShade(),
-    plShade: await PlayerState.loadPlShade(),
+    store: store,
+    eqOpen: PlayerState.loadEqOpen(store, fallback: true),
+    plOpen: PlayerState.loadPlOpen(store, fallback: true),
+    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
+    timeRemaining: PlayerState.loadTimeRemaining(store),
+    windowShade: PlayerState.loadWindowShade(store),
+    eqShade: PlayerState.loadEqShade(store),
+    plShade: PlayerState.loadPlShade(store),
   );
   await player.loadEqualizer();
   await player.loadCrossfade();

@@ -390,7 +390,11 @@ void main() {
 
     test("an m4b of a source plays in the video engine from its address, "
         "resuming where it was left", () async {
-      final player = PlayerState(engine: audio, video: video);
+      final player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: audio,
+        video: video,
+      );
       addTearDown(player.stop);
       await player.playlist.add([SourceLocation.build("abs", "book1|f2.m4b")]);
       player.resumeOffer = (entry) async => const Duration(minutes: 12);
@@ -402,7 +406,11 @@ void main() {
     });
 
     test("an mp3 of a source stays with the audio engine", () async {
-      final player = PlayerState(engine: audio, video: video);
+      final player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: audio,
+        video: video,
+      );
       addTearDown(player.stop);
       await player.playlist.add([SourceLocation.build("abs", "book1|f2.mp3")]);
       await player.playIndex(0);

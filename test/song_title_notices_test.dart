@@ -6,6 +6,7 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart" show ValueNotifier;
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -19,7 +20,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    player = PlayerState(engine: AudioEngine());
+    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     title = ValueNotifier(null);
     notices = SongTitleNotices(
       player: player,

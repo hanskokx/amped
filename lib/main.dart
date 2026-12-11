@@ -31,8 +31,15 @@ import "src/mobile/mobile_app.dart";
 import "src/platform/file_types.dart";
 import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
+import "src/player/eq_presets.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
+
+/// What the features of the desktop app say about the saved settings of their
+/// earlier releases.
+const List<SettingsMigrations> desktopSettingsMigrations = [
+  EqPresetMigrations(),
+];
 
 Future<void> main(List<String> arguments) => runAmped(arguments);
 
@@ -45,7 +52,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // Before anything asks for the settings' folder, which creates it.
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
-  await AppInjector.init();
+  await AppInjector.init(migrations: desktopSettingsMigrations);
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -67,19 +74,21 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   SkinPointerClaim.claim = WindowDragArea.claimPointer;
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
+  final KeyValueStore store = injector<KeyValueStore>();
   final PlayerState player = PlayerState(
-    windowShade: await PlayerState.loadWindowShade(),
-    alwaysOnTop: await PlayerState.loadAlwaysOnTop(),
-    mainOpen: await PlayerState.loadMainOpen(),
-    eqOpen: await PlayerState.loadEqOpen(),
-    eqShade: await PlayerState.loadEqShade(),
-    plOpen: await PlayerState.loadPlOpen(),
-    plShade: await PlayerState.loadPlShade(),
-    videoOpen: await PlayerState.loadVideoOpen(),
-    libraryOpen: await PlayerState.loadLibraryOpen(),
-    albumArtOpen: await PlayerState.loadAlbumArtOpen(),
-    timeRemaining: await PlayerState.loadTimeRemaining(),
-    uiScale: await PlayerState.loadUiScale(),
+    store: store,
+    windowShade: PlayerState.loadWindowShade(store),
+    alwaysOnTop: PlayerState.loadAlwaysOnTop(store),
+    mainOpen: PlayerState.loadMainOpen(store),
+    eqOpen: PlayerState.loadEqOpen(store),
+    eqShade: PlayerState.loadEqShade(store),
+    plOpen: PlayerState.loadPlOpen(store),
+    plShade: PlayerState.loadPlShade(store),
+    videoOpen: PlayerState.loadVideoOpen(store),
+    libraryOpen: PlayerState.loadLibraryOpen(store),
+    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
+    timeRemaining: PlayerState.loadTimeRemaining(store),
+    uiScale: PlayerState.loadUiScale(store),
     video: MediaKitVideoEngine(),
   );
   await player.loadVideoOptions();

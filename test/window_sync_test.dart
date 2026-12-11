@@ -15,6 +15,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiScriptRuntime;
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -172,7 +173,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    player = PlayerState(engine: AudioEngine());
+    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     windowState = _WindowState(player);
     dock = _Dock();
     windows = _Windows();

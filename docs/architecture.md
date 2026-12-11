@@ -590,9 +590,9 @@ unit tests only.
 
 ### Still open
 
-- 60 `SharedPreferences.getInstance()` calls in 19 files of the app's `lib/`
-  (the player state and EQ presets, the window and dialog state, the mobile
-  window stack and menu guide, file types) still bypass `KeyValueStore`.
+- 22 `SharedPreferences.getInstance()` calls in 13 files of the app's `lib/`
+  (the window and dialog state, the mobile window stack and menu guide, file
+  types) still bypass `KeyValueStore`. `PlayerState`, the EQ presets,
   `LibrarySourceManager` and `WatchFolders` take a store now.
 - Tests that belong to `amped_library` still sit in the app's `test/`.
 - `_LibraryViewState` is about 3,600 lines.
@@ -689,10 +689,11 @@ fine, as long as there is a step for them.
 - Never change or reuse the version of a released step; add a new one.
 
 The steps so far: the menu guide carries the first guide's two keys over to
-its seen steps (`MobileMenuGuideMigrations`). The EQ presets' older built-ins
-and their seed versions move in with the player's settings, and the classic
-skin's old name stays in `SkinManager.load` until the saved name can be
-checked against the skin registry, which a step on the store alone can't do.
+its seen steps (`MobileMenuGuideMigrations`), and the EQ presets bring the
+saved built-ins up to date and take over the seed version
+(`EqPresetMigrations`, in both apps). The classic skin's old name stays in
+`SkinManager.load` until the saved name can be checked against the skin
+registry, which a step on the store alone can't do.
 The system's background refresh opens its own store and doesn't run the
 migrator, so a step that changes a key it reads (`amped.library_sources`,
 `amped.library_refreshed`) has to be added there as well.

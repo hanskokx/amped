@@ -125,6 +125,7 @@ void main() {
     );
     shell = MobileShell(
       player: PlayerState(
+        store: MemoryKeyValueStore(),
         engine: AudioEngine(),
         playlist: Playlist()..tagCache = MemoryTagCache(),
       ),
@@ -229,7 +230,7 @@ void main() {
       await sources.restore();
     });
     final again = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
+      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       skins: skins,
       localizations: text,
       sources: sources,

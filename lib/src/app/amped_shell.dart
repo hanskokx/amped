@@ -99,6 +99,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   }) {
     windowState = WindowState(
       dock: dock,
+      store: injector<KeyValueStore>(),
       skin: () => skins.current,
       isShaded: isShaded,
       ownNotifier: () => _ownNotifier,
@@ -141,7 +142,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     SingleInstance? instance,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = await WindowState.loadSaved(prefs);
+    final saved = await WindowState.loadSaved(injector<KeyValueStore>());
     final skinRegistry = await SkinRegistry.load(
       await SkinManager.skinsDirectory(),
     );
@@ -1235,7 +1236,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     dialogs: dialogManager,
     store: injector<KeyValueStore>(),
     guard: () => startupGuard,
-    saveActiveSkin: PlayerState.saveActiveSkin,
+    saveActiveSkin: (name) =>
+        PlayerState.saveActiveSkin(injector<KeyValueStore>(), name),
   );
 
   /// Whether anything is saved for the skin a safe start left off.

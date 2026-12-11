@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -345,7 +346,11 @@ void main() {
 
     test("the player shows buffering while it fetches", () async {
       final engine = _RecordingEngine();
-      final player = PlayerState(engine: engine, remoteFiles: remote);
+      final player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: engine,
+        remoteFiles: remote,
+      );
       final shown = <RemoteProgress?>[];
       player.buffering.addListener(() => shown.add(player.buffering.value));
       await player.playlist.add(["smb://nas/Music%20Videos/a.mp3"]);
@@ -401,7 +406,11 @@ void main() {
 
   test("the player plays a copy of a track on a share", () async {
     final engine = _RecordingEngine();
-    final player = PlayerState(engine: engine, remoteFiles: remote);
+    final player = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: engine,
+      remoteFiles: remote,
+    );
     await player.playlist.add(["smb://nas/Music%20Videos/a.mp3"]);
     await player.playIndex(0);
     expect(engine.played, hasLength(1));

@@ -4,6 +4,7 @@ import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -36,7 +37,9 @@ void main() {
     detached = false;
     idleVideo = false;
     taken = 0;
-    vis = TestVisHost(PlayerState(engine: AudioEngine()));
+    vis = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    );
   });
 
   VisController controller({required bool slotsOnly}) => VisController(

@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -202,6 +203,7 @@ void main() {
       final video = _Video();
       final audio = _Audio();
       final player = PlayerState(
+        store: MemoryKeyValueStore(),
         engine: audio,
         video: video,
         remoteFiles: remote,

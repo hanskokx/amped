@@ -4,6 +4,7 @@ import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -57,7 +58,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    player = PlayerState(engine: AudioEngine());
+    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     chromecast = _Cast();
     cover = null;
     found = true;

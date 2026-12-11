@@ -49,7 +49,7 @@ void main() {
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
+      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       skins: _Skins(),
       localizations: text,
       sources: LibrarySourceManager(

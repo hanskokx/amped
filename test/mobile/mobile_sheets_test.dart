@@ -1,13 +1,14 @@
 import "package:amped/src/mobile/mobile_menu_sheet.dart" show TouchMenuSection;
 import "package:amped/src/mobile/mobile_sheets.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/eq_presets.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,8 +20,8 @@ void main() {
   late MobileSheets sheets;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    player = PlayerState(engine: AudioEngine());
+    settings = MemoryKeyValueStore();
+    player = PlayerState(store: settings, engine: AudioEngine());
     messages = [];
     shown = [];
     sheets = MobileSheets(
@@ -58,7 +59,7 @@ void main() {
 
     expect(shown.first.label, text.reset);
     expect(shown[1].label, isEmpty);
-    final presets = await EqPresets.load();
+    final presets = await player.eqPresets.load();
     final names = shown.map((item) => item.label).toSet();
     for (final preset in presets.values) {
       expect(names, contains(preset.name));
@@ -76,7 +77,7 @@ void main() {
 
   test("picking a preset applies it", () async {
     await sheets.showEqPresets();
-    final presets = await EqPresets.load();
+    final presets = await player.eqPresets.load();
     final preset = presets.values.first;
 
     shown.firstWhere((item) => item.label == preset.name).onSelected!();

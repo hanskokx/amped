@@ -7,6 +7,7 @@ import "package:amped/src/app/vis_studio.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -53,7 +54,7 @@ void main() {
     shown = 0;
     studio = VisStudio(
       vis: vis,
-      player: PlayerState(engine: AudioEngine()),
+      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       files: _Files(),
       requests: _Requests(),
       dialogs: _Dialogs(),

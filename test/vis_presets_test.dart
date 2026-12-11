@@ -27,7 +27,7 @@ void main() {
 
   TestVisHost newHost() {
     final host = TestVisHost(
-      PlayerState(engine: AudioEngine()),
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       store: settings,
       presets: store(),
     );

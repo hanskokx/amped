@@ -33,7 +33,7 @@ Future<VisHost> showPage(WidgetTester tester) async {
   final store = MemoryKeyValueStore();
   injector.registerSingleton<KeyValueStore>(store);
   final vis = TestVisHost(
-    PlayerState(engine: AudioEngine()),
+    PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
     store: store,
     presets: PresetStore(folder: () async => Directory("${temp.path}/p")),
   );

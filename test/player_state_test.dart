@@ -5,9 +5,9 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/eq_presets.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// Records what would be played; every track "fails" to open so no ticker
 /// or audio device is started.
@@ -96,6 +96,8 @@ class _StationEngine extends AudioEngine {
       streamInfo.value = streamInfo.value!.withTitle(title);
 }
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 void main() {
   late Directory dir;
   late _FakeEngine engine;
@@ -109,7 +111,7 @@ void main() {
         (File("${dir.path}/$name.mp3")..createSync()).path,
     ];
     engine = _FakeEngine();
-    player = PlayerState(engine: engine);
+    player = PlayerState(store: settings, engine: engine);
     await player.playlist.add(files);
   });
 
@@ -164,7 +166,7 @@ void main() {
   });
 
   test("the Video window's always on top is for that window, or off", () {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     player.toggleVideoAlwaysOnTop();
     expect((player.alwaysOnTop, player.videoAlwaysOnTop), (false, true));
     player.toggleVideoAlwaysOnTop();
@@ -178,7 +180,7 @@ void main() {
   test(
     "always on top from the main menu turns the Video window's into all",
     () {
-      SharedPreferences.setMockInitialValues({});
+      settings = MemoryKeyValueStore();
       player.toggleVideoAlwaysOnTop();
       player.toggleAlwaysOnTop();
       expect((player.alwaysOnTop, player.videoAlwaysOnTop), (true, false));
@@ -188,7 +190,7 @@ void main() {
   );
 
   test("mute brings back the volume from before", () {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     player.setVolume(120);
     player.toggleMute();
     expect(player.muted, isTrue);
@@ -199,6 +201,7 @@ void main() {
   /// A shuffling player whose random picks come from `Random(seed)`.
   Future<PlayerState> seededPlayer(int seed) async {
     final player = PlayerState(
+      store: settings,
       engine: engine,
       playlist: Playlist(random: Random(seed)),
     )..shuffle = true;
@@ -249,8 +252,8 @@ void main() {
     const songPreset = [40, 41, 42, 43, 44, 45, 46, 47, 48, 49];
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await EqPresets.save(
+      settings = MemoryKeyValueStore();
+      await player.eqPresets.save(
         const EqPreset(name: "b.mp3", preamp: 20, bands: songPreset),
         autoLoad: true,
       );
@@ -293,7 +296,7 @@ void main() {
   });
 
   group("EQ AUTO for a source track", () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    setUp(() => settings = MemoryKeyValueStore());
 
     test("picks the preset of its genre, as for a file", () async {
       const location = "amped-source://music/42";
@@ -301,7 +304,7 @@ void main() {
       await player.playlist.add([location]);
       player.playlist.setCurrent(0);
       player.playlist.currentEntry!.genres = const ["Rock"];
-      final rock = (await EqPresets.byName("Rock"))!;
+      final rock = (await player.eqPresets.byName("Rock"))!;
       player.setEqAuto(true);
       await pumpEventQueue();
       expect(player.preamp, rock.preamp);
@@ -324,7 +327,10 @@ void main() {
       "seeks to the offered position, and not when none is offered",
       () async {
         final overrun = _OverrunEngine();
-        final player = PlayerState(engine: overrun);
+        final player = PlayerState(
+          store: settings,
+          engine: overrun,
+        );
         addTearDown(player.stop);
         const location = "amped-source://abs/item%7C1";
         await player.playlist.add([location, files.first]);
@@ -349,7 +355,7 @@ void main() {
   group("Reporting progress", () {
     test("tells where a source track was left, and that it ended", () async {
       final overrun = _OverrunEngine();
-      final player = PlayerState(engine: overrun);
+      final player = PlayerState(store: settings, engine: overrun);
       addTearDown(player.stop);
       const location = "amped-source://abs/item%7C1";
       await player.playlist.add([location, files.first]);
@@ -390,7 +396,7 @@ void main() {
 
     setUp(() async {
       overrun = _OverrunEngine();
-      player = PlayerState(engine: overrun);
+      player = PlayerState(store: settings, engine: overrun);
       await player.playlist.add(files);
       await player.playIndex(0);
     });
@@ -472,7 +478,7 @@ void main() {
   test("a station's song titles show while its entry keeps its own", () async {
     const url = "http://45.85.191.114:8012/OldMenRock";
     final station = _StationEngine();
-    final player = PlayerState(engine: station);
+    final player = PlayerState(store: settings, engine: station);
     addTearDown(player.stop);
     await player.playlist.add([url]);
     final entry = player.playlist.entries.single
@@ -509,9 +515,10 @@ void main() {
     const fade = PlayerState.crossfadeLength;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
+      settings = MemoryKeyValueStore();
       overrun = _OverrunEngine();
-      player = PlayerState(engine: overrun)..setCrossfade(true);
+      player = PlayerState(store: settings, engine: overrun)
+        ..setCrossfade(true);
       await player.playlist.add(files);
       await player.playIndex(0);
     });
@@ -522,7 +529,10 @@ void main() {
         Future<void>.delayed(const Duration(milliseconds: 300));
 
     test("is off at first", () {
-      expect(PlayerState(engine: overrun).crossfade, isFalse);
+      expect(
+        PlayerState(store: settings, engine: overrun).crossfade,
+        isFalse,
+      );
     });
 
     test("starts the next track before the current one ends", () async {
@@ -612,7 +622,10 @@ void main() {
     });
 
     test("is remembered", () async {
-      final restored = PlayerState(engine: overrun);
+      final restored = PlayerState(
+        store: settings,
+        engine: overrun,
+      );
       await restored.loadCrossfade();
       expect(restored.crossfade, isTrue);
       player.setCrossfade(false);
@@ -624,12 +637,18 @@ void main() {
 
   group("Automatic resuming", () {
     test("is on by default and remembered when turned off", () async {
-      final player = PlayerState(engine: _OverrunEngine());
+      final player = PlayerState(
+        store: settings,
+        engine: _OverrunEngine(),
+      );
       await player.loadAutoResume();
       expect(player.autoResume, isTrue);
       player.setAutoResume(false);
       await pumpEventQueue();
-      final restored = PlayerState(engine: _OverrunEngine());
+      final restored = PlayerState(
+        store: settings,
+        engine: _OverrunEngine(),
+      );
       await restored.loadAutoResume();
       expect(restored.autoResume, isFalse);
     });

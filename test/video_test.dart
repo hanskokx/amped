@@ -4,6 +4,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -120,7 +121,11 @@ void main() {
     clip = file("clip.mp4");
     audio = _FakeAudio();
     video = _FakeVideo();
-    player = PlayerState(engine: audio, video: video);
+    player = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: audio,
+      video: video,
+    );
     await player.playlist.add([song, clip]);
   });
 
@@ -270,7 +275,7 @@ void main() {
   });
 
   test("without a video engine a video file does not play", () async {
-    final plain = PlayerState(engine: audio);
+    final plain = PlayerState(store: MemoryKeyValueStore(), engine: audio);
     await plain.playlist.add([clip]);
     await plain.playIndex(0);
     expect(audio.played, isEmpty);

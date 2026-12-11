@@ -1,3 +1,4 @@
+import "package:amped/main.dart";
 import "package:amped/src/app/app_injector.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_menu_guide.dart";
@@ -35,6 +36,13 @@ void main() {
     test("the features' steps are valid", () {
       expect(
         () => SettingsMigrator(mobileSettingsMigrations),
+        returnsNormally,
+      );
+    });
+
+    test("the desktop app's steps are valid", () {
+      expect(
+        () => SettingsMigrator(desktopSettingsMigrations),
         returnsNormally,
       );
     });

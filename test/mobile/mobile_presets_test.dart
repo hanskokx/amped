@@ -86,7 +86,7 @@ void main() {
       return null;
     });
     shell = MobileShell(
-      player: PlayerState(engine: AudioEngine()),
+      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       skins: _Skins(
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),

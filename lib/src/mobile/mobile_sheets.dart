@@ -86,10 +86,10 @@ class MobileSheets {
   }
 
   Future<void> showEqPresets() async {
-    final presets = await EqPresets.load();
+    final presets = await player.eqPresets.load();
     // The preset the sliders are at: the last applied when it still is,
     // else the first that matches (AUTO applies presets without recording).
-    final last = await EqPresets.lastPreset();
+    final last = await player.eqPresets.lastPreset();
     bool isCurrent(EqPreset preset) =>
         preset.preamp == player.preamp &&
         EqPreset(name: "", preamp: player.preamp, bands: player.eqBands) ==
@@ -108,7 +108,7 @@ class MobileSheets {
         checked: preset == active,
         onSelected: () {
           player.applyEq(preset.preamp, preset.bands);
-          unawaited(EqPresets.setLastPreset(preset.name));
+          unawaited(player.eqPresets.setLastPreset(preset.name));
         },
       );
       previews[item] = EqPreview(bands: preset.bands);

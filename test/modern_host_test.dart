@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -26,7 +27,10 @@ class _FakeShell implements WindowsHost {
   final _FakeClassicHost classic = _FakeClassicHost();
 
   @override
-  final PlayerState player = PlayerState(engine: AudioEngine());
+  final PlayerState player = PlayerState(
+    store: MemoryKeyValueStore(),
+    engine: AudioEngine(),
+  );
 
   @override
   final Skin skin = _FakeSkin();
@@ -80,7 +84,9 @@ void main() {
   });
 
   test("the visualization stays shown in the skin while fullscreen", () {
-    final vis = TestVisHost(PlayerState(engine: AudioEngine()))..start();
+    final vis = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    )..start();
     expect(ShellWasabiHost.visComponentVisible(vis), isTrue);
     vis.setFullscreen(true);
     expect(ShellWasabiHost.visComponentVisible(vis), isTrue);
@@ -92,7 +98,9 @@ void main() {
   });
 
   test("stopping while fullscreen leaves fullscreen", () {
-    final vis = TestVisHost(PlayerState(engine: AudioEngine()))..start();
+    final vis = TestVisHost(
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    )..start();
     vis.setFullscreen(true);
     vis.stop();
     expect(vis.fullscreen, isFalse);

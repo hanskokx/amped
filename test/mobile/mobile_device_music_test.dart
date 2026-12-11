@@ -4,6 +4,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
@@ -38,7 +39,7 @@ void main() {
     needed = 0;
     device = MobileDeviceMusic(
       bridge: bridge,
-      player: PlayerState(engine: AudioEngine()),
+      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       sources: _Sources(),
       music: null,
       keepTags: (_) async {},

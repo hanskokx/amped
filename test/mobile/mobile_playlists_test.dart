@@ -44,6 +44,7 @@ void main() {
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
     shell = MobileShell(
       player: PlayerState(
+        store: MemoryKeyValueStore(),
         engine: AudioEngine(),
         playlist: Playlist()..tagCache = cache,
       ),

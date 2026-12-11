@@ -331,7 +331,12 @@ void main() {
     late AppLocalizations text;
 
     MobileShell makeShell(ClassicSkinData skin) => MobileShell(
-      player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
+      player: PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+        eqOpen: true,
+        plOpen: true,
+      ),
       skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
       localizations: text,
       sources: LibrarySourceManager(

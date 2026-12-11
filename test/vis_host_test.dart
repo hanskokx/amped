@@ -26,7 +26,7 @@ void main() {
 
   TestVisHost newHost({AssetBundle? bundle, Map<String, Object>? saved}) {
     final host = TestVisHost(
-      PlayerState(engine: AudioEngine()),
+      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
       store: settings = saved == null ? settings : MemoryKeyValueStore(saved),
       presets: store(bundle: bundle),
     );
