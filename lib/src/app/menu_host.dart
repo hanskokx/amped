@@ -2,6 +2,7 @@ import "dart:ui" show Offset, Size;
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator;
+import "package:amped_core/amped_core.dart" show AppNavigator;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
@@ -67,6 +68,9 @@ abstract interface class MenuHost {
   LibraryActions get libraryActions;
   DialogRequests get requests;
   DialogManager get dialogManager;
+
+  /// How the app moves to its preferences and its about page.
+  AppNavigator get navigator;
 
   bool isOpen(SkinWindow window);
   void setOpen(SkinWindow window, bool open);

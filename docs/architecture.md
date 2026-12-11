@@ -426,3 +426,15 @@ which the shell calls once. A test checks that every `AmpedDialog` has a spec.
 is skinned or resizable, its least size), which is data about the key and which
 the tests rely on. Making the key open-ended, so that a feature can add a
 dialog without touching the enum, is a later step.
+
+## `AppNavigator`
+
+`AppNavigator` (`packages/amped_core`) is how the app moves between flows
+without one flow knowing another's screens. It has `open`, `close` and
+`isOpen` for an `AppDestination` (today Preferences and About). The app layer
+implements it once per platform: `DesktopNavigator` opens a destination as a
+dialog window through `DialogManager`, and `MobileNavigator` pushes it as a page
+on the phone's navigator and remembers it, so opening it twice shows one page.
+`AmpedShell` and `MobileShell` each expose `navigator`, and the menus,
+shortcuts and hosts that used to open the dialogs by name ask it instead.
+More destinations are added as flows need to be started from another flow.

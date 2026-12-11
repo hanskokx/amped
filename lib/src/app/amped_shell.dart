@@ -39,6 +39,7 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
+import "desktop_navigator.dart";
 import "desktop_services.dart";
 import "dialog_manager.dart";
 import "dialog_registry.dart";
@@ -621,6 +622,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     mayClose: _mayCloseDialog,
     studioDropped: (path) => visStudio.dropped(path),
   );
+
+  /// How the app moves to its preferences and its about page.
+  @override
+  late final AppNavigator navigator = DesktopNavigator(dialogManager);
 
   /// What the information dialogs show and how they are answered.
   @override
@@ -1718,7 +1723,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   void showPreferences([PreferencesPage? page]) {
     if (page != null) preferences.select(page);
-    dialogManager.open(AmpedDialog.preferences);
+    navigator.open(AppDestination.preferences);
   }
 
   // --- Dialogs ----------------------------------------------------------------

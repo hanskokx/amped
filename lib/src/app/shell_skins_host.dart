@@ -1,9 +1,9 @@
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 
-import "../common/amped_dialog.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 
@@ -44,5 +44,5 @@ class ShellSkinsHost implements SkinsPreferencesHost {
   String optionLabel(String label) => AmpedMenus.skinOptionLabel(label);
 
   @override
-  void close() => _shell.dialogManager.close(AmpedDialog.preferences);
+  void close() => _shell.navigator.close(AppDestination.preferences);
 }

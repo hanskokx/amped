@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -8,7 +9,6 @@ import "package:amped_wasabi/amped_wasabi.dart"
     show wasabiSelectColorTheme, wasabiShareColorTheme, wasabiSharesColorTheme;
 import "package:flutter/services.dart";
 
-import "../common/amped_dialog.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 import "menu_host.dart";
@@ -82,9 +82,9 @@ class ShellMenuBar {
           share: !wasabiSharesColorTheme(shell.wasabiHost),
         );
       case "preferences":
-        shell.dialogManager.open(AmpedDialog.preferences);
+        shell.navigator.open(AppDestination.preferences);
       case "about":
-        shell.dialogManager.open(AmpedDialog.about);
+        shell.navigator.open(AppDestination.about);
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
         if (shell.holdQuit()) return false;

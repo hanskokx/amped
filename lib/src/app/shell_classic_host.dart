@@ -1,11 +1,11 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
 import "amped_menus.dart";
 import "menu_host.dart";
@@ -150,7 +150,7 @@ class ShellClassicHost implements ClassicHost {
   void clickClassicVis() => shell.clickClassicVis();
 
   @override
-  void showAbout() => shell.dialogManager.open(AmpedDialog.about);
+  void showAbout() => shell.navigator.open(AppDestination.about);
 
   @override
   void showFileInfo() => shell.requests.showCurrentFileInfo();

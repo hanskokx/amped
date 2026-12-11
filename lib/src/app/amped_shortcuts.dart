@@ -3,13 +3,13 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicPlayer, PlaylistNavigator;
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
@@ -200,9 +200,9 @@ Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.keyF, alt: true): shell.showMainMenu,
     _key(LogicalKeyboardKey.keyS, alt: true): shell.openSkinBrowser,
     _key(LogicalKeyboardKey.keyP, control: true): () =>
-        shell.dialogManager.open(AmpedDialog.preferences),
+        shell.navigator.open(AppDestination.preferences),
     _key(LogicalKeyboardKey.f1, control: true): () =>
-        shell.dialogManager.open(AmpedDialog.about),
+        shell.navigator.open(AppDestination.about),
     _key(LogicalKeyboardKey.f4, alt: true): () => unawaited(shell.quit()),
     _key(LogicalKeyboardKey.tab, control: true): shell.focusNextWindow,
     _key(LogicalKeyboardKey.keyD, control: true): () =>

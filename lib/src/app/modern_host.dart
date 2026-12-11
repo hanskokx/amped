@@ -4,6 +4,7 @@ import "dart:ui" as ui;
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicMenu, SkinSecondaryClaim;
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -19,7 +20,6 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
 import "amped_menus.dart";
 import "menu_host.dart";
@@ -366,7 +366,7 @@ class ShellWasabiHost implements WasabiHost {
         if ((action.param ?? "").toLowerCase().contains(
           "b397a4ce-455a-4d62-8bf6-d0f91acb70e6",
         )) {
-          shell.dialogManager.open(AmpedDialog.preferences);
+          shell.navigator.open(AppDestination.preferences);
           return;
         }
         // The lightning bolt (Amped Modern's bottom right logo): the same as a

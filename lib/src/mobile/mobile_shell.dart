@@ -36,6 +36,7 @@ import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
+import "mobile_navigator.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_presets.dart";
@@ -829,9 +830,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// The sort list's icons, by label.
   Map<String, IconData> get sortIcons => menus.sortIcons;
 
+  /// How the app moves to its preferences and its about page.
+  late final AppNavigator navigator = MobileNavigator(
+    navigator: () => navigatorKey.currentState,
+    pages: {
+      AppDestination.preferences: (_) => MobilePreferencesPage(shell: this),
+      AppDestination.about: (_) => MobileAboutPage(shell: this),
+    },
+  );
+
   void showSkins() => _push((_) => MobileSkinsPage(shell: this));
 
-  void showPreferences() => _push((_) => MobilePreferencesPage(shell: this));
+  void showPreferences() => navigator.open(AppDestination.preferences);
 
   void _push(WidgetBuilder page) {
     unawaited(
@@ -895,7 +905,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   @override
-  void showAbout() => _push((_) => MobileAboutPage(shell: this));
+  void showAbout() => navigator.open(AppDestination.about);
 }
 
 /// Asks for a name, offering [value] picked out so typing replaces it.

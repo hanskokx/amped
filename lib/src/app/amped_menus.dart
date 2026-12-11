@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io" show Platform;
 import "dart:math";
 
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
@@ -168,7 +169,7 @@ abstract final class AmpedMenus {
   /// The About entry.
   static NativeMenuItem about(MenuHost shell) => NativeMenuItem(
     label: shell.localizations.menuAmped,
-    onSelected: () => shell.dialogManager.open(AmpedDialog.about),
+    onSelected: () => shell.navigator.open(AppDestination.about),
   );
 
   /// The Report a bug entry: opens a new issue with the log filled in.
@@ -311,7 +312,7 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: shell.localizations.preferences,
         shortcut: "Ctrl+P",
-        onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
+        onSelected: () => shell.navigator.open(AppDestination.preferences),
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
@@ -603,7 +604,7 @@ abstract final class AmpedMenus {
           NativeMenuItem(
             label: shell.localizations.preferences,
             symbol: "gearshape",
-            onSelected: () => shell.dialogManager.open(AmpedDialog.preferences),
+            onSelected: () => shell.navigator.open(AppDestination.preferences),
           ),
           NativeMenuItem(
             label: shell.localizations.alwaysOnTop,
