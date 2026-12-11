@@ -10,8 +10,14 @@ Most of Amped's parts (the skin engines, the media sources, window docking, logg
 
 ```shell
 flutter pub get
+dart run tool/generate.dart
 flutter run -d macos   # or windows, linux
 ```
+
+The packages' generated code (`*.mapper.dart`, for the events and states of the
+features) is not committed. `tool/generate.dart` makes it, and has to run once
+after a checkout and again after changing an event, a state or another
+`@MappableClass`. CI runs it before it analyzes, tests or builds anything.
 
 `assets/skins` holds the skins that ship with the app.
 

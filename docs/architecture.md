@@ -116,7 +116,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 
 `packages/amped_file_info` is the first feature package. Its barrel exports only `FileInfoFlow` and the typedefs a host passes. `FileInfoFlow` is the single entry point; the desktop dialog window and the handheld page both host it and supply what only they can do (saving and refreshing, picking and exporting images, keeping a cover in the database). `FileInfoApi` wraps every file, web and picker call and returns `Result<T, AppError>`, so the screen catches nothing. The tag reading and writing it builds on lives in the core package `amped_tags`. `FileInfoBloc` (`bloc/file_info_bloc.dart`, `_event`, `_state`, laid out as in homevolt, but with `dart_mappable` instead of freezed: `@MappableClass` with only copy, equality and `toString` generated, because the state holds tag types that have no mappers) owns what was read from the file, the pictures as edited and the progress of downloads and saving. The text in the fields stays in the screen's controllers and is handed to the Bloc when OK is pressed. `FileInfoFlow` creates the Bloc with a `BlocProvider`.
 
-Generated code (`*.mapper.dart`) is committed. After changing an event or state, run `dart run build_runner build` in the feature's package.
+Generated code (`*.mapper.dart`) is not committed: `.gitignore` lists it. `dart run tool/generate.dart` makes it for every package that lists `build_runner` (it runs `flutter pub get` and `build_runner` in each), after a checkout and after changing an event or state. CI and the release workflow run it right after `flutter pub get`, before anything is analyzed, tested or built.
 
 ## Second feature: updates
 
@@ -594,7 +594,6 @@ unit tests only.
   directly.
 - Tests that belong to `amped_library` still sit in the app's `test/`.
 - `_LibraryViewState` is about 3,600 lines.
-- Nothing checks in CI that the generated `*.mapper.dart` files are current.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the

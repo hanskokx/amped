@@ -73,6 +73,8 @@ jobs:
             libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libmpv-dev mpv \
             libasound2-dev libayatana-appindicator3-dev
       - run: flutter pub get
+      - name: Generate code
+        run: dart run tool/generate.dart
       - name: Dependency rules
         run: dart run tool/check_dependencies.dart
       - name: Analyze
@@ -135,6 +137,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Generate code
+        run: dart run tool/generate.dart
       # Signed with the debug key: pull requests are not given the real one.
       - run: tool/retry.sh flutter build apk --release
 
@@ -149,4 +153,6 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Generate code
+        run: dart run tool/generate.dart
       - run: tool/retry.sh flutter build ios --release --no-codesign
