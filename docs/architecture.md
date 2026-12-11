@@ -659,6 +659,44 @@ Fifth slice: tests for three packages that had none.
 Opening the Cast menu with no device found starts a new search, so its "No
 Chromecast found" item (`videoCastNone`) is never what shows in that state.
 
+## Saved settings and their migrations
+
+Settings live behind `KeyValueStore` (`amped_storage`). When a release changes
+how a setting is kept (a key renamed, a value reshaped, an old key dropped),
+the feature that owns it says so in a `SettingsMigrations`, and old settings
+are brought up to date at startup. Breaking changes to saved settings are
+fine, as long as there is a step for them.
+
+- A feature implements `SettingsMigrations`: an `id` and a list of
+  `SettingsMigration` steps, each with a `version` (1, 2, 3, without gaps),
+  a `name` for the log and a `run(KeyValueStore)`. Versions are the feature's
+  own, so features never share a numbering.
+- Each entry point passes the `SettingsMigrations` of the features that run
+  in it to `AppInjector.init(migrations: ...)`: the phone app lists them in
+  `mobileSettingsMigrations`. `init` opens the store and has a
+  `SettingsMigrator` run what is due, before anything reads a setting. (The
+  list can't live in `AppInjector` itself: `app` would import `mobile`, and
+  `mobile` already imports `app`.)
+- The migrator keeps the version each feature has reached in
+  `amped.settings_version.<id>`, and saves it after every step. A step that
+  throws stops that feature there, is logged and is tried again at the next
+  start; the other features go on and the app starts.
+- A first start (nothing saved) runs no steps: it saves the latest versions.
+  Settings saved by a newer release than this one are left alone.
+- A step has to be safe to run twice and on settings that never had the old
+  shape, because a crash between a step and its saved version runs it again
+  and a feature added later runs its steps on settings that already exist.
+- Never change or reuse the version of a released step; add a new one.
+
+The steps so far: the menu guide carries the first guide's two keys over to
+its seen steps (`MobileMenuGuideMigrations`). The EQ presets' older built-ins
+and their seed versions move in with the player's settings, and the classic
+skin's old name stays in `SkinManager.load` until the saved name can be
+checked against the skin registry, which a step on the store alone can't do.
+The system's background refresh opens its own store and doesn't run the
+migrator, so a step that changes a key it reads (`amped.library_sources`,
+`amped.library_refreshed`) has to be added there as well.
+
 ## Phase 7: cleanup
 
 - **Shims.** None are left. No file in `lib/` only re-exports another, and

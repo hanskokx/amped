@@ -3,10 +3,47 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart" show listEquals;
 import "package:flutter/rendering.dart" show OrdinalSortKey;
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
+
+/// The saved settings of the menu guide's earlier releases.
+class MobileMenuGuideMigrations implements SettingsMigrations {
+  const MobileMenuGuideMigrations();
+
+  @override
+  String get id => "mobile_menu_guide";
+
+  @override
+  List<SettingsMigration> get migrations => const [
+    SettingsMigration(
+      version: 1,
+      name: "carry the first guide's progress over to the seen steps",
+      run: carryOverFirstGuide,
+    ),
+  ];
+
+  /// The first guide saved how far it got, or that it was done; the steps
+  /// are saved one by one now. Adds the steps that stood for that progress to
+  /// the seen ones and forgets the two old keys.
+  static Future<void> carryOverFirstGuide(KeyValueStore store) async {
+    final legacySeen = store.getBool(MobileMenuGuide.legacySeenKey);
+    final legacyStep = store.getInt(MobileMenuGuide.legacyStepKey);
+    if (legacySeen == null && legacyStep == null) return;
+    const legacy = MobileMenuGuide._legacySteps;
+    final seen = {
+      ...?store.getStringList(MobileMenuGuide.seenStepsKey),
+      ...(legacySeen ?? false)
+          ? legacy
+          : legacy.take((legacyStep ?? 0).clamp(0, legacy.length)),
+    };
+    await store.setStringList(MobileMenuGuide.seenStepsKey, seen.toList());
+    await store.remove(MobileMenuGuide.legacySeenKey);
+    await store.remove(MobileMenuGuide.legacyStepKey);
+  }
+}
 
 /// The places in the player the first-run guide points at, besides the menu
 /// button (see [ClassicMenuButtonAnchor]). The player puts each key on what
@@ -93,7 +130,7 @@ class MobileMenuGuide extends StatefulWidget {
   static const String seenStepsKey = "amped.mobile_menu_guide_seen_steps";
 
   /// Before steps were saved one by one: set once the guide was finished or
-  /// skipped. Read once, for those who had four steps then.
+  /// skipped. [MobileMenuGuideMigrations] carries it over.
   static const String legacySeenKey = "amped.mobile_menu_guide_seen";
 
   /// Before steps were saved one by one: the step reached.
@@ -184,20 +221,6 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     _seen.addAll(prefs.getStringList(MobileMenuGuide.seenStepsKey) ?? []);
-    // Carry over what the first version saved.
-    final legacySeen = prefs.getBool(MobileMenuGuide.legacySeenKey);
-    final legacyStep = prefs.getInt(MobileMenuGuide.legacyStepKey);
-    if (legacySeen != null || legacyStep != null) {
-      const legacy = MobileMenuGuide._legacySteps;
-      _seen.addAll(
-        (legacySeen ?? false)
-            ? legacy
-            : legacy.take((legacyStep ?? 0).clamp(0, legacy.length)),
-      );
-      await prefs.setStringList(MobileMenuGuide.seenStepsKey, _seen.toList());
-      await prefs.remove(MobileMenuGuide.legacySeenKey);
-      await prefs.remove(MobileMenuGuide.legacyStepKey);
-    }
     if (!mounted || _replayed) return;
     final pending = [
       for (final step in _Step.values)

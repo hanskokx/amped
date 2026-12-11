@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped/src/app/app_injector.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_menu_guide.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
@@ -78,9 +79,16 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// Starts the app afresh, with what was saved before.
+  /// Starts the app afresh, with what was saved before, brought up to date as
+  /// a start does.
   Future<void> launch(WidgetTester tester, {Size size = _phone}) async {
     screen(tester, size);
+    await tester.runAsync(
+      () async => AppInjector.migrateSettings(
+        await SharedPreferencesStore.open(),
+        mobileSettingsMigrations,
+      ),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
       AmpedMobileApp(shell: shell, locale: const Locale("en")),

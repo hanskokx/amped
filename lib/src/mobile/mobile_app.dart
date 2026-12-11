@@ -25,12 +25,18 @@ import "mobile_player_screen.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
 
+/// What the features of the phone and tablet app say about the saved settings
+/// of their earlier releases.
+const List<SettingsMigrations> mobileSettingsMigrations = [
+  MobileMenuGuideMigrations(),
+];
+
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
-  await AppInjector.init();
+  await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
