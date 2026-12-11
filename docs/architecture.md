@@ -370,3 +370,14 @@ changes, and adding, importing, exporting and removing presets. It stays in
 the app, not in `amped_visualization`, because it joins two features: the
 visualization host and the studio package (`amped_vis_studio`), and features
 may not depend on each other. The shell keeps one-line delegates.
+
+### MobileShell, one piece at a time
+
+`MobileShell` (about 1,480 lines) is taken apart the same way. The first
+piece is `MobileFilePicker` (`lib/src/mobile/mobile_file_picker.dart`): picking
+and keeping tracks, picking folders (Android's, and iOS's copy-in), typing a
+URL, and adding a watched music folder. It takes the player, the device bridge
+and a few callbacks (where to show a message, the navigator's context, how to
+play tracks); the shell keeps one-line delegates for the host methods.
+Still in `MobileShell`: saved playlists, device music and rating, the classic
+host's window state, and the menus.

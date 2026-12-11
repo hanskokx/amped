@@ -7,7 +7,6 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -15,7 +14,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
-import "package:file_selector/file_selector.dart" as picker;
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
@@ -35,6 +33,7 @@ import "device_music.dart";
 import "eq_preview.dart";
 import "mobile_about_page.dart";
 import "mobile_file_info.dart";
+import "mobile_file_picker.dart";
 import "mobile_files.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
@@ -378,73 +377,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// The widest a message at the bottom gets.
   static const maxSnackBarWidth = 560.0;
 
-  /// Android's folder picker, once the app may read audio files.
-  Future<String?> _pickAndroidFolder() async {
-    if (!await bridge.audioAccess()) {
-      _accessNeeded();
-      return null;
-    }
-    try {
-      return await picker.getDirectoryPath();
-    } on Object catch (error) {
-      // One that is no path, such as on a card or in the cloud.
-      Arcane.log(
-        "Could not pick the folder",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileFolderUnreadable);
-      return null;
-    }
-  }
-
-  /// The tracks of a folder the user picks, to put on the playlist. Android
-  /// plays them where they are; iOS only lends a folder for a moment, so
-  /// they are copied into the app.
-  Future<List<String>> pickFolderTracks() async {
-    try {
-      final List<String> found;
-      if (Platform.isIOS) {
-        final picked = await bridge.pickFolder(
-          "${await supportFolder()}/amped/Music",
-          handheldExtensions,
-        );
-        if (picked == null) return const [];
-        if (picked.failed > 0) {
-          showMessage(localizations.mobileFilesFailed(picked.failed));
-        }
-        found = picked.paths;
-      } else {
-        final folder = await _pickAndroidFolder();
-        if (folder == null) return const [];
-        found = await playableFilesIn(folder);
-      }
-      final tracks = [
-        for (final path in found)
-          if (isHandheldPlayable(path)) path,
-      ];
-      if (tracks.isEmpty) showMessage(localizations.mobileNoMusicInFolder);
-      return tracks;
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not add the folder",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileImportFailed);
-      return const [];
-    }
-  }
+  /// The tracks of a folder the user picks, to put on the playlist.
+  Future<List<String>> pickFolderTracks() => picking.pickFolderTracks();
 
   /// Android: adds a folder to the Media Library, watched for changes.
-  Future<void> addMusicFolder() async {
-    final folders = music;
-    if (folders is! FolderMusic) return;
-    final folder = await _pickAndroidFolder();
-    if (folder != null) await folders.add(folder);
-  }
+  Future<void> addMusicFolder() => picking.addMusicFolder();
 
   /// A rating as stars: `★★★`.
   static String starsOf(int stars) => "★" * stars;
@@ -1258,129 +1195,37 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   // --- Files -------------------------------------------------------------
 
-  /// Picks tracks, keeps copies of them and returns the copies' paths.
-  Future<List<String>> _pickTracks() async {
-    try {
-      final picked = await picker.openFiles(
-        acceptedTypeGroups: const [
-          picker.XTypeGroup(
-            label: "audio",
-            mimeTypes: ["audio/*", "application/ogg"],
-            uniformTypeIdentifiers: ["public.audio"],
-          ),
-        ],
-      );
-      if (picked.isEmpty) return const [];
-      final support = await getApplicationSupportDirectory();
-      final store = ImportedTracks(Directory("${support.path}/amped/Music"));
-      final kept = <String>[];
-      var unsupported = 0;
-      for (final file in picked) {
-        // By name first: the check by content reads the picked file.
-        if (!isHandheldName(file.name)) {
-          unsupported++;
-          continue;
-        }
-        final path = await store.keep(file.path, file.name);
-        if (isHandheldPlayable(path)) {
-          kept.add(path);
-        } else {
-          unsupported++;
-          await File(path).delete();
-        }
-      }
-      if (unsupported > 0) {
-        showMessage(localizations.mobileUnsupportedFiles(unsupported));
-      }
-      return kept;
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not add the picked files",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileShell",
-      );
-      showMessage(localizations.mobileImportFailed);
-      return const [];
-    }
-  }
+  /// Picks files and folders, and URLs to type in.
+  late final MobileFilePicker picking = MobileFilePicker(
+    player: player,
+    bridge: bridge,
+    localizations: localizations,
+    music: () => music,
+    supportFolder: () => supportFolder(),
+    showMessage: showMessage,
+    accessNeeded: _accessNeeded,
+    context: () => _context,
+    play: playTracks,
+  );
 
   /// Eject: the picked tracks replace the playlist and play.
   @override
-  Future<void> openFiles() async {
-    final tracks = await _pickTracks();
-    if (tracks.isEmpty) return;
-    player.stop();
-    player.playlist.clear();
-    await player.playlist.add(tracks);
-    await player.playIndex(0);
-  }
+  Future<void> openFiles() => picking.openFiles();
 
   @override
-  Future<void> addFiles() async {
-    final tracks = await _pickTracks();
-    if (tracks.isNotEmpty) await player.playlist.add(tracks);
-  }
+  Future<void> addFiles() => picking.addFiles();
 
   @override
-  Future<void> addUrl() async {
-    final url = await _promptUrl();
-    if (url != null) await player.playlist.add([url]);
-  }
+  Future<void> addUrl() => picking.addUrl();
 
   @override
-  Future<void> openUrl() async {
-    final url = await _promptUrl();
-    if (url == null) return;
-    player.stop();
-    player.playlist.clear();
-    await player.playlist.add([url]);
-    await player.playIndex(0);
-  }
-
-  Future<String?> _promptUrl() async {
-    final context = _context;
-    if (context == null) return null;
-    var entered = "";
-    final url = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.addUrl),
-        content: TextField(
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(hintText: "https://"),
-          onChanged: (value) => entered = value,
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(localizations.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(entered),
-            child: Text(localizations.ok),
-          ),
-        ],
-      ),
-    );
-    final trimmed = url?.trim() ?? "";
-    return trimmed.contains("://") ? trimmed : null;
-  }
+  Future<void> openUrl() => picking.openUrl();
 
   @override
-  Future<void> openFolder() async {
-    final tracks = await pickFolderTracks();
-    if (tracks.isNotEmpty) await playTracks(tracks);
-  }
+  Future<void> openFolder() => picking.openFolder();
 
   @override
-  Future<void> addFolder() async {
-    final tracks = await pickFolderTracks();
-    if (tracks.isNotEmpty) await player.playlist.add(tracks);
-  }
+  Future<void> addFolder() => picking.addFolder();
 
   // --- The rest of the host ----------------------------------------------
 
