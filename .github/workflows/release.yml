@@ -334,6 +334,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # The generator is run with `dart run`, which builds the native packages
+      # the app depends on for this machine, and those need the Linux headers.
+      - name: Linux build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev libx11-dev libxi-dev
       - name: Generate code
         run: dart run tool/generate.dart
       - name: Build
