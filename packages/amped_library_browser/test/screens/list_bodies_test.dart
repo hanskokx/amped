@@ -1,66 +1,12 @@
-import "dart:async";
-import "dart:typed_data";
-import "dart:ui" as ui;
-
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
-import "package:amped_library_browser/src/screens/library_view_layouts.dart";
-import "package:amped_library_browser/src/screens/library_view_panels.dart";
-import "package:amped_library_browser/src/screens/library_view_picks.dart";
 import "package:amped_library_browser/src/screens/library_view_playlist_body.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
-/// The window as the playlist and statistics bodies see it, with only what
-/// they use: everything else throws, so a body that starts asking for more
-/// fails here.
-class _Host implements LayoutHost {
-  _Host(this.view, {this.rows = const []}) {
-    picks = Picks(changed: (change) => change(), remember: () => remembered++);
-    panels = Panels(changed: (change) => change());
-  }
-
-  @override
-  final LibraryView view;
-  final List<PlayRow> rows;
-
-  @override
-  late final Picks picks;
-  @override
-  late final Panels panels;
-  int remembered = 0;
-
-  @override
-  List<String> navPaths = const [];
-
-  @override
-  final ScrollController playlistScroll = ScrollController();
-
-  /// Draws the body again, as the window does after a change.
-  late void Function() redraw;
-
-  @override
-  void update(VoidCallback change) {
-    change();
-    redraw();
-  }
-
-  @override
-  List<PlayRow> statRows(PlayList list) => rows;
-
-  @override
-  void trackMenu(
-    String path,
-    List<String> paths, [
-    void Function(List<String> picked)? show,
-  ]) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError("The body asked the host for $invocation");
-}
+import "fake_host.dart";
 
 void main() {
   final localizations = lookupAppLocalizations(const Locale("en"));
@@ -68,20 +14,7 @@ void main() {
   late List<List<String>> played;
   late List<List<String>> enqueued;
 
-  setUpAll(() async {
-    final completer = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      Uint8List(280 * 186 * 4),
-      280,
-      186,
-      ui.PixelFormat.rgba8888,
-      completer.complete,
-    );
-    skin = ClassicSkinData(
-      name: "test",
-      images: {"pledit.bmp": await completer.future},
-    );
-  });
+  setUpAll(() async => skin = await testSkin());
 
   setUp(() {
     played = [];
@@ -104,7 +37,7 @@ void main() {
   /// host runs an update.
   Future<void> show(
     WidgetTester tester,
-    _Host host,
+    FakeHost host,
     Widget Function() body,
   ) async {
     late StateSetter set;
@@ -155,7 +88,7 @@ void main() {
     ];
 
     testWidgets("lists the rows, numbered, with their plays", (tester) async {
-      final host = _Host(viewOf(), rows: rows);
+      final host = FakeHost(viewOf(), rows: rows);
       await show(
         tester,
         host,
@@ -170,7 +103,7 @@ void main() {
     });
 
     testWidgets("says so when nothing was played", (tester) async {
-      final host = _Host(viewOf());
+      final host = FakeHost(viewOf());
       await show(
         tester,
         host,
@@ -181,7 +114,7 @@ void main() {
     });
 
     testWidgets("plays the row picked, else all of them", (tester) async {
-      final host = _Host(viewOf(), rows: rows);
+      final host = FakeHost(viewOf(), rows: rows);
       await show(
         tester,
         host,
@@ -207,7 +140,7 @@ void main() {
     ]);
 
     testWidgets("lists the tracks and counts them", (tester) async {
-      final host = _Host(viewOf());
+      final host = FakeHost(viewOf());
       await show(
         tester,
         host,
@@ -223,7 +156,7 @@ void main() {
     testWidgets("drops picks of tracks that are no longer listed", (
       tester,
     ) async {
-      final host = _Host(viewOf());
+      final host = FakeHost(viewOf());
       host.picks.selected = {"/m/one.mp3", "/m/gone.mp3"};
       await show(
         tester,
