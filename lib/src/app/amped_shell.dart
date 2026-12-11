@@ -645,7 +645,18 @@ class AmpedShell extends ChangeNotifier
 
   /// How the app moves to its preferences and its about page.
   @override
-  late final AppNavigator navigator = DesktopNavigator(dialogManager);
+  late final AppNavigator navigator = DesktopNavigator(
+    dialogManager,
+    onOpen: (destination) => switch (destination) {
+      AppDestination.skins => preferences.select(
+        PreferencesPage.skinsInstalled,
+      ),
+      AppDestination.mediaSources => preferences.select(
+        PreferencesPage.mediaSources,
+      ),
+      AppDestination.preferences || AppDestination.about => null,
+    },
+  );
 
   /// What the information dialogs show and how they are answered.
   @override

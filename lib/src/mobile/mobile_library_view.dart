@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -278,16 +279,13 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     );
   }
 
-  void _manage() => _openSources(MobileSourcesPage(shell: shell));
+  void _manage() => shell.navigator.open(AppDestination.mediaSources);
 
   void _addSource() =>
       _openSources(MobileSourcesPage(shell: shell, adding: true));
 
-  void _openSources(MobileSourcesPage page) => unawaited(
-    shell.navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => page),
-    ),
-  );
+  void _openSources(MobileSourcesPage page) =>
+      unawaited(shell.pushPage((_) => page));
 
   /// The menu of [source] (a long press): removing a folder; editing and
   /// removing the server a source is of.
@@ -340,7 +338,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   ) async {
     final text = shell.localizations;
     final confirmed = await showDialog<bool>(
-      context: shell.navigatorKey.currentContext ?? context,
+      context: shell.dialogContext(context),
       builder: (context) => AlertDialog(
         content: Text(question),
         actions: [
@@ -390,7 +388,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   void _showArtwork(String title, ImageProvider image) => unawaited(
     showDialog<void>(
-      context: shell.navigatorKey.currentContext ?? context,
+      context: shell.dialogContext(context),
       builder: (context) => GestureDetector(
         onTap: () => Navigator.of(context).pop(),
         child: InteractiveViewer(

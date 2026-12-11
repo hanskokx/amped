@@ -40,6 +40,7 @@ import "mobile_presets.dart";
 import "mobile_saved_playlists.dart";
 import "mobile_sheets.dart";
 import "mobile_skins_page.dart";
+import "mobile_sources_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 import "mobile_window_state.dart";
@@ -657,18 +658,29 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     pages: {
       AppDestination.preferences: (_) => MobilePreferencesPage(shell: this),
       AppDestination.about: (_) => MobileAboutPage(shell: this),
+      AppDestination.skins: (_) => MobileSkinsPage(shell: this),
+      AppDestination.mediaSources: (_) => MobileSourcesPage(shell: this),
     },
   );
 
-  void showSkins() => _push((_) => MobileSkinsPage(shell: this));
+  void showSkins() => navigator.open(AppDestination.skins);
+
+  /// Opens a page that has more to say than a destination does (the server
+  /// to edit, the visualizer to set up), and completes when it is closed.
+  Future<void> pushPage(WidgetBuilder page) async {
+    await navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: page),
+    );
+  }
+
+  /// The context for a dialog or sheet over the page that is on top, [fallback]
+  /// when there is none.
+  BuildContext dialogContext(BuildContext fallback) =>
+      navigatorKey.currentContext ?? fallback;
 
   void showPreferences() => navigator.open(AppDestination.preferences);
 
-  void _push(WidgetBuilder page) {
-    unawaited(
-      navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: page)),
-    );
-  }
+  void _push(WidgetBuilder page) => unawaited(pushPage(page));
 
   // --- Files -------------------------------------------------------------
 

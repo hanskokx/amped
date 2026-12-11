@@ -36,6 +36,20 @@ void main() {
     expect(dialogs.closed, [AmpedDialog.preferences]);
   });
 
+  test("the skins and the media sources are pages of the preferences", () {
+    final dialogs = _Dialogs();
+    final told = <AppDestination>[];
+    final navigator = DesktopNavigator(dialogs, onOpen: told.add);
+
+    navigator
+      ..open(AppDestination.skins)
+      ..open(AppDestination.mediaSources);
+
+    // The window is told what to show before it opens.
+    expect(told, [AppDestination.skins, AppDestination.mediaSources]);
+    expect(dialogs.opened, [AmpedDialog.preferences, AmpedDialog.preferences]);
+  });
+
   test("a destination is open while its window is", () {
     final dialogs = _Dialogs();
     final navigator = DesktopNavigator(dialogs);

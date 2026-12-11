@@ -43,6 +43,29 @@ void main() {
     expect(navigator.isOpen(AppDestination.preferences), isTrue);
   });
 
+  testWidgets("the skins and the media sources are pages of their own", (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final pages = MobileNavigator(
+      navigator: () => key.currentState,
+      pages: {
+        AppDestination.skins: (_) => const Text("skins"),
+        AppDestination.mediaSources: (_) => const Text("sources"),
+      },
+    );
+
+    pages.open(AppDestination.skins);
+    await tester.pumpAndSettle();
+    expect(find.text("skins"), findsOneWidget);
+    expect(pages.isOpen(AppDestination.mediaSources), isFalse);
+
+    pages.close(AppDestination.skins);
+    pages.open(AppDestination.mediaSources);
+    await tester.pumpAndSettle();
+    expect(find.text("sources"), findsOneWidget);
+  });
+
   testWidgets("opening it again leaves the page that is there", (tester) async {
     await pumpApp(tester);
 

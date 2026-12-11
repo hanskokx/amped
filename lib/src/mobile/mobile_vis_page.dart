@@ -9,11 +9,7 @@ import "mobile_shell.dart";
 
 /// Shows [plugin]'s page. It needn't be the visualizer selected.
 Future<void> showVisPage(MobileShell shell, PresetVisPlugin plugin) async {
-  await shell.navigatorKey.currentState?.push(
-    MaterialPageRoute<void>(
-      builder: (_) => MobileVisPage(shell: shell, plugin: plugin),
-    ),
-  );
+  await shell.pushPage((_) => MobileVisPage(shell: shell, plugin: plugin));
 }
 
 /// What a visualizer says about itself, and its settings: the details beside

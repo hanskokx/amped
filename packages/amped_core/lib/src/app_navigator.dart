@@ -9,6 +9,12 @@ enum AppDestination {
 
   /// The about page, with the version and the bug report.
   about,
+
+  /// The skins: the installed ones, to pick from and add to.
+  skins,
+
+  /// The media sources: music on the device and the servers.
+  mediaSources,
 }
 
 /// How the app moves between flows. The app layer implements it for each

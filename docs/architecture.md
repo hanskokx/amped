@@ -451,13 +451,21 @@ and registers a spec for it, without touching a shared enum. The skinned dialogs
 
 `AppNavigator` (`packages/amped_core`) is how the app moves between flows
 without one flow knowing another's screens. It has `open`, `close` and
-`isOpen` for an `AppDestination` (today Preferences and About). The app layer
+`isOpen` for an `AppDestination` (today Preferences, About, Skins and Media
+Sources). The app layer
 implements it once per platform: `DesktopNavigator` opens a destination as a
 dialog window through `DialogManager`, and `MobileNavigator` pushes it as a page
 on the phone's navigator and remembers it, so opening it twice shows one page.
 `AmpedShell` and `MobileShell` each expose `navigator`, and the menus,
 shortcuts and hosts that used to open the dialogs by name ask it instead.
-More destinations are added as flows need to be started from another flow.
+On the desktop, Skins and Media Sources are pages of the Preferences window:
+`DesktopNavigator` tells the shell which page to show (`onOpen`) before it opens
+the window. On the phone each is a page of its own. A page that needs more than
+a destination says (the server to edit, the visualizer to set up, the full
+screen visualizer) goes through `MobileShell.pushPage`, and a dialog over the
+page on top through `MobileShell.dialogContext`, so only the shell holds the
+navigator key. More destinations are added as flows need to be started from
+another flow.
 
 ## `StartupRecovery` and `QuitSequence`
 
@@ -619,8 +627,6 @@ unit tests only.
   pubspec). Its pure parts have tests (TLV8, subtitle conversion, the HLS
   parser, `CastMedia`); the proxy, the sessions and discovery, which need
   sockets and devices, have none.
-- The other mobile pages (skins, sources, visualizer, file info) still use the
-  navigator key directly and are not `AppDestination`s yet.
 
 ## Phase 6: tests move to the package they test
 

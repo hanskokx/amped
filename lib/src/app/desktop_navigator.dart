@@ -5,19 +5,27 @@ import "dialog_manager.dart";
 
 /// The desktop's [AppNavigator]: each destination is a dialog window.
 class DesktopNavigator implements AppNavigator {
-  DesktopNavigator(this._dialogs);
+  DesktopNavigator(this._dialogs, {this.onOpen});
 
   final DialogManager _dialogs;
 
+  /// Told before a destination opens, so the window it is in can show the page
+  /// it is.
+  final void Function(AppDestination destination)? onOpen;
+
   static AmpedDialog _dialogOf(AppDestination destination) =>
       switch (destination) {
-        AppDestination.preferences => AmpedDialog.preferences,
+        AppDestination.preferences ||
+        AppDestination.skins ||
+        AppDestination.mediaSources => AmpedDialog.preferences,
         AppDestination.about => AmpedDialog.about,
       };
 
   @override
-  void open(AppDestination destination) =>
-      _dialogs.open(_dialogOf(destination));
+  void open(AppDestination destination) {
+    onOpen?.call(destination);
+    _dialogs.open(_dialogOf(destination));
+  }
 
   @override
   void close(AppDestination destination) =>

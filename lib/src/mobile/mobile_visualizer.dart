@@ -71,20 +71,12 @@ class MobileVisualizer with WidgetsBindingObserver {
   /// A double tap, the window's button or its menu asked for the whole screen.
   void _visChanged() {
     if (!shell.vis.fullscreen || _fullscreenOpen) return;
-    final navigator = shell.navigatorKey.currentState;
-    if (navigator == null) return;
     _fullscreenOpen = true;
     unawaited(
-      navigator
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) => _FullscreenVis(shell: shell),
-            ),
-          )
-          .whenComplete(() {
-            _fullscreenOpen = false;
-            shell.vis.setFullscreen(false);
-          }),
+      shell.pushPage((_) => _FullscreenVis(shell: shell)).whenComplete(() {
+        _fullscreenOpen = false;
+        shell.vis.setFullscreen(false);
+      }),
     );
   }
 
