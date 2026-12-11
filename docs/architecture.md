@@ -381,3 +381,11 @@ and a few callbacks (where to show a message, the navigator's context, how to
 play tracks); the shell keeps one-line delegates for the host methods.
 Still in `MobileShell`: saved playlists, device music and rating, the classic
 host's window state, and the menus.
+
+The second `MobileShell` piece is `MobileSavedPlaylists`
+(`lib/src/mobile/mobile_saved_playlists.dart`): saving the playlist under a
+name, loading a saved one back through a list file, renaming, importing a list
+file, and the name prompt. It takes the player and the store, and callbacks for
+messages, the navigator's context, going back to the player and opening the
+saved playlists page. The existing shell-level tests for these still pass
+through the shell's delegates.

@@ -34,11 +34,11 @@ import "eq_preview.dart";
 import "mobile_about_page.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
-import "mobile_files.dart";
 import "mobile_menu_sheet.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_presets.dart";
+import "mobile_saved_playlists.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
@@ -142,140 +142,50 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     );
   }
 
+  /// The saved playlists: saving, loading, renaming, importing.
+  late final MobileSavedPlaylists saving = MobileSavedPlaylists(
+    player: player,
+    playlists: savedPlaylists,
+    localizations: localizations,
+    showMessage: showMessage,
+    context: () => _context,
+    supportFolder: () => supportFolder(),
+    goHome: () => navigatorKey.currentState?.popUntil((route) => route.isFirst),
+    showPlaylists: () => _push((_) => MobilePlaylistsPage(shell: this)),
+  );
+
   /// Asks for a name, offering [value]; null when cancelled.
   Future<String?> askName(String title, String value) =>
-      _promptName(title, value);
+      saving.askName(title, value);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
   @override
-  Future<void> saveList() async {
-    if (player.playlist.isEmpty) {
-      showMessage(localizations.mobilePlaylistEmpty);
-      return;
-    }
-    final name = await _promptName(
-      localizations.mlPlaylistNamePrompt,
-      localizations.mlPlaylistDefaultName,
-    );
-    if (name != null) await savePlaylistAs(name);
-  }
+  Future<void> saveList() => saving.saveList();
 
   /// Saves the playlist as [name].
-  Future<void> savePlaylistAs(String name) async {
-    final replaced = [
-      for (final saved in savedPlaylists.playlists)
-        if (saved.name == name) saved.id,
-    ];
-    await savedPlaylists.create(name, [
-      for (final entry in player.playlist.entries)
-        SavedPlaylistItem(
-          entry.location,
-          title: entry.title,
-          duration: entry.duration,
-        ),
-    ]);
-    for (final id in replaced) {
-      await savedPlaylists.delete(id);
-    }
-    showMessage(localizations.mobilePlaylistSaved(name));
-  }
+  Future<void> savePlaylistAs(String name) => saving.saveAs(name);
 
   /// The saved playlists, to load one.
   @override
-  Future<void> loadList() async =>
-      _push((_) => MobilePlaylistsPage(shell: this));
+  Future<void> loadList() async => saving.showPlaylists();
 
   /// Puts [saved] in place of the playlist and goes back to the player.
-  Future<void> loadPlaylist(SavedPlaylist saved) async {
-    navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    final support = await supportFolder();
-    // Through a list file, which keeps the titles it was saved with.
-    final folder = await Directory(support).createTemp("amped-list");
-    try {
-      final path = "${folder.path}/list.m3u8";
-      await savedPlaylists.export(
-        SavedPlaylist(saved.id, saved.name, [
-          for (final item in saved.items)
-            SavedPlaylistItem(
-              relocatedLocation(item.location, support),
-              title: item.title,
-              duration: item.duration,
-            ),
-        ]),
-        path,
-      );
-      player.stop();
-      if (saved.items.isEmpty) {
-        player.playlist.clear();
-      } else {
-        await player.playlist.replace([path], trustListTitles: false);
-      }
-    } finally {
-      await folder.delete(recursive: true);
-    }
-  }
+  Future<void> loadPlaylist(SavedPlaylist saved) => saving.load(saved);
 
-  Future<void> renamePlaylist(SavedPlaylist saved) async {
-    final name = await _promptName(
-      localizations.mlRenamePlaylistTitle,
-      saved.name,
-    );
-    if (name != null) await savedPlaylists.rename(saved.id, name);
-  }
+  Future<void> renamePlaylist(SavedPlaylist saved) => saving.rename(saved);
 
   /// Keeps the playlist file at [path], called [fileName], as a saved
-  /// playlist and loads it (unless [load] is false). Of its entries, those
-  /// that can be reached from here are kept: addresses, and files the app can
-  /// read. Returns whether there were any.
+  /// playlist and loads it (unless [load] is false).
   Future<bool> importPlaylist(
     String path,
     String fileName, {
     bool load = true,
-  }) async {
-    final listed = await Playlist.readList(path);
-    final items = [
-      for (final item in listed)
-        if (item.location.contains("://") || File(item.location).existsSync())
-          SavedPlaylistItem(
-            item.location,
-            title: item.title,
-            duration: item.duration,
-          ),
-    ];
-    if (items.isEmpty) {
-      showMessage(localizations.mobileNothingInPlaylist);
-      return false;
-    }
-    final dot = fileName.lastIndexOf(".");
-    final saved = await savedPlaylists.create(
-      dot > 0 ? fileName.substring(0, dot) : fileName,
-      items,
-    );
-    if (load) await loadPlaylist(saved);
-    if (items.length < listed.length) {
-      showMessage(
-        localizations.mobileSkippedEntries(listed.length - items.length),
-      );
-    }
-    return true;
-  }
+  }) => saving.import(path, fileName, load: load);
 
   /// The app's own folder, where its files are.
   Future<String> Function() supportFolder = () async =>
       (await getApplicationSupportDirectory()).path;
-
-  Future<String?> _promptName(String title, String value) async {
-    final context = _context;
-    if (context == null) return null;
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _NameDialog(title: title, value: value, text: localizations),
-    );
-    final trimmed = name?.trim() ?? "";
-    return trimmed.isEmpty ? null : trimmed;
-  }
 
   /// What the app asks of the phone's system.
   final DeviceBridge bridge;
@@ -1253,72 +1163,3 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 }
 
 /// Asks for a name, offering [value] picked out so typing replaces it.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({
-    required this.title,
-    required this.value,
-    required this.text,
-  });
-
-  final String title;
-  final String value;
-  final AppLocalizations text;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.value,
-  );
-
-  final FocusNode _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_pickOut);
-  }
-
-  /// After the frame: taking the focus puts the cursor at the end.
-  void _pickOut() {
-    if (!_focus.hasFocus) return;
-    _focus.removeListener(_pickOut);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _name.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _name.text.length,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _name,
-      focusNode: _focus,
-      autofocus: true,
-      onSubmitted: (name) => Navigator.of(context).pop(name),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(widget.text.cancel),
-      ),
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(_name.text),
-        child: Text(widget.text.ok),
-      ),
-    ],
-  );
-}
