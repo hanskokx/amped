@@ -3,6 +3,7 @@ import "dart:ui";
 import "package:amped/src/app/amped_menus.dart";
 import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
+import "package:amped/src/app/window_hosts.dart";
 import "package:amped/src/features/preferences/preferences_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -28,7 +29,7 @@ class _NoWasabiHost implements WasabiHost {
 }
 
 /// Notes where Preferences was asked to open.
-class _Shell implements WindowsHost {
+class _Shell implements MenuBarShell, AppLibraryMenus {
   final List<Object?> opened = [];
 
   @override
@@ -56,7 +57,31 @@ class _Shell implements WindowsHost {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Only the app's own windows and dialogs, which is all that Exit asks of it.
+class _AppOnly implements AppMenus {
+  int quits = 0;
+
+  @override
+  final AppLocalizations localizations = lookupAppLocalizations(
+    const Locale("en"),
+  );
+
+  @override
+  Future<void> quit() async => quits++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test("a menu is built from only the part of the app it uses", () {
+    final shell = _AppOnly();
+
+    AmpedMenus.exit(shell).onSelected!();
+
+    expect(shell.quits, 1);
+  });
+
   test("the Skins menu opens each skin browser", () {
     final opened = <String>[];
     final items = SkinsMenu.items(

@@ -6,15 +6,15 @@ import "package:flutter/foundation.dart" show VoidCallback;
 import "package:window_dock/window_dock.dart";
 
 import "amped_menus.dart";
-import "menu_host.dart";
 import "tray_popup.dart";
+import "window_hosts.dart";
 
 /// What the tray asks of the app: its menus, built from the shell, and the
 /// windows it hides and shows.
 class ShellTrayHost implements TrayControllerHost {
   ShellTrayHost(this._shell, {required this.onChanged});
 
-  final WindowsHost _shell;
+  final TrayShell _shell;
 
   /// What is derived from the tray (the taskbar, the notifier, the video
   /// window) is worked out again.

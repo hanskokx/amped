@@ -45,7 +45,6 @@ import "dialog_registry.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
-import "menu_host.dart";
 import "modern_host.dart";
 import "modern_layouts.dart";
 import "modern_scripts.dart";
@@ -70,6 +69,7 @@ import "video_window.dart";
 import "vis_controller.dart";
 import "vis_studio.dart";
 import "window_geometry.dart";
+import "window_hosts.dart";
 import "window_openness.dart";
 import "window_state.dart";
 import "window_sync.dart";
@@ -82,7 +82,8 @@ const MethodChannel ampedChannel = MethodChannel("amped");
 ///
 /// The skinned windows are created lazily the first time they open and are
 /// hidden (not destroyed) when closed, so they reopen at their last rect.
-class AmpedShell extends ChangeNotifier implements WindowsHost {
+class AmpedShell extends ChangeNotifier
+    implements ClassicShell, ModernShell, MenuBarShell, TrayShell {
   AmpedShell._({
     required this.player,
     required this.skins,

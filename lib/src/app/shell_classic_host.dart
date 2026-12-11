@@ -8,13 +8,13 @@ import "package:window_dock/window_dock.dart";
 
 import "../player/player_state.dart";
 import "amped_menus.dart";
-import "menu_host.dart";
+import "window_hosts.dart";
 
 /// What the classic skin windows need from the app, over [WindowsHost].
 class ShellClassicHost implements ClassicHost {
   ShellClassicHost(this.shell);
 
-  final WindowsHost shell;
+  final ClassicShell shell;
 
   late final Listenable _changes = Listenable.merge([shell, shell.dock]);
 

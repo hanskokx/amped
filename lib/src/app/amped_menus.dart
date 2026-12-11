@@ -59,7 +59,7 @@ abstract final class AmpedMenus {
   /// The layouts the main window of a modern skin can take, to pick one from
   /// a menu: a skin's own mode button may be out of reach in a layout (a
   /// strip too small for it), and there would be no way back.
-  static List<NativeMenuItem> skinLayouts(MenuHost shell) {
+  static List<NativeMenuItem> skinLayouts(SkinMenus shell) {
     final modern = shell.skin.modern;
     final container = modern?.container(SkinWindow.main);
     if (modern == null || container == null || container.layouts.length < 2) {
@@ -138,7 +138,7 @@ abstract final class AmpedMenus {
   /// The Media Library's File menu (`ML_File` in the classic player's menus). The
   /// playlist entries work on the current playlist, the others fill the
   /// library.
-  static List<NativeMenuItem> mediaLibraryFile(MenuHost shell) =>
+  static List<NativeMenuItem> mediaLibraryFile(AppLibraryMenus shell) =>
       LibraryMenu.fileItems(
         localizations: shell.localizations,
         libraryOpen: shell.isOpen(SkinWindow.library),
@@ -153,7 +153,7 @@ abstract final class AmpedMenus {
 
   /// The Media Library's View menu (`ML_View`): clearing the library and
   /// its preferences.
-  static List<NativeMenuItem> mediaLibraryView(MenuHost shell) => [
+  static List<NativeMenuItem> mediaLibraryView(AppLibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.mlClearLibrary,
       enabled: !shell.library.isEmpty,
@@ -167,13 +167,13 @@ abstract final class AmpedMenus {
   ];
 
   /// The About entry.
-  static NativeMenuItem about(MenuHost shell) => NativeMenuItem(
+  static NativeMenuItem about(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.menuAmped,
     onSelected: () => shell.navigator.open(AppDestination.about),
   );
 
   /// The Report a bug entry: opens a new issue with the log filled in.
-  static NativeMenuItem reportBug(MenuHost shell) => NativeMenuItem(
+  static NativeMenuItem reportBug(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.aboutReportBug,
     onSelected: () => unawaited(
       shell.requests.reportBug(locale: shell.localizations.localeName),
@@ -181,13 +181,13 @@ abstract final class AmpedMenus {
   );
 
   /// The Exit entry.
-  static NativeMenuItem exit(MenuHost shell) => NativeMenuItem(
+  static NativeMenuItem exit(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.exit,
     onSelected: () => unawaited(shell.quit()),
   );
 
   /// The "Play" submenu of the main menu: open a file, URL or folder.
-  static List<NativeMenuItem> openMedia(MenuHost shell) => [
+  static List<NativeMenuItem> openMedia(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.file,
       shortcut: "L",
@@ -216,7 +216,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The main menu's window entries.
-  static List<NativeMenuItem> windows(MenuHost shell) => [
+  static List<NativeMenuItem> windows(AppSkinMenus shell) => [
     for (final (window, _) in _menuWindows) windowToggle(shell, window),
     // The panels the active modern skin brings of its own.
     for (final (window, container) in shell.skin.windows)
@@ -228,7 +228,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The entry that opens or closes [window].
-  static NativeMenuItem windowToggle(MenuHost shell, SkinWindow window) {
+  static NativeMenuItem windowToggle(AppMenus shell, SkinWindow window) {
     String? shortcut;
     for (final (w, s) in _menuWindows) {
       if (w == window) shortcut = s;
@@ -242,7 +242,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Playback submenu.
-  static List<NativeMenuItem> playback(MenuHost shell) {
+  static List<NativeMenuItem> playback(MediaMenus shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
@@ -290,7 +290,7 @@ abstract final class AmpedMenus {
 
   /// The Cast submenu: the devices to play what is playing on, or the way
   /// back while it plays on one.
-  static NativeMenuItem cast(MenuHost shell) {
+  static NativeMenuItem cast(MediaMenus shell) {
     final player = shell.player;
     return CastMenu.item(
       localizations: shell.localizations,
@@ -306,7 +306,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Options menu (also the clutterbar "O" button).
-  static List<NativeMenuItem> options(MenuHost shell) {
+  static List<NativeMenuItem> options(AppSkinMenus shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
@@ -368,7 +368,7 @@ abstract final class AmpedMenus {
   /// The options the active modern skin's scripts add to the Options menu,
   /// below a separator (`MenuActions::installSkinOptions`), such as the classic player
   /// Modern's "Animate Config Drawer"; empty for other skins.
-  static List<NativeMenuItem> skinOptions(MenuHost shell) {
+  static List<NativeMenuItem> skinOptions(SkinMenus shell) {
     final scripts = shell.wasabiScripts;
     if (scripts == null) return const [];
     final options = scripts.skinOptions;
@@ -425,7 +425,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Skins submenu.
-  static List<NativeMenuItem> skins(MenuHost shell) => SkinsMenu.items(
+  static List<NativeMenuItem> skins(SkinMenus shell) => SkinsMenu.items(
     localizations: shell.localizations,
     skins: shell.skins,
     skin: shell.skin,
@@ -434,7 +434,7 @@ abstract final class AmpedMenus {
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
   );
 
-  static List<NativeMenuItem> colorThemes(MenuHost shell) =>
+  static List<NativeMenuItem> colorThemes(SkinMenus shell) =>
       SkinsMenu.colorThemes(
         localizations: shell.localizations,
         skin: shell.skin,
@@ -444,17 +444,17 @@ abstract final class AmpedMenus {
   /// The mini-player at the top of the tray menu: a card on macOS, where a
   /// menu can hold a view; the popup that opens on a click shows it
   /// elsewhere, and text rows stand in where there is none.
-  static List<NativeMenuItem> miniPlayer(MenuHost shell) {
+  static List<NativeMenuItem> miniPlayer(TrayMenus shell) {
     if (!Platform.isMacOS && shell.trayPopup.available) return const [];
     return _miniPlayerItems(shell, asCard: Platform.isMacOS);
   }
 
   /// What the tray popup shows, or null with the mini-player turned off.
-  static NativePlayerCard? miniPlayerCard(MenuHost shell) =>
+  static NativePlayerCard? miniPlayerCard(TrayMenus shell) =>
       _miniPlayerItems(shell, asCard: true).firstOrNull?.card;
 
   static List<NativeMenuItem> _miniPlayerItems(
-    MenuHost shell, {
+    TrayMenus shell, {
     required bool asCard,
   }) {
     final options = shell.trayMiniPlayer;
@@ -508,7 +508,7 @@ abstract final class AmpedMenus {
   }
 
   /// The tray menu (taskbar, launcher, dock).
-  static List<NativeMenuItem> dock(MenuHost shell) {
+  static List<NativeMenuItem> dock(DockMenus shell) {
     final player = shell.player;
     return [
       ...miniPlayer(shell),
@@ -656,7 +656,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Equalizer presets button menu (`Eq.cpp`).
-  static List<NativeMenuItem> eqPresets(MenuHost shell) {
+  static List<NativeMenuItem> eqPresets(AppLibraryMenus shell) {
     return [
       NativeMenuItem(
         label: shell.localizations.load,
@@ -718,7 +718,7 @@ abstract final class AmpedMenus {
 
   /// The playlist's per-track menu (right-click in the list; the original's
   /// "Context" menu).
-  static List<NativeMenuItem> playlistContext(MenuHost shell) {
+  static List<NativeMenuItem> playlistContext(AppLibraryMenus shell) {
     final playlist = shell.player.playlist;
     final selected = playlist.selected;
     final hasSelection = selected.isNotEmpty;
@@ -777,7 +777,7 @@ abstract final class AmpedMenus {
   }
 
   /// The playlist ADD button's menu (right-click).
-  static List<NativeMenuItem> playlistAdd(MenuHost shell) => [
+  static List<NativeMenuItem> playlistAdd(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.addFiles,
       shortcut: "L",
@@ -796,7 +796,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The playlist LIST button's menu (right-click).
-  static List<NativeMenuItem> playlistList(MenuHost shell) => [
+  static List<NativeMenuItem> playlistList(LibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.openPlaylist,
       shortcut: "Ctrl+O",
@@ -830,7 +830,7 @@ abstract final class AmpedMenus {
   /// The video's menu (right-click on the picture, the Video window's misc
   /// button): the audio and subtitle tracks, fullscreen, the classic
   /// window's zoom and always on top.
-  static List<NativeMenuItem> video(MenuHost shell) {
+  static List<NativeMenuItem> video(MediaSkinMenus shell) {
     final l = shell.localizations;
     final playing = shell.player.videoPlaying;
     // The zoom buttons are the classic skin's; a modern skin has its own.
@@ -867,7 +867,7 @@ abstract final class AmpedMenus {
   }
 
   /// The audio and subtitle tracks of the playing video, and fullscreen.
-  static List<NativeMenuItem> videoTracks(MenuHost shell) {
+  static List<NativeMenuItem> videoTracks(MediaMenus shell) {
     final l = shell.localizations;
     final video = shell.player.video;
     final audio = video?.audioTracks ?? const <TrackOption>[];
@@ -920,7 +920,7 @@ abstract final class AmpedMenus {
   }
 
   static List<NativeMenuItem> albumArt(
-    MenuHost shell, {
+    MediaMenus shell, {
     required bool lockAspect,
   }) {
     final localizations = shell.localizations;
@@ -987,7 +987,7 @@ abstract final class AmpedMenus {
 
   /// The visualization menu (clutterbar \"V\" button). The analyzer is
   /// simulated, so its modes are placeholders.
-  static List<NativeMenuItem> visualization(MenuHost shell) =>
+  static List<NativeMenuItem> visualization(VisMenus shell) =>
       VisualizationMenu.items(
         localizations: shell.localizations,
         onToggle: shell.toggleVisPlugin,
@@ -996,7 +996,7 @@ abstract final class AmpedMenus {
 
   /// The options menu of a classic skin's visualization window: the
   /// Visualization menu with the module navigation of the classic player's base skin.
-  static List<NativeMenuItem> visualizerOptions(MenuHost shell) =>
+  static List<NativeMenuItem> visualizerOptions(VisMenus shell) =>
       VisualizationMenu.options(
         localizations: shell.localizations,
         vis: shell.vis,

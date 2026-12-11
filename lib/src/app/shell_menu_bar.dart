@@ -11,14 +11,14 @@ import "package:flutter/services.dart";
 
 import "amped_menus.dart";
 import "amped_shell.dart";
-import "menu_host.dart";
+import "window_hosts.dart";
 
 /// The native menu bar (macOS) and tray's side of the shell: what its items
 /// ask the app to do, and what the shell tells it to show.
 class ShellMenuBar {
   ShellMenuBar(this.shell);
 
-  final WindowsHost shell;
+  final MenuBarShell shell;
 
   Future<dynamic> handleCall(MethodCall call) async {
     switch (call.method) {

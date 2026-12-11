@@ -1,7 +1,3 @@
-import "dart:ui" show Offset, Size;
-
-import "package:amped_classic_skin/amped_classic_skin.dart"
-    show PlaylistNavigator;
 import "package:amped_core/amped_core.dart" show AppNavigator;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -12,48 +8,70 @@ import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:flutter/foundation.dart" show Listenable, ValueNotifier;
-import "package:window_dock/window_dock.dart";
 
 import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
 import "../player/album_art.dart";
-import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "cover_art.dart";
 import "dialog_manager.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
-import "modern_video.dart";
-import "now_playing.dart";
-import "shell_classic_host.dart";
 import "tray_popup.dart";
-import "vis_controller.dart";
-import "window_state.dart";
 
-/// What the app's menus ask of the app: the services they read and the few
-/// window and dialog actions they start. The shell answers it today; the
-/// services it is made of replace it as the shell is taken apart.
-abstract interface class MenuHost {
-  // What the menus read.
+/// What every menu reads: its words and the player.
+abstract interface class MenuBase {
   AppLocalizations get localizations;
   PlayerState get player;
+}
+
+/// The app's own windows and dialogs, and the ways to move between them.
+abstract interface class AppMenus implements MenuBase {
+  DialogRequests get requests;
+  NotificationsBloc get notifications;
+
+  /// How the app moves to its preferences and its about page.
+  AppNavigator get navigator;
+
+  bool isOpen(SkinWindow window);
+  void setOpen(SkinWindow window, bool open);
+  void toggle(SkinWindow window);
+  void openPresets(PresetsMode mode, {bool autoLoad = false});
+  void showPreferences([PreferencesPage? page]);
+  Future<void> quit();
+}
+
+/// The media library, the files that are opened, and the lists.
+abstract interface class LibraryMenus implements MenuBase {
+  FileActions get files;
+  LibraryActions get libraryActions;
+  MediaLibrary get library;
+  Ratings get ratings;
+  SavedPlaylists get savedPlaylists;
+}
+
+/// The skin, its color themes and options, and the skin browsers.
+abstract interface class SkinMenus implements MenuBase {
   Skin get skin;
   SkinManager get skins;
   WasabiHost get wasabiHost;
   WasabiScriptRuntime? get wasabiScripts;
-  VisHost get vis;
-  NotificationsBloc get notifications;
-  MediaLibrary get library;
-  Ratings get ratings;
-  SavedPlaylists get savedPlaylists;
-  VideoCastController get chromecast;
-  NowPlayingArt get albumArt;
-  CoverArt get covers;
-  bool get albumArtLockAspect;
 
-  // The tray.
+  bool switchModernLayout(SkinWindow window, String? name);
+  void openSkinBrowser();
+  void openOnlineSkinBrowser();
+}
+
+abstract interface class VisMenus implements MenuBase {
+  VisHost get vis;
+
+  void toggleVisPlugin();
+  void selectVisPlugin();
+}
+
+/// The system tray and what its menu and mini player show.
+abstract interface class TrayMenus implements MenuBase {
   TrayPopup get trayPopup;
   TrayArtwork get trayArtwork;
   TrayMiniPlayerPrefs get trayMiniPlayer;
@@ -63,65 +81,40 @@ abstract interface class MenuHost {
   /// The accent color (ARGB) of the active skin's theme.
   int get skinAccent;
 
-  // What they start.
-  FileActions get files;
-  LibraryActions get libraryActions;
-  DialogRequests get requests;
+  void toggleTrayWindows();
+}
+
+/// Video, casting and the album art.
+abstract interface class MediaMenus implements MenuBase {
+  VideoCastController get chromecast;
+  NowPlayingArt get albumArt;
+  CoverArt get covers;
+  bool get albumArtLockAspect;
   DialogManager get dialogManager;
 
-  /// How the app moves to its preferences and its about page.
-  AppNavigator get navigator;
-
-  bool isOpen(SkinWindow window);
-  void setOpen(SkinWindow window, bool open);
-  void toggle(SkinWindow window);
-  bool switchModernLayout(SkinWindow window, String? name);
-  void openPresets(PresetsMode mode, {bool autoLoad = false});
-  void showPreferences([PreferencesPage? page]);
-  void openSkinBrowser();
-  void openOnlineSkinBrowser();
-  void toggleVisPlugin();
-  void selectVisPlugin();
   void zoomVideo(double zoom);
   void toggleVideoFullscreen();
   void toggleAlbumArtLockAspect();
-  void toggleTrayWindows();
   Future<void> castTo(CastTarget target);
-  Future<void> quit();
 }
 
-/// What the three window adapters (`ShellClassicHost`, `ShellWasabiHost` and
-/// `ShellMenuBar`) ask of the app, on top of what the menus do.
-abstract interface class WindowsHost implements MenuHost, Listenable {
-  ShellClassicHost get classic;
-  DockManager<SkinWindow> get dock;
-  WindowState get windowState;
-  ModernVideo get modernVideo;
-  NowPlaying get nowPlaying;
-  OnlineArt get onlineArt;
-  VisController get visualization;
-  LibrarySourceManager get sources;
-  ValueNotifier<String?> get songTitleOverride;
-  PlaylistNavigator? get playlistNavigator;
-  set playlistNavigator(PlaylistNavigator? value);
+/// What the menus that mix two kinds of thing ask of the app.
+abstract interface class AppLibraryMenus implements AppMenus, LibraryMenus {}
 
-  bool get isMinimized;
-  bool get mainIsCompanion;
-  bool get videoFullscreen;
-  bool isShaded(SkinWindow window);
+abstract interface class AppSkinMenus implements AppMenus, SkinMenus {}
 
-  void activateApplication();
-  void clickClassicVis();
-  void closeMainWindow();
-  bool holdQuit();
-  void minimize();
-  void refreshSystemTrayMenu();
-  void resize(SkinWindow window, Size size);
-  void resizeModern(String containerId, WasabiLayout layout, Size size);
-  void showFromTray();
-  void showMainMenu();
-  void showMenu(List<NativeMenuItem> items, Offset? position);
-  Offset toGlobal(SkinWindow window, Offset skinPoint);
-  void toggleShade(SkinWindow window);
-  void zoomModernVideo(double zoom);
-}
+abstract interface class MediaSkinMenus implements MediaMenus, SkinMenus {}
+
+abstract interface class DockMenus implements AppMenus, SkinMenus, TrayMenus {}
+
+/// Everything the menus ask of the app: the services they read and the few
+/// window and dialog actions they start. Each menu asks only for the kinds it
+/// uses, so a test gives it only those; this is for the ones that build
+/// the others.
+abstract interface class MenuHost
+    implements
+        AppLibraryMenus,
+        AppSkinMenus,
+        MediaSkinMenus,
+        DockMenus,
+        VisMenus {}

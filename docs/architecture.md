@@ -318,18 +318,26 @@ Options, Playback, the dock and tray menus, Video and album art.
 The menus that stay in the app (`AmpedMenus`: Main, Options, Playback, dock,
 tray, Video, album art) compose the player, the windows, the tray and the
 dialogs, so they cannot live in one feature. They no longer take `AmpedShell`.
-They take `MenuHost` (`lib/src/app/menu_host.dart`), the 40 or so members they
-read or start, grouped by what they are. The shell implements it for now;
-as the shell is taken apart, the services it is made of implement the parts
-and `MenuHost` shrinks. It is also the list of what the shell's window, tray
-and dialog code still has to hand over, which is the work of the next slices.
+They take the part of the app they use, not the whole of it
+(`lib/src/app/menu_host.dart`). The members they read or start are grouped by
+what they are, each group an interface: `AppMenus` (the windows, dialogs and
+navigation), `LibraryMenus` (files, the library, ratings, lists), `SkinMenus`,
+`VisMenus`, `TrayMenus` and `MediaMenus` (video, casting, album art). All of
+them extend `MenuBase`, the words and the player. A menu that mixes two kinds
+takes a small named pair (`AppLibraryMenus`, `AppSkinMenus`, `MediaSkinMenus`,
+`DockMenus`), and only the menus that build the others (`AmpedMenus.main` and
+`skinMenu`) take `MenuHost`, which is all of them together. A test of one menu
+fakes only its group. The shell implements them all for now; as it is taken
+apart, the services it is made of implement the parts.
 
-`WindowsHost` extends it with what the three window adapters need:
-`ShellClassicHost`, `ShellWasabiHost` and `ShellMenuBar` take it instead of
-`AmpedShell`. It adds the dock and window state, the minimize, resize and
-shade actions, the main menu, and the tray's show action. No class in `lib`
-names `AmpedShell` as a parameter type for these any more, and the tests'
-fakes implement `WindowsHost`, so no test fakes the whole shell.
+The window adapters take their own contract each, in `window_hosts.dart`, on top
+of the menus they open: `ClassicShell` for `ShellClassicHost`, `ModernShell` for
+`ShellWasabiHost`, `MenuBarShell` for `ShellMenuBar` and `TrayShell` for
+`ShellTrayHost`. They add the dock and window state, the minimize, resize and
+shade actions, the main menu, and the tray's show action, each only to the
+adapter that uses it. `AmpedShell` implements the four. No class in `lib` names
+`AmpedShell` as a parameter type for these, and the tests' fakes implement just
+the contract they run against, so no test fakes the whole shell.
 
 ### The tray leaves the shell
 
@@ -340,8 +348,8 @@ a `ChangeNotifier` over the `SystemTrayBloc` (what the user wants) that owns
 the icon and the hidden state. It asks the app for the little it cannot do
 itself through `TrayControllerHost`: build the menus, open the popup, hide and
 show the windows. `ShellTrayHost` answers that from the shell. The shell keeps
-one-line delegates (`trayActive`, `showFromTray`, ...) so `MenuHost` and
-`WindowsHost` did not change; they will point at `tray` directly as those
+one-line delegates (`trayActive`, `showFromTray`, ...) for the contracts of the
+menus and window adapters; they will point at `tray` directly as those
 contracts shrink.
 
 ### The windows leave the shell, one cohesive piece at a time
@@ -485,7 +493,7 @@ another layout, windowshade, and the scale of the main window. What it can't
 know, such as the cover's shape or the player's shade flag, it is given as
 callbacks. The shell keeps `resizeModern`, `switchModernLayout`,
 `toggleShade`, `scaleMainTo` and `setMainScale` as one-line delegates for
-`MenuHost` and the windows.
+the menus and the windows.
 
 ## `SongTitleNotices`
 
@@ -516,8 +524,8 @@ Three more pieces left `AmpedShell`.
   open, shows and hides the rest, sizes them, follows a new UI scale and sets
   every window's flags.
 
-The shell builds each and keeps one-line delegates for `MenuHost` and
-`WindowsHost`.
+The shell builds each and keeps one-line delegates for the menu and window
+contracts.
 
 The sixth `MobileShell` piece is `MobileSheets`
 (`lib/src/mobile/mobile_sheets.dart`): the file info of the picked tracks, one
@@ -547,10 +555,10 @@ left in them is what a composition root is for:
 - **Wiring.** `_init`, `load` and `dispose` start the pieces in order and
   listen to the few changes that touch several of them (`_onPlayerChanged`,
   `_onScriptsChanged`).
-- **Host contracts.** `MenuHost`, `WindowsHost`, `ClassicHost` and the modern
-  skins' host still list members of the shell, as one-line `@override`
-  delegates to the piece that owns the work. Narrowing those contracts to the
-  pieces themselves is a later slice; it changes callers, not behavior.
+- **Host contracts.** The menu and window contracts are narrow now (see "The
+  menu contract"), but the shell still implements each member as a one-line
+  `@override` delegate to the piece that owns the work. Pointing the contracts
+  at the pieces themselves is a later slice; it changes callers, not behavior.
 
 A new feature adds a field and, at most, a delegate. Logic does not go in the
 shell: if it needs more than a few lines it is a piece with its own test.
@@ -610,7 +618,6 @@ unit tests only.
   pubspec). Its pure parts have tests (TLV8, subtitle conversion, the HLS
   parser, `CastMedia`); the proxy, the sessions and discovery, which need
   sockets and devices, have none.
-- `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
   navigator key directly and are not `AppDestination`s yet.
