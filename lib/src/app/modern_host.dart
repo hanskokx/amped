@@ -775,7 +775,7 @@ class ShellWasabiHost implements WasabiHost {
   int get playlistLength => shell.player.playlist.length;
 
   @override
-  String playlistTitle(int index) => shell.player.playlist.entries[index].title;
+  String playlistTitle(int index) => shell.player.playlist.entryAt(index).title;
 
   @override
   int get currentTrackRating => switch (shell.player.playlist.currentEntry) {
@@ -792,24 +792,24 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   int playlistItemRating(int index) =>
-      shell.ratings.ratingOf(shell.player.playlist.entries[index].location);
+      shell.ratings.ratingOf(shell.player.playlist.entryAt(index).location);
 
   @override
   void ratePlaylistItem(int index, int stars) => unawaited(
-    shell.ratings.rate([shell.player.playlist.entries[index].location], stars),
+    shell.ratings.rate([shell.player.playlist.entryAt(index).location], stars),
   );
 
   @override
   int playlistItemLengthMs(int index) =>
-      shell.player.playlist.entries[index].duration?.inMilliseconds ?? -1;
+      shell.player.playlist.entryAt(index).duration?.inMilliseconds ?? -1;
 
   @override
   String playlistLocation(int index) =>
-      shell.player.playlist.entries[index].location;
+      shell.player.playlist.entryAt(index).location;
 
   @override
   String playlistMetadata(int index, String name) =>
-      _metadata(shell.player.playlist.entries[index], name);
+      _metadata(shell.player.playlist.entryAt(index), name);
 
   @override
   void removePlaylistItem(int index) => shell.player.playlist.removeAt({index});
@@ -870,8 +870,7 @@ class ShellWasabiHost implements WasabiHost {
   int get playlistCurrent => shell.player.playlist.current;
 
   @override
-  bool isPlaylistSelected(int index) =>
-      shell.player.playlist.selected.contains(index);
+  bool isPlaylistSelected(int index) => shell.player.playlist.isSelected(index);
 
   /// The anchor of Shift-click range selections.
   int? _selectionAnchor;

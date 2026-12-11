@@ -505,4 +505,18 @@ void main() {
     // when the current one's tags arrived.
     expect(previousWaited, isTrue);
   });
+
+  test("entryAt and isSelected read one index without a copy", () async {
+    final names = [
+      for (final n in ["a", "b", "c"]) file("$n.mp3"),
+    ];
+    final playlist = Playlist();
+    await playlist.add(names);
+    playlist.select({2});
+
+    expect(playlist.entryAt(1).location, names[1]);
+    expect(playlist.entryAt(1), same(playlist.entries[1]));
+    expect(playlist.isSelected(2), isTrue);
+    expect(playlist.isSelected(0), isFalse);
+  });
 }

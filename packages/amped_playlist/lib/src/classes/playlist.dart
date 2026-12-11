@@ -172,6 +172,15 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   @override
   List<PlaylistEntry> get entries => List.unmodifiable(_entries);
 
+  /// The entry at [index], without copying the whole list as [entries] does.
+  /// Anything that visits entries one index at a time (the modern skins ask
+  /// for every entry on each rebuild) must use this, or it costs a copy of
+  /// the playlist per entry.
+  PlaylistEntry entryAt(int index) => _entries[index];
+
+  /// Whether the entry at [index] is selected, without copying [selected].
+  bool isSelected(int index) => _selected.contains(index);
+
   @override
   int get length => _entries.length;
 

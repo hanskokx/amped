@@ -85,13 +85,17 @@ abstract final class SkinPreviewRenderer {
       if (controller.failed) return null;
       // Scripts lay things out as they start; give them time to finish.
       const step = Duration(milliseconds: 300);
+      // Not Priority.idle: the scheduler holds those back while any animation
+      // runs (the player's own do, all the time), and while a task is held
+      // back it re-posts its event-loop callback without pause, which keeps a
+      // core at 100% until the animation stops.
       for (var i = 0; i < settle.inMilliseconds ~/ step.inMilliseconds; i++) {
         await whenIdle?.call();
-        await SchedulerBinding.instance.scheduleTask(pump, Priority.idle);
+        await SchedulerBinding.instance.scheduleTask(pump, Priority.animation);
         await Future<void>.delayed(step);
       }
       await whenIdle?.call();
-      await SchedulerBinding.instance.scheduleTask(pump, Priority.idle);
+      await SchedulerBinding.instance.scheduleTask(pump, Priority.animation);
       final image = await boundary.toImage(pixelRatio: scale);
       final data = await image.toByteData();
       final trimmed = data == null

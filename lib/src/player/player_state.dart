@@ -728,7 +728,7 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
     if (handler != null && index >= 0 && index < playlist.length) {
       final request = _playRequest;
       unawaited(
-        handler(playlist.entries[index], index).then((handled) {
+        handler(playlist.entryAt(index), index).then((handled) {
           // Another track was chosen while it asked.
           if (request != _playRequest) return;
           if (!handled) _playNextAfter(index);
@@ -836,8 +836,8 @@ class PlayerState extends ArcaneService implements ClassicPlayer {
     final next = _nextAfterTrack();
     if (next < 0) return false;
     // A video's sound does not pass through SoLoud, so it cannot fade.
-    if (Playlist.isVideo(playlist.entries[next].location) ||
-        SourceLocation.playsInVideoEngine(playlist.entries[next].location)) {
+    if (Playlist.isVideo(playlist.entryAt(next).location) ||
+        SourceLocation.playsInVideoEngine(playlist.entryAt(next).location)) {
       return false;
     }
     // The new request supersedes the fading track's end report.
