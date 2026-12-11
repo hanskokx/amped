@@ -7,7 +7,6 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Bridge extends DeviceBridge {
   bool allowed = true;
@@ -25,7 +24,6 @@ class _Bridge extends DeviceBridge {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     Playlist.takesSystemAudio = true;
   });
   tearDown(() => Playlist.takesSystemAudio = false);

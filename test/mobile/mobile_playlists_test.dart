@@ -13,7 +13,6 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -37,7 +36,6 @@ void main() {
       await injector.unregister<KeyValueStore>();
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     Playlist.takesSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");

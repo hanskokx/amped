@@ -8,7 +8,6 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Sources implements LibrarySourceManager {
   final Set<String> books = {};
@@ -77,7 +76,6 @@ void main() {
   late MobilePlaybackSources playback;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     sources = _Sources();
     ratings = _Ratings();

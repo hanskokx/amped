@@ -2,12 +2,12 @@ import "dart:async";
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart" show listEquals;
 import "package:flutter/rendering.dart" show OrdinalSortKey;
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// The saved settings of the menu guide's earlier releases.
 class MobileMenuGuideMigrations implements SettingsMigrations {
@@ -219,8 +219,10 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    _seen.addAll(prefs.getStringList(MobileMenuGuide.seenStepsKey) ?? []);
+    _seen.addAll(
+      injector<KeyValueStore>().getStringList(MobileMenuGuide.seenStepsKey) ??
+          [],
+    );
     if (!mounted || _replayed) return;
     final pending = [
       for (final step in _Step.values)
@@ -329,11 +331,9 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   void _markSeen(Iterable<_Step> steps) {
     _seen.addAll(steps.map((step) => step.id));
     unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setStringList(
-          MobileMenuGuide.seenStepsKey,
-          _seen.toList(),
-        ),
+      injector<KeyValueStore>().setStringList(
+        MobileMenuGuide.seenStepsKey,
+        _seen.toList(),
       ),
     );
   }

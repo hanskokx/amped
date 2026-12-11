@@ -14,7 +14,6 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -352,9 +351,8 @@ void main() {
       if (injector.isRegistered<KeyValueStore>()) {
         await injector.unregister<KeyValueStore>();
       }
-      injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-      SharedPreferences.setMockInitialValues({});
       settings = MemoryKeyValueStore();
+      injector.registerSingleton<KeyValueStore>(settings);
       text = await AppLocalizations.delegate.load(const Locale("en"));
       skin = await loadBaseSkin();
       shell = makeShell(skin);
@@ -1132,9 +1130,7 @@ void main() {
     });
 
     test("a saved arrangement that can't be read is forgotten", () async {
-      SharedPreferences.setMockInitialValues({
-        WindowStack.prefsKey: "not an arrangement",
-      });
+      await settings.setString(WindowStack.prefsKey, "not an arrangement");
       final stack = WindowStack();
       await stack.load();
       expect(stack.columns, WindowStack.defaultColumns);

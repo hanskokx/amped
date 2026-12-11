@@ -64,6 +64,7 @@ abstract final class DesktopServices {
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
           player: player,
+          store: injector<KeyValueStore>(),
           library: library,
           videoLibrary: videoLibrary,
           savedPlaylists: savedPlaylists,

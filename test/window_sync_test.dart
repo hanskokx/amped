@@ -18,7 +18,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiScriptRuntime;
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 final class _Classic extends Skin {
@@ -167,12 +166,13 @@ void main() {
 
   late PlayerState player;
   late _WindowState windowState;
+  late KeyValueStore settings;
   late _Dock dock;
   late _Windows windows;
   late WindowSync sync;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     windowState = _WindowState(player);
     dock = _Dock();
@@ -186,6 +186,7 @@ void main() {
       geometry: _Geometry(),
       dialogs: _Dialogs(),
       openness: WindowOpenness(
+        store: settings,
         player: player,
         modernVideo: _Video(),
         visualization: _Vis(),

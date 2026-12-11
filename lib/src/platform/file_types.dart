@@ -1,11 +1,12 @@
 import "dart:ffi";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:ffi/ffi.dart";
 import "package:flutter/services.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 import "legacy_data.dart";
 
@@ -56,15 +57,15 @@ Future<void> registerFileTypes() async {
       ? linuxLaunchPath(Platform.resolvedExecutable, Platform.environment)
       : Platform.resolvedExecutable;
   final marker = "$_registrationVersion $executable";
-  final prefs = await SharedPreferences.getInstance();
-  if (prefs.getString("amped.file_types") == marker) return;
+  final KeyValueStore store = injector<KeyValueStore>();
+  if (store.getString("amped.file_types") == marker) return;
   try {
     if (Platform.isWindows) {
       _registerWindows(executable);
     } else {
       await _registerLinux(executable);
     }
-    await prefs.setString("amped.file_types", marker);
+    await store.setString("amped.file_types", marker);
   } on Object catch (error) {
     Arcane.log(
       "Could not register file types",

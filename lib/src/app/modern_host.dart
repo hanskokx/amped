@@ -10,13 +10,13 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart" show HardwareKeyboard;
 import "package:flutter/widgets.dart" show PointerDownEvent, Size;
-import "package:shared_preferences/shared_preferences.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -76,7 +76,7 @@ class ShellWasabiHost implements WasabiHost {
   final WindowsHost shell;
 
   /// Where skin scripts keep their settings; loaded before scripts start.
-  SharedPreferences? prefs;
+  KeyValueStore? prefs;
 
   /// Settings written before [prefs] was loaded, or when it is missing.
   final Map<String, String> _private = {};

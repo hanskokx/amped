@@ -15,7 +15,6 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -45,7 +44,6 @@ void main() {
       await injector.unregister<KeyValueStore>();
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(

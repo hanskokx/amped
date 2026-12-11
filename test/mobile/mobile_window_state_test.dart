@@ -7,7 +7,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Skins implements SkinManager {
   @override
@@ -20,14 +19,16 @@ void main() {
   late PlayerState player;
   late int changes;
   late MobileWindowState state;
+  late KeyValueStore settings;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    settings = MemoryKeyValueStore();
+    player = PlayerState(store: settings, engine: AudioEngine());
     changes = 0;
     state = MobileWindowState(
       player: player,
       skins: _Skins(),
+      store: settings,
       changed: () => changes++,
     );
   });
@@ -71,6 +72,7 @@ void main() {
     final again = MobileWindowState(
       player: player,
       skins: _Skins(),
+      store: settings,
       changed: () {},
     );
     await again.load();

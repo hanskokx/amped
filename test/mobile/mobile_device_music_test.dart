@@ -6,7 +6,6 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Bridge implements DeviceBridge {
   int asked = 0;
@@ -34,7 +33,6 @@ void main() {
   late MobileDeviceMusic device;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     bridge = _Bridge();
     needed = 0;
     device = MobileDeviceMusic(

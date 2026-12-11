@@ -22,7 +22,6 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -141,8 +140,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     LaunchRequest? launch,
     SingleInstance? instance,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await WindowState.loadSaved(injector<KeyValueStore>());
+    final KeyValueStore store = injector<KeyValueStore>();
+    final saved = await WindowState.loadSaved(store);
     final skinRegistry = await SkinRegistry.load(
       await SkinManager.skinsDirectory(),
     );
@@ -155,8 +154,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       savedSizes: saved.sizes,
       launch: launch,
       instance: instance,
-      thingerOpen: prefs.getBool(WindowOpenness.thingerOpenKey),
-      albumArtLockAspect: prefs.getBool(_albumArtLockAspectKey) ?? true,
+      thingerOpen: store.getBool(WindowOpenness.thingerOpenKey),
+      albumArtLockAspect: store.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
     );
     shell.skinInstaller.remakePreviewsLater();
@@ -175,7 +174,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
         miniPlayer: TrayMiniPlayerPrefs.load(injector<KeyValueStore>()),
       ),
     );
-    shell.dialogManager.restore(prefs);
+    shell.dialogManager.restore();
     shell._init();
     return shell;
   }
@@ -294,6 +293,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   /// Which of the player's windows are open, and how each is opened.
   late final WindowOpenness windowOpenness = WindowOpenness(
+    store: injector<KeyValueStore>(),
     player: player,
     modernVideo: modernVideo,
     visualization: visualization,
@@ -561,8 +561,9 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   void toggleAlbumArtLockAspect() {
     _albumArtLockAspect = !_albumArtLockAspect;
     unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_albumArtLockAspectKey, _albumArtLockAspect),
+      injector<KeyValueStore>().setBool(
+        _albumArtLockAspectKey,
+        _albumArtLockAspect,
       ),
     );
     notifyListeners();
@@ -594,6 +595,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// Putting skins in, and the file manager's previews of their folders.
   late final SkinInstaller skinInstaller = SkinInstaller(
     skins: skins,
+    store: injector<KeyValueStore>(),
     localizations: localizations,
     files: () => files,
     songTitle: songTitleOverride,
@@ -606,6 +608,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   late final FileActions files = FileActions(
     player: player,
+    store: injector<KeyValueStore>(),
     localizations: localizations,
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
@@ -627,6 +630,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   late final DialogManager dialogManager = DialogManager(
     player: player,
+    store: injector<KeyValueStore>(),
     localizations: localizations,
     registry: dialogRegistry,
     files: files,

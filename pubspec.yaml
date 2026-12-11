@@ -84,7 +84,6 @@ dependencies:
   path_provider: ^2.1.5
   pcm_decoder:
     path: packages/pcm_decoder
-  shared_preferences: ^2.5.5
   skin_preview:
     path: packages/skin_preview
   sqlite3: ^3.9.1
@@ -101,6 +100,7 @@ dev_dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
+  shared_preferences: ^2.5.5
 
 # media_kit from upstream pull request #1481 (Windows video rendered straight
 # to D3D11 textures, libmpv 0.42; #1436 was folded into it). The pull request is

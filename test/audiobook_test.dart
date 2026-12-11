@@ -10,7 +10,6 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -100,7 +99,6 @@ void main() {
   String address() => "http://127.0.0.1:${http.port}";
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     patches = [];
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -8,7 +8,6 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Share implements RemoteFileSystem {
   _Share(this.content);
@@ -124,7 +123,6 @@ void main() {
     late RemoteFiles remote;
 
     setUp(() {
-      SharedPreferences.setMockInitialValues({});
       share = _Share("0123456789");
       remote = RemoteFiles(
         factories: {

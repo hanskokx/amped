@@ -7,7 +7,6 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// "Plays" every location with a fixed length and never ends it.
 class _FakeAudio extends AudioEngine {
@@ -115,7 +114,6 @@ void main() {
   String file(String name) => (File("${dir.path}/$name")..createSync()).path;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
     dir = Directory.systemTemp.createTempSync("video_test");
     song = file("song.mp3");
     clip = file("clip.mp4");

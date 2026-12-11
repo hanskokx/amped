@@ -7,7 +7,6 @@ import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 final class _Classic extends Skin {
   _Classic() : super(const SkinInfo(name: "Classic"));
@@ -45,15 +44,17 @@ void main() {
   late _Vis vis;
   late List<String> calls;
   late WindowOpenness openness;
+  late KeyValueStore settings;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     video = _Video();
     vis = _Vis();
     calls = [];
     final skin = _Classic();
     openness = WindowOpenness(
+      store: settings,
       player: player,
       modernVideo: video,
       visualization: vis,

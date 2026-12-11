@@ -58,7 +58,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     this._presetStore,
   }) : bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
-       persistence = persistence ?? PlaylistPersistence.playlistOnly(player) {
+       persistence =
+           persistence ??
+           PlaylistPersistence.playlistOnly(
+             player,
+             injector<KeyValueStore>(),
+           ) {
     this.sources = sources ?? _makeSources();
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
@@ -428,6 +433,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   late final MobileWindowState windowState = MobileWindowState(
     player: player,
     skins: skins,
+    store: injector<KeyValueStore>(),
     changed: notifyListeners,
   );
 

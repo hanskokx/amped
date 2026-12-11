@@ -14,7 +14,6 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 KeyValueStore settings = MemoryKeyValueStore();
@@ -103,7 +102,6 @@ void main() {
       await injector.unregister<KeyValueStore>();
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     _Server.refuse = false;
     _Server.saved.clear();

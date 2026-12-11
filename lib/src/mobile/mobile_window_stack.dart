@@ -3,9 +3,10 @@ import "dart:convert";
 import "dart:math";
 import "dart:ui" show Offset, Rect, Size;
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// The windows of the player on a phone or tablet.
 const List<SkinWindow> stackWindows = [
@@ -74,13 +75,11 @@ class WindowStack extends ChangeNotifier {
           key.key: [value.width, value.height],
       },
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(prefsKey, value);
+    await injector<KeyValueStore>().setString(prefsKey, value);
   }
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(prefsKey);
+    final saved = injector<KeyValueStore>().getString(prefsKey);
     if (saved == null) return;
     try {
       final json = jsonDecode(saved) as Map<String, dynamic>;

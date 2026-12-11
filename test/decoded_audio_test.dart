@@ -7,7 +7,6 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _FakeAudio extends AudioEngine {
   final List<String> played = [];
@@ -97,7 +96,6 @@ void main() {
       (File("${dir.path}/$name")..writeAsBytesSync(bytes)).path;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     dir = Directory.systemTemp.createTempSync("decoded_audio_test");
     audio = _FakeAudio();
     decoder = _FakeDecoder();

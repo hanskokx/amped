@@ -4,39 +4,40 @@ import "package:amped/src/dialogs/startup_recovery_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late KeyValueStore settings;
+
+  setUp(() => settings = MemoryKeyValueStore());
 
   test("a start that never finished is noticed by the next one", () async {
-    expect(await StartupGuard().begin(), isFalse);
-    expect(await StartupGuard().begin(), isTrue);
+    expect(await StartupGuard(settings).begin(), isFalse);
+    expect(await StartupGuard(settings).begin(), isTrue);
   });
 
   test("a quit leaves nothing to notice", () async {
-    final guard = StartupGuard();
+    final guard = StartupGuard(settings);
     await guard.begin();
     await guard.finish();
 
-    expect(await StartupGuard().begin(), isFalse);
+    expect(await StartupGuard(settings).begin(), isFalse);
   });
 
   testWidgets("the app counts as started once it has stayed up", (
     tester,
   ) async {
-    final guard = StartupGuard();
+    final guard = StartupGuard(settings);
     await guard.begin();
     guard.settle();
 
     await tester.pump(const Duration(seconds: 9));
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getKeys(), isNotEmpty);
+    expect(settings.keys, isNotEmpty);
 
     await tester.pump(const Duration(seconds: 2));
-    expect(prefs.getKeys(), isEmpty);
+    expect(settings.keys, isEmpty);
   });
 
   test("only a safe start leaves the saved skin off", () {

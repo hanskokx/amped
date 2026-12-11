@@ -14,7 +14,6 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -58,7 +57,6 @@ void main() {
       await injector.unregister<KeyValueStore>();
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(
@@ -198,8 +196,10 @@ void main() {
   test("an opened visualizer stays open the next time", () async {
     shell.setVisOpen(true);
     await Future<void>.delayed(Duration.zero);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool("amped.mobile_vis_open"), isTrue);
+    expect(
+      injector<KeyValueStore>().getBool("amped.mobile_vis_open"),
+      isTrue,
+    );
     await shell.loadVisOpen();
     expect(shell.visOpen, isTrue);
   });

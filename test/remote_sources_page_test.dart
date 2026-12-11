@@ -9,7 +9,6 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -66,7 +65,6 @@ void main() {
   String? failure;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     failure = null;
     store = _MemoryStore();

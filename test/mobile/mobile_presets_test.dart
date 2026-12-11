@@ -20,7 +20,6 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 KeyValueStore settings = MemoryKeyValueStore();
@@ -70,7 +69,6 @@ void main() {
       await injector.unregister<KeyValueStore>();
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
-    SharedPreferences.setMockInitialValues({});
     settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_mobile_presets");
     calls.clear();

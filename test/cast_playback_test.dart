@@ -7,7 +7,6 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Cast implements VideoCastController {
   final List<String> calls = [];
@@ -57,7 +56,6 @@ void main() {
   late CastPlayback casting;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     chromecast = _Cast();
     cover = null;

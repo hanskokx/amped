@@ -4,8 +4,8 @@ import "dart:io";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
 
@@ -13,6 +13,7 @@ import "../player/player_state.dart";
 class PlaylistPersistence {
   PlaylistPersistence({
     required this._player,
+    required this._store,
     required this._library,
     required this._videoLibrary,
     required this._savedPlaylists,
@@ -23,7 +24,7 @@ class PlaylistPersistence {
   /// Library. It is saved as a `.pls` file, which names the files below its
   /// own folder relative to it: iOS moves the app's folder when it updates
   /// the app.
-  PlaylistPersistence.playlistOnly(this._player)
+  PlaylistPersistence.playlistOnly(this._player, this._store)
     : _library = null,
       _videoLibrary = null,
       _savedPlaylists = null,
@@ -31,6 +32,7 @@ class PlaylistPersistence {
       _fileName = "Amped.pls";
 
   final PlayerState _player;
+  final KeyValueStore _store;
   final MediaLibrary? _library;
   final MediaLibrary? _videoLibrary;
   final SavedPlaylists? _savedPlaylists;
@@ -72,9 +74,7 @@ class PlaylistPersistence {
   /// `config_write` does on exit (`config_pilp`, `plneedsave`).
   Future<void> savePlaylist(Playlist playlist) async {
     try {
-      // TODO(any): Pass in the SharedPreferences instance, so that it can be mocked in tests.
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setInt("amped.pl_position", playlist.current);
+      await _store.setInt("amped.pl_position", playlist.current);
 
       if (!playlist.modified) return;
 
@@ -109,9 +109,7 @@ class PlaylistPersistence {
           !await playlist.load(path, trustListTitles: false)) {
         return;
       }
-      // TODO(any): Pass in the SharedPreferences instance, so that it can be mocked in tests.
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final int position = prefs.getInt("amped.pl_position") ?? 0;
+      final int position = _store.getInt("amped.pl_position") ?? 0;
       playlist.setCurrent(position.clamp(0, playlist.length - 1));
       unawaited(playlist.refreshAllTags());
     } on Object catch (error) {

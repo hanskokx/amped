@@ -8,7 +8,6 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 /// A share kept in memory: folders end in a slash.
 class _FakeShare implements RemoteFileSystem {
@@ -104,7 +103,6 @@ void main() {
   late RemoteFiles remote;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     cache = Directory.systemTemp.createTempSync("amped_remote_test");
     share = _FakeShare({
       "/Music Videos/b.mp4": "b",

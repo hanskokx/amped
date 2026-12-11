@@ -4,7 +4,7 @@ import "dart:ui";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
 import "../player/player_state.dart";
 
@@ -15,11 +15,13 @@ class MobileWindowState {
   MobileWindowState({
     required this.player,
     required this.skins,
+    required this._store,
     required this._changed,
   });
 
   final PlayerState player;
   final SkinManager skins;
+  final KeyValueStore _store;
   final VoidCallback _changed;
 
   /// The unscaled sizes of the windows whose places the screen sets.
@@ -45,34 +47,24 @@ class MobileWindowState {
     if (_libraryOpen == value) return;
     _libraryOpen = value;
     _changed();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_libraryOpenKey, value),
-      ),
-    );
+    unawaited(_store.setBool(_libraryOpenKey, value));
   }
 
   void setVisOpen(bool value) {
     if (_visOpen == value) return;
     _visOpen = value;
     _changed();
-    unawaited(
-      SharedPreferences.getInstance().then(
-        (prefs) => prefs.setBool(_visOpenKey, value),
-      ),
-    );
+    unawaited(_store.setBool(_visOpenKey, value));
   }
 
   /// Loads which of the app's own windows were open.
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    _libraryOpen = prefs.getBool(_libraryOpenKey) ?? false;
-    _visOpen = prefs.getBool(_visOpenKey) ?? false;
+    _libraryOpen = _store.getBool(_libraryOpenKey) ?? false;
+    _visOpen = _store.getBool(_visOpenKey) ?? false;
   }
 
   Future<void> loadVisOpen() async {
-    final prefs = await SharedPreferences.getInstance();
-    _visOpen = prefs.getBool(_visOpenKey) ?? false;
+    _visOpen = _store.getBool(_visOpenKey) ?? false;
   }
 
   /// Whether [window] is in windowshade mode.

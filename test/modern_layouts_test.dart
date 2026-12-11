@@ -10,7 +10,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiLayout;
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 final class _Classic extends Skin {
@@ -80,7 +79,6 @@ void main() {
   late ModernLayouts layouts;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     windowState = _WindowState();
     dock = _Dock();
     geometry = _Geometry();

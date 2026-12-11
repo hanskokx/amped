@@ -10,7 +10,6 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Vis implements VisHost {
   final List<String> added = [];
@@ -49,7 +48,6 @@ void main() {
   late VisStudio studio;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     vis = _Vis();
     shown = 0;
     studio = VisStudio(

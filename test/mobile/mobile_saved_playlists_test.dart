@@ -7,7 +7,6 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +17,6 @@ void main() {
   late MobileSavedPlaylists saving;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     store = SavedPlaylists();
     messages = [];
     saving = MobileSavedPlaylists(

@@ -3,10 +3,10 @@ import "dart:async";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:flutter/services.dart" show HardwareKeyboard;
-import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
 import "modern_video.dart";
@@ -20,6 +20,7 @@ import "vis_controller.dart";
 /// its scripts instead.
 class WindowOpenness {
   WindowOpenness({
+    required this._store,
     required this.player,
     required this.modernVideo,
     required this.visualization,
@@ -31,6 +32,7 @@ class WindowOpenness {
     this._thingerOpen,
   });
 
+  final KeyValueStore _store;
   final PlayerState player;
   final ModernVideo modernVideo;
   final VisController visualization;
@@ -208,11 +210,7 @@ class WindowOpenness {
         _playerChanged();
       case SkinWindow.thinger:
         _thingerOpen = open;
-        unawaited(
-          SharedPreferences.getInstance().then(
-            (prefs) => prefs.setBool(thingerOpenKey, open),
-          ),
-        );
+        unawaited(_store.setBool(thingerOpenKey, open));
         _playerChanged();
       default:
         final container = _skin().modern?.container(window);

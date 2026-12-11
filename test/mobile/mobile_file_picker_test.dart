@@ -7,7 +7,6 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 class _Bridge implements DeviceBridge {
   @override
@@ -23,7 +22,6 @@ void main() {
   late MobileFilePicker picker;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     messages = [];
     played = [];

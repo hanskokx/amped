@@ -4,10 +4,10 @@ import "dart:ui";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart" show Preset;
 import "package:file_drop/file_drop.dart";
 import "package:flutter/rendering.dart" show BoxConstraints;
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -22,6 +22,7 @@ class DialogManager {
     required this.player,
     required this.localizations,
     required this._registry,
+    required this._store,
     required this._files,
     required this._dock,
     required this._changed,
@@ -34,6 +35,7 @@ class DialogManager {
   final PlayerState player;
   final AppLocalizations localizations;
   final DialogRegistry _registry;
+  final KeyValueStore _store;
   final FileActions _files;
   final DockManager<SkinWindow> _dock;
   final void Function() _changed;
@@ -57,10 +59,10 @@ class DialogManager {
   /// The open dialog windows.
   final Map<AmpedDialog, AppWindowController> windows = {};
 
-  /// Takes the frames dialogs were left at from the saved [prefs].
-  void restore(SharedPreferences prefs) {
+  /// Takes the frames dialogs were left at from the saved settings.
+  void restore() {
     for (final dialog in AmpedDialog.values) {
-      final saved = prefs.getStringList("amped.dialog_${dialog.name}");
+      final saved = _store.getStringList("amped.dialog_${dialog.name}");
       final values = saved?.map(double.tryParse).toList();
       if (values == null || values.length != 4 || values.contains(null)) {
         continue;
@@ -107,8 +109,7 @@ class DialogManager {
     final frame = NativeWindow.of(controller).frame;
     if (frame.isEmpty) return;
     _frames[dialog] = frame;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList("amped.dialog_${dialog.name}", [
+    await _store.setStringList("amped.dialog_${dialog.name}", [
       "${frame.left}",
       "${frame.top}",
       "${frame.width}",

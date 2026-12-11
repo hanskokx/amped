@@ -12,7 +12,6 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 class _Skins implements SkinManager {
@@ -44,11 +43,11 @@ void main() {
       items.singleWhere((item) => item.label == label);
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     windows = MobileWindowState(
       player: player,
       skins: _Skins(),
+      store: MemoryKeyValueStore(),
       changed: () {},
     );
     messages = [];

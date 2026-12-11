@@ -100,7 +100,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins
   // can crash the app.
-  final startupGuard = StartupGuard();
+  final startupGuard = StartupGuard(injector<KeyValueStore>());
   final SkinManager skins = await SkinManager.load(
     store: injector<KeyValueStore>(),
     safeStart: await startupGuard.begin(),

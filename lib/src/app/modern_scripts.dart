@@ -1,10 +1,11 @@
 import "dart:async";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
-import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
 import "modern_host.dart";
@@ -100,7 +101,7 @@ class ModernScripts {
       );
       return;
     }
-    host.prefs ??= await SharedPreferences.getInstance();
+    host.prefs ??= injector<KeyValueStore>();
     if (!identical(skins.current, current)) return;
     // The sizes the user dragged resizable layouts to.
     current.restoreSizes();
