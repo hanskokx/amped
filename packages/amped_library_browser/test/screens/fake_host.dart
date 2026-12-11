@@ -86,6 +86,17 @@ class FakeHost implements LayoutHost {
   /// The ids of the cover grids asked for.
   final List<String> grids = [];
 
+  /// What is typed in the search field.
+  @override
+  final TextEditingController query = TextEditingController();
+
+  /// Set while the window asks "Press Esc again" during a scan.
+  @override
+  Timer? cancelPrompt;
+
+  @override
+  int ratingOf(TrackTags track) => track.rating ?? 0;
+
   /// What the window was asked to do, in order: `showTracks`, `nextPage`.
   final List<String> asked = [];
 

@@ -48,86 +48,14 @@ class MusicRows {
   final DateTime? Function(TrackTags track) dateOf;
   final List<TrackTags> everything;
   final Map<String, DateTime?> dates;
-}
 
-/// What the layouts of the music, movie and show panes are made of: the
-/// room they have, the tracks pane and the lists the drill-down and the browser
-/// show.
-class PaneKit {
-  const PaneKit({
-    required this.rows,
-    required this.constraints,
-    required this.widest,
-    required this.browserWidth,
-    required this.content,
-    required this.splitPanels,
-    required this.pagedLabels,
-    required this.browserPane,
-    required this.drillPane,
-    required this.drillArtists,
-    required this.drillAlbums,
-    required this.drillHasAlbums,
-  });
-
-  final MusicRows rows;
-  final BoxConstraints constraints;
-
-  /// The widest the browser pane can be made.
-  final double widest;
-  final double browserWidth;
-
-  /// The tracks.
-  final Widget content;
-  final List<PanelSpec>? splitPanels;
-
-  /// The headings of the panes when they are shown a page at a time, or none.
-  final List<String>? Function(String a, String b, String c) pagedLabels;
-  final Widget browserPane;
-
-  /// A list pane of the drill-down.
-  final Widget Function(String id, List<BrowserRow> rows) drillPane;
-  final List<String> drillArtists;
-  final List<String> drillAlbums;
-  final bool drillHasAlbums;
-}
-
-/// What the Media Library shows for music, movies and shows.
-class MusicBody extends StatelessWidget {
-  const MusicBody({
-    super.key,
-    required this.host,
-    required this.source,
-    required this.browsed,
-    required this.outer,
-    required this.compact,
-  });
-
-  final LayoutHost host;
-  final LibrarySource? source;
-  final MediaLibrary browsed;
-  final BoxConstraints outer;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: browsed,
-      builder: (context, _) {
-        final rows = _rows();
-        if (compact) return CompactMusic(host: host, rows: rows);
-        return Column(
-          children: [
-            MusicSearchRow(host: host, rows: rows, outer: outer),
-            MusicPanes(host: host, rows: rows),
-            MusicStatusRow(host: host, rows: rows),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Works out what the views show, and keeps the picks to what is there.
-  MusicRows _rows() {
+  /// Works out what the views show from the library and what is picked, and
+  /// keeps the picks to what is there.
+  factory MusicRows.of(
+    LayoutHost host,
+    LibrarySource? source,
+    MediaLibrary browsed,
+  ) {
     final view = host.view;
     final library = browsed;
     // Movies are a plain list; the rest, as chosen.
@@ -255,6 +183,83 @@ class MusicBody extends StatelessWidget {
       dateOf: dateOf,
       everything: everything,
       dates: dates,
+    );
+  }
+}
+
+/// What the layouts of the music, movie and show panes are made of: the
+/// room they have, the tracks pane and the lists the drill-down and the browser
+/// show.
+class PaneKit {
+  const PaneKit({
+    required this.rows,
+    required this.constraints,
+    required this.widest,
+    required this.browserWidth,
+    required this.content,
+    required this.splitPanels,
+    required this.pagedLabels,
+    required this.browserPane,
+    required this.drillPane,
+    required this.drillArtists,
+    required this.drillAlbums,
+    required this.drillHasAlbums,
+  });
+
+  final MusicRows rows;
+  final BoxConstraints constraints;
+
+  /// The widest the browser pane can be made.
+  final double widest;
+  final double browserWidth;
+
+  /// The tracks.
+  final Widget content;
+  final List<PanelSpec>? splitPanels;
+
+  /// The headings of the panes when they are shown a page at a time, or none.
+  final List<String>? Function(String a, String b, String c) pagedLabels;
+  final Widget browserPane;
+
+  /// A list pane of the drill-down.
+  final Widget Function(String id, List<BrowserRow> rows) drillPane;
+  final List<String> drillArtists;
+  final List<String> drillAlbums;
+  final bool drillHasAlbums;
+}
+
+/// What the Media Library shows for music, movies and shows.
+class MusicBody extends StatelessWidget {
+  const MusicBody({
+    super.key,
+    required this.host,
+    required this.source,
+    required this.browsed,
+    required this.outer,
+    required this.compact,
+  });
+
+  final LayoutHost host;
+  final LibrarySource? source;
+  final MediaLibrary browsed;
+  final BoxConstraints outer;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: browsed,
+      builder: (context, _) {
+        final rows = MusicRows.of(host, source, browsed);
+        if (compact) return CompactMusic(host: host, rows: rows);
+        return Column(
+          children: [
+            MusicSearchRow(host: host, rows: rows, outer: outer),
+            MusicPanes(host: host, rows: rows),
+            MusicStatusRow(host: host, rows: rows),
+          ],
+        );
+      },
     );
   }
 }
