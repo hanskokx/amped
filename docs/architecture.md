@@ -610,7 +610,6 @@ unit tests only.
 
 ### Still open
 
-- Tests that belong to `amped_library` still sit in the app's `test/`.
 - `LibraryViewState` is about 750 lines; every body is a widget of its own reaching it through `LayoutHost`. `Picks`, `ViewSettings`, `StatsBody`, `PlaylistBody` and all six layouts have tests of their own (`test/screens/`), against a `FakeHost` that has real picks, panels and settings and records what the window was asked to draw. What the music view works out (`MusicRows.of`: the filtering, sorting, pruning of the picks and the target of the buttons) is tested too. `PodcastRows.of` does the same for podcasts and audiobooks (completion, author and series narrowing, book order, the panels to move between) and is tested the same way.
 - The Audiobookshelf client and the RSS and iTunes clients have their own tests
   in `amped_audiobookshelf` and `amped_podcast`, against a loopback fake server.
@@ -677,6 +676,15 @@ Fifth slice: tests for three packages that had none.
   `audioType`), finding devices through a fake discovery provider (the search
   ends on its timeout, so the tests use `fakeAsync`), the artwork server
   (types, HEAD, not found, only the latest few, closing) and the Cast menu.
+
+Sixth slice: what the app's `test/` still held of `amped_library`. Each of
+`audiobook`, `play_stats`, `remote_files` and `remote_stream_server` mixed tests
+of the library with tests that play through `PlayerState`; they were split, so the
+library part (38 tests, with `source_type_icon_test` in whole) is in
+`packages/amped_library/test` and the player part (the books that play in the
+video engine, a track counted as played, and the three that play from a share)
+stays in the app. `background_refresh_test` stays too: `BackgroundRefresh` is the
+phone app's.
 
 Opening the Cast menu with no device found starts a new search, so its "No
 Chromecast found" item (`videoCastNone`) is never what shows in that state.
