@@ -99,6 +99,12 @@ class TrayManagerHost implements TrayHost {
 
   @override
   void update(List<NativeMenuItem> items, {bool partial = false}) {
+    // A Linux panel keeps the menu it was given and is told of a new one, not
+    // of a change in the old: a check that moved shows only in a new menu.
+    if (!partial && Platform.isLinux && _checksMoved(items)) {
+      setMenu(items);
+      return;
+    }
     for (final binding in _bindings) {
       if (partial && binding.path.first >= items.length) continue;
       final item = _itemAtPath(items, binding.path);
@@ -207,6 +213,17 @@ class TrayManagerHost implements TrayHost {
       });
       menu.addItem(menuItem);
     }
+  }
+
+  /// Whether any check box of the menu is not as [items] say.
+  bool _checksMoved(List<NativeMenuItem> items) {
+    for (final binding in _bindings) {
+      final item = _itemAtPath(items, binding.path);
+      if (item == null || !item.checkable) continue;
+      final shown = binding.menuItem.state == tray.MenuItemState.checked;
+      if (shown != item.checked) return true;
+    }
+    return false;
   }
 
   NativeMenuItem? _itemAtPath(List<NativeMenuItem> items, List<int> path) {

@@ -144,7 +144,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    expect(find.text("No remote sources added."), findsOneWidget);
+    expect(find.text("No remote sources added."), findsNothing);
     for (final type in RemoteSourceType.values) {
       expect(find.byKey(ValueKey(type)), findsOneWidget);
     }

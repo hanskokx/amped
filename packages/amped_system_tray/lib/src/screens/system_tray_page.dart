@@ -39,6 +39,7 @@ class SystemTrayPage extends StatelessWidget {
   }) => PreferencesPageSpec(
     page: systemTrayPreferences,
     title: (localizations) => localizations.systemTrayPreferences,
+    icon: Icons.web_asset_outlined,
     builder: (context, {required active}) => SystemTrayPage(
       tray: tray,
       onModeChanged: onModeChanged,

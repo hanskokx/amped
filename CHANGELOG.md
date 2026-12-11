@@ -16,6 +16,14 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Preferences shows a picture beside each page in its list, and the
+  Media Sources page lays out the kinds of source in even rows, with the local
+  folder looking like the others and no line about "no remote sources" when
+  there are none.
+- [linux] The Preferences window and the other windows can be maximized again,
+  the tray menu's Windows list shows which windows are open, and the windows
+  other than the main one are grouped with it in the dock instead of getting an
+  icon of their own.
 - [all] When a media server refuses a request without saying why, Amped now says
   which request it was and what usually causes it, such as a wrong address or a
   reverse proxy, instead of a bare "HTTP 400". A server's own error page is read

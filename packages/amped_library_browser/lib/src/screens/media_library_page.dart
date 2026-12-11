@@ -44,6 +44,7 @@ class MediaLibraryPage extends StatelessWidget {
   }) => PreferencesPageSpec(
     page: mediaLibraryPreferences,
     title: (localizations) => localizations.mediaLibraryPreferences,
+    icon: Icons.library_music_outlined,
     builder: (context, {required active}) => MediaLibraryPage(
       changes: changes,
       settings: settings,

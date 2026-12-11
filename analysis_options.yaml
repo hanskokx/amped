@@ -7,5 +7,7 @@ analyzer:
     - website/**
     - windows/**
     - macos/**
+    # Each package is analyzed from its own folder, with its own dependencies.
+    - packages/**
     - linux/**
 include: package:arcane_analysis/analysis_options.yaml

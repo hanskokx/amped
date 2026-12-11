@@ -19,6 +19,7 @@ class PlaybackPage extends StatelessWidget {
       PreferencesPageSpec(
         page: playbackPreferences,
         title: (localizations) => localizations.playbackPreferences,
+        icon: Icons.play_circle_outline,
         builder: (context, {required active}) =>
             PlaybackPage(settings: settings),
       );

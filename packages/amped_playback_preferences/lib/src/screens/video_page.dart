@@ -19,6 +19,7 @@ class VideoPage extends StatelessWidget {
       PreferencesPageSpec(
         page: videoPreferences,
         title: (localizations) => localizations.video,
+        icon: Icons.movie_outlined,
         builder: (context, {required active}) => VideoPage(settings: settings),
       );
 

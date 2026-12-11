@@ -29,12 +29,16 @@ class PreferencesPageSpec {
     required this.page,
     required this.title,
     required this.builder,
+    this.icon,
   });
 
   final PreferencesPage page;
 
   /// The page's name in the sidebar.
   final String Function(AppLocalizations localizations) title;
+
+  /// The picture beside the name in the sidebar, if it has one.
+  final IconData? icon;
 
   /// Builds the page. [active] is whether it is the one showing, for a page
   /// that starts or stops something with it. Called again whenever the dialog

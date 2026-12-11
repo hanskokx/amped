@@ -3111,10 +3111,6 @@
   "@libraryRemoteSources": {
     "description": "Preferences > Library: heading of the list of remote servers."
   },
-  "libraryNoRemoteSources": "No remote sources added.",
-  "@libraryNoRemoteSources": {
-    "description": "Preferences > Library: shown when no server was added."
-  },
   "libraryRemoteSourcesHint": "Music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.",
   "@libraryRemoteSourcesHint": {
     "description": "Preferences > Remote sources: explanation under the heading."

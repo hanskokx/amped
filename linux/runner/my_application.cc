@@ -254,6 +254,13 @@ MyApplication *my_application_new()
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
+  // Windows that are not the application's own (every window but the first
+  // is made by Flutter's windowing, outside the GtkApplication) get their
+  // class, and their Wayland app id, from here, which by default is the
+  // program name with a capital first letter. Spelled out, they match the
+  // desktop entry and are grouped with the main window instead of getting an
+  // icon of their own.
+  gdk_set_program_class(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",

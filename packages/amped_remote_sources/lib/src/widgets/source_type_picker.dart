@@ -2,7 +2,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:material_ui/material_ui.dart";
 
-import "source_panel.dart";
+import "source_choice.dart";
 
 /// The kinds of source that can be added, each with what it brings. Two
 /// columns when there is room for them.
@@ -28,56 +28,40 @@ class SourceTypePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth >= _twoColumns
-            ? (constraints.maxWidth - _gap) / 2
-            : constraints.maxWidth;
-        return Wrap(
-          spacing: _gap,
-          runSpacing: _gap,
+        final choices = [
+          ...first,
+          for (final type in RemoteSourceType.values)
+            SourceChoice(
+              key: ValueKey(type),
+              leading: SourceTypeIcon(type),
+              title: type.title(localizations),
+              description: type.description(localizations, handheld: handheld),
+              onTap: () => onPicked(type),
+            ),
+        ];
+        final columns = constraints.maxWidth >= _twoColumns ? 2 : 1;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final choice in first) SizedBox(width: width, child: choice),
-            for (final type in RemoteSourceType.values)
-              SizedBox(
-                width: width,
-                child: SourcePanel(
-                  key: ValueKey(type),
-                  onTap: () => onPicked(type),
-                  child: ConstrainedBox(
-                    // The same height whether or not the text wraps.
-                    constraints: const BoxConstraints(minHeight: 72),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          SourceTypeIcon(type),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  type.title(localizations),
-                                  style: theme.textTheme.titleSmall,
-                                ),
-                                Text(
-                                  type.description(
-                                    localizations,
-                                    handheld: handheld,
-                                  ),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+            for (var start = 0; start < choices.length; start += columns)
+              Padding(
+                padding: EdgeInsets.only(top: start == 0 ? 0 : _gap),
+                // Each row is as tall as its tallest choice.
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < columns; i++) ...[
+                        if (i > 0) const SizedBox(width: _gap),
+                        Expanded(
+                          child: start + i < choices.length
+                              ? choices[start + i]
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

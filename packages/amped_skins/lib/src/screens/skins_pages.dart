@@ -40,6 +40,7 @@ class SkinsOverviewPage extends StatelessWidget {
       PreferencesPageSpec(
         page: skinsPreferences,
         title: (localizations) => localizations.skins,
+        icon: Icons.palette_outlined,
         builder: (context, {required active}) => SkinsOverviewPage(host: host),
       );
 
@@ -93,6 +94,7 @@ class SkinsBrowserPage extends StatefulWidget {
   }) => PreferencesPageSpec(
     page: skinsInstalledPreferences,
     title: (localizations) => localizations.skinsInstalled,
+    icon: Icons.inventory_2_outlined,
     builder: (context, {required active}) =>
         SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
   );

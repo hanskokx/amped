@@ -4317,12 +4317,6 @@ abstract class AppLocalizations {
   /// **'Remote sources'**
   String get libraryRemoteSources;
 
-  /// Preferences > Library: shown when no server was added.
-  ///
-  /// In en, this message translates to:
-  /// **'No remote sources added.'**
-  String get libraryNoRemoteSources;
-
   /// Preferences > Remote sources: explanation under the heading.
   ///
   /// In en, this message translates to:

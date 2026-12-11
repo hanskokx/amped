@@ -61,6 +61,7 @@ class VisPage extends StatefulWidget {
   }) => PreferencesPageSpec(
     page: visualizationPreferences,
     title: (localizations) => localizations.visualizers,
+    icon: Icons.graphic_eq,
     builder: (context, {required active}) => VisPage(
       vis: vis,
       source: source,

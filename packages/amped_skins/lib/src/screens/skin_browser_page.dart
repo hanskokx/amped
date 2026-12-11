@@ -51,6 +51,7 @@ class SkinBrowserPage extends StatefulWidget {
   }) => PreferencesPageSpec(
     page: skinsOnlinePreferences,
     title: (localizations) => localizations.skinsOnline,
+    icon: Icons.cloud_download_outlined,
     builder: (context, {required active}) =>
         SkinBrowserPage(library: library, install: install),
   );

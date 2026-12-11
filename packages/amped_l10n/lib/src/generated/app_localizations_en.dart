@@ -2537,9 +2537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryRemoteSources => 'Remote sources';
 
   @override
-  String get libraryNoRemoteSources => 'No remote sources added.';
-
-  @override
   String get libraryRemoteSourcesHint =>
       'Music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
 

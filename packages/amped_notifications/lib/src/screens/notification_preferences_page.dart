@@ -35,6 +35,7 @@ class NotificationPreferencesPage extends StatelessWidget {
   }) => PreferencesPageSpec(
     page: notificationsPreferences,
     title: (localizations) => localizations.notifications,
+    icon: Icons.notifications_outlined,
     builder: (context, {required active}) => NotificationPreferencesPage(
       notifications: notifications,
       sources: sources,

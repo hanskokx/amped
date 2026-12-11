@@ -30,7 +30,11 @@ class PreferencesSidebar extends StatelessWidget {
                 selected: spec.page == navigation.page,
                 contentPadding: EdgeInsets.only(
                   left: 12.0 + registry.depthOf(spec.page) * 16,
+                  right: 8,
                 ),
+                leading: spec.icon == null ? null : Icon(spec.icon, size: 18),
+                horizontalTitleGap: 8,
+                minLeadingWidth: 18,
                 title: Text(spec.title(localizations)),
                 onTap: () => navigation.select(spec.page),
               ),

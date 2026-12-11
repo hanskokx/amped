@@ -19,6 +19,7 @@ class UpdatePreferencesPage extends StatelessWidget {
       PreferencesPageSpec(
         page: updatesPreferences,
         title: (localizations) => localizations.updatePreferences,
+        icon: Icons.system_update_alt,
         builder: (context, {required active}) =>
             UpdatePreferencesPage(updates: updates),
       );

@@ -211,4 +211,3 @@ These are open and are the next work, in no particular order.
 
 - `dart_cast`, the tag cache and the WebDAV and SMB error text from the system are English in exceptions that only reach the log (a cast failure is logged and the Cast button shows its own state); if one is ever shown, it needs a problem the way the sources have.
 - `dart_cast` is a vendored copy of upstream with two patches (listed in its pubspec). Its pure parts are tested; the proxy, sessions and discovery need sockets and devices and have no tests.
-- The Linux window icon path and the tray icon path have not been checked since the icons moved.

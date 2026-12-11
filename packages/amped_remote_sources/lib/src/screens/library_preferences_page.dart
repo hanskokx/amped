@@ -6,6 +6,7 @@ import "package:material_ui/material_ui.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/remote_source_card.dart";
 import "../widgets/remove_source_button.dart";
+import "../widgets/source_choice.dart";
 import "../widgets/source_panel.dart";
 import "../widgets/source_type_picker.dart";
 import "source_form.dart";
@@ -45,6 +46,7 @@ class LibraryPreferencesPage extends StatelessWidget {
   }) => PreferencesPageSpec(
     page: mediaSourcesPreferences,
     title: (localizations) => localizations.libraryMediaSources,
+    icon: Icons.dns_outlined,
     builder: (context, {required active}) => LibraryPreferencesPage(
       key: ValueKey(edits()),
       startEditing: startEditing(),
@@ -224,17 +226,15 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     return [
       ...widget.localChoices,
       if (folders != null)
-        SourcePanel(
+        SourceChoice.icon(
           key: const ValueKey("local-folder"),
+          icon: Icons.folder,
+          title: localizations.libraryLocalFolder,
+          description: localizations.libraryLocalFolderHint,
           onTap: () {
             setState(() => _picking = false);
             folders.onAdd();
           },
-          child: ListTile(
-            leading: const Icon(Icons.folder, size: 32),
-            title: Text(localizations.libraryLocalFolder),
-            subtitle: Text(localizations.libraryLocalFolderHint),
-          ),
         ),
     ];
   }
@@ -337,10 +337,6 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                 ),
               ),
           if (empty) ...[
-            if (!widget.handheld) ...[
-              Text(localizations.libraryNoRemoteSources),
-              const SizedBox(height: 16),
-            ],
             Text(
               localizations.libraryChooseSourceType,
               style: theme.textTheme.titleSmall,
