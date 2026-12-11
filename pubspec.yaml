@@ -1,11 +1,55 @@
 name: amped
 description: "Crank it up."
 publish_to: "none"
-version: 0.3.0+1
+version: 0.4.0+1
 
 environment:
   sdk: ^3.14.0
   flutter: ^3.50.0
+
+workspace:
+  - packages/amped_audacious_skin
+  - packages/amped_audiobookshelf
+  - packages/amped_bamp_skin
+  - packages/amped_classic_skin
+  - packages/amped_core
+  - packages/amped_file_info
+  - packages/amped_jellyfin
+  - packages/amped_l10n
+  - packages/amped_library
+  - packages/amped_library_browser
+  - packages/amped_logging
+  - packages/amped_maki
+  - packages/amped_media_source
+  - packages/amped_notifications
+  - packages/amped_playback_preferences
+  - packages/amped_playlist
+  - packages/amped_plex
+  - packages/amped_podcast
+  - packages/amped_preset
+  - packages/amped_remote_sources
+  - packages/amped_shared_ui
+  - packages/amped_skin
+  - packages/amped_skins
+  - packages/amped_soundcloud
+  - packages/amped_storage
+  - packages/amped_subsonic
+  - packages/amped_system_tray
+  - packages/amped_tags
+  - packages/amped_theme
+  - packages/amped_tray
+  - packages/amped_updates
+  - packages/amped_video_cast
+  - packages/amped_vis
+  - packages/amped_vis_api
+  - packages/amped_vis_studio
+  - packages/amped_visualization
+  - packages/amped_wasabi
+  - packages/dart_cast
+  - packages/file_drop
+  - packages/pcm_decoder
+  - packages/skin_preview
+  - packages/window_dock
 
 dependencies:
   amped_audiobookshelf:
@@ -100,6 +144,7 @@ dev_dependencies:
   amped_plex:
     path: packages/amped_plex
   arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
   flutter_driver:
     sdk: flutter
   flutter_test:

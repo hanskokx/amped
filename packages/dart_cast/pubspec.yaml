@@ -3,6 +3,8 @@ description: dart_cast 0.7.4 (https://pub.dev/packages/dart_cast, MIT) with two 
 version: 0.7.4+amped.1
 publish_to: none
 
+resolution: workspace
+
 environment:
   sdk: ^3.7.0
 
