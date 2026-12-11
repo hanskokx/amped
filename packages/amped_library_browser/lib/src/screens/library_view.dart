@@ -723,83 +723,6 @@ class _LibraryViewState extends State<LibraryView> {
     ]);
   }
 
-  /// The genre and quality of [track], or null when none is known.
-  static String? _facts(TrackTags track) {
-    final facts = [
-      if (track.genres.isNotEmpty) track.genres.join(", "),
-      if (track.bitrate != null) "${track.bitrate} kbps",
-      if (track.sampleRate != null)
-        "${(track.sampleRate! / 1000).toStringAsFixed(1)} kHz",
-    ];
-    return facts.isEmpty ? null : facts.join("  ·  ");
-  }
-
-  /// What the details panel says under the music: the track selected, else
-  /// the one album or artist picked; null when there is nothing to say.
-  _Details? _musicDetails(List<TrackTags> tracks) {
-    final loader = widget.coverLoader;
-    _Cover? coverOf(TrackTags track) => loader == null
-        ? null
-        : _Cover(track.path, () async {
-            final bytes = await loader(track.path);
-            return bytes == null ? null : MemoryImage(bytes);
-          });
-    final selected = _picks.selected.isEmpty
-        ? null
-        : tracks.where((t) => t.path == _picks.selected.last).firstOrNull;
-    if (selected != null) {
-      return _Details(
-        title: selected.title ?? _TrackItem.label(selected),
-        meta: [
-          ?selected.artist,
-          ?selected.album,
-          if (selected.duration != null) _TrackItem.time(selected.duration),
-        ].join("  ·  "),
-        text: selected.description ?? _facts(selected),
-        cover: coverOf(selected),
-      );
-    }
-    final String? name = _picks.albums.length == 1
-        ? _picks.albums.single
-        : (_picks.artists.length == 1 ? _picks.artists.single : null);
-    if (name == null || tracks.isEmpty) return null;
-    final first = tracks.first;
-    // The picture of what is picked: a season's or show's poster, an
-    // artist's picture; else the first track's cover.
-    final url = _picks.albums.length == 1
-        ? first.seasonImageUrl
-        : first.showImageUrl ?? first.artistImageUrl;
-    return _Details(
-      title: name,
-      meta: [
-        if (_picks.albums.length == 1) ?first.artist,
-        widget.localizations.mlTrackCount(tracks.length),
-      ].join("  ·  "),
-      text: _picks.albums.isEmpty ? first.showDescription : null,
-      cover: url == null
-          ? coverOf(first)
-          : _Cover(url, () async => widget.coverProvider(url)),
-    );
-  }
-
-  /// "1 artist, 3 albums, 16 tracks": what is selected, or the number of
-  /// tracks listed when nothing is.
-  String _status(List<TrackTags> tracks) {
-    final l = widget.localizations;
-    if (_picks.artists.isEmpty &&
-        _picks.albums.isEmpty &&
-        _picks.selected.isEmpty) {
-      return l.mlTrackCount(tracks.length);
-    }
-    return [
-      if (_picks.artists.isNotEmpty) l.mlArtistCount(_picks.artists.length),
-      if (_picks.albums.isNotEmpty) l.mlAlbumCount(_picks.albums.length),
-      l.mlSelectedTrackCount(
-        _picks.selected.isEmpty ? tracks.length : _picks.selected.length,
-      ),
-    ].join(", ");
-  }
-
   @override
   Widget build(BuildContext context) => _RatingScope(
     notifier: widget.ratings,
@@ -1003,13 +926,14 @@ class _LibraryViewState extends State<LibraryView> {
                       ),
                     );
                   }
-                  return _musicBody(
-                    context,
-                    source: source,
-                    browsed: browsed,
-                    outer: outer,
-                    compact: compact,
-                    frame: frame,
+                  return frame(
+                    _MusicBody(
+                      host: _host,
+                      source: source,
+                      browsed: browsed,
+                      outer: outer,
+                      compact: compact,
+                    ),
                   );
                 },
               ),

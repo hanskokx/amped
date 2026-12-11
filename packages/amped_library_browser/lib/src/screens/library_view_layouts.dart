@@ -79,6 +79,24 @@ abstract interface class _LayoutHost {
   /// By touch: the buttons beside the layout buttons of the source shown.
   List<Widget> tools(Widget sort);
 
+  /// Set for a moment after the first Escape of a scan.
+  Timer? get cancelPrompt;
+
+  /// Scrolls the track list of the compact layout.
+  ScrollController get compactScroll;
+
+  /// The table of music tracks, which the arrow keys scroll.
+  GlobalKey<_TrackTableState> get musicTable;
+
+  /// Leaves out what was watched, or not.
+  void setHideWatched(bool hide);
+
+  /// Shows only the videos of [filter].
+  void setVideoFilter(VideoFilter filter);
+
+  /// Lays music, movies or shows out as [layout].
+  void setLayout(MusicLayout layout);
+
   _Picks get picks;
   _Panels get panels;
 
@@ -221,6 +239,19 @@ class _StateHost implements _LayoutHost {
   );
   @override
   List<Widget> tools(Widget sort) => _state._tools(sort);
+
+  @override
+  Timer? get cancelPrompt => _state._cancelPrompt;
+  @override
+  ScrollController get compactScroll => _state._compactScroll;
+  @override
+  GlobalKey<_TrackTableState> get musicTable => _state._musicTable;
+  @override
+  void setHideWatched(bool hide) => _state._setHideWatched(hide);
+  @override
+  void setVideoFilter(VideoFilter filter) => _state._setVideoFilter(filter);
+  @override
+  void setLayout(MusicLayout layout) => _state._setLayout(layout);
 
   @override
   _Picks get picks => _state._picks;
