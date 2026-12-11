@@ -23,13 +23,11 @@ import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
-import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "../player/player_vis_source.dart";
 import "background_refresh.dart";
 import "device_bridge.dart";
 import "device_music.dart";
-import "eq_preview.dart";
 import "mobile_about_page.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
@@ -41,6 +39,7 @@ import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
 import "mobile_presets.dart";
 import "mobile_saved_playlists.dart";
+import "mobile_sheets.dart";
 import "mobile_skins_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
@@ -624,7 +623,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       return;
     }
     if (menu == ClassicMenu.eqPresets) {
-      unawaited(_showEqPresets());
+      unawaited(sheets.showEqPresets());
       return;
     }
     if (menu == ClassicMenu.playlistFileInfo) {
@@ -704,122 +703,25 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// What [menu] holds on a phone.
   List<NativeMenuItem> menuItems(ClassicMenu menu) => menus.items(menu);
 
+  /// The pages and sheets about the playing music.
+  late final MobileSheets sheets = MobileSheets(
+    player: player,
+    localizations: localizations,
+    navigator: () => navigatorKey.currentState,
+    showItems: (items, {previews = const {}, sections = const []}) =>
+        showItems(items, previews: previews, sections: sections),
+    showMessage: showMessage,
+    readCover: readCover,
+    filePage: (path, position, total) => MobileFileInfoPage(
+      shell: this,
+      path: path,
+      position: position,
+      total: total,
+    ),
+  );
+
   /// File info of the picked tracks, or of the current one with none picked.
-  Future<void> showSelectedFileInfo() {
-    final playlist = player.playlist;
-    final picked = [
-      for (final index in playlist.selected.toList()..sort())
-        playlist.entries[index],
-    ];
-    return _showFileInfoOf(
-      picked.isEmpty ? [?playlist.currentEntry] : picked,
-    );
-  }
-
-  /// One entry after another, until one is cancelled or backed out of.
-  Future<void> _showFileInfoOf(List<PlaylistEntry> entries) async {
-    if (entries.isEmpty) {
-      showMessage(localizations.mobilePlaylistEmpty);
-      return;
-    }
-    for (final (index, entry) in entries.indexed) {
-      final navigator = navigatorKey.currentState;
-      if (navigator == null) return;
-      final position = index + 1;
-      final ok = await navigator.push(
-        MaterialPageRoute<bool>(
-          builder: (_) => entry.isUrl
-              ? MobileTrackDetails(
-                  entry: entry,
-                  localizations: localizations,
-                  readCover: readCover,
-                  position: position,
-                  total: entries.length,
-                )
-              : MobileFileInfoPage(
-                  shell: this,
-                  path: entry.location,
-                  position: position,
-                  total: entries.length,
-                ),
-        ),
-      );
-      if (ok != true) return;
-    }
-  }
-
-  Future<void> _showEqPresets() async {
-    final presets = await EqPresets.load();
-    // The preset the sliders are at: the last applied when it still is,
-    // else the first that matches (AUTO applies presets without recording).
-    final last = await EqPresets.lastPreset();
-    bool isCurrent(EqPreset preset) =>
-        preset.preamp == player.preamp &&
-        EqPreset(name: "", preamp: player.preamp, bands: player.eqBands) ==
-            EqPreset(name: "", preamp: preset.preamp, bands: preset.bands);
-    final matching = presets.values.where(isCurrent).toList();
-    final active = matching.isEmpty
-        ? null
-        : matching.firstWhere(
-            (preset) => preset.name == last,
-            orElse: () => matching.first,
-          );
-    final previews = <NativeMenuItem, Widget>{};
-    NativeMenuItem entry(EqPreset preset) {
-      final item = NativeMenuItem(
-        label: preset.name,
-        checked: preset == active,
-        onSelected: () {
-          player.applyEq(preset.preamp, preset.bands);
-          unawaited(EqPresets.setLastPreset(preset.name));
-        },
-      );
-      previews[item] = EqPreview(bands: preset.bands);
-      return item;
-    }
-
-    // Each kind by name, those that come with the app first.
-    int byName(EqPreset a, EqPreset b) =>
-        a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    final all = presets.values.toList()..sort(byName);
-    final builtIn = [
-      for (final preset in all)
-        if (EqPresets.isBuiltin(preset.name)) entry(preset),
-    ];
-    final custom = [
-      for (final preset in all)
-        if (!EqPresets.isBuiltin(preset.name)) entry(preset),
-    ];
-    // Headings are only of use once there is something to tell apart.
-    final sections = custom.isEmpty
-        ? const <TouchMenuSection>[]
-        : [
-            if (builtIn.isNotEmpty)
-              (
-                id: "builtIn",
-                title: localizations.visBuiltInHeading,
-                items: builtIn,
-              ),
-            (
-              id: "custom",
-              title: localizations.visCustomHeading,
-              items: custom,
-            ),
-          ];
-    await showItems(
-      [
-        NativeMenuItem(
-          label: localizations.reset,
-          onSelected: () => player.applyEq(31, List.filled(10, 31)),
-        ),
-        const NativeMenuItem.separator(),
-        ...builtIn,
-        ...custom,
-      ],
-      previews: previews,
-      sections: sections,
-    );
-  }
+  Future<void> showSelectedFileInfo() => sheets.showSelectedFileInfo();
 
   /// The main menu, as the main window's button opens it.
   void showMainMenu() => showMenu(ClassicMenu.main, null);
@@ -901,7 +803,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void showFileInfo() {
     final entry = player.playlist.currentEntry;
-    if (entry != null) unawaited(_showFileInfoOf([entry]));
+    if (entry != null) unawaited(sheets.showFileInfoOf([entry]));
   }
 
   @override

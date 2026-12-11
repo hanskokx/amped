@@ -508,3 +508,10 @@ Three more pieces left `AmpedShell`.
 
 The shell builds each and keeps one-line delegates for `MenuHost` and
 `WindowsHost`.
+
+The sixth `MobileShell` piece is `MobileSheets`
+(`lib/src/mobile/mobile_sheets.dart`): the file info of the picked tracks, one
+page after another, and the equalizer's presets sheet (with the built-in
+presets apart from the user's, a preview of each, and Reset). They need the
+screen, so the shell gives it its navigator and the function that shows a menu
+as a sheet.

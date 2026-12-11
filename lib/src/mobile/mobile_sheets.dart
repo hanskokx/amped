@@ -1,0 +1,160 @@
+import "dart:async";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:flutter/foundation.dart" show Uint8List;
+import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+import "../player/eq_presets.dart";
+import "../player/player_state.dart";
+import "eq_preview.dart";
+import "mobile_file_info.dart";
+import "mobile_menu_sheet.dart" show TouchMenuSection;
+
+/// The pages and sheets the phone shows about the playing music: the file
+/// info of the picked tracks, one after another, and the equalizer's presets.
+/// They need the screen, so the shell gives this its navigator and the sheet
+/// that shows a menu.
+class MobileSheets {
+  MobileSheets({
+    required this.player,
+    required this.localizations,
+    required this._navigator,
+    required this._showItems,
+    required this._showMessage,
+    required this._readCover,
+    required this._filePage,
+  });
+
+  final PlayerState player;
+  final AppLocalizations localizations;
+
+  final NavigatorState? Function() _navigator;
+
+  /// Shows [items] as a sheet, with [previews] beside them and [sections]
+  /// grouping them.
+  final Future<void> Function(
+    List<NativeMenuItem> items, {
+    Map<NativeMenuItem, Widget> previews,
+    List<TouchMenuSection> sections,
+  })
+  _showItems;
+  final void Function(String message) _showMessage;
+  final Future<Uint8List?> Function(String location) _readCover;
+
+  /// The page of a file on the phone, number [position] of [total].
+  final Widget Function(String path, int position, int total) _filePage;
+
+  /// File info of the picked tracks, or of the current one with none picked.
+  Future<void> showSelectedFileInfo() {
+    final playlist = player.playlist;
+    final picked = [
+      for (final index in playlist.selected.toList()..sort())
+        playlist.entries[index],
+    ];
+    return showFileInfoOf(
+      picked.isEmpty ? [?playlist.currentEntry] : picked,
+    );
+  }
+
+  /// One entry after another, until one is cancelled or backed out of.
+  Future<void> showFileInfoOf(List<PlaylistEntry> entries) async {
+    if (entries.isEmpty) {
+      _showMessage(localizations.mobilePlaylistEmpty);
+      return;
+    }
+    for (final (index, entry) in entries.indexed) {
+      final navigator = _navigator();
+      if (navigator == null) return;
+      final position = index + 1;
+      final ok = await navigator.push(
+        MaterialPageRoute<bool>(
+          builder: (_) => entry.isUrl
+              ? MobileTrackDetails(
+                  entry: entry,
+                  localizations: localizations,
+                  readCover: _readCover,
+                  position: position,
+                  total: entries.length,
+                )
+              : _filePage(entry.location, position, entries.length),
+        ),
+      );
+      if (ok != true) return;
+    }
+  }
+
+  Future<void> showEqPresets() async {
+    final presets = await EqPresets.load();
+    // The preset the sliders are at: the last applied when it still is,
+    // else the first that matches (AUTO applies presets without recording).
+    final last = await EqPresets.lastPreset();
+    bool isCurrent(EqPreset preset) =>
+        preset.preamp == player.preamp &&
+        EqPreset(name: "", preamp: player.preamp, bands: player.eqBands) ==
+            EqPreset(name: "", preamp: preset.preamp, bands: preset.bands);
+    final matching = presets.values.where(isCurrent).toList();
+    final active = matching.isEmpty
+        ? null
+        : matching.firstWhere(
+            (preset) => preset.name == last,
+            orElse: () => matching.first,
+          );
+    final previews = <NativeMenuItem, Widget>{};
+    NativeMenuItem entry(EqPreset preset) {
+      final item = NativeMenuItem(
+        label: preset.name,
+        checked: preset == active,
+        onSelected: () {
+          player.applyEq(preset.preamp, preset.bands);
+          unawaited(EqPresets.setLastPreset(preset.name));
+        },
+      );
+      previews[item] = EqPreview(bands: preset.bands);
+      return item;
+    }
+
+    // Each kind by name, those that come with the app first.
+    int byName(EqPreset a, EqPreset b) =>
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final all = presets.values.toList()..sort(byName);
+    final builtIn = [
+      for (final preset in all)
+        if (EqPresets.isBuiltin(preset.name)) entry(preset),
+    ];
+    final custom = [
+      for (final preset in all)
+        if (!EqPresets.isBuiltin(preset.name)) entry(preset),
+    ];
+    // Headings are only of use once there is something to tell apart.
+    final sections = custom.isEmpty
+        ? const <TouchMenuSection>[]
+        : [
+            if (builtIn.isNotEmpty)
+              (
+                id: "builtIn",
+                title: localizations.visBuiltInHeading,
+                items: builtIn,
+              ),
+            (
+              id: "custom",
+              title: localizations.visCustomHeading,
+              items: custom,
+            ),
+          ];
+    await _showItems(
+      [
+        NativeMenuItem(
+          label: localizations.reset,
+          onSelected: () => player.applyEq(31, List.filled(10, 31)),
+        ),
+        const NativeMenuItem.separator(),
+        ...builtIn,
+        ...custom,
+      ],
+      previews: previews,
+      sections: sections,
+    );
+  }
+}
