@@ -16,6 +16,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
@@ -57,6 +59,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(
       player: PlayerState(engine: AudioEngine(), eqOpen: true, plOpen: true),
@@ -65,6 +68,7 @@ void main() {
       ),
       localizations: text,
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),
@@ -408,6 +412,7 @@ PointList=0,0, 100,0, 100,14, 0,14
       skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
       localizations: text,
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),

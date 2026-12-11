@@ -5,8 +5,10 @@ import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_podcast/amped_podcast.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 const _feed = """
 <?xml version="1.0"?>
@@ -58,7 +60,7 @@ void main() {
   late List<Map<String, dynamic>> patches;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     patches = [];
     feedBody = _feed;
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -249,6 +251,7 @@ void main() {
 
   test("the manager subscribes, lists and plays a podcast", () async {
     final manager = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       credentials: _MemoryStore(),
     );
@@ -313,6 +316,7 @@ void main() {
     setUp(() {
       store = MemoryTagCache();
       manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: _MemoryStore(),
         progressStore: () => store,
@@ -452,6 +456,7 @@ void main() {
       announced = [];
       manager =
           LibrarySourceManager(
+              store: settings,
               local: MediaLibrary(readTags: (files) async => const []),
               credentials: _MemoryStore(),
             )
@@ -688,6 +693,7 @@ void main() {
       final announced = <String>[];
       final manager =
           LibrarySourceManager(
+              store: settings,
               local: MediaLibrary(readTags: (files) async => const []),
               credentials: _MemoryStore(),
             )
@@ -723,6 +729,7 @@ void main() {
       () async {
         final store = MemoryTagCache();
         final manager = LibrarySourceManager(
+          store: settings,
           local: MediaLibrary(readTags: (files) async => const []),
           credentials: _MemoryStore(),
           progressStore: () => store,

@@ -590,8 +590,10 @@ unit tests only.
 
 ### Still open
 
-- `LibrarySourceManager` and `WatchFolders` still use `SharedPreferences`
-  directly.
+- 60 `SharedPreferences.getInstance()` calls in 19 files of the app's `lib/`
+  (the player state and EQ presets, the window and dialog state, the mobile
+  window stack and menu guide, file types) still bypass `KeyValueStore`.
+  `LibrarySourceManager` and `WatchFolders` take a store now.
 - Tests that belong to `amped_library` still sit in the app's `test/`.
 - `_LibraryViewState` is about 3,600 lines.
 - `MenuHost` and `WindowsHost` still list shell members.

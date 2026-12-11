@@ -159,7 +159,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       mainScale: saved.mainScale,
     );
     shell.skinInstaller.remakePreviewsLater();
-    await shell.sources.restore(prefs);
+    await shell.sources.restore();
     shell.libraryBrowser = LibraryBrowserBloc(
       LibraryBrowserApi(injector<KeyValueStore>()),
       initial: LibraryBrowserState(

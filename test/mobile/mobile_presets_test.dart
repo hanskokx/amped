@@ -23,6 +23,8 @@ import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
@@ -69,6 +71,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_mobile_presets");
     calls.clear();
     opened = [];
@@ -89,6 +92,7 @@ void main() {
       ),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),

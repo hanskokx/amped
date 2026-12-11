@@ -15,6 +15,8 @@ import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   @override
   void followShades(bool Function(SkinWindow window) isShaded) {}
@@ -36,6 +38,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     Playlist.takesSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
@@ -47,6 +50,7 @@ void main() {
       skins: _Skins(),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),

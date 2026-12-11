@@ -2,9 +2,12 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _NoCredentials implements RemoteCredentialStore {
   @override
@@ -199,7 +202,9 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      settings = MemoryKeyValueStore();
       sources = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: _NoCredentials(),
       );

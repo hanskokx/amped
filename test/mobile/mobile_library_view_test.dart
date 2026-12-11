@@ -29,6 +29,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
@@ -137,9 +139,11 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     _Server.loads = 0;
     text = await AppLocalizations.delegate.load(const Locale("en"));
     sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
       remoteFactory: (config, password) => _Server(config.id),
@@ -514,7 +518,7 @@ void main() {
       skins: shell.skins,
       localizations: text,
       sources: sources,
-      music: FolderMusic(bridge),
+      music: FolderMusic(bridge, store: settings),
       bridge: bridge,
     );
     await pump(tester);
@@ -568,7 +572,7 @@ void main() {
     tester,
   ) async {
     final bridge = _Bridge();
-    final music = FolderMusic(bridge);
+    final music = FolderMusic(bridge, store: settings);
     final folder = Directory.systemTemp.createTempSync("EmptyFolder");
     addTearDown(() => folder.deleteSync(recursive: true));
     final song = File("${folder.path}/notes.txt")..writeAsStringSync("x");

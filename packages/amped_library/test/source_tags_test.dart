@@ -3,8 +3,10 @@ import "dart:typed_data";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _Remote implements RemoteLibrarySource {
   @override
@@ -47,7 +49,7 @@ class _Store implements RemoteCredentialStore {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => settings = MemoryKeyValueStore());
 
   test(
     "source tracks get their title and details from the tag cache",
@@ -94,6 +96,7 @@ void main() {
     final store = _Store();
     final requested = <Uri>[];
     final manager = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       credentials: store,
       remoteFactory: (config, password) => _Remote(),

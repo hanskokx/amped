@@ -5,10 +5,13 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A server that is reachable unless [failure] says why not.
 class _Remote implements RemoteLibrarySource {
@@ -64,9 +67,11 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     failure = null;
     store = _MemoryStore();
     sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       credentials: store,
       remoteFactory: (config, password) => _Remote(failure),

@@ -5,8 +5,11 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// What a fake server was asked, and with which body.
 typedef _Call = ({String method, Uri uri, String body});
@@ -138,6 +141,7 @@ void main() {
     addTearDown(navidrome.server.close);
     final store = MemoryTagCache();
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
     );
@@ -175,12 +179,14 @@ void main() {
 
   test("a podcast feed's episodes are rated in the store", () async {
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
     );
     addTearDown(sources.dispose);
-    SharedPreferences.setMockInitialValues({
-      "amped.library_sources": jsonEncode([
+    await settings.setString(
+      "amped.library_sources",
+      jsonEncode([
         RemoteSourceConfig(
           id: "feed",
           type: RemoteSourceType.podcast,
@@ -189,8 +195,8 @@ void main() {
           user: "feed",
         ).toJson(),
       ]),
-    });
-    await sources.restore(await SharedPreferences.getInstance());
+    );
+    await sources.restore();
     final store = MemoryTagCache();
     final ratings = Ratings(() => store, servers: sources);
     addTearDown(ratings.dispose);

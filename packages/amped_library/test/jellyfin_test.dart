@@ -4,8 +4,10 @@ import "dart:io";
 import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A Jellyfin server with [songCount] tracks, one movie and one user.
 class _FakeJellyfin {
@@ -124,7 +126,7 @@ void main() {
   late _FakeJellyfin server;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     server = _FakeJellyfin();
     await server.start();
   });
@@ -187,6 +189,7 @@ void main() {
     setUp(() {
       store = _MemoryStore();
       manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
       );
@@ -238,10 +241,11 @@ void main() {
     test("sources survive a restart", () async {
       await add();
       final again = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
       );
-      await again.restore(await SharedPreferences.getInstance());
+      await again.restore();
       expect(again.remotes.single.type, RemoteSourceType.jellyfin);
       again.dispose();
     });

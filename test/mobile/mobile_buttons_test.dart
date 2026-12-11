@@ -17,6 +17,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   @override
   void followShades(bool Function(SkinWindow window) isShaded) {}
@@ -44,12 +46,14 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     shell = MobileShell(
       player: PlayerState(engine: AudioEngine()),
       skins: _Skins(),
       localizations: text,
       sources: LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(),
         credentials: _Credentials(),
       ),

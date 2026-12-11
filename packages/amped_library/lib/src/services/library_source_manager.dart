@@ -9,10 +9,10 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_subsonic/amped_subsonic.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 import "../cache/tag_cache.dart";
 import "../classes/library_sources.dart";
@@ -180,6 +180,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   LibrarySourceManager({
     required this.local,
     required this.credentials,
+    required this.store,
     this.remoteFactory = createRemote,
     this.localVideos,
     this.onTracks,
@@ -204,6 +205,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Where the passwords of remote sources are kept.
   final RemoteCredentialStore credentials;
+
+  /// Where the sources, and when each was last refreshed, are kept.
+  final KeyValueStore store;
 
   final RemoteLibrarySourceFactory remoteFactory;
 
@@ -363,7 +367,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   /// Reads the folders and sources saved last time.
-  Future<void> restore(SharedPreferences prefs) async {
+  Future<void> restore() async {
     for (final remote in _remotes) {
       remote.videos.removeListener(_mergeVideos);
     }
@@ -372,7 +376,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       _watchingLocalVideos = true;
       localVideos?.addListener(_mergeVideos);
     }
-    final saved = prefs.getString(_sourcesKey);
+    final saved = store.getString(_sourcesKey);
     if (saved != null) {
       try {
         for (final json in jsonDecode(saved) as List<dynamic>) {
@@ -396,8 +400,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await store.setString(
       _sourcesKey,
       jsonEncode([for (final remote in _remotes) remote.config.toJson()]),
     );
@@ -1377,9 +1380,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// epoch: kept so that a refresh run by the system knows what is due.
   Future<Map<String, int>> _lastRefreshed() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      final saved = prefs.getString(_refreshedKey);
+      await store.reload();
+      final saved = store.getString(_refreshedKey);
       if (saved == null) return {};
       return {
         for (final entry in (jsonDecode(saved) as Map<String, dynamic>).entries)
@@ -1395,8 +1397,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       final times = await _lastRefreshed();
       times[id] = DateTime.now().millisecondsSinceEpoch;
       times.removeWhere((key, _) => _find(key) == null);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_refreshedKey, jsonEncode(times));
+      await store.setString(_refreshedKey, jsonEncode(times));
     } on Object {
       // Only a later refresh is then too early.
     }

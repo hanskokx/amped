@@ -4,8 +4,10 @@ import "dart:io";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A SoundCloud that knows one application and one profile.
 class _FakeSoundCloud {
@@ -133,7 +135,7 @@ void main() {
   late _FakeSoundCloud server;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     server = _FakeSoundCloud();
     await server.start();
   });
@@ -234,6 +236,7 @@ void main() {
       await socket.close();
       store = _MemoryStore();
       manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
         remoteFactory: (config, password) => SoundCloudRemote(
@@ -322,6 +325,7 @@ void main() {
     setUp(() {
       store = _MemoryStore();
       manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
         remoteFactory: (config, password) => SoundCloudRemote(
@@ -356,7 +360,7 @@ void main() {
       expect(config.type, RemoteSourceType.soundcloud);
       expect(config.server, "https://soundcloud.com/artist");
       expect(store.logins.values.single.password, "secret");
-      final saved = (await SharedPreferences.getInstance()).getString(
+      final saved = settings.getString(
         "amped.library_sources",
       )!;
       expect(saved, isNot(contains("secret")));

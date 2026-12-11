@@ -1,8 +1,10 @@
 import "dart:io";
 
 import "package:amped_library/amped_library.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 void main() {
   late Directory dir;
@@ -10,13 +12,14 @@ void main() {
   late WatchFolders watch;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     dir = Directory.systemTemp.createTempSync("watch_test");
     File("${dir.path}/old.mp3").writeAsStringSync("x");
     library = MediaLibrary(
       readTags: (files) async => [for (final f in files) TrackTags(f)],
     );
     watch = WatchFolders(
+      store: settings,
       library: library,
       settle: const Duration(milliseconds: 50),
     );
@@ -39,8 +42,7 @@ void main() {
   test("adds a watched folder's files and remembers the folder", () async {
     await watch.add(dir.path);
     expect(library.tracks.map((t) => t.path), ["${dir.path}/old.mp3"]);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList("amped.watch_folders"), [dir.path]);
+    expect(settings.getStringList("amped.watch_folders"), [dir.path]);
   });
 
   test("picks up new files, subfolders and deletions", () async {
@@ -74,10 +76,10 @@ void main() {
     expect(library.tracks.length, 1);
     expect(watch.folders, isEmpty);
 
-    SharedPreferences.setMockInitialValues({
+    settings = MemoryKeyValueStore({
       "amped.watch_folders": [dir.path],
     });
-    final again = WatchFolders(library: library);
+    final again = WatchFolders(store: settings, library: library);
     await again.restore();
     expect(library.tracks.length, 2);
     again.dispose();
@@ -86,10 +88,10 @@ void main() {
   test("restore forgets tracks deleted while closed", () async {
     await library.add([dir.path]);
     File("${dir.path}/old.mp3").deleteSync();
-    SharedPreferences.setMockInitialValues({
+    settings = MemoryKeyValueStore({
       "amped.watch_folders": [dir.path],
     });
-    final again = WatchFolders(library: library);
+    final again = WatchFolders(store: settings, library: library);
     await again.restore();
     expect(library.tracks, isEmpty);
     again.dispose();
@@ -100,13 +102,14 @@ void main() {
     final track = "${share.path}/song.mp3";
     File(track).writeAsStringSync("x");
     await library.add([share.path]);
-    SharedPreferences.setMockInitialValues({
+    settings = MemoryKeyValueStore({
       "amped.watch_folders": [share.path],
     });
     // The share goes away, as an unmounted network share does.
     share.deleteSync(recursive: true);
 
     final again = WatchFolders(
+      store: settings,
       library: library,
       retry: const Duration(milliseconds: 50),
     );

@@ -28,6 +28,8 @@ dependencies:
     path: ../amped_podcast
   amped_soundcloud:
     path: ../amped_soundcloud
+  amped_storage:
+    path: ../amped_storage
   amped_subsonic:
     path: ../amped_subsonic
   amped_tags:
@@ -37,7 +39,6 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
   material_ui: ^1.0.0
-  shared_preferences: ^2.5.5
   smb_connect: ^0.0.9
   sqlite3: ^3.9.1
   svg_flutter: ^0.0.1

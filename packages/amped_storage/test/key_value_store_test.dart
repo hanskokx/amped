@@ -46,9 +46,25 @@ void main() {
       final SharedPreferences direct = await SharedPreferences.getInstance();
       expect(direct.getBool("flag"), isTrue);
     });
+
+    test("reload keeps what is saved", () async {
+      SharedPreferences.setMockInitialValues({"a": "kept"});
+      final KeyValueStore store = await SharedPreferencesStore.open();
+
+      await store.reload();
+
+      expect(store.getString("a"), "kept");
+    });
   });
 
   group("MemoryKeyValueStore", () {
+    test("reload changes nothing", () async {
+      final KeyValueStore store = MemoryKeyValueStore({"a": 1});
+
+      await store.reload();
+
+      expect(store.getInt("a"), 1);
+    });
     test("starts with its initial values", () {
       final KeyValueStore store = MemoryKeyValueStore({"a": true, "n": 3});
 

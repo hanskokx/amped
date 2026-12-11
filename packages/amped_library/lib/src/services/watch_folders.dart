@@ -4,8 +4,8 @@ import "dart:math";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 import "media_library.dart";
 
@@ -15,6 +15,7 @@ import "media_library.dart";
 class WatchFolders extends ArcaneService {
   WatchFolders({
     required this.library,
+    required this.store,
     this.videos,
     this.settle = const Duration(milliseconds: 750),
     this.retry = const Duration(seconds: 30),
@@ -23,6 +24,9 @@ class WatchFolders extends ArcaneService {
   static const String _key = "amped.watch_folders";
 
   final MediaLibrary library;
+
+  /// Where the folders are kept.
+  final KeyValueStore store;
 
   /// The library of the video files under the folders, when there is one.
   final MediaLibrary? videos;
@@ -57,8 +61,7 @@ class WatchFolders extends ArcaneService {
 
   /// Loads the saved folders, scans them and starts watching.
   Future<void> restore() async {
-    final prefs = await SharedPreferences.getInstance();
-    _folders = [...?prefs.getStringList(_key)];
+    _folders = [...?store.getStringList(_key)];
     if (_disposed) return;
     notifyListeners();
     await Future.wait([for (final folder in _folders) _watch(folder)]);
@@ -94,8 +97,7 @@ class WatchFolders extends ArcaneService {
   }
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_key, _folders);
+    await store.setStringList(_key, _folders);
   }
 
   /// Adds what [folders] hold now, and forgets the tracks under them whose

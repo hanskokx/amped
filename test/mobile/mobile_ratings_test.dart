@@ -17,6 +17,8 @@ import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+KeyValueStore settings = MemoryKeyValueStore();
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
@@ -102,10 +104,12 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     _Server.refuse = false;
     _Server.saved.clear();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
       remoteFactory: (config, password) => _Server(config.id),
@@ -216,12 +220,13 @@ void main() {
   ) async {
     // A new run: the playlist has the track, its source isn't loaded.
     final sources = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(),
       credentials: shell.sources.credentials,
       remoteFactory: (config, password) => _Server(config.id),
     );
     await tester.runAsync(() async {
-      await sources.restore(await SharedPreferences.getInstance());
+      await sources.restore();
     });
     final again = MobileShell(
       player: PlayerState(engine: AudioEngine()),

@@ -26,6 +26,10 @@ abstract interface class KeyValueStore {
 
   /// Forgets [key].
   Future<void> remove(String key);
+
+  /// Reads the settings from disk again, for what another isolate wrote since
+  /// this store was opened (the system's background refresh runs in one).
+  Future<void> reload();
 }
 
 /// The settings on disk, through `shared_preferences`.
@@ -81,6 +85,9 @@ class SharedPreferencesStore implements KeyValueStore {
 
   @override
   Future<void> remove(String key) => _preferences.remove(key);
+
+  @override
+  Future<void> reload() => _preferences.reload();
 }
 
 /// Settings held in memory, for tests and previews.
@@ -137,4 +144,7 @@ class MemoryKeyValueStore implements KeyValueStore {
 
   @override
   Future<void> remove(String key) async => _values.remove(key);
+
+  @override
+  Future<void> reload() async {}
 }

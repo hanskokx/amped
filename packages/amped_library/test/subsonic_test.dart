@@ -3,10 +3,12 @@ import "dart:io";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_subsonic/amped_subsonic.dart";
 import "package:crypto/crypto.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A Navidrome that knows one user and [songCount] songs.
 class _FakeServer {
@@ -90,7 +92,7 @@ void main() {
   late _FakeServer server;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     server = _FakeServer();
     await server.start();
   });
@@ -178,7 +180,11 @@ void main() {
     setUp(() {
       store = _MemoryStore();
       local = MediaLibrary(readTags: (files) async => const []);
-      manager = LibrarySourceManager(local: local, credentials: store);
+      manager = LibrarySourceManager(
+        store: settings,
+        local: local,
+        credentials: store,
+      );
     });
 
     tearDown(() => manager.dispose());
@@ -255,11 +261,12 @@ void main() {
         final config = await add();
         final heard = <TrackTags>[];
         final withTags = LibrarySourceManager(
+          store: settings,
           local: local,
           credentials: store,
           onTracks: heard.addAll,
         );
-        await withTags.restore(await SharedPreferences.getInstance());
+        await withTags.restore();
         await withTags.open(config.id);
         expect(heard, hasLength(3));
         final track = withTags
@@ -311,14 +318,17 @@ void main() {
       "sources are saved and restored; the password is not in the prefs",
       () async {
         final config = await add();
-        final prefs = await SharedPreferences.getInstance();
         expect(
-          prefs.getString("amped.library_sources"),
+          settings.getString("amped.library_sources"),
           isNot(contains("secret")),
         );
 
-        final again = LibrarySourceManager(local: local, credentials: store);
-        await again.restore(prefs);
+        final again = LibrarySourceManager(
+          store: settings,
+          local: local,
+          credentials: store,
+        );
+        await again.restore();
         expect(again.remotes.single.id, config.id);
         expect(again.remotes.single.server, server.address);
         await again.open(config.id);

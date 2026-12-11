@@ -4,8 +4,10 @@ import "dart:io";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 /// A Plex server with a music library of [songCount] tracks, a movie library,
 /// and one valid token.
@@ -100,7 +102,7 @@ void main() {
   late _FakePlex server;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     server = _FakePlex();
     await server.start();
   });
@@ -280,6 +282,7 @@ void main() {
       final store = _MemoryStore();
       var signedIn = 0;
       final manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
         plexSignIn: () {
@@ -316,6 +319,7 @@ void main() {
     setUp(() {
       store = _MemoryStore();
       manager = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
       );
@@ -368,10 +372,11 @@ void main() {
     test("sources survive a restart", () async {
       await add();
       final again = LibrarySourceManager(
+        store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
         credentials: store,
       );
-      await again.restore(await SharedPreferences.getInstance());
+      await again.restore();
       expect(again.remotes.single.type, RemoteSourceType.plex);
       again.dispose();
     });

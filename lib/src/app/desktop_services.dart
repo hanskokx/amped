@@ -29,8 +29,10 @@ abstract final class DesktopServices {
 
     final MediaLibrary library = MediaLibrary();
     final MediaLibrary videoLibrary = MediaLibrary.videos();
+    final KeyValueStore store = injector<KeyValueStore>();
     final WatchFolders watchFolders = WatchFolders(
       library: library,
+      store: store,
       videos: videoLibrary,
     );
     final SavedPlaylists savedPlaylists = SavedPlaylists();
@@ -38,6 +40,7 @@ abstract final class DesktopServices {
       local: library,
       localVideos: videoLibrary,
       credentials: RemoteFiles.shared.store ?? SecureCredentialStore(),
+      store: store,
       // The playlist takes the titles of source tracks from the tag cache.
       onTracks: (tracks) => player.keepSourceTags(tracks),
       // Where the user left off in episodes is kept beside the tags.

@@ -16,7 +16,6 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/playlist_persistence.dart";
@@ -264,6 +263,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   LibrarySourceManager _makeSources() => LibrarySourceManager(
     local: MediaLibrary(),
     credentials: SecureCredentialStore(),
+    store: injector<KeyValueStore>(),
     // The playlist takes the titles of source tracks from the tag cache.
     onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
     progressStore: () => switch (player.playlist.tagCache) {
@@ -356,7 +356,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
     // First: the playlist's source tracks need their sources.
-    await sources.restore(await SharedPreferences.getInstance());
+    await sources.restore();
     _watchBackgroundRefresh();
     // Looks at the sources as their settings say while the app is open; the
     // system does it when it isn't (see BackgroundRefresh).

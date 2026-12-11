@@ -2,8 +2,10 @@ import "dart:io";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _VideoRemote implements RemoteLibrarySource {
   @override
@@ -46,7 +48,7 @@ class _MemoryStore implements RemoteCredentialStore {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => settings = MemoryKeyValueStore());
 
   test("a video library takes video files and leaves audio alone", () async {
     final dir = Directory.systemTemp.createTempSync("amped_video");
@@ -71,6 +73,7 @@ void main() {
     );
     localVideos.replaceWith(const [TrackTags("/m/local.mp4")]);
     final manager = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       localVideos: localVideos,
       credentials: _MemoryStore(),

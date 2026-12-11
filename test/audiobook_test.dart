@@ -7,9 +7,12 @@ import "package:amped/src/player/video_engine.dart";
 import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
+
+KeyValueStore settings = MemoryKeyValueStore();
 
 class _MemoryStore implements RemoteCredentialStore {
   final Map<String, RemoteLogin> logins = {};
@@ -98,6 +101,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    settings = MemoryKeyValueStore();
     patches = [];
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     http.listen((request) {
@@ -315,6 +319,7 @@ void main() {
 
   test("a server's books are a source of their own in the tree", () async {
     final manager = LibrarySourceManager(
+      store: settings,
       local: MediaLibrary(readTags: (files) async => const []),
       credentials: _MemoryStore(),
     );

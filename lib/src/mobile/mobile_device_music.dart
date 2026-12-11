@@ -45,7 +45,7 @@ class MobileDeviceMusic {
           onTracks: (tracks) => unawaited(keepTags(tracks)),
         )
       : Platform.isAndroid
-      ? FolderMusic(bridge)
+      ? FolderMusic(bridge, store: sources.store)
       : null;
 
   /// The song of the Music library [location] names, or null.
