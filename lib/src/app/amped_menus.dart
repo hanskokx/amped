@@ -16,18 +16,17 @@ import "package:amped_wasabi/amped_wasabi.dart"
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
-import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
 import "../player/video_engine.dart" show TrackOption;
-import "amped_shell.dart";
+import "menu_host.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
 /// the current shell state. Entries without a feature behind them yet are
 /// shown disabled.
 abstract final class AmpedMenus {
   /// The main menu: right-click on a window, or the main window's menu button.
-  static List<NativeMenuItem> main(AmpedShell shell) {
+  static List<NativeMenuItem> main(MenuHost shell) {
     return [
       about(shell),
       const NativeMenuItem.separator(),
@@ -59,7 +58,7 @@ abstract final class AmpedMenus {
   /// The layouts the main window of a modern skin can take, to pick one from
   /// a menu: a skin's own mode button may be out of reach in a layout (a
   /// strip too small for it), and there would be no way back.
-  static List<NativeMenuItem> skinLayouts(AmpedShell shell) {
+  static List<NativeMenuItem> skinLayouts(MenuHost shell) {
     final modern = shell.skin.modern;
     final container = modern?.container(SkinWindow.main);
     if (modern == null || container == null || container.layouts.length < 2) {
@@ -86,7 +85,7 @@ abstract final class AmpedMenus {
   /// The menus a modern skin's menu bars open (Wasabi 5's
   /// `WA5_MENUBAR`: `WA5:File`, `WA5:PE_Sort`, ...), made of the
   /// entries of the menus above; null for a menu amped does not have.
-  static List<NativeMenuItem>? skinMenu(AmpedShell shell, String name) {
+  static List<NativeMenuItem>? skinMenu(MenuHost shell, String name) {
     final playlist = shell.player.playlist;
     final localizations = shell.localizations;
     return switch (name.trim().toLowerCase()) {
@@ -138,7 +137,7 @@ abstract final class AmpedMenus {
   /// The Media Library's File menu (`ML_File` in the classic player's menus). The
   /// playlist entries work on the current playlist, the others fill the
   /// library.
-  static List<NativeMenuItem> mediaLibraryFile(AmpedShell shell) =>
+  static List<NativeMenuItem> mediaLibraryFile(MenuHost shell) =>
       LibraryMenu.fileItems(
         localizations: shell.localizations,
         libraryOpen: shell.isOpen(SkinWindow.library),
@@ -153,7 +152,7 @@ abstract final class AmpedMenus {
 
   /// The Media Library's View menu (`ML_View`): clearing the library and
   /// its preferences.
-  static List<NativeMenuItem> mediaLibraryView(AmpedShell shell) => [
+  static List<NativeMenuItem> mediaLibraryView(MenuHost shell) => [
     NativeMenuItem(
       label: shell.localizations.mlClearLibrary,
       enabled: !shell.library.isEmpty,
@@ -167,13 +166,13 @@ abstract final class AmpedMenus {
   ];
 
   /// The About entry.
-  static NativeMenuItem about(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem about(MenuHost shell) => NativeMenuItem(
     label: shell.localizations.menuAmped,
     onSelected: () => shell.dialogManager.open(AmpedDialog.about),
   );
 
   /// The Report a bug entry: opens a new issue with the log filled in.
-  static NativeMenuItem reportBug(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem reportBug(MenuHost shell) => NativeMenuItem(
     label: shell.localizations.aboutReportBug,
     onSelected: () => unawaited(
       shell.requests.reportBug(locale: shell.localizations.localeName),
@@ -181,13 +180,13 @@ abstract final class AmpedMenus {
   );
 
   /// The Exit entry.
-  static NativeMenuItem exit(AmpedShell shell) => NativeMenuItem(
+  static NativeMenuItem exit(MenuHost shell) => NativeMenuItem(
     label: shell.localizations.exit,
     onSelected: () => unawaited(shell.quit()),
   );
 
   /// The "Play" submenu of the main menu: open a file, URL or folder.
-  static List<NativeMenuItem> openMedia(AmpedShell shell) => [
+  static List<NativeMenuItem> openMedia(MenuHost shell) => [
     NativeMenuItem(
       label: shell.localizations.file,
       shortcut: "L",
@@ -216,7 +215,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The main menu's window entries.
-  static List<NativeMenuItem> windows(AmpedShell shell) => [
+  static List<NativeMenuItem> windows(MenuHost shell) => [
     for (final (window, _) in _menuWindows) windowToggle(shell, window),
     // The panels the active modern skin brings of its own.
     for (final (window, container) in shell.skin.windows)
@@ -228,7 +227,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The entry that opens or closes [window].
-  static NativeMenuItem windowToggle(AmpedShell shell, SkinWindow window) {
+  static NativeMenuItem windowToggle(MenuHost shell, SkinWindow window) {
     String? shortcut;
     for (final (w, s) in _menuWindows) {
       if (w == window) shortcut = s;
@@ -242,7 +241,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Playback submenu.
-  static List<NativeMenuItem> playback(AmpedShell shell) {
+  static List<NativeMenuItem> playback(MenuHost shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
@@ -290,7 +289,7 @@ abstract final class AmpedMenus {
 
   /// The Cast submenu: the devices to play what is playing on, or the way
   /// back while it plays on one.
-  static NativeMenuItem cast(AmpedShell shell) {
+  static NativeMenuItem cast(MenuHost shell) {
     final player = shell.player;
     return CastMenu.item(
       localizations: shell.localizations,
@@ -306,7 +305,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Options menu (also the clutterbar "O" button).
-  static List<NativeMenuItem> options(AmpedShell shell) {
+  static List<NativeMenuItem> options(MenuHost shell) {
     final player = shell.player;
     return [
       NativeMenuItem(
@@ -368,7 +367,7 @@ abstract final class AmpedMenus {
   /// The options the active modern skin's scripts add to the Options menu,
   /// below a separator (`MenuActions::installSkinOptions`), such as the classic player
   /// Modern's "Animate Config Drawer"; empty for other skins.
-  static List<NativeMenuItem> skinOptions(AmpedShell shell) {
+  static List<NativeMenuItem> skinOptions(MenuHost shell) {
     final scripts = shell.wasabiScripts;
     if (scripts == null) return const [];
     final options = scripts.skinOptions;
@@ -425,7 +424,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Skins submenu.
-  static List<NativeMenuItem> skins(AmpedShell shell) => SkinsMenu.items(
+  static List<NativeMenuItem> skins(MenuHost shell) => SkinsMenu.items(
     localizations: shell.localizations,
     skins: shell.skins,
     skin: shell.skin,
@@ -434,7 +433,7 @@ abstract final class AmpedMenus {
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
   );
 
-  static List<NativeMenuItem> colorThemes(AmpedShell shell) =>
+  static List<NativeMenuItem> colorThemes(MenuHost shell) =>
       SkinsMenu.colorThemes(
         localizations: shell.localizations,
         skin: shell.skin,
@@ -444,17 +443,17 @@ abstract final class AmpedMenus {
   /// The mini-player at the top of the tray menu: a card on macOS, where a
   /// menu can hold a view; the popup that opens on a click shows it
   /// elsewhere, and text rows stand in where there is none.
-  static List<NativeMenuItem> miniPlayer(AmpedShell shell) {
+  static List<NativeMenuItem> miniPlayer(MenuHost shell) {
     if (!Platform.isMacOS && shell.trayPopup.available) return const [];
     return _miniPlayerItems(shell, asCard: Platform.isMacOS);
   }
 
   /// What the tray popup shows, or null with the mini-player turned off.
-  static NativePlayerCard? miniPlayerCard(AmpedShell shell) =>
+  static NativePlayerCard? miniPlayerCard(MenuHost shell) =>
       _miniPlayerItems(shell, asCard: true).firstOrNull?.card;
 
   static List<NativeMenuItem> _miniPlayerItems(
-    AmpedShell shell, {
+    MenuHost shell, {
     required bool asCard,
   }) {
     final options = shell.trayMiniPlayer;
@@ -491,9 +490,7 @@ abstract final class AmpedMenus {
       showProgress: options.progress,
       showArtwork: options.artwork,
       asCard: asCard,
-      accent: DialogWindowContent.skinThemeOf(
-        shell,
-      ).colorScheme.primary.toARGB32(),
+      accent: shell.skinAccent,
       onTogglePlay: () => player.playing || player.paused
           ? player.pause()
           : player.togglePlay(),
@@ -510,7 +507,7 @@ abstract final class AmpedMenus {
   }
 
   /// The tray menu (taskbar, launcher, dock).
-  static List<NativeMenuItem> dock(AmpedShell shell) {
+  static List<NativeMenuItem> dock(MenuHost shell) {
     final player = shell.player;
     return [
       ...miniPlayer(shell),
@@ -658,7 +655,7 @@ abstract final class AmpedMenus {
   }
 
   /// The Equalizer presets button menu (`Eq.cpp`).
-  static List<NativeMenuItem> eqPresets(AmpedShell shell) {
+  static List<NativeMenuItem> eqPresets(MenuHost shell) {
     return [
       NativeMenuItem(
         label: shell.localizations.load,
@@ -720,7 +717,7 @@ abstract final class AmpedMenus {
 
   /// The playlist's per-track menu (right-click in the list; the original's
   /// "Context" menu).
-  static List<NativeMenuItem> playlistContext(AmpedShell shell) {
+  static List<NativeMenuItem> playlistContext(MenuHost shell) {
     final playlist = shell.player.playlist;
     final selected = playlist.selected;
     final hasSelection = selected.isNotEmpty;
@@ -779,7 +776,7 @@ abstract final class AmpedMenus {
   }
 
   /// The playlist ADD button's menu (right-click).
-  static List<NativeMenuItem> playlistAdd(AmpedShell shell) => [
+  static List<NativeMenuItem> playlistAdd(MenuHost shell) => [
     NativeMenuItem(
       label: shell.localizations.addFiles,
       shortcut: "L",
@@ -798,7 +795,7 @@ abstract final class AmpedMenus {
   ];
 
   /// The playlist LIST button's menu (right-click).
-  static List<NativeMenuItem> playlistList(AmpedShell shell) => [
+  static List<NativeMenuItem> playlistList(MenuHost shell) => [
     NativeMenuItem(
       label: shell.localizations.openPlaylist,
       shortcut: "Ctrl+O",
@@ -832,7 +829,7 @@ abstract final class AmpedMenus {
   /// The video's menu (right-click on the picture, the Video window's misc
   /// button): the audio and subtitle tracks, fullscreen, the classic
   /// window's zoom and always on top.
-  static List<NativeMenuItem> video(AmpedShell shell) {
+  static List<NativeMenuItem> video(MenuHost shell) {
     final l = shell.localizations;
     final playing = shell.player.videoPlaying;
     // The zoom buttons are the classic skin's; a modern skin has its own.
@@ -869,7 +866,7 @@ abstract final class AmpedMenus {
   }
 
   /// The audio and subtitle tracks of the playing video, and fullscreen.
-  static List<NativeMenuItem> videoTracks(AmpedShell shell) {
+  static List<NativeMenuItem> videoTracks(MenuHost shell) {
     final l = shell.localizations;
     final video = shell.player.video;
     final audio = video?.audioTracks ?? const <TrackOption>[];
@@ -922,7 +919,7 @@ abstract final class AmpedMenus {
   }
 
   static List<NativeMenuItem> albumArt(
-    AmpedShell shell, {
+    MenuHost shell, {
     required bool lockAspect,
   }) {
     final localizations = shell.localizations;
@@ -989,7 +986,7 @@ abstract final class AmpedMenus {
 
   /// The visualization menu (clutterbar \"V\" button). The analyzer is
   /// simulated, so its modes are placeholders.
-  static List<NativeMenuItem> visualization(AmpedShell shell) =>
+  static List<NativeMenuItem> visualization(MenuHost shell) =>
       VisualizationMenu.items(
         localizations: shell.localizations,
         onToggle: shell.toggleVisPlugin,
@@ -998,7 +995,7 @@ abstract final class AmpedMenus {
 
   /// The options menu of a classic skin's visualization window: the
   /// Visualization menu with the module navigation of the classic player's base skin.
-  static List<NativeMenuItem> visualizerOptions(AmpedShell shell) =>
+  static List<NativeMenuItem> visualizerOptions(MenuHost shell) =>
       VisualizationMenu.options(
         localizations: shell.localizations,
         vis: shell.vis,

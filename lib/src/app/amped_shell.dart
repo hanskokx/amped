@@ -29,6 +29,7 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
+import "../dialogs/dialog_windows.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
@@ -46,6 +47,7 @@ import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
 import "main_window_scale.dart";
+import "menu_host.dart";
 import "modern_host.dart";
 import "modern_video.dart";
 import "now_playing.dart";
@@ -70,7 +72,7 @@ const MethodChannel ampedChannel = MethodChannel("amped");
 ///
 /// The skinned windows are created lazily the first time they open and are
 /// hidden (not destroyed) when closed, so they reopen at their last rect.
-class AmpedShell extends ChangeNotifier {
+class AmpedShell extends ChangeNotifier implements MenuHost {
   AmpedShell._({
     required this.player,
     required this.skins,
@@ -151,14 +153,18 @@ class AmpedShell extends ChangeNotifier {
     return shell;
   }
 
+  @override
   final PlayerState player;
+  @override
   final SkinManager skins;
 
   /// Renders skin preview images for skin pickers.
   final SkinPreviewer skinPreviewer;
 
   /// The skin on show: what each window looks like.
+  @override
   Skin get skin => skins.current;
+  @override
   final AppLocalizations localizations;
 
   late final DockManager<SkinWindow> dock =
@@ -210,9 +216,14 @@ class AmpedShell extends ChangeNotifier {
   static const String _thingerOpenKey = "amped.thinger_open";
 
   /// What modern skins' controls act on.
+  @override
   late final ShellWasabiHost wasabiHost = ShellWasabiHost(this);
 
   /// What the skin pages of Preferences ask of the shell.
+  @override
+  int get skinAccent =>
+      DialogWindowContent.skinThemeOf(this).colorScheme.primary.toARGB32();
+
   late final ShellSkinsHost skinsHost = ShellSkinsHost(this);
   late final ShellLibraryMenuActions libraryMenus = ShellLibraryMenuActions(
     this,
@@ -221,6 +232,7 @@ class AmpedShell extends ChangeNotifier {
   /// The active modern skin's running scripts.
   WasabiScriptRuntime? _scripts;
 
+  @override
   WasabiScriptRuntime? get wasabiScripts => _scripts;
   WasabiSkinData? _scriptedSkin;
 
@@ -239,12 +251,14 @@ class AmpedShell extends ChangeNotifier {
   /// Whether the windows are hidden to the tray: the app runs on, with its
   /// tray icon as the only way back.
   bool _hiddenToTray = false;
+  @override
   bool get hiddenToTray => _hiddenToTray;
 
   /// Whether the tray is in use, and so closing the main window hides the
   /// windows rather than quitting. False when the user turned the tray off,
   /// and when the system did not give an icon: nothing could bring the
   /// windows back then.
+  @override
   bool get trayActive =>
       _trayMode.usesTray && (_systemTrayMenu?.available ?? false);
 
@@ -256,6 +270,7 @@ class AmpedShell extends ChangeNotifier {
   late final ShellClassicHost classic = ShellClassicHost(this);
 
   /// The tracks added to the Media Library.
+  @override
   final MediaLibrary library = injector<MediaLibrary>();
 
   /// The video files added to the Media Library, in its "Videos" section.
@@ -268,6 +283,7 @@ class AmpedShell extends ChangeNotifier {
   final WatchFolders watchFolders = injector<WatchFolders>();
 
   /// The playlists kept in the Media Library.
+  @override
   final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
   /// The visualization's window and the slots of modern skins that run it.
@@ -294,6 +310,7 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// Plays the video on a Chromecast.
+  @override
   late final VideoCastController chromecast = VideoCastController(
     onStarted: player.castStarted,
     onEnded: player.castEnded,
@@ -332,6 +349,7 @@ class AmpedShell extends ChangeNotifier {
   }
 
   /// Plays what is playing on [target], from where it is.
+  @override
   Future<void> castTo(CastTarget target) async {
     final entry = player.playlist.currentEntry;
     if (entry == null || !(player.playing || player.paused)) return;
@@ -371,6 +389,7 @@ class AmpedShell extends ChangeNotifier {
   late final ShellMenuBar menuBar = ShellMenuBar(this);
 
   /// What the Media Library asks of the app.
+  @override
   late final LibraryActions libraryActions = LibraryActions(
     player: player,
     localizations: localizations,
@@ -386,6 +405,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
+  @override
   final Ratings ratings = injector<Ratings>();
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
@@ -448,11 +468,13 @@ class AmpedShell extends ChangeNotifier {
     );
   }
 
+  @override
   late final VisHost vis = injector<VisHost>()
     ..addListener(() => visualization.changed());
 
   /// The playing item's cover, for the Album Art window and modern skins'
   /// `<AlbumArt>` objects.
+  @override
   late final NowPlayingArt albumArt = NowPlayingArt(
     player,
     read: covers.readCoverBytes,
@@ -468,6 +490,7 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// Where covers are read from and kept.
+  @override
   late final CoverArt covers = CoverArt(
     player: player,
     channel: ampedChannel,
@@ -480,11 +503,13 @@ class AmpedShell extends ChangeNotifier {
 
   /// Whether the Album Art window keeps the cover's shape
   /// (gen_classicart `wnd_lock_aspect`, on by default).
+  @override
   bool get albumArtLockAspect => _albumArtLockAspect;
   bool _albumArtLockAspect;
 
   static const String _albumArtLockAspectKey = "amped.albumart_lock_aspect";
 
+  @override
   void toggleAlbumArtLockAspect() {
     _albumArtLockAspect = !_albumArtLockAspect;
     unawaited(
@@ -500,6 +525,7 @@ class AmpedShell extends ChangeNotifier {
   bool get _ownNotifier => skin.ownsNotifier;
 
   /// The popup, system notification or skin notifier for a new track.
+  @override
   late final NotificationsBloc notifications = NotificationsBloc(
     host: ShellNotificationsHost(
       player: player,
@@ -529,6 +555,7 @@ class AmpedShell extends ChangeNotifier {
   final PlaylistPersistence persistence = injector<PlaylistPersistence>();
 
   /// Opening, adding and saving files, and the prompts and drops around it.
+  @override
   late final FileActions files = FileActions(
     player: player,
     localizations: localizations,
@@ -540,6 +567,7 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// The dialog windows.
+  @override
   late final DialogManager dialogManager = DialogManager(
     player: player,
     localizations: localizations,
@@ -553,6 +581,7 @@ class AmpedShell extends ChangeNotifier {
   );
 
   /// What the information dialogs show and how they are answered.
+  @override
   late final DialogRequests requests = DialogRequests(
     player: player,
     dialogs: dialogManager,
@@ -780,6 +809,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// The mini-player window that opens from the tray icon on Windows and
   /// Linux.
+  @override
   final TrayPopup trayPopup = TrayPopup();
 
   /// Opens or closes the tray popup.
@@ -875,6 +905,7 @@ class AmpedShell extends ChangeNotifier {
   }
 
   /// Hides the windows to the tray, or brings them back.
+  @override
   void toggleTrayWindows() => _hiddenToTray ? showFromTray() : hideToTray();
 
   /// Brings the tray menu up to date with the shell.
@@ -882,6 +913,7 @@ class AmpedShell extends ChangeNotifier {
       _systemTrayMenu?.refresh(AmpedMenus.dock(this));
 
   /// What the tray menu's mini-player shows.
+  @override
   TrayMiniPlayerPrefs get trayMiniPlayer => systemTray.state.miniPlayer;
 
   /// Changes what the tray menu's mini-player shows and remembers it.
@@ -894,6 +926,7 @@ class AmpedShell extends ChangeNotifier {
   }
 
   /// The cover of the current track, as the tray menu shows it.
+  @override
   late final TrayArtwork trayArtwork = TrayArtwork(
     read: covers.readCoverBytes,
     changed: () {
@@ -1014,6 +1047,7 @@ class AmpedShell extends ChangeNotifier {
     return _embeddedComponent(window) != null;
   }
 
+  @override
   bool isOpen(SkinWindow window) => switch (window) {
     SkinWindow.eq when skinEmbeds(window) => true,
     SkinWindow.main => player.mainOpen && !mainIsCompanion,
@@ -1380,6 +1414,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// Switches the modern container of [window] to its layout [name]; false
   /// when it has none of that name (the caller falls back to windowshade).
+  @override
   bool switchModernLayout(SkinWindow window, String? name) {
     final container = skin.modern?.container(window);
     final layout = name == null || container == null
@@ -1540,6 +1575,7 @@ class AmpedShell extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void setOpen(SkinWindow window, bool open) {
     // What the skin shows inside its own window is shown or hidden there.
     if (skinEmbeds(window)) {
@@ -1594,11 +1630,13 @@ class AmpedShell extends ChangeNotifier {
     }
   }
 
+  @override
   void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
 
   /// The classic Video window's 1x and 2x buttons (`ID_VIDEOWND_ZOOM100`,
   /// `ZOOM200`): sizes the window so the picture shows at [zoom] times its
   /// own size, at least 256×64 (`UpdateVideoSize`).
+  @override
   void zoomVideo(double zoom) {
     final picture = player.video?.videoSize ?? const Size(320, 240);
     const frame = videoWindowInsets;
@@ -1653,6 +1691,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// Fills the screen with the playing video, or brings it back
   /// (`VID_FS`, a double-click on the picture).
+  @override
   void toggleVideoFullscreen() {
     final controller = dialogManager.windows[AmpedDialog.video];
     if (controller != null) {
@@ -1972,6 +2011,7 @@ class AmpedShell extends ChangeNotifier {
   bool _quitConfirmed = false;
 
   /// Saves the window layout and the playlist, and quits.
+  @override
   Future<void> quit() async {
     if (holdQuit()) return;
     // A quit is not a crash, however soon after the start.
@@ -2037,6 +2077,7 @@ class AmpedShell extends ChangeNotifier {
   // --- Visualization ----------------------------------------------------------
 
   /// Visualization > Start/Stop plug-in.
+  @override
   void toggleVisPlugin() => visualization.setRunning(!vis.isRunning);
 
   final _visClicks = ClassicVisClicks();
@@ -2055,6 +2096,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// Visualization > Visualizers... (Ctrl+K, and Alt+K): Preferences on the
   /// Visualizers page, which has the selected one's settings.
+  @override
   void selectVisPlugin() => showPreferences(PreferencesPage.visualization);
 
   /// The studio, while its window is open: a tab for each preset being
@@ -2175,13 +2217,16 @@ class AmpedShell extends ChangeNotifier {
 
   /// Preferences on Skins > Browser: the online skin browser (the Internet
   /// Archive's skin collection). The entry point for the Skins menu.
+  @override
   void openOnlineSkinBrowser() => showPreferences(PreferencesPage.skinsOnline);
 
   /// Preferences on Skins > Installed: "Skin Browser..." (Alt+S).
+  @override
   void openSkinBrowser() => showPreferences(PreferencesPage.skinsInstalled);
 
   /// Opens Preferences, or brings it forward, on [page]; null leaves it on
   /// the page it was last on.
+  @override
   void showPreferences([PreferencesPage? page]) {
     if (page != null) preferences.select(page);
     dialogManager.open(AmpedDialog.preferences);
@@ -2194,6 +2239,7 @@ class AmpedShell extends ChangeNotifier {
 
   /// Opens the presets dialog in [mode], on the auto-load library with
   /// [autoLoad] (the "Auto-load preset..." menu items).
+  @override
   void openPresets(PresetsMode mode, {bool autoLoad = false}) {
     presetsMode = mode;
     presetsAutoLoad = autoLoad;

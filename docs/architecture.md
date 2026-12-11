@@ -302,3 +302,14 @@ take a small contract, `LibraryMenuActions`, which the shell answers through
 `ShellLibraryMenuActions`; the same pattern as `SkinsPreferencesHost`.
 `AmpedMenus` keeps the menus that still read the player and the windows: Main,
 Options, Playback, the dock and tray menus, Video and album art.
+
+### The menu contract
+
+The menus that stay in the app (`AmpedMenus`: Main, Options, Playback, dock,
+tray, Video, album art) compose the player, the windows, the tray and the
+dialogs, so they cannot live in one feature. They no longer take `AmpedShell`.
+They take `MenuHost` (`lib/src/app/menu_host.dart`), the 40 or so members they
+read or start, grouped by what they are. The shell implements it for now;
+as the shell is taken apart, the services it is made of implement the parts
+and `MenuHost` shrinks. It is also the list of what the shell's window, tray
+and dialog code still has to hand over, which is the work of the next slices.
