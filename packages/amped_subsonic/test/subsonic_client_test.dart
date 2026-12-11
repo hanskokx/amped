@@ -152,4 +152,42 @@ void main() {
     );
     expect(named.first.path, "x://s0");
   });
+
+  /// A server that answers every request with [status] and [body].
+  Future<String> answering(int status, String body) async {
+    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => other.close(force: true));
+    other.listen(
+      (request) => request.response
+        ..statusCode = status
+        ..write(body)
+        ..close(),
+    );
+    return "http://127.0.0.1:${other.port}";
+  }
+
+  test("a failure says what the server said, else its status", () async {
+    SubsonicClient at(String server) =>
+        SubsonicClient(server: server, user: "alice", password: "x");
+    await expectLater(
+      at(await answering(401, "Invalid credentials")).ping(),
+      throwsA(
+        isA<RemoteAuthException>().having(
+          (e) => e.message,
+          "message",
+          "Invalid credentials",
+        ),
+      ),
+    );
+    await expectLater(
+      at(await answering(500, "")).ping(),
+      throwsA(
+        isA<SubsonicException>().having(
+          (e) => e.message,
+          "message",
+          "HTTP 500",
+        ),
+      ),
+    );
+  });
 }

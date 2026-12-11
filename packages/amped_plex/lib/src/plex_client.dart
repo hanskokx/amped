@@ -76,12 +76,14 @@ class PlexClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        await response.drain<void>();
-        throw const RemoteAuthException("The server refused the token.");
+        throw RemoteAuthException(
+          await readServerMessage(response) ?? "The server refused the token.",
+        );
       }
       if (response.statusCode != 200) {
-        await response.drain<void>();
-        throw PlexException("HTTP ${response.statusCode}");
+        throw PlexException(
+          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+        );
       }
       return await response.transform(utf8.decoder).join();
     } on FormatException {

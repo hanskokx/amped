@@ -139,12 +139,14 @@ Future<String> fetchText(
     headers.forEach(request.headers.set);
     final response = await request.close().timeout(const Duration(seconds: 60));
     if (response.statusCode == 401 || response.statusCode == 403) {
-      await response.drain<void>();
-      throw const RemoteAuthException("The server refused the sign-in.");
+      throw RemoteAuthException(
+        await readServerMessage(response) ?? "The server refused the sign-in.",
+      );
     }
     if (response.statusCode != 200) {
-      await response.drain<void>();
-      throw PodcastException("HTTP ${response.statusCode}");
+      throw PodcastException(
+        await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+      );
     }
     return await response.transform(utf8.decoder).join();
   } on SocketException catch (error) {
@@ -177,10 +179,14 @@ Future<String> sendJson(
     final response = await request.close().timeout(const Duration(seconds: 30));
     final answer = await response.transform(utf8.decoder).join();
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw const RemoteAuthException("The server refused the sign-in.");
+      throw RemoteAuthException(
+        serverMessage(answer) ?? "The server refused the sign-in.",
+      );
     }
     if (response.statusCode >= 300) {
-      throw PodcastException("HTTP ${response.statusCode}");
+      throw PodcastException(
+        serverMessage(answer) ?? "HTTP ${response.statusCode}",
+      );
     }
     return answer;
   } on SocketException catch (error) {

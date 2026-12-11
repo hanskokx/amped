@@ -256,4 +256,75 @@ void main() {
     signIn.close();
     await plexTv.close(force: true);
   });
+
+  /// A server that answers every request with [status] and [body].
+  Future<String> answering(int status, String body) async {
+    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => other.close(force: true));
+    other.listen(
+      (request) => request.response
+        ..statusCode = status
+        ..write(body)
+        ..close(),
+    );
+    return "http://127.0.0.1:${other.port}";
+  }
+
+  test("a refusal says what the server said, else what is known", () async {
+    final said = PlexClient(
+      server: await answering(
+        401,
+        '{"errors": [{"message": "Token expired"}]}',
+      ),
+      token: "x",
+    );
+    await expectLater(
+      said.ping(),
+      throwsA(
+        isA<RemoteAuthException>().having(
+          (e) => e.message,
+          "message",
+          "Token expired",
+        ),
+      ),
+    );
+    final silent = PlexClient(server: await answering(403, ""), token: "x");
+    await expectLater(
+      silent.ping(),
+      throwsA(
+        isA<RemoteAuthException>().having(
+          (e) => e.message,
+          "message",
+          "The server refused the token.",
+        ),
+      ),
+    );
+  });
+
+  test("another failure says what the server said, else its status", () async {
+    final said = PlexClient(
+      server: await answering(503, '{"message": "Server is starting."}'),
+      token: "x",
+    );
+    await expectLater(
+      said.ping(),
+      throwsA(
+        isA<PlexException>().having(
+          (e) => e.message,
+          "message",
+          "Server is starting.",
+        ),
+      ),
+    );
+    final silent = PlexClient(
+      server: await answering(500, "<html>Oops</html>"),
+      token: "x",
+    );
+    await expectLater(
+      silent.ping(),
+      throwsA(
+        isA<PlexException>().having((e) => e.message, "message", "HTTP 500"),
+      ),
+    );
+  });
 }

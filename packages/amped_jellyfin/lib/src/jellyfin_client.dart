@@ -113,16 +113,17 @@ class JellyfinClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        await response.drain<void>();
         throw RemoteAuthException(
-          token == null
-              ? "The server refused the user name or password."
-              : "The server refused the sign-in.",
+          await readServerMessage(response) ??
+              (token == null
+                  ? "The server refused the user name or password."
+                  : "The server refused the sign-in."),
         );
       }
       if (response.statusCode != 200 && response.statusCode != 204) {
-        await response.drain<void>();
-        throw JellyfinException("HTTP ${response.statusCode}");
+        throw JellyfinException(
+          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+        );
       }
       final text = await response.transform(utf8.decoder).join();
       if (text.isEmpty) return const {};

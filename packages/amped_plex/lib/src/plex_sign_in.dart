@@ -54,10 +54,16 @@ class PlexSignIn {
       );
       final text = await response.transform(utf8.decoder).join();
       if (response.statusCode == 401 || response.statusCode == 403) {
-        if (wrap) throw const PlexException("Wrong PIN for that user.");
+        if (wrap) {
+          throw PlexException(
+            serverMessage(text) ?? "Wrong PIN for that user.",
+          );
+        }
       }
       if (response.statusCode >= 400) {
-        throw PlexException("plex.tv answered HTTP ${response.statusCode}");
+        throw PlexException(
+          serverMessage(text) ?? "plex.tv answered HTTP ${response.statusCode}",
+        );
       }
       final decoded = jsonDecode(text);
       if (decoded is List && wrap) return {"users": decoded};

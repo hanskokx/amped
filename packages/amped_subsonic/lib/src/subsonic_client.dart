@@ -96,12 +96,15 @@ class SubsonicClient {
         const Duration(seconds: 60),
       );
       if (response.statusCode == 401 || response.statusCode == 403) {
-        await response.drain<void>();
-        throw const RemoteAuthException("The server refused the sign-in.");
+        throw RemoteAuthException(
+          await readServerMessage(response) ??
+              "The server refused the sign-in.",
+        );
       }
       if (response.statusCode != 200) {
-        await response.drain<void>();
-        throw SubsonicException("HTTP ${response.statusCode}");
+        throw SubsonicException(
+          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+        );
       }
       final text = await response.transform(utf8.decoder).join();
       final decoded = await decodeJson(text);

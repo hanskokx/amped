@@ -162,4 +162,53 @@ void main() {
     );
     client.close();
   });
+
+  /// A server that answers every request with [status] and [body].
+  Future<String> answering(int status, String body) async {
+    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => other.close(force: true));
+    other.listen(
+      (request) => request.response
+        ..statusCode = status
+        ..write(body)
+        ..close(),
+    );
+    return "http://127.0.0.1:${other.port}";
+  }
+
+  test("a failure says what the server said, else its status", () async {
+    final said = JellyfinClient(
+      server: await answering(
+        400,
+        '{"title": "Bad Request", "detail": "No user."}',
+      ),
+      user: "hans",
+      password: "x",
+    );
+    await expectLater(
+      said.ping(),
+      throwsA(
+        isA<JellyfinException>().having(
+          (e) => e.message,
+          "message",
+          "No user.",
+        ),
+      ),
+    );
+    final silent = JellyfinClient(
+      server: await answering(502, ""),
+      user: "hans",
+      password: "x",
+    );
+    await expectLater(
+      silent.ping(),
+      throwsA(
+        isA<JellyfinException>().having(
+          (e) => e.message,
+          "message",
+          "HTTP 502",
+        ),
+      ),
+    );
+  });
 }

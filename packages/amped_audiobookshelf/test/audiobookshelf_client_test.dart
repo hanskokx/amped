@@ -213,4 +213,31 @@ void main() {
       expect(() => client.streamUrl("item"), throwsA(isA<PodcastException>()));
     });
   });
+
+  test("a refused token says what the server said", () async {
+    final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => other.close(force: true));
+    other.listen(
+      (request) => request.response
+        ..statusCode = HttpStatus.unauthorized
+        ..write("Unauthorized")
+        ..close(),
+    );
+    final client = AudiobookshelfClient(
+      server: "http://127.0.0.1:${other.port}",
+      token: "x",
+    );
+    addTearDown(client.close);
+
+    await expectLater(
+      client.ping(),
+      throwsA(
+        isA<RemoteAuthException>().having(
+          (e) => e.message,
+          "message",
+          "Unauthorized",
+        ),
+      ),
+    );
+  });
 }
