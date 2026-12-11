@@ -433,17 +433,19 @@ shell, which has the screen.
 
 ## The dialog registry
 
-`DialogRegistry` (`lib/src/app/dialog_registry.dart`) holds what a dialog is
-beyond where its window goes: a `DialogSpec` with the window's title and its
-contents. `DialogManager` asks it for titles, and `DialogWindowContent` asks it
-for contents, so neither knows any dialog by name. The dialogs are registered
-in one place, `registerAmpedDialogs` (`lib/src/dialogs/dialog_specs.dart`),
-which the shell calls once. A test checks that every `AmpedDialog` has a spec.
+`DialogRegistry` (`lib/src/app/dialog_registry.dart`) holds what a dialog is: a
+`DialogSpec` with the size of its window, whether it is skinned or resizable, its
+least size, its title and its contents. `DialogManager` asks it for all of that,
+and `DialogWindowContent` asks it for contents, so neither knows any dialog by
+name. The dialogs are registered in one place, `registerAmpedDialogs`
+(`lib/src/dialogs/dialog_specs.dart`), which the shell calls once. A test checks
+that every registered dialog has a title.
 
-`AmpedDialog` stays as the key, and keeps the window geometry (size, whether it
-is skinned or resizable, its least size), which is data about the key and which
-the tests rely on. Making the key open-ended, so that a feature can add a
-dialog without touching the enum, is a later step.
+`AmpedDialog` is only the key: a name, and a const instance for each of the app's
+own dialogs. Keys are open, so a feature makes its own (`const AmpedDialog("sync")`)
+and registers a spec for it, without touching a shared enum. The skinned dialogs
+(Presets, Jump to file, Artwork) are each a function that builds a
+`SkinnedDialog` with its own title and contents.
 
 ## `AppNavigator`
 
@@ -618,7 +620,6 @@ unit tests only.
   pubspec). Its pure parts have tests (TLV8, subtitle conversion, the HLS
   parser, `CastMedia`); the proxy, the sessions and discovery, which need
   sockets and devices, have none.
-- `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
   navigator key directly and are not `AppDestination`s yet.
 

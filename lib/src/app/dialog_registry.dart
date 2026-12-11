@@ -7,15 +7,33 @@ import "amped_shell.dart";
 /// Builds the contents of a dialog window.
 typedef DialogBody = Widget Function(AmpedShell shell, AmpedDialog dialog);
 
-/// What a dialog needs beyond where its window goes: the title of its window
-/// and the contents of it. The dialog manager and the window host know
+/// What a dialog is: the size of its window, the title of it and the contents. The dialog manager and the window host know
 /// dialogs only by this, so a dialog is added by registering it.
 class DialogSpec {
   const DialogSpec({
+    required this.size,
     required this.title,
     required this.body,
     this.themed = true,
+    this.skinned = false,
+    this.resizable = true,
+    this.minSize,
   });
+
+  /// The size the window opens at; for a skinned one, in skin pixels.
+  final Size size;
+
+  /// Whether the dialog is drawn in the skin, frame and all, in a window with
+  /// no frame of its own.
+  final bool skinned;
+
+  /// Whether the user can resize the window. One that can't always opens at
+  /// [size].
+  final bool resizable;
+
+  /// The least size the user can resize the window to, for the dialogs whose
+  /// layouts stop fitting below it; null where any size will do.
+  final Size? minSize;
 
   /// The window's title.
   final String Function(AppLocalizations text) title;
@@ -37,6 +55,9 @@ class DialogRegistry {
     assert(!_specs.containsKey(dialog), "$dialog is registered twice");
     _specs[dialog] = spec;
   }
+
+  /// Every dialog that has been registered.
+  Iterable<AmpedDialog> get dialogs => _specs.keys;
 
   /// Whether [dialog] has been registered.
   bool has(AmpedDialog dialog) => _specs.containsKey(dialog);

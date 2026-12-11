@@ -26,27 +26,38 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.presets,
       DialogSpec(
+        size: const Size(275, 190),
+        skinned: true,
         title: (text) => text.ampedPresetsTitle,
-        body: (shell, dialog) => SkinnedDialog(shell: shell, dialog: dialog),
+        body: presetsDialog,
       ),
     )
     ..register(
       AmpedDialog.searchPlaylist,
       DialogSpec(
+        size: const Size(275, 190),
+        skinned: true,
         title: (text) => text.jumpToFileTitle,
-        body: (shell, dialog) => SkinnedDialog(shell: shell, dialog: dialog),
+        body: searchPlaylistDialog,
       ),
     )
     ..register(
       AmpedDialog.artwork,
       DialogSpec(
+        size: const Size(300, 320),
+        skinned: true,
         title: (text) => text.artworkTitle,
-        body: (shell, dialog) => SkinnedDialog(shell: shell, dialog: dialog),
+        body: artworkDialog,
       ),
     )
     ..register(
       AmpedDialog.preferences,
       DialogSpec(
+        // Wide enough for Skins > Installed: beside the page tree (200) and the
+        // skin preview (300), the list needs room for a skin's name while its
+        // removal is being confirmed.
+        size: const Size(860, 560),
+        minSize: const Size(860, 560),
         title: (text) => text.ampedPreferencesTitle,
         body: (shell, _) => PreferencesScreen(shell: shell),
       ),
@@ -54,6 +65,9 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.about,
       DialogSpec(
+        // Tall enough for its tabs and the bug report's note.
+        size: const Size(400, 520),
+        resizable: false,
         title: (text) => text.aboutAmpedTitle,
         body: (shell, _) => AboutWindow(
           skin: shell.skin.wasabi,
@@ -64,6 +78,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.vis,
       DialogSpec(
+        size: const Size(640, 480),
         title: (text) => text.ampedVisualizationWindow,
         themed: false,
         body: (shell, _) => VisWindowContent(host: shell.vis, fullscreen: true),
@@ -72,6 +87,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.video,
       DialogSpec(
+        size: const Size(640, 480),
         title: (text) => text.ampedVideoWindow,
         themed: false,
         body: (shell, _) => FullscreenVideo(shell: shell),
@@ -80,6 +96,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.visStudio,
       DialogSpec(
+        size: const Size(1100, 720),
+        minSize: const Size(1000, 600),
         title: (text) => text.visStudioTitle,
         body: (shell, _) => switch (shell.studio) {
           final studio? => StudioView(
@@ -93,6 +111,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.editMetadata,
       DialogSpec(
+        size: const Size(520, 600),
+        minSize: const Size(520, 600),
         title: (text) => text.editMetadataTitle,
         body: (shell, _) => EditMetadataPage(
           key: ObjectKey(shell.requests.editMetadataPaths),
@@ -106,6 +126,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.remoteLogin,
       DialogSpec(
+        size: const Size(440, 300),
         title: (text) => text.remoteLoginTitle,
         body: (shell, _) => RemoteLoginPage(
           key: ObjectKey(shell.requests.remoteLoginRequest),
@@ -117,6 +138,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.resume,
       DialogSpec(
+        size: const Size(420, 170),
         title: (text) => text.resumeTitle,
         body: (shell, _) => ResumePage(
           key: ObjectKey(shell.requests.resumeRequest),
@@ -129,6 +151,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.bugReport,
       DialogSpec(
+        size: const Size(420, 200),
+        resizable: false,
         title: (text) => text.aboutReportBug,
         body: (shell, _) => BugReportPage(
           opened: shell.requests.bugReportOpened,
@@ -139,6 +163,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.startupRecovery,
       DialogSpec(
+        size: const Size(600, 260),
         title: (text) => text.startupRecoveryTitle,
         body: (shell, _) => StartupRecoveryPage(
           skin: shell.skins.skippedSkin?.name ?? "",
@@ -150,6 +175,11 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.update,
       DialogSpec(
+        // Its width fits the notes as the changelog wraps them, at 80 columns (up
+        // to 568 pixels in the macOS font), with the padding and the
+        // scrollbar beside them.
+        size: const Size(620, 520),
+        resizable: false,
         title: (text) => text.updateTitle,
         body: (shell, _) => UpdatesFlow(
           key: ObjectKey(shell.updates.state.release),
@@ -162,6 +192,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.fileInfo,
       DialogSpec(
+        size: const Size(600, 440),
+        minSize: const Size(600, 440),
         title: (text) => text.fileInfoTitle,
         body: (shell, _) => FileInfoFlow(
           key: ValueKey(shell.requests.fileInfoPath),

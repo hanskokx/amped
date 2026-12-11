@@ -12,6 +12,8 @@ import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "registered_dialogs.dart";
+
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
 
@@ -341,10 +343,10 @@ void main() {
   });
 
   test("the artwork window is drawn in the skin", () {
-    expect(AmpedDialog.artwork.skinned, isTrue);
+    expect(specOf(AmpedDialog.artwork).skinned, isTrue);
     // And it is not the Album Art window, nor one of the other dialogs.
     expect(
-      AmpedDialog.values.where((d) => d.skinned),
+      registeredDialogs.where((d) => specOf(d).skinned),
       contains(AmpedDialog.artwork),
     );
   });

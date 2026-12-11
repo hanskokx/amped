@@ -8,6 +8,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "registered_dialogs.dart";
+
 void main() {
   late KeyValueStore settings;
 
@@ -68,7 +70,7 @@ void main() {
       ),
     );
     // The window's size.
-    tester.view.physicalSize = AmpedDialog.startupRecovery.size;
+    tester.view.physicalSize = specOf(AmpedDialog.startupRecovery).size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 

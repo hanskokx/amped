@@ -10,6 +10,7 @@ import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 
 import "../packages/amped_wasabi/test/wasabi_view_test.dart" show FakeHost;
+import "registered_dialogs.dart";
 
 Directory _extractAmpedModern() {
   final directory = Directory.systemTemp.createTempSync("about_window");
@@ -44,7 +45,7 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester, Widget window) async {
-    tester.view.physicalSize = AmpedDialog.about.size;
+    tester.view.physicalSize = specOf(AmpedDialog.about).size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -57,7 +58,7 @@ void main() {
   }
 
   test("the About window can't be resized", () {
-    expect(AmpedDialog.about.resizable, isFalse);
+    expect(specOf(AmpedDialog.about).resizable, isFalse);
   });
 
   for (final (index, note) in notes.indexed) {

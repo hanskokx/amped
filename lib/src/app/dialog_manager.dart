@@ -61,7 +61,7 @@ class DialogManager {
 
   /// Takes the frames dialogs were left at from the saved settings.
   void restore() {
-    for (final dialog in AmpedDialog.values) {
+    for (final dialog in _registry.dialogs) {
       final saved = _store.getStringList("amped.dialog_${dialog.name}");
       final values = saved?.map(double.tryParse).toList();
       if (values == null || values.length != 4 || values.contains(null)) {
@@ -187,9 +187,12 @@ class DialogManager {
   /// then scaled to the UI scale).
   Size sizeOf(AmpedDialog dialog) =>
       _skinnedSizes[dialog] ??
-      (dialog == AmpedDialog.artwork ? dialog.size : minSize);
+      (dialog == AmpedDialog.artwork ? _spec(dialog).size : minSize);
+
+  DialogSpec _spec(AmpedDialog dialog) => _registry.specOf(dialog);
 
   void open(AmpedDialog dialog) {
+    final spec = _spec(dialog);
     final existing = windows[dialog];
     if (existing != null) {
       existing.activate();
@@ -200,14 +203,14 @@ class DialogManager {
     final controller = AppWindowController(
       // Skinned dialogs are drawn at the skin's pixel size, like the skinned
       // windows.
-      size: dialog.skinned ? sizeOf(dialog) * player.uiScale : dialog.size,
-      constraints: !dialog.resizable
-          ? BoxConstraints.tight(dialog.size)
-          : dialog.minSize == null
+      size: spec.skinned ? sizeOf(dialog) * player.uiScale : spec.size,
+      constraints: !spec.resizable
+          ? BoxConstraints.tight(spec.size)
+          : spec.minSize == null
           ? null
           : BoxConstraints(
-              minWidth: dialog.minSize!.width,
-              minHeight: dialog.minSize!.height,
+              minWidth: spec.minSize!.width,
+              minHeight: spec.minSize!.height,
             ),
       title: _registry.titleOf(dialog, localizations),
       delegate: delegate,
@@ -216,13 +219,13 @@ class DialogManager {
     windows[dialog] = controller;
     final native = NativeWindow.of(controller);
     // A skinned dialog is drawn in the skin, frame and all.
-    if (dialog.skinned) {
+    if (spec.skinned) {
       native.configure(transparent: true);
     }
     native.setAlwaysOnTop(player.alwaysOnTop);
-    if (!dialog.resizable) native.setResizable(false);
+    if (!spec.resizable) native.setResizable(false);
     // Flutter's window constraints aren't enforced on every platform.
-    if (dialog.minSize case final least?) native.setMinSize(least);
+    if (spec.minSize case final least?) native.setMinSize(least);
     if (dialog == AmpedDialog.visStudio) {
       FileDrop.enable(
         controller,
@@ -233,7 +236,7 @@ class DialogManager {
       _files.acceptDrops(controller, playDropped: false);
     }
     var saved = _frames[dialog];
-    if (saved != null && dialog.skinned) {
+    if (saved != null && spec.skinned) {
       // The size it was left at, in skin pixels, and not below the least.
       final scale = player.uiScale;
       final size = Size(
@@ -246,8 +249,8 @@ class DialogManager {
       _skinnedSizes[dialog] = size;
       saved = saved.topLeft & (size * scale);
     }
-    final least = dialog.minSize;
-    if (saved != null && least != null && !dialog.skinned) {
+    final least = spec.minSize;
+    if (saved != null && least != null && !spec.skinned) {
       // Remembered from before the least size was enforced.
       saved =
           saved.topLeft &
@@ -256,9 +259,9 @@ class DialogManager {
             max(saved.height, least.height),
           );
     }
-    if (saved != null && !dialog.resizable) {
+    if (saved != null && !spec.resizable) {
       // Where it was left, at the size it has now.
-      saved = saved.topLeft & dialog.size;
+      saved = saved.topLeft & spec.size;
     }
     if (saved != null && _onScreen(saved)) {
       native.setFrame(saved);
