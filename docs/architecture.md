@@ -523,3 +523,79 @@ rating items, and fetching what a menu or the playing track needs), where an
 episode was left off and the offer to go on from there (taken without asking
 when the app is in the background or "auto resume" is on), and the count of
 plays. `attachSources` hands it to the player at start.
+
+## The shells are composition roots
+
+`AmpedShell` (about 1,500 lines, from 2,469) and `MobileShell` (about 730, from
+1,480) are not going to be deleted, and they are not going to be empty. What is
+left in them is what a composition root is for:
+
+- **Construction.** Each piece is a `late final` field built from explicit
+  dependencies, mostly closures over the other pieces. A piece never reaches
+  for the shell; the shell hands it what it needs. Pieces that are shared
+  state come from the injector (`DesktopServices`) instead of being built here.
+- **Wiring.** `_init`, `load` and `dispose` start the pieces in order and
+  listen to the few changes that touch several of them (`_onPlayerChanged`,
+  `_onScriptsChanged`).
+- **Host contracts.** `MenuHost`, `WindowsHost`, `ClassicHost` and the modern
+  skins' host still list members of the shell, as one-line `@override`
+  delegates to the piece that owns the work. Narrowing those contracts to the
+  pieces themselves is a later slice; it changes callers, not behavior.
+
+A new feature adds a field and, at most, a delegate. Logic does not go in the
+shell: if it needs more than a few lines it is a piece with its own test.
+
+### The desktop pieces
+
+| Group | Pieces |
+| --- | --- |
+| Windows | `WindowState`, `WindowGeometry`, `DockManager`, `WindowOpenness`, `WindowSync`, `SkinnedWindows`, `VideoWindow`, `ModernVideo` |
+| Modern skins | `ModernScripts`, `ModernLayouts`, `ShellWasabiHost` |
+| Dialogs and navigation | `DialogRegistry`, `DialogManager`, `DialogRequests`, `DesktopNavigator`, `PreferencesNavigation` |
+| Menus | `ShellMenuBar`, `ShellLibraryMenuActions`, `ShellSkinsHost`, `ShellClassicHost` |
+| Tray | `TrayController`, `TrayPopup`, `TrayArtwork`, `TrackDragOut` |
+| Playback around the player | `CastPlayback`, `VideoCastController`, `NowPlaying`, `NowPlayingArt`, `SongTitleNotices` |
+| Library and tags | `LibraryActions`, `TagActions`, `FileActions`, `CoverArt`, `OnlineArt` |
+| Skins and visualization | `SkinInstaller`, `VisController`, `VisStudio` |
+| Feature Blocs | `NotificationsBloc`, `UpdatesBloc` |
+| Life cycle | `StartupRecovery`, `QuitSequence` |
+| From the injector | `MediaLibrary` (music and video), `WatchFolders`, `SavedPlaylists`, `PlayStats`, `Ratings`, `LibrarySourceManager`, `PlaylistPersistence`, `VisHost` |
+
+### The handheld pieces
+
+| Group | Pieces |
+| --- | --- |
+| Windows | `MobileWindowState`, `WindowStack` |
+| Menus and sheets | `MobileMenus`, `MobileSheets`, `MobilePresets`, `MobileVisualizer` |
+| Navigation | `MobileNavigator`, the navigator and messenger keys |
+| Files and playlists | `MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` |
+| Sources | `MobilePlaybackSources`, `LibrarySourceManager`, `Ratings`, `PlayStats` |
+| Feature Blocs | `LibraryBrowserBloc` |
+
+The handheld shell still builds its own sources, ratings and play counts. It
+moves to the injector when its tests stop constructing it directly.
+
+### What running both apps showed
+
+Phase 5 was checked by launching both apps. On iOS the player, equalizer
+presets sheet, classic menu, Preferences (with a toggle and Back) and About all
+worked. On the desktop the windows, playback, Options menu and Preferences
+worked. That run also found two problems that `main` already had, both fixed:
+opening Preferences held a core at 100% (the skin preview renderer queued its
+step as an idle task, which the scheduler holds back for as long as anything
+animates), and the modern skins' playlist info copied the whole playlist once
+per entry. Not run: skin switching, file info, the tray and quit on the
+desktop, and file info and the playback sources on iOS. Those are covered by
+unit tests only.
+
+### Still open
+
+- `LibrarySourceManager` and `WatchFolders` still use `SharedPreferences`
+  directly.
+- Tests that belong to `amped_library` still sit in the app's `test/`.
+- `_LibraryViewState` is about 3,600 lines.
+- Nothing checks in CI that the generated `*.mapper.dart` files are current.
+- `MenuHost` and `WindowsHost` still list shell members.
+- `AmpedDialog` is an enum, not an open key.
+- The other mobile pages (skins, sources, visualizer, file info) still use the
+  navigator key directly and are not `AppDestination`s yet.
