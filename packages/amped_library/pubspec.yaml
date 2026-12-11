@@ -47,6 +47,9 @@ dependencies:
   xml: ^6.6.1
 
 dev_dependencies:
+  amped_playlist:
+    path: ../amped_playlist
   arcane_analysis: ^1.0.5
+  crypto: ^3.0.8
   flutter_test:
     sdk: flutter

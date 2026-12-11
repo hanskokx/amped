@@ -599,3 +599,22 @@ unit tests only.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
   navigator key directly and are not `AppDestination`s yet.
+
+## Phase 6: tests move to the package they test
+
+A test lives in the package whose code it exercises, so the package's own
+`flutter test` (the CI loop over `packages/*/`) covers it. The app's `test/`
+keeps what needs the app: the shells and their pieces, the menus, and anything
+that reads rendered pixels of the bundled assets.
+
+First slice: nine `amped_library` tests moved into `packages/amped_library/test`
+(library tags, the media library, the playlist generator, the video library,
+watch folders, sign-in to a browser source, and the tag cache, refresh and
+source tags). The package gained `amped_playlist` and `crypto` as dev
+dependencies; a dev dependency does not count in the layer rules.
+
+Candidates for the next slices, by where they import from: the source adapter
+tests (`jellyfin`, `plex`, `subsonic`, `podcast`, `soundcloud`, and
+`ratings`), the skins tests (`skin_*`, `skin_bundle`), the vis preset tests,
+the tag tests (`tags`, `mp3_info`, `pictures`, `path_hints`), `playlist` and
+`playlist_search_page`, and the library browser views.
