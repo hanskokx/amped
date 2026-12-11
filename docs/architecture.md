@@ -333,3 +333,17 @@ show the windows. `ShellTrayHost` answers that from the shell. The shell keeps
 one-line delegates (`trayActive`, `showFromTray`, ...) so `MenuHost` and
 `WindowsHost` did not change; they will point at `tray` directly as those
 contracts shrink.
+
+### The windows leave the shell, one cohesive piece at a time
+
+The shell's windows code is entangled with the modern skins' scripts and with
+playback, so it comes out in pieces that stand on their own, not as one
+`WindowsController`. The first is `WindowGeometry` (`lib/src/app/
+window_geometry.dart`): where the notifier sits, how much of it is on the
+screen, each window's native shape and the transparent margin that shape
+leaves, and the limits the layouts are held to at the display's size. It takes
+what it reads (the dock, `WindowState`, the skin, the scripts, the chosen
+notification position) as arguments, and the shell calls it; the margin
+arithmetic is a static function with tests. Still in the shell: opening,
+closing and shading windows, the video window's fit, and the modern skin's
+layout switching.

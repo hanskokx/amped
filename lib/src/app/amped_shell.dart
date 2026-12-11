@@ -22,7 +22,6 @@ import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
-import "package:flutter/painting.dart" show EdgeInsets;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart" show WidgetsBinding;
 import "package:shared_preferences/shared_preferences.dart";
@@ -63,6 +62,7 @@ import "startup_guard.dart";
 import "tag_actions.dart";
 import "tray_popup.dart";
 import "vis_controller.dart";
+import "window_geometry.dart";
 import "window_state.dart";
 
 /// The platform channel to the native menu bar (macOS app menu).
@@ -92,7 +92,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       skin: () => skins.current,
       isShaded: isShaded,
       ownNotifier: () => _ownNotifier,
-      ownNotifierOrigin: _ownNotifierOrigin,
+      ownNotifierOrigin: (size) => geometry.ownNotifierOrigin(size),
       changed: notifyListeners,
       savedPositions: savedPositions,
       sizes: savedSizes,
@@ -104,6 +104,20 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// The windows' sizes, scales and where they were left.
   @override
   late final WindowState windowState;
+
+  /// Where the windows sit and what shape they have.
+  late final WindowGeometry geometry = WindowGeometry(
+    dock: dock,
+    windowState: windowState,
+    skin: () => skin,
+    scripts: () => _scripts,
+    position: () => notifications.state.position,
+    ownNotifier: () => _ownNotifier,
+    changed: notifyListeners,
+  );
+
+  /// How much of the skin's notifier is on the screen, 1 to 0.
+  double get notifierFade => geometry.notifierFade;
 
   /// Loads the persisted window state and creates the main window.
   ///
@@ -776,7 +790,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     _notificationChanges = notifications.stream.listen((state) {
       if (state.position != notifierPosition) {
         notifierPosition = state.position;
-        _placeNotifier();
+        geometry.placeNotifier();
       }
       _onPlayerChanged();
       notifyListeners();
@@ -1078,7 +1092,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     if (!identical(skin, current)) return;
     // The sizes the user dragged resizable layouts to.
     current.restoreSizes();
-    _fitLayoutsToDisplay(current);
+    geometry.fitLayoutsToDisplay(current);
     _scripts = WasabiScriptRuntime(skin: current.data, host: wasabiHost)
       ..addListener(_onScriptsChanged)
       ..start();
@@ -1237,78 +1251,12 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
         resized = true;
       }
     }
-    _placeNotifier();
-    _applyShapes();
+    geometry.placeNotifier();
+    geometry.applyShapes();
     // The windows' widgets are sized from their layouts: without this a
     // drawer that grew its window stayed out of reach of the pointer until
     // something else (playback) made them rebuild.
     if (resized) notifyListeners();
-  }
-
-  /// Where on the main window's screen the own notification appears: the
-  /// chosen position, inside the work area.
-  Offset _ownNotifierOrigin(Size size) {
-    final areas = NativeScreen.workAreas();
-    final mainRect = dock.rectOf(SkinWindow.main);
-    final area =
-        (mainRect == null ? null : DockGeometry.workAreaFor(mainRect, areas)) ??
-        (areas.isEmpty ? const Rect.fromLTWH(0, 0, 1280, 800) : areas.first);
-    return notifications.state.position.originIn(area, size);
-  }
-
-  /// Puts the notifier's window where its script put its layout
-  /// (`Layout.resize`, in screen pixels).
-  void _placeNotifier() {
-    if (!windowState.controllers.containsKey(SkinWindow.notifier)) return;
-    final layout = skin.modern?.layout(SkinWindow.notifier);
-    final current = dock.rectOf(SkinWindow.notifier);
-    if (current != null && _ownNotifier) {
-      final size = windowState.scaled(SkinWindow.notifier);
-      final rect = _ownNotifierOrigin(size) & size;
-      if (rect != current) dock.setRect(SkinWindow.notifier, rect);
-      return;
-    }
-    if (layout == null || current == null) return;
-    // The skin's script says where it wants the notifier (Amped Modern:
-    // the bottom-right corner, Graviton: its own position setting), and
-    // slides or fades it there. Until it says, Preferences' position does.
-    final size = layout.windowSize;
-    final x = layout.root.optInt("x");
-    final y = layout.root.optInt("y");
-    final origin = x == null || y == null
-        ? _ownNotifierOrigin(size)
-        : _notifierArea().topLeft + Offset(x.toDouble(), y.toDouble());
-    final rect = origin & size;
-    if (rect != current) dock.setRect(SkinWindow.notifier, rect);
-    // A notifier that slides off the screen fades as it goes: the window
-    // cannot be clipped by the screen's edge (or kept above the menu bar)
-    // the way the classic player's was.
-    final area = _notifierArea();
-    final visible = rect.intersect(area);
-    final fade = rect.isEmpty
-        ? 1.0
-        : visible.isEmpty
-        ? 0.0
-        : visible.width * visible.height / (rect.width * rect.height);
-    if ((fade - _notifierFade).abs() > 0.02) {
-      _notifierFade = fade;
-      notifyListeners();
-    }
-  }
-
-  /// How much of the skin's notifier is on the screen, 1 to 0.
-  double get notifierFade => _notifierFade;
-  double _notifierFade = 1;
-
-  /// The work area of the main window's screen: what a skin's notifier
-  /// script reads as the viewport.
-  Rect _notifierArea() {
-    final areas = NativeScreen.workAreas();
-    final mainRect = dock.rectOf(SkinWindow.main);
-    return (mainRect == null
-            ? null
-            : DockGeometry.workAreaFor(mainRect, areas)) ??
-        (areas.isEmpty ? const Rect.fromLTWH(0, 0, 1280, 800) : areas.first);
   }
 
   /// Switches the modern container of [window] to its layout [name]; false
@@ -1335,110 +1283,6 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     }
     notifyListeners();
     return true;
-  }
-
-  /// Gives every skinned window the native shape of its skin region, so the
-  /// pointer passes through its transparent parts (`SetWindowRgn` in Set.cpp).
-  void _applyShapes() {
-    for (final window in windowState.controllers.keys) {
-      final layout = skin.modern?.layout(window);
-      final modern = skin.modern;
-      final region = modern == null
-          ? skin.shape(window)
-          : modern.shape(
-              window,
-              companions: [
-                if (layout != null)
-                  for (final companion
-                      in _scripts?.companionsOf(layout) ??
-                          const <(WasabiContainer, WasabiLayout)>[])
-                    companion.$2,
-              ],
-            );
-      // A shaped window may go past the screen's edge by the see-through
-      // margin its shape leaves, so what shows reaches the edge.
-      dock.setTransparentEdges(
-        window,
-        _transparentEdges(window, region, windowState.baseSize(window)),
-      );
-      dock
-          .nativeWindowOf(window)
-          ?.setShape(
-            region == null
-                ? null
-                : [
-                    for (final polygon in region)
-                      [
-                        for (final point in polygon)
-                          point * windowState.scaleOf(window),
-                      ],
-                  ],
-          );
-    }
-  }
-
-  /// The margins of [window] (unscaled [size]) that its shape [region]
-  /// leaves empty, in screen pixels.
-  EdgeInsets _transparentEdges(
-    SkinWindow window,
-    List<List<Offset>>? region,
-    Size size,
-  ) {
-    if (region == null || region.isEmpty || size.isEmpty) {
-      return EdgeInsets.zero;
-    }
-    var left = size.width;
-    var top = size.height;
-    var right = 0.0;
-    var bottom = 0.0;
-    for (final polygon in region) {
-      for (final point in polygon) {
-        left = min(left, point.dx);
-        top = min(top, point.dy);
-        right = max(right, point.dx);
-        bottom = max(bottom, point.dy);
-      }
-    }
-    if (right <= left || bottom <= top) return EdgeInsets.zero;
-    final scale = windowState.scaleOf(window);
-    return EdgeInsets.fromLTRB(
-      max(0, left) * scale,
-      max(0, top) * scale,
-      max(0, size.width - right) * scale,
-      max(0, size.height - bottom) * scale,
-    );
-  }
-
-  /// Holds the layouts' sizes (saved ones included) to what fits the
-  /// display at the current scale: a size dragged out at one scale, or
-  /// saved before the display changed, must not leave a window larger than
-  /// the screen after double size.
-  void _fitLayoutsToDisplay(ModernSkin modern) {
-    final areas = NativeScreen.workAreas();
-    if (areas.isEmpty) return;
-    for (final window in SkinWindow.values) {
-      final container = modern.container(window);
-      if (container == null || window == SkinWindow.notifier) continue;
-      final rect = dock.rectOf(window);
-      final area =
-          (rect == null ? null : DockGeometry.workAreaFor(rect, areas)) ??
-          areas.first;
-      final scale = windowState.scaleOf(window);
-      final limit = Size(
-        (area.width / scale).floorToDouble(),
-        (area.height / scale).floorToDouble(),
-      );
-      for (final layout in container.layouts) {
-        final size = layout.size;
-        if (size.width <= limit.width && size.height <= limit.height) continue;
-        modern.resizeLayout(
-          container,
-          layout,
-          Size(min(size.width, limit.width), min(size.height, limit.height)),
-        );
-        _scripts?.layoutResized(layout);
-      }
-    }
   }
 
   /// A drag on the main window's resize grip: the main window scales so its
@@ -1468,7 +1312,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     windowState.mainScale = scale;
     if (windowState.controllers.containsKey(SkinWindow.main)) {
       dock.resize(SkinWindow.main, windowState.scaled(SkinWindow.main));
-      _applyShapes();
+      geometry.applyShapes();
     }
     _scheduleSave();
     notifyListeners();
@@ -1810,8 +1654,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       window: native,
     );
     _applyLayoutFlags(window);
-    _applyShapes();
-    if (notifier) _placeNotifier();
+    geometry.applyShapes();
+    if (notifier) geometry.placeNotifier();
     notifyListeners();
   }
 
@@ -2307,12 +2151,12 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       }
     }
     // A new skin may change the notifier's size: keep its corner on screen.
-    if (_ownNotifier) _placeNotifier();
+    if (_ownNotifier) geometry.placeNotifier();
     if (player.uiScale != windowState.scale) {
       windowState.rescale(player.uiScale);
       // What was dragged out at one scale may not fit at the next.
       final modern = skin;
-      if (modern is ModernSkin) _fitLayoutsToDisplay(modern);
+      if (modern is ModernSkin) geometry.fitLayoutsToDisplay(modern);
       // A skin that sized itself to the screen did it in the old pixels.
       if (_scripts?.sizesDependOnScale ?? false) {
         unawaited(_startScripts());
@@ -2330,7 +2174,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
         ..setAlwaysOnTop(player.alwaysOnTop)
         ..setSkipTaskbar(_skipTaskbar);
     }
-    _applyShapes();
+    geometry.applyShapes();
     tray.refresh();
     unawaited(menuBar.sync());
   }
