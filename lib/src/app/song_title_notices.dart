@@ -1,0 +1,128 @@
+import "dart:async";
+import "dart:io";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:flutter/foundation.dart" show ValueNotifier;
+
+import "../player/player_state.dart";
+
+/// What the song title says besides the song: that the playlist is being
+/// sorted, how the copy of a track on a network share is coming along, and
+/// why a track won't open in a folder macOS keeps Amped out of. Each notice
+/// takes the title only when no control is showing text of its own, and
+/// gives it back when it ends.
+class SongTitleNotices {
+  SongTitleNotices({
+    required this.player,
+    required this.localizations,
+    required this.title,
+  });
+
+  final PlayerState player;
+  final AppLocalizations localizations;
+
+  /// The text shown in place of the song's title; null for the title.
+  final ValueNotifier<String?> title;
+
+  static const _sortingDelay = Duration(milliseconds: 500);
+
+  Timer? _sortingTimer;
+
+  /// The sorting text put in [title], if any.
+  String? _sortingNotice;
+
+  /// The buffering text put in [title], if any.
+  String? _bufferingNotice;
+
+  /// The playlist changed: shows "Sorting playlist..." (with tag-reading
+  /// progress) once a sort has run for a moment, until it ends.
+  void playlistChanged() {
+    final playlist = player.playlist;
+    if (playlist.sorting) {
+      _sortingTimer ??= Timer(_sortingDelay, _showSorting);
+      if (!_sortingTimer!.isActive) _showSorting();
+    } else if (_sortingTimer != null) {
+      _sortingTimer!.cancel();
+      _sortingTimer = null;
+      if (title.value == _sortingNotice) title.value = null;
+      _sortingNotice = null;
+    }
+  }
+
+  void _showSorting() {
+    final playlist = player.playlist;
+    if (!playlist.sorting) return;
+    final progress = playlist.sortTagProgress;
+    final text = progress == null
+        ? localizations.sortingPlaylist
+        : localizations.sortingReadingTags(progress.done, progress.total);
+    // Don't take the title from a control that is showing its own text.
+    final current = title.value;
+    if (current != null && current != _sortingNotice) return;
+    _sortingNotice = text;
+    title.value = text;
+  }
+
+  /// Shows how the copy of a track on a network share is coming along, until
+  /// the track starts.
+  void bufferingChanged() {
+    final progress = player.buffering.value;
+    if (progress == null) {
+      if (title.value == _bufferingNotice) title.value = null;
+      _bufferingNotice = null;
+      return;
+    }
+    final percent = progress.percent;
+    final remaining = progress.remainingText;
+    final text = percent != null && remaining != null
+        ? localizations.remoteBuffering(
+            percent,
+            progress.speedText,
+            progress.elapsedText,
+            remaining,
+          )
+        : localizations.remoteBufferingUnknown(
+            progress.receivedText,
+            progress.speedText,
+            progress.elapsedText,
+          );
+    final current = title.value;
+    if (current != null && current != _bufferingNotice) return;
+    _bufferingNotice = text;
+    title.value = text;
+  }
+
+  /// macOS: a track that won't open may be in a folder (Documents, an
+  /// external drive...) the user turned Amped away from when macOS asked.
+  /// Says so in the song title, with where to change it, and stops there
+  /// rather than going on to the tracks after, which fail the same way.
+  /// Returns whether that was the trouble.
+  Future<bool> explainRefusedFolder(PlaylistEntry entry, int index) async {
+    if (entry.isUrl) return false;
+    try {
+      final file = await File(entry.location).open();
+      await file.close();
+      return false;
+    } on FileSystemException catch (error) {
+      // EPERM, or EACCES: the file is there and macOS won't allow it.
+      final code = error.osError?.errorCode;
+      if (code != 1 && code != 13) return false;
+    } on Object {
+      return false;
+    }
+    final folder = File(entry.location).parent.path.split("/").last;
+    final text = localizations.macFolderAccessNeeded(folder);
+    // Don't take the title from a control that is showing its own text.
+    if (title.value != null) return true;
+    title.value = text;
+    Timer(const Duration(seconds: 10), () {
+      if (title.value == text) title.value = null;
+    });
+    return true;
+  }
+
+  /// Stops waiting to show the sorting notice.
+  void dispose() => _sortingTimer?.cancel();
+}

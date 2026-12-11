@@ -61,6 +61,7 @@ import "shell_skins_host.dart";
 import "shell_tray_host.dart";
 import "skin_installer.dart";
 import "skinned_windows.dart";
+import "song_title_notices.dart";
 import "startup_guard.dart";
 import "startup_recovery.dart";
 import "tag_actions.dart";
@@ -792,7 +793,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     sources.startRefreshing();
     SourceLocation.artworkResolver = sources.artwork;
     player.resumeOffer = _offerResume;
-    if (Platform.isMacOS) player.onUnreadable = _explainRefusedFolder;
+    if (Platform.isMacOS)
+      player.onUnreadable = titleNotices.explainRefusedFolder;
     player.cast = chromecast;
     player.castFollow = () {
       final target = chromecast.current;
@@ -808,7 +810,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
           ),
         );
     player.playCounter = _countPlay;
-    player.buffering.addListener(_onBufferingChanged);
+    player.buffering.addListener(titleNotices.bufferingChanged);
     // The main window always exists (it anchors the others), hidden when
     // closed.
     skinnedWindows.create(SkinWindow.main);
@@ -919,10 +921,10 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     tray.dispose();
     player.removeListener(_onPlayerChanged);
     player.video?.removeListener(videoWindow.fit);
-    player.buffering.removeListener(_onBufferingChanged);
+    player.buffering.removeListener(titleNotices.bufferingChanged);
     player.playlist.removeListener(_onPlaylistChanged);
     watchFolders.removeListener(_refreshAvailability);
-    _sortingTimer?.cancel();
+    titleNotices.dispose();
     nowPlaying.dispose();
     albumArt.dispose();
     onlineArt.dispose();
@@ -1530,110 +1532,20 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   // --- Reacting to state ------------------------------------------------------
 
-  /// Shows "Sorting playlist..." (with tag-reading progress) in the song
-  /// title once a sort has run for [_sortingNoticeDelay], until it ends.
+  /// What the song title says besides the song.
+  late final SongTitleNotices titleNotices = SongTitleNotices(
+    player: player,
+    localizations: localizations,
+    title: songTitleOverride,
+  );
+
   /// Greys out the playlist entries on watched folders that can't be reached.
   void _refreshAvailability() =>
       player.playlist.refreshAvailability(watchFolders.isOffline);
 
   void _onPlaylistChanged() {
-    final playlist = player.playlist;
     _refreshAvailability();
-    if (playlist.sorting) {
-      _sortingTimer ??= Timer(_sortingNoticeDelay, _showSortingNotice);
-      if (!_sortingTimer!.isActive) _showSortingNotice();
-    } else if (_sortingTimer != null) {
-      _sortingTimer!.cancel();
-      _sortingTimer = null;
-      if (songTitleOverride.value == _sortingNotice) {
-        songTitleOverride.value = null;
-      }
-      _sortingNotice = null;
-    }
-  }
-
-  void _showSortingNotice() {
-    final playlist = player.playlist;
-    if (!playlist.sorting) return;
-    final progress = playlist.sortTagProgress;
-    final text = progress == null
-        ? localizations.sortingPlaylist
-        : localizations.sortingReadingTags(progress.done, progress.total);
-    // Don't take the title from a control that is showing its own text.
-    final current = songTitleOverride.value;
-    if (current != null && current != _sortingNotice) return;
-    _sortingNotice = text;
-    songTitleOverride.value = text;
-  }
-
-  /// The sorting text this shell put in [songTitleOverride], if any.
-  String? _sortingNotice;
-
-  static const _sortingNoticeDelay = Duration(milliseconds: 500);
-  Timer? _sortingTimer;
-
-  /// The buffering text this shell put in [songTitleOverride], if any.
-  String? _bufferingNotice;
-
-  /// Shows how the copy of a track on a network share is coming along in
-  /// the song title, until the track starts.
-  void _onBufferingChanged() {
-    final progress = player.buffering.value;
-    if (progress == null) {
-      if (songTitleOverride.value == _bufferingNotice) {
-        songTitleOverride.value = null;
-      }
-      _bufferingNotice = null;
-      return;
-    }
-    final percent = progress.percent;
-    final remaining = progress.remainingText;
-    final text = percent != null && remaining != null
-        ? localizations.remoteBuffering(
-            percent,
-            progress.speedText,
-            progress.elapsedText,
-            remaining,
-          )
-        : localizations.remoteBufferingUnknown(
-            progress.receivedText,
-            progress.speedText,
-            progress.elapsedText,
-          );
-    // Don't take the title from a control that is showing its own text.
-    final current = songTitleOverride.value;
-    if (current != null && current != _bufferingNotice) return;
-    _bufferingNotice = text;
-    songTitleOverride.value = text;
-  }
-
-  /// macOS: a track that won't open may be in a folder (Documents, an
-  /// external drive...) the user turned Amped away from when macOS asked.
-  /// Says so in the song title, with where to change it, and stops there
-  /// rather than going on to the tracks after, which fail the same way.
-  /// Returns whether that was the trouble.
-  Future<bool> _explainRefusedFolder(PlaylistEntry entry, int index) async {
-    if (entry.isUrl) return false;
-    try {
-      final file = await File(entry.location).open();
-      await file.close();
-      return false;
-    } on FileSystemException catch (error) {
-      // EPERM, or EACCES: the file is there and macOS won't allow it.
-      final code = error.osError?.errorCode;
-      if (code != 1 && code != 13) return false;
-    } on Object {
-      return false;
-    }
-    final folder = File(entry.location).parent.path.split("/").last;
-    final text = localizations.macFolderAccessNeeded(folder);
-    // Don't take the title from a control that is showing its own text.
-    if (songTitleOverride.value != null) return true;
-    songTitleOverride.value = text;
-    Timer(const Duration(seconds: 10), () {
-      if (songTitleOverride.value == text) songTitleOverride.value = null;
-    });
-    return true;
+    titleNotices.playlistChanged();
   }
 
   /// The item whose rating was last asked for.

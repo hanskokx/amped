@@ -476,3 +476,13 @@ know, such as the cover's shape or the player's shade flag, it is given as
 callbacks. The shell keeps `resizeModern`, `switchModernLayout`,
 `toggleShade`, `scaleMainTo` and `setMainScale` as one-line delegates for
 `MenuHost` and the windows.
+
+## `SongTitleNotices`
+
+`SongTitleNotices` (`lib/src/app/song_title_notices.dart`) is what the song
+title says besides the song: that the playlist is being sorted (after a short
+delay, with the progress of reading tags), how the copy of a track on a network
+share is coming along, and why a track won't open in a folder macOS keeps Amped
+out of. A notice takes the title only when no control is showing text of its
+own, and gives it back when it ends. Dragging tracks out of the Media Library
+was already its own class, `TrackDragOut`.
