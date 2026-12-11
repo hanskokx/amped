@@ -215,7 +215,7 @@ table, chrome, columns and layouts). What the user is doing in the window
 (selection, scroll, focus, search text) is still widget state in
 `_LibraryViewState` (about 0.9k lines; its pane bodies, covers, sorting,
 selection and key handling are extensions in parts of the same file), not Bloc
-state: it is short-lived and tied to the widget tree. Splitting `_musicBody`,
+state: it is short-lived and tied to the widget tree. Moving the layouts out of the state class,
 and turning the parts into public widgets of their own, is the remaining work
 here.
 
@@ -593,7 +593,7 @@ unit tests only.
 ### Still open
 
 - Tests that belong to `amped_library` still sit in the app's `test/`.
-- `_LibraryViewState` is about 900 lines now, but `_musicBody` (music, movies and shows) is one method of about 1,000 lines.
+- `_LibraryViewState` is about 900 lines now; the largest methods left are `_musicPanes` (the setup of the music, movies and shows panes) at about 230 lines and the layouts, at most about 110.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
