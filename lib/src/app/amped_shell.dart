@@ -49,6 +49,7 @@ import "library_actions.dart";
 import "main_window_scale.dart";
 import "menu_host.dart";
 import "modern_host.dart";
+import "modern_scripts.dart";
 import "modern_video.dart";
 import "now_playing.dart";
 import "playlist_persistence.dart";
@@ -253,12 +254,27 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     this,
   );
 
+  /// Starts and stops the active modern skin's scripts.
+  late final ModernScripts modernScripts = ModernScripts(
+    skins: skins,
+    player: player,
+    vis: vis,
+    host: wasabiHost,
+    modernVideo: modernVideo,
+    visualization: visualization,
+    geometry: geometry,
+    scriptsChanged: _onScriptsChanged,
+    followSkinEq: _followSkinEq,
+    playerChanged: _onPlayerChanged,
+    changed: notifyListeners,
+    stopped: () => _notifierShown = false,
+  );
+
   /// The active modern skin's running scripts.
-  WasabiScriptRuntime? _scripts;
+  WasabiScriptRuntime? get _scripts => modernScripts.runtime;
 
   @override
   WasabiScriptRuntime? get wasabiScripts => _scripts;
-  WasabiSkinData? _scriptedSkin;
 
   /// The OS media session (Now Playing, media keys).
   @override
@@ -788,7 +804,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     watchFolders.addListener(_refreshAvailability);
     skins.addListener(_onSkinChanged);
     skins.addListener(menuBar.syncSoon);
-    if (skin is ModernSkin) unawaited(_startScripts());
+    if (skin is ModernSkin) unawaited(modernScripts.start());
     ampedChannel.setMethodCallHandler(menuBar.handleCall);
     notifications.add(const NotificationsStarted());
     var notifierPosition = notifications.state.position;
@@ -900,7 +916,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     chromecast.dispose();
     savedPlaylists.dispose();
     skins.removeListener(_onSkinChanged);
-    _stopScripts();
+    modernScripts.stop();
     skins.removeListener(menuBar.syncSoon);
     dock.dispose();
     super.dispose();
@@ -1044,80 +1060,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   };
 
   void _onSkinChanged() {
-    if (!identical(skins.current.wasabi, _scriptedSkin)) {
-      // The video and the visualization go where the new skin shows them:
-      // in their windows for a classic skin, in the drawer for a modern
-      // one. The old skin's slots giving them up (they detach after the
-      // next frame) must not end them.
-      final video = player.videoPlaying || modernVideo.shown;
-      final visualization = vis.isRunning;
-      if (video) modernVideo.skinChanging();
-      if (visualization) this.visualization.skinChanging();
-      unawaited(_startScripts(video: video, visualization: visualization));
-    }
+    modernScripts.skinChanged();
     _onPlayerChanged();
-  }
-
-  /// Shows the video, or the visualization when there is no video, in the
-  /// way the skin that has just come up shows them. A modern skin has one
-  /// place for both (its scripts open it), so the video comes first.
-  void _showComponentsAfterSkinChange({
-    required bool video,
-    required bool visualization,
-  }) {
-    if (video) {
-      modernVideo.skinChanged();
-      if (player.videoOpen) {
-        _onPlayerChanged();
-      } else {
-        player.setVideoOpen(true);
-      }
-    } else if (visualization) {
-      _scripts?.cancelsComponent(wasabiVisGuid, goingVisible: true);
-    }
-  }
-
-  /// Runs the active modern skin's scripts, stopping the previous skin's
-  /// (which saves their settings in `onScriptUnloading`).
-  Future<void> _startScripts({
-    bool video = false,
-    bool visualization = false,
-  }) async {
-    _stopScripts();
-    final current = skin;
-    _scriptedSkin = current.wasabi;
-    if (current is! ModernSkin) {
-      _showComponentsAfterSkinChange(
-        video: video,
-        visualization: visualization,
-      );
-      return;
-    }
-    wasabiHost.prefs ??= await SharedPreferences.getInstance();
-    if (!identical(skin, current)) return;
-    // The sizes the user dragged resizable layouts to.
-    current.restoreSizes();
-    geometry.fitLayoutsToDisplay(current);
-    _scripts = WasabiScriptRuntime(skin: current.data, host: wasabiHost)
-      ..addListener(_onScriptsChanged)
-      ..start();
-    // The scripts decide whether the skin shows the equalizer itself.
-    _followSkinEq();
-    _showComponentsAfterSkinChange(video: video, visualization: visualization);
-    // The skin may have been left detached by an earlier run.
-    this.visualization.followDetached();
-    _onPlayerChanged();
-    notifyListeners();
-  }
-
-  void _stopScripts() {
-    final scripts = _scripts;
-    _scripts = null;
-    modernVideo.scriptsStopped();
-    _notifierShown = false;
-    scripts
-      ?..removeListener(_onScriptsChanged)
-      ..dispose();
   }
 
   /// A drag on a modern skin's resize handle: the layout and its window take
@@ -1592,7 +1536,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     await windowState.save();
     await persistence.savePlaylist(player.playlist);
     // Scripts save their settings as they unload.
-    _stopScripts();
+    modernScripts.stop();
   }
 
   // --- Starting ----------------------------------------------------------------
@@ -1873,7 +1817,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       if (modern is ModernSkin) geometry.fitLayoutsToDisplay(modern);
       // A skin that sized itself to the screen did it in the old pixels.
       if (_scripts?.sizesDependOnScale ?? false) {
-        unawaited(_startScripts());
+        unawaited(modernScripts.start());
       }
     }
     for (final window in dock.windows) {

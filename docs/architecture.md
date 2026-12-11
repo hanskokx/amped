@@ -450,3 +450,17 @@ has unsaved work, then saves and exits; the save and the exit are passed in, so
 the sequence is tested without ending the test process. The shell keeps
 `quit`, `holdQuit`, `offerStartupRecovery` and `answerStartupRecovery` as
 delegates, and what the quit saves stays in the shell for now.
+
+## `ModernScripts`
+
+`ModernScripts` (`lib/src/app/modern_scripts.dart`) owns the running scripts of
+the active modern skin (`runtime`): it starts them when such a skin comes up,
+stops the previous skin's (which save their settings as they unload), and
+moves the video and the visualization to where the new skin shows them, in
+their windows for a classic skin and in the drawer for a modern one. What the
+scripts changed in the windows (`_onScriptsChanged`), and the equalizer the
+skin follows, stay in the shell and are passed in as callbacks. The shell reads
+`modernScripts.runtime` wherever it used its own `_scripts` field.
+
+The layout code of the modern skins (`resizeModern`, `switchModernLayout` and
+the snapping and fitting they use) is the next piece to take out of the shell.
