@@ -1,10 +1,10 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../app/amped_shell.dart";
-import "../../../../platform/tray_mode.dart";
 import "tray_mini_player_options.dart";
 
 /// Preferences > System Tray: whether the app keeps a tray icon, and whether

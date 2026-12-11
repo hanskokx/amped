@@ -1,6 +1,5 @@
-import "package:amped/src/app/tray_mini_player.dart";
-import "package:amped/src/platform/tray_mini_player_prefs.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
 import "package:flutter/widgets.dart" show Locale;
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";

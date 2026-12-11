@@ -1,5 +1,5 @@
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart" show immutable;
-import "package:shared_preferences/shared_preferences.dart";
 
 /// What the mini-player at the top of the tray menu shows.
 @immutable
@@ -24,17 +24,16 @@ class TrayMiniPlayerPrefs {
   final bool progress;
 
   /// The saved choices: everything on until the user says otherwise.
-  factory TrayMiniPlayerPrefs.load(SharedPreferences prefs) =>
-      TrayMiniPlayerPrefs(
-        enabled: prefs.getBool(_enabledKey) ?? true,
-        artwork: prefs.getBool(_artworkKey) ?? true,
-        progress: prefs.getBool(_progressKey) ?? true,
-      );
+  factory TrayMiniPlayerPrefs.load(KeyValueStore store) => TrayMiniPlayerPrefs(
+    enabled: store.getBool(_enabledKey) ?? true,
+    artwork: store.getBool(_artworkKey) ?? true,
+    progress: store.getBool(_progressKey) ?? true,
+  );
 
-  Future<void> save(SharedPreferences prefs) async {
-    await prefs.setBool(_enabledKey, enabled);
-    await prefs.setBool(_artworkKey, artwork);
-    await prefs.setBool(_progressKey, progress);
+  Future<void> save(KeyValueStore store) async {
+    await store.setBool(_enabledKey, enabled);
+    await store.setBool(_artworkKey, artwork);
+    await store.setBool(_progressKey, progress);
   }
 
   TrayMiniPlayerPrefs copyWith({

@@ -1,4 +1,4 @@
-import "package:shared_preferences/shared_preferences.dart";
+import "package:amped_storage/amped_storage.dart";
 
 /// How the app uses the system tray (the menu bar on macOS, the
 /// notification area on Windows and Linux).
@@ -27,13 +27,13 @@ enum TrayMode {
 
   /// The saved mode: the tray on, with the Dock icon, until the user says
   /// otherwise.
-  static TrayMode load(SharedPreferences prefs) {
-    final name = prefs.getString(_key);
+  static TrayMode load(KeyValueStore store) {
+    final name = store.getString(_key);
     for (final mode in available) {
       if (mode.name == name) return mode;
     }
     return keepDock;
   }
 
-  Future<void> save(SharedPreferences prefs) => prefs.setString(_key, name);
+  Future<void> save(KeyValueStore store) => store.setString(_key, name);
 }

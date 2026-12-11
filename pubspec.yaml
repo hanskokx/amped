@@ -52,6 +52,8 @@ dependencies:
     path: packages/amped_storage
   amped_subsonic:
     path: packages/amped_subsonic
+  amped_system_tray:
+    path: packages/amped_system_tray
   amped_tags:
     path: packages/amped_tags
   amped_theme:

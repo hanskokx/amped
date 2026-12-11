@@ -1,6 +1,6 @@
 import "dart:typed_data";
 
-import "package:amped/src/platform/system_tray_menu.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 

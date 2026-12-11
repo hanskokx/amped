@@ -10,10 +10,13 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_updates/amped_updates.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 import "package:amped_visualization/amped_visualization.dart";
@@ -30,16 +33,10 @@ import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
-import "../platform/linux_tray_host.dart";
 import "../platform/single_instance.dart";
-import "../platform/system_tray_menu.dart";
-import "../platform/tray_mini_player_prefs.dart";
-import "../platform/tray_mode.dart";
 import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
-import "../player/playlist.dart";
-import "../player/video_cast.dart";
 import "../vis/studio/app_studio.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
@@ -59,7 +56,6 @@ import "shell_notifications_host.dart";
 import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
-import "tray_mini_player.dart";
 import "tray_popup.dart";
 import "vis_controller.dart";
 import "window_state.dart";
@@ -131,7 +127,7 @@ class AmpedShell extends ChangeNotifier {
       thingerOpen: prefs.getBool(_thingerOpenKey),
       albumArtLockAspect: prefs.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
-    ).._trayMode = TrayMode.load(prefs);
+    );
     shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore(prefs);
     shell.libraryBrowser = LibraryBrowserBloc(
@@ -141,7 +137,13 @@ class AmpedShell extends ChangeNotifier {
         read: true,
       ),
     );
-    shell._trayMiniPlayer = TrayMiniPlayerPrefs.load(prefs);
+    shell.systemTray = SystemTrayBloc(
+      SystemTrayApi(injector<KeyValueStore>()),
+      initial: SystemTrayState(
+        mode: TrayMode.load(injector<KeyValueStore>()),
+        miniPlayer: TrayMiniPlayerPrefs.load(injector<KeyValueStore>()),
+      ),
+    );
     shell.dialogManager.restore(prefs);
     shell._init();
     return shell;
@@ -218,7 +220,10 @@ class AmpedShell extends ChangeNotifier {
   late final NowPlaying nowPlaying;
   SystemTrayMenu? _systemTrayMenu;
 
-  TrayMode _trayMode = TrayMode.keepDock;
+  /// How the user wants the system tray.
+  late SystemTrayBloc systemTray;
+
+  TrayMode get _trayMode => systemTray.state.mode;
 
   /// How the app uses the system tray, from Preferences > System Tray.
   TrayMode get trayMode => _trayMode;
@@ -745,7 +750,7 @@ class AmpedShell extends ChangeNotifier {
       // extension): an icon made there is never seen.
       final missing = Platform.isLinux && !await linuxTrayHostAvailable();
       if (missing != _trayMissing) {
-        _trayMissing = missing;
+        systemTray.add(SystemTrayMissingChanged(missing: missing));
         notifyListeners();
       }
       // The mode may have changed while the bus was asked.
@@ -777,7 +782,7 @@ class AmpedShell extends ChangeNotifier {
   }
 
   bool _startingTray = false;
-  bool _trayMissing = false;
+  bool get _trayMissing => systemTray.state.missing;
 
   /// Whether the desktop has no tray for the icon, though the user wants one.
   bool get trayMissing => _trayMissing && _trayMode.usesTray;
@@ -788,7 +793,8 @@ class AmpedShell extends ChangeNotifier {
   /// from then on.
   Future<void> setTrayMode(TrayMode mode) async {
     if (mode == _trayMode) return;
-    _trayMode = mode;
+    systemTray.add(SystemTrayModeChanged(mode));
+    await systemTray.stream.firstWhere((state) => state.mode == mode);
     if (mode.usesTray) {
       await initializeSystemTrayMenu();
     } else {
@@ -800,7 +806,6 @@ class AmpedShell extends ChangeNotifier {
     await _applyDockIcon();
     _onPlayerChanged();
     notifyListeners();
-    await mode.save(await SharedPreferences.getInstance());
   }
 
   /// Whether the windows stay off the taskbar (Windows and Linux; macOS has
@@ -868,18 +873,16 @@ class AmpedShell extends ChangeNotifier {
   void refreshSystemTrayMenu() =>
       _systemTrayMenu?.refresh(AmpedMenus.dock(this));
 
-  TrayMiniPlayerPrefs _trayMiniPlayer = const TrayMiniPlayerPrefs();
-
   /// What the tray menu's mini-player shows.
-  TrayMiniPlayerPrefs get trayMiniPlayer => _trayMiniPlayer;
+  TrayMiniPlayerPrefs get trayMiniPlayer => systemTray.state.miniPlayer;
 
   /// Changes what the tray menu's mini-player shows and remembers it.
   Future<void> setTrayMiniPlayer(TrayMiniPlayerPrefs value) async {
-    if (value == _trayMiniPlayer) return;
-    _trayMiniPlayer = value;
+    if (value == trayMiniPlayer) return;
+    systemTray.add(SystemTrayMiniPlayerChanged(value));
+    await systemTray.stream.firstWhere((state) => state.miniPlayer == value);
     refreshSystemTrayMenu();
     notifyListeners();
-    await value.save(await SharedPreferences.getInstance());
   }
 
   /// The cover of the current track, as the tray menu shows it.
