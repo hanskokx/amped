@@ -95,8 +95,10 @@ void main() {
       host: host ?? _FakeHost(),
       api: api,
       store: store,
-      popupDuration: const Duration(milliseconds: 40),
-      slide: const Duration(milliseconds: 20),
+      // Long enough that a slow machine, where settling takes a while, has
+      // not seen the popup go before the test looks.
+      popupDuration: const Duration(milliseconds: 600),
+      slide: const Duration(milliseconds: 200),
     );
     addTearDown(bloc.close);
     return bloc;
