@@ -1,0 +1,361 @@
+part of "library_view.dart";
+
+/// What the Media Library shows for a podcast or audiobook source.
+extension on _LibraryViewState {
+  Widget _podcastBody(
+    BuildContext context, {
+    required LibrarySource? source,
+    required MediaLibrary browsed,
+    required BoxConstraints outer,
+    required Widget Function(Widget content) frame,
+  }) {
+    final colors = widget.colors;
+    return frame(
+      ListenableBuilder(
+        listenable: browsed,
+        builder: (context, _) {
+          final books = source?.audiobooks ?? false;
+          final completion = source?.completion ?? const PodcastCompletion();
+          final everything = [
+            for (final t in browsed.search(
+              query: _query.text,
+            ))
+              if (!_hideListened ||
+                  !completion.isCompletedAt(
+                    t.progress ?? 0,
+                    t.duration,
+                  ))
+                t,
+          ];
+          // Audiobooks are also narrowed by author and
+          // series.
+          bool inBooks(TrackTags track) =>
+              !books ||
+              ((_artists.isEmpty || _artists.contains(track.artist)) &&
+                  (_series.isEmpty || _series.contains(track.series)));
+          final titles = books
+              ? {
+                  for (final track in everything)
+                    if (inBooks(track) && track.album != null) track.album!,
+                }.toList()
+              : browsed.albums();
+          final known = titles.toSet();
+          if (!known.containsAll(_albums)) {
+            _albums = _albums.intersection(known);
+            _selected = {};
+          }
+          final listed = [
+            for (final track in everything)
+              if (inBooks(track) &&
+                  (_albums.isEmpty || _albums.contains(track.album)))
+                track,
+          ];
+          // Several books: the Book column first and the
+          // parts grouped by it, unless sorted otherwise.
+          final severalBooks = titles.length > 1 && _albums.length != 1;
+          final bookSort = _bookSortColumn;
+          final tracks = !books
+              ? LibraryColumn.sorted(
+                  listed,
+                  _sortColumn,
+                  _sortAscending,
+                  ratingOf: _ratingOf,
+                )
+              : bookSort == null
+              ? LibraryColumn.sortedByBook(listed)
+              : LibraryColumn.sorted(
+                  listed,
+                  bookSort,
+                  _bookSortAscending,
+                  ratingOf: _ratingOf,
+                );
+          final bookPanels = books && _bookLayout == MusicLayout.split
+              ? _bookPanels(
+                  widget.localizations,
+                  _BookStats.of(
+                    everything,
+                    _artists,
+                    _series,
+                  ),
+                  onMenu: (panel, name) => _panelMenu(panel, name, everything),
+                  sorts: _panelSorts,
+                  onSort: _sortPanel,
+                  authors: _artists,
+                  series: _series,
+                  books: _albums,
+                  onAll: _pickAll,
+                  onAuthor: _pickArtist,
+                  onAllSeries: _pickNoSeries,
+                  onSeries: _pickSeries,
+                  onAllBooks: _pickNoAlbums,
+                  onBook: _pickAlbumOnly,
+                )
+              : null;
+          // The panels the arrow keys move between, and
+          // what each lists.
+          _panes = bookPanels != null
+              ? const [
+                  "authors",
+                  "series",
+                  "books",
+                  "tracks",
+                ]
+              : titles.length > 1
+              ? const ["list", "tracks"]
+              : const ["tracks"];
+          _paneRows = {
+            for (final panel in bookPanels ?? const <_PanelSpec>[])
+              panel.id: [
+                for (final row in panel.rows)
+                  (selected: row.selected, pick: row.onTap),
+              ],
+          };
+          if (!_panes.contains(_focusPane)) {
+            _focusPane = "tracks";
+          }
+          final paths = [for (final t in tracks) t.path];
+          _navPaths = paths;
+          final shown = paths.toSet();
+          if (!shown.containsAll(_selected)) {
+            _selected = _selected.intersection(shown);
+          }
+          final target = _selected.isEmpty
+              ? paths
+              : [
+                  for (final path in paths)
+                    if (_selected.contains(path)) path,
+                ];
+          return Column(
+            children: [
+              _SearchRow(
+                controller: _query,
+                focusNode: _queryFocus,
+                colors: colors,
+                label: widget.localizations.mlSearch,
+                clearLabel: widget.localizations.mlTouchClearSearch,
+                short: outer.maxHeight < _touchShortBelow,
+                compact: widget.sourcesOnTop,
+                localizations: widget.localizations,
+                sortChoices: widget.onShowChoices == null
+                    ? const []
+                    : _sortChoices(
+                        books ? _bookColumns : _columns,
+                        books ? _bookSortColumn : _sortColumn,
+                        books ? _bookSortAscending : _sortAscending,
+                        books ? _sortBooksBy : _sortBy,
+                        audiobooks: books,
+                        arrow: false,
+                      ),
+                sortAscending: books ? _bookSortAscending : _sortAscending,
+                onFlipSort: () => _update(() {
+                  if (books) {
+                    _bookSortAscending = !_bookSortAscending;
+                  } else {
+                    _sortAscending = !_sortAscending;
+                  }
+                  _remember();
+                }),
+                toggles: [
+                  _ViewToggle(
+                    label: widget.localizations.mlHideListened,
+                    value: _hideListened,
+                    onChanged: (hide) => _update(() {
+                      _hideListened = hide;
+                      _selected = {};
+                      _remember();
+                    }),
+                  ),
+                ],
+                tools: _tools(
+                  _sortButton(
+                    books ? _bookColumns : _columns,
+                    books ? _bookSortColumn : _sortColumn,
+                    books ? _bookSortAscending : _sortAscending,
+                    books ? _sortBooksBy : _sortBy,
+                    audiobooks: books,
+                  ),
+                ),
+                trailing: _VideoControls(
+                  colors: colors,
+                  localizations: widget.localizations,
+                  sort: _videoSort,
+                  filter: _videoFilter,
+                  shows: false,
+                  onSort: (_) {},
+                  onFilter: (_) {},
+                  onlyHide: true,
+                  hide: _hideListened,
+                  hideLabel: widget.localizations.mlHideListened,
+                  hideTip: widget.localizations.mlHideListenedTip,
+                  onHide: (hide) => _update(() {
+                    _hideListened = hide;
+                    _selected = {};
+                    _remember();
+                  }),
+                ),
+                leading: _LayoutButtons(
+                  colors: colors,
+                  localizations: widget.localizations,
+                  layout: books ? _bookLayout : _podcastLayout,
+                  layouts: books
+                      ? const [
+                          MusicLayout.tracks,
+                          MusicLayout.browser,
+                          MusicLayout.split,
+                          MusicLayout.covers,
+                        ]
+                      : const [
+                          MusicLayout.tracks,
+                          MusicLayout.browser,
+                          MusicLayout.covers,
+                        ],
+                  kind: books ? _LayoutKind.books : _LayoutKind.podcasts,
+                  coverSize: _coverSize(
+                    books ? "books" : "podcasts",
+                    CoverGrid.defaultTileWidth,
+                  ),
+                  onCoverSize: (size) => _setCoverSize(
+                    books ? "books" : "podcasts",
+                    size,
+                  ),
+                  onLayout: _setBookLayout,
+                ),
+              ),
+              Expanded(
+                child: _PodcastBrowser(
+                  panels: bookPanels,
+                  cover:
+                      (books ? _bookLayout : _podcastLayout) ==
+                          MusicLayout.covers
+                      ? _coverGrid(
+                          _coverItems(
+                            [
+                              for (final t in everything)
+                                if (inBooks(t)) t,
+                            ],
+                            paths,
+                            books: books,
+                            podcasts: true,
+                            movies: false,
+                            shows: false,
+                          ),
+                          colors,
+                          tileWidth: _coverSize(
+                            books ? "books" : "podcasts",
+                            CoverGrid.defaultTileWidth,
+                          ),
+                        )
+                      : null,
+                  focus: _focusPane,
+                  onFocus: _focusOn,
+                  scrollOf: _scrollOf,
+                  keyOf: _keyOf,
+                  onListRows: (rows) => _paneRows["list"] = [
+                    for (final row in rows)
+                      (
+                        selected: row.selected,
+                        pick: row.onTap,
+                      ),
+                  ],
+                  onGroupMenu: (podcast) => widget.onContextMenu([
+                    for (final t in everything)
+                      if (inBooks(t) && (podcast == null || t.album == podcast))
+                        t.path,
+                  ]),
+                  splitFraction: _splitFraction,
+                  onSplitMoved: _moveSplit,
+                  splitWeights: _splitShares["books"],
+                  onSplitWeights: (divider, moved, width, leasts) =>
+                      _resizePanels(
+                        "books",
+                        3,
+                        divider,
+                        moved,
+                        width,
+                        leasts,
+                      ),
+                  skin: widget.skin,
+                  colors: colors,
+                  localizations: widget.localizations,
+                  audiobooks: source?.audiobooks ?? false,
+                  episodesOnly:
+                      (books ? _bookLayout : _podcastLayout) ==
+                      MusicLayout.tracks,
+                  podcasts: titles,
+                  counts: _episodeCounts(
+                    browsed.tracks,
+                    source?.completion ?? const PodcastCompletion(),
+                  ),
+                  picked: _albums,
+                  onAll: _pickAll,
+                  onPodcast: (title) => _pickAlbum(null, title, titles),
+                  tracks: tracks,
+                  selected: _selected,
+                  onSelect: (path) => _selectTrack(path, paths),
+                  onPlay: (path) => widget.onPlay([path]),
+                  onContextMenu: (path) => _trackMenu(path, paths),
+                  sortColumn: !books
+                      ? _sortColumn
+                      : _bookSortColumn ??
+                            (severalBooks ? LibraryColumn.album : null),
+                  sortAscending: books ? _bookSortAscending : _sortAscending,
+                  onSort: books ? _sortBooksBy : _sortBy,
+                  columns: books ? _bookColumns : _columns,
+                  onMoveColumn: (moved, target) => _moveColumn(
+                    moved,
+                    target,
+                    books: books,
+                  ),
+                  widths: _widths,
+                  onResizeColumn: _resizeColumn,
+                  onResetColumn: _resetColumn,
+                  coverCollapsed: _coverCollapsed,
+                  onToggleCover: _toggleCover,
+                  detailsExtra: _detailsExtra,
+                  onGrowDetails: _growDetails,
+                  tableKey: _podcastTable,
+                  onOpenArtwork: widget.onOpenArtwork,
+                  onPlayAt: widget.onPlayAt,
+                  coverProvider: widget.coverProvider,
+                  scanning: browsed.scanning,
+                  empty: browsed.isEmpty,
+                  emptyText: _emptyText(source),
+                ),
+              ),
+              _StatusRow(
+                localizations: widget.localizations,
+                buttonBuilder: widget.buttonBuilder,
+                colors: colors,
+                status: browsed.scanning
+                    ? ScanningText(
+                        localizations: widget.localizations,
+                        count: browsed.scanned,
+                      )
+                    : Text(
+                        _selected.isEmpty
+                            ? widget.localizations.mlTrackCount(
+                                tracks.length,
+                              )
+                            : widget.localizations.mlSelectedTrackCount(
+                                _selected.length,
+                              ),
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                playLabel: widget.localizations.play,
+                addLabel: widget.localizations.mlAddMediaButton,
+                onAdd: widget.onAddMedia,
+                enqueueLabel: widget.localizations.mlEnqueue,
+                enabled: target.isNotEmpty,
+                selected: _selected.length,
+                onPlay: () => widget.onPlay(target),
+                onEnqueue: () => widget.onEnqueue(target),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
