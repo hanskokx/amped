@@ -347,3 +347,10 @@ notification position) as arguments, and the shell calls it; the margin
 arithmetic is a static function with tests. Still in the shell: opening,
 closing and shading windows, the video window's fit, and the modern skin's
 layout switching.
+
+`VideoWindow` (`lib/src/app/video_window.dart`) is the second piece: the
+classic and modern Video windows' 1x and 2x buttons, their fit to the playing
+picture, the fullscreen picture over everything, and whether the Video window
+shows. The shell hands it the player, the dialogs, the dock and window state,
+and the few shell actions it needs (open, create, resize); the fit to the
+picture's shape is a static function with tests.

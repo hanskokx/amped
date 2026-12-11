@@ -3,7 +3,7 @@ import "dart:io";
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
-    show PlaylistNavigator, embedWindowInsets, videoWindowInsets;
+    show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -61,6 +61,7 @@ import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
 import "tray_popup.dart";
+import "video_window.dart";
 import "vis_controller.dart";
 import "window_geometry.dart";
 import "window_state.dart";
@@ -656,27 +657,24 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       vis.setFullscreen(false);
     } else if (dialog == AmpedDialog.video) {
       NativeScreen.restoreAfterFullscreen();
-      _syncVideoWindow();
+      videoWindow.sync();
     }
   }
 
-  /// The classic Video window shows while it is open, except under the
-  /// fullscreen video, which it must not float over.
-  bool _videoWindowShows() =>
-      !tray.hidden &&
-      _hasOpenWindow(SkinWindow.video) &&
-      !dialogManager.windows.containsKey(AmpedDialog.video);
-
-  void _syncVideoWindow() {
-    final shows = _videoWindowShows();
-    if (!windowState.controllers.containsKey(SkinWindow.video)) {
-      if (shows) _createWindow(SkinWindow.video);
-      return;
-    }
-    if (dock.isVisible(SkinWindow.video) != shows) {
-      dock.setVisible(SkinWindow.video, shows);
-    }
-  }
+  /// The window that shows the video.
+  late final VideoWindow videoWindow = VideoWindow(
+    player: player,
+    dialogs: dialogManager,
+    windowState: windowState,
+    dock: dock,
+    skin: () => skin,
+    scripts: () => _scripts,
+    hiddenToTray: () => tray.hidden,
+    isOpen: _hasOpenWindow,
+    create: _createWindow,
+    resize: resize,
+    resizeModern: resizeModern,
+  );
 
   /// The mode the presets dialog was last opened in.
   PresetsMode presetsMode = PresetsMode.load;
@@ -778,7 +776,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       if (_hasOpenWindow(window)) _createWindow(window);
     }
     player.addListener(_onPlayerChanged);
-    player.video?.addListener(_fitVideoWindow);
+    player.video?.addListener(videoWindow.fit);
     player.playlist.addListener(_onPlaylistChanged);
     watchFolders.addListener(_refreshAvailability);
     skins.addListener(_onSkinChanged);
@@ -879,7 +877,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     visualization.dispose();
     tray.dispose();
     player.removeListener(_onPlayerChanged);
-    player.video?.removeListener(_fitVideoWindow);
+    player.video?.removeListener(videoWindow.fit);
     player.buffering.removeListener(_onBufferingChanged);
     player.playlist.removeListener(_onPlaylistChanged);
     watchFolders.removeListener(_refreshAvailability);
@@ -1376,84 +1374,18 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
 
-  /// The classic Video window's 1x and 2x buttons (`ID_VIDEOWND_ZOOM100`,
-  /// `ZOOM200`): sizes the window so the picture shows at [zoom] times its
-  /// own size, at least 256×64 (`UpdateVideoSize`).
+  /// The classic Video window's 1x and 2x buttons.
   @override
-  void zoomVideo(double zoom) {
-    final picture = player.video?.videoSize ?? const Size(320, 240);
-    const frame = videoWindowInsets;
-    resize(
-      SkinWindow.video,
-      Size(
-        max(picture.width * zoom, 256) + frame.horizontal,
-        max(picture.height * zoom, 64) + frame.vertical,
-      ),
-    );
-  }
+  void zoomVideo(double zoom) => videoWindow.zoom(zoom);
 
-  /// A modern skin's 1x and 2x video buttons (`VID_1X`, `VID_2X`): sizes
-  /// the window showing the video so the picture is [zoom] times its own
-  /// size.
+  /// A modern skin's 1x and 2x video buttons (`VID_1X`, `VID_2X`).
   @override
-  void zoomModernVideo(double zoom) {
-    final scripts = _scripts;
-    final picture = player.video?.videoSize;
-    if (skin is! ModernSkin || scripts == null || picture == null) return;
-    for (final window in SkinWindow.values) {
-      final container = skin.modern?.container(window);
-      final layout = skin.modern?.layout(window);
-      if (container == null || layout == null || !_hasOpenWindow(window)) {
-        continue;
-      }
-      final area = _videoArea(scripts, layout.root);
-      if (area == null) continue;
-      resizeModern(
-        container.id,
-        layout,
-        Size(
-          layout.size.width + picture.width * zoom - area.width,
-          layout.size.height + picture.height * zoom - area.height,
-        ),
-      );
-      return;
-    }
-  }
-
-  /// The size of the visible video component in [node], or null.
-  static Size? _videoArea(WasabiScriptRuntime scripts, WasabiObject node) {
-    for (final child in node.children) {
-      if (!child.visible) continue;
-      if (wasabiComponentName(child) == "video") {
-        return scripts.rectOf(child).size;
-      }
-      final inside = _videoArea(scripts, child);
-      if (inside != null) return inside;
-    }
-    return null;
-  }
+  void zoomModernVideo(double zoom) => videoWindow.zoomModern(zoom);
 
   /// Fills the screen with the playing video, or brings it back
   /// (`VID_FS`, a double-click on the picture).
   @override
-  void toggleVideoFullscreen() {
-    final controller = dialogManager.windows[AmpedDialog.video];
-    if (controller != null) {
-      NativeWindow.of(controller).setFullscreen(false);
-      dialogManager.close(AmpedDialog.video);
-      _syncVideoWindow();
-      return;
-    }
-    if (!player.videoPlaying) return;
-    dialogManager.open(AmpedDialog.video);
-    final opened = dialogManager.windows[AmpedDialog.video];
-    if (opened == null) return;
-    NativeWindow.of(opened)
-      ..configure()
-      ..setFullscreen(true)
-      ..focus();
-    _syncVideoWindow();
-  }
+  void toggleVideoFullscreen() => videoWindow.toggleFullscreen();
 
   /// Whether [window] floats above other windows: all do with Always on
   /// top, the Video window also on its own, and a modern skin's layout may
@@ -1505,71 +1437,11 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     }
   }
 
-  /// Gives the classic Video window the playing picture's shape, keeping
-  /// its width: when the video changes, and when the window opens.
-  void _fitVideoWindow() {
-    if (!windowState.controllers.containsKey(SkinWindow.video) ||
-        player.video?.videoSize == null) {
-      return;
-    }
-    if (skin.hasModernLook(SkinWindow.video)) {
-      final container = skin.modern?.container(SkinWindow.video);
-      final layout = skin.modern?.layout(SkinWindow.video);
-      if (container != null &&
-          layout != null &&
-          _fitToModernVideo(layout, layout.size) != layout.size) {
-        resizeModern(container.id, layout, layout.size);
-      }
-      return;
-    }
-    resize(SkinWindow.video, windowState.fullSize(SkinWindow.video));
-  }
+  Size? _fitToModernVideo(WasabiLayout layout, Size size) =>
+      videoWindow.fitToModernVideo(layout, size);
 
-  /// [size] for a modern skin's Video window layout with its video
-  /// component in the playing picture's shape, taking the width of [size];
-  /// null without a picture or a visible video component.
-  Size? _fitToModernVideo(WasabiLayout layout, Size size) {
-    final picture = player.video?.videoSize;
-    final scripts = _scripts;
-    if (picture == null || scripts == null) return null;
-    if (picture.width <= 0 || picture.height <= 0) return null;
-    final area = _videoArea(scripts, layout.root);
-    if (area == null || area.isEmpty) return null;
-    final frame = Size(
-      layout.size.width - area.width,
-      layout.size.height - area.height,
-    );
-    final width = size.width - frame.width;
-    if (width < 1) return null;
-    final root = layout.root;
-    double limit(String name, double fallback) =>
-        (root.optInt(name) ?? fallback).toDouble();
-    return Size(
-      size.width.clamp(limit("minimum_w", 16), limit("maximum_w", 8000)),
-      (frame.height + width * picture.height / picture.width)
-          .roundToDouble()
-          .clamp(limit("minimum_h", 16), limit("maximum_h", 8000)),
-    );
-  }
-
-  /// [size] for the Video window with the playing picture's shape, taking
-  /// the width of [size]; null for other windows or without a picture.
-  Size? _fitToVideo(SkinWindow window, Size size) {
-    final picture = player.video?.videoSize;
-    if (window != SkinWindow.video || picture == null) return null;
-    if (picture.width <= 0 || picture.height <= 0) return null;
-    const frame = videoWindowInsets;
-    final width = size.width.round().toDouble().clamp(window.minWidth, 8000.0);
-    final height =
-        ((width - frame.horizontal) * picture.height / picture.width +
-                frame.vertical)
-            .round()
-            .toDouble();
-    return Size(
-      width,
-      height.clamp(SkinWindow.minResizableSize.height, 8000.0),
-    );
-  }
+  Size? _fitToVideo(SkinWindow window, Size size) =>
+      VideoWindow.fitToPicture(window, size, player.video?.videoSize);
 
   /// Resizes a resizable window to [size] (unscaled), snapped to the skin's
   /// 25×29 grid like `do_size`; the Album Art window takes its cover's
@@ -2126,7 +1998,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     _loadPlayingRating();
     _keepClosedWindowsHidden();
     modernVideo.follow();
-    _fitVideoWindow();
+    videoWindow.fit();
     notifications.add(
       NotificationsPlaybackChanged(
         item: player.playlist.currentEntry,
@@ -2135,7 +2007,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     );
     for (final window in SkinWindow.values) {
       final open = window == SkinWindow.video
-          ? _videoWindowShows()
+          ? videoWindow.shows
           : _hasOpenWindow(window) &&
                 (!tray.hidden || window == SkinWindow.notifier);
       if (open && !windowState.controllers.containsKey(window)) {
