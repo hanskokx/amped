@@ -86,6 +86,12 @@ class FakeHost implements LayoutHost {
   /// The ids of the cover grids asked for.
   final List<String> grids = [];
 
+  /// What the window was asked to do, in order: `showTracks`, `nextPage`.
+  final List<String> asked = [];
+
+  /// The paths the context menu was opened for.
+  final List<List<String>> menus = [];
+
   /// What the browser divider was dragged by, and the widest it could be.
   final List<({double dx, double widest})> drags = [];
 
@@ -98,6 +104,23 @@ class FakeHost implements LayoutHost {
   ClassicSkinData? get skin => view.skin;
   @override
   AppLocalizations get localizations => view.localizations;
+  @override
+  void Function(List<String> paths) get onContextMenu => menus.add;
+
+  @override
+  void showTracks() => asked.add("showTracks");
+  @override
+  void nextBrowsePage() => asked.add("nextPage");
+
+  @override
+  List<CoverItem> coverItems(
+    List<TrackTags> all,
+    List<String> paths, {
+    required bool books,
+    required bool podcasts,
+    required bool movies,
+    required bool shows,
+  }) => const [];
 
   @override
   void update(VoidCallback change) {
