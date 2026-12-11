@@ -1,4 +1,22 @@
-part of "library_view.dart";
+import "dart:async";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
+import "package:flutter/foundation.dart" show setEquals;
+import "package:flutter/widgets.dart";
+import "package:window_dock/window_dock.dart";
+
+import "../widgets/track_drag_out.dart";
+
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_podcast.dart";
+import "library_view_touch.dart";
 
 /// The episodes: the headings and rows scroll sideways together when the
 /// window is narrower than the columns, while the vertical scrollbar stays
@@ -6,8 +24,9 @@ part of "library_view.dart";
 /// What the headings of the tables need to hide and show columns: which are
 /// hidden, how to hide or show one, and how to show a menu (null where there
 /// is none to show, so that the columns are not offered).
-class _ColumnMenu extends InheritedWidget {
-  const _ColumnMenu({
+class ColumnMenu extends InheritedWidget {
+  const ColumnMenu({
+    super.key,
     required this.hidden,
     required this.toggle,
     required this.show,
@@ -18,8 +37,8 @@ class _ColumnMenu extends InheritedWidget {
   final ValueChanged<LibraryColumn> toggle;
   final void Function(List<NativeMenuItem> items)? show;
 
-  static _ColumnMenu? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ColumnMenu>();
+  static ColumnMenu? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ColumnMenu>();
 
   /// Shows the menu of [columns]: each checked when shown. The title stays.
   void showFor(
@@ -39,12 +58,12 @@ class _ColumnMenu extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(_ColumnMenu old) =>
+  bool updateShouldNotify(ColumnMenu old) =>
       !setEquals(hidden, old.hidden) || show != old.show;
 }
 
-class _TrackTable extends StatefulWidget {
-  const _TrackTable({
+class TrackTable extends StatefulWidget {
+  const TrackTable({
     required this.music,
     super.key,
     required this.skin,
@@ -89,10 +108,10 @@ class _TrackTable extends StatefulWidget {
   final ValueChanged<LibraryColumn> onResetColumn;
 
   @override
-  State<_TrackTable> createState() => _TrackTableState();
+  State<TrackTable> createState() => TrackTableState();
 }
 
-class _TrackTableState extends State<_TrackTable> {
+class TrackTableState extends State<TrackTable> {
   final ScrollController _sideways = ScrollController();
   ScrollController? _ownRows;
 
@@ -120,9 +139,9 @@ class _TrackTableState extends State<_TrackTable> {
   Widget build(BuildContext context) {
     // A phone: rows of two lines, which need no headings or sideways swipe;
     // the View sheet sorts.
-    _compact = _Touch.maybeOf(context)?.compact ?? false;
+    _compact = Touch.maybeOf(context)?.compact ?? false;
     if (_compact) {
-      return _TrackList(
+      return TrackList(
         skin: widget.skin,
         tracks: widget.tracks,
         colors: widget.colors,
@@ -141,19 +160,19 @@ class _TrackTableState extends State<_TrackTable> {
 
   Widget _wide() => LayoutBuilder(
     builder: (context, constraints) {
-      final menu = _ColumnMenu.maybeOf(context);
+      final menu = ColumnMenu.maybeOf(context);
       final columns = [
         for (final column in widget.columns)
           if (!(menu?.hidden.contains(column) ?? false)) column,
       ];
-      final minWidth = _episodesMinWidth(columns, widget.widths);
+      final minWidth = episodesMinWidth(columns, widget.widths);
       final viewport = constraints.maxWidth - SkinScrollbar.width;
       final scrolls = viewport < minWidth;
       final bar = scrolls ? SkinScrollbar.width : 0.0;
-      final header = _headerHeightOf(context);
+      final header = headerHeightOf(context);
       // Squeezed under its headings and a row there is nothing to show (and
       // no room to lay out).
-      if (constraints.maxHeight - bar < header + _rowHeightOf(context)) {
+      if (constraints.maxHeight - bar < header + rowHeightOf(context)) {
         return const SizedBox.shrink();
       }
       return Row(
@@ -190,7 +209,7 @@ class _TrackTableState extends State<_TrackTable> {
                                         audiobooks: widget.audiobooks,
                                       ),
                                     ),
-                              child: _EpisodeHeader(
+                              child: EpisodeHeader(
                                 music: widget.music,
                                 audiobooks: widget.audiobooks,
                                 skin: widget.skin,
@@ -207,7 +226,7 @@ class _TrackTableState extends State<_TrackTable> {
                               ),
                             ),
                             Expanded(
-                              child: _TrackList(
+                              child: TrackList(
                                 skin: widget.skin,
                                 tracks: widget.tracks,
                                 colors: widget.colors,
@@ -230,7 +249,7 @@ class _TrackTableState extends State<_TrackTable> {
                 if (scrolls)
                   SizedBox(
                     height: SkinScrollbar.width,
-                    child: _ListScrollbar(
+                    child: ListScrollbar(
                       skin: widget.skin,
                       colors: widget.colors,
                       controller: _sideways,
@@ -247,7 +266,7 @@ class _TrackTableState extends State<_TrackTable> {
               children: [
                 SizedBox(height: header),
                 Expanded(
-                  child: _ListScrollbar(
+                  child: ListScrollbar(
                     skin: widget.skin,
                     colors: widget.colors,
                     controller: _rows,
@@ -264,16 +283,16 @@ class _TrackTableState extends State<_TrackTable> {
 }
 
 /// The widths of the episode list's columns after the title.
-const double _numberWidth = 36;
-const double _podcastWidth = 120;
-const double _publishedWidth = 84;
+const double numberWidth = 36;
+const double podcastWidth = 120;
+const double publishedWidth = 84;
 
 /// A date with its hours and minutes (`Sep 26, 2023, 8:30 AM`).
-const double _publishedTimeWidth = 152;
-const double _lengthWidth = 60;
-const double _progressWidth = 72;
-const double _ratingWidth = 58;
-const double _genreWidth = 90;
+const double publishedTimeWidth = 152;
+const double lengthWidth = 60;
+const double progressWidth = 72;
+const double ratingWidth = 58;
+const double genreWidth = 90;
 
 /// What the heading of [column] says.
 String libraryColumnLabel(
@@ -312,8 +331,9 @@ String libraryColumnLabel(
 /// another to move it there, drag the edge between two to resize a column
 /// (double-click it for the usual width). The sorted one has an
 /// arrow.
-class _EpisodeHeader extends StatelessWidget {
-  const _EpisodeHeader({
+class EpisodeHeader extends StatelessWidget {
+  const EpisodeHeader({
+    super.key,
     required this.music,
     required this.audiobooks,
     required this.skin,
@@ -376,11 +396,11 @@ class _EpisodeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final touch = _Touch.of(context);
+    final touch = Touch.of(context);
     // The title takes what the other columns leave, so a column after it is
     // resized from its left edge (the one that moves), the others from their
     // right.
-    final flex = columns.indexWhere((c) => _widthOf(widths, c) == null);
+    final flex = columns.indexWhere((c) => widthOf(widths, c) == null);
     Widget cell(LibraryColumn own) {
       final label = _label(own);
       final fromLeft = flex >= 0 && columns.indexOf(own) > flex;
@@ -399,7 +419,7 @@ class _EpisodeHeader extends StatelessWidget {
         return ColoredBox(
           color: background ?? const Color(0x00000000),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+            padding: const EdgeInsets.symmetric(horizontal: cellGap),
             child: ascending == null
                 ? name
                 : Row(
@@ -411,7 +431,7 @@ class _EpisodeHeader extends StatelessWidget {
                       const SizedBox(width: 2),
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: _sortArrow(ascending, colors.normal),
+                        child: sortArrow(ascending, colors.normal),
                       ),
                     ],
                   ),
@@ -419,7 +439,7 @@ class _EpisodeHeader extends StatelessWidget {
         );
       }
 
-      final width = _widthOf(widths, own);
+      final width = widthOf(widths, own);
       final cell = Builder(
         builder: (cellContext) => Stack(
           children: [
@@ -432,7 +452,7 @@ class _EpisodeHeader extends StatelessWidget {
                   touch: touch,
                   data: own,
                   feedback: SizedBox(
-                    width: width ?? _titleMinWidth,
+                    width: width ?? titleMinWidth,
                     child: text(label, background: colors.selectedBg),
                   ),
                   // Dragging a heading moves its column: the skin's move
@@ -465,8 +485,8 @@ class _EpisodeHeader extends StatelessWidget {
               right: fromLeft ? null : 0,
               top: 0,
               bottom: 0,
-              width: touch ? _touchDividerWidth : _ColumnResizeHandle.width,
-              child: _ColumnResizeHandle(
+              width: touch ? touchDividerWidth : ColumnResizeHandle.width,
+              child: ColumnResizeHandle(
                 fromLeft: fromLeft,
                 color: colors.normal.withAlpha(90),
                 cursor:
@@ -486,7 +506,7 @@ class _EpisodeHeader extends StatelessWidget {
     }
 
     return SizedBox(
-      height: _headerHeightOf(context),
+      height: headerHeightOf(context),
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
@@ -505,8 +525,9 @@ class _EpisodeHeader extends StatelessWidget {
 /// The edge of a heading that is dragged to resize its column: [onResize] is
 /// told the width the column should have as the pointer moves from where it
 /// was pressed.
-class _ColumnResizeHandle extends StatefulWidget {
-  const _ColumnResizeHandle({
+class ColumnResizeHandle extends StatefulWidget {
+  const ColumnResizeHandle({
+    super.key,
     required this.fromLeft,
     required this.color,
     required this.cursor,
@@ -528,10 +549,10 @@ class _ColumnResizeHandle extends StatefulWidget {
   final VoidCallback onReset;
 
   @override
-  State<_ColumnResizeHandle> createState() => _ColumnResizeHandleState();
+  State<ColumnResizeHandle> createState() => ColumnResizeHandleState();
 }
 
-class _ColumnResizeHandleState extends State<_ColumnResizeHandle> {
+class ColumnResizeHandleState extends State<ColumnResizeHandle> {
   double _start = 0;
   double _moved = 0;
 
@@ -541,7 +562,7 @@ class _ColumnResizeHandleState extends State<_ColumnResizeHandle> {
   }
 
   @override
-  Widget build(BuildContext context) => _Touch.of(context)
+  Widget build(BuildContext context) => Touch.of(context)
       // By touch the grip takes the drag from the table, which would
       // otherwise scroll with it.
       ? GestureDetector(
@@ -585,8 +606,9 @@ class _ColumnResizeHandleState extends State<_ColumnResizeHandle> {
         );
 }
 
-class _TrackList extends StatelessWidget {
-  const _TrackList({
+class TrackList extends StatelessWidget {
+  const TrackList({
+    super.key,
     required this.skin,
     required this.tracks,
     required this.colors,
@@ -634,7 +656,7 @@ class _TrackList extends StatelessWidget {
 
   /// What dragging the track at [i] takes along: the whole selection when
   /// it is part of it.
-  _TrackDrag _dragOf(int i) {
+  TrackDrag _dragOf(int i) {
     final path = tracks[i].path;
     final indices = selected.contains(path)
         ? [
@@ -642,7 +664,7 @@ class _TrackList extends StatelessWidget {
               if (selected.contains(track.path)) j,
           ]
         : [i];
-    return _TrackDrag(
+    return TrackDrag(
       [for (final j in indices) tracks[j].path],
       playlistId: playlistId,
       indices: indices,
@@ -650,7 +672,7 @@ class _TrackList extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => _SkinList(
+  Widget build(BuildContext context) => SkinList(
     skin: skin,
     colors: colors,
     controller: controller,
@@ -658,7 +680,7 @@ class _TrackList extends StatelessWidget {
     itemCount: tracks.length,
     itemBuilder: (context, i) {
       final track = tracks[i];
-      return _TrackItem(
+      return TrackItem(
         track: track,
         colors: colors,
         columns: columns,
@@ -682,8 +704,9 @@ class _TrackList extends StatelessWidget {
   );
 }
 
-class _TrackItem extends StatelessWidget {
-  const _TrackItem({
+class TrackItem extends StatelessWidget {
+  const TrackItem({
+    super.key,
     required this.track,
     required this.colors,
     required this.selected,
@@ -713,10 +736,10 @@ class _TrackItem extends StatelessWidget {
   final VoidCallback onContextMenu;
 
   /// What dragging the row takes along.
-  final _TrackDrag Function() drag;
+  final TrackDrag Function() drag;
 
   /// Entries of the same playlist dropped on the row, if it takes them.
-  final void Function(_TrackDrag drag)? onDropped;
+  final void Function(TrackDrag drag)? onDropped;
 
   /// "Artist - Title", or the file name without its extension when the
   /// file has no title.
@@ -758,8 +781,8 @@ class _TrackItem extends StatelessWidget {
         ? shown.withAlpha(110)
         : shown;
     final order = columns;
-    if (_Touch.maybeOf(context) case final touch? when touch.compact) {
-      return _CompactTrackRow(
+    if (Touch.maybeOf(context) case final touch? when touch.compact) {
+      return CompactTrackRow(
         track: track,
         colors: colors,
         columns: columns,
@@ -832,19 +855,19 @@ class _TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.aired => Text(
-          _deviceDate(context, track.published, withTime: true),
+          deviceDate(context, track.published, withTime: true),
           maxLines: 1,
           softWrap: false,
           style: style,
         ),
         LibraryColumn.added => Text(
-          _deviceDate(context, track.added),
+          deviceDate(context, track.added),
           maxLines: 1,
           softWrap: false,
           style: style,
         ),
         LibraryColumn.lastWatched => Text(
-          _deviceDate(context, track.lastWatched),
+          deviceDate(context, track.lastWatched),
           maxLines: 1,
           softWrap: false,
           style: style,
@@ -857,7 +880,7 @@ class _TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.published => Text(
-          _deviceDate(context, track.published, withTime: true),
+          deviceDate(context, track.published, withTime: true),
           maxLines: 1,
           softWrap: false,
           style: style,
@@ -869,14 +892,14 @@ class _TrackItem extends StatelessWidget {
           textAlign: TextAlign.right,
           style: style,
         ),
-        LibraryColumn.progress => _ProgressBar(
+        LibraryColumn.progress => ProgressBar(
           progress: track.progress,
           colors: colors,
           color: color,
         ),
         LibraryColumn.rating => Text(
           "\u2605" *
-              (_RatingScope.of(context)?.ratingOf(track.path) ??
+              (RatingScope.of(context)?.ratingOf(track.path) ??
                   track.rating ??
                   0),
           maxLines: 1,
@@ -886,10 +909,10 @@ class _TrackItem extends StatelessWidget {
         ),
       };
       final padded = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+        padding: const EdgeInsets.symmetric(horizontal: cellGap),
         child: content,
       );
-      final width = _widthOf(widths, column);
+      final width = widthOf(widths, column);
       return width == null
           ? Expanded(child: padded)
           : SizedBox(width: width, child: padded);
@@ -914,7 +937,7 @@ class _TrackItem extends StatelessWidget {
               ),
             ],
           );
-    final tap = _Tap(
+    final tap = Tap(
       behavior: HitTestBehavior.opaque,
       onTap: onSelect,
       onDoubleTap: onPlay,
@@ -929,7 +952,7 @@ class _TrackItem extends StatelessWidget {
         ),
       ),
     );
-    if (_Touch.of(context)) return tap;
+    if (Touch.of(context)) return tap;
     // For dragging the row to another window: the playlist's.
     final dragOut = TrackDragOutScope.of(context);
     // The window itself, in the logical pixels drag positions come in.
@@ -938,10 +961,10 @@ class _TrackItem extends StatelessWidget {
         Offset.zero &
         view.physicalSize / (view.devicePixelRatio * DesktopScale.factor);
     final data = drag();
-    return DragTarget<_TrackDrag>(
+    return DragTarget<TrackDrag>(
       onWillAcceptWithDetails: (details) => onDropped != null,
       onAcceptWithDetails: (details) => onDropped?.call(details.data),
-      builder: (context, candidates, _) => Draggable<_TrackDrag>(
+      builder: (context, candidates, _) => Draggable<TrackDrag>(
         data: data,
         maxSimultaneousDrags: 1,
         onDragStarted: () => dragOut?.started(data.paths),
@@ -970,7 +993,7 @@ class _TrackItem extends StatelessWidget {
             ),
           ),
         ),
-        child: _Tap(
+        child: Tap(
           behavior: HitTestBehavior.opaque,
           onTap: onSelect,
           onDoubleTap: onPlay,
@@ -995,8 +1018,9 @@ class _TrackItem extends StatelessWidget {
 
 /// How much of an episode was played: a flat bar, square-cornered, with the
 /// percentage over it. Nothing for an episode that was not started.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({
+class ProgressBar extends StatelessWidget {
+  const ProgressBar({
+    super.key,
     required this.progress,
     required this.colors,
     required this.color,
@@ -1044,8 +1068,9 @@ class _ProgressBar extends StatelessWidget {
   }
 }
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
+class StatusRow extends StatelessWidget {
+  const StatusRow({
+    super.key,
     required this.localizations,
     required this.buttonBuilder,
     required this.colors,
@@ -1091,8 +1116,8 @@ class _StatusRow extends StatelessWidget {
     if (WasabiComponentOptions.maybeOf(context)?.noCommandBar ?? false) {
       return const SizedBox.shrink();
     }
-    if (_Touch.maybeOf(context) case final touch?) {
-      return _TouchStatusRow(row: this, touch: touch);
+    if (Touch.maybeOf(context) case final touch?) {
+      return TouchStatusRow(row: this, touch: touch);
     }
     final skinned = buttonBuilder;
     if (skinned != null) {
@@ -1110,13 +1135,13 @@ class _StatusRow extends StatelessWidget {
         ),
       );
     }
-    Widget button(String label, bool on, VoidCallback onTap) => _TouchButton(
+    Widget button(String label, bool on, VoidCallback onTap) => TouchButton(
       colors: colors,
       label: label,
       enabled: on,
       onTap: onTap,
-      height: _barHeight,
-      padding: _TouchStatusRow._statusButtonPadding,
+      height: barHeight,
+      padding: TouchStatusRow.statusButtonPadding,
     );
     return Padding(
       padding: const EdgeInsets.all(3),
@@ -1165,10 +1190,10 @@ class ScanningText extends StatefulWidget {
   final int count;
 
   @override
-  State<ScanningText> createState() => _ScanningTextState();
+  State<ScanningText> createState() => ScanningTextState();
 }
 
-class _ScanningTextState extends State<ScanningText> {
+class ScanningTextState extends State<ScanningText> {
   static const _marker = "\u0000";
   Timer? _timer;
   int _dots = 1;

@@ -1,7 +1,7 @@
 part of "library_view.dart";
 
 /// Sorting the lists, and moving, resizing and hiding their columns.
-extension on _LibraryViewState {
+extension on LibraryViewState {
   /// What to sort by, as the headings do, for where they are swiped out of
   /// sight: the columns, with the direction on the one sorted by.
   List<NativeMenuItem> _sortChoices(
@@ -36,7 +36,7 @@ extension on _LibraryViewState {
     ValueChanged<LibraryColumn> onSort, {
     bool music = false,
     bool audiobooks = false,
-  }) => _TouchButton(
+  }) => TouchButton(
     key: const ValueKey("library-sort"),
     colors: widget.colors,
     label: widget.localizations.sort,

@@ -1,7 +1,15 @@
-part of "library_view.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
 
-class _SourceTree extends StatelessWidget {
-  const _SourceTree({
+import "library_view_chrome.dart";
+import "library_view_controls.dart";
+import "library_view_touch.dart";
+
+class SourceTree extends StatelessWidget {
+  const SourceTree({
+    super.key,
     required this.skin,
     required this.colors,
     required this.localizations,
@@ -27,32 +35,32 @@ class _SourceTree extends StatelessWidget {
   final VoidCallback? Function(LibrarySource source) sourceMenu;
 
   /// Tracks dropped on a playlist's row.
-  final void Function(LibrarySource source, _TrackDrag drag) onDrop;
+  final void Function(LibrarySource source, TrackDrag drag) onDrop;
 
   @override
   Widget build(BuildContext context) {
-    final rows = <_BrowserRow>[
+    final rows = <BrowserRow>[
       for (final section in sections) ...[
-        _BrowserRow(
-          _sectionHeading(localizations, section),
+        BrowserRow(
+          sectionHeading(localizations, section),
           0,
           false,
           () => onSection(section.id),
           expanded: !collapsed.contains(section.id),
-          icon: _sectionIcon(section.kind),
+          icon: sectionIcon(section.kind),
         ),
         if (!collapsed.contains(section.id))
           if (section.sources.isEmpty && section.actions.isEmpty)
-            _BrowserRow(
+            BrowserRow(
               localizations.mlSectionNoSources,
               1,
               false,
               () {},
-              inset: _textInset,
+              inset: textInset,
             )
           else ...[
             for (final source in section.sources)
-              _BrowserRow(
+              BrowserRow(
                 source.label,
                 1,
                 source.id == selectedId,
@@ -61,8 +69,8 @@ class _SourceTree extends StatelessWidget {
                 icon: source.icon,
                 logo: source.type,
                 inset: source.icon != null || source.type != null
-                    ? _iconInset
-                    : _textInset,
+                    ? iconInset
+                    : textInset,
                 // Dropping a playlist's own entries on it would only copy them.
                 acceptsDrag: source.playlistId == null
                     ? null
@@ -70,28 +78,29 @@ class _SourceTree extends StatelessWidget {
                 onDrop: (drag) => onDrop(source, drag),
               ),
             for (final action in section.actions)
-              _BrowserRow(
+              BrowserRow(
                 action.label,
                 1,
                 false,
                 action.onTap,
-                inset: _textInset,
+                inset: textInset,
               ),
           ],
       ],
     ];
-    return _SkinList(
+    return SkinList(
       skin: skin,
       colors: colors,
       itemCount: rows.length,
-      itemBuilder: (context, i) => _BrowserItem(row: rows[i], colors: colors),
+      itemBuilder: (context, i) => BrowserItem(row: rows[i], colors: colors),
     );
   }
 }
 
 /// The artists, each followed by its albums when picked.
-class _BrowserList extends StatelessWidget {
-  const _BrowserList({
+class BrowserList extends StatelessWidget {
+  const BrowserList({
+    super.key,
     required this.controller,
     required this.onRows,
     required this.skin,
@@ -112,7 +121,7 @@ class _BrowserList extends StatelessWidget {
   final ScrollController controller;
 
   /// Told the rows listed, in order, each time they are.
-  final ValueChanged<List<_BrowserRow>> onRows;
+  final ValueChanged<List<BrowserRow>> onRows;
   final ClassicSkinData? skin;
   final PlEditConfig colors;
   final String allArtists;
@@ -147,10 +156,10 @@ class _BrowserList extends StatelessWidget {
           ...library.albums(artist: name, query: query),
       if (artists.isEmpty) ...library.albums(query: query),
     ];
-    final rows = <_BrowserRow>[
-      _BrowserRow(allArtists, 0, artists.isEmpty && albums.isEmpty, onAll),
+    final rows = <BrowserRow>[
+      BrowserRow(allArtists, 0, artists.isEmpty && albums.isEmpty, onAll),
       for (final name in names) ...[
-        _BrowserRow(
+        BrowserRow(
           name,
           0,
           artists.contains(name),
@@ -163,7 +172,7 @@ class _BrowserList extends StatelessWidget {
         ),
         if (artists.contains(name))
           for (final title in library.albums(artist: name, query: query))
-            _BrowserRow(
+            BrowserRow(
               title,
               1,
               albums.contains(title),
@@ -176,7 +185,7 @@ class _BrowserList extends StatelessWidget {
       ],
       if (artists.isEmpty)
         for (final title in library.albums(query: query))
-          _BrowserRow(
+          BrowserRow(
             title,
             1,
             albums.contains(title),
@@ -188,18 +197,18 @@ class _BrowserList extends StatelessWidget {
           ),
     ];
     onRows(rows);
-    return _SkinList(
+    return SkinList(
       skin: skin,
       colors: colors,
       controller: controller,
       itemCount: rows.length,
-      itemBuilder: (context, i) => _BrowserItem(row: rows[i], colors: colors),
+      itemBuilder: (context, i) => BrowserItem(row: rows[i], colors: colors),
     );
   }
 }
 
-class _BrowserRow {
-  const _BrowserRow(
+class BrowserRow {
+  const BrowserRow(
     this.text,
     this.indent,
     this.selected,
@@ -243,39 +252,39 @@ class _BrowserRow {
   final VoidCallback? onSecondaryTap;
 
   /// Whether the row takes this drag; null for a row that takes none.
-  final bool Function(_TrackDrag drag)? acceptsDrag;
+  final bool Function(TrackDrag drag)? acceptsDrag;
 
   /// Tracks dropped on the row.
-  final void Function(_TrackDrag drag)? onDrop;
+  final void Function(TrackDrag drag)? onDrop;
 }
 
 /// What is dragged out of a track list: the files, and for a saved
 /// playlist, which playlist and which of its entries they are.
-class _TrackDrag {
-  const _TrackDrag(this.paths, {this.playlistId, this.indices = const []});
+class TrackDrag {
+  const TrackDrag(this.paths, {this.playlistId, this.indices = const []});
 
   final List<String> paths;
   final int? playlistId;
   final List<int> indices;
 }
 
-class _BrowserItem extends StatelessWidget {
-  const _BrowserItem({required this.row, required this.colors});
+class BrowserItem extends StatelessWidget {
+  const BrowserItem({super.key, required this.row, required this.colors});
 
-  final _BrowserRow row;
+  final BrowserRow row;
   final PlEditConfig colors;
 
   @override
   Widget build(BuildContext context) {
     final accepts = row.acceptsDrag;
-    return DragTarget<_TrackDrag>(
+    return DragTarget<TrackDrag>(
       onWillAcceptWithDetails: (details) =>
           accepts != null && accepts(details.data),
       onAcceptWithDetails: (details) => row.onDrop?.call(details.data),
       builder: (context, candidates, _) {
         final hovered = candidates.isNotEmpty;
         final highlight = row.selected || hovered;
-        return _Tap(
+        return Tap(
           behavior: HitTestBehavior.opaque,
           onTap: row.onTap,
           onSecondaryTap: row.onSecondaryTap,
@@ -286,7 +295,7 @@ class _BrowserItem extends StatelessWidget {
               child: Row(
                 children: [
                   if (row.expanded case final open?)
-                    _Disclosure(
+                    Disclosure(
                       open: open,
                       color: highlight ? colors.current : colors.normal,
                     ),
@@ -294,13 +303,13 @@ class _BrowserItem extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 5),
                       child: SizedBox(
-                        width: _sourceIconSize,
-                        height: _sourceIconSize,
+                        width: sourceIconSize,
+                        height: sourceIconSize,
                         child: Center(
                           child: switch (row.logo) {
                             final type? => SourceTypeLogo(
                               type,
-                              width: _sourceIconSize - 2,
+                              width: sourceIconSize - 2,
                               textColor: highlight
                                   ? colors.current
                                   : colors.normal,
@@ -310,7 +319,7 @@ class _BrowserItem extends StatelessWidget {
                             ),
                             null => Icon(
                               row.icon,
-                              size: _sourceIconSize,
+                              size: sourceIconSize,
                               color: highlight ? colors.current : colors.normal,
                             ),
                           },

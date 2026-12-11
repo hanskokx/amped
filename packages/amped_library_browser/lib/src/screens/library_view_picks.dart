@@ -1,9 +1,11 @@
-part of "library_view.dart";
+import "dart:math";
+
+import "package:flutter/services.dart";
 
 /// What the user has picked in the Media Library: the artists, albums and
 /// the rest of the panels, and the tracks selected.
-class _Picks {
-  _Picks({required this.changed, required this.remember});
+class Picks {
+  Picks({required this.changed, required this.remember});
 
   /// Runs a change to the picks and draws again.
   final void Function(VoidCallback change) changed;

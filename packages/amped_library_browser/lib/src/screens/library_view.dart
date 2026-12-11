@@ -4,53 +4,40 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_logging/amped_logging.dart";
-import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
-import "package:flutter/foundation.dart" show setEquals;
-import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart"
-    show
-        CircularProgressIndicator,
-        Icons,
-        LinearProgressIndicator,
-        Material,
-        MaterialLocalizations,
-        RefreshIndicator,
-        Switch,
-        TimeOfDay,
-        showModalBottomSheet;
+import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
 import "package:window_dock/window_dock.dart";
 
 import "../classes/library_view_settings.dart";
 import "../widgets/cover_grid.dart";
-import "../widgets/description_text.dart";
-import "../widgets/track_drag_out.dart";
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_layouts.dart";
+import "library_view_music_body.dart";
+import "library_view_panels.dart";
+import "library_view_picks.dart";
+import "library_view_playlist_body.dart";
+import "library_view_podcast_body.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
+import "library_view_tracks.dart";
+import "library_view_view_settings.dart";
 
-part "library_view_browser.dart";
-part "library_view_chrome.dart";
-part "library_view_columns.dart";
+export "library_view_columns.dart"
+    show LibraryColumn, MusicLayout, VideoFilter, VideoSort;
+export "library_view_tracks.dart" show ScanningText, libraryColumnLabel;
+
 part "library_view_covers.dart";
 part "library_view_sorting.dart";
+part "library_view_host.dart";
 part "library_view_keys.dart";
-part "library_view_layouts.dart";
 part "library_view_selection.dart";
-part "library_view_compact.dart";
-part "library_view_controls.dart";
-part "library_view_music_body.dart";
-part "library_view_playlist_body.dart";
-part "library_view_panels.dart";
-part "library_view_view_settings.dart";
-part "library_view_picks.dart";
-part "library_view_podcast.dart";
-part "library_view_podcast_body.dart";
-part "library_view_split.dart";
-part "library_view_toolbar.dart";
-part "library_view_touch.dart";
-part "library_view_tracks.dart";
 
-ImageProvider _networkImage(String url) => NetworkImage(url);
+ImageProvider networkImage(String url) => NetworkImage(url);
 
 /// What the Media Library window shows: a search box, the artists and
 /// albums on the left, the matching tracks on the right. Double-clicking a
@@ -84,7 +71,7 @@ class LibraryView extends StatefulWidget {
     this.onPlaylistMenu,
     this.settings = const LibraryViewSettings(),
     this.onSettingsChanged,
-    this.coverProvider = _networkImage,
+    this.coverProvider = networkImage,
     this.coverLoader,
     this.onOpenArtwork,
     this.onPlayAt,
@@ -225,31 +212,31 @@ class LibraryView extends StatefulWidget {
   buttonBuilder;
 
   @override
-  State<LibraryView> createState() => _LibraryViewState();
+  State<LibraryView> createState() => LibraryViewState();
 }
 
-class _LibraryViewState extends State<LibraryView> {
+class LibraryViewState extends State<LibraryView> {
   late final TextEditingController _query =
       widget.searchController ?? TextEditingController();
   final FocusNode _queryFocus = FocusNode();
 
   /// The panels there are, and the one the arrow keys act on.
-  late final _Panels _panels = _Panels(
+  late final Panels _panels = Panels(
     changed: (change) => setState(change),
   );
 
   /// The window, as the layouts of the panes see it.
-  late final _LayoutHost _host = _StateHost(this);
+  late final LayoutHost _host = StateHost(this);
 
   /// How the view is sorted, laid out and filtered, and the widths the user
   /// dragged things to.
-  late final _ViewSettings _viewSettings = _ViewSettings(
+  late final ViewSettings _viewSettings = ViewSettings(
     changed: (change) => setState(change),
     remember: _remember,
   );
 
   /// What is picked in the panels.
-  late final _Picks _picks = _Picks(
+  late final Picks _picks = Picks(
     changed: (change) => setState(change),
     remember: _remember,
   );
@@ -278,13 +265,13 @@ class _LibraryViewState extends State<LibraryView> {
   bool _short = false;
 
   double get _rowHeight => !widget.touch
-      ? _SkinList.rowHeight
+      ? SkinList.rowHeight
       : _short
-      ? _shortRowHeight
-      : _touchRowHeight;
+      ? shortRowHeight
+      : touchRowHeight;
 
   Map<LibraryColumn, double> get _widths => widget.touch
-      ? {LibraryColumn.rating: _touchRatingWidth, ..._viewSettings.columnWidths}
+      ? {LibraryColumn.rating: touchRatingWidth, ..._viewSettings.columnWidths}
       : _viewSettings.columnWidths;
 
   /// The track the arrow keys moved to last, and the paths of the tracks
@@ -293,8 +280,8 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// The tables of tracks, which the arrow keys scroll to keep the track they
   /// reach in view, and the list of a saved playlist.
-  final GlobalKey<_TrackTableState> _musicTable = GlobalKey();
-  final GlobalKey<_TrackTableState> _podcastTable = GlobalKey();
+  final GlobalKey<TrackTableState> _musicTable = GlobalKey();
+  final GlobalKey<TrackTableState> _podcastTable = GlobalKey();
   final ScrollController _playlistScroll = ScrollController();
 
   /// Scrolls the track list of the compact layout.
@@ -302,7 +289,7 @@ class _LibraryViewState extends State<LibraryView> {
 
   /// A phone's artists and albums are a page beside the tracks, which it opens
   /// on.
-  final _Pager _browsePage = _Pager();
+  final Pager _browsePage = Pager();
   final GlobalKey _browsePages = GlobalKey();
 
   /// Back to the tracks once something is picked in the paged artists.
@@ -313,7 +300,7 @@ class _LibraryViewState extends State<LibraryView> {
   static const double _compactBelow = 300;
 
   /// The least width of either pane: how wide the artists pane starts.
-  static const double _minPaneWidth = 120;
+  static const double minPaneWidth = 120;
 
   /// Set for [_cancelWindow] after the first Escape of a scan.
   Timer? _cancelPrompt;
@@ -346,7 +333,7 @@ class _LibraryViewState extends State<LibraryView> {
     _treeWidth = saved.treeWidth > 0
         ? max(_minTreeWidth, saved.treeWidth)
         : _defaultTreeWidth;
-    _viewSettings.browserWidth = max(_minPaneWidth, saved.browserWidth);
+    _viewSettings.browserWidth = max(minPaneWidth, saved.browserWidth);
     _viewSettings.hideWatched = saved.hideWatched;
     _viewSettings.hideListened = saved.hideListened;
     _viewSettings.coverSizes = {...saved.coverSizes};
@@ -357,7 +344,7 @@ class _LibraryViewState extends State<LibraryView> {
     _viewSettings.bookSortAscending = saved.bookSortAscending;
     _viewSettings.panelSorts = {
       for (final entry in saved.panelSorts.entries)
-        entry.key: _PanelSort(entry.value.$1, ascending: entry.value.$2),
+        entry.key: PanelSort(entry.value.$1, ascending: entry.value.$2),
     };
     _viewSettings.splitShares = {...saved.splitShares};
     _viewSettings.splitFraction = saved.splitFraction;
@@ -724,7 +711,7 @@ class _LibraryViewState extends State<LibraryView> {
   }
 
   @override
-  Widget build(BuildContext context) => _RatingScope(
+  Widget build(BuildContext context) => RatingScope(
     notifier: widget.ratings,
     child: _view(context),
   );
@@ -737,7 +724,7 @@ class _LibraryViewState extends State<LibraryView> {
       fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,
       height: 1.2,
     );
-    final inner = _WithOverlay(
+    final inner = WithOverlay(
       child: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
@@ -762,7 +749,7 @@ class _LibraryViewState extends State<LibraryView> {
                     null => null,
                   };
                   final minTree = widget.touch
-                      ? _touchMinTreeWidth
+                      ? touchMinTreeWidth
                       : _minTreeWidth;
                   final double treeWidth = _treeWidth.clamp(
                     minTree,
@@ -775,7 +762,7 @@ class _LibraryViewState extends State<LibraryView> {
                       ? const SizedBox.shrink()
                       : SizedBox(
                           width: treeWidth,
-                          child: _SourceTree(
+                          child: SourceTree(
                             skin: widget.skin,
                             colors: colors,
                             localizations: widget.localizations,
@@ -794,7 +781,7 @@ class _LibraryViewState extends State<LibraryView> {
                         );
                   final Widget treeDivider = compact
                       ? const SizedBox.shrink()
-                      : _PaneDivider(
+                      : PaneDivider(
                           color: colors.normal.withAlpha(90),
                           onDrag: (dx) => setState(() {
                             _treeWidth = (treeWidth + dx).clamp(
@@ -836,7 +823,7 @@ class _LibraryViewState extends State<LibraryView> {
                             ),
                           ),
                           if (!empty && browsed != null)
-                            _LibraryLoading(library: browsed, colors: colors),
+                            LibraryLoading(library: browsed, colors: colors),
                           if (empty)
                             Positioned.fill(
                               child: Padding(
@@ -864,7 +851,7 @@ class _LibraryViewState extends State<LibraryView> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SourceTabs(
+                        SourceTabs(
                           colors: colors,
                           localizations: widget.localizations,
                           sections: _sections,
@@ -881,11 +868,11 @@ class _LibraryViewState extends State<LibraryView> {
 
                   if (playlist != null) {
                     return frame(
-                      _PlaylistBody(host: _host, playlist: playlist),
+                      PlaylistBody(host: _host, playlist: playlist),
                     );
                   }
                   if (source?.playList case final list?) {
-                    return frame(_StatsBody(host: _host, list: list));
+                    return frame(StatsBody(host: _host, list: list));
                   }
                   if (browsed == null) {
                     return frame(
@@ -903,7 +890,7 @@ class _LibraryViewState extends State<LibraryView> {
                             if (widget.touch && source?.error != null)
                               if (widget.onRefresh case final refresh?) ...[
                                 const SizedBox(height: 8),
-                                _TouchButton(
+                                TouchButton(
                                   colors: colors,
                                   label: source!.needsLogin
                                       ? widget.localizations.mlSourceSignInAgain
@@ -918,7 +905,7 @@ class _LibraryViewState extends State<LibraryView> {
                   }
                   if (source?.podcast ?? false) {
                     return frame(
-                      _PodcastBody(
+                      PodcastBody(
                         host: _host,
                         source: source,
                         browsed: browsed,
@@ -927,7 +914,7 @@ class _LibraryViewState extends State<LibraryView> {
                     );
                   }
                   return frame(
-                    _MusicBody(
+                    MusicBody(
                       host: _host,
                       source: source,
                       browsed: browsed,
@@ -942,7 +929,7 @@ class _LibraryViewState extends State<LibraryView> {
         ),
       ),
     );
-    final view = _ColumnMenu(
+    final view = ColumnMenu(
       hidden: _viewSettings.hiddenColumns,
       toggle: (column) => setState(() {
         _viewSettings.hiddenColumns =
@@ -958,15 +945,15 @@ class _LibraryViewState extends State<LibraryView> {
     final media = MediaQuery.of(context);
     final system = (media.textScaler.scale(11) / 11).clamp(
       1.0,
-      _touchMaxSystemScale,
+      touchMaxSystemScale,
     );
     return MediaQuery(
       data: media.copyWith(
-        textScaler: TextScaler.linear(_touchTextScale * system),
+        textScaler: TextScaler.linear(touchTextScale * system),
       ),
       child: LayoutBuilder(
-        builder: (context, box) => _Touch(
-          short: _short = box.maxHeight < _touchShortBelow,
+        builder: (context, box) => Touch(
+          short: _short = box.maxHeight < touchShortBelow,
           compact: widget.sourcesOnTop,
           selectedCount: _picks.selected.length,
           selecting: _picks.selecting,

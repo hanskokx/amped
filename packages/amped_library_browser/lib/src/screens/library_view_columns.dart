@@ -1,4 +1,6 @@
-part of "library_view.dart";
+import "package:amped_library/amped_library.dart";
+
+import "library_view_tracks.dart";
 
 /// How the Media Library lays out music: the artists, their albums and the
 /// tracks as panels to drill down through, the artists and albums in one list
@@ -14,7 +16,7 @@ enum VideoSort { name, watched, aired, added }
 /// or those with something not watched yet.
 enum VideoFilter { all, watching, unwatched }
 
-DateTime? _videoDate(TrackTags track, VideoSort sort) => switch (sort) {
+DateTime? videoDate(TrackTags track, VideoSort sort) => switch (sort) {
   VideoSort.name => null,
   VideoSort.watched => track.lastWatched,
   VideoSort.aired => track.published,
@@ -22,11 +24,11 @@ DateTime? _videoDate(TrackTags track, VideoSort sort) => switch (sort) {
 };
 
 /// The latest of each show's episodes' dates by [sort], by show.
-Map<String, DateTime?> _showDates(List<TrackTags> tracks, VideoSort sort) {
+Map<String, DateTime?> datesOfShows(List<TrackTags> tracks, VideoSort sort) {
   final dates = <String, DateTime?>{};
   for (final track in tracks) {
     final name = track.artist;
-    final date = _videoDate(track, sort);
+    final date = videoDate(track, sort);
     if (name == null) continue;
     final was = dates[name];
     dates[name] = was == null || (date != null && date.isAfter(was))
@@ -38,7 +40,7 @@ Map<String, DateTime?> _showDates(List<TrackTags> tracks, VideoSort sort) {
 
 /// How many of [tracks] are not watched, by what [key] says of each (those
 /// [only] lets through).
-Map<String, int> _unwatched(
+Map<String, int> unwatchedSpecs(
   List<TrackTags> tracks,
   String? Function(TrackTags track) key, {
   bool Function(TrackTags track)? only,
@@ -53,7 +55,7 @@ Map<String, int> _unwatched(
 }
 
 /// [tracks] without the movies, or the shows, [filter] leaves out.
-List<TrackTags> _filterVideos(
+List<TrackTags> filterVideos(
   List<TrackTags> tracks,
   VideoFilter filter, {
   required bool shows,
@@ -84,7 +86,7 @@ List<TrackTags> _filterVideos(
 }
 
 /// How thick the lines of the dividers between panels are.
-const double _dividerLine = 2;
+const double dividerLine = 2;
 
 /// The columns of the track lists: a podcast's episodes show [podcast], the
 /// tracks of music [music]. [album] is the podcast of an episode.
@@ -141,22 +143,22 @@ enum LibraryColumn {
 
   /// How wide the column is; the title takes what the others leave.
   double? get width => switch (this) {
-    number => _numberWidth,
-    album => _podcastWidth,
+    number => numberWidth,
+    album => podcastWidth,
     title => null,
-    published => _publishedTimeWidth,
-    length => _lengthWidth,
-    progress => _progressWidth,
-    artist => _podcastWidth,
-    genre => _genreWidth,
-    showName => _podcastWidth,
-    season => _numberWidth + 20,
-    episode => _numberWidth + 20,
-    year => _numberWidth + 12,
-    aired => _publishedTimeWidth,
-    added => _publishedWidth,
-    lastWatched => _publishedWidth,
-    rating => _ratingWidth,
+    published => publishedTimeWidth,
+    length => lengthWidth,
+    progress => progressWidth,
+    artist => podcastWidth,
+    genre => genreWidth,
+    showName => podcastWidth,
+    season => numberWidth + 20,
+    episode => numberWidth + 20,
+    year => numberWidth + 12,
+    aired => publishedTimeWidth,
+    added => publishedWidth,
+    lastWatched => publishedWidth,
+    rating => ratingWidth,
   };
 
   /// [tracks] grouped by book (by title) and in the order of the parts of
@@ -220,7 +222,7 @@ enum LibraryColumn {
 
 /// How many episodes each podcast of [tracks] has, and how many of them are
 /// not played (not heard as far as [completion] says).
-Map<String, ({int total, int unplayed})> _episodeCounts(
+Map<String, ({int total, int unplayed})> episodeCountsOf(
   Iterable<TrackTags> tracks,
   PodcastCompletion completion,
 ) {

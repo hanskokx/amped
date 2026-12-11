@@ -1,9 +1,21 @@
-part of "library_view.dart";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
+
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
 
 /// A list of rows 14 high with the skin's scrollbar, scrolled a row at a
 /// time by the wheel.
-class _SkinList extends StatefulWidget {
-  const _SkinList({
+class SkinList extends StatefulWidget {
+  const SkinList({
+    super.key,
     required this.skin,
     required this.colors,
     required this.itemCount,
@@ -27,10 +39,10 @@ class _SkinList extends StatefulWidget {
   final bool showScrollbar;
 
   @override
-  State<_SkinList> createState() => _SkinListState();
+  State<SkinList> createState() => SkinListState();
 }
 
-class _SkinListState extends State<_SkinList> {
+class SkinListState extends State<SkinList> {
   ScrollController? _own;
 
   @override
@@ -46,15 +58,15 @@ class _SkinListState extends State<_SkinList> {
     if (!_controller.hasClients) return;
     final position = _controller.position;
     // Land on whole rows.
-    final row = (position.pixels / _SkinList.rowHeight).round() + rows;
+    final row = (position.pixels / SkinList.rowHeight).round() + rows;
     _controller.jumpTo(
-      (row * _SkinList.rowHeight).clamp(0, position.maxScrollExtent),
+      (row * SkinList.rowHeight).clamp(0, position.maxScrollExtent),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_Touch.of(context)) {
+    if (Touch.of(context)) {
       final swiped = ScrollConfiguration(
         behavior: ScrollConfiguration.of(
           context,
@@ -67,7 +79,7 @@ class _SkinListState extends State<_SkinList> {
           ),
           padding: EdgeInsets.zero,
           itemCount: widget.itemCount,
-          itemExtent: _rowHeightOf(context),
+          itemExtent: rowHeightOf(context),
           itemBuilder: widget.itemBuilder,
         ),
       );
@@ -86,7 +98,7 @@ class _SkinListState extends State<_SkinList> {
           // The wheel and the scrollbar do the scrolling.
           physics: const NeverScrollableScrollPhysics(),
           itemCount: widget.itemCount,
-          itemExtent: _SkinList.rowHeight,
+          itemExtent: SkinList.rowHeight,
           itemBuilder: widget.itemBuilder,
         ),
       ),
@@ -108,7 +120,7 @@ class _SkinListState extends State<_SkinList> {
           if (box.maxWidth > SkinScrollbar.width)
             SizedBox(
               width: SkinScrollbar.width,
-              child: _ListScrollbar(
+              child: ListScrollbar(
                 skin: widget.skin,
                 colors: widget.colors,
                 controller: _controller,
@@ -122,8 +134,9 @@ class _SkinListState extends State<_SkinList> {
 
 /// The scrollbar of a list: the skin's own, or one in the list colors for
 /// skins that have none.
-class _ListScrollbar extends StatelessWidget {
-  const _ListScrollbar({
+class ListScrollbar extends StatelessWidget {
+  const ListScrollbar({
+    super.key,
     required this.skin,
     required this.colors,
     required this.controller,
@@ -142,7 +155,7 @@ class _ListScrollbar extends StatelessWidget {
       controller: controller,
       axis: axis,
     ),
-    null => _ThemedScrollbar(
+    null => ThemedScrollbar(
       colors: colors,
       controller: controller,
       axis: axis,
@@ -152,8 +165,9 @@ class _ListScrollbar extends StatelessWidget {
 
 /// The search text. An [EditableText] needs an [Overlay] for its selection
 /// handles, which the embedded window doesn't have, so it gets its own.
-class _SearchField extends StatefulWidget {
-  const _SearchField({
+class SearchField extends StatefulWidget {
+  const SearchField({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.colors,
@@ -166,29 +180,29 @@ class _SearchField extends StatefulWidget {
   final double fontSize;
 
   @override
-  State<_SearchField> createState() => _SearchFieldState();
+  State<SearchField> createState() => SearchFieldState();
 }
 
-class _SearchFieldState extends State<_SearchField> {
+class SearchFieldState extends State<SearchField> {
   late final OverlayEntry _entry = OverlayEntry(
     builder: (context) => EditableText(
       controller: widget.controller,
       focusNode: widget.focusNode,
       style: TextStyle(
-        color: _legible(widget.colors),
+        color: legible(widget.colors),
         fontSize: widget.fontSize,
         fontFamily: widget.colors.fontName.isEmpty
             ? "Arial"
             : widget.colors.fontName,
       ),
-      cursorColor: _legible(widget.colors),
+      cursorColor: legible(widget.colors),
       backgroundCursorColor: widget.colors.selectedBg,
       selectionColor: widget.colors.selectedBg,
     ),
   );
 
   @override
-  void didUpdateWidget(_SearchField oldWidget) {
+  void didUpdateWidget(SearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
     _entry.markNeedsBuild();
   }
@@ -211,14 +225,15 @@ class _SearchFieldState extends State<_SearchField> {
 /// The search bar above a library, as the playlist's: a box with the hint in
 /// it, a magnifier at its right end that gives way to a button that clears the
 /// search once there is text to clear.
-class _LibrarySearchBar extends StatelessWidget {
-  const _LibrarySearchBar({
+class LibrarySearchBar extends StatelessWidget {
+  const LibrarySearchBar({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.colors,
     required this.hint,
     this.clearLabel,
-    this.height = _barHeight,
+    this.height = barHeight,
   });
 
   final TextEditingController controller;
@@ -235,7 +250,7 @@ class _LibrarySearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = colors.normal;
-    final fontSize = height > _barHeight ? 14.0 : 12.0;
+    final fontSize = height > barHeight ? 14.0 : 12.0;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -245,7 +260,7 @@ class _LibrarySearchBar extends StatelessWidget {
           height: height,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: _barRadius,
+              borderRadius: barRadius,
               border: Border.all(color: tint.withAlpha(140)),
               color: colors.normalBg,
             ),
@@ -274,7 +289,7 @@ class _LibrarySearchBar extends StatelessWidget {
                               ),
                             SizedBox(
                               height: fontSize + 6,
-                              child: _SearchField(
+                              child: SearchField(
                                 controller: controller,
                                 focusNode: focusNode,
                                 colors: colors,
@@ -305,13 +320,13 @@ class _LibrarySearchBar extends StatelessWidget {
                       button: true,
                       label: clearLabel,
                       excludeSemantics: clearLabel != null,
-                      child: _Tap(
+                      child: Tap(
                         behavior: HitTestBehavior.opaque,
                         onTap: controller.clear,
                         child: DecoratedBox(
                           key: const ValueKey("library-search-clear"),
                           decoration: BoxDecoration(
-                            borderRadius: _barRadius,
+                            borderRadius: barRadius,
                             color: tint.withAlpha(30),
                             border: Border.all(color: tint.withAlpha(180)),
                           ),
@@ -339,8 +354,8 @@ class _LibrarySearchBar extends StatelessWidget {
 
 /// The bar between the artists and the tracks: drag it sideways to resize
 /// the panes.
-class _PaneDivider extends StatelessWidget {
-  const _PaneDivider({required this.color, required this.onDrag});
+class PaneDivider extends StatelessWidget {
+  const PaneDivider({super.key, required this.color, required this.onDrag});
 
   /// The width of the bar, a wider target than its line.
   static const double width = 5;
@@ -353,16 +368,16 @@ class _PaneDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bar = SizedBox(
-      width: _dividerWidthOf(context),
+      width: dividerWidthOf(context),
       child: Center(
         // A clear line, not a hint of one.
         child: SizedBox(
-          width: _dividerLine,
+          width: dividerLine,
           child: ColoredBox(color: color.withAlpha(215)),
         ),
       ),
     );
-    if (_Touch.of(context)) {
+    if (Touch.of(context)) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
@@ -384,8 +399,9 @@ class _PaneDivider extends StatelessWidget {
 /// A scrollbar in the skin's list colours, for skins that have no scrollbar
 /// bitmaps of their own: dragging the thumb scrolls, pressing the track
 /// pages.
-class _ThemedScrollbar extends StatefulWidget {
-  const _ThemedScrollbar({
+class ThemedScrollbar extends StatefulWidget {
+  const ThemedScrollbar({
+    super.key,
     required this.colors,
     required this.controller,
     this.axis = Axis.vertical,
@@ -396,10 +412,10 @@ class _ThemedScrollbar extends StatefulWidget {
   final Axis axis;
 
   @override
-  State<_ThemedScrollbar> createState() => _ThemedScrollbarState();
+  State<ThemedScrollbar> createState() => ThemedScrollbarState();
 }
 
-class _ThemedScrollbarState extends State<_ThemedScrollbar> {
+class ThemedScrollbarState extends State<ThemedScrollbar> {
   /// Where in the thumb the press was, while dragging.
   double? _grab;
 
@@ -410,7 +426,7 @@ class _ThemedScrollbarState extends State<_ThemedScrollbar> {
   }
 
   @override
-  void didUpdateWidget(_ThemedScrollbar oldWidget) {
+  void didUpdateWidget(ThemedScrollbar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_changed);
@@ -481,7 +497,7 @@ class _ThemedScrollbarState extends State<_ThemedScrollbar> {
         onPointerCancel: (_) => _grab = null,
         child: CustomPaint(
           size: Size.infinite,
-          painter: _ThemedScrollbarPainter(
+          painter: ThemedScrollbarPainter(
             thumb: thumb,
             track: widget.colors.normalBg,
             color: widget.colors.normal,
@@ -493,8 +509,8 @@ class _ThemedScrollbarState extends State<_ThemedScrollbar> {
   );
 }
 
-class _ThemedScrollbarPainter extends CustomPainter {
-  const _ThemedScrollbarPainter({
+class ThemedScrollbarPainter extends CustomPainter {
+  const ThemedScrollbarPainter({
     required this.thumb,
     required this.track,
     required this.color,
@@ -527,7 +543,7 @@ class _ThemedScrollbarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ThemedScrollbarPainter oldDelegate) =>
+  bool shouldRepaint(ThemedScrollbarPainter oldDelegate) =>
       horizontal != oldDelegate.horizontal ||
       thumb != oldDelegate.thumb ||
       track != oldDelegate.track ||
@@ -535,9 +551,9 @@ class _ThemedScrollbarPainter extends CustomPainter {
 }
 
 /// Hands the rows of the track lists the ratings, which they show.
-class _RatingScope extends InheritedNotifier<Ratings> {
-  const _RatingScope({required super.notifier, required super.child});
+class RatingScope extends InheritedNotifier<Ratings> {
+  const RatingScope({required super.notifier, required super.child, super.key});
 
   static Ratings? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RatingScope>()?.notifier;
+      context.dependOnInheritedWidgetOfExactType<RatingScope>()?.notifier;
 }

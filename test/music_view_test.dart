@@ -182,7 +182,7 @@ void main() {
     final saved = <LibraryViewSettings>[];
     await show(tester, await filled(), onChanged: saved.add);
     final dividers = find.byWidgetPredicate(
-      (w) => w.runtimeType.toString() == "_PaneDivider",
+      (w) => w.runtimeType.toString() == "PaneDivider",
     );
     await tester.drag(dividers.first, const Offset(40, 0));
     await tester.pump();

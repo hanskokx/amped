@@ -401,7 +401,7 @@ void main() {
     // sideways one is there under the columns.
     Finder bar(Axis axis) => find.byWidgetPredicate(
       (w) =>
-          w.runtimeType.toString() == "_ThemedScrollbar" &&
+          w.runtimeType.toString() == "ThemedScrollbar" &&
           (w as dynamic).axis == axis,
     );
     // (The rightmost of them is the episodes'.)

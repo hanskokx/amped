@@ -1,13 +1,28 @@
-part of "library_view.dart";
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
+import "package:window_dock/window_dock.dart";
+
+import "../widgets/cover_grid.dart";
+
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_touch.dart";
 
 /// A row of a panel the arrow keys move through: whether it is picked, and
 /// picking it.
-typedef _PaneRow = ({bool selected, VoidCallback pick});
+typedef PaneRow = ({bool selected, VoidCallback pick});
 
 /// Outlines [child] when the arrow keys act on it, and makes it the one they
 /// act on when it is pressed.
-class _PaneFocus extends StatelessWidget {
-  const _PaneFocus({
+class PaneFocus extends StatelessWidget {
+  const PaneFocus({
     required this.id,
     required this.focus,
     required this.onFocus,
@@ -45,24 +60,24 @@ class _PaneFocus extends StatelessWidget {
 /// How a split panel is sorted: by [column] (0 the names, then each count),
 /// ascending or not.
 @immutable
-class _PanelSort {
-  const _PanelSort(this.column, {this.ascending = true});
+class PanelSort {
+  const PanelSort(this.column, {this.ascending = true});
 
   final int column;
   final bool ascending;
 
   /// What it is when it was not chosen: by name.
-  static const byName = _PanelSort(0);
+  static const byName = PanelSort(0);
 
   /// The sort after the heading of [column] was clicked: the first click
   /// sorts by it (names from A, counts from the most), the next reverses.
-  _PanelSort click(int clicked) => clicked == column
-      ? _PanelSort(column, ascending: !ascending)
-      : _PanelSort(clicked, ascending: clicked == 0);
+  PanelSort click(int clicked) => clicked == column
+      ? PanelSort(column, ascending: !ascending)
+      : PanelSort(clicked, ascending: clicked == 0);
 
   @override
   bool operator ==(Object other) =>
-      other is _PanelSort &&
+      other is PanelSort &&
       other.column == column &&
       other.ascending == ascending;
 
@@ -72,13 +87,13 @@ class _PanelSort {
 
 /// [items] ordered as [sort] says: by [name], or by one of the [numbers]
 /// (counts, a year) with the missing ones last either way, ties by name.
-List<T> _sortedItems<T>(
+List<T> sortedItems<T>(
   List<T> items,
-  _PanelSort? sort,
+  PanelSort? sort,
   String Function(T item) name,
   List<int?> Function(T item) numbers,
 ) {
-  final by = sort ?? _PanelSort.byName;
+  final by = sort ?? PanelSort.byName;
   int byName(T a, T b) =>
       name(a).toLowerCase().compareTo(name(b).toLowerCase());
   int compare(T a, T b) {
@@ -97,8 +112,8 @@ List<T> _sortedItems<T>(
 
 /// What the split layout lists: the artists with their counts, and the
 /// albums of those picked with theirs.
-class _MusicStats {
-  const _MusicStats({
+class MusicStats {
+  const MusicStats({
     required this.artists,
     required this.albums,
     required this.trackCount,
@@ -114,7 +129,7 @@ class _MusicStats {
   final int trackCount;
 
   /// The stats of [tracks], the albums being those of [picked] artists.
-  factory _MusicStats.of(List<TrackTags> tracks, Set<String> picked) {
+  factory MusicStats.of(List<TrackTags> tracks, Set<String> picked) {
     final albumsOf = <String, Set<String>>{};
     final tracksOf = <String, int>{};
     final albumTracks = <String, int>{};
@@ -136,7 +151,7 @@ class _MusicStats {
         }
       }
     }
-    return _MusicStats(
+    return MusicStats(
       artists: [
         for (final name in tracksOf.keys)
           (
@@ -156,8 +171,9 @@ class _MusicStats {
 
 /// Shows [message] in a small box under [child] when the pointer rests on it
 /// (the library window has no tooltips of its own).
-class _HoverTip extends StatefulWidget {
-  const _HoverTip({
+class HoverTip extends StatefulWidget {
+  const HoverTip({
+    super.key,
     required this.message,
     required this.colors,
     required this.child,
@@ -171,10 +187,10 @@ class _HoverTip extends StatefulWidget {
   static const delay = Duration(milliseconds: 400);
 
   @override
-  State<_HoverTip> createState() => _HoverTipState();
+  State<HoverTip> createState() => HoverTipState();
 }
 
-class _HoverTipState extends State<_HoverTip> {
+class HoverTipState extends State<HoverTip> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
   Timer? _timer;
@@ -187,7 +203,7 @@ class _HoverTipState extends State<_HoverTip> {
 
   void _show() {
     _timer?.cancel();
-    _timer = Timer(_HoverTip.delay, () {
+    _timer = Timer(HoverTip.delay, () {
       if (mounted) _portal.show();
     });
   }
@@ -209,7 +225,7 @@ class _HoverTipState extends State<_HoverTip> {
           final tip = DecoratedBox(
             decoration: BoxDecoration(
               color: widget.colors.normalBg.withAlpha(255),
-              border: Border.all(color: _legible(widget.colors)),
+              border: Border.all(color: legible(widget.colors)),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -217,7 +233,7 @@ class _HoverTipState extends State<_HoverTip> {
                 widget.message,
                 softWrap: false,
                 style: TextStyle(
-                  color: _legible(widget.colors),
+                  color: legible(widget.colors),
                   fontSize: 11,
                   decoration: TextDecoration.none,
                 ),
@@ -248,7 +264,7 @@ class _HoverTipState extends State<_HoverTip> {
 
 /// The colour of text on the list's background: the skin's own when it
 /// stands out from it, else black or white, whichever does.
-Color _legible(PlEditConfig colors) {
+Color legible(PlEditConfig colors) {
   double contrast(Color a, Color b) {
     final x = a.computeLuminance();
     final y = b.computeLuminance();
@@ -265,7 +281,7 @@ Color _legible(PlEditConfig colors) {
 }
 
 /// The colour of links in text on the list's background.
-Color _linkColor(PlEditConfig colors) {
+Color libraryLinkColor(PlEditConfig colors) {
   double contrast(Color a, Color b) {
     final x = a.computeLuminance();
     final y = b.computeLuminance();
@@ -275,13 +291,14 @@ Color _linkColor(PlEditConfig colors) {
   for (final candidate in [colors.current, colors.selectedBg]) {
     if (contrast(candidate, colors.normalBg) >= 3) return candidate;
   }
-  return _legible(colors);
+  return legible(colors);
 }
 
 /// The covers button with a little arrow on its right that opens a slider
 /// for how big the covers are.
-class _CoverSplitButton extends StatefulWidget {
-  const _CoverSplitButton({
+class CoverSplitButton extends StatefulWidget {
+  const CoverSplitButton({
+    super.key,
     required this.colors,
     required this.label,
     required this.sizeLabel,
@@ -300,10 +317,10 @@ class _CoverSplitButton extends StatefulWidget {
   final ValueChanged<double> onSize;
 
   @override
-  State<_CoverSplitButton> createState() => _CoverSplitButtonState();
+  State<CoverSplitButton> createState() => CoverSplitButtonState();
 }
 
-class _CoverSplitButtonState extends State<_CoverSplitButton> {
+class CoverSplitButtonState extends State<CoverSplitButton> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
 
@@ -319,13 +336,13 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final on = widget.on;
-    final touch = _Touch.of(context);
-    const height = _barButtonHeight;
+    final touch = Touch.of(context);
+    const height = barButtonHeight;
     Widget part(Widget child, VoidCallback onTap, String tip, double width) =>
-        _HoverTip(
+        HoverTip(
           message: tip,
           colors: colors,
-          child: _Tap(
+          child: Tap(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: SizedBox(
@@ -354,16 +371,16 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                 groupId: this,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: _barRadius,
+                    borderRadius: barRadius,
                     color: colors.normalBg.withAlpha(255),
-                    border: Border.all(color: _legible(colors)),
+                    border: Border.all(color: legible(colors)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(5),
                     child: SizedBox(
                       width: touch ? 200 : 140,
-                      height: touch ? _touchButtonHeight : 14,
-                      child: _SizeSlider(
+                      height: touch ? touchButtonHeight : 14,
+                      child: SizeSlider(
                         colors: colors,
                         value: widget.size,
                         min: CoverGrid.minTileWidth,
@@ -378,7 +395,7 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: _barRadius,
+              borderRadius: barRadius,
               color: on ? colors.selectedBg : colors.normalBg,
               border: Border.all(color: colors.normal.withAlpha(on ? 200 : 90)),
             ),
@@ -387,14 +404,14 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
               children: [
                 part(
                   Icon(
-                    _layoutIcons[MusicLayout.covers],
+                    layoutIcons[MusicLayout.covers],
                     key: const ValueKey("layout-button:covers"),
-                    size: _barIconSize,
+                    size: barIconSize,
                     color: tint,
                   ),
                   widget.onSelect,
                   widget.label,
-                  _barButtonWidth,
+                  barButtonWidth,
                 ),
                 SizedBox(
                   height: height,
@@ -407,12 +424,12 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
                   Icon(
                     Icons.arrow_drop_down,
                     key: const ValueKey("cover-size-toggle"),
-                    size: _barIconSize,
+                    size: barIconSize,
                     color: tint,
                   ),
                   _toggle,
                   widget.sizeLabel,
-                  _barButtonWidth * 0.7,
+                  barButtonWidth * 0.7,
                 ),
               ],
             ),
@@ -425,8 +442,9 @@ class _CoverSplitButtonState extends State<_CoverSplitButton> {
 
 /// A horizontal slider in the list's colors: drag the knob, or press on the
 /// line, to a value between [min] and [max].
-class _SizeSlider extends StatelessWidget {
-  const _SizeSlider({
+class SizeSlider extends StatelessWidget {
+  const SizeSlider({
+    super.key,
     required this.colors,
     required this.value,
     required this.min,
@@ -481,17 +499,18 @@ class _SizeSlider extends StatelessWidget {
 }
 
 /// What the layout buttons are for.
-enum _LayoutKind { music, books, podcasts, movies, shows }
+enum LayoutKind { music, books, podcasts, movies, shows }
 
 /// The buttons that choose how music is laid out.
-class _LayoutButtons extends StatelessWidget {
-  const _LayoutButtons({
+class LayoutButtons extends StatelessWidget {
+  const LayoutButtons({
+    super.key,
     required this.colors,
     required this.localizations,
     required this.layout,
     required this.onLayout,
     this.layouts = MusicLayout.values,
-    this.kind = _LayoutKind.music,
+    this.kind = LayoutKind.music,
     this.coverSize,
     this.onCoverSize,
     this.onPicked,
@@ -508,7 +527,7 @@ class _LayoutButtons extends StatelessWidget {
   final List<MusicLayout> layouts;
 
   /// What is laid out, which words the tooltips.
-  final _LayoutKind kind;
+  final LayoutKind kind;
 
   /// How wide the covers are, and called with a new width from the slider
   /// beside the covers button (none without).
@@ -518,7 +537,7 @@ class _LayoutButtons extends StatelessWidget {
 
   /// These buttons for the View sheet: one labeled row for each layout, and
   /// [onPicked] called after one was picked.
-  _LayoutButtons forSheet(VoidCallback onPicked) => _LayoutButtons(
+  LayoutButtons forSheet(VoidCallback onPicked) => LayoutButtons(
     colors: colors,
     localizations: localizations,
     layout: layout,
@@ -531,66 +550,65 @@ class _LayoutButtons extends StatelessWidget {
   );
 
   /// What a layout is called.
-  String _labelOf(MusicLayout own) => switch (own) {
+  String labelOf(MusicLayout own) => switch (own) {
     MusicLayout.drill => localizations.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
-      _LayoutKind.movies => localizations.mlLayoutMovies,
-      _LayoutKind.shows ||
-      _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
-      _LayoutKind.books => localizations.mlLayoutParts,
+      LayoutKind.movies => localizations.mlLayoutMovies,
+      LayoutKind.shows || LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+      LayoutKind.books => localizations.mlLayoutParts,
       _ => localizations.mlLayoutTracks,
     },
     MusicLayout.browser => switch (kind) {
-      _LayoutKind.books => localizations.mlLayoutBooksList,
-      _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
-      _LayoutKind.shows => localizations.mlLayoutShowsList,
+      LayoutKind.books => localizations.mlLayoutBooksList,
+      LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+      LayoutKind.shows => localizations.mlLayoutShowsList,
       _ => localizations.mlLayoutBrowser,
     },
     MusicLayout.split => switch (kind) {
-      _LayoutKind.books => localizations.mlLayoutBooksSplit,
-      _LayoutKind.shows => localizations.mlLayoutShowsSplit,
-      _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+      LayoutKind.books => localizations.mlLayoutBooksSplit,
+      LayoutKind.shows => localizations.mlLayoutShowsSplit,
+      LayoutKind.movies => localizations.mlLayoutMovieCategories,
       _ => localizations.mlLayoutSplit,
     },
     MusicLayout.covers => switch (kind) {
-      _LayoutKind.books => localizations.mlLayoutBookCovers,
-      _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-      _LayoutKind.movies => localizations.mlLayoutMovieCovers,
-      _LayoutKind.shows => localizations.mlLayoutShowCovers,
-      _LayoutKind.music => localizations.mlLayoutCovers,
+      LayoutKind.books => localizations.mlLayoutBookCovers,
+      LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+      LayoutKind.movies => localizations.mlLayoutMovieCovers,
+      LayoutKind.shows => localizations.mlLayoutShowCovers,
+      LayoutKind.music => localizations.mlLayoutCovers,
     },
   };
 
   @override
   Widget build(BuildContext context) {
-    if (onPicked != null) return _layoutSheetRows(this);
+    if (onPicked != null) return layoutSheetRows(this);
     Widget button(MusicLayout own, String label) {
       final on = layout == own;
       return Semantics(
         button: true,
         label: label,
-        child: _HoverTip(
+        child: HoverTip(
           message: label,
           colors: colors,
-          child: _Tap(
+          child: Tap(
             behavior: HitTestBehavior.opaque,
             onTap: () => onLayout(own),
             child: DecoratedBox(
               key: ValueKey("layout-button:${own.name}"),
               decoration: BoxDecoration(
-                borderRadius: _barRadius,
+                borderRadius: barRadius,
                 color: on ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(on ? 200 : 90),
                 ),
               ),
               child: SizedBox(
-                width: _barButtonWidth,
-                height: _barButtonHeight,
+                width: barButtonWidth,
+                height: barButtonHeight,
                 child: Center(
                   child: Icon(
-                    _layoutIcons[own],
-                    size: _barIconSize,
+                    layoutIcons[own],
+                    size: barIconSize,
                     color: on ? colors.current : colors.normal,
                   ),
                 ),
@@ -619,10 +637,10 @@ class _LayoutButtons extends StatelessWidget {
             MusicLayout.tracks => button(
               own,
               switch (kind) {
-                _LayoutKind.movies => localizations.mlLayoutMovies,
-                _LayoutKind.shows ||
-                _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
-                _LayoutKind.books => localizations.mlLayoutParts,
+                LayoutKind.movies => localizations.mlLayoutMovies,
+                LayoutKind.shows ||
+                LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+                LayoutKind.books => localizations.mlLayoutParts,
                 _ => localizations.mlLayoutTracks,
               },
             ),
@@ -630,29 +648,29 @@ class _LayoutButtons extends StatelessWidget {
             MusicLayout.browser => button(
               own,
               switch (kind) {
-                _LayoutKind.books => localizations.mlLayoutBooksList,
-                _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
-                _LayoutKind.shows => localizations.mlLayoutShowsList,
+                LayoutKind.books => localizations.mlLayoutBooksList,
+                LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+                LayoutKind.shows => localizations.mlLayoutShowsList,
                 _ => localizations.mlLayoutBrowser,
               },
             ),
             MusicLayout.split => button(
               own,
               switch (kind) {
-                _LayoutKind.books => localizations.mlLayoutBooksSplit,
-                _LayoutKind.shows => localizations.mlLayoutShowsSplit,
-                _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+                LayoutKind.books => localizations.mlLayoutBooksSplit,
+                LayoutKind.shows => localizations.mlLayoutShowsSplit,
+                LayoutKind.movies => localizations.mlLayoutMovieCategories,
                 _ => localizations.mlLayoutSplit,
               },
             ),
-            MusicLayout.covers when onCoverSize != null => _CoverSplitButton(
+            MusicLayout.covers when onCoverSize != null => CoverSplitButton(
               colors: colors,
               label: switch (kind) {
-                _LayoutKind.books => localizations.mlLayoutBookCovers,
-                _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-                _LayoutKind.movies => localizations.mlLayoutMovieCovers,
-                _LayoutKind.shows => localizations.mlLayoutShowCovers,
-                _LayoutKind.music => localizations.mlLayoutCovers,
+                LayoutKind.books => localizations.mlLayoutBookCovers,
+                LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+                LayoutKind.movies => localizations.mlLayoutMovieCovers,
+                LayoutKind.shows => localizations.mlLayoutShowCovers,
+                LayoutKind.music => localizations.mlLayoutCovers,
               },
               sizeLabel: localizations.mlCoverSize,
               on: layout == own,
@@ -663,11 +681,11 @@ class _LayoutButtons extends StatelessWidget {
             MusicLayout.covers => button(
               own,
               switch (kind) {
-                _LayoutKind.books => localizations.mlLayoutBookCovers,
-                _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-                _LayoutKind.movies => localizations.mlLayoutMovieCovers,
-                _LayoutKind.shows => localizations.mlLayoutShowCovers,
-                _LayoutKind.music => localizations.mlLayoutCovers,
+                LayoutKind.books => localizations.mlLayoutBookCovers,
+                LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+                LayoutKind.movies => localizations.mlLayoutMovieCovers,
+                LayoutKind.shows => localizations.mlLayoutShowCovers,
+                LayoutKind.music => localizations.mlLayoutCovers,
               },
             ),
           },

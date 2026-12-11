@@ -1,7 +1,7 @@
 part of "library_view.dart";
 
 /// What is picked in the lists: tracks, artists, albums and the rest.
-extension on _LibraryViewState {
+extension on LibraryViewState {
   void _selectAll() => _update(() => _picks.selected = _navPaths.toSet());
 
   /// Makes the picks of the panels agree with the one item picked, so that a

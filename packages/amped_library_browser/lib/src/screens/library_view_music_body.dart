@@ -1,9 +1,27 @@
-part of "library_view.dart";
+import "dart:math";
+
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+
+import "../widgets/cover_grid.dart";
+
+import "library_view.dart";
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_layouts.dart";
+import "library_view_podcast.dart";
+import "library_view_split.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
+import "library_view_tracks.dart";
 
 /// What the music, movie and show views work out from the library and what
 /// the user picked, before they draw anything.
-class _MusicRows {
-  const _MusicRows({
+class MusicRows {
+  const MusicRows({
     required this.library,
     required this.source,
     required this.layout,
@@ -35,8 +53,8 @@ class _MusicRows {
 /// What the layouts of the music, movie and show panes are made of: the
 /// room they have, the tracks pane and the lists the drill-down and the browser
 /// show.
-class _PaneKit {
-  const _PaneKit({
+class PaneKit {
+  const PaneKit({
     required this.rows,
     required this.constraints,
     required this.widest,
@@ -51,7 +69,7 @@ class _PaneKit {
     required this.drillHasAlbums,
   });
 
-  final _MusicRows rows;
+  final MusicRows rows;
   final BoxConstraints constraints;
 
   /// The widest the browser pane can be made.
@@ -60,22 +78,23 @@ class _PaneKit {
 
   /// The tracks.
   final Widget content;
-  final List<_PanelSpec>? splitPanels;
+  final List<PanelSpec>? splitPanels;
 
   /// The headings of the panes when they are shown a page at a time, or none.
   final List<String>? Function(String a, String b, String c) pagedLabels;
   final Widget browserPane;
 
   /// A list pane of the drill-down.
-  final Widget Function(String id, List<_BrowserRow> rows) drillPane;
+  final Widget Function(String id, List<BrowserRow> rows) drillPane;
   final List<String> drillArtists;
   final List<String> drillAlbums;
   final bool drillHasAlbums;
 }
 
 /// What the Media Library shows for music, movies and shows.
-class _MusicBody extends StatelessWidget {
-  const _MusicBody({
+class MusicBody extends StatelessWidget {
+  const MusicBody({
+    super.key,
     required this.host,
     required this.source,
     required this.browsed,
@@ -83,7 +102,7 @@ class _MusicBody extends StatelessWidget {
     required this.compact,
   });
 
-  final _LayoutHost host;
+  final LayoutHost host;
   final LibrarySource? source;
   final MediaLibrary browsed;
   final BoxConstraints outer;
@@ -95,12 +114,12 @@ class _MusicBody extends StatelessWidget {
       listenable: browsed,
       builder: (context, _) {
         final rows = _rows();
-        if (compact) return _CompactMusic(host: host, rows: rows);
+        if (compact) return CompactMusic(host: host, rows: rows);
         return Column(
           children: [
-            _MusicSearchRow(host: host, rows: rows, outer: outer),
-            _MusicPanes(host: host, rows: rows),
-            _MusicStatusRow(host: host, rows: rows),
+            MusicSearchRow(host: host, rows: rows, outer: outer),
+            MusicPanes(host: host, rows: rows),
+            MusicStatusRow(host: host, rows: rows),
           ],
         );
       },
@@ -108,7 +127,7 @@ class _MusicBody extends StatelessWidget {
   }
 
   /// Works out what the views show, and keeps the picks to what is there.
-  _MusicRows _rows() {
+  MusicRows _rows() {
     final view = host.view;
     final library = browsed;
     // Movies are a plain list; the rest, as chosen.
@@ -139,7 +158,7 @@ class _MusicBody extends StatelessWidget {
       host.picks.selected = {};
     }
     final everything = isMovies || video
-        ? _filterVideos(
+        ? filterVideos(
             [
               for (final t in library.search(
                 query: host.query.text,
@@ -184,10 +203,10 @@ class _MusicBody extends StatelessWidget {
     // show's episodes stay in their order, the shows
     // follow the date of their latest episode.
     final dates = video
-        ? _showDates(unsorted, host.viewSettings.videoSort)
+        ? datesOfShows(unsorted, host.viewSettings.videoSort)
         : const <String, DateTime?>{};
     DateTime? dateOf(TrackTags t) =>
-        video ? dates[t.artist] : _videoDate(t, host.viewSettings.videoSort);
+        video ? dates[t.artist] : videoDate(t, host.viewSettings.videoSort);
     final tracks = !byDate
         ? sortedTracks
         : ([...sortedTracks]..sort((a, b) {
@@ -223,7 +242,7 @@ class _MusicBody extends StatelessWidget {
             for (final path in paths)
               if (host.picks.selected.contains(path)) path,
           ];
-    return _MusicRows(
+    return MusicRows(
       library: library,
       source: source,
       layout: layout,
@@ -241,11 +260,11 @@ class _MusicBody extends StatelessWidget {
 }
 
 /// The phone's view of music: a list of tracks, a search field and a menu.
-class _CompactMusic extends StatelessWidget {
-  const _CompactMusic({required this.host, required this.rows});
+class CompactMusic extends StatelessWidget {
+  const CompactMusic({super.key, required this.host, required this.rows});
 
-  final _LayoutHost host;
-  final _MusicRows rows;
+  final LayoutHost host;
+  final MusicRows rows;
 
   @override
   Widget build(BuildContext context) {
@@ -272,9 +291,9 @@ class _CompactMusic extends StatelessWidget {
     host.panels.rows = {};
     host.panels.focus = "tracks";
     final entries = isMovies || video
-        ? <_MenuEntry>[
+        ? <MenuEntry>[
             for (final sort in VideoSort.values)
-              _MenuEntry(
+              MenuEntry(
                 label: switch (sort) {
                   VideoSort.name => l.mlVideoSortName,
                   VideoSort.watched => l.mlVideoSortWatched,
@@ -284,12 +303,12 @@ class _CompactMusic extends StatelessWidget {
                 active: host.viewSettings.videoSort == sort,
                 onTap: () => host.viewSettings.setVideoSort(sort),
               ),
-            const _MenuEntry(
+            const MenuEntry(
               label: "",
               active: false,
             ),
             for (final filter in VideoFilter.values)
-              _MenuEntry(
+              MenuEntry(
                 label: switch (filter) {
                   VideoFilter.all => l.mlVideoFilterAll,
                   VideoFilter.watching =>
@@ -299,20 +318,20 @@ class _CompactMusic extends StatelessWidget {
                 active: host.viewSettings.videoFilter == filter,
                 onTap: () => host.setVideoFilter(filter),
               ),
-            const _MenuEntry(
+            const MenuEntry(
               label: "",
               active: false,
             ),
-            _MenuEntry(
+            MenuEntry(
               label: l.mlHideWatched,
               active: host.viewSettings.hideWatched,
               onTap: () => host.setHideWatched(!host.viewSettings.hideWatched),
             ),
           ]
-        : <_MenuEntry>[
+        : <MenuEntry>[
             for (final column in LibraryColumn.music)
               if (musicLabel(column) case final name?)
-                _MenuEntry(
+                MenuEntry(
                   label: name,
                   active: host.viewSettings.musicSortColumn == column,
                   // The arrow says which way the
@@ -324,7 +343,7 @@ class _CompactMusic extends StatelessWidget {
           ];
     return Column(
       children: [
-        _CompactBar(
+        CompactBar(
           controller: host.query,
           focusNode: host.queryFocus,
           colors: colors,
@@ -340,7 +359,7 @@ class _CompactMusic extends StatelessWidget {
                         : host.emptyText(source),
                   ),
                 )
-              : _TrackList(
+              : TrackList(
                   controller: host.compactScroll,
                   skin: view.skin,
                   tracks: tracks,
@@ -357,15 +376,16 @@ class _CompactMusic extends StatelessWidget {
 }
 
 /// The search field and the buttons beside it.
-class _MusicSearchRow extends StatelessWidget {
-  const _MusicSearchRow({
+class MusicSearchRow extends StatelessWidget {
+  const MusicSearchRow({
+    super.key,
     required this.host,
     required this.rows,
     required this.outer,
   });
 
-  final _LayoutHost host;
-  final _MusicRows rows;
+  final LayoutHost host;
+  final MusicRows rows;
   final BoxConstraints outer;
 
   @override
@@ -375,13 +395,13 @@ class _MusicSearchRow extends StatelessWidget {
     final layout = rows.layout;
     final isMovies = rows.isMovies;
     final video = rows.video;
-    return _SearchRow(
+    return SearchRow(
       controller: host.query,
       focusNode: host.queryFocus,
       colors: colors,
       label: view.localizations.mlSearch,
       clearLabel: view.localizations.mlTouchClearSearch,
-      short: outer.maxHeight < _touchShortBelow,
+      short: outer.maxHeight < touchShortBelow,
       compact: view.sourcesOnTop,
       localizations: view.localizations,
       sortChoices: view.onShowChoices == null
@@ -418,7 +438,7 @@ class _MusicSearchRow extends StatelessWidget {
         ),
       ),
       trailing: isMovies || video
-          ? _VideoControls(
+          ? VideoControls(
               colors: colors,
               localizations: view.localizations,
               sort: host.viewSettings.videoSort,
@@ -433,7 +453,7 @@ class _MusicSearchRow extends StatelessWidget {
               onShowChoices: view.onShowChoices,
             )
           : null,
-      leading: _LayoutButtons(
+      leading: LayoutButtons(
         colors: colors,
         localizations: view.localizations,
         layout: layout,
@@ -452,10 +472,10 @@ class _MusicSearchRow extends StatelessWidget {
               ]
             : MusicLayout.values,
         kind: isMovies
-            ? _LayoutKind.movies
+            ? LayoutKind.movies
             : video
-            ? _LayoutKind.shows
-            : _LayoutKind.music,
+            ? LayoutKind.shows
+            : LayoutKind.music,
         coverSize: host.coverSize(
           isMovies
               ? "movies"
@@ -479,11 +499,11 @@ class _MusicSearchRow extends StatelessWidget {
 }
 
 /// The tracks, as a table.
-class _MusicTrackTable extends StatelessWidget {
-  const _MusicTrackTable({required this.host, required this.rows});
+class MusicTrackTable extends StatelessWidget {
+  const MusicTrackTable({super.key, required this.host, required this.rows});
 
-  final _LayoutHost host;
-  final _MusicRows rows;
+  final LayoutHost host;
+  final MusicRows rows;
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +525,7 @@ class _MusicTrackTable extends StatelessWidget {
                   : host.emptyText(source),
             ),
           )
-        : _TrackTable(
+        : TrackTable(
             key: host.musicTable,
             music: true,
             skin: view.skin,
@@ -549,11 +569,11 @@ class _MusicTrackTable extends StatelessWidget {
 }
 
 /// The status line and the buttons under the panes.
-class _MusicStatusRow extends StatelessWidget {
-  const _MusicStatusRow({required this.host, required this.rows});
+class MusicStatusRow extends StatelessWidget {
+  const MusicStatusRow({super.key, required this.host, required this.rows});
 
-  final _LayoutHost host;
-  final _MusicRows rows;
+  final LayoutHost host;
+  final MusicRows rows;
 
   @override
   Widget build(BuildContext context) {
@@ -563,7 +583,7 @@ class _MusicStatusRow extends StatelessWidget {
     final tracks = rows.tracks;
     final target = rows.target;
     final scanStatus = rows.scanStatus;
-    return _StatusRow(
+    return StatusRow(
       localizations: view.localizations,
       buttonBuilder: view.buttonBuilder,
       colors: colors,
@@ -610,11 +630,11 @@ class _MusicStatusRow extends StatelessWidget {
 }
 
 /// The panes of music, movies and shows, in the layout the user chose.
-class _MusicPanes extends StatelessWidget {
-  const _MusicPanes({required this.host, required this.rows});
+class MusicPanes extends StatelessWidget {
+  const MusicPanes({super.key, required this.host, required this.rows});
 
-  final _LayoutHost host;
-  final _MusicRows rows;
+  final LayoutHost host;
+  final MusicRows rows;
 
   @override
   Widget build(BuildContext context) {
@@ -631,17 +651,17 @@ class _MusicPanes extends StatelessWidget {
           // Neither side gets narrower than the artists
           // pane starts out.
           final widest = max(
-            _LibraryViewState._minPaneWidth,
+            LibraryViewState.minPaneWidth,
             constraints.maxWidth -
-                (view.touch ? _touchDividerWidth : _PaneDivider.width) -
-                _LibraryViewState._minPaneWidth,
+                (view.touch ? touchDividerWidth : PaneDivider.width) -
+                LibraryViewState.minPaneWidth,
           );
           final browserWidth = host.viewSettings.browserWidth.clamp(
-            _LibraryViewState._minPaneWidth,
+            LibraryViewState.minPaneWidth,
             widest,
           );
-          final Widget plainContent = _MusicTrackTable(host: host, rows: rows);
-          final Widget content = _PaneFocus(
+          final Widget plainContent = MusicTrackTable(host: host, rows: rows);
+          final Widget content = PaneFocus(
             id: "tracks",
             focus: host.panels.focus,
             onFocus: host.panels.focusOn,
@@ -715,7 +735,7 @@ class _MusicPanes extends StatelessWidget {
                     ],
           };
           host.panels.rows = {
-            for (final panel in splitPanels ?? const <_PanelSpec>[])
+            for (final panel in splitPanels ?? const <PanelSpec>[])
               panel.id: [
                 for (final row in panel.rows)
                   (
@@ -733,16 +753,16 @@ class _MusicPanes extends StatelessWidget {
             String a,
             String b,
             String c,
-          ) => view.sourcesOnTop && constraints.maxWidth < _pagedBelow
+          ) => view.sourcesOnTop && constraints.maxWidth < pagedBelow
               ? [a, b, c]
               : null;
-          final Widget browserPane = _PaneFocus(
+          final Widget browserPane = PaneFocus(
             key: host.panels.keyOf("browser"),
             id: "browser",
             focus: host.panels.focus,
             onFocus: host.panels.focusOn,
             colors: colors,
-            child: _BrowserList(
+            child: BrowserList(
               controller: host.panels.scrollOf(
                 "browser",
               ),
@@ -793,7 +813,7 @@ class _MusicPanes extends StatelessWidget {
           );
           Widget drillPane(
             String id,
-            List<_BrowserRow> rows,
+            List<BrowserRow> rows,
           ) {
             host.panels.rows[id] = [
               for (final row in rows)
@@ -802,18 +822,18 @@ class _MusicPanes extends StatelessWidget {
                   pick: row.onTap,
                 ),
             ];
-            return _PaneFocus(
+            return PaneFocus(
               key: host.panels.keyOf(id),
               id: id,
               focus: host.panels.focus,
               onFocus: host.panels.focusOn,
               colors: colors,
-              child: _SkinList(
+              child: SkinList(
                 skin: view.skin,
                 colors: colors,
                 controller: host.panels.scrollOf(id),
                 itemCount: rows.length,
-                itemBuilder: (context, i) => _BrowserItem(
+                itemBuilder: (context, i) => BrowserItem(
                   row: rows[i],
                   colors: colors,
                 ),
@@ -821,7 +841,7 @@ class _MusicPanes extends StatelessWidget {
             );
           }
 
-          final kit = _PaneKit(
+          final kit = PaneKit(
             rows: rows,
             constraints: constraints,
             widest: widest,
@@ -837,18 +857,18 @@ class _MusicPanes extends StatelessWidget {
           );
           final Widget row = switch (layout) {
             MusicLayout.tracks => content,
-            MusicLayout.drill => _DrillLayout(host: host, kit: kit),
-            MusicLayout.covers when isMovies => _MovieCoversLayout(
+            MusicLayout.drill => DrillLayout(host: host, kit: kit),
+            MusicLayout.covers when isMovies => MovieCoversLayout(
               host: host,
               kit: kit,
             ),
-            MusicLayout.covers when video => _ShowCoversLayout(
+            MusicLayout.covers when video => ShowCoversLayout(
               host: host,
               kit: kit,
             ),
-            MusicLayout.covers => _MusicCoversLayout(host: host, kit: kit),
-            MusicLayout.browser => _BrowserLayout(host: host, kit: kit),
-            MusicLayout.split => _SplitLayout(host: host, kit: kit),
+            MusicLayout.covers => MusicCoversLayout(host: host, kit: kit),
+            MusicLayout.browser => BrowserLayout(host: host, kit: kit),
+            MusicLayout.split => SplitLayout(host: host, kit: kit),
           };
           return _withDetails(rows, constraints, row);
         },
@@ -857,8 +877,8 @@ class _MusicPanes extends StatelessWidget {
   }
 
   /// The panels of the split layout, or none for the others.
-  List<_PanelSpec>? _splitPanels(
-    _MusicRows rows,
+  List<PanelSpec>? _splitPanels(
+    MusicRows rows,
     BoxConstraints constraints,
   ) {
     final view = host.view;
@@ -870,7 +890,7 @@ class _MusicPanes extends StatelessWidget {
     final dates = rows.dates;
     return (layout == MusicLayout.split || layout == MusicLayout.covers) &&
             isMovies
-        ? _moviePanels(
+        ? moviePanels(
             view.localizations,
             everything,
             source?.lists ?? const {},
@@ -885,9 +905,9 @@ class _MusicPanes extends StatelessWidget {
             onMenu: view.onContextMenu,
           )
         : layout == MusicLayout.split
-        ? _musicPanels(
+        ? musicPanels(
             view.localizations,
-            _MusicStats.of(
+            MusicStats.of(
               everything,
               host.picks.artists,
             ),
@@ -906,13 +926,13 @@ class _MusicPanes extends StatelessWidget {
             onAllAlbums: host.picks.pickNoAlbums,
             shows: video,
             unwatchedShows: video
-                ? _unwatched(
+                ? unwatchedSpecs(
                     everything,
                     (t) => t.artist,
                   )
                 : null,
             unwatchedSeasons: video
-                ? _unwatched(
+                ? unwatchedSpecs(
                     everything,
                     (t) => t.album,
                     only: (t) =>
@@ -931,7 +951,7 @@ class _MusicPanes extends StatelessWidget {
 
   /// [row] with the panel of details under it, when there is room.
   Widget _withDetails(
-    _MusicRows rows,
+    MusicRows rows,
     BoxConstraints constraints,
     Widget row,
   ) {
@@ -941,7 +961,7 @@ class _MusicPanes extends StatelessWidget {
     final tracks = rows.tracks;
     final details =
         library.isEmpty ||
-            (view.touch && constraints.maxHeight < _touchDetailsBelow)
+            (view.touch && constraints.maxHeight < touchDetailsBelow)
         ? null
         : _musicDetails(tracks);
     if (details == null) return row;
@@ -949,7 +969,7 @@ class _MusicPanes extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: row),
-        _DetailsPanel(
+        DetailsPanel(
           key: ValueKey(details.cover?.key),
           details: details,
           onSeek: null,
@@ -988,12 +1008,12 @@ class _MusicPanes extends StatelessWidget {
 
   /// What the details panel says under the music: the track selected, else
   /// the one album or artist picked; null when there is nothing to say.
-  _Details? _musicDetails(List<TrackTags> tracks) {
+  Details? _musicDetails(List<TrackTags> tracks) {
     final view = host.view;
     final loader = view.coverLoader;
-    _Cover? coverOf(TrackTags track) => loader == null
+    Cover? coverOf(TrackTags track) => loader == null
         ? null
-        : _Cover(track.path, () async {
+        : Cover(track.path, () async {
             final bytes = await loader(track.path);
             return bytes == null ? null : MemoryImage(bytes);
           });
@@ -1001,12 +1021,12 @@ class _MusicPanes extends StatelessWidget {
         ? null
         : tracks.where((t) => t.path == host.picks.selected.last).firstOrNull;
     if (selected != null) {
-      return _Details(
-        title: selected.title ?? _TrackItem.label(selected),
+      return Details(
+        title: selected.title ?? TrackItem.label(selected),
         meta: [
           ?selected.artist,
           ?selected.album,
-          if (selected.duration != null) _TrackItem.time(selected.duration),
+          if (selected.duration != null) TrackItem.time(selected.duration),
         ].join("  ·  "),
         text: selected.description ?? _facts(selected),
         cover: coverOf(selected),
@@ -1022,7 +1042,7 @@ class _MusicPanes extends StatelessWidget {
     final url = host.picks.albums.length == 1
         ? first.seasonImageUrl
         : first.showImageUrl ?? first.artistImageUrl;
-    return _Details(
+    return Details(
       title: name,
       meta: [
         if (host.picks.albums.length == 1) ?first.artist,
@@ -1031,7 +1051,7 @@ class _MusicPanes extends StatelessWidget {
       text: host.picks.albums.isEmpty ? first.showDescription : null,
       cover: url == null
           ? coverOf(first)
-          : _Cover(url, () async => view.coverProvider(url)),
+          : Cover(url, () async => view.coverProvider(url)),
     );
   }
 }

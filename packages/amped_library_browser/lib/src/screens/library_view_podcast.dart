@@ -1,9 +1,31 @@
-part of "library_view.dart";
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
+
+import "../widgets/description_text.dart";
+
+import "library_view.dart";
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_split.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
+import "library_view_tracks.dart";
 
 /// The podcast view: the podcasts on the left, when there is more than one,
 /// and the sortable list of their episodes.
-class _PodcastBrowser extends StatelessWidget {
-  const _PodcastBrowser({
+class PodcastBrowser extends StatelessWidget {
+  const PodcastBrowser({
+    super.key,
     required this.skin,
     required this.colors,
     required this.localizations,
@@ -59,7 +81,7 @@ class _PodcastBrowser extends StatelessWidget {
   /// The panels of the split layout of audiobooks, above the parts, and the
   /// share of the height they have; null for the list of podcasts or books
   /// beside the episodes.
-  final List<_PanelSpec>? panels;
+  final List<PanelSpec>? panels;
 
   /// A grid of covers above the episodes, in place of the list of podcasts.
   final Widget? cover;
@@ -121,7 +143,7 @@ class _PodcastBrowser extends StatelessWidget {
   final ValueChanged<String> onFocus;
   final ScrollController Function(String panel) scrollOf;
   final Key Function(String panel) keyOf;
-  final ValueChanged<List<_BrowserRow>> onListRows;
+  final ValueChanged<List<BrowserRow>> onListRows;
 
   /// The key of the table of episodes.
   final Key tableKey;
@@ -155,7 +177,7 @@ class _PodcastBrowser extends StatelessWidget {
               scanning ? localizations.mlTrackCount(0) : emptyText,
             ),
           )
-        : _TrackTable(
+        : TrackTable(
             key: tableKey,
             music: false,
             audiobooks: audiobooks,
@@ -180,14 +202,14 @@ class _PodcastBrowser extends StatelessWidget {
     String? pictureOf(TrackTags track) =>
         track.imageUrl ??
         pictures.putIfAbsent(track.album, () => _podcastCover(track.album));
-    final Widget episodes = _PaneFocus(
+    final Widget episodes = PaneFocus(
       id: "tracks",
       focus: focus,
       onFocus: onFocus,
       colors: colors,
       child: episodesOnly
-          ? _RowCovers(
-              cover: (track) => _RowCover(
+          ? RowCovers(
+              cover: (track) => RowCover(
                 key: ValueKey("row-cover:${pictureOf(track)}"),
                 colors: colors,
                 icon: audiobooks ? Icons.menu_book : Icons.podcasts,
@@ -213,8 +235,8 @@ class _PodcastBrowser extends StatelessWidget {
         : (podcast == null ? null : _podcastDetails(podcast));
     ({String strong, String rest}) count(({int total, int unplayed}) c) =>
         (strong: "${c.unplayed}", rest: " (${c.total})");
-    final rows = <_BrowserRow>[
-      _BrowserRow(
+    final rows = <BrowserRow>[
+      BrowserRow(
         audiobooks
             ? localizations.mlAllAudiobooks
             : localizations.mlAllPodcasts,
@@ -235,7 +257,7 @@ class _PodcastBrowser extends StatelessWidget {
               )),
       ),
       for (final title in podcasts)
-        _BrowserRow(
+        BrowserRow(
           title,
           0,
           picked.contains(title),
@@ -256,7 +278,7 @@ class _PodcastBrowser extends StatelessWidget {
     final Widget main = episodesOnly
         ? episodes
         : cover != null
-        ? _SplitPanels(
+        ? SplitPanels(
             skin: skin,
             colors: colors,
             panels: const [],
@@ -273,7 +295,7 @@ class _PodcastBrowser extends StatelessWidget {
           )
         : panels != null
         ? LayoutBuilder(
-            builder: (context, pane) => _SplitPanels(
+            builder: (context, pane) => SplitPanels(
               skin: skin,
               colors: colors,
               panels: panels,
@@ -295,23 +317,23 @@ class _PodcastBrowser extends StatelessWidget {
             children: [
               SizedBox(
                 width: 160,
-                child: _PaneFocus(
+                child: PaneFocus(
                   key: keyOf("list"),
                   id: "list",
                   focus: focus,
                   onFocus: onFocus,
                   colors: colors,
-                  child: _SkinList(
+                  child: SkinList(
                     skin: skin,
                     colors: colors,
                     controller: scrollOf("list"),
                     itemCount: rows.length,
                     itemBuilder: (context, i) =>
-                        _BrowserItem(row: rows[i], colors: colors),
+                        BrowserItem(row: rows[i], colors: colors),
                   ),
                 ),
               ),
-              _PaneDivider(color: colors.normal.withAlpha(90), onDrag: (_) {}),
+              PaneDivider(color: colors.normal.withAlpha(90), onDrag: (_) {}),
               Expanded(child: episodes),
             ],
           );
@@ -322,7 +344,7 @@ class _PodcastBrowser extends StatelessWidget {
         children: [
           Expanded(child: main),
           // Across both columns, under the podcasts and the episodes.
-          _DetailsPanel(
+          DetailsPanel(
             key: ValueKey(details.cover?.key),
             details: details,
             colors: colors,
@@ -347,13 +369,13 @@ class _PodcastBrowser extends StatelessWidget {
   }
 
   /// What to say of [track], an episode.
-  _Details _episodeDetails(BuildContext context, TrackTags track) => _Details(
-    title: track.title ?? _TrackItem.label(track),
+  Details _episodeDetails(BuildContext context, TrackTags track) => Details(
+    title: track.title ?? TrackItem.label(track),
     meta: [
       ?track.album,
       if (track.published != null)
-        _deviceDate(context, track.published, withTime: true),
-      if (track.duration != null) _TrackItem.time(track.duration),
+        deviceDate(context, track.published, withTime: true),
+      if (track.duration != null) TrackItem.time(track.duration),
     ].join("  ·  "),
     text: track.description,
     path: track.path,
@@ -362,11 +384,11 @@ class _PodcastBrowser extends StatelessWidget {
   );
 
   /// What to say of the podcast [name].
-  _Details _podcastDetails(String name) {
+  Details _podcastDetails(String name) {
     final episodes = tracks.where((t) => t.album == name).toList();
     final first = episodes.firstOrNull;
     final count = counts[name];
-    return _Details(
+    return Details(
       title: name,
       meta: [
         if (first?.artist case final author? when author != name) author,
@@ -377,8 +399,8 @@ class _PodcastBrowser extends StatelessWidget {
     );
   }
 
-  _Cover? _urlCover(String? url) =>
-      url == null ? null : _Cover(url, () async => coverProvider(url));
+  Cover? _urlCover(String? url) =>
+      url == null ? null : Cover(url, () async => coverProvider(url));
 
   /// The picture of the podcast [name]: the one most of its episodes have.
   String? _podcastCover(String? name) {
@@ -395,8 +417,8 @@ class _PodcastBrowser extends StatelessWidget {
 }
 
 /// What the details panel says of an episode or a podcast.
-class _Details {
-  const _Details({
+class Details {
+  const Details({
     required this.title,
     required this.meta,
     required this.text,
@@ -419,13 +441,13 @@ class _Details {
   final String? text;
 
   /// Its picture, if it has one.
-  final _Cover? cover;
+  final Cover? cover;
 }
 
 /// A picture to show: [key] names it (a different key is a different
 /// picture), [load] fetches it, null when it can't be.
-class _Cover {
-  const _Cover(this.key, this.load);
+class Cover {
+  const Cover(this.key, this.load);
 
   final String key;
   final Future<ImageProvider?> Function() load;
@@ -435,8 +457,8 @@ class _Cover {
 /// [_coverWidth] wide in its own shape (up to half the pane), what is known
 /// of the episode or podcast on the right, and a heading that folds it away.
 /// Without a picture, or when it can't be loaded, only the text shows.
-class _DetailsPanel extends StatefulWidget {
-  const _DetailsPanel({
+class DetailsPanel extends StatefulWidget {
+  const DetailsPanel({
     required this.details,
     required this.colors,
     required this.label,
@@ -456,7 +478,7 @@ class _DetailsPanel extends StatefulWidget {
   /// the one under the library.
   final bool inSheet;
 
-  final _Details details;
+  final Details details;
 
   /// Called with a time in the text that was clicked.
   final ValueChanged<Duration>? onSeek;
@@ -488,14 +510,14 @@ class _DetailsPanel extends StatefulWidget {
   static const double minHeight = 96;
 
   @override
-  State<_DetailsPanel> createState() => _DetailsPanelState();
+  State<DetailsPanel> createState() => DetailsPanelState();
 }
 
-class _DetailsPanelState extends State<_DetailsPanel> {
-  bool _failed = false;
+class DetailsPanelState extends State<DetailsPanel> {
+  bool coverFailed = false;
 
   /// The picture, once it has been loaded.
-  ImageProvider? _image;
+  ImageProvider? coverImage;
 
   @override
   void initState() {
@@ -504,8 +526,8 @@ class _DetailsPanelState extends State<_DetailsPanel> {
   }
 
   /// The picture could not be shown.
-  void _markFailed() {
-    if (mounted) setState(() => _failed = true);
+  void markCoverFailed() {
+    if (mounted) setState(() => coverFailed = true);
   }
 
   Future<void> _load() async {
@@ -513,7 +535,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
     try {
       final image = await widget.details.cover?.load();
       if (mounted && key == widget.details.cover?.key) {
-        setState(() => _image = image);
+        setState(() => coverImage = image);
       }
     } on Object catch (error) {
       Arcane.log(
@@ -528,21 +550,21 @@ class _DetailsPanelState extends State<_DetailsPanel> {
   @override
   Widget build(BuildContext context) {
     // A phone has no room for it under the library: a bar opens it in a sheet.
-    if (!widget.inSheet && (_Touch.maybeOf(context)?.compact ?? false)) {
-      return _DetailsBar(panel: widget);
+    if (!widget.inSheet && (Touch.maybeOf(context)?.compact ?? false)) {
+      return DetailsBar(panel: widget);
     }
-    if (widget.inSheet) return _sheetBody();
+    if (widget.inSheet) return sheetBody();
     final colors = widget.colors;
     final details = widget.details;
-    final image = _image;
-    final cover = image != null && !_failed;
+    final image = coverImage;
+    final cover = image != null && !coverFailed;
     TextStyle style({bool bold = false}) => TextStyle(
       color: colors.normal,
       fontSize: 11,
       fontWeight: bold ? FontWeight.bold : null,
     );
     // The most it can grow: it and the lists above share the pane.
-    final most = max(0.0, widget.totalMax - _DetailsPanel.minHeight);
+    final most = max(0.0, widget.totalMax - DetailsPanel.minHeight);
     final extra = widget.extra.clamp(0.0, most);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -551,11 +573,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
         // The top edge: dragged up the panel is taller, back down it is
         // never shorter than it usually is.
         if (!widget.collapsed)
-          _HorizontalDivider(
+          HorizontalDivider(
             color: colors.normal.withAlpha(90),
             onDrag: (dy) => widget.onGrow(-dy, most),
           ),
-        _Tap(
+        Tap(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onToggle,
           child: DecoratedBox(
@@ -567,11 +589,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 3,
-                vertical: _Touch.of(context) ? 6 : 1,
+                vertical: Touch.of(context) ? 6 : 1,
               ),
               child: Row(
                 children: [
-                  _Disclosure(
+                  Disclosure(
                     open: !widget.collapsed,
                     color: style().color ?? colors.normal,
                   ),
@@ -592,7 +614,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
         // pane; kept laid out while folded, so the picture stays loaded.
         ClipRect(
           child: AnimatedAlign(
-            duration: _DetailsPanel.slide,
+            duration: DetailsPanel.slide,
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
             heightFactor: widget.collapsed ? 0 : 1,
@@ -611,11 +633,11 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                       alignment: Alignment.topLeft,
                       heightFactor: 1,
                       child: SizedBox(
-                        width: cover ? _DetailsPanel.coverWidth : 0,
+                        width: cover ? DetailsPanel.coverWidth : 0,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             minHeight: min(
-                              _DetailsPanel.minHeight,
+                              DetailsPanel.minHeight,
                               widget.maxHeight,
                             ),
                             maxHeight: widget.maxHeight,
@@ -642,7 +664,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                                                 .addPostFrameCallback((_) {
                                                   if (mounted) {
                                                     setState(
-                                                      () => _failed = true,
+                                                      () => coverFailed = true,
                                                     );
                                                   }
                                                 });
@@ -656,7 +678,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                       ),
                     ),
                     Positioned(
-                      left: cover ? _DetailsPanel.coverWidth : 0,
+                      left: cover ? DetailsPanel.coverWidth : 0,
                       right: 0,
                       top: 0,
                       bottom: -extra,
@@ -673,7 +695,7 @@ class _DetailsPanelState extends State<_DetailsPanel> {
                               DescriptionText(
                                 text: text,
                                 style: style(),
-                                linkColor: _linkColor(colors),
+                                linkColor: libraryLinkColor(colors),
                                 selectionColor: colors.selectedBg.withAlpha(
                                   160,
                                 ),
@@ -699,30 +721,30 @@ class _DetailsPanelState extends State<_DetailsPanel> {
 /// How wide [column] is: as the user dragged it, else its usual width; null
 /// for the title when it was never dragged, which takes what the others
 /// leave.
-double? _widthOf(Map<LibraryColumn, double> widths, LibraryColumn column) =>
+double? widthOf(Map<LibraryColumn, double> widths, LibraryColumn column) =>
     widths[column] ?? column.width;
 
-/// The least width of the episode list: the title gets [_titleMinWidth]
+/// The least width of the episode list: the title gets [titleMinWidth]
 /// beside the other columns unless it was dragged to a width; narrower, the
 /// list scrolls sideways.
-double _episodesMinWidth(
+double episodesMinWidth(
   List<LibraryColumn> columns,
   Map<LibraryColumn, double> widths,
 ) =>
     columns.fold(
       0.0,
-      (sum, c) => sum + (_widthOf(widths, c) ?? _titleMinWidth),
+      (sum, c) => sum + (widthOf(widths, c) ?? titleMinWidth),
     ) +
     6;
 
 /// How narrow a column can be dragged.
-const double _columnMinWidth = 24;
+const double columnMinWidth = 24;
 
 /// The space either side of a cell's text, which sets the columns a little
 /// apart.
-const double _cellGap = 3;
+const double cellGap = 3;
 
 /// The height of the headings row.
-const double _headerHeight = 16;
+const double libraryHeaderHeight = 16;
 
-const double _titleMinWidth = 160;
+const double titleMinWidth = 160;

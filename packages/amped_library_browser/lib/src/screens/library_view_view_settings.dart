@@ -1,9 +1,17 @@
-part of "library_view.dart";
+import "dart:math";
+
+import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
+
+import "library_view.dart";
+import "library_view_podcast.dart";
+import "library_view_split.dart";
+import "library_view_toolbar.dart";
 
 /// How the Media Library is sorted, laid out and filtered, and the widths the
 /// user dragged things to: what it hands to the app to remember.
-class _ViewSettings {
-  _ViewSettings({required this.changed, required this.remember});
+class ViewSettings {
+  ViewSettings({required this.changed, required this.remember});
 
   /// Runs a change to the settings and draws again.
   final void Function(VoidCallback change) changed;
@@ -21,7 +29,7 @@ class _ViewSettings {
 
   /// How each split panel is sorted, by the panel's name, and how the width is
   /// shared among the panels of each split layout ("music", "books").
-  Map<String, _PanelSort> panelSorts = {};
+  Map<String, PanelSort> panelSorts = {};
   Map<String, List<double>> splitShares = {};
 
   /// The columns of the parts of audiobooks, in order, and how they are sorted
@@ -73,7 +81,7 @@ class _ViewSettings {
   double detailsExtra = 0;
 
   /// The artists pane's width, dragged with the divider.
-  double browserWidth = _LibraryViewState._minPaneWidth;
+  double browserWidth = LibraryViewState.minPaneWidth;
 
   /// Sorts by [column]; again on the same column reverses the order.
   void sortBy(LibraryColumn column) => changed(() {
@@ -163,7 +171,7 @@ class _ViewSettings {
   void sortPanel(String panel, int column) => changed(() {
     panelSorts = {
       ...panelSorts,
-      panel: (panelSorts[panel] ?? _PanelSort.byName).click(
+      panel: (panelSorts[panel] ?? PanelSort.byName).click(
         column,
       ),
     };
@@ -183,7 +191,7 @@ class _ViewSettings {
   ) {
     if (width <= 0) return;
     final shares = [
-      ..._SplitPanels.sharesOf(splitShares[key], count),
+      ...SplitPanels.sharesOf(splitShares[key], count),
     ];
     final pair = shares[divider] + shares[divider + 1];
     // Neither keeps less than its least (if both cannot, the split stays).
@@ -214,7 +222,7 @@ class _ViewSettings {
   void resizeColumn(LibraryColumn column, double width) => changed(() {
     columnWidths = {
       ...columnWidths,
-      column: width.clamp(_columnMinWidth, 800.0),
+      column: width.clamp(columnMinWidth, 800.0),
     };
     remember();
   });

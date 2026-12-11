@@ -1,9 +1,28 @@
-part of "library_view.dart";
+import "dart:async";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+import "package:window_dock/window_dock.dart";
+
+import "../widgets/cover_grid.dart";
+
+import "library_view.dart";
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_compact.dart";
+import "library_view_music_body.dart";
+import "library_view_panels.dart";
+import "library_view_picks.dart";
+import "library_view_split.dart";
+import "library_view_tracks.dart";
+import "library_view_view_settings.dart";
 
 /// What the layouts of the music, movie and show panes ask of the Media
 /// Library window besides what they are given: how it is set up, what is
 /// picked, and the covers and panels it draws for them.
-abstract interface class _LayoutHost {
+abstract interface class LayoutHost {
   LibraryView get view;
   PlEditConfig get colors;
   ClassicSkinData? get skin;
@@ -37,7 +56,7 @@ abstract interface class _LayoutHost {
   FocusNode get queryFocus;
 
   /// The table of the episodes, which the arrow keys scroll.
-  GlobalKey<_TrackTableState> get podcastTable;
+  GlobalKey<TrackTableState> get podcastTable;
 
   /// The widths of the columns, as shown.
   Map<LibraryColumn, double> get widths;
@@ -86,7 +105,7 @@ abstract interface class _LayoutHost {
   ScrollController get compactScroll;
 
   /// The table of music tracks, which the arrow keys scroll.
-  GlobalKey<_TrackTableState> get musicTable;
+  GlobalKey<TrackTableState> get musicTable;
 
   /// Leaves out what was watched, or not.
   void setHideWatched(bool hide);
@@ -97,12 +116,12 @@ abstract interface class _LayoutHost {
   /// Lays music, movies or shows out as [layout].
   void setLayout(MusicLayout layout);
 
-  _Picks get picks;
-  _Panels get panels;
+  Picks get picks;
+  Panels get panels;
 
   /// How the view is sorted, laid out and filtered, including how the split
   /// layout shares its room.
-  _ViewSettings get viewSettings;
+  ViewSettings get viewSettings;
 
   /// The size of the covers of [kind], or [fallback] when never changed.
   double coverSize(String kind, double fallback);
@@ -149,199 +168,12 @@ abstract interface class _LayoutHost {
   void dragBrowser(double dx, double widest);
 }
 
-/// The Media Library window, as the layouts see it.
-class _StateHost implements _LayoutHost {
-  _StateHost(this._state);
-
-  final _LibraryViewState _state;
-
-  @override
-  LibraryView get view => _state.widget;
-  @override
-  PlEditConfig get colors => _state.widget.colors;
-  @override
-  ClassicSkinData? get skin => _state.widget.skin;
-  @override
-  AppLocalizations get localizations => _state.widget.localizations;
-  @override
-  bool get sourcesOnTop => _state.widget.sourcesOnTop;
-  @override
-  void Function(List<String> paths) get onContextMenu =>
-      _state.widget.onContextMenu;
-
-  @override
-  void update(VoidCallback change) => _state._update(change);
-  @override
-  List<String> get navPaths => _state._navPaths;
-  @override
-  set navPaths(List<String> paths) => _state._navPaths = paths;
-  @override
-  ScrollController get playlistScroll => _state._playlistScroll;
-  @override
-  void trackMenu(
-    String path,
-    List<String> paths, [
-    void Function(List<String> picked)? show,
-  ]) => _state._trackMenu(path, paths, show);
-  @override
-  List<PlayRow> statRows(PlayList list) => _state._statRows(list);
-
-  @override
-  TextEditingController get query => _state._query;
-  @override
-  FocusNode get queryFocus => _state._queryFocus;
-  @override
-  GlobalKey<_TrackTableState> get podcastTable => _state._podcastTable;
-  @override
-  Map<LibraryColumn, double> get widths => _state._widths;
-  @override
-  int ratingOf(TrackTags track) => _state._ratingOf(track);
-  @override
-  String emptyText(LibrarySource? source) => _state._emptyText(source);
-  @override
-  void panelMenu(String panel, String name, List<TrackTags> all) =>
-      _state._panelMenu(panel, name, all);
-  @override
-  void setBookLayout(MusicLayout layout) => _state._setBookLayout(layout);
-  @override
-  List<NativeMenuItem> sortChoices(
-    List<LibraryColumn> columns,
-    LibraryColumn? sorted,
-    bool ascending,
-    ValueChanged<LibraryColumn> onSort, {
-    bool music = false,
-    bool audiobooks = false,
-    bool arrow = true,
-  }) => _state._sortChoices(
-    columns,
-    sorted,
-    ascending,
-    onSort,
-    music: music,
-    audiobooks: audiobooks,
-    arrow: arrow,
-  );
-  @override
-  Widget sortButton(
-    List<LibraryColumn> columns,
-    LibraryColumn? sorted,
-    bool ascending,
-    ValueChanged<LibraryColumn> onSort, {
-    bool music = false,
-    bool audiobooks = false,
-  }) => _state._sortButton(
-    columns,
-    sorted,
-    ascending,
-    onSort,
-    music: music,
-    audiobooks: audiobooks,
-  );
-  @override
-  List<Widget> tools(Widget sort) => _state._tools(sort);
-
-  @override
-  Timer? get cancelPrompt => _state._cancelPrompt;
-  @override
-  ScrollController get compactScroll => _state._compactScroll;
-  @override
-  GlobalKey<_TrackTableState> get musicTable => _state._musicTable;
-  @override
-  void setHideWatched(bool hide) => _state._setHideWatched(hide);
-  @override
-  void setVideoFilter(VideoFilter filter) => _state._setVideoFilter(filter);
-  @override
-  void setLayout(MusicLayout layout) => _state._setLayout(layout);
-
-  @override
-  _Picks get picks => _state._picks;
-  @override
-  _Panels get panels => _state._panels;
-
-  @override
-  _ViewSettings get viewSettings => _state._viewSettings;
-
-  @override
-  double coverSize(String kind, double fallback) =>
-      _state._coverSize(kind, fallback);
-  @override
-  Widget coverGrid(
-    List<CoverItem> items,
-    PlEditConfig colors, {
-    String id = "covers",
-    double tileWidth = CoverGrid.defaultTileWidth,
-  }) => _state._coverGrid(items, colors, id: id, tileWidth: tileWidth);
-  @override
-  Widget coverColumns(
-    List<Widget?> all,
-    PlEditConfig colors, {
-    List<int>? flex,
-    List<String>? labels,
-  }) => _state._coverColumns(all, colors, flex: flex, labels: labels);
-  @override
-  Widget? albumGrid(
-    PlEditConfig colors, {
-    required List<TrackTags> all,
-    required bool shows,
-    required String id,
-    required double size,
-  }) => _state._albumGrid(colors, all: all, shows: shows, id: id, size: size);
-  @override
-  List<CoverItem> artistTiles(List<TrackTags> all, {required bool shows}) =>
-      _state._artistTiles(all, shows: shows);
-  @override
-  List<CoverItem> episodeTiles(List<TrackTags> tracks, List<String> paths) =>
-      _state._episodeTiles(tracks, paths);
-  @override
-  List<CoverItem> coverItems(
-    List<TrackTags> all,
-    List<String> paths, {
-    required bool books,
-    required bool podcasts,
-    required bool movies,
-    required bool shows,
-  }) => _state._coverItems(
-    all,
-    paths,
-    books: books,
-    podcasts: podcasts,
-    movies: movies,
-    shows: shows,
-  );
-  @override
-  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
-      _state._paged(colors, pages, labels);
-
-  @override
-  String pickedOr(Set<String> picked, String all) =>
-      _state._pickedOr(picked, all);
-
-  @override
-  void showTracks() => _state._showTracks();
-  @override
-  void nextBrowsePage() => _state._browsePage.advance();
-
-  @override
-  void dragBrowser(double dx, double widest) => _state._update(() {
-    // From the width as it is now: several moves can arrive before the next
-    // build.
-    _state._viewSettings.browserWidth =
-        (_state._viewSettings.browserWidth.clamp(
-                  _LibraryViewState._minPaneWidth,
-                  widest,
-                ) +
-                dx)
-            .clamp(_LibraryViewState._minPaneWidth, widest);
-    _state._remember();
-  });
-}
-
 /// The drill-down: artists, then albums, then tracks.
-class _DrillLayout extends StatelessWidget {
-  const _DrillLayout({required this.host, required this.kit});
+class DrillLayout extends StatelessWidget {
+  const DrillLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {
@@ -357,7 +189,7 @@ class _DrillLayout extends StatelessWidget {
     return host.coverColumns(
       [
         drillPane("artists", [
-          _BrowserRow(
+          BrowserRow(
             host.localizations.mlAllArtists,
             0,
             host.picks.artists.isEmpty,
@@ -367,7 +199,7 @@ class _DrillLayout extends StatelessWidget {
             },
           ),
           for (final name in drillArtists)
-            _BrowserRow(
+            BrowserRow(
               name,
               0,
               host.picks.artists.contains(name),
@@ -391,7 +223,7 @@ class _DrillLayout extends StatelessWidget {
         ]),
         if (drillHasAlbums)
           drillPane("albums", [
-            _BrowserRow(
+            BrowserRow(
               host.localizations.mlAllAlbums,
               0,
               host.picks.albums.isEmpty,
@@ -401,7 +233,7 @@ class _DrillLayout extends StatelessWidget {
               },
             ),
             for (final title in drillAlbums.toSet())
-              _BrowserRow(
+              BrowserRow(
                 title,
                 0,
                 host.picks.albums.contains(title),
@@ -455,11 +287,11 @@ class _DrillLayout extends StatelessWidget {
 }
 
 /// One list of artists and albums beside the tracks.
-class _BrowserLayout extends StatelessWidget {
-  const _BrowserLayout({required this.host, required this.kit});
+class BrowserLayout extends StatelessWidget {
+  const BrowserLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {
@@ -470,7 +302,7 @@ class _BrowserLayout extends StatelessWidget {
     final browserWidth = kit.browserWidth;
     final content = kit.content;
     final browserPane = kit.browserPane;
-    return host.sourcesOnTop && constraints.maxWidth < _pagedBelow
+    return host.sourcesOnTop && constraints.maxWidth < pagedBelow
         ? host.paged(
             colors,
             [browserPane, content],
@@ -494,7 +326,7 @@ class _BrowserLayout extends StatelessWidget {
                 width: browserWidth,
                 child: browserPane,
               ),
-              _PaneDivider(
+              PaneDivider(
                 color: colors.normal.withAlpha(
                   90,
                 ),
@@ -507,11 +339,11 @@ class _BrowserLayout extends StatelessWidget {
 }
 
 /// Panels of the library's groups above the tracks.
-class _SplitLayout extends StatelessWidget {
-  const _SplitLayout({required this.host, required this.kit});
+class SplitLayout extends StatelessWidget {
+  const SplitLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {
@@ -519,7 +351,7 @@ class _SplitLayout extends StatelessWidget {
     final isMovies = kit.rows.isMovies;
     final content = kit.content;
     final splitPanels = kit.splitPanels;
-    return _SplitPanels(
+    return SplitPanels(
       skin: host.skin,
       colors: colors,
       panels: splitPanels!,
@@ -545,11 +377,11 @@ class _SplitLayout extends StatelessWidget {
 }
 
 /// Movie panels over a grid of covers.
-class _MovieCoversLayout extends StatelessWidget {
-  const _MovieCoversLayout({required this.host, required this.kit});
+class MovieCoversLayout extends StatelessWidget {
+  const MovieCoversLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {
@@ -557,7 +389,7 @@ class _MovieCoversLayout extends StatelessWidget {
     final tracks = kit.rows.tracks;
     final paths = kit.rows.paths;
     final splitPanels = kit.splitPanels;
-    return _SplitPanels(
+    return SplitPanels(
       skin: host.skin,
       colors: colors,
       panels: splitPanels!,
@@ -602,11 +434,11 @@ class _MovieCoversLayout extends StatelessWidget {
 }
 
 /// Covers of shows, seasons and episodes.
-class _ShowCoversLayout extends StatelessWidget {
-  const _ShowCoversLayout({required this.host, required this.kit});
+class ShowCoversLayout extends StatelessWidget {
+  const ShowCoversLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {
@@ -663,11 +495,11 @@ class _ShowCoversLayout extends StatelessWidget {
 }
 
 /// Covers of artists and albums beside the tracks.
-class _MusicCoversLayout extends StatelessWidget {
-  const _MusicCoversLayout({required this.host, required this.kit});
+class MusicCoversLayout extends StatelessWidget {
+  const MusicCoversLayout({super.key, required this.host, required this.kit});
 
-  final _LayoutHost host;
-  final _PaneKit kit;
+  final LayoutHost host;
+  final PaneKit kit;
 
   @override
   Widget build(BuildContext context) {

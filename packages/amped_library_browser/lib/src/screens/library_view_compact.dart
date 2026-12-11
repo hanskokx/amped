@@ -1,4 +1,30 @@
-part of "library_view.dart";
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart"
+    show
+        Icons,
+        Material,
+        MaterialLocalizations,
+        Switch,
+        TimeOfDay,
+        showModalBottomSheet;
+import "package:window_dock/window_dock.dart";
+
+import "../widgets/cover_grid.dart";
+import "../widgets/description_text.dart";
+
+import "library_view.dart";
+import "library_view_chrome.dart";
+import "library_view_controls.dart";
+import "library_view_podcast.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
+import "library_view_tracks.dart";
 
 /// What a phone's library has over the tablet's: bigger targets, and the
 /// layout, sort and filters behind one View button, in a sheet with words
@@ -6,22 +32,22 @@ part of "library_view.dart";
 /// ([LibraryView.sourcesOnTop]), so a window that grows or shrinks across the
 /// breakpoint changes layout with its state (source, search, sort, layout,
 /// selection) kept, the same view building both.
-const double _compactTarget = 48;
+const double compactTarget = 48;
 
 /// The height of the search bar above a library (the playlist's), and of the
 /// buttons beside it, which are as tall, and as wide (a square) for those
 /// with only an icon, with their icons in proportion.
-const double _barHeight = 31;
-const double _barButtonHeight = _barHeight;
-const double _barButtonWidth = _barHeight;
-const double _barIconSize = 20;
+const double barHeight = 31;
+const double barButtonHeight = barHeight;
+const double barButtonWidth = barHeight;
+const double barIconSize = 20;
 
 /// How much the corners of the bar's controls are rounded.
-const BorderRadius _barRadius = BorderRadius.all(Radius.circular(3));
+const BorderRadius barRadius = BorderRadius.all(Radius.circular(3));
 
 /// What the View sheet holds, of the source shown.
-class _ViewSpec {
-  const _ViewSpec({
+class ViewSpec {
+  const ViewSpec({
     required this.localizations,
     required this.colors,
     this.layouts,
@@ -36,7 +62,7 @@ class _ViewSpec {
   final PlEditConfig colors;
 
   /// The layouts to pick from.
-  final _LayoutButtons? layouts;
+  final LayoutButtons? layouts;
 
   /// The columns to sort by, with the direction on the one sorted by.
   final List<NativeMenuItem> sortChoices;
@@ -45,7 +71,7 @@ class _ViewSpec {
   final Widget? filters;
 
   /// Filters that are switched on and off, as rows with a switch.
-  final List<_ViewToggle> toggles;
+  final List<ViewToggle> toggles;
 
   /// Which way the sort goes, and what reverses it: the icon across from the
   /// Sort by heading. Null where the source has no direction to flip.
@@ -54,7 +80,7 @@ class _ViewSpec {
 
   /// Opens the sheet from [context], which is in the touch library.
   Future<void> show(BuildContext context) {
-    final touch = _Touch.maybeOf(context);
+    final touch = Touch.maybeOf(context);
     final l = localizations;
     final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
     return showModalBottomSheet<void>(
@@ -102,7 +128,7 @@ class _ViewSpec {
                     layouts.forSheet(close),
                   ],
                   if (sortChoices.isNotEmpty) ...[
-                    _SortHeading(
+                    SortHeading(
                       colors: colors,
                       text: l.mlTouchViewSort,
                       ascending: sortAscending,
@@ -111,7 +137,7 @@ class _ViewSpec {
                       descendingLabel: l.mlTouchSortDescending,
                     ),
                     for (final choice in sortChoices)
-                      _SheetRow(
+                      SheetRow(
                         key: ValueKey("view-sort:${choice.label}"),
                         colors: colors,
                         label: choice.label,
@@ -125,7 +151,7 @@ class _ViewSpec {
                   if (filters != null || toggles.isNotEmpty)
                     heading(l.mlTouchViewFilters),
                   for (final toggle in toggles)
-                    _SheetSwitch(
+                    SheetSwitch(
                       key: ValueKey("view-toggle:${toggle.label}"),
                       colors: colors,
                       toggle: toggle,
@@ -152,7 +178,7 @@ class _ViewSpec {
           ),
         );
         if (touch == null) return content;
-        return _Touch(
+        return Touch(
           short: touch.short,
           selecting: touch.selecting,
           onSelecting: touch.onSelecting,
@@ -167,8 +193,8 @@ class _ViewSpec {
 }
 
 /// A filter of the View sheet that is on or off.
-class _ViewToggle {
-  const _ViewToggle({
+class ViewToggle {
+  const ViewToggle({
     required this.label,
     required this.value,
     required this.onChanged,
@@ -180,8 +206,9 @@ class _ViewToggle {
 }
 
 /// The Sort by heading, with the icon across from it that reverses the sort.
-class _SortHeading extends StatefulWidget {
-  const _SortHeading({
+class SortHeading extends StatefulWidget {
+  const SortHeading({
+    super.key,
     required this.colors,
     required this.text,
     required this.ascendingLabel,
@@ -201,10 +228,10 @@ class _SortHeading extends StatefulWidget {
   final String descendingLabel;
 
   @override
-  State<_SortHeading> createState() => _SortHeadingState();
+  State<SortHeading> createState() => SortHeadingState();
 }
 
-class _SortHeadingState extends State<_SortHeading> {
+class SortHeadingState extends State<SortHeading> {
   late bool? _ascending = widget.ascending;
 
   @override
@@ -238,7 +265,7 @@ class _SortHeadingState extends State<_SortHeading> {
                   setState(() => _ascending = !ascending);
                 },
                 child: SizedBox.square(
-                  dimension: _compactTarget,
+                  dimension: compactTarget,
                   child: ExcludeSemantics(
                     child: Icon(
                       ascending ? Icons.arrow_upward : Icons.arrow_downward,
@@ -258,17 +285,17 @@ class _SortHeadingState extends State<_SortHeading> {
 }
 
 /// A row of the View sheet with a switch across from what it says.
-class _SheetSwitch extends StatefulWidget {
-  const _SheetSwitch({required this.colors, required this.toggle, super.key});
+class SheetSwitch extends StatefulWidget {
+  const SheetSwitch({required this.colors, required this.toggle, super.key});
 
   final PlEditConfig colors;
-  final _ViewToggle toggle;
+  final ViewToggle toggle;
 
   @override
-  State<_SheetSwitch> createState() => _SheetSwitchState();
+  State<SheetSwitch> createState() => SheetSwitchState();
 }
 
-class _SheetSwitchState extends State<_SheetSwitch> {
+class SheetSwitchState extends State<SheetSwitch> {
   late bool _value = widget.toggle.value;
 
   void _set(bool value) {
@@ -284,7 +311,7 @@ class _SheetSwitchState extends State<_SheetSwitch> {
         behavior: HitTestBehavior.opaque,
         onTap: () => _set(!_value),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _compactTarget),
+          constraints: const BoxConstraints(minHeight: compactTarget),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Row(
@@ -319,8 +346,8 @@ class _SheetSwitchState extends State<_SheetSwitch> {
 
 /// A row of the View sheet: an icon, what it says, and a tick when it is the
 /// choice made.
-class _SheetRow extends StatelessWidget {
-  const _SheetRow({
+class SheetRow extends StatelessWidget {
+  const SheetRow({
     required this.colors,
     required this.label,
     required this.onTap,
@@ -347,7 +374,7 @@ class _SheetRow extends StatelessWidget {
         child: ColoredBox(
           color: on ? colors.selectedBg : colors.normalBg,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _compactTarget),
+            constraints: const BoxConstraints(minHeight: compactTarget),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
@@ -383,18 +410,18 @@ class _SheetRow extends StatelessWidget {
 }
 
 /// The layouts as rows with their names, for the View sheet.
-Widget _layoutSheetRows(_LayoutButtons buttons) => _SheetLayouts(buttons);
+Widget layoutSheetRows(LayoutButtons buttons) => SheetLayouts(buttons);
 
-class _SheetLayouts extends StatefulWidget {
-  const _SheetLayouts(this.buttons);
+class SheetLayouts extends StatefulWidget {
+  const SheetLayouts(this.buttons, {super.key});
 
-  final _LayoutButtons buttons;
+  final LayoutButtons buttons;
 
   @override
-  State<_SheetLayouts> createState() => _SheetLayoutsState();
+  State<SheetLayouts> createState() => SheetLayoutsState();
 }
 
-class _SheetLayoutsState extends State<_SheetLayouts> {
+class SheetLayoutsState extends State<SheetLayouts> {
   /// The cover width while the slider is dragged: the sheet isn't rebuilt by
   /// the library meanwhile.
   double? _size;
@@ -414,11 +441,11 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
           MusicLayout.covers,
         ])
           if (b.layouts.contains(own)) ...[
-            _SheetRow(
+            SheetRow(
               key: ValueKey("view-layout:${own.name}"),
               colors: colors,
-              label: b._labelOf(own),
-              icon: _layoutIcons[own],
+              label: b.labelOf(own),
+              icon: layoutIcons[own],
               on: b.layout == own,
               onTap: () {
                 b.onLayout(own);
@@ -436,8 +463,8 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: SizedBox(
-                        height: _compactTarget,
-                        child: _SizeSlider(
+                        height: compactTarget,
+                        child: SizeSlider(
                           colors: colors,
                           value:
                               _size ??
@@ -462,7 +489,7 @@ class _SheetLayoutsState extends State<_SheetLayouts> {
 }
 
 /// The icon of each layout, in the buttons and in the View sheet.
-const _layoutIcons = {
+const layoutIcons = {
   MusicLayout.tracks: Icons.view_list,
   MusicLayout.drill: Icons.view_column,
   MusicLayout.browser: Icons.view_sidebar,
@@ -471,7 +498,7 @@ const _layoutIcons = {
 };
 
 /// The arrow of a column sorted ascending or descending.
-Widget _sortArrow(bool ascending, Color color, {double size = 11}) => Icon(
+Widget sortArrow(bool ascending, Color color, {double size = 11}) => Icon(
   ascending ? Icons.arrow_upward : Icons.arrow_downward,
   key: ValueKey(ascending ? "sort-arrow:up" : "sort-arrow:down"),
   size: size,
@@ -479,11 +506,11 @@ Widget _sortArrow(bool ascending, Color color, {double size = 11}) => Icon(
 );
 
 /// The View button, beside the search field.
-class _ViewButton extends StatelessWidget {
-  const _ViewButton({required this.colors, required this.spec});
+class ViewButton extends StatelessWidget {
+  const ViewButton({super.key, required this.colors, required this.spec});
 
   final PlEditConfig colors;
-  final _ViewSpec spec;
+  final ViewSpec spec;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -494,12 +521,12 @@ class _ViewButton extends StatelessWidget {
       onTap: () => unawaited(spec.show(context)),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: _barRadius,
+          borderRadius: barRadius,
           color: colors.normalBg,
           border: Border.all(color: colors.normal.withAlpha(140)),
         ),
         child: SizedBox(
-          height: _compactTarget,
+          height: compactTarget,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -528,13 +555,13 @@ class _ViewButton extends StatelessWidget {
 }
 
 /// How tall a phone's two-line row is, and in a short window.
-const double _compactRowHeight = 60;
-const double _compactShortRowHeight = 52;
+const double compactRowHeight = 60;
+const double compactShortRowHeight = 52;
 
 /// A date as the device writes it, such as `Jan 12, 2024`, and with
 /// [withTime] the hours and minutes too (in the device's 12 or 24 hour clock),
 /// if the date has a time of day. Without the device's formats: `2024-01-12`.
-String _deviceDate(
+String deviceDate(
   BuildContext context,
   DateTime? date, {
   bool withTime = false,
@@ -544,7 +571,7 @@ String _deviceDate(
     context,
     MaterialLocalizations,
   );
-  if (material == null) return _TrackItem.date(date);
+  if (material == null) return TrackItem.date(date);
   final local = date.toLocal();
   final day = material.formatShortDate(local);
   // A date alone (midnight, as feeds without a time give) has no time to show.
@@ -593,13 +620,13 @@ String _deviceDate(
         add(track.year?.toString());
       case LibraryColumn.published:
       case LibraryColumn.aired:
-        add(_deviceDate(context, track.published, withTime: true));
+        add(deviceDate(context, track.published, withTime: true));
       case LibraryColumn.added:
-        add(_deviceDate(context, track.added));
+        add(deviceDate(context, track.added));
       case LibraryColumn.lastWatched:
-        add(_deviceDate(context, track.lastWatched));
+        add(deviceDate(context, track.lastWatched));
       case LibraryColumn.length:
-        length = _TrackItem.time(track.duration);
+        length = TrackItem.time(track.duration);
       case LibraryColumn.progress:
         final fraction = track.progress;
         if (!filled && fraction != null && fraction > 0) {
@@ -607,7 +634,7 @@ String _deviceDate(
         }
       case LibraryColumn.rating:
         final stars =
-            _RatingScope.of(context)?.ratingOf(track.path) ?? track.rating ?? 0;
+            RatingScope.of(context)?.ratingOf(track.path) ?? track.rating ?? 0;
         if (stars > 0) add("★" * stars);
     }
   }
@@ -618,26 +645,26 @@ String _deviceDate(
 /// would have shown. While selecting, a box on the left says which are.
 /// Hands the compact rows below it a picture to show before each row, made
 /// from the row's track.
-class _RowCovers extends InheritedWidget {
-  const _RowCovers({required this.cover, required super.child});
+class RowCovers extends InheritedWidget {
+  const RowCovers({super.key, required this.cover, required super.child});
 
   final Widget Function(TrackTags track) cover;
 
   static Widget Function(TrackTags track)? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RowCovers>()?.cover;
+      context.dependOnInheritedWidgetOfExactType<RowCovers>()?.cover;
 
   @override
-  bool updateShouldNotify(_RowCovers old) => false;
+  bool updateShouldNotify(RowCovers old) => false;
 }
 
 /// How big the picture before a row is, and how rounded.
-const double _rowCoverSize = 44;
-const double _rowCoverRadius = 8;
+const double rowCoverSize = 44;
+const double rowCoverRadius = 8;
 
 /// The picture before a row: loaded when [load] gives it, with [icon] in its
 /// place until then, and where there is none.
-class _RowCover extends StatefulWidget {
-  const _RowCover({
+class RowCover extends StatefulWidget {
+  const RowCover({
     required this.colors,
     required this.icon,
     required this.load,
@@ -649,11 +676,11 @@ class _RowCover extends StatefulWidget {
   final Future<ImageProvider?> Function()? load;
 
   @override
-  State<_RowCover> createState() => _RowCoverState();
+  State<RowCover> createState() => RowCoverState();
 }
 
-class _RowCoverState extends State<_RowCover> {
-  ImageProvider? _image;
+class RowCoverState extends State<RowCover> {
+  ImageProvider? coverImage;
 
   @override
   void initState() {
@@ -663,17 +690,17 @@ class _RowCoverState extends State<_RowCover> {
 
   Future<void> _load() async {
     final image = await widget.load?.call();
-    if (mounted && image != null) setState(() => _image = image);
+    if (mounted && image != null) setState(() => coverImage = image);
   }
 
   @override
   Widget build(BuildContext context) {
-    final image = _image;
+    final image = coverImage;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(_rowCoverRadius),
+        borderRadius: BorderRadius.circular(rowCoverRadius),
         child: SizedBox.square(
-          dimension: _rowCoverSize,
+          dimension: rowCoverSize,
           child: image == null
               ? ColoredBox(
                   color: widget.colors.normal.withAlpha(30),
@@ -696,8 +723,9 @@ class _RowCoverState extends State<_RowCover> {
   }
 }
 
-class _CompactTrackRow extends StatelessWidget {
-  const _CompactTrackRow({
+class CompactTrackRow extends StatelessWidget {
+  const CompactTrackRow({
+    super.key,
     required this.track,
     required this.colors,
     required this.columns,
@@ -734,7 +762,7 @@ class _CompactTrackRow extends StatelessWidget {
       filled: progress != null,
     );
     final dim = color.withAlpha(selected ? 210 : 170);
-    return _Tap(
+    return Tap(
       behavior: HitTestBehavior.opaque,
       onTap: onSelect,
       onDoubleTap: onPlay,
@@ -787,7 +815,7 @@ class _CompactTrackRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                   ],
-                  if (_RowCovers.maybeOf(context)?.call(track)
+                  if (RowCovers.maybeOf(context)?.call(track)
                       case final cover?) ...[
                     cover,
                     const SizedBox(width: 10),
@@ -798,7 +826,7 @@ class _CompactTrackRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          track.title ?? _TrackItem.label(track),
+                          track.title ?? TrackItem.label(track),
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
@@ -857,14 +885,14 @@ class _CompactTrackRow extends StatelessWidget {
 /// The strip under the library on a phone: how many are listed or selected,
 /// and 48 point buttons. While selecting, the first button is Done and there
 /// is one that selects all.
-Widget _compactStatusRow(_StatusRow row, _Touch touch) =>
-    _CompactStatusRow(row: row, touch: touch);
+Widget compactStatusRow(StatusRow row, Touch touch) =>
+    CompactStatusRow(row: row, touch: touch);
 
-class _CompactStatusRow extends StatelessWidget {
-  const _CompactStatusRow({required this.row, required this.touch});
+class CompactStatusRow extends StatelessWidget {
+  const CompactStatusRow({super.key, required this.row, required this.touch});
 
-  final _StatusRow row;
-  final _Touch touch;
+  final StatusRow row;
+  final Touch touch;
 
   @override
   Widget build(BuildContext context) {
@@ -892,7 +920,7 @@ class _CompactStatusRow extends StatelessWidget {
             opacity: enabled ? 1 : 0.4,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: _barRadius,
+                borderRadius: barRadius,
                 color: primary ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(primary ? 200 : 90),
@@ -900,12 +928,12 @@ class _CompactStatusRow extends StatelessWidget {
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
-                  minWidth: _compactTarget,
-                  minHeight: _compactTarget,
+                  minWidth: compactTarget,
+                  minHeight: compactTarget,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: _TouchStatusRow._statusButtonPadding,
+                    horizontal: TouchStatusRow.statusButtonPadding,
                   ),
                   child: Center(
                     widthFactor: 1,
@@ -1012,10 +1040,10 @@ class _CompactStatusRow extends StatelessWidget {
 
 /// What a phone has in place of the Details panel under the library: a bar
 /// with the title of what is selected, which opens the details in a sheet.
-class _DetailsBar extends StatelessWidget {
-  const _DetailsBar({required this.panel});
+class DetailsBar extends StatelessWidget {
+  const DetailsBar({super.key, required this.panel});
 
-  final _DetailsPanel panel;
+  final DetailsPanel panel;
 
   @override
   Widget build(BuildContext context) {
@@ -1032,7 +1060,7 @@ class _DetailsBar extends StatelessWidget {
             border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
           ),
           child: SizedBox(
-            height: _compactTarget,
+            height: compactTarget,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
@@ -1079,7 +1107,7 @@ class _DetailsBar extends StatelessWidget {
   }
 
   Future<void> _show(BuildContext context) {
-    final touch = _Touch.maybeOf(context);
+    final touch = Touch.maybeOf(context);
     final colors = panel.colors;
     final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
     return showModalBottomSheet<void>(
@@ -1099,7 +1127,7 @@ class _DetailsBar extends StatelessWidget {
               constraints: BoxConstraints(maxHeight: height),
               child: Padding(
                 padding: EdgeInsets.zero,
-                child: _DetailsPanel(
+                child: DetailsPanel(
                   key: ValueKey(panel.details.cover?.key),
                   inSheet: true,
                   details: panel.details,
@@ -1119,7 +1147,7 @@ class _DetailsBar extends StatelessWidget {
           ),
         );
         if (touch == null) return content;
-        return _Touch(
+        return Touch(
           short: touch.short,
           selecting: touch.selecting,
           onSelecting: touch.onSelecting,
@@ -1134,12 +1162,12 @@ class _DetailsBar extends StatelessWidget {
 }
 
 /// The body of the Details sheet.
-extension on _DetailsPanelState {
-  Widget _sheetBody() {
+extension DetailsSheetBody on DetailsPanelState {
+  Widget sheetBody() {
     final colors = widget.colors;
     final details = widget.details;
-    final image = _image;
-    final cover = image != null && !_failed;
+    final image = coverImage;
+    final cover = image != null && !coverFailed;
     TextStyle style({bool bold = false, double size = 14}) => TextStyle(
       color: colors.normal,
       fontSize: size,
@@ -1181,7 +1209,7 @@ extension on _DetailsPanelState {
           button: true,
           label: widget.label,
           child: SizedBox(
-            height: _compactTarget,
+            height: compactTarget,
             child: Row(
               children: [
                 Expanded(
@@ -1196,7 +1224,7 @@ extension on _DetailsPanelState {
                 ExcludeSemantics(
                   child: SizedBox(
                     key: const ValueKey("library-details-close"),
-                    width: _compactTarget,
+                    width: compactTarget,
                     child: Center(
                       child: Icon(
                         Icons.keyboard_arrow_down,
@@ -1241,7 +1269,7 @@ extension on _DetailsPanelState {
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) {
                       WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _markFailed(),
+                        (_) => markCoverFailed(),
                       );
                       return const SizedBox.shrink();
                     },
@@ -1255,7 +1283,7 @@ extension on _DetailsPanelState {
             DescriptionText(
               text: text,
               style: style(),
-              linkColor: _linkColor(colors),
+              linkColor: libraryLinkColor(colors),
               selectionColor: colors.selectedBg.withAlpha(160),
               length: details.length,
               onSeek: widget.onSeek,
@@ -1269,12 +1297,12 @@ extension on _DetailsPanelState {
 
 /// Narrower than this, a phone's artists and albums are a page of their own
 /// beside the tracks, not a pane taking a third of the width.
-const double _pagedBelow = 600;
+const double pagedBelow = 600;
 
-/// Which page [_BrowsePages] shows, for what picks something there to turn it
+/// Which page [BrowsePages] shows, for what picks something there to turn it
 /// to the tracks.
-class _Pager {
-  _BrowsePagesState? _state;
+class Pager {
+  BrowsePagesState? _state;
 
   /// Turns to [page]: 0 the artists and albums, 1 the tracks.
   void show(int page) => _state?._settle(page);
@@ -1288,8 +1316,8 @@ class _Pager {
 /// scrollable: the tracks move between this and the side-by-side panes (their
 /// table keeps its state by a global key) and a scrollable parent they leave
 /// breaks the semantics of the table's own scrolling.
-class _BrowsePages extends StatefulWidget {
-  const _BrowsePages({
+class BrowsePages extends StatefulWidget {
+  const BrowsePages({
     required this.pager,
     required this.colors,
     required this.pages,
@@ -1297,7 +1325,7 @@ class _BrowsePages extends StatefulWidget {
     super.key,
   });
 
-  final _Pager pager;
+  final Pager pager;
   final PlEditConfig colors;
 
   /// The pages, the last of them the tracks, which it opens on.
@@ -1307,10 +1335,10 @@ class _BrowsePages extends StatefulWidget {
   final List<String> labels;
 
   @override
-  State<_BrowsePages> createState() => _BrowsePagesState();
+  State<BrowsePages> createState() => BrowsePagesState();
 }
 
-class _BrowsePagesState extends State<_BrowsePages>
+class BrowsePagesState extends State<BrowsePages>
     with SingleTickerProviderStateMixin {
   /// The page shown, 0 to 1, between two while it moves.
   late final AnimationController _page = AnimationController.unbounded(
@@ -1325,7 +1353,7 @@ class _BrowsePagesState extends State<_BrowsePages>
   }
 
   @override
-  void didUpdateWidget(_BrowsePages old) {
+  void didUpdateWidget(BrowsePages old) {
     super.didUpdateWidget(old);
     widget.pager._state = this;
     // A page gone (the albums, with one album) leaves the last one shown.
@@ -1449,7 +1477,7 @@ class _BrowsePagesState extends State<_BrowsePages>
               ),
             ),
             child: SizedBox(
-              height: _compactTarget,
+              height: compactTarget,
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),

@@ -1,10 +1,16 @@
-part of "library_view.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+
+import "library_view_browser.dart";
+import "library_view_chrome.dart";
+import "library_view_layouts.dart";
+import "library_view_tracks.dart";
 
 /// The tracks of a saved [playlist], in the frame of the source's view.
-class _PlaylistBody extends StatelessWidget {
-  const _PlaylistBody({required this.host, required this.playlist});
+class PlaylistBody extends StatelessWidget {
+  const PlaylistBody({super.key, required this.host, required this.playlist});
 
-  final _LayoutHost host;
+  final LayoutHost host;
 
   /// The saved playlist shown.
   final SavedPlaylist playlist;
@@ -41,7 +47,7 @@ class _PlaylistBody extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: _TrackList(
+          child: TrackList(
             controller: host.playlistScroll,
             skin: view.skin,
             tracks: tracks,
@@ -69,7 +75,7 @@ class _PlaylistBody extends StatelessWidget {
                 view.onMoveInPlaylist?.call(playlist.id, indices, to),
           ),
         ),
-        _StatusRow(
+        StatusRow(
           localizations: view.localizations,
           buttonBuilder: view.buttonBuilder,
           colors: colors,
@@ -100,10 +106,10 @@ class _PlaylistBody extends StatelessWidget {
 }
 
 /// A list of [list]'s rows, in the frame of the source's view.
-class _StatsBody extends StatelessWidget {
-  const _StatsBody({required this.host, required this.list});
+class StatsBody extends StatelessWidget {
+  const StatsBody({super.key, required this.host, required this.list});
 
-  final _LayoutHost host;
+  final LayoutHost host;
   final PlayList list;
 
   @override
@@ -137,16 +143,16 @@ class _StatsBody extends StatelessWidget {
                   padding: const EdgeInsets.all(6),
                   child: Text(texts.mlStatsNothingPlayed),
                 )
-              : _SkinList(
+              : SkinList(
                   skin: view.skin,
                   colors: colors,
                   itemCount: rows.length,
                   itemBuilder: (context, i) {
                     final row = rows[i];
                     final location = row.location;
-                    return _BrowserItem(
+                    return BrowserItem(
                       colors: colors,
-                      row: _BrowserRow(
+                      row: BrowserRow(
                         "${i + 1}. ${row.label}",
                         0,
                         location != null &&
@@ -167,7 +173,7 @@ class _StatsBody extends StatelessWidget {
                   },
                 ),
         ),
-        _StatusRow(
+        StatusRow(
           localizations: view.localizations,
           buttonBuilder: view.buttonBuilder,
           colors: colors,

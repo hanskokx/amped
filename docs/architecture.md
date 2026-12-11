@@ -213,17 +213,19 @@ The 9.2k-line `library_view.dart` is split into `part` files by concern
 (toolbar, split panels, controls, source browser, podcast details, track
 table, chrome, columns and layouts). What the user is doing in the window
 (selection, scroll, focus, search text) is still widget state in
-`_LibraryViewState` (about 0.75k lines), not Bloc state: it is short-lived and
-tied to the widget tree. What is picked lives in `_Picks`, the panels and their
-scrolling in `_Panels`, and the pane bodies, covers, sorting and key handling
-are extensions in parts of the same file. The drill-down, browser, split and
-cover layouts, the saved playlist and the statistics lists are widgets of their
-own (`_DrillLayout`, `_PlaylistBody` and the like) that ask the window for what
-they need through `_LayoutHost`. The settings live in `_ViewSettings`, which also sorts, moves and
-resizes them. The podcast body (`_PodcastBody`) and the music body (`_MusicBody`, with its
-panes, search row, track table and status row) are widgets too. What is left
-in the state class is the window's frame (the sources, the search request, the
-keys) and the parts are still private to the library. Making the parts public comes after.
+`LibraryViewState` (about 0.75k lines), not Bloc state: it is short-lived and
+tied to the widget tree. What is picked lives in `Picks`, the panels and their
+scrolling in `Panels`, and the sort, column, layout and filter settings in
+`ViewSettings`, which also changes them. Every body is a widget in a file of
+its own that asks the window for what it needs through the `LayoutHost`
+interface, which `StateHost` implements: `MusicBody` (with its compact view,
+search row, panes, track table and status row), `PodcastBody`, `PlaylistBody`,
+`StatsBody` and the drill-down, browser, split and cover layouts. They are
+libraries of the package, imported by each other, and the barrel exports only
+`LibraryView` and the column, layout and sort types. What stays in the state
+class is the window's frame (the sources, the search request, the keys), with
+covers, sorting, key handling and selection as extensions in parts of its
+file.
 
 ## Eighth to tenth features: video cast, system tray, playlist
 
@@ -599,7 +601,7 @@ unit tests only.
 ### Still open
 
 - Tests that belong to `amped_library` still sit in the app's `test/`.
-- `_LibraryViewState` is about 750 lines of state and the window's frame; every body is a widget that reaches it through `_LayoutHost`. The parts are still private `part` files of `library_view.dart`; making them public widgets of their own is what is left.
+- `LibraryViewState` is about 750 lines; every body is a widget of its own reaching it through `LayoutHost`. The widgets have no tests of their own yet: they run through the whole window.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the

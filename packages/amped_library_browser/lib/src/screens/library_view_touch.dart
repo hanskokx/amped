@@ -1,41 +1,55 @@
-part of "library_view.dart";
+import "dart:async";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
+
+import "library_view_chrome.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_podcast.dart";
+import "library_view_tracks.dart";
 
 /// What fingers need of the library: taller rows, bigger buttons, and the
 /// ways to select that a mouse has with Ctrl and Shift.
-const double _touchRowHeight = 32;
-const double _touchHeaderHeight = 30;
-const double _touchButtonHeight = 30;
+const double touchRowHeight = 32;
+const double touchHeaderHeight = 30;
+const double touchButtonHeight = 30;
 
 /// How much bigger than on the desktop the text is.
-const double _touchTextScale = 1.2;
+const double touchTextScale = 1.2;
 
 /// The widest the system's own text size makes it still bigger, so that the
 /// rows, which have a fixed height, keep holding it.
-const double _touchMaxSystemScale = 1.15;
+const double touchMaxSystemScale = 1.15;
 
 /// Room for five stars at the touch text size.
-const double _touchRatingWidth = 76;
+const double touchRatingWidth = 76;
 
 /// The least width of the source tree, and of a dragged divider's target.
-const double _touchMinTreeWidth = 150;
-const double _touchDividerWidth = 14;
+const double touchMinTreeWidth = 150;
+const double touchDividerWidth = 14;
 
 /// Shorter than this, there is no room for the details under the music.
-const double _touchDetailsBelow = 260;
+const double touchDetailsBelow = 260;
 
 /// Shorter than this (a window among others), the search field and the
 /// buttons share a line, and rows and bars are tighter.
-const double _touchShortBelow = 420;
-const double _shortRowHeight = 26;
-const double _shortHeaderHeight = 24;
-const double _shortTabHeight = 32;
-const double _shortOptionsHeight = 32;
-const double _shortDividerWidth = 10;
+const double touchShortBelow = 420;
+const double shortRowHeight = 26;
+const double shortHeaderHeight = 24;
+const double shortTabHeight = 32;
+const double shortOptionsHeight = 32;
+const double shortDividerWidth = 10;
 
 /// Tells the library's parts that they are touched, and what selecting by
 /// touch does.
-class _Touch extends InheritedWidget {
-  const _Touch({
+class Touch extends InheritedWidget {
+  const Touch({
+    super.key,
     required this.short,
     required this.selecting,
     required this.onSelecting,
@@ -62,44 +76,42 @@ class _Touch extends InheritedWidget {
   final VoidCallback onSelectAll;
 
   /// Null on the desktop.
-  static _Touch? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_Touch>();
+  static Touch? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Touch>();
 
   static bool of(BuildContext context) => maybeOf(context) != null;
 
   @override
-  bool updateShouldNotify(_Touch old) =>
+  bool updateShouldNotify(Touch old) =>
       old.selecting != selecting ||
       old.short != short ||
       old.compact != compact ||
       old.selectedCount != selectedCount;
 }
 
-double _rowHeightOf(BuildContext context) => switch (_Touch.maybeOf(context)) {
-  null => _SkinList.rowHeight,
-  _Touch(compact: true, short: true) => _compactShortRowHeight,
-  _Touch(compact: true) => _compactRowHeight,
-  _Touch(short: true) => _shortRowHeight,
-  _ => _touchRowHeight,
+double rowHeightOf(BuildContext context) => switch (Touch.maybeOf(context)) {
+  null => SkinList.rowHeight,
+  Touch(compact: true, short: true) => compactShortRowHeight,
+  Touch(compact: true) => compactRowHeight,
+  Touch(short: true) => shortRowHeight,
+  _ => touchRowHeight,
 };
 
-double _headerHeightOf(BuildContext context) =>
-    switch (_Touch.maybeOf(context)) {
-      null => _headerHeight,
-      _Touch(short: true) => _shortHeaderHeight,
-      _ => _touchHeaderHeight,
-    };
+double headerHeightOf(BuildContext context) => switch (Touch.maybeOf(context)) {
+  null => libraryHeaderHeight,
+  Touch(short: true) => shortHeaderHeight,
+  _ => touchHeaderHeight,
+};
 
-double _dividerWidthOf(BuildContext context) =>
-    switch (_Touch.maybeOf(context)) {
-      null => _PaneDivider.width,
-      _Touch(short: true) => _shortDividerWidth,
-      _ => _touchDividerWidth,
-    };
+double dividerWidthOf(BuildContext context) => switch (Touch.maybeOf(context)) {
+  null => PaneDivider.width,
+  Touch(short: true) => shortDividerWidth,
+  _ => touchDividerWidth,
+};
 
 /// A button of the library as fingers find it.
-class _TouchButton extends StatelessWidget {
-  const _TouchButton({
+class TouchButton extends StatelessWidget {
+  const TouchButton({
     required this.colors,
     required this.label,
     required this.onTap,
@@ -131,9 +143,9 @@ class _TouchButton extends StatelessWidget {
     final color = active ? colors.current : colors.normal;
     final height =
         this.height ??
-        ((_Touch.maybeOf(context)?.compact ?? false)
-            ? _compactTarget
-            : _touchButtonHeight);
+        ((Touch.maybeOf(context)?.compact ?? false)
+            ? compactTarget
+            : touchButtonHeight);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -145,7 +157,7 @@ class _TouchButton extends StatelessWidget {
         onTap: enabled ? onTap : null,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: _barRadius,
+            borderRadius: barRadius,
             color: active ? colors.selectedBg : colors.normalBg,
             border: Border.all(
               color: colors.normal.withAlpha(active ? 200 : 90),
@@ -184,51 +196,51 @@ class _TouchButton extends StatelessWidget {
 /// The bottom row by touch: what the desktop's has, and the switch that
 /// makes taps select several. It has no button to add with: the list of
 /// sources ends in rows that do.
-class _TouchStatusRow extends StatelessWidget {
-  const _TouchStatusRow({required this.row, required this.touch});
+class TouchStatusRow extends StatelessWidget {
+  const TouchStatusRow({super.key, required this.row, required this.touch});
 
-  final _StatusRow row;
-  final _Touch touch;
+  final StatusRow row;
+  final Touch touch;
 
   /// What the status keeps of the width, beside the buttons.
   static const double _statusWidth = 56;
 
   /// More than other buttons, which these are wider than tall by.
-  static const double _statusButtonPadding = 14;
+  static const double statusButtonPadding = 14;
 
   @override
   Widget build(BuildContext context) {
-    if (touch.compact) return _compactStatusRow(row, touch);
+    if (touch.compact) return compactStatusRow(row, touch);
     final l = row.localizations;
     final buttons = [
-      _TouchButton(
+      TouchButton(
         key: const ValueKey("library-select"),
-        padding: _statusButtonPadding,
+        padding: statusButtonPadding,
         colors: row.colors,
         label: l.mlTouchSelect,
         active: touch.selecting,
         onTap: touch.onSelecting,
       ),
       if (touch.selecting)
-        _TouchButton(
+        TouchButton(
           key: const ValueKey("library-select-all"),
-          padding: _statusButtonPadding,
+          padding: statusButtonPadding,
           colors: row.colors,
           label: l.mlTouchAll,
           semanticLabel: l.selectAll,
           onTap: touch.onSelectAll,
         ),
-      _TouchButton(
+      TouchButton(
         key: const ValueKey("library-enqueue"),
-        padding: _statusButtonPadding,
+        padding: statusButtonPadding,
         colors: row.colors,
         label: row.enqueueText,
         enabled: row.enabled,
         onTap: row.onEnqueue,
       ),
-      _TouchButton(
+      TouchButton(
         key: const ValueKey("library-play"),
-        padding: _statusButtonPadding,
+        padding: statusButtonPadding,
         colors: row.colors,
         label: row.playText,
         enabled: row.enabled,
@@ -268,7 +280,7 @@ class _TouchStatusRow extends StatelessWidget {
 }
 
 /// The icon of a section's tab.
-IconData _sectionIcon(LibrarySourceKind kind) => switch (kind) {
+IconData sectionIcon(LibrarySourceKind kind) => switch (kind) {
   LibrarySourceKind.local => Icons.library_music,
   LibrarySourceKind.videos => Icons.movie,
   LibrarySourceKind.remote => Icons.cloud,
@@ -279,22 +291,23 @@ IconData _sectionIcon(LibrarySourceKind kind) => switch (kind) {
 };
 
 /// The icon of a source that is of no server.
-IconData _sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
+IconData sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
     source.icon ??
     switch (source.playList) {
       PlayList.mostPlayed => Icons.trending_up,
       PlayList.recentlyPlayed => Icons.history,
       PlayList.videos => Icons.movie,
       PlayList.podcasts => Icons.podcasts,
-      null => _sectionIcon(kind),
+      null => sectionIcon(kind),
     };
 
 /// The tree of sources as fingers find it above the library: a tab for each
 /// section, and below them the sources of the open one, in a line that is
 /// swiped through. A tab goes back to the source last picked in it, or to its
 /// first. A long press on a source opens its menu, if it has one.
-class _SourceTabs extends StatefulWidget {
-  const _SourceTabs({
+class SourceTabs extends StatefulWidget {
+  const SourceTabs({
+    super.key,
     required this.colors,
     required this.localizations,
     required this.sections,
@@ -328,10 +341,10 @@ class _SourceTabs extends StatefulWidget {
   final VoidCallback? Function(LibrarySource source) sourceMenu;
 
   @override
-  State<_SourceTabs> createState() => _SourceTabsState();
+  State<SourceTabs> createState() => SourceTabsState();
 }
 
-class _SourceTabsState extends State<_SourceTabs> {
+class SourceTabsState extends State<SourceTabs> {
   final ScrollController _tabScroll = ScrollController();
   final ScrollController _optionScroll = ScrollController();
   final GlobalKey _openTab = GlobalKey();
@@ -347,7 +360,7 @@ class _SourceTabsState extends State<_SourceTabs> {
   (String, String)? _shown;
 
   @override
-  void didUpdateWidget(_SourceTabs old) {
+  void didUpdateWidget(SourceTabs old) {
     super.didUpdateWidget(old);
     if (old.selectedId != widget.selectedId) _opened = null;
   }
@@ -406,7 +419,7 @@ class _SourceTabsState extends State<_SourceTabs> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final touch = _Touch.maybeOf(context);
+    final touch = Touch.maybeOf(context);
     final short = touch?.short ?? false;
     final compact = touch?.compact ?? false;
     final open = _open;
@@ -469,13 +482,13 @@ class _SourceTabsState extends State<_SourceTabs> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          _sectionIcon(section.kind),
+                          sectionIcon(section.kind),
                           size: short ? 14 : (compact ? 20 : 17),
                           color: color,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _sectionHeading(widget.localizations, section),
+                          sectionHeading(widget.localizations, section),
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
@@ -518,7 +531,7 @@ class _SourceTabsState extends State<_SourceTabs> {
             onSecondaryTap: onLongPress,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: _barRadius,
+                borderRadius: barRadius,
                 color: picked ? colors.selectedBg : colors.normalBg,
                 border: Border.all(
                   color: colors.normal.withAlpha(picked ? 200 : 90),
@@ -538,8 +551,8 @@ class _SourceTabsState extends State<_SourceTabs> {
                     children: [
                       ExcludeSemantics(
                         child: SizedBox(
-                          width: _SourceTabs.logoWidth,
-                          height: _SourceTabs.logoWidth,
+                          width: SourceTabs.logoWidth,
+                          height: SourceTabs.logoWidth,
                           child: Center(child: leading(color)),
                         ),
                       ),
@@ -567,7 +580,7 @@ class _SourceTabsState extends State<_SourceTabs> {
     }
 
     Widget icon(IconData data, Color color) =>
-        Icon(data, size: _SourceTabs.logoWidth - 2, color: color);
+        Icon(data, size: SourceTabs.logoWidth - 2, color: color);
 
     final options = [
       for (final source in open.sources)
@@ -579,11 +592,11 @@ class _SourceTabsState extends State<_SourceTabs> {
             (color) => switch (source.type) {
               final type? => SourceTypeLogo(
                 type,
-                width: _SourceTabs.logoWidth,
+                width: SourceTabs.logoWidth,
                 textColor: color,
                 iconColor: color,
               ),
-              null => icon(_sourceIcon(source, open.kind), color),
+              null => icon(sourceIcon(source, open.kind), color),
             },
             () => widget.onSource(source.id),
             picked: source.id == widget.selectedId,
@@ -605,14 +618,14 @@ class _SourceTabsState extends State<_SourceTabs> {
       children: [
         SizedBox(
           height: short
-              ? _shortTabHeight
-              : (compact ? _compactTarget : _SourceTabs.tabHeight),
+              ? shortTabHeight
+              : (compact ? compactTarget : SourceTabs.tabHeight),
           // The tabs share the width; where their names don't fit in it, they
           // are swiped through.
           child: LayoutBuilder(
             builder: (context, box) {
               final width = max(
-                _SourceTabs.minTabWidth,
+                SourceTabs.minTabWidth,
                 box.maxWidth / widget.sections.length,
               );
               return scrolling(
@@ -634,8 +647,8 @@ class _SourceTabsState extends State<_SourceTabs> {
           ),
           child: SizedBox(
             height: short
-                ? _shortOptionsHeight
-                : (compact ? _compactTarget + 8 : _SourceTabs.optionsHeight),
+                ? shortOptionsHeight
+                : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
             child: scrolling(
               // Each section starts at its own start.
               key: ValueKey("options:${open.id}"),

@@ -1,9 +1,11 @@
-part of "library_view.dart";
+import "package:flutter/widgets.dart";
+
+import "library_view_toolbar.dart";
 
 /// The panels the Media Library shows now, left to right, which one the arrow
 /// keys act on, what each lists to move through, and how each scrolls.
-class _Panels {
-  _Panels({required this.changed});
+class Panels {
+  Panels({required this.changed});
 
   /// Runs a change and draws again.
   final void Function(VoidCallback change) changed;
@@ -16,7 +18,7 @@ class _Panels {
   List<String> names = const ["tracks"];
 
   /// What each panel lists, to move through.
-  Map<String, List<_PaneRow>> rows = {};
+  Map<String, List<PaneRow>> rows = {};
 
   /// How each panel scrolls.
   final Map<String, ScrollController> scrolls = {};

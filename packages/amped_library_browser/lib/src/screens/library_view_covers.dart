@@ -1,7 +1,7 @@
 part of "library_view.dart";
 
 /// The covers, tiles and grids the Media Library draws its panes from.
-extension on _LibraryViewState {
+extension on LibraryViewState {
   /// The tracks the row [name] of the split panel [panel] stands for (all the
   /// panel lists, when [name] is empty), among [all]: those of the artist or
   /// author, series or book, within what the panels before it have picked.
@@ -51,7 +51,7 @@ extension on _LibraryViewState {
         for (final track in all)
           CoverItem(
             key: track.path,
-            title: track.title ?? _TrackItem.label(track),
+            title: track.title ?? TrackItem.label(track),
             subtitle: "${track.year ?? ""}",
             badge: (track.progress ?? 0) >= 1 ? "✓" : null,
             coverPath: track.path,
@@ -77,7 +77,7 @@ extension on _LibraryViewState {
       for (final group in groups.values) name(group.first),
     ];
     final counts = podcasts && !books
-        ? _episodeCounts(all, _source?.completion ?? const PodcastCompletion())
+        ? episodeCountsOf(all, _source?.completion ?? const PodcastCompletion())
         : const <String, ({int total, int unplayed})>{};
     return [
       for (final entry in groups.entries)
@@ -154,7 +154,7 @@ extension on _LibraryViewState {
     final l = widget.localizations;
     final groups = _groupsBy(all, (t) => t.artist);
     final names = groups.keys.toList();
-    final dates = shows ? _showDates(all, _viewSettings.videoSort) : null;
+    final dates = shows ? datesOfShows(all, _viewSettings.videoSort) : null;
     if (dates != null && _viewSettings.videoSort != VideoSort.name) {
       names.sort((a, b) {
         final x = dates[a];
@@ -250,7 +250,7 @@ extension on _LibraryViewState {
     for (final track in tracks)
       CoverItem(
         key: "episode:${track.path}",
-        title: track.title ?? _TrackItem.label(track),
+        title: track.title ?? TrackItem.label(track),
         subtitle: "S${track.discNumber ?? "?"}E${track.trackNumber ?? "?"}",
         badge: (track.progress ?? 0) >= 1 ? "✓" : null,
         coverPath: track.path,
@@ -266,7 +266,7 @@ extension on _LibraryViewState {
   /// [flex] says.
   /// [pages] as swipeable pages under tabs, for a phone's width.
   Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
-      _BrowsePages(
+      BrowsePages(
         key: _browsePages,
         pager: _browsePage,
         colors: colors,
@@ -316,10 +316,10 @@ extension on _LibraryViewState {
       for (final (i, pane) in panes.indexed) ...[
         if (i > 0)
           SizedBox(
-            width: widget.touch ? _touchDividerWidth : _PaneDivider.width,
+            width: widget.touch ? touchDividerWidth : PaneDivider.width,
             child: Center(
               child: SizedBox(
-                width: _dividerLine,
+                width: dividerLine,
                 child: ColoredBox(color: colors.normal.withAlpha(215)),
               ),
             ),
@@ -339,7 +339,7 @@ extension on _LibraryViewState {
     _panels.rows[id] = [
       for (final item in items) (selected: item.picked, pick: item.onTap),
     ];
-    return _PaneFocus(
+    return PaneFocus(
       key: _panels.keyOf(id),
       id: id,
       focus: _panels.focus,
@@ -353,7 +353,7 @@ extension on _LibraryViewState {
         loader: widget.coverLoader,
         provider: widget.coverProvider,
         tileWidth: tileWidth,
-        scrollbar: (controller) => _ListScrollbar(
+        scrollbar: (controller) => ListScrollbar(
           skin: widget.skin,
           colors: colors,
           controller: controller,

@@ -1,15 +1,29 @@
-part of "library_view.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+
+import "../widgets/cover_grid.dart";
+
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_layouts.dart";
+import "library_view_podcast.dart";
+import "library_view_split.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
+import "library_view_tracks.dart";
 
 /// What the Media Library shows for a podcast or audiobook source.
-class _PodcastBody extends StatelessWidget {
-  const _PodcastBody({
+class PodcastBody extends StatelessWidget {
+  const PodcastBody({
+    super.key,
     required this.host,
     required this.source,
     required this.browsed,
     required this.outer,
   });
 
-  final _LayoutHost host;
+  final LayoutHost host;
   final LibrarySource? source;
   final MediaLibrary browsed;
 
@@ -83,9 +97,9 @@ class _PodcastBody extends StatelessWidget {
               );
         final bookPanels =
             books && host.viewSettings.bookLayout == MusicLayout.split
-            ? _bookPanels(
+            ? bookPanelSpecs(
                 view.localizations,
-                _BookStats.of(
+                BookStats.of(
                   everything,
                   host.picks.artists,
                   host.picks.series,
@@ -118,7 +132,7 @@ class _PodcastBody extends StatelessWidget {
             ? const ["list", "tracks"]
             : const ["tracks"];
         host.panels.rows = {
-          for (final panel in bookPanels ?? const <_PanelSpec>[])
+          for (final panel in bookPanels ?? const <PanelSpec>[])
             panel.id: [
               for (final row in panel.rows)
                 (selected: row.selected, pick: row.onTap),
@@ -141,13 +155,13 @@ class _PodcastBody extends StatelessWidget {
               ];
         return Column(
           children: [
-            _SearchRow(
+            SearchRow(
               controller: host.query,
               focusNode: host.queryFocus,
               colors: colors,
               label: view.localizations.mlSearch,
               clearLabel: view.localizations.mlTouchClearSearch,
-              short: outer.maxHeight < _touchShortBelow,
+              short: outer.maxHeight < touchShortBelow,
               compact: view.sourcesOnTop,
               localizations: view.localizations,
               sortChoices: view.onShowChoices == null
@@ -182,7 +196,7 @@ class _PodcastBody extends StatelessWidget {
                 host.viewSettings.remember();
               }),
               toggles: [
-                _ViewToggle(
+                ViewToggle(
                   label: view.localizations.mlHideListened,
                   value: host.viewSettings.hideListened,
                   onChanged: (hide) => host.update(() {
@@ -209,7 +223,7 @@ class _PodcastBody extends StatelessWidget {
                   audiobooks: books,
                 ),
               ),
-              trailing: _VideoControls(
+              trailing: VideoControls(
                 colors: colors,
                 localizations: view.localizations,
                 sort: host.viewSettings.videoSort,
@@ -227,7 +241,7 @@ class _PodcastBody extends StatelessWidget {
                   host.viewSettings.remember();
                 }),
               ),
-              leading: _LayoutButtons(
+              leading: LayoutButtons(
                 colors: colors,
                 localizations: view.localizations,
                 layout: books
@@ -245,7 +259,7 @@ class _PodcastBody extends StatelessWidget {
                         MusicLayout.browser,
                         MusicLayout.covers,
                       ],
-                kind: books ? _LayoutKind.books : _LayoutKind.podcasts,
+                kind: books ? LayoutKind.books : LayoutKind.podcasts,
                 coverSize: host.coverSize(
                   books ? "books" : "podcasts",
                   CoverGrid.defaultTileWidth,
@@ -258,7 +272,7 @@ class _PodcastBody extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: _PodcastBrowser(
+              child: PodcastBrowser(
                 panels: bookPanels,
                 cover:
                     (books
@@ -322,7 +336,7 @@ class _PodcastBody extends StatelessWidget {
                         : host.viewSettings.podcastLayout) ==
                     MusicLayout.tracks,
                 podcasts: titles,
-                counts: _episodeCounts(
+                counts: episodeCountsOf(
                   browsed.tracks,
                   source?.completion ?? const PodcastCompletion(),
                 ),
@@ -368,7 +382,7 @@ class _PodcastBody extends StatelessWidget {
                 emptyText: host.emptyText(source),
               ),
             ),
-            _StatusRow(
+            StatusRow(
               localizations: view.localizations,
               buttonBuilder: view.buttonBuilder,
               colors: colors,

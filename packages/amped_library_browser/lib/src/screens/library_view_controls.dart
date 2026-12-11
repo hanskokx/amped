@@ -1,23 +1,38 @@
-part of "library_view.dart";
+import "dart:async";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/gestures.dart" show kDoubleTapTimeout;
+import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart"
+    show CircularProgressIndicator, Icons, LinearProgressIndicator;
+import "package:window_dock/window_dock.dart";
+
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
 
 /// Gives [child] an [Overlay] of its own: dragging a track needs one, and
 /// the library window has no [Navigator] to supply it.
-class _WithOverlay extends StatefulWidget {
-  const _WithOverlay({required this.child});
+class WithOverlay extends StatefulWidget {
+  const WithOverlay({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<_WithOverlay> createState() => _WithOverlayState();
+  State<WithOverlay> createState() => WithOverlayState();
 }
 
-class _WithOverlayState extends State<_WithOverlay> {
+class WithOverlayState extends State<WithOverlay> {
   late final OverlayEntry _entry = OverlayEntry(
     builder: (context) => widget.child,
   );
 
   @override
-  void didUpdateWidget(_WithOverlay oldWidget) {
+  void didUpdateWidget(WithOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     _entry.markNeedsBuild();
   }
@@ -34,8 +49,9 @@ class _WithOverlayState extends State<_WithOverlay> {
   Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
 }
 
-class _SearchRow extends StatelessWidget {
-  const _SearchRow({
+class SearchRow extends StatelessWidget {
+  const SearchRow({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.colors,
@@ -63,7 +79,7 @@ class _SearchRow extends StatelessWidget {
 
   /// On a phone: filters shown in the sheet as rows with a switch, in place
   /// of [trailing].
-  final List<_ViewToggle> toggles;
+  final List<ViewToggle> toggles;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -93,13 +109,13 @@ class _SearchRow extends StatelessWidget {
 
   Widget _touched(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final field = _LibrarySearchBar(
+      final field = LibrarySearchBar(
         controller: controller,
         focusNode: focusNode,
         colors: colors,
         hint: label,
         clearLabel: clearLabel,
-        height: compact ? _compactTarget : _barHeight,
+        height: compact ? compactTarget : barHeight,
       );
       if (compact && localizations != null) {
         return Padding(
@@ -108,13 +124,13 @@ class _SearchRow extends StatelessWidget {
             children: [
               Expanded(child: field),
               const SizedBox(width: 6),
-              _ViewButton(
+              ViewButton(
                 colors: colors,
-                spec: _ViewSpec(
+                spec: ViewSpec(
                   localizations: localizations!,
                   colors: colors,
-                  layouts: leading is _LayoutButtons
-                      ? leading as _LayoutButtons
+                  layouts: leading is LayoutButtons
+                      ? leading as LayoutButtons
                       : null,
                   sortChoices: sortChoices,
                   filters: toggles.isEmpty ? trailing : null,
@@ -177,7 +193,7 @@ class _SearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      _Touch.of(context) ? _touched(context) : _desktop(context);
+      Touch.of(context) ? _touched(context) : _desktop(context);
 
   Widget _desktop(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -192,7 +208,7 @@ class _SearchRow extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           Expanded(
-            child: _LibrarySearchBar(
+            child: LibrarySearchBar(
               controller: controller,
               focusNode: focusNode,
               colors: colors,
@@ -242,8 +258,12 @@ class _SearchRow extends StatelessWidget {
 /// Shows, over the library, that [library] is being read: a bar along the
 /// top, and a spinner in the middle while there is nothing to list yet, in
 /// case the status bar is out of sight.
-class _LibraryLoading extends StatelessWidget {
-  const _LibraryLoading({required this.library, required this.colors});
+class LibraryLoading extends StatelessWidget {
+  const LibraryLoading({
+    super.key,
+    required this.library,
+    required this.colors,
+  });
 
   final MediaLibrary library;
   final PlEditConfig colors;
@@ -284,8 +304,8 @@ class _LibraryLoading extends StatelessWidget {
 }
 
 /// The triangle before a heading that opens and folds: down while open.
-class _Disclosure extends StatelessWidget {
-  const _Disclosure({required this.open, required this.color});
+class Disclosure extends StatelessWidget {
+  const Disclosure({super.key, required this.open, required this.color});
 
   final bool open;
   final Color color;
@@ -302,8 +322,8 @@ class _Disclosure extends StatelessWidget {
 /// One line of the compact library's menu: what it says, whether it is the
 /// choice made (with the arrow of the sort direction, for a sorted column),
 /// and what choosing it does. An empty label is a divider.
-class _MenuEntry {
-  const _MenuEntry({
+class MenuEntry {
+  const MenuEntry({
     required this.label,
     required this.active,
     this.onTap,
@@ -319,8 +339,9 @@ class _MenuEntry {
 }
 
 /// The search field and the menu button of the compact library.
-class _CompactBar extends StatelessWidget {
-  const _CompactBar({
+class CompactBar extends StatelessWidget {
+  const CompactBar({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.colors,
@@ -330,7 +351,7 @@ class _CompactBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final PlEditConfig colors;
-  final List<_MenuEntry> entries;
+  final List<MenuEntry> entries;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -340,7 +361,7 @@ class _CompactBar extends StatelessWidget {
         Expanded(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: _barRadius,
+              borderRadius: barRadius,
               border: Border.all(color: colors.normal.withAlpha(140)),
               color: colors.normalBg,
             ),
@@ -348,7 +369,7 @@ class _CompactBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
               child: SizedBox(
                 height: 14,
-                child: _SearchField(
+                child: SearchField(
                   controller: controller,
                   focusNode: focusNode,
                   colors: colors,
@@ -358,24 +379,24 @@ class _CompactBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 3),
-        _CompactMenu(colors: colors, entries: entries),
+        CompactMenu(colors: colors, entries: entries),
       ],
     ),
   );
 }
 
 /// A small button that drops a list of choices under it.
-class _CompactMenu extends StatefulWidget {
-  const _CompactMenu({required this.colors, required this.entries});
+class CompactMenu extends StatefulWidget {
+  const CompactMenu({super.key, required this.colors, required this.entries});
 
   final PlEditConfig colors;
-  final List<_MenuEntry> entries;
+  final List<MenuEntry> entries;
 
   @override
-  State<_CompactMenu> createState() => _CompactMenuState();
+  State<CompactMenu> createState() => CompactMenuState();
 }
 
-class _CompactMenuState extends State<_CompactMenu> {
+class CompactMenuState extends State<CompactMenu> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
 
@@ -403,9 +424,9 @@ class _CompactMenuState extends State<_CompactMenu> {
                   style: text.copyWith(decoration: TextDecoration.none),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: _barRadius,
+                      borderRadius: barRadius,
                       color: colors.normalBg.withAlpha(255),
-                      border: Border.all(color: _legible(colors)),
+                      border: Border.all(color: legible(colors)),
                     ),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
@@ -431,7 +452,7 @@ class _CompactMenuState extends State<_CompactMenu> {
                                     ),
                                   )
                                 else
-                                  _Tap(
+                                  Tap(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
                                       entry.onTap?.call();
@@ -450,7 +471,7 @@ class _CompactMenuState extends State<_CompactMenu> {
                                           children: [
                                             if (entry.ascending case final up?
                                                 when entry.active) ...[
-                                              _sortArrow(
+                                              sortArrow(
                                                 up,
                                                 colors.current,
                                               ),
@@ -488,23 +509,23 @@ class _CompactMenuState extends State<_CompactMenu> {
               ),
             ),
           ),
-          child: _Tap(
+          child: Tap(
             behavior: HitTestBehavior.opaque,
             onTap: () => _portal.isShowing ? _portal.hide() : _portal.show(),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: _barRadius,
+                borderRadius: barRadius,
                 color: colors.normalBg,
                 border: Border.all(color: colors.normal.withAlpha(90)),
               ),
               child: SizedBox(
-                width: _barButtonWidth,
-                height: _barButtonHeight,
+                width: barButtonWidth,
+                height: barButtonHeight,
                 child: Center(
                   child: Icon(
                     Icons.menu,
                     key: const ValueKey("compact-menu-icon"),
-                    size: _barIconSize,
+                    size: barIconSize,
                     color: colors.normal,
                   ),
                 ),
@@ -519,8 +540,9 @@ class _CompactMenuState extends State<_CompactMenu> {
 
 /// The two buttons that choose how movies and shows are ordered and which
 /// are listed: each shows its choice, and a click goes on to the next.
-class _VideoControls extends StatelessWidget {
-  const _VideoControls({
+class VideoControls extends StatelessWidget {
+  const VideoControls({
+    super.key,
     required this.colors,
     required this.localizations,
     required this.sort,
@@ -566,10 +588,10 @@ class _VideoControls extends StatelessWidget {
       bool active, {
       bool? checkbox,
       IconData? icon,
-    }) => _HoverTip(
+    }) => HoverTip(
       message: tip,
       colors: colors,
-      child: _Tap(
+      child: Tap(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: DecoratedBox(
@@ -577,7 +599,7 @@ class _VideoControls extends StatelessWidget {
           decoration: checkbox != null
               ? BoxDecoration(color: colors.normalBg)
               : BoxDecoration(
-                  borderRadius: _barRadius,
+                  borderRadius: barRadius,
                   color: active ? colors.selectedBg : colors.normalBg,
                   border: Border.all(
                     color: colors.normal.withAlpha(active ? 200 : 90),
@@ -586,9 +608,9 @@ class _VideoControls extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: SizedBox(
-              height: (_Touch.maybeOf(context)?.compact ?? false)
-                  ? _compactTarget
-                  : _barButtonHeight,
+              height: (Touch.maybeOf(context)?.compact ?? false)
+                  ? compactTarget
+                  : barButtonHeight,
               child: Center(
                 widthFactor: 1,
                 child: () {
@@ -611,12 +633,12 @@ class _VideoControls extends StatelessWidget {
                               ? Icons.check_box
                               : Icons.check_box_outline_blank,
                           key: ValueKey("hide-checkbox:$checkbox"),
-                          size: _barIconSize,
+                          size: barIconSize,
                           color: style.color,
                         )
                       : icon == null
                       ? null
-                      : Icon(icon, size: _barIconSize, color: style.color);
+                      : Icon(icon, size: barIconSize, color: style.color);
                   if (lead == null) return label;
                   return Row(
                     mainAxisSize: MainAxisSize.min,
@@ -645,7 +667,7 @@ class _VideoControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!onlyHide) ...[
-          _DropdownButton(
+          LibraryDropdownButton(
             key: const ValueKey("video-sort"),
             colors: colors,
             icon: Icons.sort,
@@ -667,7 +689,7 @@ class _VideoControls extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 2),
-          _DropdownButton(
+          LibraryDropdownButton(
             key: const ValueKey("video-filter"),
             colors: colors,
             icon: Icons.filter_list,
@@ -700,8 +722,8 @@ class _VideoControls extends StatelessWidget {
 
 /// A button with an icon and a little arrow that opens a list to choose from:
 /// natively where the host shows [onShowChoices], else below the button.
-class _DropdownButton extends StatefulWidget {
-  const _DropdownButton({
+class LibraryDropdownButton extends StatefulWidget {
+  const LibraryDropdownButton({
     required this.colors,
     required this.icon,
     required this.tip,
@@ -721,10 +743,10 @@ class _DropdownButton extends StatefulWidget {
   final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
   @override
-  State<_DropdownButton> createState() => _DropdownButtonState();
+  State<LibraryDropdownButton> createState() => DropdownButtonState();
 }
 
-class _DropdownButtonState extends State<_DropdownButton> {
+class DropdownButtonState extends State<LibraryDropdownButton> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
 
@@ -759,16 +781,16 @@ class _DropdownButtonState extends State<_DropdownButton> {
                 child: IntrinsicWidth(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: _barRadius,
+                      borderRadius: barRadius,
                       color: colors.normalBg.withAlpha(255),
-                      border: Border.all(color: _legible(colors)),
+                      border: Border.all(color: legible(colors)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final choice in widget.choices)
-                          _Tap(
+                          Tap(
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
                               _portal.hide();
@@ -809,31 +831,31 @@ class _DropdownButtonState extends State<_DropdownButton> {
             button: true,
             label: widget.tip,
             excludeSemantics: true,
-            child: _HoverTip(
+            child: HoverTip(
               message: widget.tip,
               colors: colors,
-              child: _Tap(
+              child: Tap(
                 behavior: HitTestBehavior.opaque,
                 onTap: _open,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: _barRadius,
+                    borderRadius: barRadius,
                     color: widget.active ? colors.selectedBg : colors.normalBg,
                     border: Border.all(
                       color: colors.normal.withAlpha(widget.active ? 200 : 90),
                     ),
                   ),
                   child: SizedBox(
-                    height: _barButtonHeight,
+                    height: barButtonHeight,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(widget.icon, size: _barIconSize, color: tint),
+                          Icon(widget.icon, size: barIconSize, color: tint),
                           Icon(
                             Icons.arrow_drop_down,
-                            size: _barIconSize,
+                            size: barIconSize,
                             color: tint,
                           ),
                         ],
@@ -855,8 +877,8 @@ class _DropdownButtonState extends State<_DropdownButton> {
 /// By touch a long press does what a right-click does, and a second tap soon
 /// after the first is a double tap: the first acts at once, rather than after
 /// the wait for a second one. While selecting, every tap is a single one.
-class _Tap extends StatefulWidget {
-  const _Tap({
+class Tap extends StatefulWidget {
+  const Tap({
     super.key,
     required this.child,
     this.onTap,
@@ -872,10 +894,10 @@ class _Tap extends StatefulWidget {
   final HitTestBehavior? behavior;
 
   @override
-  State<_Tap> createState() => _TapState();
+  State<Tap> createState() => TapState();
 }
 
-class _TapState extends State<_Tap> {
+class TapState extends State<Tap> {
   /// Runs while a second tap counts as a double tap.
   Timer? _again;
 
@@ -897,7 +919,7 @@ class _TapState extends State<_Tap> {
 
   @override
   Widget build(BuildContext context) {
-    final touch = _Touch.maybeOf(context);
+    final touch = Touch.maybeOf(context);
     final doubles =
         touch != null && !touch.selecting && widget.onDoubleTap != null;
     return MouseRegion(
@@ -915,7 +937,7 @@ class _TapState extends State<_Tap> {
 }
 
 /// A section's heading in the tree of sources.
-String _sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
+String sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
     section.label ??
     switch (section.kind) {
       LibrarySourceKind.local => l.mlSectionLocal,
@@ -929,10 +951,10 @@ String _sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
 
 /// The tree of sources: each section's heading, with its sources under it.
 /// The size of the icons of the source tree's rows.
-const double _sourceIconSize = 14;
+const double sourceIconSize = 14;
 
 /// Where the icon of a source starts: under the icon of its section, which
 /// comes after the section's triangle. Its text, or that of a source with no
 /// icon, starts where the section's text does.
-const double _iconInset = 3 + 14;
-const double _textInset = _iconInset + _sourceIconSize + 5;
+const double iconInset = 3 + 14;
+const double textInset = iconInset + sourceIconSize + 5;

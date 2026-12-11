@@ -1,8 +1,21 @@
-part of "library_view.dart";
+import "dart:math";
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:flutter/widgets.dart";
+
+import "library_view_chrome.dart";
+import "library_view_columns.dart";
+import "library_view_compact.dart";
+import "library_view_controls.dart";
+import "library_view_podcast.dart";
+import "library_view_toolbar.dart";
+import "library_view_touch.dart";
 
 /// What one panel of the split layout lists.
-class _PanelSpec {
-  const _PanelSpec({
+class PanelSpec {
+  const PanelSpec({
     required this.id,
     required this.heading,
     required this.counts,
@@ -17,10 +30,10 @@ class _PanelSpec {
   /// The heading of the names column, and of each count column.
   final String heading;
   final List<String> counts;
-  final List<_SplitRow> rows;
+  final List<SplitRow> rows;
 
   /// How it is sorted, and called with the column of a heading clicked.
-  final _PanelSort sort;
+  final PanelSort sort;
   final ValueChanged<int> onSort;
 }
 
@@ -28,8 +41,9 @@ class _PanelSpec {
 /// it, above the tracks ([bottom]); the bar between them is dragged to give
 /// the panels more or less room, and the bars between the panels to give one
 /// more of the width and the next less.
-class _SplitPanels extends StatelessWidget {
-  const _SplitPanels({
+class SplitPanels extends StatelessWidget {
+  const SplitPanels({
+    super.key,
     required this.skin,
     required this.colors,
     required this.panels,
@@ -47,7 +61,7 @@ class _SplitPanels extends StatelessWidget {
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
-  final List<_PanelSpec> panels;
+  final List<PanelSpec> panels;
 
   /// A grid of covers in place of the panels.
   final Widget? cover;
@@ -86,8 +100,8 @@ class _SplitPanels extends StatelessWidget {
 
   /// The least width of [panel]: room for its counts and a little of the
   /// names.
-  static double leastWidthOf(_PanelSpec panel) =>
-      leastNames + _cellGap * 2 + panel.counts.length * _countWidth;
+  static double leastWidthOf(PanelSpec panel) =>
+      leastNames + cellGap * 2 + panel.counts.length * countWidth;
   static const double leastNames = 40;
 
   /// The widths of panels that share [available] by [shares], each at least
@@ -149,7 +163,7 @@ class _SplitPanels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dividerWidth = _dividerWidthOf(context);
+    final dividerWidth = dividerWidthOf(context);
     return LayoutBuilder(
       builder: (context, box) => _build(box.maxHeight, dividerWidth),
     );
@@ -188,7 +202,7 @@ class _SplitPanels extends StatelessWidget {
                     children: [
                       for (final (i, panel) in panels.indexed) ...[
                         if (i > 0)
-                          _PaneDivider(
+                          PaneDivider(
                             color: colors.normal.withAlpha(90),
                             // By how far it moved, not to where it is now:
                             // several moves can arrive before the next build.
@@ -197,13 +211,13 @@ class _SplitPanels extends StatelessWidget {
                           ),
                         SizedBox(
                           width: widths[i],
-                          child: _PaneFocus(
+                          child: PaneFocus(
                             key: keyOf(panel.id),
                             id: panel.id,
                             focus: focus,
                             onFocus: onFocus,
                             colors: colors,
-                            child: _SplitPane(
+                            child: SplitPane(
                               skin: skin,
                               colors: colors,
                               panel: panel,
@@ -217,7 +231,7 @@ class _SplitPanels extends StatelessWidget {
                 },
               ),
         ),
-        _HorizontalDivider(
+        HorizontalDivider(
           color: colors.normal.withAlpha(90),
           onDrag: (dy) => onMoved(dy / height),
         ),
@@ -229,10 +243,10 @@ class _SplitPanels extends StatelessWidget {
 
 /// The panels of the split layout of music: the artists with their album and
 /// track counts, and the albums of those picked with their year and tracks.
-List<_PanelSpec> _musicPanels(
+List<PanelSpec> musicPanels(
   AppLocalizations l,
-  _MusicStats stats, {
-  required Map<String, _PanelSort> sorts,
+  MusicStats stats, {
+  required Map<String, PanelSort> sorts,
   required void Function(String panel, int column) onSort,
   required Set<String> artists,
   required Set<String> albums,
@@ -257,9 +271,9 @@ List<_PanelSpec> _musicPanels(
     if (!picked) pick();
     onMenu(panel, name);
   };
-  final artistSort = sorts["artists"] ?? _PanelSort.byName;
-  final albumSort = sorts["albums"] ?? _PanelSort.byName;
-  var listedArtists = _sortedItems(
+  final artistSort = sorts["artists"] ?? PanelSort.byName;
+  final albumSort = sorts["albums"] ?? PanelSort.byName;
+  var listedArtists = sortedItems(
     stats.artists,
     artistSort,
     (a) => a.name,
@@ -277,7 +291,7 @@ List<_PanelSpec> _musicPanels(
         return y.compareTo(x);
       });
   }
-  final listedAlbums = _sortedItems(
+  final listedAlbums = sortedItems(
     stats.albums,
     albumSort,
     (a) => a.name,
@@ -286,7 +300,7 @@ List<_PanelSpec> _musicPanels(
   final artistNames = [for (final a in listedArtists) a.name];
   final albumNames = [for (final a in listedAlbums) a.name];
   return [
-    _PanelSpec(
+    PanelSpec(
       id: "artists",
       heading: shows ? l.mlColumnShow : l.mlColumnArtist,
       counts: [
@@ -296,7 +310,7 @@ List<_PanelSpec> _musicPanels(
       sort: artistSort,
       onSort: (column) => onSort("artists", column),
       rows: [
-        _SplitRow(
+        SplitRow(
           l.mlAllWithCount(
             shows
                 ? l.mlShowCount(artistNames.length)
@@ -311,7 +325,7 @@ List<_PanelSpec> _musicPanels(
           menu("artists", "", artists.isEmpty && albums.isEmpty, onAll),
         ),
         for (final artist in listedArtists)
-          _SplitRow(
+          SplitRow(
             artist.name,
             [
               "${artist.albums}",
@@ -330,14 +344,14 @@ List<_PanelSpec> _musicPanels(
           ),
       ],
     ),
-    _PanelSpec(
+    PanelSpec(
       id: "albums",
       heading: shows ? l.mlColumnSeason : l.mlColumnAlbum,
       counts: [l.mlColumnYear, shows ? l.mlColumnEpisodes : l.mlColumnTracks],
       sort: albumSort,
       onSort: (column) => onSort("albums", column),
       rows: [
-        _SplitRow(
+        SplitRow(
           l.mlAllWithCount(
             shows
                 ? l.mlSeasonCount(albumNames.length)
@@ -349,7 +363,7 @@ List<_PanelSpec> _musicPanels(
           menu("albums", "", albums.isEmpty, onAllAlbums),
         ),
         for (final album in listedAlbums)
-          _SplitRow(
+          SplitRow(
             album.name,
             [
               "${album.year ?? ""}",
@@ -373,11 +387,11 @@ List<_PanelSpec> _musicPanels(
 
 /// The panels of the split layout of movies: the categories (genres) and the
 /// server's playlists, each with how many movies it has.
-List<_PanelSpec> _moviePanels(
+List<PanelSpec> moviePanels(
   AppLocalizations l,
   List<TrackTags> movies,
   Map<String, List<String>> playlists, {
-  required Map<String, _PanelSort> sorts,
+  required Map<String, PanelSort> sorts,
   required void Function(String panel, int column) onSort,
   required Set<String> categories,
   required Set<String> lists,
@@ -401,31 +415,31 @@ List<_PanelSpec> _moviePanels(
           if (known.contains(path)) path,
       ],
   };
-  final categorySort = sorts["categories"] ?? _PanelSort.byName;
-  final listSort = sorts["lists"] ?? _PanelSort.byName;
-  final listedCategories = _sortedItems(
+  final categorySort = sorts["categories"] ?? PanelSort.byName;
+  final listSort = sorts["lists"] ?? PanelSort.byName;
+  final listedCategories = sortedItems(
     byGenre.keys.toList(),
     categorySort,
     (name) => name,
     (name) => [byGenre[name]!.length],
   );
-  final listedLists = _sortedItems(
+  final listedLists = sortedItems(
     byList.keys.toList(),
     listSort,
     (name) => name,
     (name) => [byList[name]!.length],
   );
-  _SplitRow row(
+  SplitRow row(
     String name,
     List<String> paths,
     bool picked,
     VoidCallback pick,
-  ) => _SplitRow(name, ["${paths.length}"], picked, pick, () {
+  ) => SplitRow(name, ["${paths.length}"], picked, pick, () {
     if (!picked) pick();
     onMenu(paths);
   });
   return [
-    _PanelSpec(
+    PanelSpec(
       id: "categories",
       heading: l.mlColumnCategory,
       counts: [l.mlColumnMovies],
@@ -447,7 +461,7 @@ List<_PanelSpec> _moviePanels(
           ),
       ],
     ),
-    _PanelSpec(
+    PanelSpec(
       id: "lists",
       heading: l.mlColumnPlaylist,
       counts: [l.mlColumnMovies],
@@ -474,8 +488,8 @@ List<_PanelSpec> _moviePanels(
 
 /// What the split layout of audiobooks lists: the authors, the series of
 /// those picked, and the books of those, with counts.
-class _BookStats {
-  const _BookStats({
+class BookStats {
+  const BookStats({
     required this.authors,
     required this.series,
     required this.books,
@@ -495,7 +509,7 @@ class _BookStats {
 
   /// The stats of [parts], the series being those of the [authors] picked
   /// and the books those of the authors and [series] picked.
-  factory _BookStats.of(
+  factory BookStats.of(
     List<TrackTags> parts,
     Set<String> authors,
     Set<String> series,
@@ -525,7 +539,7 @@ class _BookStats {
         }
       }
     }
-    return _BookStats(
+    return BookStats(
       authors: [
         for (final name in partsOf.keys)
           (
@@ -549,10 +563,10 @@ class _BookStats {
 
 /// The panels of the split layout of audiobooks: authors, their series, and
 /// the books.
-List<_PanelSpec> _bookPanels(
+List<PanelSpec> bookPanelSpecs(
   AppLocalizations l,
-  _BookStats stats, {
-  required Map<String, _PanelSort> sorts,
+  BookStats stats, {
+  required Map<String, PanelSort> sorts,
   required void Function(String panel, int column) onSort,
   required Set<String> authors,
   required Set<String> series,
@@ -574,22 +588,22 @@ List<_PanelSpec> _bookPanels(
     if (!picked) pick();
     onMenu(panel, name);
   };
-  final authorSort = sorts["authors"] ?? _PanelSort.byName;
-  final seriesSort = sorts["series"] ?? _PanelSort.byName;
-  final bookSort = sorts["books"] ?? _PanelSort.byName;
-  final listedAuthors = _sortedItems(
+  final authorSort = sorts["authors"] ?? PanelSort.byName;
+  final seriesSort = sorts["series"] ?? PanelSort.byName;
+  final bookSort = sorts["books"] ?? PanelSort.byName;
+  final listedAuthors = sortedItems(
     stats.authors,
     authorSort,
     (a) => a.name,
     (a) => [a.books, a.parts],
   );
-  final listedSeries = _sortedItems(
+  final listedSeries = sortedItems(
     stats.series,
     seriesSort,
     (a) => a.name,
     (a) => [a.books],
   );
-  final listedBooks = _sortedItems(
+  final listedBooks = sortedItems(
     stats.books,
     bookSort,
     (a) => a.name,
@@ -599,14 +613,14 @@ List<_PanelSpec> _bookPanels(
   final seriesNames = [for (final s in listedSeries) s.name];
   final bookNames = [for (final b in listedBooks) b.name];
   return [
-    _PanelSpec(
+    PanelSpec(
       id: "authors",
       heading: l.mlColumnAuthor,
       counts: [l.mlColumnBooks, l.mlColumnParts],
       sort: authorSort,
       onSort: (column) => onSort("authors", column),
       rows: [
-        _SplitRow(
+        SplitRow(
           l.mlAllWithCount(l.mlAuthorCount(authorNames.length)),
           [
             "${stats.authors.fold(0, (sum, a) => sum + a.books)}",
@@ -622,7 +636,7 @@ List<_PanelSpec> _bookPanels(
           ),
         ),
         for (final author in listedAuthors)
-          _SplitRow(
+          SplitRow(
             author.name,
             ["${author.books}", "${author.parts}"],
             authors.contains(author.name),
@@ -636,14 +650,14 @@ List<_PanelSpec> _bookPanels(
           ),
       ],
     ),
-    _PanelSpec(
+    PanelSpec(
       id: "series",
       heading: l.mlColumnSeries,
       counts: [l.mlColumnBooks],
       sort: seriesSort,
       onSort: (column) => onSort("series", column),
       rows: [
-        _SplitRow(
+        SplitRow(
           l.mlAllWithCount(l.mlSeriesCount(seriesNames.length)),
           ["${stats.series.fold(0, (sum, s) => sum + s.books)}"],
           series.isEmpty,
@@ -651,7 +665,7 @@ List<_PanelSpec> _bookPanels(
           menu("series", "", series.isEmpty, onAllSeries),
         ),
         for (final item in listedSeries)
-          _SplitRow(
+          SplitRow(
             item.name,
             ["${item.books}"],
             series.contains(item.name),
@@ -665,14 +679,14 @@ List<_PanelSpec> _bookPanels(
           ),
       ],
     ),
-    _PanelSpec(
+    PanelSpec(
       id: "books",
       heading: l.mlColumnBook,
       counts: [l.mlColumnYear, l.mlColumnParts],
       sort: bookSort,
       onSort: (column) => onSort("books", column),
       rows: [
-        _SplitRow(
+        SplitRow(
           l.mlAllWithCount(l.mlBookCount(bookNames.length)),
           ["", "${stats.books.fold(0, (sum, b) => sum + b.parts)}"],
           books.isEmpty,
@@ -680,7 +694,7 @@ List<_PanelSpec> _bookPanels(
           menu("books", "", books.isEmpty, onAllBooks),
         ),
         for (final book in listedBooks)
-          _SplitRow(
+          SplitRow(
             book.name,
             ["${book.year ?? ""}", "${book.parts}"],
             books.contains(book.name),
@@ -698,8 +712,8 @@ List<_PanelSpec> _bookPanels(
 }
 
 /// One row of a split panel: a name and counts at its right.
-class _SplitRow {
-  const _SplitRow(
+class SplitRow {
+  const SplitRow(
     this.name,
     this.counts,
     this.selected,
@@ -717,12 +731,13 @@ class _SplitRow {
 }
 
 /// How wide each count column of a split panel is.
-const double _countWidth = 52;
+const double countWidth = 52;
 
 /// A panel of the split layout: a heading row (a click on a heading sorts by
 /// it) and the rows under it, in a list with the skin's scrollbar.
-class _SplitPane extends StatelessWidget {
-  const _SplitPane({
+class SplitPane extends StatelessWidget {
+  const SplitPane({
+    super.key,
     required this.skin,
     required this.colors,
     required this.panel,
@@ -731,7 +746,7 @@ class _SplitPane extends StatelessWidget {
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
-  final _PanelSpec panel;
+  final PanelSpec panel;
   final ScrollController controller;
 
   @override
@@ -760,10 +775,10 @@ class _SplitPane extends StatelessWidget {
               children: [
                 Flexible(child: name),
                 const SizedBox(width: 2),
-                _sortArrow(panel.sort.ascending, colors.normal),
+                sortArrow(panel.sort.ascending, colors.normal),
               ],
             );
-      final tappable = _Tap(
+      final tappable = Tap(
         key: !sorted
             ? null
             : ValueKey(
@@ -771,7 +786,7 @@ class _SplitPane extends StatelessWidget {
               ),
         behavior: HitTestBehavior.opaque,
         onTap: () => panel.onSort(column),
-        child: _Touch.of(context)
+        child: Touch.of(context)
             ? Align(
                 alignment: column == 0
                     ? Alignment.centerLeft
@@ -785,8 +800,8 @@ class _SplitPane extends StatelessWidget {
           : SizedBox(width: width, child: tappable);
     }
 
-    final needed = _SplitPanels.leastWidthOf(panel);
-    final headerHeight = _headerHeightOf(context);
+    final needed = SplitPanels.leastWidthOf(panel);
+    final headerHeight = headerHeightOf(context);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -799,22 +814,22 @@ class _SplitPane extends StatelessWidget {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+              padding: const EdgeInsets.symmetric(horizontal: cellGap),
               child: Row(
-                crossAxisAlignment: _Touch.of(context)
+                crossAxisAlignment: Touch.of(context)
                     ? CrossAxisAlignment.stretch
                     : CrossAxisAlignment.center,
                 children: [
                   heading(0, panel.heading),
                   for (final (i, count) in panel.counts.indexed)
-                    heading(i + 1, count, width: _countWidth),
+                    heading(i + 1, count, width: countWidth),
                 ],
               ),
             ),
           ),
         ),
         Expanded(
-          child: _SkinList(
+          child: SkinList(
             skin: skin,
             colors: colors,
             controller: controller,
@@ -822,14 +837,14 @@ class _SplitPane extends StatelessWidget {
             itemBuilder: (context, i) {
               final row = panel.rows[i];
               final color = row.selected ? colors.current : colors.normal;
-              return _Tap(
+              return Tap(
                 behavior: HitTestBehavior.opaque,
                 onTap: row.onTap,
                 onSecondaryTap: row.onMenu,
                 child: ColoredBox(
                   color: row.selected ? colors.selectedBg : colors.normalBg,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+                    padding: const EdgeInsets.symmetric(horizontal: cellGap),
                     child: Row(
                       children: [
                         Expanded(
@@ -843,7 +858,7 @@ class _SplitPane extends StatelessWidget {
                         ),
                         for (final count in row.counts)
                           SizedBox(
-                            width: _countWidth,
+                            width: countWidth,
                             child: Text(
                               count,
                               textAlign: TextAlign.right,
@@ -886,9 +901,13 @@ class _SplitPane extends StatelessWidget {
 }
 
 /// The bar between the panels and the tracks of the split layout: dragged
-/// up or down (the same as [_PaneDivider] is sideways).
-class _HorizontalDivider extends StatelessWidget {
-  const _HorizontalDivider({required this.color, required this.onDrag});
+/// up or down (the same as [PaneDivider] is sideways).
+class HorizontalDivider extends StatelessWidget {
+  const HorizontalDivider({
+    super.key,
+    required this.color,
+    required this.onDrag,
+  });
 
   final Color color;
 
@@ -898,15 +917,15 @@ class _HorizontalDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bar = SizedBox(
-      height: _dividerWidthOf(context),
+      height: dividerWidthOf(context),
       child: Center(
         child: SizedBox(
-          height: _dividerLine,
+          height: dividerLine,
           child: ColoredBox(color: color.withAlpha(215)),
         ),
       ),
     );
-    if (_Touch.of(context)) {
+    if (Touch.of(context)) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragUpdate: (details) => onDrag(details.delta.dy),

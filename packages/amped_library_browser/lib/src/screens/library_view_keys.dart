@@ -1,7 +1,7 @@
 part of "library_view.dart";
 
 /// Moving about the lists with the keyboard.
-extension on _LibraryViewState {
+extension on LibraryViewState {
   /// Moves the track the arrow keys are on: [target] is given where it is
   /// now (-1 for none), how many are listed and how many make a page, and
   /// says where to go. With [extend] the tracks between where the selection
@@ -62,7 +62,7 @@ extension on _LibraryViewState {
     String pane,
     int Function(int at, int count, int page) target,
   ) {
-    final rows = _panels.rows[pane] ?? const <_PaneRow>[];
+    final rows = _panels.rows[pane] ?? const <PaneRow>[];
     if (rows.isEmpty) return;
     final at = rows.lastIndexWhere((row) => row.selected);
     final positions = _panels.scrollOf(pane).positions;
@@ -199,7 +199,7 @@ extension on _LibraryViewState {
       widget.library.cancel();
     } else {
       _update(() {
-        _cancelPrompt = Timer(_LibraryViewState._cancelWindow, () {
+        _cancelPrompt = Timer(LibraryViewState._cancelWindow, () {
           if (mounted) _update(() => _cancelPrompt = null);
         });
       });

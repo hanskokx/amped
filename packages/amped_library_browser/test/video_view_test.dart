@@ -349,7 +349,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     // Pressing at the left end of the slider makes the covers smallest.
     final slider = find.byWidgetPredicate(
-      (w) => w.runtimeType.toString() == "_SizeSlider",
+      (w) => w.runtimeType.toString() == "SizeSlider",
     );
     expect(slider, findsOneWidget);
     final box = tester.getTopLeft(slider);
