@@ -118,6 +118,21 @@ class LibraryContent extends StatelessWidget {
     );
   }
 
+  /// Reads the source [id] anew.
+  Future<void> _refresh(String id) async {
+    final server = shell.sources.remoteOf(id);
+    if (server == null) return;
+    await shell.sources.reload(server.id);
+  }
+
+  /// Opens the form of the server the source [id] is of, where it is signed
+  /// in again.
+  void _signInAgain(String id) {
+    if (shell.sources.remoteOf(id) case final server?) {
+      shell.editSource(server);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = shell.skins.current.classicData;
@@ -150,6 +165,8 @@ class LibraryContent extends StatelessWidget {
               // Menus the desktop shows natively, outside the window.
               onShowChoices: (items) => shell.showMenu(items, null),
               localizations: shell.localizations,
+              onRefresh: _refresh,
+              onSignInAgain: _signInAgain,
               onPlay: (paths) =>
                   unawaited(shell.files.openPaths(paths, play: true)),
               onEnqueue: (paths) =>

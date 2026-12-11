@@ -3307,13 +3307,6 @@
   "@librarySourceChecking": {
     "description": "Preferences > Library: shown while the server is being contacted."
   },
-  "librarySourceFailed": "Could not connect: {error}",
-  "@librarySourceFailed": {
-    "description": "Preferences > Library: why the server could not be added.",
-    "placeholders": {
-      "error": {"type": "String", "example": "Wrong username or password."}
-    }
-  },
   "librarySoundCloudProOnly": "SoundCloud Pro subscribers only",
   "@librarySoundCloudProOnly": {
     "description": "Preferences > Library: heading of the notice on the SoundCloud form saying the feature needs a SoundCloud Pro subscription."

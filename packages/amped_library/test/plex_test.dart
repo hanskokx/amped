@@ -3,7 +3,6 @@ import "dart:io";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
-import "package:amped_plex/amped_plex.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -108,41 +107,44 @@ void main() {
   tearDown(() => server.stop());
 
   group("LibrarySourceManager", () {
-    test("a token the server refused is mended by signing in again in the "
-        "browser, not by asking for a password", () async {
-      final store = _MemoryStore();
-      var signedIn = 0;
-      final manager = LibrarySourceManager(
-        store: settings,
-        local: MediaLibrary(readTags: (files) async => const []),
-        credentials: store,
-        plexSignIn: () {
-          signedIn++;
-          return _FakePlexSignIn();
-        },
-      );
-      addTearDown(manager.dispose);
-      final config = await manager.addPlex(
-        name: "Plex",
-        server: server.address,
-        token: "tok3n",
-      );
-      expect(await manager.reauthenticatesInBrowser(config.id), isTrue);
-      // The server stops accepting what was saved.
-      final saved = store.logins.entries.single;
-      store.logins[saved.key] = RemoteLogin(
-        saved.value.user,
-        "${saved.value.password}-stale",
-      );
-      await manager.reload(config.id);
-      expect(manager.needsLogin(config.id), isTrue);
-      await manager.reauthenticate(config.id);
-      expect(signedIn, 1);
-      expect(manager.needsLogin(config.id), isFalse);
-      expect(manager.errorOf(config.id), isNull);
-      final fresh = await _FakePlexSignIn().signIn((_) async {});
-      expect(store.logins.values.single.password, fresh);
-    });
+    test(
+      "a token the server refused is mended by giving it a new one",
+      () async {
+        final store = _MemoryStore();
+        final manager = LibrarySourceManager(
+          store: settings,
+          local: MediaLibrary(readTags: (files) async => const []),
+          credentials: store,
+        );
+        addTearDown(manager.dispose);
+        final config = await manager.addPlex(
+          name: "Plex",
+          server: server.address,
+          token: "tok3n",
+        );
+        // The server stops accepting what was saved.
+        final saved = store.logins.entries.single;
+        store.logins[saved.key] = RemoteLogin(
+          saved.value.user,
+          "${saved.value.password}-stale",
+        );
+        await manager.reload(config.id);
+        expect(manager.needsLogin(config.id), isTrue);
+        expect(manager.remoteOf("books:${config.id}")?.id, config.id);
+
+        await expectLater(
+          manager.edit(config.id, password: "nope"),
+          throwsA(isA<RemoteAuthException>()),
+        );
+        expect(manager.needsLogin(config.id), isTrue);
+
+        await manager.edit(config.id, password: "tok3n");
+
+        expect(manager.needsLogin(config.id), isFalse);
+        expect(manager.errorOf(config.id), isNull);
+        expect(store.logins.values.single.password, "tok3n");
+      },
+    );
 
     late _MemoryStore store;
     late LibrarySourceManager manager;
@@ -212,21 +214,4 @@ void main() {
       again.dispose();
     });
   });
-}
-
-/// A plex.tv sign-in that is approved at once, with the token the fake
-/// server accepts.
-class _FakePlexSignIn extends PlexSignIn {
-  @override
-  Future<String> signIn(
-    BrowserOpener opener, {
-    Duration interval = const Duration(seconds: 2),
-    Duration timeout = const Duration(minutes: 5),
-  }) async => "tok3n";
-
-  @override
-  Future<List<String>> servers(String token) async => const [];
-
-  @override
-  Future<List<PlexUser>> homeUsers(String token) async => const [];
 }

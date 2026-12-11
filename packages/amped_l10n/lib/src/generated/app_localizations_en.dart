@@ -2692,11 +2692,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourceChecking => 'Connecting...';
 
   @override
-  String librarySourceFailed(String error) {
-    return 'Could not connect: $error';
-  }
-
-  @override
   String get librarySoundCloudProOnly => 'SoundCloud Pro subscribers only';
 
   @override

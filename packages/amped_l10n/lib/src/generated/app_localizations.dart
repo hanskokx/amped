@@ -4593,12 +4593,6 @@ abstract class AppLocalizations {
   /// **'Connecting...'**
   String get librarySourceChecking;
 
-  /// Preferences > Library: why the server could not be added.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not connect: {error}'**
-  String librarySourceFailed(String error);
-
   /// Preferences > Library: heading of the notice on the SoundCloud form saying the feature needs a SoundCloud Pro subscription.
   ///
   /// In en, this message translates to:

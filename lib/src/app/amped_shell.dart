@@ -1334,6 +1334,13 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     navigator.open(AppDestination.preferences);
   }
 
+  /// Opens Preferences on the form of the remote source [source], where its
+  /// login is given again.
+  void editSource(RemoteSourceConfig source) {
+    preferences.editSource(source);
+    navigator.open(AppDestination.preferences);
+  }
+
   // --- Dialogs ----------------------------------------------------------------
 
   /// Opens the playlist search (J, "Jump to file"), or brings it forward.

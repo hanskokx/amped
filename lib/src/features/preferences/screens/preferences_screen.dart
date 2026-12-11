@@ -77,6 +77,10 @@ class PreferencesScreen extends StatelessWidget {
                         onChange: shell.changeLibraryViewSettings,
                       ),
                       PreferencesPage.mediaSources => LibraryPreferencesPage(
+                        // Each request to edit a source starts the page over,
+                        // on that source's form.
+                        key: ValueKey(navigation.sourceEdits),
+                        startEditing: navigation.sourceToEdit,
                         sources: shell.sources,
                         watchFolders: shell.watchFolders,
                         onAddFolder: shell.libraryActions.addWatchFolder,

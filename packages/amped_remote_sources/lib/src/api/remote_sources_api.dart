@@ -101,6 +101,7 @@ class EditSource extends SourceSave {
     required this.server,
     required this.user,
     this.password,
+    this.browserSignIn = false,
   });
 
   final String id;
@@ -109,6 +110,9 @@ class EditSource extends SourceSave {
 
   /// The new password, or null to keep the one saved.
   final String? password;
+
+  /// Whether to sign in to SoundCloud in the browser again.
+  final bool browserSignIn;
 }
 
 /// What signing in to Plex found: the token, the address of the first
@@ -175,6 +179,7 @@ class RemoteSourcesApi {
         user: request.user,
         password: request.password,
         settings: request.settings,
+        browserSignIn: request.browserSignIn,
       ),
     },
     map: _mapException,

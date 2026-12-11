@@ -303,54 +303,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   RemoteSourceType? typeOf(String id) => _find(id)?.config.type;
 
   /// Whether the source with [id] can't load until it is given a password
-  /// again, see [reauthenticate].
+  /// again, which is [edit]ing it with the new one.
   bool needsLogin(String id) => _find(id)?.needsLogin ?? false;
 
-  /// Whether the source with [id] signs in again in the user's browser (Plex,
-  /// and SoundCloud when it was signed in that way) rather than with a typed
-  /// secret.
-  Future<bool> reauthenticatesInBrowser(String id) async {
-    final remote = _find(id);
-    if (remote == null) return false;
-    switch (remote.config.type) {
-      case RemoteSourceType.plex:
-        return true;
-      case RemoteSourceType.soundcloud:
-        final login = await credentials.read(_credentialKey(id));
-        return login != null &&
-            SoundCloudCredentials.parse(login.password).tokens != null;
-      case _:
-        return false;
-    }
-  }
-
-  /// Signs the source with [id] in again and loads it anew: in the browser
-  /// when [reauthenticatesInBrowser], else with [secret] (the password, token
-  /// or client secret). Throws when the server doesn't accept it, and then
-  /// changes nothing.
-  Future<void> reauthenticate(String id, {String? secret}) async {
-    final remote = _find(id);
-    if (remote == null) return;
-    var password = secret;
-    if (await reauthenticatesInBrowser(id)) {
-      if (remote.config.type == RemoteSourceType.plex) {
-        password = (await signInToPlex()).token;
-      } else {
-        final login = await credentials.read(_credentialKey(id));
-        final saved = SoundCloudCredentials.parse(login!.password);
-        final tokens = await pkceFor(
-          remote.config.user,
-          saved.secret,
-        ).signIn(browserOpener);
-        password = SoundCloudCredentials(saved.secret, tokens: tokens).encode();
-      }
-    }
-    if (password == null || password.isEmpty) {
-      throw StateError("Signing in needs a ${remote.config.type.name} secret.");
-    }
-    await edit(id, password: password);
-    remote.needsLogin = false;
-    await reload(id);
+  /// The remote source that the source with [id] is of: [id] itself, or the
+  /// server whose audiobooks it lists. Null for a local one.
+  RemoteSourceConfig? remoteOf(String id) {
+    final server = id.startsWith(bookSourcePrefix)
+        ? id.substring(bookSourcePrefix.length)
+        : id;
+    return _find(server)?.config;
   }
 
   _Remote? _find(String id) {
@@ -661,6 +623,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     String? user,
     String? password,
     SourceSettings? settings,
+    bool browserSignIn = false,
   }) async {
     final remote = _find(id);
     if (remote == null) return;
@@ -673,17 +636,25 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       user: user,
     );
     final saved = await credentials.read(_credentialKey(id));
-    final newPassword = password ?? saved?.password ?? "";
+    var newPassword = password ?? saved?.password ?? "";
+    if (browserSignIn && remote.config.type == RemoteSourceType.soundcloud) {
+      // The client secret stays; the tokens are asked for anew.
+      final secret = SoundCloudCredentials.parse(newPassword).secret;
+      final tokens = await pkceFor(changed.user, secret).signIn(browserOpener);
+      newPassword = SoundCloudCredentials(secret, tokens: tokens).encode();
+    }
     final reconnect =
         changed.server != remote.config.server ||
         changed.user != remote.config.user ||
-        password != null;
+        password != null ||
+        browserSignIn;
     if (reconnect) await check(changed, newPassword);
     await credentials.write(
       _credentialKey(id),
       RemoteLogin(changed.user, newPassword),
     );
     final settingsChanged = changed.settings != remote.config.settings;
+    final hadLoginRefused = remote.needsLogin;
     remote.config = changed;
     if (_refreshStarted && (settingsChanged || reconnect)) {
       // The next look is one interval from now.
@@ -698,6 +669,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.loaded = false;
       remote.videosLoaded = false;
       remote.error = null;
+      remote.needsLogin = false;
       remote.library.cancel();
       unawaited(remote.library.clear());
       remote.videos.cancel();
@@ -708,6 +680,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     notifyListeners();
     await _save();
+    // A source that was refused is read again at once, as it is on screen.
+    if (reconnect && hadLoginRefused) await reload(id);
   }
 
   /// Takes the source away; the password is forgotten too.

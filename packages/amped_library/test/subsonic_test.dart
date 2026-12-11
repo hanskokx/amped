@@ -122,7 +122,7 @@ void main() {
     );
 
     test(
-      "a lost password asks for a new one, and signing in loads it",
+      "a lost password asks for a new one, and editing in one loads it",
       () async {
         final config = await add();
         store.logins.clear();
@@ -131,11 +131,11 @@ void main() {
         expect(manager.needsLogin(config.id), isTrue);
         // A wrong password changes nothing.
         await expectLater(
-          manager.reauthenticate(config.id, secret: "nope"),
+          manager.edit(config.id, password: "nope"),
           throwsA(isA<RemoteAuthException>()),
         );
         expect(manager.needsLogin(config.id), isTrue);
-        await manager.reauthenticate(config.id, secret: "secret");
+        await manager.edit(config.id, password: "secret");
         expect(manager.needsLogin(config.id), isFalse);
         expect(manager.errorOf(config.id), isNull);
         expect(store.logins.values.single.password, "secret");

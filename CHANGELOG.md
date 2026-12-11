@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] A source whose sign-in was refused now has a "Sign in again" button in the
+  Media Library on the desktop too, and it opens the same form on both: a Plex
+  source signs in again in the browser and can present as a Plex Home user, with
+  their PIN. The form now shows the server's own message when it cannot connect,
+  not the same message behind a prefix.
 - [desktop] Opening Preferences no longer keeps a processor core busy while Amped
   plays, and the playlist time that a modern skin shows no longer slows Amped
   down on a long playlist.

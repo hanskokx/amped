@@ -68,7 +68,7 @@ class RemoteSourceCard extends StatelessWidget {
                         Text(localizations.librarySourceLoading, style: quiet)
                       else if (error != null)
                         Text(
-                          localizations.librarySourceFailed(error),
+                          error,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.error,
                           ),

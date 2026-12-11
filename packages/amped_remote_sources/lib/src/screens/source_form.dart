@@ -148,7 +148,7 @@ class _SourceFormState extends State<SourceForm> {
     final editing = widget.editing;
     if (_busy || !_complete) return;
     final user = _plexUser;
-    if (editing == null && _plex && user != null) {
+    if (_plex && user != null) {
       final before = _bloc.state.switches;
       _bloc.add(
         RemoteSourceFormPlexUserSwitched(_password.text, user, _plexPin.text),
@@ -179,6 +179,7 @@ class _SourceFormState extends State<SourceForm> {
                     : _user.text,
                 password: _password.text.isEmpty ? null : _password.text,
                 settings: settings,
+                browserSignIn: _soundCloud && _browserSignIn,
               )
             : _podcast
             ? AddPodcast(name: name, feed: _server.text, settings: settings)
@@ -559,7 +560,7 @@ class _SourceFormState extends State<SourceForm> {
     final theme = Theme.of(context);
     final editing = widget.editing != null;
     return [
-      if (_soundCloud && !editing) ...[
+      if (_soundCloud) ...[
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.open_in_browser),
@@ -785,7 +786,7 @@ class _SourceFormState extends State<SourceForm> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                localizations.librarySourceFailed(error),
+                error,
                 style: TextStyle(color: theme.colorScheme.onErrorContainer),
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,

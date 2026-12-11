@@ -95,6 +95,8 @@ dependencies:
   workmanager: ^0.10.10
 
 dev_dependencies:
+  amped_plex:
+    path: packages/amped_plex
   arcane_analysis: ^1.0.5
   flutter_driver:
     sdk: flutter

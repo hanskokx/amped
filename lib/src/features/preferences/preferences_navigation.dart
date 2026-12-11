@@ -1,3 +1,4 @@
+import "package:amped_library/amped_library.dart";
 import "package:flutter/foundation.dart";
 
 import "preferences_page.dart";
@@ -20,6 +21,23 @@ class PreferencesNavigation extends ChangeNotifier {
 
   /// Whether [page] has been opened since this navigation was created.
   bool hasVisited(PreferencesPage page) => _visited.contains(page);
+
+  RemoteSourceConfig? _sourceToEdit;
+  int _sourceEdits = 0;
+
+  /// The remote source that Media Sources opens editing, or null.
+  RemoteSourceConfig? get sourceToEdit => _sourceToEdit;
+
+  /// Counts the requests to edit a source, so a page can start over on each.
+  int get sourceEdits => _sourceEdits;
+
+  /// Shows Media Sources on the form of [source].
+  void editSource(RemoteSourceConfig source) {
+    _sourceToEdit = source;
+    _sourceEdits++;
+    select(PreferencesPage.mediaSources);
+    notifyListeners();
+  }
 
   /// Shows [page], remembering it for later rebuilds and dialog openings.
   void select(PreferencesPage page) {

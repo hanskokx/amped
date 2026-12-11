@@ -17,8 +17,12 @@ class LibraryPreferencesPage extends StatelessWidget {
     required this.sources,
     required this.watchFolders,
     required this.onAddFolder,
+    this.startEditing,
     super.key,
   });
+
+  /// The source it opens editing, or null.
+  final RemoteSourceConfig? startEditing;
 
   final LibrarySourceManager sources;
   final WatchFolders watchFolders;
@@ -31,6 +35,7 @@ class LibraryPreferencesPage extends StatelessWidget {
     listenable: watchFolders,
     builder: (context, _) => RemoteSourcesView(
       sources: sources,
+      startEditing: startEditing,
       folders: LocalFolders(
         paths: watchFolders.folders,
         onAdd: onAddFolder,

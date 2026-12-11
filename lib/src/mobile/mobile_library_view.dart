@@ -1,7 +1,6 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -372,8 +371,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         await music?.rescan();
       }
     } else if (shell.sources.needsLogin(server)) {
-      await _reauthenticate(server);
-      if (isBooks) await shell.sources.openBooks(server);
+      _signInAgain(server);
     } else if (isBooks) {
       await shell.sources.reload(server);
       await shell.sources.openBooks(server);
@@ -382,37 +380,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     }
   }
 
-  /// Signs the source [id] in again: in the browser for the ones that signed
-  /// in there (Plex), else with a secret asked for here.
-  Future<void> _reauthenticate(String id) async {
-    final text = shell.localizations;
-    String? secret;
-    if (!await shell.sources.reauthenticatesInBrowser(id)) {
-      if (!mounted) return;
-      final label = switch (shell.sources.typeOf(id)) {
-        RemoteSourceType.soundcloud => text.librarySoundCloudClientSecret,
-        RemoteSourceType.audiobookshelf => text.librarySourceApiToken,
-        _ => text.remoteLoginPassword,
-      };
-      secret = await showDialog<String>(
-        context: shell.navigatorKey.currentContext ?? context,
-        builder: (_) => _SecretDialog(
-          title: shell.sources.nameOf(id) ?? "",
-          label: label,
-          text: text,
-        ),
-      );
-      if (secret == null || secret.isEmpty) return;
-    }
-    try {
-      await shell.sources.reauthenticate(id, secret: secret);
-    } on Object catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(
-        SnackBar(content: Text(text.remoteLoginFailed("$error"))),
-      );
+  /// Opens the form of the server the source [id] is of, where it is signed
+  /// in again, as on the desktop.
+  void _signInAgain(String id) {
+    if (shell.sources.remoteOf(id) case final server?) {
+      _openSources(MobileSourcesPage(shell: shell, editing: server));
     }
   }
 
@@ -567,6 +539,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
       onShowChoices: _menu,
       onRefresh: _refresh,
+      onSignInAgain: _signInAgain,
       playlists: shell.savedPlaylists,
       playStats: shell.playStats,
       ratings: shell.ratings,
@@ -587,54 +560,4 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ),
     );
   }
-}
-
-/// Asks for the password, token or client secret of a remote source.
-class _SecretDialog extends StatefulWidget {
-  const _SecretDialog({
-    required this.title,
-    required this.label,
-    required this.text,
-  });
-
-  final String title;
-  final String label;
-  final AppLocalizations text;
-
-  @override
-  State<_SecretDialog> createState() => _SecretDialogState();
-}
-
-class _SecretDialogState extends State<_SecretDialog> {
-  final TextEditingController _password = TextEditingController();
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      key: const ValueKey("source-password"),
-      controller: _password,
-      autofocus: true,
-      obscureText: true,
-      decoration: InputDecoration(labelText: widget.label),
-      onSubmitted: (value) => Navigator.of(context).pop(value),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(widget.text.cancel),
-      ),
-      FilledButton(
-        key: const ValueKey("source-password-confirm"),
-        onPressed: () => Navigator.of(context).pop(_password.text),
-        child: Text(widget.text.remoteLoginSignIn),
-      ),
-    ],
-  );
 }

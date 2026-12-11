@@ -79,6 +79,7 @@ class LibraryView extends StatefulWidget {
     this.sourcesOnTop = false,
     this.onShowChoices,
     this.onRefresh,
+    this.onSignInAgain,
     this.onPlaylistTrackMenu,
     super.key,
     this.onAddMedia = _addNothing,
@@ -102,8 +103,13 @@ class LibraryView extends StatefulWidget {
   /// By touch: shows choices to pick from, such as what to sort by.
   final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
-  /// By touch: reads the source with this id anew.
+  /// Reads the source with this id anew: offered when it failed to load, and
+  /// by touch when the list is pulled down.
   final Future<void> Function(String sourceId)? onRefresh;
+
+  /// Signs the source with this id in again, offered when its login was
+  /// refused.
+  final void Function(String sourceId)? onSignInAgain;
 
   /// By touch: the menu of tracks of the saved playlist with this id, the
   /// entries at [indices] (a mouse has Delete and Alt+arrows for these).
@@ -887,15 +893,18 @@ class LibraryViewState extends State<LibraryView> {
                                     widget.localizations.mlSourceUnavailable,
                               ),
                             ),
-                            if (widget.touch && source?.error != null)
-                              if (widget.onRefresh case final refresh?) ...[
+                            if (source?.error != null)
+                              if (source!.needsLogin
+                                      ? widget.onSignInAgain
+                                      : widget.onRefresh
+                                  case final again?) ...[
                                 const SizedBox(height: 8),
                                 TouchButton(
                                   colors: colors,
-                                  label: source!.needsLogin
+                                  label: source.needsLogin
                                       ? widget.localizations.mlSourceSignInAgain
                                       : widget.localizations.skinBrowserRetry,
-                                  onTap: () => unawaited(refresh(_sourceId)),
+                                  onTap: () => again(_sourceId),
                                 ),
                               ],
                           ],
