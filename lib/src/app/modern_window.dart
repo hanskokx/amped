@@ -109,7 +109,7 @@ class _NotifierBody extends StatelessWidget {
       opacity: shell.notifierFade.clamp(0.0, 1.0),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: shell.activateApplication,
+        onTap: shell.skinnedWindows.activate,
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Align(

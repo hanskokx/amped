@@ -28,7 +28,7 @@ class ShellMenuBar {
           if (window.key == key) shell.toggle(window);
         }
       case "showMainWindow":
-        shell.showFromTray();
+        shell.tray.showFromTray();
         shell.setOpen(SkinWindow.main, true);
         shell.dock.nativeWindowOf(SkinWindow.main)?.focus();
       case "toggleAlwaysOnTop":
@@ -91,8 +91,8 @@ class ShellMenuBar {
         );
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
-        if (shell.holdQuit()) return false;
-        await shell.quit();
+        if (shell.quitSequence.hold()) return false;
+        await shell.quitSequence.quit();
     }
   }
 
@@ -112,7 +112,7 @@ class ShellMenuBar {
   void syncSoon() => unawaited(sync());
 
   Future<void> sync() async {
-    shell.refreshSystemTrayMenu();
+    shell.tray.refresh();
     try {
       if (Platform.isMacOS) {
         await ampedChannel.invokeMethod("setNativeMenuLabels", {

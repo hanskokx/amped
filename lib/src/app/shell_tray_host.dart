@@ -53,7 +53,7 @@ class ShellTrayHost implements TrayControllerHost {
   void showMainWindow() => _shell.setOpen(SkinWindow.main, true);
 
   @override
-  void activateApplication() => _shell.activateApplication();
+  void activateApplication() => _shell.skinnedWindows.activate();
 
   @override
   void changed() => onChanged();

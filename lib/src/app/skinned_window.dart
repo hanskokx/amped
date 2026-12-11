@@ -75,7 +75,7 @@ class SkinnedWindow extends StatelessWidget {
                   window: window,
                   onDoubleClick: (local) {
                     if (!transparent && local.dy / scale < 14) {
-                      shell.toggleShade(window);
+                      shell.modernLayouts.toggleShade(window);
                     }
                   },
                   // Right-click opens the main menu on release, like

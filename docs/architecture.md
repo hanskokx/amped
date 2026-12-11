@@ -124,9 +124,9 @@ On the phone, a page that needs more than a destination says (the server to edit
 
 - **Construction.** Each piece is a `late final` field built from explicit dependencies, mostly closures over other pieces. A piece never reaches for the shell; the shell hands it what it needs. Shared state comes from the injector.
 - **Wiring.** `_init`, `load` and `dispose` start the pieces in order and listen to the few changes that touch several of them.
-- **Host contracts.** The shell implements the narrow contracts below, each member as a one-line delegate to the piece that owns the work.
+- **Host contracts.** The shell implements the narrow contracts below. A contract that needs what a piece does asks for the piece (`TrayController get tray`, `QuitSequence get quitSequence`, `ModernLayouts get modernLayouts`, `VideoWindow get videoWindow`, `CastPlayback get casting`, `SkinnedWindows get skinnedWindows`, `WindowOpenness get windowOpenness`) and does not copy its methods; the shell holds the piece as a field and has no delegate for it.
 
-Logic that needs more than a few lines is a piece with its own file and its own test. A new feature adds a field and, at most, a delegate.
+Logic that needs more than a few lines is a piece with its own file and its own test. A new feature adds a field.
 
 Pieces of the desktop shell: windows (`WindowState`, `WindowGeometry`, `DockManager`, `WindowOpenness`, `WindowSync`, `SkinnedWindows`, `VideoWindow`), modern skins (`ModernScripts`, `ModernLayouts`, `ShellWasabiHost`), dialogs and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`, `DesktopNavigator`, `PreferencesNavigation`), the tray (`TrayController`, `TrayPopup`), playback around the player (`CastPlayback`, `NowPlaying`, `SongTitleNotices`), library and tags (`LibraryActions`, `TagActions`, `FileActions`), skins and visualization (`SkinInstaller`, `VisController`, `VisStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
 
@@ -204,7 +204,7 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 
 These are open and are the next work, in no particular order.
 
-- The shells implement the narrow contracts one member at a time; pointing the contracts at the pieces themselves would remove those delegates.
+- `AmpedShell` still answers `isOpen`, `setOpen` and `toggle` for the windows itself, with about a hundred callers; they delegate to `WindowOpenness` and move when those callers are pointed at it.
 - Preferences pages are composed by hand; a registration API where each feature contributes its page is not built. The Video and Playback pages are written against `PlayerState`, which is not a feature.
 - `SkinManager.load` keeps a fallback for the classic skin's old name, because a settings step on the store alone cannot check a saved name against the skin registry.
 - SoundCloud and the browser sign-in still use their own error wording, and messages written by our own code ("Not a Plex server.") are fixed English.

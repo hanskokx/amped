@@ -167,7 +167,7 @@ class _VideoControlsState extends State<VideoControls> {
                           // preference says so.
                           if (shell.dialogManager.windows[AmpedDialog.video] !=
                               null) {
-                            shell.toggleVideoFullscreen();
+                            shell.videoWindow.toggleFullscreen();
                           }
                         }),
                       ),
@@ -197,7 +197,7 @@ class _VideoControlsState extends State<VideoControls> {
                       VideoButton(
                         icon: Icons.fullscreen_exit,
                         label: l.videoExitFullscreen,
-                        onPressed: shell.toggleVideoFullscreen,
+                        onPressed: shell.videoWindow.toggleFullscreen,
                       ),
                     ],
                   ),
@@ -731,7 +731,7 @@ class WindowedVideoControls extends StatelessWidget {
                       icon: Icons.fullscreen,
                       label: l.fullscreen,
                       size: 18,
-                      onPressed: shell.toggleVideoFullscreen,
+                      onPressed: shell.videoWindow.toggleFullscreen,
                     ),
                   ],
                 );

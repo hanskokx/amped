@@ -134,10 +134,10 @@ class ShellWasabiHost implements WasabiHost {
   bool get videoFullscreen => shell.videoFullscreen;
 
   @override
-  bool get appMinimized => shell.isMinimized;
+  bool get appMinimized => shell.skinnedWindows.isMinimized;
 
   @override
-  void activateApplication() => shell.activateApplication();
+  void activateApplication() => shell.skinnedWindows.activate();
 
   @override
   double layoutScale(String container) {
@@ -344,14 +344,15 @@ class ShellWasabiHost implements WasabiHost {
         }
         if (window == null) return;
         // A layout of the container by that name, whatever it is called.
-        if (shell.switchModernLayout(window, action.param)) return;
+        if (shell.modernLayouts.switchLayout(window, action.param)) return;
         // Else switching to a `shade` layout is windowshade mode.
         final shade = action.param?.toLowerCase().contains("shade") ?? false;
-        if (shade != shell.isShaded(window)) shell.toggleShade(window);
+        if (shade != shell.isShaded(window))
+          shell.modernLayouts.toggleShade(window);
       case "MINIMIZE":
-        shell.minimize();
+        shell.skinnedWindows.minimize();
       case "EXIT":
-        unawaited(shell.quit());
+        unawaited(shell.quitSequence.quit());
       case "CLOSE":
         if (window == null || window == SkinWindow.main) {
           shell.closeMainWindow();
@@ -425,11 +426,11 @@ class ShellWasabiHost implements WasabiHost {
         shell.selectVisPlugin();
       // The video's buttons.
       case "VID_FS":
-        shell.toggleVideoFullscreen();
+        shell.videoWindow.toggleFullscreen();
       case "VID_1X":
-        shell.zoomModernVideo(1);
+        shell.videoWindow.zoomModern(1);
       case "VID_2X":
-        shell.zoomModernVideo(2);
+        shell.videoWindow.zoomModern(2);
       case "VID_TV":
         shell.setOpen(SkinWindow.library, true);
       case "VID_MISC":
@@ -769,7 +770,7 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   void resizeLayout(String container, WasabiLayout layout, Size size) =>
-      shell.resizeModern(container, layout, size);
+      shell.modernLayouts.resize(container, layout, size);
 
   @override
   int get playlistLength => shell.player.playlist.length;
@@ -852,7 +853,7 @@ class ShellWasabiHost implements WasabiHost {
     // A frame drawn over another window (the Apple-styled skin's player) focuses that
     // window; a closed window has no window to focus, and focusing it would
     // show it.
-    if (window == SkinWindow.main && shell.mainIsCompanion) {
+    if (window == SkinWindow.main && shell.windowOpenness.mainIsCompanion) {
       window = SkinWindow.pl;
     }
     if (window == null || !shell.isOpen(window)) return;

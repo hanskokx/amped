@@ -138,10 +138,10 @@ class ShellClassicHost implements ClassicHost {
   Future<void> saveList() => shell.files.saveList();
 
   @override
-  void minimize() => shell.minimize();
+  void minimize() => shell.skinnedWindows.minimize();
 
   @override
-  Future<void> quit() => shell.quit();
+  Future<void> quit() => shell.quitSequence.quit();
 
   @override
   void closeMainWindow() => shell.closeMainWindow();

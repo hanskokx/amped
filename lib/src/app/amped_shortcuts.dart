@@ -196,14 +196,15 @@ Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
     // gen_classicart's global accelerator.
     _key(LogicalKeyboardKey.keyA, alt: true): () =>
         shell.toggle(SkinWindow.albumArt),
-    _key(LogicalKeyboardKey.keyM, alt: true): shell.minimize,
+    _key(LogicalKeyboardKey.keyM, alt: true): shell.skinnedWindows.minimize,
     _key(LogicalKeyboardKey.keyF, alt: true): shell.showMainMenu,
     _key(LogicalKeyboardKey.keyS, alt: true): shell.openSkinBrowser,
     _key(LogicalKeyboardKey.keyP, control: true): () =>
         shell.navigator.open(AppDestination.preferences),
     _key(LogicalKeyboardKey.f1, control: true): () =>
         shell.navigator.open(AppDestination.about),
-    _key(LogicalKeyboardKey.f4, alt: true): () => unawaited(shell.quit()),
+    _key(LogicalKeyboardKey.f4, alt: true): () =>
+        unawaited(shell.quitSequence.quit()),
     _key(LogicalKeyboardKey.tab, control: true): shell.focusNextWindow,
     _key(LogicalKeyboardKey.keyD, control: true): () =>
         player.setUiScale(player.uiScale == 2 ? 1 : 2),

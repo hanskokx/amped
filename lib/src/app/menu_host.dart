@@ -13,12 +13,16 @@ import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
 import "../player/album_art.dart";
 import "../player/player_state.dart";
+import "cast_playback.dart";
 import "cover_art.dart";
 import "dialog_manager.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
+import "modern_layouts.dart";
+import "quit_sequence.dart";
 import "tray_popup.dart";
+import "video_window.dart";
 
 /// What every menu reads: its words and the player.
 abstract interface class MenuBase {
@@ -34,12 +38,14 @@ abstract interface class AppMenus implements MenuBase {
   /// How the app moves to its preferences and its about page.
   AppNavigator get navigator;
 
+  /// How the app ends.
+  QuitSequence get quitSequence;
+
   bool isOpen(SkinWindow window);
   void setOpen(SkinWindow window, bool open);
   void toggle(SkinWindow window);
   void openPresets(PresetsMode mode, {bool autoLoad = false});
   void showPreferences([PreferencesPage? page]);
-  Future<void> quit();
 }
 
 /// The media library, the files that are opened, and the lists.
@@ -58,7 +64,9 @@ abstract interface class SkinMenus implements MenuBase {
   WasabiHost get wasabiHost;
   WasabiScriptRuntime? get wasabiScripts;
 
-  bool switchModernLayout(SkinWindow window, String? name);
+  /// How the windows of a modern skin follow their layouts.
+  ModernLayouts get modernLayouts;
+
   void openSkinBrowser();
   void openOnlineSkinBrowser();
 }
@@ -72,30 +80,31 @@ abstract interface class VisMenus implements MenuBase {
 
 /// The system tray and what its menu and mini player show.
 abstract interface class TrayMenus implements MenuBase {
+  /// Whether the icon is there, whether the windows are hidden to it, and what
+  /// its mini player shows.
+  TrayController get tray;
   TrayPopup get trayPopup;
   TrayArtwork get trayArtwork;
-  TrayMiniPlayerPrefs get trayMiniPlayer;
-  bool get trayActive;
-  bool get hiddenToTray;
 
   /// The accent color (ARGB) of the active skin's theme.
   int get skinAccent;
-
-  void toggleTrayWindows();
 }
 
 /// Video, casting and the album art.
 abstract interface class MediaMenus implements MenuBase {
   VideoCastController get chromecast;
+
+  /// Hands what is playing to a cast device.
+  CastPlayback get casting;
+
+  /// The video windows' size, fit and fullscreen.
+  VideoWindow get videoWindow;
   NowPlayingArt get albumArt;
   CoverArt get covers;
   bool get albumArtLockAspect;
   DialogManager get dialogManager;
 
-  void zoomVideo(double zoom);
-  void toggleVideoFullscreen();
   void toggleAlbumArtLockAspect();
-  Future<void> castTo(CastTarget target);
 }
 
 /// What the menus that mix two kinds of thing ask of the app.

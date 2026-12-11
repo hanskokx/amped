@@ -64,14 +64,14 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
     final player = widget.shell.player;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape && event is KeyDownEvent) {
-      widget.shell.toggleVideoFullscreen();
+      widget.shell.videoWindow.toggleFullscreen();
     } else if (key == LogicalKeyboardKey.space && event is KeyDownEvent) {
       player.pause();
     } else if (key == LogicalKeyboardKey.keyX && event is KeyDownEvent) {
       // Stop, and leave the fullscreen window if stopping left it open.
       player.stop();
       if (widget.shell.dialogManager.windows[AmpedDialog.video] != null) {
-        widget.shell.toggleVideoFullscreen();
+        widget.shell.videoWindow.toggleFullscreen();
       }
       return KeyEventResult.handled;
     } else if (key == LogicalKeyboardKey.arrowLeft) {
@@ -127,7 +127,7 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
                   duration: const Duration(milliseconds: 250),
                   child: CastButton(
                     cast: widget.shell.chromecast,
-                    onCast: widget.shell.castTo,
+                    onCast: widget.shell.casting.castTo,
                     onActivity: _wake,
                   ),
                 ),

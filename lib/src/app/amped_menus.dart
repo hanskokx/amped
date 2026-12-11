@@ -76,7 +76,7 @@ abstract final class AmpedMenus {
               checked: identical(layout, current),
               checkable: true,
               onSelected: () =>
-                  shell.switchModernLayout(SkinWindow.main, layout.id),
+                  shell.modernLayouts.switchLayout(SkinWindow.main, layout.id),
             ),
         ],
       ),
@@ -183,7 +183,7 @@ abstract final class AmpedMenus {
   /// The Exit entry.
   static NativeMenuItem exit(AppMenus shell) => NativeMenuItem(
     label: shell.localizations.exit,
-    onSelected: () => unawaited(shell.quit()),
+    onSelected: () => unawaited(shell.quitSequence.quit()),
   );
 
   /// The "Play" submenu of the main menu: open a file, URL or folder.
@@ -301,7 +301,7 @@ abstract final class AmpedMenus {
           VideoCastController.canCast(
             player.playlist.currentEntry?.location ?? "",
           ),
-      onCast: shell.castTo,
+      onCast: shell.casting.castTo,
     );
   }
 
@@ -457,7 +457,7 @@ abstract final class AmpedMenus {
     TrayMenus shell, {
     required bool asCard,
   }) {
-    final options = shell.trayMiniPlayer;
+    final options = shell.tray.miniPlayer;
     if (!options.enabled) return const [];
     final player = shell.player;
     final entry = player.playlist.currentEntry;
@@ -512,13 +512,13 @@ abstract final class AmpedMenus {
     final player = shell.player;
     return [
       ...miniPlayer(shell),
-      if (shell.trayActive) ...[
+      if (shell.tray.active) ...[
         NativeMenuItem(
-          label: shell.hiddenToTray
+          label: shell.tray.hidden
               ? shell.localizations.trayShowAmped
               : shell.localizations.trayHideAmped,
-          symbol: shell.hiddenToTray ? "eye" : "eye.slash",
-          onSelected: shell.toggleTrayWindows,
+          symbol: shell.tray.hidden ? "eye" : "eye.slash",
+          onSelected: shell.tray.toggleWindows,
         ),
         const NativeMenuItem.separator(),
       ],
@@ -650,7 +650,7 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: shell.localizations.quit,
         symbol: "power",
-        onSelected: () => unawaited(shell.quit()),
+        onSelected: () => unawaited(shell.quitSequence.quit()),
       ),
     ];
   }
@@ -843,12 +843,12 @@ abstract final class AmpedMenus {
         NativeMenuItem(
           label: "1x",
           enabled: playing,
-          onSelected: () => shell.zoomVideo(1),
+          onSelected: () => shell.videoWindow.zoom(1),
         ),
         NativeMenuItem(
           label: "2x",
           enabled: playing,
-          onSelected: () => shell.zoomVideo(2),
+          onSelected: () => shell.videoWindow.zoom(2),
         ),
       ],
       const NativeMenuItem.separator(),
@@ -914,7 +914,7 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: l.fullscreen,
         enabled: shell.player.videoPlaying,
-        onSelected: shell.toggleVideoFullscreen,
+        onSelected: shell.videoWindow.toggleFullscreen,
       ),
     ];
   }

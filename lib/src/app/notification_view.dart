@@ -38,7 +38,7 @@ class NotificationView extends StatelessWidget {
           duration: shell.notifications.slide,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: shell.activateApplication,
+            onTap: shell.skinnedWindows.activate,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: Directionality(

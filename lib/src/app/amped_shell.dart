@@ -257,6 +257,7 @@ class AmpedShell extends ChangeNotifier
   );
 
   /// How the modern skins' windows follow their layouts.
+  @override
   late final ModernLayouts modernLayouts = ModernLayouts(
     player: player,
     windowState: windowState,
@@ -293,6 +294,7 @@ class AmpedShell extends ChangeNotifier
   );
 
   /// Which of the player's windows are open, and how each is opened.
+  @override
   late final WindowOpenness windowOpenness = WindowOpenness(
     store: injector<KeyValueStore>(),
     player: player,
@@ -339,6 +341,7 @@ class AmpedShell extends ChangeNotifier
   late SystemTrayBloc systemTray;
 
   /// The tray icon, its menu, and the windows hidden to it.
+  @override
   late final TrayController tray = _createTray();
 
   TrayController _createTray() {
@@ -353,14 +356,6 @@ class AmpedShell extends ChangeNotifier
 
   /// How the app uses the system tray, from Preferences > System Tray.
   TrayMode get trayMode => tray.mode;
-
-  @override
-  bool get hiddenToTray => tray.hidden;
-
-  /// Whether the tray is in use, and so closing the main window hides the
-  /// windows rather than quitting.
-  @override
-  bool get trayActive => tray.active;
 
   /// The playlist editor's keyboard navigation, while it is showing.
   @override
@@ -422,15 +417,12 @@ class AmpedShell extends ChangeNotifier
   );
 
   /// Hands what is playing to a cast device.
+  @override
   late final CastPlayback casting = CastPlayback(
     player: player,
     chromecast: chromecast,
     readCover: covers.readCoverBytes,
   );
-
-  /// Plays what is playing on [target], from where it is.
-  @override
-  Future<void> castTo(CastTarget target) => casting.castTo(target);
 
   /// The native menu bar's two-way link with the shell.
   late final ShellMenuBar menuBar = ShellMenuBar(this);
@@ -698,6 +690,7 @@ class AmpedShell extends ChangeNotifier
   }
 
   /// The window that shows the video.
+  @override
   late final VideoWindow videoWindow = VideoWindow(
     player: player,
     dialogs: dialogManager,
@@ -709,7 +702,7 @@ class AmpedShell extends ChangeNotifier
     isOpen: windowOpenness.hasOpenWindow,
     create: skinnedWindows.create,
     resize: resize,
-    resizeModern: resizeModern,
+    resizeModern: modernLayouts.resize,
   );
 
   /// The mode the presets dialog was last opened in.
@@ -792,7 +785,7 @@ class AmpedShell extends ChangeNotifier
     player.cast = chromecast;
     player.castFollow = () {
       final target = chromecast.current;
-      if (target != null) unawaited(castTo(target));
+      if (target != null) unawaited(casting.castTo(target));
     };
     player.progressReporter = (entry, position, length, {required finished}) =>
         unawaited(
@@ -860,22 +853,6 @@ class AmpedShell extends ChangeNotifier
   /// tray.
   void hideToTray() => tray.hideToTray();
 
-  /// Brings the windows back from the tray, with the main window in front.
-  @override
-  void showFromTray() => tray.showFromTray();
-
-  /// Hides the windows to the tray, or brings them back.
-  @override
-  void toggleTrayWindows() => tray.toggleWindows();
-
-  /// Brings the tray menu up to date with the shell.
-  @override
-  void refreshSystemTrayMenu() => tray.refresh();
-
-  /// What the tray menu's mini-player shows.
-  @override
-  TrayMiniPlayerPrefs get trayMiniPlayer => tray.miniPlayer;
-
   /// Changes what the tray menu's mini-player shows and remembers it.
   Future<void> setTrayMiniPlayer(TrayMiniPlayerPrefs value) =>
       tray.setMiniPlayer(value);
@@ -885,7 +862,7 @@ class AmpedShell extends ChangeNotifier
   late final TrayArtwork trayArtwork = TrayArtwork(
     read: covers.readCoverBytes,
     changed: () {
-      refreshSystemTrayMenu();
+      tray.refresh();
       notifyListeners();
     },
   );
@@ -960,10 +937,6 @@ class AmpedShell extends ChangeNotifier
   /// own with (`attribs.m`), in place of its drawer.
   static const _skinVisDetachOption = "Detach Vis Window";
 
-  /// Whether the skin's scripts draw its main window over another window.
-  @override
-  bool get mainIsCompanion => windowOpenness.mainIsCompanion;
-
   /// Whether the modern skin has what [window] shows built into its own main
   /// window: then the player opens no window of that kind.
   bool skinEmbeds(SkinWindow window) => windowOpenness.skinEmbeds(window);
@@ -987,12 +960,6 @@ class AmpedShell extends ChangeNotifier
     _onPlayerChanged();
   }
 
-  /// A drag on a modern skin's resize handle: the layout and its window take
-  /// [size] (layout pixels), which is remembered for the skin.
-  @override
-  void resizeModern(String containerId, WasabiLayout layout, Size size) =>
-      modernLayouts.resize(containerId, layout, size);
-
   void _followSkinEq() => windowOpenness.followSkinEq();
 
   /// Scripts moved or resized something: windows follow their layouts.
@@ -1004,8 +971,8 @@ class AmpedShell extends ChangeNotifier
     visualization.followDetached();
     // A script made the main window a frame over another one: that window
     // is shown instead, and the main window goes.
-    if (mainIsCompanion != _wasCompanion) {
-      _wasCompanion = mainIsCompanion;
+    if (windowOpenness.mainIsCompanion != _wasCompanion) {
+      _wasCompanion = windowOpenness.mainIsCompanion;
       _onPlayerChanged();
       notifyListeners();
     }
@@ -1031,12 +998,6 @@ class AmpedShell extends ChangeNotifier
     if (resized) notifyListeners();
   }
 
-  /// Switches the modern container of [window] to its layout [name]; false
-  /// when it has none of that name (the caller falls back to windowshade).
-  @override
-  bool switchModernLayout(SkinWindow window, String? name) =>
-      modernLayouts.switchLayout(window, name);
-
   /// A drag on the main window's resize grip scales the main window.
   void scaleMainTo(Offset corner) => modernLayouts.scaleMainTo(corner);
 
@@ -1049,22 +1010,6 @@ class AmpedShell extends ChangeNotifier
 
   @override
   void toggle(SkinWindow window) => setOpen(window, !isOpen(window));
-
-  /// The classic Video window's 1x and 2x buttons.
-  @override
-  void zoomVideo(double zoom) => videoWindow.zoom(zoom);
-
-  /// A modern skin's 1x and 2x video buttons (`VID_1X`, `VID_2X`).
-  @override
-  void zoomModernVideo(double zoom) => videoWindow.zoomModern(zoom);
-
-  /// Fills the screen with the playing video, or brings it back
-  /// (`VID_FS`, a double-click on the picture).
-  @override
-  void toggleVideoFullscreen() => videoWindow.toggleFullscreen();
-
-  @override
-  void toggleShade(SkinWindow window) => modernLayouts.toggleShade(window);
 
   void _toggleShade(SkinWindow window) {
     switch (window) {
@@ -1150,6 +1095,7 @@ class AmpedShell extends ChangeNotifier
   // --- Window lifecycle -------------------------------------------------------
 
   /// Creates the skinned windows and looks after them.
+  @override
   late final SkinnedWindows skinnedWindows = SkinnedWindows(
     player: player,
     windowState: windowState,
@@ -1182,23 +1128,15 @@ class AmpedShell extends ChangeNotifier
   /// use, and exits otherwise, even if other windows are still open.
   @override
   void closeMainWindow() {
-    if (trayActive) {
+    if (tray.active) {
       hideToTray();
     } else {
-      unawaited(quit());
+      unawaited(quitSequence.quit());
     }
   }
 
   /// Ctrl+Tab (`NEXT_WINDOW`): focuses the next open window.
   void focusNextWindow() => skinnedWindows.focusNext();
-
-  /// Whether the player is minimized (`System.isMinimized`).
-  @override
-  bool get isMinimized => skinnedWindows.isMinimized;
-
-  /// Brings the player back to the front, restored if it was minimized.
-  @override
-  void activateApplication() => skinnedWindows.activate();
 
   /// Whether the video or a fullscreen visualizer fills the screen
   /// (`System.isVideoFullscreen`, which the notifier's "Disable in
@@ -1208,26 +1146,14 @@ class AmpedShell extends ChangeNotifier
       dialogManager.windows.containsKey(AmpedDialog.video) ||
       (vis.isRunning && vis.fullscreen);
 
-  /// Minimizes the main window (`ShowWindow(SW_MINIMIZE)`).
-  @override
-  void minimize() => skinnedWindows.minimize();
-
   /// How the app ends.
+  @override
   late final QuitSequence quitSequence = QuitSequence(
     dialogs: dialogManager,
     studio: () => studio,
     save: _saveForQuit,
     exit: () => exit(0),
   );
-
-  /// Whether quitting must wait: the studio has unsaved changes, which it
-  /// is then brought forward to ask about, quitting once that is answered.
-  @override
-  bool holdQuit() => quitSequence.hold();
-
-  /// Saves the window layout and the playlist, and quits.
-  @override
-  Future<void> quit() => quitSequence.quit();
 
   Future<void> _saveForQuit() async {
     // A quit is not a crash, however soon after the start.

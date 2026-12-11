@@ -51,7 +51,7 @@ class _VideoViewState extends State<VideoView> {
     return _DoubleClick(
       // A double-click fills the screen with the video, and brings it
       // back.
-      onDoubleClick: shell.toggleVideoFullscreen,
+      onDoubleClick: shell.videoWindow.toggleFullscreen,
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _onPointerDown,
@@ -125,7 +125,7 @@ class _VideoViewState extends State<VideoView> {
                                 child: SkinNoWindowDrag(
                                   child: CastButton(
                                     cast: shell.chromecast,
-                                    onCast: shell.castTo,
+                                    onCast: shell.casting.castTo,
                                     size: 18,
                                   ),
                                 ),
@@ -331,8 +331,8 @@ class ClassicVideoWindow extends StatelessWidget {
           badge: size == null ? "" : VideoSizeClass.of(size).label,
           // Nothing to zoom, fill the screen with or choose tracks of while
           // no video plays; the TV button opens the Media Library anyway, and the misc menu its Always on top.
-          onZoom: playing ? shell.zoomVideo : null,
-          onFullscreen: playing ? shell.toggleVideoFullscreen : null,
+          onZoom: playing ? shell.videoWindow.zoom : null,
+          onFullscreen: playing ? shell.videoWindow.toggleFullscreen : null,
           onTv: () => shell.setOpen(SkinWindow.library, true),
           // The menu opens stopped too, for Always on top.
           onMisc: () => shell.showMenu(AmpedMenus.video(shell), null),

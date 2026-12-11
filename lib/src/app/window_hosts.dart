@@ -4,7 +4,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator;
 import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_wasabi/amped_wasabi.dart";
+import "package:amped_system_tray/amped_system_tray.dart" show TrayController;
 import "package:flutter/foundation.dart" show Listenable, ValueNotifier;
 import "package:window_dock/window_dock.dart";
 
@@ -14,14 +14,17 @@ import "menu_host.dart";
 import "modern_video.dart";
 import "now_playing.dart";
 import "shell_classic_host.dart";
+import "skinned_windows.dart";
 import "vis_controller.dart";
+import "window_openness.dart";
 import "window_state.dart";
 
 /// What the tray asks of the app, on top of the menus it shows.
 abstract interface class TrayShell implements DockMenus {
   DialogManager get dialogManager;
 
-  void activateApplication();
+  /// The player's own window: minimize, and bring forward.
+  SkinnedWindows get skinnedWindows;
 }
 
 /// What the menu bar asks of the app.
@@ -29,9 +32,8 @@ abstract interface class MenuBarShell implements AppSkinMenus, LibraryMenus {
   DockManager<SkinWindow> get dock;
   NowPlaying get nowPlaying;
 
-  bool holdQuit();
-  void showFromTray();
-  void refreshSystemTrayMenu();
+  /// The tray, which the menu bar tells to show and refresh.
+  TrayController get tray;
 }
 
 /// What the classic skin windows ask of the app, on top of the menus they
@@ -43,9 +45,11 @@ abstract interface class ClassicShell implements MenuHost, Listenable {
   PlaylistNavigator? get playlistNavigator;
   set playlistNavigator(PlaylistNavigator? value);
 
+  /// The player's own window: minimize, and bring forward.
+  SkinnedWindows get skinnedWindows;
+
   void clickClassicVis();
   void closeMainWindow();
-  void minimize();
   void resize(SkinWindow window, Size size);
   void showMenu(List<NativeMenuItem> items, Offset? position);
   Offset toGlobal(SkinWindow window, Offset skinPoint);
@@ -63,19 +67,16 @@ abstract interface class ModernShell implements MenuHost, Listenable {
   LibrarySourceManager get sources;
   ValueNotifier<String?> get songTitleOverride;
 
-  bool get isMinimized;
-  bool get mainIsCompanion;
+  /// The player's own window, which windows are open, and the video window.
+  SkinnedWindows get skinnedWindows;
+  WindowOpenness get windowOpenness;
+
   bool get videoFullscreen;
   bool isShaded(SkinWindow window);
 
-  void activateApplication();
   void clickClassicVis();
   void closeMainWindow();
-  void minimize();
-  void resizeModern(String containerId, WasabiLayout layout, Size size);
   void showMainMenu();
   void showMenu(List<NativeMenuItem> items, Offset? position);
   Offset toGlobal(SkinWindow window, Offset skinPoint);
-  void toggleShade(SkinWindow window);
-  void zoomModernVideo(double zoom);
 }

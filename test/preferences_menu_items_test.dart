@@ -2,6 +2,7 @@ import "dart:ui";
 
 import "package:amped/src/app/amped_menus.dart";
 import "package:amped/src/app/menu_host.dart";
+import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
 import "package:amped/src/app/window_hosts.dart";
 import "package:amped/src/features/preferences/preferences_page.dart";
@@ -67,7 +68,19 @@ class _AppOnly implements AppMenus {
   );
 
   @override
-  Future<void> quit() async => quits++;
+  late final QuitSequence quitSequence = _Quit(this);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Quit implements QuitSequence {
+  _Quit(this.shell);
+
+  final _AppOnly shell;
+
+  @override
+  Future<void> quit() async => shell.quits++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
