@@ -23,14 +23,14 @@ void main() {
   File write(String name, String text) =>
       File("${temp.path}/$name")..writeAsStringSync(text);
 
-  test("every bundled preset is in the app's assets and loads", () async {
+  test("every bundled preset ships with the app and loads", () async {
     final loaded = await store.load();
     expect(loaded.map((p) => p.id), [
       for (final name in PresetStore.bundled) "preset.bundled.$name",
     ]);
     expect(loaded.any(PresetStore.isUserPreset), isFalse);
     expect(
-      Directory("assets/visualizers").listSync(),
+      Directory("../amped_preset/assets/visualizers").listSync(),
       hasLength(PresetStore.bundled.length),
     );
   });

@@ -8,7 +8,7 @@ limit the terms of third-party material, which stays under its owners' terms.
 | Material | Where | Terms |
 |---|---|---|
 | ClassicPro, © Skin Consortium | `packages/amped_skins/assets/plugins/ClassicPro.zip` | BSD, in [`ClassicPro-LICENSE.txt`](packages/amped_skins/assets/plugins/ClassicPro-LICENSE.txt) |
-| Parts of MilkDrop 2's engine, © Nullsoft, Inc. | `assets/visualizers/milkdrop.ampvis` | BSD, in the [file's comments](assets/visualizers/milkdrop.ampvis) |
+| Parts of MilkDrop 2's engine, © Nullsoft, Inc. | `packages/amped_preset/assets/visualizers/milkdrop.ampvis` | BSD, in the [file's comments](packages/amped_preset/assets/visualizers/milkdrop.ampvis) |
 | dart_cast, © AbdelazizMahdy | `packages/dart_cast` | MIT, in its [`LICENSE`](packages/dart_cast/LICENSE) |
 | miniaudio | `packages/pcm_decoder/src/third_party/miniaudio.h` | Public domain or MIT-0, in the file |
 | stb_image | `native/skin_preview/stb_image.h` | MIT or public domain, in the file |

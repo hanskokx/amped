@@ -19,10 +19,11 @@ class PresetStore {
   final Future<Directory> Function() _folder;
   final AssetBundle _bundle;
 
-  /// The files in `assets/visualizers`, in the order they are listed. The
+  /// The files in `amped_preset`'s `assets/visualizers`, in the order they are listed. The
   /// first is the one selected until the user picks another.
   static const List<String> bundled = bundledPresets;
 
+  static const String _assetFolder = "packages/amped_preset/assets/visualizers";
   static const String _bundledPrefix = "preset.bundled.";
   static const String _userPrefix = "preset.user.";
 
@@ -50,7 +51,7 @@ class PresetStore {
     _licensed = true;
     LicenseRegistry.addLicense(() async* {
       final source = await _bundle.loadString(
-        "assets/visualizers/milkdrop.ampvis",
+        "$_assetFolder/milkdrop.ampvis",
       );
       yield LicenseEntryWithLineBreaks(const [
         "MilkDrop 2",
@@ -76,7 +77,7 @@ class PresetStore {
         presets.add(
           PresetVisPlugin.parse(
             "$_bundledPrefix$name",
-            await _bundle.loadString("assets/visualizers/$name.ampvis"),
+            await _bundle.loadString("$_assetFolder/$name.ampvis"),
           ),
         );
       } on Object catch (error) {

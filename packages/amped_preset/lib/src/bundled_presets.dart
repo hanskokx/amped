@@ -1,4 +1,4 @@
-/// The names of the files in the app's `assets/visualizers` folder, without
+/// The names of the files in this package's `assets/visualizers` folder, without
 /// their extension, in the order they are listed. The first is the one the
 /// app selects until the user picks another, and the one the website's studio
 /// opens with.

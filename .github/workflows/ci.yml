@@ -46,7 +46,6 @@ jobs:
               - packages/amped_vis_api/**
               - packages/amped_vis_studio/**
               - packages/amped_theme/**
-              - assets/visualizers/**
             android:
               - *shared
               - android/**

@@ -12,7 +12,9 @@ class LivePreset extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    final source = repositoryFile("assets/visualizers/shapeshifter.ampvis").replaceAll("\r\n", "\n");
+    final source = repositoryFile(
+      "packages/amped_preset/assets/visualizers/shapeshifter.ampvis",
+    ).replaceAll("\r\n", "\n");
     final name = Preset.parse(source).name;
     return Reveal(
       tag: "figure",

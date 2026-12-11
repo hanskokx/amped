@@ -4,11 +4,8 @@ import "dart:typed_data";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
 
-/// The app's presets, from the package's folder (as CI runs the tests) or
-/// the repository's.
-final String _presets = Directory("assets/visualizers").existsSync()
-    ? "assets/visualizers"
-    : "../../assets/visualizers";
+/// The presets that come with Amped, in the `amped_preset` package.
+const String _presets = "../amped_preset/assets/visualizers";
 
 const String _minimalShape = "[shape s]\npoints: 1\n";
 

@@ -21,7 +21,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: false
-  # The presets that come with Amped, which tool/build_studio.sh copies
-  # here from the app's own files.
-  assets:
-    - assets/visualizers/

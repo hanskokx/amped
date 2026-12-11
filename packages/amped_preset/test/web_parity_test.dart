@@ -14,14 +14,12 @@ import "package:test/test.dart";
 /// skipped without them.
 void main() {
   final node = _find("node");
-  final root = Directory("assets/visualizers").existsSync()
-      ? Directory.current.uri.resolve("packages/amped_preset/")
-      : Directory.current.uri;
+  final root = Directory.current.uri;
 
   test(
     "renders the same compiled to JavaScript",
     () async {
-      final presets = root.resolve("../../assets/visualizers/");
+      final presets = root.resolve("assets/visualizers/");
       final work = Directory.fromUri(root.resolve(".dart_tool/web_parity/"))
         ..createSync(recursive: true);
       String literal(String text) =>

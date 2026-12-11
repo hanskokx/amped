@@ -685,8 +685,17 @@ bundle has. Because a package's own tests don't see those keys, the loader
 tests serve fake manifests, while tests that need the real archive read the
 file from the package (or, across packages, from `../<package>/assets/...`).
 
-Moved so far: the skin archives and the ClassicPro plugin. That let
-`skin_gate_test` move into `amped_skins` and `playlist_search_page_test` into
-`amped_playlist`, and removed the duplicated base skin fixtures. Still in the
-app's `assets/`: the visualizer presets, the tray and file type icons and the
-logos.
+Moved so far: the skin archives, the ClassicPro plugin and the visualizer
+presets. That let `skin_gate_test` move into `amped_skins`,
+`playlist_search_page_test` into `amped_playlist` and `preset_store_test` into
+`amped_visualization`, and removed the duplicated base skin fixtures.
+
+The presets are in `amped_preset` (`assets/visualizers`, next to the
+`bundledPresets` list that names them). Everything that reads them goes
+through that package: the app's `PresetStore`, the preset tests in
+`amped_preset` and `amped_vis`, and the website's studio, which gets them
+through its dependency on `amped_preset` instead of copying files in
+`tool/build_studio.sh`. The website and CI path filters already watch
+`packages/amped_preset/**`.
+
+Still in the app's `assets/`: the tray and file type icons and the logos.

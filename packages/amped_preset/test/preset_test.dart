@@ -5,11 +5,8 @@ import "dart:typed_data";
 import "package:amped_preset/amped_preset.dart";
 import "package:test/test.dart";
 
-/// The app's presets, from the package's folder (as CI runs the tests) or
-/// the repository's.
-final String _presets = Directory("assets/visualizers").existsSync()
-    ? "assets/visualizers"
-    : "../../assets/visualizers";
+/// The presets that come with Amped, in this package's folder.
+const String _presets = "assets/visualizers";
 
 class _Context implements VisContext {
   @override
