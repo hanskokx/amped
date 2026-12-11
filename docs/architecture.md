@@ -404,3 +404,11 @@ open (and which of the app's own were left open), which are shaded, the sizes
 the screen sets, and the shape a skin cuts each to. It has no UI and is tested
 without a device. The shell implements the classic host's window methods by
 asking it.
+
+The fifth `MobileShell` piece is `MobileMenus`
+(`lib/src/mobile/mobile_menus.dart`): what each of the classic player's menus
+holds on a phone, and the icons of the main and sort menus. It reuses
+`PlaylistMenu` and the shell's rating choices, and asks for what it starts
+(adding files, saving a list, the skins and Preferences pages) through the
+pieces above and a few callbacks. Showing the items as sheets stays in the
+shell, which has the screen.

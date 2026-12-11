@@ -1,0 +1,112 @@
+import "dart:ui" show Locale;
+
+import "package:amped/src/mobile/mobile_file_picker.dart";
+import "package:amped/src/mobile/mobile_menus.dart";
+import "package:amped/src/mobile/mobile_saved_playlists.dart";
+import "package:amped/src/mobile/mobile_window_state.dart";
+import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_state.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:shared_preferences/shared_preferences.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+class _Skins implements SkinManager {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Picking implements MobileFilePicker {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Saving implements MobileSavedPlaylists {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final text = lookupAppLocalizations(const Locale("en"));
+  late PlayerState player;
+  late MobileWindowState windows;
+  late List<String> messages;
+  late List<String> shown;
+  late MobileMenus menus;
+
+  NativeMenuItem item(List<NativeMenuItem> items, String label) =>
+      items.singleWhere((item) => item.label == label);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    player = PlayerState(engine: AudioEngine());
+    windows = MobileWindowState(
+      player: player,
+      skins: _Skins(),
+      changed: () {},
+    );
+    messages = [];
+    shown = [];
+    menus = MobileMenus(
+      player: player,
+      localizations: text,
+      windowState: windows,
+      picking: _Picking(),
+      saving: _Saving(),
+      ratingItems: (_) => const [],
+      showMessage: messages.add,
+      showSkins: () => shown.add("skins"),
+      showPreferences: () => shown.add("preferences"),
+      showAbout: () => shown.add("about"),
+      showFileInfo: () async => shown.add("file info"),
+    );
+  });
+
+  test("the main menu ticks the windows that are open and toggles them", () {
+    windows.setOpen(SkinWindow.pl, true);
+
+    final main = menus.items(ClassicMenu.main);
+
+    expect(item(main, text.playlistEditor).checked, isTrue);
+    expect(item(main, text.equalizer).checked, isFalse);
+    item(main, text.equalizer).onSelected!();
+    expect(windows.isWindowVisible(SkinWindow.eq), isTrue);
+  });
+
+  test("the main menu leads to the skins, Preferences and About", () {
+    final main = menus.items(ClassicMenu.main);
+
+    item(main, text.skins).onSelected!();
+    item(main, text.preferences).onSelected!();
+    item(main, text.aboutAmpedTitle).onSelected!();
+
+    expect(shown, ["skins", "preferences", "about"]);
+  });
+
+  test("with no track picked the track menu cannot play, remove or crop", () {
+    final track = menus.trackMenu();
+
+    expect(item(track, text.playItems).onSelected, isNull);
+    expect(item(track, text.removeItems).onSelected, isNull);
+    expect(item(track, text.cropFiles).onSelected, isNull);
+  });
+
+  test("rebuilding the titles of an empty playlist says it is empty", () {
+    menus.rebuildTitles();
+
+    expect(messages, [text.mobilePlaylistEmpty]);
+  });
+
+  test("the main and sort menus have an icon for each of their items", () {
+    final main = menus.items(ClassicMenu.main);
+    for (final entry in main.where((entry) => entry.label.isNotEmpty)) {
+      expect(menus.mainIcons, contains(entry.label));
+    }
+    expect(menus.sortIcons, contains(text.sortByTitle));
+  });
+}
