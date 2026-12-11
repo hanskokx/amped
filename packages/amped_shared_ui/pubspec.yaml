@@ -3,6 +3,8 @@ description: Widgets that several Amped features share.
 version: 0.1.0
 publish_to: "none"
 
+resolution: workspace
+
 environment:
   sdk: ^3.12.2
   flutter: ^3.50.0

@@ -73,7 +73,7 @@ jobs:
             libasound2-dev libayatana-appindicator3-dev
       - run: flutter pub get
       - name: Generate code
-        run: dart run tool/generate.dart
+        run: dart run build_runner build --workspace
       - name: Dependency rules
         run: dart run tool/check_dependencies.dart
       - name: Analyze
@@ -81,7 +81,7 @@ jobs:
           flutter analyze
           for package in packages/*/; do
             echo "::group::$package"
-            (cd "$package" && flutter pub get && flutter analyze)
+            (cd "$package" && flutter analyze)
             echo "::endgroup::"
           done
       - name: App tests
@@ -91,7 +91,7 @@ jobs:
           for package in packages/*/; do
             [ -d "$package/test" ] || continue
             echo "::group::$package"
-            (cd "$package" && flutter pub get && flutter test)
+            (cd "$package" && flutter test)
             echo "::endgroup::"
           done
 
@@ -144,7 +144,7 @@ jobs:
             libgtk-3-dev libx11-dev libxi-dev
       - run: flutter pub get
       - name: Generate code
-        run: dart run tool/generate.dart
+        run: dart run build_runner build --workspace
       # Signed with the debug key: pull requests are not given the real one.
       - run: tool/retry.sh flutter build apk --release
 
@@ -160,5 +160,5 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Generate code
-        run: dart run tool/generate.dart
+        run: dart run build_runner build --workspace
       - run: tool/retry.sh flutter build ios --release --no-codesign

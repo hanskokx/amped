@@ -45,7 +45,7 @@ from the repository root; CI runs the same.
 
 ```shell
 flutter pub get
-dart run tool/generate.dart            # the generated code; see below
+dart run build_runner build --workspace  # the generated code; see below
 dart run tool/check_dependencies.dart  # the layer rules
 flutter analyze
 flutter test
@@ -55,7 +55,7 @@ Each package has its own analysis and tests too:
 
 ```shell
 for package in packages/*/; do
-  (cd "$package" && flutter pub get && flutter analyze && \
+  (cd "$package" && flutter analyze && \
     { [ -d test ] && flutter test || true; })
 done
 ```
@@ -64,7 +64,7 @@ done
   needs the app: its player, shells, menus, windows and dialogs, and its bundled
   assets and platform files.
 - The `*.mapper.dart` files next to the Bloc events and states are generated and
-  not committed. Run `dart run tool/generate.dart` after a checkout and after
+  not committed. Run `dart run build_runner build --workspace` after a checkout and after
   changing an event, a state or another `@MappableClass`.
 - Format with `dart format`, and use American English in the app, the docs and
   comments.

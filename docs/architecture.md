@@ -160,7 +160,7 @@ Tests describe the requirements of a package's public entry point and use the re
 Run everything the way CI does:
 
 ```bash
-dart run tool/generate.dart
+dart run build_runner build --workspace
 dart run tool/check_dependencies.dart
 flutter analyze
 flutter test
@@ -170,7 +170,7 @@ Then, in each `packages/<name>/` that has a `test/` folder, `flutter pub get && 
 
 ### Generated code
 
-Generated code (`*.mapper.dart`) is never committed; `.gitignore` lists it. `dart run tool/generate.dart` makes it for every package that lists `build_runner`, after a checkout and after changing an event or state. CI and the release workflow run it before anything is analyzed, tested or built.
+Generated code (`*.mapper.dart`) is never committed; `.gitignore` lists it. `dart run build_runner build --workspace` makes it for every package in the pub workspace, after a checkout and after changing an event or state. CI and the release workflow run it before anything is analyzed, tested or built.
 
 ## Assets
 

@@ -8,7 +8,7 @@
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "preLaunchTask": "Generate code if needed"
+      "preLaunchTask": "Generate code"
     },
     {
       "name": "Amped (profile mode)",
@@ -16,7 +16,7 @@
       "type": "dart",
       "program": "lib/main.dart",
       "flutterMode": "profile",
-      "preLaunchTask": "Generate code if needed"
+      "preLaunchTask": "Generate code"
     },
     {
       "name": "Amped (release mode)",
@@ -24,14 +24,14 @@
       "type": "dart",
       "program": "lib/main.dart",
       "flutterMode": "release",
-      "preLaunchTask": "Generate code if needed"
+      "preLaunchTask": "Generate code"
     },
     {
       "name": "Amped (test driver)",
       "request": "launch",
       "type": "dart",
       "program": "test_driver/app.dart",
-      "preLaunchTask": "Generate code if needed"
+      "preLaunchTask": "Generate code"
     }
   ]
 }
