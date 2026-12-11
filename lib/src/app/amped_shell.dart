@@ -10,6 +10,8 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -27,7 +29,7 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
-import "../features/preferences/preferences_page.dart";
+import "../features/preferences/preferences_registry.dart";
 import "../main_window/presets_window.dart";
 import "../platform/single_instance.dart";
 import "../player/album_art.dart";
@@ -51,6 +53,7 @@ import "modern_scripts.dart";
 import "modern_video.dart";
 import "now_playing.dart";
 import "playlist_persistence.dart";
+import "preferences_pages.dart";
 import "quit_sequence.dart";
 import "shell_classic_host.dart";
 import "shell_library_menu_actions.dart";
@@ -585,6 +588,11 @@ class AmpedShell extends ChangeNotifier
   /// Where the Preferences dialog is in its page tree.
   final PreferencesNavigation preferences = PreferencesNavigation();
 
+  /// The pages of the Preferences dialog, each from the feature that owns it.
+  late final PreferencesRegistry preferencePages = registerPreferencePages(
+    this,
+  );
+
   /// Putting skins in, and the file manager's previews of their folders.
   late final SkinInstaller skinInstaller = SkinInstaller(
     skins: skins,
@@ -641,10 +649,10 @@ class AmpedShell extends ChangeNotifier
     dialogManager,
     onOpen: (destination) => switch (destination) {
       AppDestination.skins => preferences.select(
-        PreferencesPage.skinsInstalled,
+        skinsInstalledPreferences,
       ),
       AppDestination.mediaSources => preferences.select(
-        PreferencesPage.mediaSources,
+        mediaSourcesPreferences,
       ),
       AppDestination.preferences || AppDestination.about => null,
     },
@@ -1216,7 +1224,7 @@ class AmpedShell extends ChangeNotifier
   /// Visualization > Visualizers... (Ctrl+K, and Alt+K): Preferences on the
   /// Visualizers page, which has the selected one's settings.
   @override
-  void selectVisPlugin() => showPreferences(PreferencesPage.visualization);
+  void selectVisPlugin() => showPreferences(visualizationPreferences);
 
   /// The visualization studio and the presets it edits.
   late final VisStudio visStudio = VisStudio(
@@ -1258,11 +1266,11 @@ class AmpedShell extends ChangeNotifier
   /// Preferences on Skins > Browser: the online skin browser (the Internet
   /// Archive's skin collection). The entry point for the Skins menu.
   @override
-  void openOnlineSkinBrowser() => showPreferences(PreferencesPage.skinsOnline);
+  void openOnlineSkinBrowser() => showPreferences(skinsOnlinePreferences);
 
   /// Preferences on Skins > Installed: "Skin Browser..." (Alt+S).
   @override
-  void openSkinBrowser() => showPreferences(PreferencesPage.skinsInstalled);
+  void openSkinBrowser() => showPreferences(skinsInstalledPreferences);
 
   /// Opens Preferences, or brings it forward, on [page]; null leaves it on
   /// the page it was last on.

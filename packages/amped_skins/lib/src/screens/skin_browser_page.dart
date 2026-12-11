@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -11,6 +12,9 @@ import "package:url_launcher/url_launcher.dart";
 import "../api/archive_skin_library.dart";
 import "../api/skin_archive_api.dart";
 import "../bloc/skin_browser_bloc.dart";
+
+/// The Online page of the Preferences dialog, under Skins.
+const PreferencesPage skinsOnlinePreferences = PreferencesPage("skinsOnline");
 
 const double _kTileHeight = 210;
 const double _tileSpacing = 8;
@@ -39,6 +43,17 @@ class SkinBrowserPage extends StatefulWidget {
   final ArchiveSkinLibrary library;
   final SkinInstallFn install;
   final bool handheld;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required ArchiveSkinLibrary library,
+    required SkinInstallFn install,
+  }) => PreferencesPageSpec(
+    page: skinsOnlinePreferences,
+    title: (localizations) => localizations.skinsOnline,
+    builder: (context, {required active}) =>
+        SkinBrowserPage(library: library, install: install),
+  );
 
   @override
   State<SkinBrowserPage> createState() => _SkinBrowserPageState();

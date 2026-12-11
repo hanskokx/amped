@@ -5,10 +5,11 @@ import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/shell_menu_bar.dart";
 import "package:amped/src/app/window_hosts.dart";
-import "package:amped/src/features/preferences/preferences_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -124,7 +125,7 @@ void main() {
         .singleWhere((item) => item.label == "Media Library Preferences...")
         .onSelected!();
 
-    expect(shell.opened, [PreferencesPage.mediaLibrary]);
+    expect(shell.opened, [mediaLibraryPreferences]);
   });
 
   test("the macOS menu bar tells the skin browsers apart", () async {

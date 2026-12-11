@@ -15,6 +15,11 @@ import "../widgets/vis_about.dart";
 import "../widgets/vis_preview.dart";
 import "../widgets/vis_settings.dart";
 
+/// The Visualizers page of the Preferences dialog.
+const PreferencesPage visualizationPreferences = PreferencesPage(
+  "visualization",
+);
+
 /// Preferences > Visualizers: the presets, with a check mark by the one the
 /// visualization shows, and beside them the selected one running, what it
 /// says about itself and its settings. Selecting a preset and changing its
@@ -44,6 +49,28 @@ class VisPage extends StatefulWidget {
 
   /// Whether the page is the one showing: its preview rests while it isn't.
   final bool active;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required VisHost vis,
+    required VisSource source,
+    required void Function([PresetVisPlugin? preset]) onOpenStudio,
+    required Future<void> Function() onImport,
+    required Future<void> Function(PresetVisPlugin plugin) onExport,
+    required Future<void> Function(PresetVisPlugin preset) onRemove,
+  }) => PreferencesPageSpec(
+    page: visualizationPreferences,
+    title: (localizations) => localizations.visualizers,
+    builder: (context, {required active}) => VisPage(
+      vis: vis,
+      source: source,
+      onOpenStudio: onOpenStudio,
+      onImport: onImport,
+      onExport: onExport,
+      onRemove: onRemove,
+      active: active,
+    ),
+  );
 
   @override
   State<VisPage> createState() => _VisPageState();

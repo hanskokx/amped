@@ -1,22 +1,25 @@
 import "package:amped/src/features/preferences/preferences_navigation.dart";
-import "package:amped/src/features/preferences/preferences_page.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "preferences_test_registry.dart";
 
 void main() {
   test("starts on Skins > Installed and remembers visited pages", () {
     final navigation = PreferencesNavigation();
 
-    expect(navigation.page, PreferencesPage.skinsInstalled);
-    expect(navigation.hasVisited(PreferencesPage.skinsInstalled), isTrue);
-    expect(navigation.hasVisited(PreferencesPage.mediaSources), isFalse);
+    expect(navigation.page, skinsInstalledPreferences);
+    expect(navigation.hasVisited(skinsInstalledPreferences), isTrue);
+    expect(navigation.hasVisited(mediaSourcesPreferences), isFalse);
 
-    navigation.select(PreferencesPage.mediaSources);
+    navigation.select(mediaSourcesPreferences);
 
-    expect(navigation.page, PreferencesPage.mediaSources);
-    expect(navigation.hasVisited(PreferencesPage.mediaSources), isTrue);
+    expect(navigation.page, mediaSourcesPreferences);
+    expect(navigation.hasVisited(mediaSourcesPreferences), isTrue);
   });
 
   testWidgets(
@@ -28,14 +31,18 @@ void main() {
           color: const Color(0xFF000000),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, _) =>
-              Material(child: PreferencesSidebar(navigation: navigation)),
+          builder: (context, _) => Material(
+            child: PreferencesSidebar(
+              navigation: navigation,
+              registry: testPreferencePages(),
+            ),
+          ),
         ),
       );
 
       await tester.tap(find.text("Media Sources"));
       await tester.pump();
-      expect(navigation.page, PreferencesPage.mediaSources);
+      expect(navigation.page, mediaSourcesPreferences);
       expect(_selectedTile(tester, "Media Sources"), isTrue);
 
       // WidgetsApp wraps its subtree in a WidgetInspector when this flips,
@@ -46,7 +53,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(navigation.page, PreferencesPage.mediaSources);
+      expect(navigation.page, mediaSourcesPreferences);
       expect(_selectedTile(tester, "Media Sources"), isTrue);
     },
   );

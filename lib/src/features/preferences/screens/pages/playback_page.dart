@@ -4,12 +4,23 @@ import "package:material_ui/material_ui.dart";
 
 import "../../../../player/player_state.dart";
 
+/// The Playback page of the Preferences dialog.
+const PreferencesPage playbackPreferences = PreferencesPage("playback");
+
 /// Preferences > Playback: whether podcasts and audiobooks pick up where they
 /// were left off without asking.
 class PlaybackPage extends StatelessWidget {
   const PlaybackPage({required this.player, super.key});
 
   final PlayerState player;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({required PlayerState player}) =>
+      PreferencesPageSpec(
+        page: playbackPreferences,
+        title: (localizations) => localizations.playbackPreferences,
+        builder: (context, {required active}) => PlaybackPage(player: player),
+      );
 
   @override
   Widget build(BuildContext context) {

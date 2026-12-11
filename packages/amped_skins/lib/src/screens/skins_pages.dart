@@ -11,6 +11,14 @@ import "../contracts/skins_preferences_host.dart";
 import "../extensions/skin_views.dart";
 import "../preview/skin_previewer.dart";
 
+/// The Installed page of the Preferences dialog, under Skins.
+const PreferencesPage skinsInstalledPreferences = PreferencesPage(
+  "skinsInstalled",
+);
+
+/// The Skins page of the Preferences dialog, which the installed and online pages are under.
+const PreferencesPage skinsPreferences = PreferencesPage("skins");
+
 /// The user-facing name of a skin's family, shown beside it in the list.
 extension SkinFormatLabel on SkinFormat {
   String label(AppLocalizations localizations) => switch (this) {
@@ -26,6 +34,14 @@ class SkinsOverviewPage extends StatelessWidget {
   const SkinsOverviewPage({required this.host, super.key});
 
   final SkinsPreferencesHost host;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({required SkinsPreferencesHost host}) =>
+      PreferencesPageSpec(
+        page: skinsPreferences,
+        title: (localizations) => localizations.skins,
+        builder: (context, {required active}) => SkinsOverviewPage(host: host),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +85,17 @@ class SkinsBrowserPage extends StatefulWidget {
   /// add. The place for another source of skins, such as an online skin
   /// browser.
   final Future<void> Function() onAddSkin;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required SkinsPreferencesHost host,
+    required Future<void> Function() onAddSkin,
+  }) => PreferencesPageSpec(
+    page: skinsInstalledPreferences,
+    title: (localizations) => localizations.skinsInstalled,
+    builder: (context, {required active}) =>
+        SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
+  );
 
   @override
   State<SkinsBrowserPage> createState() => _SkinsBrowserPageState();

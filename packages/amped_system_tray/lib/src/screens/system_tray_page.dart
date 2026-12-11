@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -8,6 +9,9 @@ import "../bloc/system_tray_bloc.dart";
 import "../classes/tray_mini_player_prefs.dart";
 import "../classes/tray_mode.dart";
 import "tray_mini_player_options.dart";
+
+/// The System Tray page of the Preferences dialog.
+const PreferencesPage systemTrayPreferences = PreferencesPage("systemTray");
 
 /// Preferences > System Tray: whether the app keeps a tray icon, and whether
 /// closing the main window then hides it there instead of quitting.
@@ -26,6 +30,21 @@ class SystemTrayPage extends StatelessWidget {
 
   /// Changes what the tray menu's mini-player shows.
   final ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required SystemTrayBloc tray,
+    required ValueChanged<TrayMode> onModeChanged,
+    required ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged,
+  }) => PreferencesPageSpec(
+    page: systemTrayPreferences,
+    title: (localizations) => localizations.systemTrayPreferences,
+    builder: (context, {required active}) => SystemTrayPage(
+      tray: tray,
+      onModeChanged: onModeChanged,
+      onMiniPlayerChanged: onMiniPlayerChanged,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

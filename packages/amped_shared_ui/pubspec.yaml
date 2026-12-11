@@ -8,6 +8,8 @@ environment:
   flutter: ^3.50.0
 
 dependencies:
+  amped_l10n:
+    path: ../amped_l10n
   flutter:
     sdk: flutter
   material_ui: ^1.0.0

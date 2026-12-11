@@ -6,6 +6,9 @@ import "package:material_ui/material_ui.dart";
 import "../classes/library_view_settings.dart";
 import "library_view.dart";
 
+/// The Media Library page of the Preferences dialog.
+const PreferencesPage mediaLibraryPreferences = PreferencesPage("mediaLibrary");
+
 /// Preferences > Media Library: how the library sorts and filters what it
 /// lists. The library remembers what is picked in it, and what is picked here
 /// changes that, the library taking it up at once.
@@ -29,6 +32,24 @@ class MediaLibraryPage extends StatelessWidget {
     LibraryViewSettings Function(LibraryViewSettings settings) edit,
   )
   onChange;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required ValueListenable<int> changes,
+    required LibraryViewSettings Function() settings,
+    required void Function(
+      LibraryViewSettings Function(LibraryViewSettings current) change,
+    )
+    onChange,
+  }) => PreferencesPageSpec(
+    page: mediaLibraryPreferences,
+    title: (localizations) => localizations.mediaLibraryPreferences,
+    builder: (context, {required active}) => MediaLibraryPage(
+      changes: changes,
+      settings: settings,
+      onChange: onChange,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(

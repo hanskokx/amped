@@ -1,7 +1,8 @@
 import "package:amped_library/amped_library.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter/foundation.dart";
-
-import "preferences_page.dart";
 
 /// Where the Preferences dialog is in its page tree.
 ///
@@ -9,7 +10,8 @@ import "preferences_page.dart";
 /// widget inspector around the app, remounting every widget and discarding
 /// local state. Keeping the current page here means it survives that.
 class PreferencesNavigation extends ChangeNotifier {
-  PreferencesNavigation([this._page = PreferencesPage.skinsInstalled]) {
+  PreferencesNavigation([PreferencesPage? page])
+    : _page = page ?? skinsInstalledPreferences {
     _visited.add(_page);
   }
 
@@ -35,7 +37,7 @@ class PreferencesNavigation extends ChangeNotifier {
   void editSource(RemoteSourceConfig source) {
     _sourceToEdit = source;
     _sourceEdits++;
-    select(PreferencesPage.mediaSources);
+    select(mediaSourcesPreferences);
     notifyListeners();
   }
 

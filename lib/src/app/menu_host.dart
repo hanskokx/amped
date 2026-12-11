@@ -2,6 +2,7 @@ import "package:amped_core/amped_core.dart" show AppNavigator;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
@@ -9,7 +10,6 @@ import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 
-import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
 import "../player/album_art.dart";
 import "../player/player_state.dart";

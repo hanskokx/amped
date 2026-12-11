@@ -11,6 +11,8 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "preferences_test_registry.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 /// A server that is reachable unless [failure] says why not.
@@ -161,7 +163,10 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: PreferencesLayout(
-              sidebar: PreferencesSidebar(navigation: PreferencesNavigation()),
+              sidebar: PreferencesSidebar(
+                navigation: PreferencesNavigation(),
+                registry: testPreferencePages(),
+              ),
               page: RemoteSourcesView(sources: sources),
             ),
           ),

@@ -56,7 +56,9 @@ A feature that would otherwise need two features joins them in the app layer, ne
 
 ### Preferences pages
 
-Each feature owns its Preferences page, and a page never takes the shell. It takes what it needs as arguments or as a small contract. The app composes the pages into the window (`PreferencesPage`, `PreferencesNavigation`, `PreferencesScreen`); the shared widgets (`PrefsHeading`, `PrefsToggle`, `PrefsRadio`, `PrefsOptionBox`) live in `amped_shared_ui`.
+Each feature owns its Preferences page, and a page never takes the shell. It takes what it needs as arguments or as a small contract.
+
+A feature contributes a page by declaring a `PreferencesPageSpec` (`amped_shared_ui`): its key, its name in the sidebar and a builder. The key is an open `PreferencesPage`, a name with a const instance per page (`skinsPreferences`, `systemTrayPreferences`), so a feature adds a page without touching a shared enum. The page class has a static `spec(...)` that takes what the page shows. The app registers each in `registerPreferencePages` (`lib/src/app/preferences_pages.dart`), in the order of the tree, and says which pages sit under which: `PreferencesRegistry` holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts the one chosen on its first visit. The Video and Playback pages are written against `PlayerState`, which is the app's, so they are specs in the app registered the same way. Shared widgets (`PrefsHeading`, `PrefsToggle`, `PrefsRadio`, `PrefsOptionBox`) live in `amped_shared_ui`.
 
 ### Menus
 
@@ -205,7 +207,7 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 These are open and are the next work, in no particular order.
 
 - `AmpedShell` still answers `isOpen`, `setOpen` and `toggle` for the windows itself, with about a hundred callers; they delegate to `WindowOpenness` and move when those callers are pointed at it.
-- Preferences pages are composed by hand; a registration API where each feature contributes its page is not built. The Video and Playback pages are written against `PlayerState`, which is not a feature.
+- The Video and Playback pages are written against `PlayerState`, which is not a feature, so they live in the app.
 - `SkinManager.load` keeps a fallback for the classic skin's old name, because a settings step on the store alone cannot check a saved name against the skin registry.
 - SoundCloud and the browser sign-in still use their own error wording, and messages written by our own code ("Not a Plex server.") are fixed English.
 - `dart_cast` is a vendored copy of upstream with two patches (listed in its pubspec). Its pure parts are tested; the proxy, sessions and discovery need sockets and devices and have no tests.

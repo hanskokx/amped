@@ -4,12 +4,23 @@ import "package:material_ui/material_ui.dart";
 
 import "../../../../player/player_state.dart";
 
+/// The Video page of the Preferences dialog.
+const PreferencesPage videoPreferences = PreferencesPage("video");
+
 /// Preferences > Plug-ins > Video (`options_video.cpp`): when the Video
 /// window opens and closes by itself, and whether closing it stops the video.
 class VideoPage extends StatelessWidget {
   const VideoPage({required this.player, super.key});
 
   final PlayerState player;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({required PlayerState player}) =>
+      PreferencesPageSpec(
+        page: videoPreferences,
+        title: (localizations) => localizations.video,
+        builder: (context, {required active}) => VideoPage(player: player),
+      );
 
   @override
   Widget build(BuildContext context) {

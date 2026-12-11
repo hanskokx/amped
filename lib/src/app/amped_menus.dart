@@ -17,7 +17,6 @@ import "package:amped_wasabi/amped_wasabi.dart"
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
-import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
 import "../player/video_engine.dart" show TrackOption;
 import "menu_host.dart";
@@ -162,7 +161,7 @@ abstract final class AmpedMenus {
     const NativeMenuItem.separator(),
     NativeMenuItem(
       label: shell.localizations.mlPreferences,
-      onSelected: () => shell.showPreferences(PreferencesPage.mediaLibrary),
+      onSelected: () => shell.showPreferences(mediaLibraryPreferences),
     ),
   ];
 

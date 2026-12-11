@@ -9,6 +9,11 @@ import "../enums/episode_click_action.dart";
 import "../enums/notification_position.dart";
 import "../enums/skin_notifier_mode.dart";
 
+/// The Notifications page of the Preferences dialog.
+const PreferencesPage notificationsPreferences = PreferencesPage(
+  "notifications",
+);
+
 /// Preferences > General Preferences > Notifications: where Amped's own
 /// notification appears.
 class NotificationPreferencesPage extends StatelessWidget {
@@ -22,6 +27,19 @@ class NotificationPreferencesPage extends StatelessWidget {
 
   /// The sources, for whether a podcast could bring new episodes.
   final LibrarySourceManager sources;
+
+  /// The page as the Preferences dialog lists it.
+  static PreferencesPageSpec spec({
+    required NotificationsBloc notifications,
+    required LibrarySourceManager sources,
+  }) => PreferencesPageSpec(
+    page: notificationsPreferences,
+    title: (localizations) => localizations.notifications,
+    builder: (context, {required active}) => NotificationPreferencesPage(
+      notifications: notifications,
+      sources: sources,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
