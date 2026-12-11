@@ -2,5 +2,6 @@
 /// button that picks one.
 library;
 
+export "src/menus/cast_menu.dart";
 export "src/services/video_cast.dart";
 export "src/widgets/cast_button.dart";

@@ -9,6 +9,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -17,6 +18,11 @@ class _Skins implements SkinManager {
   List<SkinInfo> get sortedSkins => const [];
   @override
   SkinInfo get active => const SkinInfo(name: "Amped Classic");
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoWasabiHost implements WasabiHost {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -52,15 +58,25 @@ class _Shell implements AmpedShell {
 
 void main() {
   test("the Skins menu opens each skin browser", () {
-    final shell = _Shell();
-    final items = AmpedMenus.skins(shell);
+    final opened = <String>[];
+    final items = SkinsMenu.items(
+      localizations: lookupAppLocalizations(const Locale("en")),
+      skins: _Skins(),
+      skin: ClassicSkin(
+        const SkinInfo(name: "Amped Classic"),
+        ClassicSkinData(name: "Amped Classic", images: const {}),
+      ),
+      wasabi: _NoWasabiHost(),
+      onOpenBrowser: () => opened.add("skin browser"),
+      onOpenOnlineBrowser: () => opened.add("online skin browser"),
+    );
     void choose(String label) =>
         items.singleWhere((item) => item.label == label).onSelected!();
 
     choose("Skin Browser...");
     choose("Online Skin Browser...");
 
-    expect(shell.opened, ["skin browser", "online skin browser"]);
+    expect(opened, ["skin browser", "online skin browser"]);
   });
 
   test("Media Library Preferences opens its own page", () {

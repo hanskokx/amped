@@ -11,13 +11,9 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
-    show
-        WasabiScriptRuntime,
-        WasabiSkinOption,
-        wasabiSelectColorTheme,
-        wasabiShareColorTheme,
-        wasabiSharesColorTheme;
+    show WasabiScriptRuntime, WasabiSkinOption;
 import "package:flutter/foundation.dart" show VoidCallback, visibleForTesting;
 import "package:window_dock/window_dock.dart";
 
@@ -338,51 +334,17 @@ abstract final class AmpedMenus {
   /// The Cast submenu: the devices to play what is playing on, or the way
   /// back while it plays on one.
   static NativeMenuItem cast(AmpedShell shell) {
-    final l = shell.localizations;
-    final device = shell.chromecast;
     final player = shell.player;
-    final casting = device.active || device.connecting;
-    if (!casting && device.targets.isEmpty && !device.discovering) {
-      device.discover();
-    }
-    return NativeMenuItem(
-      label: l.videoCast,
+    return CastMenu.item(
+      localizations: shell.localizations,
+      device: shell.chromecast,
       // Only what a device plays as it is can be sent to one.
-      enabled:
-          casting ||
-          ((player.playing || player.paused) &&
-              VideoCastController.canCast(
-                player.playlist.currentEntry?.location ?? "",
-              )),
-      children: [
-        if (casting) ...[
-          NativeMenuItem(
-            label: l.videoCastingTo(device.current?.name ?? ""),
-            enabled: false,
+      canStart:
+          (player.playing || player.paused) &&
+          VideoCastController.canCast(
+            player.playlist.currentEntry?.location ?? "",
           ),
-          NativeMenuItem(label: l.videoCastStop, onSelected: device.stop),
-        ] else ...[
-          for (final target in device.targets)
-            NativeMenuItem(
-              label: target.name,
-              onSelected: () => unawaited(shell.castTo(target)),
-            ),
-          if (device.targets.isEmpty)
-            NativeMenuItem(
-              label: device.discovering
-                  ? l.videoCastSearching
-                  : l.videoCastNone,
-              enabled: false,
-            ),
-          if (!device.discovering) ...[
-            const NativeMenuItem.separator(),
-            NativeMenuItem(
-              label: l.videoCastSearchAgain,
-              onSelected: device.discover,
-            ),
-          ],
-        ],
-      ],
+      onCast: shell.castTo,
     );
   }
 
@@ -506,64 +468,21 @@ abstract final class AmpedMenus {
   }
 
   /// The Skins submenu.
-  static List<NativeMenuItem> skins(AmpedShell shell) {
-    final active = shell.skins.active.name;
-    return [
-      NativeMenuItem(
-        label: shell.localizations.skinBrowser,
-        shortcut: "Alt+S",
-        onSelected: shell.openSkinBrowser,
-      ),
-      NativeMenuItem(
-        label: shell.localizations.onlineSkinBrowser,
-        symbol: "globe",
-        onSelected: shell.openOnlineSkinBrowser,
-      ),
-      const NativeMenuItem.separator(),
-      for (final info in shell.skins.sortedSkins)
-        NativeMenuItem(
-          label: info.name,
-          checked: info.name == active,
-          onSelected: () => shell.skins.apply(info),
-        ),
-      ...colorThemes(shell),
-    ];
-  }
+  static List<NativeMenuItem> skins(AmpedShell shell) => SkinsMenu.items(
+    localizations: shell.localizations,
+    skins: shell.skins,
+    skin: shell.skin,
+    wasabi: shell.wasabiHost,
+    onOpenBrowser: shell.openSkinBrowser,
+    onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
+  );
 
-  /// The active modern skin's color themes, to choose from, below a
-  /// separator (the classic player's Color Themes menu); empty when the skin has fewer
-  /// than two.
-  static List<NativeMenuItem> colorThemes(AmpedShell shell) {
-    final skin = shell.skin.wasabi;
-    if (skin == null || skin.colorThemes.sets.length < 2) return const [];
-    final themes = skin.colorThemes;
-    final current = themes.current?.name;
-    return [
-      const NativeMenuItem.separator(),
-      NativeMenuItem(
-        label: shell.localizations.colorThemes,
-        children: [
-          for (final name in themes.names)
-            NativeMenuItem(
-              label: name,
-              checked: name == current,
-              onSelected: () =>
-                  wasabiSelectColorTheme(skin, shell.wasabiHost, name),
-            ),
-          const NativeMenuItem.separator(),
-          NativeMenuItem(
-            label: shell.localizations.shareColorThemes,
-            checkable: true,
-            checked: wasabiSharesColorTheme(shell.wasabiHost),
-            onSelected: () => wasabiShareColorTheme(
-              shell.wasabiHost,
-              share: !wasabiSharesColorTheme(shell.wasabiHost),
-            ),
-          ),
-        ],
-      ),
-    ];
-  }
+  static List<NativeMenuItem> colorThemes(AmpedShell shell) =>
+      SkinsMenu.colorThemes(
+        localizations: shell.localizations,
+        skin: shell.skin,
+        wasabi: shell.wasabiHost,
+      );
 
   /// The mini-player at the top of the tray menu: a card on macOS, where a
   /// menu can hold a view; the popup that opens on a click shows it
@@ -1481,44 +1400,20 @@ abstract final class AmpedMenus {
 
   /// The visualization menu (clutterbar \"V\" button). The analyzer is
   /// simulated, so its modes are placeholders.
-  static List<NativeMenuItem> visualization(AmpedShell shell) {
-    return [
-      NativeMenuItem(
-        label: shell.localizations.startStopPlugin,
-        shortcut: "Ctrl+Shift+K",
-        onSelected: shell.toggleVisPlugin,
-      ),
-      NativeMenuItem(
-        label: shell.localizations.selectPlugin,
-        shortcut: "Ctrl+K",
-        onSelected: shell.selectVisPlugin,
-      ),
-    ];
-  }
+  static List<NativeMenuItem> visualization(AmpedShell shell) =>
+      VisualizationMenu.items(
+        localizations: shell.localizations,
+        onToggle: shell.toggleVisPlugin,
+        onSelect: shell.selectVisPlugin,
+      );
 
   /// The options menu of a classic skin's visualization window: the
   /// Visualization menu with the module navigation of the classic player's base skin.
-  static List<NativeMenuItem> visualizerOptions(AmpedShell shell) {
-    final localizations = shell.localizations;
-    return [
-      NativeMenuItem(
-        label: localizations.previous,
-        onSelected: shell.vis.previous,
-      ),
-      NativeMenuItem(label: localizations.next, onSelected: shell.vis.next),
-      NativeMenuItem(
-        label: localizations.random,
-        checkable: true,
-        checked: shell.vis.random,
-        onSelected: () => shell.vis.setRandom(!shell.vis.random),
-      ),
-      NativeMenuItem(
-        label: localizations.fullscreen,
-        shortcut: "Alt+Enter",
-        onSelected: shell.vis.toggleFullscreen,
-      ),
-      const NativeMenuItem.separator(),
-      ...visualization(shell),
-    ];
-  }
+  static List<NativeMenuItem> visualizerOptions(AmpedShell shell) =>
+      VisualizationMenu.options(
+        localizations: shell.localizations,
+        vis: shell.vis,
+        onToggle: shell.toggleVisPlugin,
+        onSelect: shell.selectVisPlugin,
+      );
 }

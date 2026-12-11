@@ -23,6 +23,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.0.0
+  window_dock:
+    path: ../window_dock
 
 dev_dependencies:
   arcane_analysis: ^1.0.5

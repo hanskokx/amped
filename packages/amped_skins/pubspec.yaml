@@ -41,6 +41,8 @@ dependencies:
   skin_preview:
     path: ../skin_preview
   url_launcher: ^6.3.1
+  window_dock:
+    path: ../window_dock
 
 dev_dependencies:
   arcane_analysis: ^1.0.5

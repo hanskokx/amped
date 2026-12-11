@@ -10,6 +10,7 @@ export "src/classes/store_skin_storage.dart";
 export "src/classes/wasabi_private_keys.dart";
 export "src/contracts/skins_preferences_host.dart";
 export "src/extensions/skin_views.dart";
+export "src/menus/skins_menu.dart";
 export "src/preview/skin_preview_index.dart";
 export "src/preview/skin_preview_renderer.dart";
 export "src/preview/skin_preview_store.dart";

@@ -6,6 +6,7 @@ export "src/classes/classic_vis_clicks.dart";
 export "src/classes/vis_song_clock.dart";
 export "src/classes/vis_title_painter.dart";
 export "src/contracts/vis_source.dart";
+export "src/menus/visualization_menu.dart";
 export "src/screens/vis_page.dart";
 export "src/services/preset_store.dart";
 export "src/services/vis_host.dart";

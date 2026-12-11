@@ -272,3 +272,21 @@ services. The Video and Playback pages stay too: they are written against
 `PlayerState`, which is not a feature yet. A registration API (each feature
 contributing a page and its place in the tree) is deferred to Phase 5, with
 the menus, so that both are done the same way.
+
+## Phase 5, first slice: menus come from the features
+
+`AmpedMenus` (about 1.5k lines of static builders over `AmpedShell`) is being
+taken apart by feature. A feature's menu is now a static builder in its own
+package that takes what it shows as arguments, and `AmpedMenus` only wires it
+to the shell:
+
+- `SkinsMenu` (`amped_skins`): the skin browsers, the installed skins and the
+  color themes.
+- `CastMenu` (`amped_video_cast`): the devices to cast to.
+- `VisualizationMenu` (`amped_visualization`): start, stop and select, and the
+  visualization window's options.
+
+The Skins menu test no longer needs a fake shell. Still in `AmpedMenus`: the
+playlist and library context menus, the Options and Playback menus, the dock
+and tray menus, and the video and album-art menus. Each moves the same way as
+its feature's other shell dependencies are replaced by arguments.
