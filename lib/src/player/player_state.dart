@@ -5,6 +5,8 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -12,9 +14,8 @@ import "package:shared_preferences/shared_preferences.dart";
 import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer.dart";
-import "playlist.dart";
 import "subtitle_files.dart";
-import "video_cast.dart";
+
 import "video_engine.dart";
 
 const String _kWindowShadeKey = "amped.window_shade";

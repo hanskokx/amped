@@ -6,8 +6,11 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
     show
         WasabiScriptRuntime,
@@ -22,11 +25,8 @@ import "../common/amped_dialog.dart";
 import "../dialogs/dialog_windows.dart";
 import "../features/preferences/preferences_page.dart";
 import "../main_window/presets_window.dart";
-import "../player/playlist.dart";
-import "../player/video_cast.dart" show VideoCastController;
 import "../player/video_engine.dart" show TrackOption;
 import "amped_shell.dart";
-import "tray_mini_player.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
 /// the current shell state. Entries without a feature behind them yet are

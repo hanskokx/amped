@@ -1,7 +1,15 @@
+import "package:dart_mappable/dart_mappable.dart";
+
 import "playlist.dart";
 
+part "playlist_search.mapper.dart";
+
 /// One playlist entry that matched a search, with how well.
-class PlaylistMatch {
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class PlaylistMatch with PlaylistMatchMappable {
   const PlaylistMatch(this.index, this.score);
 
   /// The entry's index in the playlist.

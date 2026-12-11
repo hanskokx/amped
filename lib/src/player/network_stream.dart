@@ -3,7 +3,7 @@ import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/player/playlist.dart";
+import "package:amped_playlist/amped_playlist.dart";
 
 /// An HTTP connection to a playlist entry's URL, opened to find out whether
 /// it is a live stream (a Shoutcast or Icecast station) that has to play as

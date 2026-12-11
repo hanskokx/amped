@@ -6,6 +6,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicMenu, SkinSecondaryClaim;
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_vis/amped_vis.dart";
@@ -20,8 +21,6 @@ import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
-import "../player/playlist.dart";
-import "../player/playlist_search.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

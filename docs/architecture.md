@@ -216,3 +216,32 @@ table, chrome, columns and layouts). What the user is doing in the window
 `_LibraryViewState` (about 3.6k lines), not Bloc state: it is short-lived
 and tied to the widget tree. Splitting that class further, and turning the
 parts into public widgets of their own, is the remaining work here.
+
+## Eighth to tenth features: video cast, system tray, playlist
+
+**`amped_video_cast`** holds `VideoCastController` (the Chromecast session and
+device discovery, behind the `VideoCast` interface the player uses) and the
+`CastButton` with its device list. It is a service rather than a Bloc: the
+session belongs to the player and outlives any screen, like `VisHost`. The
+button takes the controller and an `onCast` function instead of the shell;
+what to cast (resolving a source's address, picking a cover) stays in
+`AmpedShell.castTo` until the shell is dissolved. `VideoButton` and
+`TrackChoice` moved to `amped_shared_ui` so the cast list and the video
+controls share them.
+
+**`amped_system_tray`** holds `TrayMode`, `TrayMiniPlayerPrefs` (both through
+`KeyValueStore`), the mini-player's card and artwork, and the tray hosts
+(`SystemTrayMenu`, the tray_manager and Linux D-Bus hosts).
+`SystemTrayBloc` over `SystemTrayApi` keeps the mode, the mini-player choices
+and whether the desktop has a tray at all, and saves them. Starting and
+stopping the icon, and hiding the windows to it, stay in `AmpedShell`
+because they are bound up with window management; `TrayPopup` stays in the
+app because it draws the shell's menu card. Both go in Phase 5.
+`amped_tray` (the native host abstraction) is now core.
+
+**`amped_playlist`** holds `Playlist`, `PlaylistEntry` and `PlaylistSort`
+(it depends on core only, so moving it was a rename), `PlaylistSearch`, and
+Jump to file. `PlaylistSearchBloc` keeps the query, the matches and the
+highlight, and searches again when the playlist changes. Typing, scrolling
+and focus stay in the page's widget state. `PlaylistPersistence` stays in the
+app because it is written against `PlayerState`.

@@ -3,6 +3,7 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicPlayer, PlaylistNavigator;
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -10,7 +11,6 @@ import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
-import "../player/playlist.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 import "script_keys.dart";

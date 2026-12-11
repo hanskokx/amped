@@ -4,6 +4,7 @@ import "dart:math";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_vis/amped_vis.dart" show Preset;
 import "package:file_drop/file_drop.dart";
@@ -15,7 +16,6 @@ import "../platform/file_dialogs.dart";
 import "../platform/linux_reveal.dart";
 import "../player/eqf.dart";
 import "../player/player_state.dart";
-import "../player/playlist.dart";
 
 /// Opening, adding, saving and revealing files for the app: the Play and
 /// playlist ADD/LIST menus, the EQ file items, text prompts and drag and

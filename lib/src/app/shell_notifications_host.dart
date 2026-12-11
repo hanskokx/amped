@@ -2,10 +2,10 @@ import "dart:typed_data";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 
 import "../player/player_state.dart";
-import "../player/playlist.dart";
 import "notification_view.dart" show NotificationText;
 
 /// A modern skin's notifier options, which its scripts keep.

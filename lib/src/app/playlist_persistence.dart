@@ -3,11 +3,11 @@ import "dart:io";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:path_provider/path_provider.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 import "../player/player_state.dart";
-import "../player/playlist.dart";
 
 /// The playlist and Media Library the app keeps between runs.
 class PlaylistPersistence {

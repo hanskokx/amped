@@ -1,9 +1,8 @@
 import "dart:io";
 
-import "package:amped/src/dialogs/playlist_search_page.dart";
-import "package:amped/src/player/playlist.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

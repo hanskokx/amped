@@ -2,7 +2,7 @@ import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/player/playlist.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 

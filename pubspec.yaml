@@ -34,6 +34,8 @@ dependencies:
     path: packages/amped_media_source
   amped_notifications:
     path: packages/amped_notifications
+  amped_playlist:
+    path: packages/amped_playlist
   amped_plex:
     path: packages/amped_plex
   amped_podcast:

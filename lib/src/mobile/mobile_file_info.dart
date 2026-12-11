@@ -5,11 +5,11 @@ import "dart:typed_data";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../player/playlist.dart";
 import "device_music.dart";
 import "mobile_shell.dart";
 

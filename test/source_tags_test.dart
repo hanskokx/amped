@@ -1,8 +1,8 @@
 import "dart:typed_data";
 
-import "package:amped/src/player/playlist.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 

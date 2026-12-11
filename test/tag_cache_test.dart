@@ -1,8 +1,8 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped/src/player/playlist.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// A minimal FLAC: just STREAMINFO (44.1 kHz, stereo, 16 bits, 1 s).

@@ -1,10 +1,14 @@
+import "dart:async";
+
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 
-import "../player/playlist.dart";
-import "../player/playlist_search.dart";
+import "../bloc/playlist_search_bloc.dart";
+import "../classes/playlist.dart";
+import "../classes/playlist_search.dart";
 
 /// Jump to file, drawn in the skin: type to narrow the playlist to the
 /// entries whose title, tags or file name match (see [PlaylistSearch]), best
@@ -37,7 +41,7 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode();
   final ScrollController _scroll = ScrollController();
-  int _highlight = 0;
+  late final PlaylistSearchBloc _bloc = PlaylistSearchBloc(widget.playlist);
 
   /// A row's height, as the playlist's.
   static const double _rowHeight = 13;
@@ -47,6 +51,7 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
     _controller.dispose();
     _focus.dispose();
     _scroll.dispose();
+    unawaited(_bloc.close());
     super.dispose();
   }
 
@@ -60,8 +65,8 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
 
   void _move(int delta, int count) {
     if (count == 0) return;
-    final row = (_highlight + delta).clamp(0, count - 1);
-    setState(() => _highlight = row);
+    _bloc.add(PlaylistSearchHighlightMoved(delta: delta));
+    final row = (_bloc.state.highlight + delta).clamp(0, count - 1);
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
     final top = row * _rowHeight;
@@ -97,18 +102,15 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
     );
     return DefaultTextStyle(
       style: style,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([widget.playlist, _controller]),
-        builder: (context, _) {
-          final matches = PlaylistSearch.search(
-            widget.playlist,
-            _controller.text,
-          );
+      child: BlocBuilder<PlaylistSearchBloc, PlaylistSearchState>(
+        bloc: _bloc,
+        builder: (context, search) {
+          final matches = search.matches;
           final entries = widget.playlist.entries;
           final highlight = matches.isEmpty
               ? 0
-              : _highlight.clamp(0, matches.length - 1);
-          final searching = _controller.text.trim().isNotEmpty;
+              : search.highlight.clamp(0, matches.length - 1);
+          final searching = search.searching;
           return CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
@@ -157,7 +159,8 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
                               backgroundCursorColor: colors.normal,
                               selectionColor: colors.selectedBg,
                               maxLines: 1,
-                              onChanged: (_) => _highlight = 0,
+                              onChanged: (text) =>
+                                  _bloc.add(PlaylistSearchQueryChanged(text)),
                               onSubmitted: (_) {
                                 if (matches.isNotEmpty) {
                                   _play(matches[highlight].index);
@@ -206,8 +209,10 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
                                               highlighted: row == highlight,
                                               colors: colors,
                                               style: style,
-                                              onTap: () => setState(
-                                                () => _highlight = row,
+                                              onTap: () => _bloc.add(
+                                                PlaylistSearchHighlightMoved(
+                                                  to: row,
+                                                ),
                                               ),
                                               onPlay: () =>
                                                   _play(matches[row].index),
