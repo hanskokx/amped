@@ -641,3 +641,19 @@ What is left in the app's `test/` is what needs the app: its player, shells,
 menus, windows and dialogs, its bundled assets and platform files. The next
 slice is the shell fakes in `modern_host_test`, `preferences_menu_items_test`
 and `modern_scripts_test`.
+
+Fifth slice: tests for three packages that had none.
+
+- `amped_shared_ui` (19): content width and its list margins, the Preferences
+  heading, toggle, radio and option box, the video buttons and track choices,
+  and the ink clip.
+- `file_drop` (5): which dropped paths are delivered (by extension, case,
+  folders). The filter is now `FileDrop.accepts`, visible for testing; the
+  native side of a drop is not tested.
+- `amped_video_cast` (21): what a device plays (`mediaType`, `canCast`,
+  `audioType`), finding devices through a fake discovery provider (the search
+  ends on its timeout, so the tests use `fakeAsync`), the artwork server
+  (types, HEAD, not found, only the latest few, closing) and the Cast menu.
+
+Opening the Cast menu with no device found starts a new search, so its "No
+Chromecast found" item (`videoCastNone`) is never what shows in that state.
