@@ -26,7 +26,6 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.0.0
-  material_ui: ^1.0.0
   window_dock:
     path: ../window_dock
 

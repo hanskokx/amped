@@ -8,20 +8,14 @@ environment:
   flutter: ^3.50.0
 
 dependencies:
-  amped_audacious_skin:
-    path: packages/amped_audacious_skin
   amped_audiobookshelf:
     path: packages/amped_audiobookshelf
-  amped_bamp_skin:
-    path: packages/amped_bamp_skin
   amped_classic_skin:
     path: packages/amped_classic_skin
   amped_core:
     path: packages/amped_core
   amped_file_info:
     path: packages/amped_file_info
-  amped_jellyfin:
-    path: packages/amped_jellyfin
   amped_l10n:
     path: packages/amped_l10n
   amped_library:
@@ -36,10 +30,6 @@ dependencies:
     path: packages/amped_notifications
   amped_playlist:
     path: packages/amped_playlist
-  amped_plex:
-    path: packages/amped_plex
-  amped_podcast:
-    path: packages/amped_podcast
   amped_remote_sources:
     path: packages/amped_remote_sources
   amped_shared_ui:
@@ -48,20 +38,14 @@ dependencies:
     path: packages/amped_skin
   amped_skins:
     path: packages/amped_skins
-  amped_soundcloud:
-    path: packages/amped_soundcloud
   amped_storage:
     path: packages/amped_storage
-  amped_subsonic:
-    path: packages/amped_subsonic
   amped_system_tray:
     path: packages/amped_system_tray
   amped_tags:
     path: packages/amped_tags
   amped_theme:
     path: packages/amped_theme
-  amped_tray:
-    path: packages/amped_tray
   amped_updates:
     path: packages/amped_updates
   amped_video_cast:
@@ -75,11 +59,9 @@ dependencies:
   amped_wasabi:
     path: packages/amped_wasabi
   archive: ^4.7.1
-  audio_metadata_reader: ^1.8.1
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   chromaprint_dart: ^1.0.0
-  crypto: ^3.0.8
   custom_cursor:
     git:
       url: https://github.com/hanskokx/flutter_custom_cursor.git
@@ -92,10 +74,8 @@ dependencies:
   file_selector: ^1.0.0
   flutter:
     sdk: flutter
-  flutter_bloc: ^9.0.0
   flutter_secure_storage: ^11.2.0
   flutter_soloud: ^5.2.2
-  markdown: ^7.3.1
   material_ui: ^1.0.0
   media_kit: ^1.2.6
   media_kit_libs_video: ^1.0.7
@@ -107,16 +87,13 @@ dependencies:
   shared_preferences: ^2.5.5
   skin_preview:
     path: packages/skin_preview
-  smb_connect: ^0.0.9
   sqlite3: ^3.9.1
-  svg_flutter: ^0.0.1
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
   volume_controller: ^3.7.1
   window_dock:
     path: packages/window_dock
   workmanager: ^0.10.10
-  xml: ^6.6.1
 
 dev_dependencies:
   arcane_analysis: ^1.0.5

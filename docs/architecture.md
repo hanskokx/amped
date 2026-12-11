@@ -656,3 +656,20 @@ Fifth slice: tests for three packages that had none.
 
 Opening the Cast menu with no device found starts a new search, so its "No
 Chromecast found" item (`videoCastNone`) is never what shows in that state.
+
+## Phase 7: cleanup
+
+- **Shims.** None are left. No file in `lib/` only re-exports another, and
+  every file in `lib/` and in the packages is imported by something.
+- **Dependencies.** The root listed the source adapters, the Audacious and Bamp
+  skins, the tray feature and a few libraries (`audio_metadata_reader`,
+  `crypto`, `flutter_bloc`, `markdown`, `smb_connect`, `svg_flutter`, `xml`)
+  that nothing in the app imports; the packages that use them list them, so
+  they stay in the build. They are gone from the root, as are `material_ui` in
+  `amped_playlist` and `amped_storage` in `amped_library`. The plugins and
+  native packages the root lists without importing (`flutter_secure_storage`,
+  `tray_manager`, `media_kit_libs_video`, `sqlite3`, `pcm_decoder`,
+  `skin_preview`, `chromaprint_dart`, `custom_cursor`) stay: they register
+  themselves with the platform.
+- **Docs.** CONTRIBUTING gained a "Working on the code" section with the
+  commands CI runs; the README says to generate the code after a checkout.

@@ -28,8 +28,6 @@ dependencies:
     path: ../amped_podcast
   amped_soundcloud:
     path: ../amped_soundcloud
-  amped_storage:
-    path: ../amped_storage
   amped_subsonic:
     path: ../amped_subsonic
   amped_tags:
