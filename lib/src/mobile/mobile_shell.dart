@@ -32,6 +32,7 @@ import "device_bridge.dart";
 import "device_music.dart";
 import "eq_preview.dart";
 import "mobile_about_page.dart";
+import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
 import "mobile_menu_sheet.dart";
@@ -56,17 +57,20 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     DeviceMusic? music,
     this._presetStore,
   }) : bridge = bridge ?? DeviceBridge(),
+       _musicOverride = music,
        persistence = persistence ?? PlaylistPersistence.playlistOnly(player) {
     this.sources = sources ?? _makeSources();
-    this.music = music ?? _makeMusic();
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
     player.addListener(_loadPlayingRating);
-    if (Platform.isAndroid) player.onUnreadable = _recoverAccess;
+    if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
   }
 
   /// Where the visualizer's presets are, when not the app's own folder.
   final PresetStore? _presetStore;
+
+  /// The music of a test, in place of the phone's.
+  final DeviceMusic? _musicOverride;
 
   /// Counts each time the feature guide is asked for again; the guide shows
   /// itself from the start whenever this changes.
@@ -190,73 +194,27 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// What the app asks of the phone's system.
   final DeviceBridge bridge;
 
+  /// The music on the phone itself, and the access it needs.
+  late final MobileDeviceMusic device = MobileDeviceMusic(
+    bridge: bridge,
+    player: player,
+    sources: sources,
+    music: _musicOverride,
+    keepTags: _keepSourceTags,
+    accessNeeded: _accessNeeded,
+  );
+
   /// The music on the phone itself: the Music library on iOS, folders on
   /// Android; null elsewhere.
-  late final DeviceMusic? music;
-
-  DeviceMusic? _makeMusic() => Platform.isIOS
-      ? MusicAppLibrary(
-          bridge,
-          exportFolder: () async =>
-              "${(await getTemporaryDirectory()).path}/amped_music",
-          onTracks: (tracks) => unawaited(_keepSourceTags(tracks)),
-        )
-      : Platform.isAndroid
-      ? FolderMusic(bridge)
-      : null;
-
-  /// The song of the Music library [location] names, or null.
-  (MusicAppLibrary, String)? _song(String location) {
-    final library = music;
-    final parsed = SourceLocation.parse(location);
-    return library is MusicAppLibrary && parsed?.sourceId == musicSourceId
-        ? (library, parsed!.itemId)
-        : null;
-  }
+  DeviceMusic? get music => device.music;
 
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.
-  Future<String> resolveLocation(String location) async {
-    if (_song(location) case (final library, final id)) {
-      return library.resolve(id);
-    }
-    return sources.resolve(location);
-  }
+  Future<String> resolveLocation(String location) =>
+      device.resolveLocation(location);
 
   /// The cover of the source track [location].
-  Future<Uint8List?> artworkOf(String location) async {
-    if (_song(location) case (final library, final id)) {
-      return library.artwork(id);
-    }
-    return sources.artwork(location);
-  }
-
-  /// Tracks that were tried again after asking for access.
-  final Set<String> _askedFor = {};
-
-  /// Android: a track that won't open may only be one Amped is not allowed
-  /// to read, such as when the permission was refused or taken back. Asks
-  /// for it and plays the track again, or says what to do. Returns whether
-  /// that was the trouble.
-  Future<bool> _recoverAccess(PlaylistEntry entry, int index) async {
-    if (entry.isUrl) return false;
-    try {
-      final file = await File(entry.location).open();
-      await file.close();
-      return false;
-    } on FileSystemException catch (error) {
-      // EACCES: the file is there, and Android won't let Amped read it.
-      if (error.osError?.errorCode != 13) return false;
-    } on Object {
-      return false;
-    }
-    if (_askedFor.add(entry.location) && await bridge.audioAccess()) {
-      unawaited(player.playIndex(index));
-    } else {
-      _accessNeeded();
-    }
-    return true;
-  }
+  Future<Uint8List?> artworkOf(String location) => device.artworkOf(location);
 
   void _accessNeeded() => _showBar(
     localizations.mobileNeedsAccess,
@@ -372,7 +330,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.playCounter = _countPlay;
     player.progressReporter = (entry, position, length, {required finished}) {
       // The Music library keeps no place in its songs for us.
-      if (_song(entry.location) != null) return;
+      if (device.song(entry.location) != null) return;
       unawaited(
         sources.saveProgress(
           entry.location,
@@ -385,7 +343,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   Future<Duration?> _offerResume(PlaylistEntry entry) async {
-    if (_song(entry.location) != null) return null;
+    if (device.song(entry.location) != null) return null;
     final position = await sources.resumePosition(entry.location);
     // Seconds into an episode are not worth a question.
     if (position == null || position < const Duration(seconds: 10)) {

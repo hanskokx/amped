@@ -389,3 +389,11 @@ file, and the name prompt. It takes the player and the store, and callbacks for
 messages, the navigator's context, going back to the player and opening the
 saved playlists page. The existing shell-level tests for these still pass
 through the shell's delegates.
+
+The third `MobileShell` piece is `MobileDeviceMusic`
+(`lib/src/mobile/mobile_device_music.dart`): the music on the phone itself
+(the Music library on iOS, the watched folders on Android), the address and
+cover of a song of it or of a remote source, and asking for the permission to
+read a track Android will not open. The shell builds it with the bridge, the
+player and the sources, and keeps `music`, `resolveLocation` and `artworkOf`
+as delegates.
