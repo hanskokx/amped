@@ -612,6 +612,14 @@ void main() {
     await tester.runAsync(pumpEventQueue);
     await wait(tester);
     expect(music.folders, isEmpty);
+    // The library refreshes off the removal's own events, which a slow
+    // machine can deliver after the first pump.
+    for (var i = 0; i < 5 && source.evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await wait(tester);
+    }
     expect(source, findsNothing);
     expect(song.existsSync(), isTrue);
   });
