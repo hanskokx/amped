@@ -619,7 +619,17 @@ library is what builds on the adapters, and `ratings_test` into
 `amped_library_browser`, which it also exercises. That package gained
 `amped_plex` and `shared_preferences` as dev dependencies.
 
-Candidates for the next slices, by where they import from: the skins tests
-(`skin_*`, `skin_bundle`), the vis preset tests, the tag tests (`tags`,
-`mp3_info`, `pictures`, `path_hints`), `playlist` and `playlist_search_page`,
-and the library browser views.
+Third slice: five skins tests (`skin_bundle`, `skin_comments`,
+`skin_preview_index`, `skin_preview_store`, `skin_previewer_formats`) into
+`amped_skins`, and four tag tests (`tags`, `mp3_info`, `pictures`,
+`path_hints`) into `amped_tags`, which gained `amped_playlist` as a dev
+dependency. Three tests were tried and stay in the app because they read its
+files: `skin_gate_test` (the bundled skins in `assets/`), `preset_store_test`
+(the bundled visualizer presets) and `preset_file_types_test` (the `macos/` and
+`ios/` `Info.plist`). `skin_preview_test` builds `native/skin_preview` and stays
+too.
+
+Candidates for the next slices: `playlist` and `playlist_search_page`, the
+library browser views (`library_view`, `video_view`, `podcast_view`,
+`saved_playlists`, `media_library_*`), then the shell fakes in
+`modern_host_test`, `preferences_menu_items_test` and `modern_scripts_test`.

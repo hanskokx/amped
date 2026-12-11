@@ -18,6 +18,8 @@ dependencies:
     path: ../pcm_decoder
 
 dev_dependencies:
+  amped_playlist:
+    path: ../amped_playlist
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter
