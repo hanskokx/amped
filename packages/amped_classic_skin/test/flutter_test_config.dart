@@ -6,9 +6,10 @@ import "package:flutter_test/flutter_test.dart";
 
 import "test_assets.dart";
 
-/// Points the package's tests at the application's built-in skin assets.
+/// Points the package's tests at a set of built-in skin assets.
 ///
-/// The archives live in the app's `assets/skins`, not this package, so the
+/// The loader looks for the `packages/amped_classic_skin/assets/skins` keys an
+/// app's asset bundle has, which a package's own tests do not see, so the
 /// asset manifest and archives are served from test fixtures. Other assets
 /// keep using `flutter test`'s own asset handler.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {

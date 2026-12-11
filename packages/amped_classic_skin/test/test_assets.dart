@@ -2,21 +2,24 @@ import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
 
+import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:archive/archive.dart";
 
-/// The application's built-in skin assets, served to tests from fixtures.
+/// Built-in skin assets, served to tests as the app's asset bundle would list
+/// them: the package's own archives under their `packages/...` keys, and a few
+/// that must be left out.
 final Map<String, Uint8List> builtInSkinAssets = {
-  "assets/skins/named.wsz": namedSkinBytes,
-  "assets/skins/plain.wsz": unnamedSkinBytes,
-  "assets/skins/base-amped.wsz": baseSkinBytes,
-  "assets/skins/modern.wal": namedSkinBytes,
+  "${AmpedClassicSkinLoader.assetFolder}named.wsz": namedSkinBytes,
+  "${AmpedClassicSkinLoader.assetFolder}plain.wsz": unnamedSkinBytes,
+  "${AmpedClassicSkinLoader.assetFolder}base.wsz": baseSkinBytes,
+  "${AmpedClassicSkinLoader.assetFolder}modern.wal": namedSkinBytes,
   "assets/images/ignored.wsz": unnamedSkinBytes,
-  "packages/amped_classic_skin/assets/skins/ignored.wsz": unnamedSkinBytes,
+  "packages/another_package/assets/skins/ignored.wsz": unnamedSkinBytes,
 };
 
-/// The base `.wsz` copied from the application's `assets/skins`.
+/// The base skin the package ships, `assets/skins/Amped-Classic.wsz`.
 final Uint8List baseSkinBytes = File(
-  "test/fixtures/base.wsz",
+  "assets/skins/Amped-Classic.wsz",
 ).readAsBytesSync();
 
 /// An archive with a `skin.xml` display name.

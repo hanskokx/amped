@@ -153,7 +153,9 @@ class SkinManager extends ArcaneService {
           [
             "ClassicPro",
           ],
-          await rootBundle.loadString("assets/plugins/ClassicPro-LICENSE.txt"),
+          await rootBundle.loadString(
+            "packages/amped_skins/assets/plugins/ClassicPro-LICENSE.txt",
+          ),
         );
       });
     }
@@ -223,7 +225,9 @@ class SkinManager extends ArcaneService {
   /// `Plugins/ClassicPro` for the cPro skins. Nothing is written to disk.
   static Future<void> _mountClassicPro() async {
     try {
-      final data = await rootBundle.load("assets/plugins/ClassicPro.zip");
+      final data = await rootBundle.load(
+        "packages/amped_skins/assets/plugins/ClassicPro.zip",
+      );
       WasabiSkinData.mountPlugins(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );

@@ -19,7 +19,9 @@ features) is not committed. `tool/generate.dart` makes it, and has to run once
 after a checkout and again after changing an event, a state or another
 `@MappableClass`. CI runs it before it analyzes, tests or builds anything.
 
-`assets/skins` holds the skins that ship with the app.
+The skins that ship with the app are in the packages that load them:
+[`amped_classic_skin`](packages/amped_classic_skin/assets/skins) and
+[`amped_wasabi`](packages/amped_wasabi/assets/skins).
 
 ## Phones and tablets
 

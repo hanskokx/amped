@@ -151,6 +151,4 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/images/logos/
-    - assets/skins/
-    - assets/plugins/
     - assets/visualizers/

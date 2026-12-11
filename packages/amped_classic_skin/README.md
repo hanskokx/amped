@@ -29,10 +29,9 @@ way the original GDI code did, pixel for pixel:
   RLE4, bottom-up and top-down), as skins ship RLE-compressed bitmaps that
   other packages do not decode.
 - Skin archives in several image formats: BMP, PNG, WebP, JPEG and GIF.
-- `AmpedClassicSkinLoader`: loads the skins bundled in the application's
-  `assets/skins`. The base skin is the archive there whose file name starts
-  with `base`; it is the fallback beneath every other skin, so an app using
-  this package has to ship one.
+- `AmpedClassicSkinLoader`: loads the skins bundled in the package's
+  `assets/skins`. The base skin is the first `.wsz` archive there by name
+  (`Amped-Classic.wsz`); it is the fallback beneath every other skin.
 - Widgets that blit crops of skin bitmaps (`SkinImage`, `SkinSlider`,
   `SkinText`) and the player windows built from them (`MainWindowView`,
   `EqWindow`, `PlaylistWindow`, ...), driven through the `ClassicHost`

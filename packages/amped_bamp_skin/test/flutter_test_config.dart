@@ -2,18 +2,21 @@ import "dart:async";
 import "dart:convert";
 import "dart:io";
 
+import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// Serves the base skin archive the classic loader needs from this package's
-/// tests: the application ships it in `assets/skins`, not in this package.
+/// tests: it is the classic skin package's `Amped-Classic.wsz`.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final base = File(
-    "test/fixtures/base.wsz",
+    "../amped_classic_skin/assets/skins/Amped-Classic.wsz",
   ).readAsBytesSync();
-  final assets = <String, Uint8List>{"assets/skins/base-amped.wsz": base};
+  final assets = <String, Uint8List>{
+    "${AmpedClassicSkinLoader.assetFolder}Amped-Classic.wsz": base,
+  };
   final manifest = <Object?, Object?>{
     for (final asset in assets.keys)
       asset: [

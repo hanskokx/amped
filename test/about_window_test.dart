@@ -14,7 +14,8 @@ import "../packages/amped_wasabi/test/wasabi_view_test.dart" show FakeHost;
 Directory _extractAmpedModern() {
   final directory = Directory.systemTemp.createTempSync("about_window");
   final archive = ZipDecoder().decodeBytes(
-    File("assets/skins/Amped-Modern.wal").readAsBytesSync(),
+    File("packages/amped_wasabi/assets/skins/Amped-Modern.wal")
+        .readAsBytesSync(),
   );
   for (final entry in archive) {
     if (!entry.isFile) continue;

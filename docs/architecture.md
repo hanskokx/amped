@@ -633,8 +633,8 @@ Fourth slice: `playlist_test` into `amped_playlist` (dev dependency on
 `podcast_view`, `saved_playlists`, `media_library_menu`,
 `media_library_preferences`, `audiobook_progress_fill`, `description_text`)
 into `amped_library_browser` (dev dependency on `amped_remote_sources`).
-`playlist_search_page_test` stays in the app: it needs the bundled skin archive
-in `assets/skins`.
+`playlist_search_page_test` stayed in the app at first, because it needs the
+bundled skin archive; see "Assets" below.
 
 What is left in the app's `test/` is what needs the app: its player, shells,
 menus, windows and dialogs, its bundled assets and platform files. The next
@@ -673,3 +673,20 @@ Chromecast found" item (`videoCastNone`) is never what shows in that state.
   themselves with the platform.
 - **Docs.** CONTRIBUTING gained a "Working on the code" section with the
   commands CI runs; the README says to generate the code after a checkout.
+
+## Assets
+
+An asset lives in the package that loads it. The classic skin archive
+(`Amped-Classic.wsz`) is in `amped_classic_skin`, the modern one
+(`Amped-Modern.wal`) in `amped_wasabi`, and the ClassicPro plugin and its
+license in `amped_skins`. Each package declares them under `flutter: assets:`,
+and the loaders look for the `packages/<name>/assets/...` keys an app's asset
+bundle has. Because a package's own tests don't see those keys, the loader
+tests serve fake manifests, while tests that need the real archive read the
+file from the package (or, across packages, from `../<package>/assets/...`).
+
+Moved so far: the skin archives and the ClassicPro plugin. That let
+`skin_gate_test` move into `amped_skins` and `playlist_search_page_test` into
+`amped_playlist`, and removed the duplicated base skin fixtures. Still in the
+app's `assets/`: the visualizer presets, the tray and file type icons and the
+logos.
