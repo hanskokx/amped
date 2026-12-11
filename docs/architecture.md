@@ -362,3 +362,11 @@ windows stay on top, Ctrl+Tab focus, and the player's own window (minimize,
 bring forward). The close request goes back to the shell through one callback,
 because closing the main window means hiding to the tray or quitting, which
 the shell still decides. The skinned window delegate went with it.
+
+`VisStudio` (`lib/src/app/vis_studio.dart`) is the fourth: the
+visualization studio's window and its tabs, an `amped://studio` link, a preset
+dropped on it, whether its window may close while it asks about unsaved
+changes, and adding, importing, exporting and removing presets. It stays in
+the app, not in `amped_visualization`, because it joins two features: the
+visualization host and the studio package (`amped_vis_studio`), and features
+may not depend on each other. The shell keeps one-line delegates.

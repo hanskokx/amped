@@ -23,7 +23,6 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart" show WidgetsBinding;
 import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -37,7 +36,6 @@ import "../platform/single_instance.dart";
 import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
-import "../vis/studio/app_studio.dart";
 import "amped_menus.dart";
 import "cover_art.dart";
 import "desktop_services.dart";
@@ -64,6 +62,7 @@ import "tag_actions.dart";
 import "tray_popup.dart";
 import "video_window.dart";
 import "vis_controller.dart";
+import "vis_studio.dart";
 import "window_geometry.dart";
 import "window_state.dart";
 
@@ -608,7 +607,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
     mayClose: _mayCloseDialog,
-    studioDropped: _studioDropped,
+    studioDropped: (path) => visStudio.dropped(path),
   );
 
   /// What the information dialogs show and how they are answered.
@@ -623,7 +622,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     // Closed from its title bar, or by the app, and not opened again since.
     if (dialog == AmpedDialog.visStudio &&
         (current || !dialogManager.windows.containsKey(dialog))) {
-      _endVisStudio();
+      visStudio.end();
     }
     if (!current) return;
     // Closed from its title bar: a Cancel.
@@ -634,20 +633,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
 
   /// Whether the user may close [dialog]'s window now: the studio's stays
   /// while it asks about unsaved changes.
-  bool _mayCloseDialog(AmpedDialog dialog) {
-    final studio = this.studio;
-    if (dialog != AmpedDialog.visStudio ||
-        studio == null ||
-        !studio.hasUnsaved) {
-      return true;
-    }
-    unawaited(() async {
-      if (await studio.confirmLeaving()) {
-        dialogManager.close(AmpedDialog.visStudio);
-      }
-    }());
-    return false;
-  }
+  bool _mayCloseDialog(AmpedDialog dialog) =>
+      dialog != AmpedDialog.visStudio || visStudio.mayClose();
 
   /// A dialog is out of the open ones: a fullscreen window gives the screen
   /// back.
@@ -1668,121 +1655,42 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   @override
   void selectVisPlugin() => showPreferences(PreferencesPage.visualization);
 
+  /// The visualization studio and the presets it edits.
+  late final VisStudio visStudio = VisStudio(
+    vis: vis,
+    player: player,
+    files: files,
+    requests: requests,
+    dialogs: dialogManager,
+    localizations: () => localizations,
+    showVisualizers: selectVisPlugin,
+    changed: notifyListeners,
+  );
+
   /// The studio, while its window is open: a tab for each preset being
   /// edited.
-  StudioController? studio;
+  StudioController? get studio => visStudio.controller;
 
-  /// Opens the studio window, or brings it forward. With [preset], that
-  /// preset is edited in a tab of its own (the one it has already); without,
-  /// the studio opens on the visualization that is selected.
-  void openVisStudio([PresetVisPlugin? preset, bool blank = false]) {
-    var controller = studio;
-    final fresh = controller == null;
-    if (controller == null) {
-      final backend = AppStudioBackend(
-        vis: vis,
-        player: player,
-        pickPresetPath: _pickPresetPath,
-        openUri: requests.openLink,
-      );
-      controller = studio = StudioController(
-        backend: backend,
-        onEmpty: () => dialogManager.close(AmpedDialog.visStudio),
-      );
-    }
-    final target = preset ?? (fresh && !blank ? vis.plugin : null);
-    if (target != null) {
-      unawaited(controller.openPreset(AppStudioBackend.itemOf(target)));
-    }
-    dialogManager.open(AmpedDialog.visStudio);
-    notifyListeners();
-  }
+  /// Opens the studio window, or brings it forward.
+  void openVisStudio([PresetVisPlugin? preset, bool blank = false]) =>
+      visStudio.open(preset, blank);
 
-  /// An `amped://` link: `studio` opens the studio, with the preset in its
-  /// `z` (gzipped) or `source` (plain), URL-safe base64, called `name`, in a tab when it has one.
-  Future<void> openAppLink(Uri link) async {
-    if (link.host != "studio") return;
-    final source = AppStudioBackend.sourceOfLink(link);
-    openVisStudio(null, source != null);
-    final backend = studio?.backend;
-    if (source != null && backend is AppStudioBackend) {
-      backend.openSource(link.queryParameters["name"] ?? "preset", source);
-    }
-  }
-
-  Future<String?> _pickPresetPath() async {
-    final paths = await files.openPanel(
-      localizations.importVisPresetTitle,
-      types: [
-        (localizations.visPresetFiles, Preset.extensions),
-      ],
-    );
-    return paths.firstOrNull;
-  }
-
-  /// A preset file was dropped on the studio's window: it opens in a tab.
-  void _studioDropped(String path) {
-    final backend = studio?.backend;
-    if (backend is AppStudioBackend) backend.dropped(path);
-  }
-
-  void _endVisStudio() {
-    final controller = studio;
-    if (controller == null) return;
-    studio = null;
-    // Its page is on screen until the next frame.
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) => controller.dispose())
-      ..scheduleFrame();
-  }
+  /// An `amped://` link: `studio` opens the studio.
+  Future<void> openAppLink(Uri link) => visStudio.openLink(link);
 
   /// Deletes a preset the user added, and with it any editing of it.
-  Future<void> removeVisPreset(PresetVisPlugin preset) async {
-    final controller = studio;
-    final tab = controller?.sessionWhere((d) => d.link == preset.id);
-    if (controller != null && tab != null) controller.discard(tab);
-    await vis.removePreset(preset);
-  }
+  Future<void> removeVisPreset(PresetVisPlugin preset) =>
+      visStudio.removePreset(preset);
 
-  /// Adds the preset at [path], showing the visualization's preferences when
-  /// it has errors.
-  Future<void> addVisPreset(String path) async {
-    if (!await vis.addPreset(path)) selectVisPlugin();
-  }
+  /// Adds the preset at [path].
+  Future<void> addVisPreset(String path) => visStudio.addPreset(path);
 
   /// Lets the user pick preset files to add.
-  Future<void> importVisPresets() async {
-    final paths = await files.openPanel(
-      localizations.importVisPresetTitle,
-      types: [
-        (localizations.visPresetFiles, Preset.extensions),
-      ],
-    );
-    for (final path in paths) {
-      await vis.addPreset(path);
-    }
-  }
+  Future<void> importVisPresets() => visStudio.importPresets();
 
   /// Saves a copy of [plugin]'s preset file where the user says.
-  Future<void> exportVisPreset(PresetVisPlugin plugin) async {
-    final name = plugin.preset.name.replaceAll(RegExp(r'[<>:"/\\|?*]'), "_");
-    final result = await files.dialogs.save(
-      title: localizations.exportVisPresetTitle,
-      formatLabel: localizations.visPresetFiles,
-      name: "$name.${Preset.extension}",
-      types: [
-        // The first is what a name without one of them is given.
-        (localizations.visPresetFiles, Preset.extensions),
-      ],
-      owner: files.owner(),
-    );
-    if (result == null) return;
-    try {
-      await File(result.$1).writeAsString(plugin.preset.source);
-    } on Object catch (error) {
-      vis.reportPresetProblem(result.$1, error);
-    }
-  }
+  Future<void> exportVisPreset(PresetVisPlugin plugin) =>
+      visStudio.exportPreset(plugin);
 
   /// Preferences on Skins > Browser: the online skin browser (the Internet
   /// Archive's skin collection). The entry point for the Skins menu.
