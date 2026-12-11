@@ -7,13 +7,13 @@ import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../app/amped_shell.dart";
-import "../../../player/player_vis_source.dart";
-import "../preferences_page.dart";
-import "pages/playback_page.dart";
-import "pages/video_page.dart";
-import "preferences_layout.dart";
-import "preferences_sidebar.dart";
+import "../features/preferences/preferences_page.dart";
+import "../features/preferences/screens/pages/playback_page.dart";
+import "../features/preferences/screens/pages/video_page.dart";
+import "../features/preferences/screens/preferences_layout.dart";
+import "../features/preferences/screens/preferences_sidebar.dart";
+import "../player/player_vis_source.dart";
+import "amped_shell.dart";
 
 /// The Preferences dialog with the original's page tree.
 class PreferencesScreen extends StatelessWidget {

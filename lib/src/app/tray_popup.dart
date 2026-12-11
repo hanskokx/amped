@@ -5,9 +5,9 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
-import "../dialogs/dialog_windows.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
+import "dialog_windows.dart";
 
 /// The mini-player that opens under the tray icon on Windows and Linux, where
 /// a tray menu cannot hold a view: a small frameless window with the cover,

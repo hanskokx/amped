@@ -14,7 +14,7 @@ This document is the rulebook. A change that breaks one of its rules is wrong, h
 
 1. A feature never depends on another feature. Features meet only through core services and through contracts the app layer implements.
 2. Nothing depends on the application package, and there are no dependency cycles.
-3. Shared helpers inside the application live in `lib/src/common/`, which imports nothing from its siblings.
+3. Inside the application, the folders of `lib/src` import each other in one direction only, and the checker fails on a circle. `app` is the top: it builds on everything and nothing imports it. `dialogs` (the dialogs' own pages) and `features` (the Preferences list and navigation) never import `app`; what ties a page to the shell (`dialog_specs.dart`, `dialog_windows.dart`, `preferences_screen.dart`) lives in `app`. Shared helpers live in `lib/src/common/`, which imports nothing from its siblings.
 4. `dart run tool/check_dependencies.dart` enforces this from the package pubspecs and the imports. Every new package is given a layer in that file. A dependency that breaks a rule is a failure, not an entry for the list of known violations; that list only shrinks.
 5. Code that two features need moves to a core package. It is never imported across features, and it is never copied.
 6. A dev dependency, used by a package's tests, does not count in the layer rules.
@@ -204,7 +204,6 @@ The Media Library window (`LibraryView`) is split by concern. What is picked liv
 
 These are open and are the next work, in no particular order.
 
-- The application's folders `app`, `dialogs` and `features` still import each other in a circle, through `AmpedShell`, `AmpedMenus` and the dialog manager (`knownFolderCycle` in the dependency checker).
 - The phone shell still builds its own sources, ratings and play counts instead of taking them from the injector.
 - The shells implement the narrow contracts one member at a time; pointing the contracts at the pieces themselves would remove those delegates.
 - Preferences pages are composed by hand; a registration API where each feature contributes its page is not built. The Video and Playback pages are written against `PlayerState`, which is not a feature.

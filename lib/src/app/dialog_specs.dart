@@ -8,17 +8,17 @@ import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
 import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/dialog_registry.dart";
-import "../app/fullscreen_video.dart";
 import "../common/amped_dialog.dart";
-import "../features/preferences/screens/preferences_screen.dart";
-import "about_window.dart";
-import "bug_report_page.dart";
+import "../dialogs/about_window.dart";
+import "../dialogs/bug_report_page.dart";
+import "../dialogs/edit_metadata_page.dart";
+import "../dialogs/remote_login_page.dart";
+import "../dialogs/resume_page.dart";
+import "../dialogs/startup_recovery_page.dart";
+import "dialog_registry.dart";
 import "dialog_windows.dart";
-import "edit_metadata_page.dart";
-import "remote_login_page.dart";
-import "resume_page.dart";
-import "startup_recovery_page.dart";
+import "fullscreen_video.dart";
+import "preferences_screen.dart";
 
 /// Registers every dialog the app opens: its window's title and contents.
 void registerAmpedDialogs(DialogRegistry registry) {

@@ -6,13 +6,13 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/amped_shell.dart";
-import "../app/dialog_manager.dart";
-import "../app/library_content.dart";
 import "../common/amped_dialog.dart";
+import "../dialogs/artwork_page.dart";
+import "../dialogs/dialog_theme.dart";
 import "../main_window/presets_window.dart";
-import "artwork_page.dart";
-import "dialog_theme.dart";
+import "amped_shell.dart";
+import "dialog_manager.dart";
+import "library_content.dart";
 
 /// The contents of a native-framed dialog window.
 class DialogWindowContent extends StatelessWidget {

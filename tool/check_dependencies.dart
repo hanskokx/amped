@@ -12,8 +12,7 @@
 // * No package depends on the application, and there are no cycles.
 //
 // It also checks the folders of the application itself (lib/src): none may
-// import another in a circle, except the cycle listed in [knownFolderCycle],
-// which goes away when the shell is taken apart.
+// import another in a circle.
 //
 // Dependencies that already break a rule are listed in [knownViolations]. They
 // are debt to pay down, not permission: the check fails for any new violation,
@@ -76,11 +75,6 @@ const Set<String> knownViolations = <String>{
   // The classic skin and the Wasabi runtime draw the visualizer.
   // Audiobookshelf reuses the podcast source.
 };
-
-/// The folders of lib/src that still import each other in a circle, all
-/// through `AmpedShell`, `AmpedMenus` and the dialog manager. Like
-/// [knownViolations], this only ever shrinks.
-const Set<String> knownFolderCycle = <String>{"app", "dialogs", "features"};
 
 void main() {
   final Directory packagesDir = Directory("packages");
@@ -218,8 +212,7 @@ List<String>? findCycle(Map<String, Set<String>> graph) {
   return null;
 }
 
-/// Folders of lib/src that import each other in a circle, other than
-/// [knownFolderCycle], as messages.
+/// Folders of lib/src that import each other in a circle, as messages.
 List<String> checkFolderCycles() {
   final Directory source = Directory("lib/src");
   final Uri base = Directory("lib/src").absolute.uri;
@@ -263,22 +256,10 @@ List<String> checkFolderCycles() {
       .where((Set<String> group) => group.length > 1)
       .toList();
   final List<String> errors = <String>[];
-  bool foundKnown = false;
   for (final Set<String> group in cycles) {
-    if (group.length == knownFolderCycle.length &&
-        group.containsAll(knownFolderCycle)) {
-      foundKnown = true;
-    } else {
-      errors.add(
-        "lib/src folders import each other in a circle: "
-        "${(group.toList()..sort()).join(", ")}.",
-      );
-    }
-  }
-  if (!foundKnown) {
     errors.add(
-      "The folder cycle ${knownFolderCycle.join(", ")} no longer exists. "
-      "Remove knownFolderCycle.",
+      "lib/src folders import each other in a circle: "
+      "${(group.toList()..sort()).join(", ")}.",
     );
   }
   return errors;

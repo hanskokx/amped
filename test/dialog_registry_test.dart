@@ -1,8 +1,8 @@
 import "dart:ui" show Locale, Size;
 
 import "package:amped/src/app/dialog_registry.dart";
+import "package:amped/src/app/dialog_specs.dart";
 import "package:amped/src/common/amped_dialog.dart";
-import "package:amped/src/dialogs/dialog_specs.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/widgets.dart" show SizedBox;
 import "package:flutter_test/flutter_test.dart";

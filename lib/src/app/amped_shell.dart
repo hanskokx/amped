@@ -25,8 +25,6 @@ import "package:flutter/services.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
-import "../dialogs/dialog_specs.dart";
-import "../dialogs/dialog_windows.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
@@ -43,6 +41,8 @@ import "desktop_services.dart";
 import "dialog_manager.dart";
 import "dialog_registry.dart";
 import "dialog_requests.dart";
+import "dialog_specs.dart";
+import "dialog_windows.dart";
 import "file_actions.dart";
 import "library_actions.dart";
 import "modern_host.dart";
