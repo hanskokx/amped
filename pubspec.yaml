@@ -26,6 +26,8 @@ dependencies:
     path: packages/amped_l10n
   amped_library:
     path: packages/amped_library
+  amped_library_browser:
+    path: packages/amped_library_browser
   amped_logging:
     path: packages/amped_logging
   amped_media_source:

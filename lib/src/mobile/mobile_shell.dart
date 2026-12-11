@@ -6,6 +6,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -23,7 +24,6 @@ import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "../app/amped_menus.dart";
 import "../app/playlist_persistence.dart";
 import "../dialogs/resume_page.dart";
-import "../library/library_view_settings.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/eq_presets.dart";
@@ -107,27 +107,26 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     },
   );
 
+  /// How the Media Library was left.
+  late final LibraryBrowserBloc libraryBrowser = LibraryBrowserBloc(
+    LibraryBrowserApi(injector<KeyValueStore>()),
+  );
+
   /// How the Media Library was left; null if it never was.
-  LibraryViewSettings? libraryViewSettings;
-  Future<void>? _librarySettings;
+  LibraryViewSettings? get libraryViewSettings =>
+      libraryBrowser.state.saved ? libraryBrowser.state.settings : null;
 
   /// Whether [libraryViewSettings] has been read.
-  bool get libraryViewSettingsRead => _librarySettingsRead;
-  bool _librarySettingsRead = false;
+  bool get libraryViewSettingsRead => libraryBrowser.state.read;
 
   /// Reads [libraryViewSettings], once.
-  Future<void> readLibraryViewSettings() => _librarySettings ??= () async {
-    final prefs = await SharedPreferences.getInstance();
-    if (LibraryViewSettings.saved(prefs)) {
-      libraryViewSettings ??= LibraryViewSettings.load(prefs);
-    }
-    _librarySettingsRead = true;
-  }();
-
-  void saveLibraryViewSettings(LibraryViewSettings settings) {
-    libraryViewSettings = settings;
-    unawaited(SharedPreferences.getInstance().then(settings.save));
+  Future<void> readLibraryViewSettings() {
+    libraryBrowser.add(const LibraryBrowserStarted());
+    return libraryBrowser.stream.firstWhere((state) => state.read);
   }
+
+  void saveLibraryViewSettings(LibraryViewSettings settings) =>
+      libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
 
   /// Counts a play of [entry] in the statistics: a song or a podcast episode
   /// (audiobooks are not counted).

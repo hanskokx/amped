@@ -1,0 +1,925 @@
+part of "library_view.dart";
+
+/// What one panel of the split layout lists.
+class _PanelSpec {
+  const _PanelSpec({
+    required this.id,
+    required this.heading,
+    required this.counts,
+    required this.rows,
+    required this.sort,
+    required this.onSort,
+  });
+
+  /// Names the panel, to keep how it is sorted.
+  final String id;
+
+  /// The heading of the names column, and of each count column.
+  final String heading;
+  final List<String> counts;
+  final List<_SplitRow> rows;
+
+  /// How it is sorted, and called with the column of a heading clicked.
+  final _PanelSort sort;
+  final ValueChanged<int> onSort;
+}
+
+/// The split layout: panels side by side, each with the counts of what is in
+/// it, above the tracks ([bottom]); the bar between them is dragged to give
+/// the panels more or less room, and the bars between the panels to give one
+/// more of the width and the next less.
+class _SplitPanels extends StatelessWidget {
+  const _SplitPanels({
+    required this.skin,
+    required this.colors,
+    required this.panels,
+    required this.weights,
+    required this.onWeights,
+    required this.fraction,
+    required this.onMoved,
+    required this.bottom,
+    required this.focus,
+    required this.onFocus,
+    required this.scrollOf,
+    required this.keyOf,
+    this.cover,
+  });
+
+  final ClassicSkinData? skin;
+  final PlEditConfig colors;
+  final List<_PanelSpec> panels;
+
+  /// A grid of covers in place of the panels.
+  final Widget? cover;
+
+  /// The key of a panel, which keeps it when it is moved in the tree.
+  final Key Function(String panel) keyOf;
+
+  /// The panel the arrow keys act on, called when one is pressed, and how
+  /// each panel scrolls.
+  final String focus;
+  final ValueChanged<String> onFocus;
+  final ScrollController Function(String panel) scrollOf;
+
+  /// The share of the width each panel has (null: equal), and called with
+  /// the share the bar after panel `i` moved by and the width it was of.
+  final List<double>? weights;
+  final void Function(
+    int divider,
+    double moved,
+    double width,
+    List<double> leasts,
+  )
+  onWeights;
+
+  /// The height of the whole, the share of it the panels have, and called
+  final double fraction;
+  final ValueChanged<double> onMoved;
+
+  /// The tracks.
+  final Widget bottom;
+
+  /// The least the panels and the tracks keep of the height, and a panel of
+  /// the width. (In a window too small for both, each gets what it can.)
+  static const double leastPanels = 60;
+  static const double leastTracks = 96;
+
+  /// The least width of [panel]: room for its counts and a little of the
+  /// names.
+  static double leastWidthOf(_PanelSpec panel) =>
+      leastNames + _cellGap * 2 + panel.counts.length * _countWidth;
+  static const double leastNames = 40;
+
+  /// The widths of panels that share [available] by [shares], each at least
+  /// its [leasts] (when they all cannot have that, in proportion to it).
+  static List<double> fit(
+    List<double> shares,
+    double available,
+    List<double> leasts,
+  ) {
+    final leastTotal = leasts.fold(0.0, (sum, w) => sum + w);
+    if (leastTotal >= available) {
+      return [
+        for (final w in leasts)
+          leastTotal == 0 ? 0 : w / leastTotal * available,
+      ];
+    }
+    // Those under their least get it; the others share the rest.
+    final widths = [for (final share in shares) share * available];
+    final fixed = <int>{};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      final free = [
+        for (var i = 0; i < widths.length; i++)
+          if (!fixed.contains(i)) i,
+      ];
+      final room = available - fixed.fold(0.0, (sum, i) => sum + leasts[i]);
+      final freeShare = free.fold(0.0, (sum, i) => sum + shares[i]);
+      for (final i in free) {
+        final w = freeShare == 0 ? 0.0 : shares[i] / freeShare * room;
+        if (w < leasts[i]) {
+          fixed.add(i);
+          changed = true;
+        }
+      }
+      if (!changed) {
+        for (final i in free) {
+          widths[i] = freeShare == 0 ? 0.0 : shares[i] / freeShare * room;
+        }
+      }
+    }
+    for (final i in fixed) {
+      widths[i] = leasts[i];
+    }
+    return widths;
+  }
+
+  /// The share of the width each of [count] panels has: [saved] if it fits,
+  /// else equal shares.
+  static List<double> sharesOf(List<double>? saved, int count) {
+    if (saved != null &&
+        saved.length == count &&
+        saved.every((share) => share > 0)) {
+      final total = saved.fold(0.0, (sum, share) => sum + share);
+      return [for (final share in saved) share / total];
+    }
+    return List.filled(count, 1 / count);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dividerWidth = _dividerWidthOf(context);
+    return LayoutBuilder(
+      builder: (context, box) => _build(box.maxHeight, dividerWidth),
+    );
+  }
+
+  Widget _build(double height, double dividerWidth) {
+    // Neither side keeps less than its least: in a window too small for
+    // both, the tracks have a little more than half.
+    final tracksLeast = min(leastTracks, height * 0.55);
+    final panelsLeast = min(
+      leastPanels,
+      max(0.0, height - tracksLeast - dividerWidth),
+    );
+    final room = max(panelsLeast, height - dividerWidth - tracksLeast);
+    final top = (fraction * height).clamp(panelsLeast, room);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: top,
+          child:
+              cover ??
+              LayoutBuilder(
+                builder: (context, row) {
+                  final available = max(
+                    0.0,
+                    row.maxWidth - dividerWidth * (panels.length - 1),
+                  );
+                  final shares = sharesOf(weights, panels.length);
+                  final leasts = [
+                    for (final panel in panels) leastWidthOf(panel),
+                  ];
+                  final widths = fit(shares, available, leasts);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, panel) in panels.indexed) ...[
+                        if (i > 0)
+                          _PaneDivider(
+                            color: colors.normal.withAlpha(90),
+                            // By how far it moved, not to where it is now:
+                            // several moves can arrive before the next build.
+                            onDrag: (dx) =>
+                                onWeights(i - 1, dx, available, leasts),
+                          ),
+                        SizedBox(
+                          width: widths[i],
+                          child: _PaneFocus(
+                            key: keyOf(panel.id),
+                            id: panel.id,
+                            focus: focus,
+                            onFocus: onFocus,
+                            colors: colors,
+                            child: _SplitPane(
+                              skin: skin,
+                              colors: colors,
+                              panel: panel,
+                              controller: scrollOf(panel.id),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+        ),
+        _HorizontalDivider(
+          color: colors.normal.withAlpha(90),
+          onDrag: (dy) => onMoved(dy / height),
+        ),
+        Expanded(child: bottom),
+      ],
+    );
+  }
+}
+
+/// The panels of the split layout of music: the artists with their album and
+/// track counts, and the albums of those picked with their year and tracks.
+List<_PanelSpec> _musicPanels(
+  AppLocalizations l,
+  _MusicStats stats, {
+  required Map<String, _PanelSort> sorts,
+  required void Function(String panel, int column) onSort,
+  required Set<String> artists,
+  required Set<String> albums,
+  required VoidCallback onAll,
+  required void Function(String artist, List<String> listed) onArtist,
+  required void Function(String album, List<String> listed) onAlbum,
+  required VoidCallback onAllAlbums,
+  required void Function(String panel, String name) onMenu,
+  bool shows = false,
+  Map<String, DateTime?>? showDates,
+  Map<String, int>? unwatchedShows,
+  Map<String, int>? unwatchedSeasons,
+}) {
+  // A right-click picks the row (when it is not picked) and opens the menu
+  // for all it stands for.
+  VoidCallback menu(
+    String panel,
+    String name,
+    bool picked,
+    VoidCallback pick,
+  ) => () {
+    if (!picked) pick();
+    onMenu(panel, name);
+  };
+  final artistSort = sorts["artists"] ?? _PanelSort.byName;
+  final albumSort = sorts["albums"] ?? _PanelSort.byName;
+  var listedArtists = _sortedItems(
+    stats.artists,
+    artistSort,
+    (a) => a.name,
+    (a) => [a.albums, a.tracks],
+  );
+  // The shows the most recent first, until a heading says otherwise.
+  if (showDates != null && sorts["artists"] == null) {
+    listedArtists = [...listedArtists]
+      ..sort((a, b) {
+        final x = showDates[a.name];
+        final y = showDates[b.name];
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return y.compareTo(x);
+      });
+  }
+  final listedAlbums = _sortedItems(
+    stats.albums,
+    albumSort,
+    (a) => a.name,
+    (a) => [a.year, a.tracks],
+  );
+  final artistNames = [for (final a in listedArtists) a.name];
+  final albumNames = [for (final a in listedAlbums) a.name];
+  return [
+    _PanelSpec(
+      id: "artists",
+      heading: shows ? l.mlColumnShow : l.mlColumnArtist,
+      counts: [
+        shows ? l.mlColumnSeasons : l.mlColumnAlbums,
+        shows ? l.mlColumnEpisodes : l.mlColumnTracks,
+      ],
+      sort: artistSort,
+      onSort: (column) => onSort("artists", column),
+      rows: [
+        _SplitRow(
+          l.mlAllWithCount(
+            shows
+                ? l.mlShowCount(artistNames.length)
+                : l.mlArtistCount(artistNames.length),
+          ),
+          [
+            "${stats.artists.fold(0, (sum, a) => sum + a.albums)}",
+            "${stats.trackCount}",
+          ],
+          artists.isEmpty && albums.isEmpty,
+          onAll,
+          menu("artists", "", artists.isEmpty && albums.isEmpty, onAll),
+        ),
+        for (final artist in listedArtists)
+          _SplitRow(
+            artist.name,
+            [
+              "${artist.albums}",
+              unwatchedShows == null
+                  ? "${artist.tracks}"
+                  : "${(unwatchedShows[artist.name] ?? 0) == 0 ? "✓" : unwatchedShows[artist.name]} (${artist.tracks})",
+            ],
+            artists.contains(artist.name),
+            () => onArtist(artist.name, artistNames),
+            menu(
+              "artists",
+              artist.name,
+              artists.contains(artist.name),
+              () => onArtist(artist.name, artistNames),
+            ),
+          ),
+      ],
+    ),
+    _PanelSpec(
+      id: "albums",
+      heading: shows ? l.mlColumnSeason : l.mlColumnAlbum,
+      counts: [l.mlColumnYear, shows ? l.mlColumnEpisodes : l.mlColumnTracks],
+      sort: albumSort,
+      onSort: (column) => onSort("albums", column),
+      rows: [
+        _SplitRow(
+          l.mlAllWithCount(
+            shows
+                ? l.mlSeasonCount(albumNames.length)
+                : l.mlAlbumCount(albumNames.length),
+          ),
+          ["", "${stats.albums.fold(0, (sum, a) => sum + a.tracks)}"],
+          albums.isEmpty,
+          onAllAlbums,
+          menu("albums", "", albums.isEmpty, onAllAlbums),
+        ),
+        for (final album in listedAlbums)
+          _SplitRow(
+            album.name,
+            [
+              "${album.year ?? ""}",
+              unwatchedSeasons == null
+                  ? "${album.tracks}"
+                  : "${(unwatchedSeasons[album.name] ?? 0) == 0 ? "✓" : unwatchedSeasons[album.name]} (${album.tracks})",
+            ],
+            albums.contains(album.name),
+            () => onAlbum(album.name, albumNames),
+            menu(
+              "albums",
+              album.name,
+              albums.contains(album.name),
+              () => onAlbum(album.name, albumNames),
+            ),
+          ),
+      ],
+    ),
+  ];
+}
+
+/// The panels of the split layout of movies: the categories (genres) and the
+/// server's playlists, each with how many movies it has.
+List<_PanelSpec> _moviePanels(
+  AppLocalizations l,
+  List<TrackTags> movies,
+  Map<String, List<String>> playlists, {
+  required Map<String, _PanelSort> sorts,
+  required void Function(String panel, int column) onSort,
+  required Set<String> categories,
+  required Set<String> lists,
+  required void Function(String name, List<String> listed) onCategory,
+  required VoidCallback onAllCategories,
+  required void Function(String name, List<String> listed) onList,
+  required VoidCallback onAllLists,
+  required void Function(List<String> paths) onMenu,
+}) {
+  final byGenre = <String, List<String>>{};
+  for (final movie in movies) {
+    for (final genre in movie.genres) {
+      (byGenre[genre] ??= []).add(movie.path);
+    }
+  }
+  final known = {for (final movie in movies) movie.path};
+  final byList = {
+    for (final entry in playlists.entries)
+      entry.key: [
+        for (final path in entry.value)
+          if (known.contains(path)) path,
+      ],
+  };
+  final categorySort = sorts["categories"] ?? _PanelSort.byName;
+  final listSort = sorts["lists"] ?? _PanelSort.byName;
+  final listedCategories = _sortedItems(
+    byGenre.keys.toList(),
+    categorySort,
+    (name) => name,
+    (name) => [byGenre[name]!.length],
+  );
+  final listedLists = _sortedItems(
+    byList.keys.toList(),
+    listSort,
+    (name) => name,
+    (name) => [byList[name]!.length],
+  );
+  _SplitRow row(
+    String name,
+    List<String> paths,
+    bool picked,
+    VoidCallback pick,
+  ) => _SplitRow(name, ["${paths.length}"], picked, pick, () {
+    if (!picked) pick();
+    onMenu(paths);
+  });
+  return [
+    _PanelSpec(
+      id: "categories",
+      heading: l.mlColumnCategory,
+      counts: [l.mlColumnMovies],
+      sort: categorySort,
+      onSort: (column) => onSort("categories", column),
+      rows: [
+        row(
+          l.mlAllWithCount(l.mlCategoryCount(listedCategories.length)),
+          [for (final movie in movies) movie.path],
+          categories.isEmpty,
+          onAllCategories,
+        ),
+        for (final name in listedCategories)
+          row(
+            name,
+            byGenre[name]!,
+            categories.contains(name),
+            () => onCategory(name, listedCategories),
+          ),
+      ],
+    ),
+    _PanelSpec(
+      id: "lists",
+      heading: l.mlColumnPlaylist,
+      counts: [l.mlColumnMovies],
+      sort: listSort,
+      onSort: (column) => onSort("lists", column),
+      rows: [
+        row(
+          l.mlAllWithCount(l.mlPlaylistCount(listedLists.length)),
+          [for (final movie in movies) movie.path],
+          lists.isEmpty,
+          onAllLists,
+        ),
+        for (final name in listedLists)
+          row(
+            name,
+            byList[name]!,
+            lists.contains(name),
+            () => onList(name, listedLists),
+          ),
+      ],
+    ),
+  ];
+}
+
+/// What the split layout of audiobooks lists: the authors, the series of
+/// those picked, and the books of those, with counts.
+class _BookStats {
+  const _BookStats({
+    required this.authors,
+    required this.series,
+    required this.books,
+    required this.partCount,
+  });
+
+  /// Each author with how many books and parts.
+  final List<({String name, int books, int parts})> authors;
+
+  /// Each series of the authors picked with how many books.
+  final List<({String name, int books})> series;
+
+  /// Each book of the authors and series picked with how many parts and the
+  /// year it came out.
+  final List<({String name, int parts, int? year})> books;
+  final int partCount;
+
+  /// The stats of [parts], the series being those of the [authors] picked
+  /// and the books those of the authors and [series] picked.
+  factory _BookStats.of(
+    List<TrackTags> parts,
+    Set<String> authors,
+    Set<String> series,
+  ) {
+    final booksOf = <String, Set<String>>{};
+    final partsOf = <String, int>{};
+    final seriesBooks = <String, Set<String>>{};
+    final bookParts = <String, int>{};
+    final bookYear = <String, int>{};
+    for (final part in parts) {
+      final author = part.artist;
+      final book = part.album;
+      if (author != null) {
+        partsOf[author] = (partsOf[author] ?? 0) + 1;
+        if (book != null) (booksOf[author] ??= {}).add(book);
+      }
+      final byAuthor = authors.isEmpty || authors.contains(author);
+      if (byAuthor && part.series != null && book != null) {
+        (seriesBooks[part.series!] ??= {}).add(book);
+      }
+      if (byAuthor &&
+          (series.isEmpty || series.contains(part.series)) &&
+          book != null) {
+        bookParts[book] = (bookParts[book] ?? 0) + 1;
+        if (part.year case final year?) {
+          bookYear[book] = min(bookYear[book] ?? year, year);
+        }
+      }
+    }
+    return _BookStats(
+      authors: [
+        for (final name in partsOf.keys)
+          (
+            name: name,
+            books: booksOf[name]?.length ?? 0,
+            parts: partsOf[name]!,
+          ),
+      ],
+      series: [
+        for (final name in seriesBooks.keys)
+          (name: name, books: seriesBooks[name]!.length),
+      ],
+      books: [
+        for (final name in bookParts.keys)
+          (name: name, parts: bookParts[name]!, year: bookYear[name]),
+      ],
+      partCount: parts.length,
+    );
+  }
+}
+
+/// The panels of the split layout of audiobooks: authors, their series, and
+/// the books.
+List<_PanelSpec> _bookPanels(
+  AppLocalizations l,
+  _BookStats stats, {
+  required Map<String, _PanelSort> sorts,
+  required void Function(String panel, int column) onSort,
+  required Set<String> authors,
+  required Set<String> series,
+  required Set<String> books,
+  required VoidCallback onAll,
+  required void Function(String author, List<String> listed) onAuthor,
+  required VoidCallback onAllSeries,
+  required void Function(String series, List<String> listed) onSeries,
+  required VoidCallback onAllBooks,
+  required void Function(String book, List<String> listed) onBook,
+  required void Function(String panel, String name) onMenu,
+}) {
+  VoidCallback menu(
+    String panel,
+    String name,
+    bool picked,
+    VoidCallback pick,
+  ) => () {
+    if (!picked) pick();
+    onMenu(panel, name);
+  };
+  final authorSort = sorts["authors"] ?? _PanelSort.byName;
+  final seriesSort = sorts["series"] ?? _PanelSort.byName;
+  final bookSort = sorts["books"] ?? _PanelSort.byName;
+  final listedAuthors = _sortedItems(
+    stats.authors,
+    authorSort,
+    (a) => a.name,
+    (a) => [a.books, a.parts],
+  );
+  final listedSeries = _sortedItems(
+    stats.series,
+    seriesSort,
+    (a) => a.name,
+    (a) => [a.books],
+  );
+  final listedBooks = _sortedItems(
+    stats.books,
+    bookSort,
+    (a) => a.name,
+    (a) => [a.year, a.parts],
+  );
+  final authorNames = [for (final a in listedAuthors) a.name];
+  final seriesNames = [for (final s in listedSeries) s.name];
+  final bookNames = [for (final b in listedBooks) b.name];
+  return [
+    _PanelSpec(
+      id: "authors",
+      heading: l.mlColumnAuthor,
+      counts: [l.mlColumnBooks, l.mlColumnParts],
+      sort: authorSort,
+      onSort: (column) => onSort("authors", column),
+      rows: [
+        _SplitRow(
+          l.mlAllWithCount(l.mlAuthorCount(authorNames.length)),
+          [
+            "${stats.authors.fold(0, (sum, a) => sum + a.books)}",
+            "${stats.partCount}",
+          ],
+          authors.isEmpty && series.isEmpty && books.isEmpty,
+          onAll,
+          menu(
+            "authors",
+            "",
+            authors.isEmpty && series.isEmpty && books.isEmpty,
+            onAll,
+          ),
+        ),
+        for (final author in listedAuthors)
+          _SplitRow(
+            author.name,
+            ["${author.books}", "${author.parts}"],
+            authors.contains(author.name),
+            () => onAuthor(author.name, authorNames),
+            menu(
+              "authors",
+              author.name,
+              authors.contains(author.name),
+              () => onAuthor(author.name, authorNames),
+            ),
+          ),
+      ],
+    ),
+    _PanelSpec(
+      id: "series",
+      heading: l.mlColumnSeries,
+      counts: [l.mlColumnBooks],
+      sort: seriesSort,
+      onSort: (column) => onSort("series", column),
+      rows: [
+        _SplitRow(
+          l.mlAllWithCount(l.mlSeriesCount(seriesNames.length)),
+          ["${stats.series.fold(0, (sum, s) => sum + s.books)}"],
+          series.isEmpty,
+          onAllSeries,
+          menu("series", "", series.isEmpty, onAllSeries),
+        ),
+        for (final item in listedSeries)
+          _SplitRow(
+            item.name,
+            ["${item.books}"],
+            series.contains(item.name),
+            () => onSeries(item.name, seriesNames),
+            menu(
+              "series",
+              item.name,
+              series.contains(item.name),
+              () => onSeries(item.name, seriesNames),
+            ),
+          ),
+      ],
+    ),
+    _PanelSpec(
+      id: "books",
+      heading: l.mlColumnBook,
+      counts: [l.mlColumnYear, l.mlColumnParts],
+      sort: bookSort,
+      onSort: (column) => onSort("books", column),
+      rows: [
+        _SplitRow(
+          l.mlAllWithCount(l.mlBookCount(bookNames.length)),
+          ["", "${stats.books.fold(0, (sum, b) => sum + b.parts)}"],
+          books.isEmpty,
+          onAllBooks,
+          menu("books", "", books.isEmpty, onAllBooks),
+        ),
+        for (final book in listedBooks)
+          _SplitRow(
+            book.name,
+            ["${book.year ?? ""}", "${book.parts}"],
+            books.contains(book.name),
+            () => onBook(book.name, bookNames),
+            menu(
+              "books",
+              book.name,
+              books.contains(book.name),
+              () => onBook(book.name, bookNames),
+            ),
+          ),
+      ],
+    ),
+  ];
+}
+
+/// One row of a split panel: a name and counts at its right.
+class _SplitRow {
+  const _SplitRow(
+    this.name,
+    this.counts,
+    this.selected,
+    this.onTap, [
+    this.onMenu,
+  ]);
+
+  final String name;
+  final List<String> counts;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Right-click: the menu for everything the row stands for.
+  final VoidCallback? onMenu;
+}
+
+/// How wide each count column of a split panel is.
+const double _countWidth = 52;
+
+/// A panel of the split layout: a heading row (a click on a heading sorts by
+/// it) and the rows under it, in a list with the skin's scrollbar.
+class _SplitPane extends StatelessWidget {
+  const _SplitPane({
+    required this.skin,
+    required this.colors,
+    required this.panel,
+    required this.controller,
+  });
+
+  final ClassicSkinData? skin;
+  final PlEditConfig colors;
+  final _PanelSpec panel;
+  final ScrollController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    TextStyle style(Color color, {bool bold = false}) => TextStyle(
+      color: color,
+      fontSize: 11,
+      fontWeight: bold ? FontWeight.bold : null,
+    );
+    Widget heading(int column, String label, {double? width}) {
+      final sorted = panel.sort.column == column;
+      final name = Text(
+        label,
+        textAlign: column == 0 ? TextAlign.start : TextAlign.right,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style(colors.normal),
+      );
+      final text = !sorted
+          ? name
+          : Row(
+              mainAxisAlignment: column == 0
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.end,
+              children: [
+                Flexible(child: name),
+                const SizedBox(width: 2),
+                _sortArrow(panel.sort.ascending, colors.normal),
+              ],
+            );
+      final tappable = _Tap(
+        key: !sorted
+            ? null
+            : ValueKey(
+                "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
+              ),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => panel.onSort(column),
+        child: _Touch.of(context)
+            ? Align(
+                alignment: column == 0
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: text,
+              )
+            : text,
+      );
+      return width == null
+          ? Expanded(child: tappable)
+          : SizedBox(width: width, child: tappable);
+    }
+
+    final needed = _SplitPanels.leastWidthOf(panel);
+    final headerHeight = _headerHeightOf(context);
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: headerHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: colors.normal.withAlpha(90)),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+              child: Row(
+                crossAxisAlignment: _Touch.of(context)
+                    ? CrossAxisAlignment.stretch
+                    : CrossAxisAlignment.center,
+                children: [
+                  heading(0, panel.heading),
+                  for (final (i, count) in panel.counts.indexed)
+                    heading(i + 1, count, width: _countWidth),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _SkinList(
+            skin: skin,
+            colors: colors,
+            controller: controller,
+            itemCount: panel.rows.length,
+            itemBuilder: (context, i) {
+              final row = panel.rows[i];
+              final color = row.selected ? colors.current : colors.normal;
+              return _Tap(
+                behavior: HitTestBehavior.opaque,
+                onTap: row.onTap,
+                onSecondaryTap: row.onMenu,
+                child: ColoredBox(
+                  color: row.selected ? colors.selectedBg : colors.normalBg,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _cellGap),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            row.name,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: style(color, bold: i == 0),
+                          ),
+                        ),
+                        for (final count in row.counts)
+                          SizedBox(
+                            width: _countWidth,
+                            child: Text(
+                              count,
+                              textAlign: TextAlign.right,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: style(color),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+    // A panel squeezed under what its counts need is clipped, not laid out
+    // overflowing.
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Squeezed under its header's height too (a pane dragged shut).
+        final width = max(box.maxWidth, needed);
+        final height = max(box.maxHeight, headerHeight + 1);
+        if (width == box.maxWidth && height == box.maxHeight) return content;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            minHeight: height,
+            maxHeight: height,
+            child: content,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The bar between the panels and the tracks of the split layout: dragged
+/// up or down (the same as [_PaneDivider] is sideways).
+class _HorizontalDivider extends StatelessWidget {
+  const _HorizontalDivider({required this.color, required this.onDrag});
+
+  final Color color;
+
+  /// Called with how far the pointer moved up or down.
+  final ValueChanged<double> onDrag;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = SizedBox(
+      height: _dividerWidthOf(context),
+      child: Center(
+        child: SizedBox(
+          height: _dividerLine,
+          child: ColoredBox(color: color.withAlpha(215)),
+        ),
+      ),
+    );
+    if (_Touch.of(context)) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (details) => onDrag(details.delta.dy),
+        child: bar,
+      );
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeRow,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerMove: (event) => onDrag(event.delta.dy),
+        child: bar,
+      ),
+    );
+  }
+}

@@ -1,0 +1,242 @@
+part of "library_view.dart";
+
+/// How the Media Library lays out music: the artists, their albums and the
+/// tracks as panels to drill down through, the artists and albums in one list
+/// beside the tracks, in two panels above the tracks, or the tracks alone.
+enum MusicLayout { drill, browser, split, tracks, covers }
+
+/// How movies and shows are ordered: by name, or the most recent first by
+/// when they were last watched, came out or were added.
+enum VideoSort { name, watched, aired, added }
+
+/// Which movies and shows are listed: all, those started but not finished
+/// (a movie in progress, a show with episodes watched and still to watch),
+/// or those with something not watched yet.
+enum VideoFilter { all, watching, unwatched }
+
+DateTime? _videoDate(TrackTags track, VideoSort sort) => switch (sort) {
+  VideoSort.name => null,
+  VideoSort.watched => track.lastWatched,
+  VideoSort.aired => track.published,
+  VideoSort.added => track.added,
+};
+
+/// The latest of each show's episodes' dates by [sort], by show.
+Map<String, DateTime?> _showDates(List<TrackTags> tracks, VideoSort sort) {
+  final dates = <String, DateTime?>{};
+  for (final track in tracks) {
+    final name = track.artist;
+    final date = _videoDate(track, sort);
+    if (name == null) continue;
+    final was = dates[name];
+    dates[name] = was == null || (date != null && date.isAfter(was))
+        ? date
+        : was;
+  }
+  return dates;
+}
+
+/// How many of [tracks] are not watched, by what [key] says of each (those
+/// [only] lets through).
+Map<String, int> _unwatched(
+  List<TrackTags> tracks,
+  String? Function(TrackTags track) key, {
+  bool Function(TrackTags track)? only,
+}) {
+  final counts = <String, int>{};
+  for (final track in tracks) {
+    final name = key(track);
+    if (name == null || !(only?.call(track) ?? true)) continue;
+    counts[name] = (counts[name] ?? 0) + ((track.progress ?? 0) < 1 ? 1 : 0);
+  }
+  return counts;
+}
+
+/// [tracks] without the movies, or the shows, [filter] leaves out.
+List<TrackTags> _filterVideos(
+  List<TrackTags> tracks,
+  VideoFilter filter, {
+  required bool shows,
+}) {
+  if (filter == VideoFilter.all) return tracks;
+  bool started(TrackTags t) => (t.progress ?? 0) > 0;
+  bool pending(TrackTags t) => (t.progress ?? 0) < 1;
+  if (!shows) {
+    return [
+      for (final t in tracks)
+        if (filter == VideoFilter.watching
+            ? started(t) && pending(t)
+            : pending(t))
+          t,
+    ];
+  }
+  final byShow = <String?, List<TrackTags>>{};
+  for (final t in tracks) {
+    (byShow[t.artist] ??= []).add(t);
+  }
+  bool keep(List<TrackTags> episodes) => filter == VideoFilter.watching
+      ? episodes.any(started) && episodes.any(pending)
+      : episodes.any(pending);
+  return [
+    for (final t in tracks)
+      if (keep(byShow[t.artist]!)) t,
+  ];
+}
+
+/// How thick the lines of the dividers between panels are.
+const double _dividerLine = 2;
+
+/// The columns of the track lists: a podcast's episodes show [podcast], the
+/// tracks of music [music]. [album] is the podcast of an episode.
+enum LibraryColumn {
+  number,
+  album,
+  title,
+  published,
+  length,
+  progress,
+  artist,
+  genre,
+  showName,
+  season,
+  episode,
+  year,
+  aired,
+  added,
+  lastWatched,
+  rating;
+
+  /// The columns of the episodes of a podcast, in their usual order.
+  static const podcast = [
+    number,
+    album,
+    title,
+    published,
+    length,
+    progress,
+    rating,
+  ];
+
+  /// The columns of music, in their usual order.
+  static const music = [artist, album, number, title, length, genre, rating];
+
+  /// The columns of movies.
+  static const movies = [title, year, length, progress, added, genre, rating];
+
+  /// The columns of the episodes of TV shows.
+  static const shows = [
+    showName,
+    season,
+    episode,
+    title,
+    aired,
+    length,
+    progress,
+    rating,
+  ];
+
+  /// The columns of the parts of audiobooks: the book first, so that the
+  /// parts of a book are listed together.
+  static const book = [album, number, title, length, progress, rating];
+
+  /// How wide the column is; the title takes what the others leave.
+  double? get width => switch (this) {
+    number => _numberWidth,
+    album => _podcastWidth,
+    title => null,
+    published => _publishedTimeWidth,
+    length => _lengthWidth,
+    progress => _progressWidth,
+    artist => _podcastWidth,
+    genre => _genreWidth,
+    showName => _podcastWidth,
+    season => _numberWidth + 20,
+    episode => _numberWidth + 20,
+    year => _numberWidth + 12,
+    aired => _publishedTimeWidth,
+    added => _publishedWidth,
+    lastWatched => _publishedWidth,
+    rating => _ratingWidth,
+  };
+
+  /// [tracks] grouped by book (by title) and in the order of the parts of
+  /// each.
+  static List<TrackTags> sortedByBook(List<TrackTags> tracks) =>
+      [...tracks]..sort((a, b) {
+        final book = (a.album ?? "").toLowerCase().compareTo(
+          (b.album ?? "").toLowerCase(),
+        );
+        return book != 0
+            ? book
+            : (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0);
+      });
+
+  /// [tracks] ordered by this column; ties and missing values keep the
+  /// order of the podcast's episodes, and missing values go last. The
+  /// stars of a track are [ratingOf] it, or what its server said.
+  static List<TrackTags> sorted(
+    List<TrackTags> tracks,
+    LibraryColumn column,
+    bool ascending, {
+    int Function(TrackTags track)? ratingOf,
+  }) {
+    int compare(TrackTags a, TrackTags b) {
+      Comparable<Object>? key(TrackTags t) => switch (column) {
+        number => t.trackNumber,
+        album => (t.album ?? "").toLowerCase(),
+        title => (t.title ?? "").toLowerCase(),
+        published => t.published,
+        length => t.duration,
+        progress => t.progress,
+        artist => (t.artist ?? "").toLowerCase(),
+        genre => t.genres.isEmpty ? null : t.genres.first.toLowerCase(),
+        showName => (t.artist ?? "").toLowerCase(),
+        season => t.discNumber,
+        episode => t.trackNumber,
+        year => t.year,
+        aired => t.published,
+        added => t.added,
+        lastWatched => t.lastWatched,
+        // Not rated is a missing value.
+        rating => switch (ratingOf?.call(t) ?? t.rating) {
+          final int stars when stars > 0 => stars,
+          _ => null,
+        },
+      };
+      final x = key(a);
+      final y = key(b);
+      if (x == null && y == null) return 0;
+      // Missing values go last whichever way the list is sorted.
+      if (x == null) return ascending ? 1 : -1;
+      if (y == null) return ascending ? -1 : 1;
+      return x.compareTo(y);
+    }
+
+    final result = [...tracks]
+      ..sort(ascending ? compare : (a, b) => compare(b, a));
+    return result;
+  }
+}
+
+/// How many episodes each podcast of [tracks] has, and how many of them are
+/// not played (not heard as far as [completion] says).
+Map<String, ({int total, int unplayed})> _episodeCounts(
+  Iterable<TrackTags> tracks,
+  PodcastCompletion completion,
+) {
+  final counts = <String, ({int total, int unplayed})>{};
+  for (final track in tracks) {
+    final album = track.album;
+    if (album == null) continue;
+    final was = counts[album] ?? (total: 0, unplayed: 0);
+    counts[album] = (
+      total: was.total + 1,
+      unplayed:
+          was.unplayed +
+          (completion.isCompletedAt(track.progress ?? 0, track.duration)
+              ? 0
+              : 1),
+    );
+  }
+  return counts;
+}

@@ -1,17 +1,15 @@
 import "dart:ui" as ui;
 
 import "package:amped/src/common/amped_dialog.dart";
-import "package:amped/src/library/cover_grid.dart";
-import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/library_view_settings.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 void main() {
@@ -1284,8 +1282,7 @@ void main() {
   );
 
   test("the order, sort and widths of music are saved", () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = MemoryKeyValueStore();
     await const LibraryViewSettings(
       musicColumns: [LibraryColumn.genre, LibraryColumn.title],
       musicSortColumn: LibraryColumn.artist,
@@ -1336,7 +1333,4 @@ void main() {
   });
 }
 
-Future<SharedPreferences> _empty() async {
-  SharedPreferences.setMockInitialValues({});
-  return SharedPreferences.getInstance();
-}
+Future<KeyValueStore> _empty() async => MemoryKeyValueStore();

@@ -1,0 +1,678 @@
+part of "library_view.dart";
+
+/// A row of a panel the arrow keys move through: whether it is picked, and
+/// picking it.
+typedef _PaneRow = ({bool selected, VoidCallback pick});
+
+/// Outlines [child] when the arrow keys act on it, and makes it the one they
+/// act on when it is pressed.
+class _PaneFocus extends StatelessWidget {
+  const _PaneFocus({
+    required this.id,
+    required this.focus,
+    required this.onFocus,
+    required this.colors,
+    required this.child,
+    super.key,
+  });
+
+  final String id;
+
+  /// The panel that has the focus.
+  final String focus;
+  final ValueChanged<String> onFocus;
+  final PlEditConfig colors;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) => onFocus(id),
+    child: DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        // The highlight color, two pixels thick, so that it shows on any
+        // skin.
+        border: focus == id
+            ? Border.all(color: colors.selectedBg, width: 2)
+            : null,
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// How a split panel is sorted: by [column] (0 the names, then each count),
+/// ascending or not.
+@immutable
+class _PanelSort {
+  const _PanelSort(this.column, {this.ascending = true});
+
+  final int column;
+  final bool ascending;
+
+  /// What it is when it was not chosen: by name.
+  static const byName = _PanelSort(0);
+
+  /// The sort after the heading of [column] was clicked: the first click
+  /// sorts by it (names from A, counts from the most), the next reverses.
+  _PanelSort click(int clicked) => clicked == column
+      ? _PanelSort(column, ascending: !ascending)
+      : _PanelSort(clicked, ascending: clicked == 0);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PanelSort &&
+      other.column == column &&
+      other.ascending == ascending;
+
+  @override
+  int get hashCode => Object.hash(column, ascending);
+}
+
+/// [items] ordered as [sort] says: by [name], or by one of the [numbers]
+/// (counts, a year) with the missing ones last either way, ties by name.
+List<T> _sortedItems<T>(
+  List<T> items,
+  _PanelSort? sort,
+  String Function(T item) name,
+  List<int?> Function(T item) numbers,
+) {
+  final by = sort ?? _PanelSort.byName;
+  int byName(T a, T b) =>
+      name(a).toLowerCase().compareTo(name(b).toLowerCase());
+  int compare(T a, T b) {
+    if (by.column == 0) return byName(a, b) * (by.ascending ? 1 : -1);
+    final x = numbers(a)[by.column - 1];
+    final y = numbers(b)[by.column - 1];
+    if (x == null && y == null) return byName(a, b);
+    if (x == null) return 1;
+    if (y == null) return -1;
+    final order = x.compareTo(y) * (by.ascending ? 1 : -1);
+    return order != 0 ? order : byName(a, b);
+  }
+
+  return [...items]..sort(compare);
+}
+
+/// What the split layout lists: the artists with their counts, and the
+/// albums of those picked with theirs.
+class _MusicStats {
+  const _MusicStats({
+    required this.artists,
+    required this.albums,
+    required this.trackCount,
+  });
+
+  /// Each artist with how many albums and tracks it has.
+  final List<({String name, int albums, int tracks})> artists;
+
+  /// Each album of the artists picked with its track count and year.
+  final List<({String name, int tracks, int? year})> albums;
+
+  /// How many tracks all of this is of.
+  final int trackCount;
+
+  /// The stats of [tracks], the albums being those of [picked] artists.
+  factory _MusicStats.of(List<TrackTags> tracks, Set<String> picked) {
+    final albumsOf = <String, Set<String>>{};
+    final tracksOf = <String, int>{};
+    final albumTracks = <String, int>{};
+    final albumYear = <String, int>{};
+    for (final track in tracks) {
+      final artist = track.artist;
+      if (artist != null) {
+        tracksOf[artist] = (tracksOf[artist] ?? 0) + 1;
+        if (track.album != null) {
+          (albumsOf[artist] ??= {}).add(track.album!);
+        }
+      }
+      final album = track.album;
+      if (album != null && (picked.isEmpty || picked.contains(artist))) {
+        albumTracks[album] = (albumTracks[album] ?? 0) + 1;
+        if (track.year case final year?) {
+          // The earliest the album's tracks say.
+          albumYear[album] = min(albumYear[album] ?? year, year);
+        }
+      }
+    }
+    return _MusicStats(
+      artists: [
+        for (final name in tracksOf.keys)
+          (
+            name: name,
+            albums: albumsOf[name]?.length ?? 0,
+            tracks: tracksOf[name]!,
+          ),
+      ],
+      albums: [
+        for (final name in albumTracks.keys)
+          (name: name, tracks: albumTracks[name]!, year: albumYear[name]),
+      ],
+      trackCount: tracks.length,
+    );
+  }
+}
+
+/// Shows [message] in a small box under [child] when the pointer rests on it
+/// (the library window has no tooltips of its own).
+class _HoverTip extends StatefulWidget {
+  const _HoverTip({
+    required this.message,
+    required this.colors,
+    required this.child,
+  });
+
+  final String message;
+  final PlEditConfig colors;
+  final Widget child;
+
+  /// How long the pointer rests before the tip shows.
+  static const delay = Duration(milliseconds: 400);
+
+  @override
+  State<_HoverTip> createState() => _HoverTipState();
+}
+
+class _HoverTipState extends State<_HoverTip> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _show() {
+    _timer?.cancel();
+    _timer = Timer(_HoverTip.delay, () {
+      if (mounted) _portal.show();
+    });
+  }
+
+  void _hide() {
+    _timer?.cancel();
+    if (_portal.isShowing) _portal.hide();
+  }
+
+  @override
+  Widget build(BuildContext context) => CompositedTransformTarget(
+    link: _link,
+    child: MouseRegion(
+      onEnter: (_) => _show(),
+      onExit: (_) => _hide(),
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (overlay) {
+          final tip = DecoratedBox(
+            decoration: BoxDecoration(
+              color: widget.colors.normalBg.withAlpha(255),
+              border: Border.all(color: _legible(widget.colors)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Text(
+                widget.message,
+                softWrap: false,
+                style: TextStyle(
+                  color: _legible(widget.colors),
+                  fontSize: 11,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          );
+          // In a window of its own where there are such, so that it isn't cut
+          // off at the edge of the library's window.
+          if (appTooltipWindowsAvailable(context)) {
+            return AppTooltipWindow(anchor: context, child: tip);
+          }
+          return CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 3),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IgnorePointer(child: tip),
+            ),
+          );
+        },
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
+/// The colour of text on the list's background: the skin's own when it
+/// stands out from it, else black or white, whichever does.
+Color _legible(PlEditConfig colors) {
+  double contrast(Color a, Color b) {
+    final x = a.computeLuminance();
+    final y = b.computeLuminance();
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+  }
+
+  final background = colors.normalBg;
+  for (final candidate in [colors.normal, colors.current]) {
+    if (contrast(candidate, background) >= 4.5) return candidate;
+  }
+  return background.computeLuminance() > 0.4
+      ? const Color(0xFF000000)
+      : const Color(0xFFFFFFFF);
+}
+
+/// The colour of links in text on the list's background.
+Color _linkColor(PlEditConfig colors) {
+  double contrast(Color a, Color b) {
+    final x = a.computeLuminance();
+    final y = b.computeLuminance();
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+  }
+
+  for (final candidate in [colors.current, colors.selectedBg]) {
+    if (contrast(candidate, colors.normalBg) >= 3) return candidate;
+  }
+  return _legible(colors);
+}
+
+/// The covers button with a little arrow on its right that opens a slider
+/// for how big the covers are.
+class _CoverSplitButton extends StatefulWidget {
+  const _CoverSplitButton({
+    required this.colors,
+    required this.label,
+    required this.sizeLabel,
+    required this.on,
+    required this.size,
+    required this.onSelect,
+    required this.onSize,
+  });
+
+  final PlEditConfig colors;
+  final String label;
+  final String sizeLabel;
+  final bool on;
+  final double size;
+  final VoidCallback onSelect;
+  final ValueChanged<double> onSize;
+
+  @override
+  State<_CoverSplitButton> createState() => _CoverSplitButtonState();
+}
+
+class _CoverSplitButtonState extends State<_CoverSplitButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+
+  void _toggle() {
+    if (_portal.isShowing) {
+      _portal.hide();
+    } else {
+      _portal.show();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final on = widget.on;
+    final touch = _Touch.of(context);
+    const height = _barButtonHeight;
+    Widget part(Widget child, VoidCallback onTap, String tip, double width) =>
+        _HoverTip(
+          message: tip,
+          colors: colors,
+          child: _Tap(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Center(child: child),
+            ),
+          ),
+        );
+    final tint = on ? colors.current : colors.normal;
+    return CompositedTransformTarget(
+      link: _link,
+      child: TapRegion(
+        groupId: this,
+        onTapOutside: (_) => _portal.hide(),
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 3),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: TapRegion(
+                groupId: this,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: _barRadius,
+                    color: colors.normalBg.withAlpha(255),
+                    border: Border.all(color: _legible(colors)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: SizedBox(
+                      width: touch ? 200 : 140,
+                      height: touch ? _touchButtonHeight : 14,
+                      child: _SizeSlider(
+                        colors: colors,
+                        value: widget.size,
+                        min: CoverGrid.minTileWidth,
+                        max: CoverGrid.maxTileWidth,
+                        onChanged: widget.onSize,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: _barRadius,
+              color: on ? colors.selectedBg : colors.normalBg,
+              border: Border.all(color: colors.normal.withAlpha(on ? 200 : 90)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                part(
+                  Icon(
+                    _layoutIcons[MusicLayout.covers],
+                    key: const ValueKey("layout-button:covers"),
+                    size: _barIconSize,
+                    color: tint,
+                  ),
+                  widget.onSelect,
+                  widget.label,
+                  _barButtonWidth,
+                ),
+                SizedBox(
+                  height: height,
+                  child: ColoredBox(
+                    color: colors.normal.withAlpha(90),
+                    child: const SizedBox(width: 1),
+                  ),
+                ),
+                part(
+                  Icon(
+                    Icons.arrow_drop_down,
+                    key: const ValueKey("cover-size-toggle"),
+                    size: _barIconSize,
+                    color: tint,
+                  ),
+                  _toggle,
+                  widget.sizeLabel,
+                  _barButtonWidth * 0.7,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A horizontal slider in the list's colors: drag the knob, or press on the
+/// line, to a value between [min] and [max].
+class _SizeSlider extends StatelessWidget {
+  const _SizeSlider({
+    required this.colors,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final PlEditConfig colors;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const knob = 8.0;
+      final room = box.maxWidth - knob < 1 ? 1.0 : box.maxWidth - knob;
+      final fraction = ((value - min) / (max - min)).clamp(0.0, 1.0);
+      void set(double x) => onChanged(
+        (min + ((x - knob / 2) / room).clamp(0.0, 1.0) * (max - min))
+            .roundToDouble(),
+      );
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (event) => set(event.localPosition.dx),
+          onPointerMove: (event) => set(event.localPosition.dx),
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              SizedBox(
+                height: 2,
+                width: double.infinity,
+                child: ColoredBox(color: colors.normal.withAlpha(120)),
+              ),
+              Positioned(
+                left: fraction * room,
+                child: SizedBox(
+                  width: knob,
+                  height: 12,
+                  child: ColoredBox(color: colors.current),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// What the layout buttons are for.
+enum _LayoutKind { music, books, podcasts, movies, shows }
+
+/// The buttons that choose how music is laid out.
+class _LayoutButtons extends StatelessWidget {
+  const _LayoutButtons({
+    required this.colors,
+    required this.localizations,
+    required this.layout,
+    required this.onLayout,
+    this.layouts = MusicLayout.values,
+    this.kind = _LayoutKind.music,
+    this.coverSize,
+    this.onCoverSize,
+    this.onPicked,
+  });
+
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+  final MusicLayout layout;
+
+  /// In the View sheet: called after a layout was picked, to close it.
+  final VoidCallback? onPicked;
+
+  /// The layouts there is a button for.
+  final List<MusicLayout> layouts;
+
+  /// What is laid out, which words the tooltips.
+  final _LayoutKind kind;
+
+  /// How wide the covers are, and called with a new width from the slider
+  /// beside the covers button (none without).
+  final double? coverSize;
+  final ValueChanged<double>? onCoverSize;
+  final ValueChanged<MusicLayout> onLayout;
+
+  /// These buttons for the View sheet: one labeled row for each layout, and
+  /// [onPicked] called after one was picked.
+  _LayoutButtons forSheet(VoidCallback onPicked) => _LayoutButtons(
+    colors: colors,
+    localizations: localizations,
+    layout: layout,
+    onLayout: onLayout,
+    layouts: layouts,
+    kind: kind,
+    coverSize: coverSize,
+    onCoverSize: onCoverSize,
+    onPicked: onPicked,
+  );
+
+  /// What a layout is called.
+  String _labelOf(MusicLayout own) => switch (own) {
+    MusicLayout.drill => localizations.mlLayoutDrill,
+    MusicLayout.tracks => switch (kind) {
+      _LayoutKind.movies => localizations.mlLayoutMovies,
+      _LayoutKind.shows ||
+      _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+      _LayoutKind.books => localizations.mlLayoutParts,
+      _ => localizations.mlLayoutTracks,
+    },
+    MusicLayout.browser => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksList,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+      _LayoutKind.shows => localizations.mlLayoutShowsList,
+      _ => localizations.mlLayoutBrowser,
+    },
+    MusicLayout.split => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBooksSplit,
+      _LayoutKind.shows => localizations.mlLayoutShowsSplit,
+      _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+      _ => localizations.mlLayoutSplit,
+    },
+    MusicLayout.covers => switch (kind) {
+      _LayoutKind.books => localizations.mlLayoutBookCovers,
+      _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+      _LayoutKind.movies => localizations.mlLayoutMovieCovers,
+      _LayoutKind.shows => localizations.mlLayoutShowCovers,
+      _LayoutKind.music => localizations.mlLayoutCovers,
+    },
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (onPicked != null) return _layoutSheetRows(this);
+    Widget button(MusicLayout own, String label) {
+      final on = layout == own;
+      return Semantics(
+        button: true,
+        label: label,
+        child: _HoverTip(
+          message: label,
+          colors: colors,
+          child: _Tap(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onLayout(own),
+            child: DecoratedBox(
+              key: ValueKey("layout-button:${own.name}"),
+              decoration: BoxDecoration(
+                borderRadius: _barRadius,
+                color: on ? colors.selectedBg : colors.normalBg,
+                border: Border.all(
+                  color: colors.normal.withAlpha(on ? 200 : 90),
+                ),
+              ),
+              child: SizedBox(
+                width: _barButtonWidth,
+                height: _barButtonHeight,
+                child: Center(
+                  child: Icon(
+                    _layoutIcons[own],
+                    size: _barIconSize,
+                    color: on ? colors.current : colors.normal,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, own) in [
+          for (final candidate in [
+            MusicLayout.tracks,
+            MusicLayout.drill,
+            MusicLayout.browser,
+            MusicLayout.split,
+            MusicLayout.covers,
+          ])
+            if (layouts.contains(candidate)) candidate,
+        ].indexed) ...[
+          if (i > 0) const SizedBox(width: 2),
+          switch (own) {
+            MusicLayout.tracks => button(
+              own,
+              switch (kind) {
+                _LayoutKind.movies => localizations.mlLayoutMovies,
+                _LayoutKind.shows ||
+                _LayoutKind.podcasts => localizations.mlLayoutEpisodes,
+                _LayoutKind.books => localizations.mlLayoutParts,
+                _ => localizations.mlLayoutTracks,
+              },
+            ),
+            MusicLayout.drill => button(own, localizations.mlLayoutDrill),
+            MusicLayout.browser => button(
+              own,
+              switch (kind) {
+                _LayoutKind.books => localizations.mlLayoutBooksList,
+                _LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
+                _LayoutKind.shows => localizations.mlLayoutShowsList,
+                _ => localizations.mlLayoutBrowser,
+              },
+            ),
+            MusicLayout.split => button(
+              own,
+              switch (kind) {
+                _LayoutKind.books => localizations.mlLayoutBooksSplit,
+                _LayoutKind.shows => localizations.mlLayoutShowsSplit,
+                _LayoutKind.movies => localizations.mlLayoutMovieCategories,
+                _ => localizations.mlLayoutSplit,
+              },
+            ),
+            MusicLayout.covers when onCoverSize != null => _CoverSplitButton(
+              colors: colors,
+              label: switch (kind) {
+                _LayoutKind.books => localizations.mlLayoutBookCovers,
+                _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+                _LayoutKind.movies => localizations.mlLayoutMovieCovers,
+                _LayoutKind.shows => localizations.mlLayoutShowCovers,
+                _LayoutKind.music => localizations.mlLayoutCovers,
+              },
+              sizeLabel: localizations.mlCoverSize,
+              on: layout == own,
+              size: coverSize ?? CoverGrid.defaultTileWidth,
+              onSelect: () => onLayout(own),
+              onSize: onCoverSize!,
+            ),
+            MusicLayout.covers => button(
+              own,
+              switch (kind) {
+                _LayoutKind.books => localizations.mlLayoutBookCovers,
+                _LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
+                _LayoutKind.movies => localizations.mlLayoutMovieCovers,
+                _LayoutKind.shows => localizations.mlLayoutShowCovers,
+                _LayoutKind.music => localizations.mlLayoutCovers,
+              },
+            ),
+          },
+        ],
+      ],
+    );
+  }
+}

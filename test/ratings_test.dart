@@ -1,8 +1,8 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped/src/library/library_view.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:flutter_test/flutter_test.dart";

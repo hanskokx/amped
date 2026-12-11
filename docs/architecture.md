@@ -194,3 +194,25 @@ podcasts. The source types' own exceptions become `AppError`s whose messages
 the form shows. `SourceForm` is the screen; the preferences page and the
 mobile sources page use it. `LibrarySourceManager` still reads
 `SharedPreferences` directly; moving it to `KeyValueStore` is next.
+
+## Seventh feature: library browser
+
+`packages/amped_library_browser` holds the Media Library window: `LibraryView`
+and its compact and touch layouts, the cover grid, description text, track
+drag-out, and `LibraryViewSettings`, which is how the library was left
+(source, picks, sort, column order and widths, layouts).
+
+`LibraryBrowserBloc` (dart_mappable events and state) over
+`LibraryBrowserApi` keeps those settings and saves them through
+`KeyValueStore`, as `Result`s. It replaces the two copies of load-and-save
+code in `AmpedShell` and `MobileShell`, which now hold the Bloc and forward
+to it. `LibraryView` was already host-agnostic (everything it does goes out
+through callbacks), so it needed no contract of its own.
+
+The 9.2k-line `library_view.dart` is split into `part` files by concern
+(toolbar, split panels, controls, source browser, podcast details, track
+table, chrome, columns and layouts). What the user is doing in the window
+(selection, scroll, focus, search text) is still widget state in
+`_LibraryViewState` (about 3.6k lines), not Bloc state: it is short-lived
+and tied to the widget tree. Splitting that class further, and turning the
+parts into public widgets of their own, is the remaining work here.

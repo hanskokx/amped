@@ -1,8 +1,6 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/library_view_settings.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_app.dart";
@@ -19,6 +17,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";

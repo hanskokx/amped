@@ -3,12 +3,11 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
-import "../library/library_view.dart";
-import "../library/library_view_settings.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";
 import "mobile_library_menus.dart";

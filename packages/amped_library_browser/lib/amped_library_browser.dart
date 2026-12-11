@@ -1,0 +1,11 @@
+/// The Media Library window: the sources, artists, albums and tracks, and
+/// how the user left them.
+library;
+
+export "src/api/library_browser_api.dart";
+export "src/bloc/library_browser_bloc.dart";
+export "src/classes/library_view_settings.dart";
+export "src/screens/library_view.dart";
+export "src/widgets/cover_grid.dart";
+export "src/widgets/description_text.dart";
+export "src/widgets/track_drag_out.dart";

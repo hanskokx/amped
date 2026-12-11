@@ -2,10 +2,10 @@ import "dart:convert";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
-import "library_view.dart";
+import "../screens/library_view.dart";
 
 /// What the Media Library remembers between runs: the source and the
 /// artists, albums or podcasts picked in it, how the episodes are sorted,
@@ -180,13 +180,13 @@ class LibraryViewSettings {
   static const _key = "amped.library_view";
 
   /// Whether any settings were saved.
-  static bool saved(SharedPreferences prefs) => prefs.containsKey(_key);
+  static bool saved(KeyValueStore store) => store.containsKey(_key);
 
   /// The saved settings, or the defaults when there are none or they can't
   /// be read.
   // ignore: prefer_constructors_over_static_methods
-  static LibraryViewSettings load(SharedPreferences prefs) {
-    final text = prefs.getString(_key);
+  static LibraryViewSettings load(KeyValueStore store) {
+    final text = store.getString(_key);
     if (text == null) return const LibraryViewSettings();
     try {
       final json = jsonDecode(text) as Map<String, dynamic>;
@@ -314,7 +314,7 @@ class LibraryViewSettings {
     }
   }
 
-  Future<void> save(SharedPreferences prefs) => prefs.setString(
+  Future<void> save(KeyValueStore store) => store.setString(
     _key,
     jsonEncode({
       "source": sourceId,

@@ -2,12 +2,11 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
 
-import "../library/library_view.dart";
-import "../library/track_drag_out.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 

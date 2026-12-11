@@ -7,7 +7,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_logging/amped_logging.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -29,8 +29,6 @@ import "../common/amped_dialog.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_page.dart";
-import "../library/library_view_settings.dart";
-import "../library/track_drag_out.dart";
 import "../main_window/presets_window.dart";
 import "../platform/linux_tray_host.dart";
 import "../platform/single_instance.dart";
@@ -136,7 +134,13 @@ class AmpedShell extends ChangeNotifier {
     ).._trayMode = TrayMode.load(prefs);
     shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore(prefs);
-    shell.libraryViewSettings = LibraryViewSettings.load(prefs);
+    shell.libraryBrowser = LibraryBrowserBloc(
+      LibraryBrowserApi(injector<KeyValueStore>()),
+      initial: LibraryBrowserState(
+        settings: LibraryViewSettings.load(injector<KeyValueStore>()),
+        read: true,
+      ),
+    );
     shell._trayMiniPlayer = TrayMiniPlayerPrefs.load(prefs);
     shell.dialogManager.restore(prefs);
     shell._init();
@@ -376,7 +380,9 @@ class AmpedShell extends ChangeNotifier {
 
   /// How the Media Library was left (source, picks, sorting, column order),
   /// which a window opened later starts from.
-  LibraryViewSettings libraryViewSettings = const LibraryViewSettings();
+  late LibraryBrowserBloc libraryBrowser;
+
+  LibraryViewSettings get libraryViewSettings => libraryBrowser.state.settings;
 
   /// Changes when Preferences change how the Media Library sorts and
   /// filters, for the library to take them up.
@@ -386,26 +392,15 @@ class AmpedShell extends ChangeNotifier {
   void changeLibraryViewSettings(
     LibraryViewSettings Function(LibraryViewSettings settings) change,
   ) {
-    saveLibraryViewSettings(change(libraryViewSettings));
+    libraryBrowser.add(
+      LibraryBrowserPreferencesChanged(change(libraryViewSettings)),
+    );
     libraryPreferencesChanged.value++;
   }
 
   /// Remembers [settings] now and in the preferences.
-  void saveLibraryViewSettings(LibraryViewSettings settings) {
-    libraryViewSettings = settings;
-    unawaited(
-      SharedPreferences.getInstance().then(settings.save).catchError((
-        Object error,
-      ) {
-        Arcane.log(
-          "Could not save the Media Library settings",
-          metadata: {"error": "$error"},
-          level: Level.warning,
-          module: "AmpedShell",
-        );
-      }),
-    );
-  }
+  void saveLibraryViewSettings(LibraryViewSettings settings) =>
+      libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
 
   /// How many new episodes a notification lists before "and N more".
   static const _episodesListed = 3;

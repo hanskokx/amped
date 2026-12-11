@@ -3,17 +3,16 @@ import "dart:async";
 import "dart:typed_data";
 import "dart:ui" as ui;
 
-import "package:amped/src/library/library_view.dart";
-import "package:amped/src/library/library_view_settings.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_storage/amped_storage.dart";
 
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
@@ -815,8 +814,7 @@ void main() {
     test(
       "settings survive the preferences, and bad ones are ignored",
       () async {
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = MemoryKeyValueStore();
         expect(LibraryViewSettings.load(prefs).sourceId, localSourceId);
         await const LibraryViewSettings(
           sourceId: "p",

@@ -57,6 +57,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "window_dock": Layer.core,
   // Features, and the adapters that plug into them.
   "amped_file_info": Layer.feature,
+  "amped_library_browser": Layer.feature,
   "amped_notifications": Layer.feature,
   "amped_remote_sources": Layer.feature,
   "amped_skins": Layer.feature,

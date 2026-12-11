@@ -1,0 +1,938 @@
+part of "library_view.dart";
+
+/// Gives [child] an [Overlay] of its own: dragging a track needs one, and
+/// the library window has no [Navigator] to supply it.
+class _WithOverlay extends StatefulWidget {
+  const _WithOverlay({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_WithOverlay> createState() => _WithOverlayState();
+}
+
+class _WithOverlayState extends State<_WithOverlay> {
+  late final OverlayEntry _entry = OverlayEntry(
+    builder: (context) => widget.child,
+  );
+
+  @override
+  void didUpdateWidget(_WithOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  void dispose() {
+    _entry
+      ..remove()
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
+}
+
+class _SearchRow extends StatelessWidget {
+  const _SearchRow({
+    required this.controller,
+    required this.focusNode,
+    required this.colors,
+    required this.label,
+    this.clearLabel,
+    this.leading,
+    this.trailing,
+    this.tools = const [],
+    this.short = false,
+    this.compact = false,
+    this.localizations,
+    this.sortChoices = const [],
+    this.sortAscending,
+    this.onFlipSort,
+    this.toggles = const [],
+  });
+
+  /// On a phone: the layout, sort and filters are in the View sheet
+  /// behind one button, with [localizations] for its words.
+  final bool compact;
+  final AppLocalizations? localizations;
+  final List<NativeMenuItem> sortChoices;
+  final bool? sortAscending;
+  final VoidCallback? onFlipSort;
+
+  /// On a phone: filters shown in the sheet as rows with a switch, in place
+  /// of [trailing].
+  final List<_ViewToggle> toggles;
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final PlEditConfig colors;
+  final String label;
+
+  /// By touch: what the button that empties the field does.
+  final String? clearLabel;
+
+  /// What comes before the label, such as the layout buttons.
+  final Widget? leading;
+
+  /// What comes after the search field, such as the sort and filter.
+  final Widget? trailing;
+
+  /// By touch: whether the field and the buttons have to share a line.
+  final bool short;
+
+  /// By touch: buttons after the leading ones.
+  final List<Widget> tools;
+
+  /// Narrower than this, the trailing controls go on a line of their own.
+  static const double _narrow = 560;
+
+  /// Narrower than this, the leading buttons go on a line of their own.
+  static const double _stackBelow = 240;
+
+  Widget _touched(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final field = _LibrarySearchBar(
+        controller: controller,
+        focusNode: focusNode,
+        colors: colors,
+        hint: label,
+        clearLabel: clearLabel,
+        height: compact ? _compactTarget : _barHeight,
+      );
+      if (compact && localizations != null) {
+        return Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: 6),
+              _ViewButton(
+                colors: colors,
+                spec: _ViewSpec(
+                  localizations: localizations!,
+                  colors: colors,
+                  layouts: leading is _LayoutButtons
+                      ? leading as _LayoutButtons
+                      : null,
+                  sortChoices: sortChoices,
+                  filters: toggles.isEmpty ? trailing : null,
+                  toggles: toggles,
+                  sortAscending: sortAscending,
+                  onFlipSort: onFlipSort,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      // Side by side where both fit (a tablet), or where there is no
+      // height for two lines.
+      final wide = box.maxWidth >= _narrow + _stackBelow;
+      final sideBySide = wide || short;
+      // Side by side, the layout buttons go before the field, the rest after.
+      final buttons = [
+        if (!sideBySide) ?leading,
+        ...tools,
+        ?trailing,
+      ];
+      final line = SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (i, button) in buttons.indexed) ...[
+              if (i > 0) const SizedBox(width: 4),
+              button,
+            ],
+          ],
+        ),
+      );
+      return Padding(
+        padding: const EdgeInsets.all(3),
+        child: sideBySide
+            ? Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(child: field),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * (wide ? 0.6 : 0.55),
+                    ),
+                    child: line,
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [field, const SizedBox(height: 3), line],
+              ),
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      _Touch.of(context) ? _touched(context) : _desktop(context);
+
+  Widget _desktop(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final below = trailing != null && box.maxWidth < _narrow;
+      // Too narrow for the layout buttons and the field in a line: the
+      // buttons get one of their own.
+      final stacked = leading != null && box.maxWidth < _stackBelow;
+      final search = Row(
+        children: [
+          if (leading != null && !stacked) ...[
+            leading!,
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: _LibrarySearchBar(
+              controller: controller,
+              focusNode: focusNode,
+              colors: colors,
+              hint: label,
+              clearLabel: clearLabel,
+            ),
+          ),
+          if (trailing != null && !below) ...[
+            const SizedBox(width: 6),
+            trailing!,
+          ],
+        ],
+      );
+      final field = stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: leading,
+                ),
+                const SizedBox(height: 3),
+                search,
+              ],
+            )
+          : search;
+      return Padding(
+        padding: const EdgeInsets.all(3),
+        child: below
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  field,
+                  const SizedBox(height: 3),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: trailing,
+                  ),
+                ],
+              )
+            : field,
+      );
+    },
+  );
+}
+
+/// Shows, over the library, that [library] is being read: a bar along the
+/// top, and a spinner in the middle while there is nothing to list yet, in
+/// case the status bar is out of sight.
+class _LibraryLoading extends StatelessWidget {
+  const _LibraryLoading({required this.library, required this.colors});
+
+  final MediaLibrary library;
+  final PlEditConfig colors;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) {
+      if (!library.scanning) return const SizedBox.shrink();
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            children: [
+              if (library.isEmpty)
+                Center(
+                  child: CircularProgressIndicator(
+                    key: const ValueKey("library-loading-spinner"),
+                    color: colors.current,
+                  ),
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: LinearProgressIndicator(
+                  key: const ValueKey("library-loading"),
+                  minHeight: 3,
+                  color: colors.current,
+                  backgroundColor: colors.normal.withAlpha(40),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The triangle before a heading that opens and folds: down while open.
+class _Disclosure extends StatelessWidget {
+  const _Disclosure({required this.open, required this.color});
+
+  final bool open;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    open ? Icons.arrow_drop_down : Icons.arrow_right,
+    key: ValueKey(open ? "disclosure:open" : "disclosure:closed"),
+    size: 14,
+    color: color,
+  );
+}
+
+/// One line of the compact library's menu: what it says, whether it is the
+/// choice made (with the arrow of the sort direction, for a sorted column),
+/// and what choosing it does. An empty label is a divider.
+class _MenuEntry {
+  const _MenuEntry({
+    required this.label,
+    required this.active,
+    this.onTap,
+    this.ascending,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+
+  /// Which way a sorted column goes, shown by an arrow; null for no arrow.
+  final bool? ascending;
+}
+
+/// The search field and the menu button of the compact library.
+class _CompactBar extends StatelessWidget {
+  const _CompactBar({
+    required this.controller,
+    required this.focusNode,
+    required this.colors,
+    required this.entries,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final PlEditConfig colors;
+  final List<_MenuEntry> entries;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(3),
+    child: Row(
+      children: [
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: _barRadius,
+              border: Border.all(color: colors.normal.withAlpha(140)),
+              color: colors.normalBg,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              child: SizedBox(
+                height: 14,
+                child: _SearchField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  colors: colors,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 3),
+        _CompactMenu(colors: colors, entries: entries),
+      ],
+    ),
+  );
+}
+
+/// A small button that drops a list of choices under it.
+class _CompactMenu extends StatefulWidget {
+  const _CompactMenu({required this.colors, required this.entries});
+
+  final PlEditConfig colors;
+  final List<_MenuEntry> entries;
+
+  @override
+  State<_CompactMenu> createState() => _CompactMenuState();
+}
+
+class _CompactMenuState extends State<_CompactMenu> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final text = DefaultTextStyle.of(context).style;
+    return CompositedTransformTarget(
+      link: _link,
+      child: TapRegion(
+        groupId: this,
+        onTapOutside: (_) => _portal.hide(),
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomRight,
+            followerAnchor: Alignment.topRight,
+            offset: const Offset(0, 2),
+            child: Align(
+              alignment: Alignment.topRight,
+              child: TapRegion(
+                groupId: this,
+                child: DefaultTextStyle(
+                  style: text.copyWith(decoration: TextDecoration.none),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: _barRadius,
+                      color: colors.normalBg.withAlpha(255),
+                      border: Border.all(color: _legible(colors)),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: 160,
+                        maxHeight: 220,
+                      ),
+                      child: SingleChildScrollView(
+                        child: IntrinsicWidth(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final entry in widget.entries)
+                                if (entry.label.isEmpty)
+                                  SizedBox(
+                                    height: 5,
+                                    child: Center(
+                                      child: SizedBox(
+                                        height: 1,
+                                        child: ColoredBox(
+                                          color: colors.normal.withAlpha(90),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  _Tap(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      entry.onTap?.call();
+                                      _portal.hide();
+                                    },
+                                    child: ColoredBox(
+                                      color: entry.active
+                                          ? colors.selectedBg
+                                          : colors.normalBg,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 1,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            if (entry.ascending case final up?
+                                                when entry.active) ...[
+                                              _sortArrow(
+                                                up,
+                                                colors.current,
+                                              ),
+                                              const SizedBox(width: 3),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                entry.ascending == null &&
+                                                        entry.active
+                                                    ? "• ${entry.label}"
+                                                    : entry.label,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: entry.active
+                                                      ? colors.current
+                                                      : colors.normal,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child: _Tap(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _portal.isShowing ? _portal.hide() : _portal.show(),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: _barRadius,
+                color: colors.normalBg,
+                border: Border.all(color: colors.normal.withAlpha(90)),
+              ),
+              child: SizedBox(
+                width: _barButtonWidth,
+                height: _barButtonHeight,
+                child: Center(
+                  child: Icon(
+                    Icons.menu,
+                    key: const ValueKey("compact-menu-icon"),
+                    size: _barIconSize,
+                    color: colors.normal,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The two buttons that choose how movies and shows are ordered and which
+/// are listed: each shows its choice, and a click goes on to the next.
+class _VideoControls extends StatelessWidget {
+  const _VideoControls({
+    required this.colors,
+    required this.localizations,
+    required this.sort,
+    required this.filter,
+    required this.shows,
+    required this.onSort,
+    required this.onFilter,
+    required this.hide,
+    required this.hideLabel,
+    required this.hideTip,
+    required this.onHide,
+    this.onlyHide = false,
+    this.onShowChoices,
+  });
+
+  /// Shows the choices of a dropdown outside the window, where the host can;
+  /// without it they open in the library.
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
+  /// The toggle that leaves out what was watched (or listened to), and
+  /// whether it is the only control.
+  final bool hide;
+  final String hideLabel;
+  final String hideTip;
+  final ValueChanged<bool> onHide;
+  final bool onlyHide;
+
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+  final VideoSort sort;
+  final VideoFilter filter;
+  final bool shows;
+  final ValueChanged<VideoSort> onSort;
+  final ValueChanged<VideoFilter> onFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = localizations;
+    Widget button(
+      String text,
+      String tip,
+      VoidCallback onTap,
+      bool active, {
+      bool? checkbox,
+      IconData? icon,
+    }) => _HoverTip(
+      message: tip,
+      colors: colors,
+      child: _Tap(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          // A toggle has its box: no outline, nor a color when on.
+          decoration: checkbox != null
+              ? BoxDecoration(color: colors.normalBg)
+              : BoxDecoration(
+                  borderRadius: _barRadius,
+                  color: active ? colors.selectedBg : colors.normalBg,
+                  border: Border.all(
+                    color: colors.normal.withAlpha(active ? 200 : 90),
+                  ),
+                ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: SizedBox(
+              height: (_Touch.maybeOf(context)?.compact ?? false)
+                  ? _compactTarget
+                  : _barButtonHeight,
+              child: Center(
+                widthFactor: 1,
+                child: () {
+                  final style = TextStyle(
+                    color: active ? colors.current : colors.normal,
+                    fontSize: 12,
+                    height: 1,
+                  );
+                  final label = Text(
+                    text,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: style,
+                  );
+                  // A toggle has its box, saying whether it is on; a sort its
+                  // arrow.
+                  final lead = checkbox != null
+                      ? Icon(
+                          checkbox
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          key: ValueKey("hide-checkbox:$checkbox"),
+                          size: _barIconSize,
+                          color: style.color,
+                        )
+                      : icon == null
+                      ? null
+                      : Icon(icon, size: _barIconSize, color: style.color);
+                  if (lead == null) return label;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [lead, const SizedBox(width: 3), label],
+                  );
+                }(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final sortName = switch (sort) {
+      VideoSort.name => l.mlVideoSortName,
+      VideoSort.watched => l.mlVideoSortWatched,
+      VideoSort.aired => l.mlVideoSortAired,
+      VideoSort.added => l.mlVideoSortAdded,
+    };
+    final filterName = switch (filter) {
+      VideoFilter.all => l.mlVideoFilterAll,
+      VideoFilter.watching =>
+        shows ? l.mlVideoFilterWatching : l.mlVideoFilterInProgress,
+      VideoFilter.unwatched => l.mlVideoFilterUnwatched,
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!onlyHide) ...[
+          _DropdownButton(
+            key: const ValueKey("video-sort"),
+            colors: colors,
+            icon: Icons.sort,
+            tip: "${l.mlVideoSortTip}: $sortName",
+            active: sort != VideoSort.name,
+            onShowChoices: onShowChoices,
+            choices: [
+              for (final own in VideoSort.values)
+                NativeMenuItem(
+                  label: switch (own) {
+                    VideoSort.name => l.mlVideoSortName,
+                    VideoSort.watched => l.mlVideoSortWatched,
+                    VideoSort.aired => l.mlVideoSortAired,
+                    VideoSort.added => l.mlVideoSortAdded,
+                  },
+                  checked: own == sort,
+                  onSelected: () => onSort(own),
+                ),
+            ],
+          ),
+          const SizedBox(width: 2),
+          _DropdownButton(
+            key: const ValueKey("video-filter"),
+            colors: colors,
+            icon: Icons.filter_list,
+            tip: "${l.mlVideoFilterTip}: $filterName",
+            active: filter != VideoFilter.all,
+            onShowChoices: onShowChoices,
+            choices: [
+              for (final own in VideoFilter.values)
+                NativeMenuItem(
+                  label: switch (own) {
+                    VideoFilter.all => l.mlVideoFilterAll,
+                    VideoFilter.watching =>
+                      shows
+                          ? l.mlVideoFilterWatching
+                          : l.mlVideoFilterInProgress,
+                    VideoFilter.unwatched => l.mlVideoFilterUnwatched,
+                  },
+                  checked: own == filter,
+                  onSelected: () => onFilter(own),
+                ),
+            ],
+          ),
+          const SizedBox(width: 2),
+        ],
+        button(hideLabel, hideTip, () => onHide(!hide), hide, checkbox: hide),
+      ],
+    );
+  }
+}
+
+/// A button with an icon and a little arrow that opens a list to choose from:
+/// natively where the host shows [onShowChoices], else below the button.
+class _DropdownButton extends StatefulWidget {
+  const _DropdownButton({
+    required this.colors,
+    required this.icon,
+    required this.tip,
+    required this.choices,
+    required this.active,
+    this.onShowChoices,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final String tip;
+  final List<NativeMenuItem> choices;
+
+  /// Whether a choice other than the first is made.
+  final bool active;
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
+  @override
+  State<_DropdownButton> createState() => _DropdownButtonState();
+}
+
+class _DropdownButtonState extends State<_DropdownButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+
+  void _open() {
+    if (widget.onShowChoices case final show?) {
+      show(widget.choices);
+    } else {
+      _portal.isShowing ? _portal.hide() : _portal.show();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final tint = widget.active ? colors.current : colors.normal;
+    return CompositedTransformTarget(
+      link: _link,
+      child: TapRegion(
+        groupId: this,
+        onTapOutside: (_) => _portal.hide(),
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) => CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            offset: const Offset(0, 3),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: TapRegion(
+                groupId: this,
+                child: IntrinsicWidth(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: _barRadius,
+                      color: colors.normalBg.withAlpha(255),
+                      border: Border.all(color: _legible(colors)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final choice in widget.choices)
+                          _Tap(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _portal.hide();
+                              choice.onSelected?.call();
+                            },
+                            child: ColoredBox(
+                              color: choice.checked
+                                  ? colors.selectedBg
+                                  : colors.normalBg,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  choice.label,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    color: choice.checked
+                                        ? colors.current
+                                        : colors.normal,
+                                    fontSize: 12,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child: Semantics(
+            button: true,
+            label: widget.tip,
+            excludeSemantics: true,
+            child: _HoverTip(
+              message: widget.tip,
+              colors: colors,
+              child: _Tap(
+                behavior: HitTestBehavior.opaque,
+                onTap: _open,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: _barRadius,
+                    color: widget.active ? colors.selectedBg : colors.normalBg,
+                    border: Border.all(
+                      color: colors.normal.withAlpha(widget.active ? 200 : 90),
+                    ),
+                  ),
+                  child: SizedBox(
+                    height: _barButtonHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(widget.icon, size: _barIconSize, color: tint),
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: _barIconSize,
+                            color: tint,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A [GestureDetector] that shows the pointing hand over what it covers.
+///
+/// By touch a long press does what a right-click does, and a second tap soon
+/// after the first is a double tap: the first acts at once, rather than after
+/// the wait for a second one. While selecting, every tap is a single one.
+class _Tap extends StatefulWidget {
+  const _Tap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onDoubleTap,
+    this.onSecondaryTap,
+    this.behavior,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
+  final VoidCallback? onSecondaryTap;
+  final HitTestBehavior? behavior;
+
+  @override
+  State<_Tap> createState() => _TapState();
+}
+
+class _TapState extends State<_Tap> {
+  /// Runs while a second tap counts as a double tap.
+  Timer? _again;
+
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
+  }
+
+  void _touched() {
+    if (_again?.isActive ?? false) {
+      _again?.cancel();
+      widget.onDoubleTap?.call();
+      return;
+    }
+    _again = Timer(kDoubleTapTimeout, () {});
+    widget.onTap?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final touch = _Touch.maybeOf(context);
+    final doubles =
+        touch != null && !touch.selecting && widget.onDoubleTap != null;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: widget.behavior,
+        onTap: doubles ? _touched : widget.onTap,
+        onDoubleTap: touch == null ? widget.onDoubleTap : null,
+        onSecondaryTap: widget.onSecondaryTap,
+        onLongPress: touch == null ? null : widget.onSecondaryTap,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A section's heading in the tree of sources.
+String _sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
+    section.label ??
+    switch (section.kind) {
+      LibrarySourceKind.local => l.mlSectionLocal,
+      LibrarySourceKind.videos => l.mlSectionVideos,
+      LibrarySourceKind.remote => l.mlSectionRemote,
+      LibrarySourceKind.playlists => l.mlSectionPlaylists,
+      LibrarySourceKind.podcasts => l.mlSectionPodcasts,
+      LibrarySourceKind.audiobooks => l.mlSectionAudiobooks,
+      LibrarySourceKind.statistics => l.mlSectionStatistics,
+    };
+
+/// The tree of sources: each section's heading, with its sources under it.
+/// The size of the icons of the source tree's rows.
+const double _sourceIconSize = 14;
+
+/// Where the icon of a source starts: under the icon of its section, which
+/// comes after the section's triangle. Its text, or that of a source with no
+/// icon, starts where the section's text does.
+const double _iconInset = 3 + 14;
+const double _textInset = _iconInset + _sourceIconSize + 5;
