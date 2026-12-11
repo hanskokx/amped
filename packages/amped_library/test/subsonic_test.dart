@@ -249,50 +249,53 @@ void main() {
       expect(server.requests.length, before);
     });
 
-    test("the tracks carry a name without credentials, resolved to a signed URL when played", () async {
-      final config = await add();
-      final heard = <TrackTags>[];
-      final withTags = LibrarySourceManager(
-        local: local,
-        credentials: store,
-        onTracks: heard.addAll,
-      );
-      await withTags.restore(await SharedPreferences.getInstance());
-      await withTags.open(config.id);
-      expect(heard, hasLength(3));
-      final track = withTags
-          .sections(localLabel: "Local")
-          .last
-          .sources
-          .single
-          .library!
-          .tracks
-          .first;
-      expect(SourceLocation.isSource(track.path), isTrue);
-      expect(track.path, isNot(contains("secret")));
-      expect(track.path, isNot(contains("t=")));
+    test(
+      "the tracks carry a name without credentials, resolved to a signed URL when played",
+      () async {
+        final config = await add();
+        final heard = <TrackTags>[];
+        final withTags = LibrarySourceManager(
+          local: local,
+          credentials: store,
+          onTracks: heard.addAll,
+        );
+        await withTags.restore(await SharedPreferences.getInstance());
+        await withTags.open(config.id);
+        expect(heard, hasLength(3));
+        final track = withTags
+            .sections(localLabel: "Local")
+            .last
+            .sources
+            .single
+            .library!
+            .tracks
+            .first;
+        expect(SourceLocation.isSource(track.path), isTrue);
+        expect(track.path, isNot(contains("secret")));
+        expect(track.path, isNot(contains("t=")));
 
-      final first = Uri.parse(await withTags.resolve(track.path));
-      final second = Uri.parse(await withTags.resolve(track.path));
-      expect(first.path, endsWith("/rest/stream"));
-      expect(first.queryParameters["id"], "s0");
-      expect(first.queryParameters["u"], "alice");
-      expect(
-        first.queryParameters["t"],
-        md5
-            .convert(utf8.encode("secret${first.queryParameters["s"]}"))
-            .toString(),
-      );
-      // A fresh salt each time.
-      expect(second.queryParameters["s"], isNot(first.queryParameters["s"]));
+        final first = Uri.parse(await withTags.resolve(track.path));
+        final second = Uri.parse(await withTags.resolve(track.path));
+        expect(first.path, endsWith("/rest/stream"));
+        expect(first.queryParameters["id"], "s0");
+        expect(first.queryParameters["u"], "alice");
+        expect(
+          first.queryParameters["t"],
+          md5
+              .convert(utf8.encode("secret${first.queryParameters["s"]}"))
+              .toString(),
+        );
+        // A fresh salt each time.
+        expect(second.queryParameters["s"], isNot(first.queryParameters["s"]));
 
-      await withTags.remove(config.id);
-      await expectLater(
-        withTags.resolve(track.path),
-        throwsA(isA<SubsonicException>()),
-      );
-      withTags.dispose();
-    });
+        await withTags.remove(config.id);
+        await expectLater(
+          withTags.resolve(track.path),
+          throwsA(isA<SubsonicException>()),
+        );
+        withTags.dispose();
+      },
+    );
 
     test("a load failure is kept for the pane", () async {
       final config = await add();

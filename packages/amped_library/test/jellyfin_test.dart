@@ -30,9 +30,11 @@ class _FakeJellyfin {
       }
 
       if (request.uri.path == "/Users/AuthenticateByName") {
-        final body = jsonDecode(
-          await utf8.decoder.bind(request).join(),
-        ) as Map<String, dynamic>;
+        final body =
+            jsonDecode(
+                  await utf8.decoder.bind(request).join(),
+                )
+                as Map<String, dynamic>;
         if (body["Username"] != "hans" || body["Pw"] != "secret") {
           return reply({}, HttpStatus.unauthorized);
         }

@@ -40,8 +40,11 @@ dependencies:
     path: ../window_dock
 
 dev_dependencies:
+  amped_plex:
+    path: ../amped_plex
   arcane_analysis: ^1.0.5
   build_runner: ^2.15.1
   dart_mappable_builder: ^4.8.0
   flutter_test:
     sdk: flutter
+  shared_preferences: ^2.5.5

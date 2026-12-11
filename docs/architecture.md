@@ -613,8 +613,13 @@ watch folders, sign-in to a browser source, and the tag cache, refresh and
 source tags). The package gained `amped_playlist` and `crypto` as dev
 dependencies; a dev dependency does not count in the layer rules.
 
-Candidates for the next slices, by where they import from: the source adapter
-tests (`jellyfin`, `plex`, `subsonic`, `podcast`, `soundcloud`, and
-`ratings`), the skins tests (`skin_*`, `skin_bundle`), the vis preset tests,
-the tag tests (`tags`, `mp3_info`, `pictures`, `path_hints`), `playlist` and
-`playlist_search_page`, and the library browser views.
+Second slice: the source adapter tests (`jellyfin`, `plex`, `subsonic`,
+`podcast`, `soundcloud`) moved into `packages/amped_library/test`, since the
+library is what builds on the adapters, and `ratings_test` into
+`amped_library_browser`, which it also exercises. That package gained
+`amped_plex` and `shared_preferences` as dev dependencies.
+
+Candidates for the next slices, by where they import from: the skins tests
+(`skin_*`, `skin_bundle`), the vis preset tests, the tag tests (`tags`,
+`mp3_info`, `pictures`, `path_hints`), `playlist` and `playlist_search_page`,
+and the library browser views.
