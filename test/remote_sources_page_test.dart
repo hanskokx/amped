@@ -1,5 +1,4 @@
 import "package:amped/src/features/preferences/preferences_navigation.dart";
-import "package:amped/src/features/preferences/screens/pages/library_preferences_page.dart";
 import "package:amped/src/features/preferences/screens/preferences_layout.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped_l10n/amped_l10n.dart";

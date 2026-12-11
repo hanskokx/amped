@@ -1,116 +1,135 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_shell.dart";
-import "../../widgets/preferences_widgets.dart";
+import "../bloc/notifications_bloc.dart";
+import "../enums/episode_click_action.dart";
+import "../enums/notification_position.dart";
+import "../enums/skin_notifier_mode.dart";
 
 /// Preferences > General Preferences > Notifications: where Amped's own
 /// notification appears.
 class NotificationPreferencesPage extends StatelessWidget {
-  const NotificationPreferencesPage({required this.shell, super.key});
+  const NotificationPreferencesPage({
+    required this.notifications,
+    required this.sources,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  final NotificationsBloc notifications;
+
+  /// The sources, for whether a podcast could bring new episodes.
+  final LibrarySourceManager sources;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([shell, shell.sources]),
-      builder: (context, _) {
-        // The skin's own options (when to show, fades) come first; the
-        // position applies to every in-app notification, the skin's too.
-        final inAppEnabled =
-            shell.notifications.enabled && !shell.notifications.state.native;
-        return ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            PrefsToggle(
-              icon: Icons.notifications_none,
-              value: shell.notifications.enabled,
-              title: localizations.playbackNotifications,
-              subtitle: localizations.notificationsEnabledHint,
-              onChanged: (value) =>
-                  shell.notifications.add(NotificationsEnabledChanged(value)),
-            ),
-            PrefsToggle(
-              icon: Icons.desktop_windows_outlined,
-              value: shell.notifications.state.native,
-              title: localizations.nativeNotifications,
-              onChanged: shell.notifications.enabled
-                  ? (value) => shell.notifications.add(
-                      NotificationsNativeChanged(value),
-                    )
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            Opacity(
-              opacity: inAppEnabled ? 1 : 0.4,
-              child: IgnorePointer(
-                ignoring: !inAppEnabled,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PrefsHeading(
-                      icon: Icons.chat_bubble_outline,
-                      text: localizations.inAppNotifications,
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+      listenable: sources,
+      builder: (context, _) =>
+          BlocBuilder<NotificationsBloc, NotificationsState>(
+            bloc: notifications,
+            builder: (context, _) {
+              // The skin's own options (when to show, fades) come first; the
+              // position applies to every in-app notification, the skin's too.
+              final inAppEnabled =
+                  notifications.enabled && !notifications.state.native;
+              return ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  PrefsToggle(
+                    icon: Icons.notifications_none,
+                    value: notifications.enabled,
+                    title: localizations.playbackNotifications,
+                    subtitle: localizations.notificationsEnabledHint,
+                    onChanged: (value) =>
+                        notifications.add(NotificationsEnabledChanged(value)),
+                  ),
+                  PrefsToggle(
+                    icon: Icons.desktop_windows_outlined,
+                    value: notifications.state.native,
+                    title: localizations.nativeNotifications,
+                    onChanged: notifications.enabled
+                        ? (value) => notifications.add(
+                            NotificationsNativeChanged(value),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  Opacity(
+                    opacity: inAppEnabled ? 1 : 0.4,
+                    child: IgnorePointer(
+                      ignoring: !inAppEnabled,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PrefsHeading(
+                            icon: Icons.chat_bubble_outline,
+                            text: localizations.inAppNotifications,
+                          ),
+                          const SizedBox(height: 8),
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    localizations.notificationPosition,
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                  Text(
-                                    localizations.notificationPositionDisplayed(
-                                      positionLabel(
-                                        localizations,
-                                        shell.notifications.state.position,
-                                      ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          localizations.notificationPosition,
+                                          style: theme.textTheme.titleSmall,
+                                        ),
+                                        Text(
+                                          localizations
+                                              .notificationPositionDisplayed(
+                                                positionLabel(
+                                                  localizations,
+                                                  notifications.state.position,
+                                                ),
+                                              ),
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      ],
                                     ),
-                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(width: 16),
+                                  NotificationPositionPicker(
+                                    selected: notifications.state.position,
+                                    onSelected: (position) => notifications.add(
+                                      NotificationsPositionChanged(position),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 16),
-                            NotificationPositionPicker(
-                              selected: shell.notifications.state.position,
-                              onSelected: (position) => shell.notifications.add(
-                                NotificationsPositionChanged(position),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (sources.hasPodcastSource) ...[
+                    const SizedBox(height: 12),
+                    Opacity(
+                      opacity: notifications.enabled ? 1 : 0.4,
+                      child: IgnorePointer(
+                        ignoring: !notifications.enabled,
+                        child: _NewEpisodeSettings(
+                          notifications: notifications,
                         ),
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-            if (shell.sources.hasPodcastSource) ...[
-              const SizedBox(height: 12),
-              Opacity(
-                opacity: shell.notifications.enabled ? 1 : 0.4,
-                child: IgnorePointer(
-                  ignoring: !shell.notifications.enabled,
-                  child: _NewEpisodeSettings(shell: shell),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+                ],
+              );
+            },
+          ),
     );
   }
 }
@@ -118,9 +137,9 @@ class NotificationPreferencesPage extends StatelessWidget {
 /// What clicking the notification of newly added episodes does; shown only
 /// when a podcast source could bring some.
 class _NewEpisodeSettings extends StatelessWidget {
-  const _NewEpisodeSettings({required this.shell});
+  const _NewEpisodeSettings({required this.notifications});
 
-  final AmpedShell shell;
+  final NotificationsBloc notifications;
 
   @override
   Widget build(BuildContext context) {
@@ -154,10 +173,10 @@ class _NewEpisodeSettings extends StatelessWidget {
                   ),
                 ),
                 RadioGroup<EpisodeClickAction>(
-                  groupValue: shell.notifications.state.episodeClick,
+                  groupValue: notifications.state.episodeClick,
                   onChanged: (value) {
                     if (value != null) {
-                      shell.notifications.add(
+                      notifications.add(
                         NotificationsEpisodeClickChanged(value),
                       );
                     }
@@ -276,9 +295,9 @@ class _PositionPill extends StatelessWidget {
 /// drawer's Notifications page: when it shows, whether fullscreen and the
 /// artwork matter, and how long it fades and stays.
 class SkinNotifierOptions extends StatelessWidget {
-  const SkinNotifierOptions({required this.shell, super.key});
+  const SkinNotifierOptions({required this.notifications, super.key});
 
-  final AmpedShell shell;
+  final NotificationsBloc notifications;
 
   static const _fullscreen = "Disable in fullscreen";
   static const _artwork = "Show Now Playing Artwork";
@@ -289,7 +308,7 @@ class SkinNotifierOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final mode = shell.notifications.skinNotifierMode;
+    final mode = notifications.skinNotifierMode;
     final labels = {
       SkinNotifierMode.always: localizations.notificationShowAlways,
       SkinNotifierMode.windowshade: localizations.notificationShowWindowshade,
@@ -307,7 +326,7 @@ class SkinNotifierOptions extends StatelessWidget {
           groupValue: mode,
           onChanged: (value) {
             if (value != null)
-              shell.notifications.add(NotificationsSkinModeChosen(value));
+              notifications.add(NotificationsSkinModeChosen(value));
           },
           child: Column(
             children: [
@@ -323,9 +342,9 @@ class SkinNotifierOptions extends StatelessWidget {
         CheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
-          value: shell.notifications.skinNotifierOption(_fullscreen) == "1",
+          value: notifications.skinNotifierOption(_fullscreen) == "1",
           title: Text(localizations.notificationDisableFullscreen),
-          onChanged: (value) => shell.notifications.add(
+          onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
               _fullscreen,
               value! ? "1" : "0",
@@ -335,9 +354,9 @@ class SkinNotifierOptions extends StatelessWidget {
         CheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
-          value: shell.notifications.skinNotifierOption(_artwork) == "1",
+          value: notifications.skinNotifierOption(_artwork) == "1",
           title: Text(localizations.notificationShowArtwork),
-          onChanged: (value) => shell.notifications.add(
+          onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
               _artwork,
               value! ? "1" : "0",
@@ -345,17 +364,17 @@ class SkinNotifierOptions extends StatelessWidget {
           ),
         ),
         _SkinSeconds(
-          shell: shell,
+          notifications: notifications,
           option: _fadeIn,
           label: localizations.notificationFadeIn,
         ),
         _SkinSeconds(
-          shell: shell,
+          notifications: notifications,
           option: _hold,
           label: localizations.notificationHold,
         ),
         _SkinSeconds(
-          shell: shell,
+          notifications: notifications,
           option: _fadeOut,
           label: localizations.notificationFadeOut,
         ),
@@ -367,12 +386,12 @@ class SkinNotifierOptions extends StatelessWidget {
 /// A skin option holding milliseconds, edited in seconds (0 to 10).
 class _SkinSeconds extends StatelessWidget {
   const _SkinSeconds({
-    required this.shell,
+    required this.notifications,
     required this.option,
     required this.label,
   });
 
-  final AmpedShell shell;
+  final NotificationsBloc notifications;
   final String option;
   final String label;
 
@@ -380,7 +399,7 @@ class _SkinSeconds extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final millis =
-        int.tryParse(shell.notifications.skinNotifierOption(option) ?? "") ?? 0;
+        int.tryParse(notifications.skinNotifierOption(option) ?? "") ?? 0;
     final seconds = (millis / 1000).clamp(0, 10).toDouble();
     return Row(
       children: [
@@ -390,7 +409,7 @@ class _SkinSeconds extends StatelessWidget {
             value: seconds,
             max: 10,
             divisions: 40,
-            onChanged: (value) => shell.notifications.add(
+            onChanged: (value) => notifications.add(
               NotificationsSkinOptionChosen(
                 option,
                 "${(value * 1000).round()}",

@@ -22,6 +22,8 @@ dependencies:
     path: ../amped_l10n
   amped_logging:
     path: ../amped_logging
+  amped_shared_ui:
+    path: ../amped_shared_ui
   amped_skin:
     path: ../amped_skin
   amped_storage:

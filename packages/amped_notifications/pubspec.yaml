@@ -12,8 +12,14 @@ environment:
 dependencies:
   amped_core:
     path: ../amped_core
+  amped_l10n:
+    path: ../amped_l10n
+  amped_library:
+    path: ../amped_library
   amped_logging:
     path: ../amped_logging
+  amped_shared_ui:
+    path: ../amped_shared_ui
   amped_storage:
     path: ../amped_storage
   dart_mappable: ^4.8.0
@@ -21,6 +27,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.0.0
+  material_ui: ^1.0.0
   path_provider: ^2.1.5
 
 dev_dependencies:

@@ -245,3 +245,30 @@ Jump to file. `PlaylistSearchBloc` keeps the query, the matches and the
 highlight, and searches again when the playlist changes. Typing, scrolling
 and focus stay in the page's widget state. `PlaylistPersistence` stays in the
 app because it is written against `PlayerState`.
+
+## Preferences, split per feature
+
+Each feature now owns its Preferences page, and none of them takes the shell:
+
+| Page | Package | What it takes |
+| --- | --- | --- |
+| Notifications | `amped_notifications` | `NotificationsBloc`, the source manager |
+| Media Library | `amped_library_browser` | the settings and an edit function |
+| Media Sources | `amped_remote_sources` | the source manager, `WatchFolders`, an add-folder callback |
+| System Tray | `amped_system_tray` | `SystemTrayBloc`, mode and mini-player callbacks |
+| Skins (overview, installed, windows) | `amped_skins` | a `SkinsPreferencesHost` |
+| Visualizers | `amped_visualization` | `VisHost`, a `VisSource`, studio and file callbacks |
+| Updates | `amped_updates` | `UpdatesBloc` |
+
+The pages take what they need as arguments, or as a small contract where that
+is a lot (`SkinsPreferencesHost`, implemented by `ShellSkinsHost`). The shared
+preference widgets (`PrefsHeading`, `PrefsToggle`, `PrefsRadio`,
+`PrefsOptionBox`) and `InkClip` live in `amped_shared_ui`.
+
+What stays in `lib/src/features/preferences` is the app's composition: the
+`PreferencesPage` list and its labels, `PreferencesNavigation`, the sidebar and
+layout, and `PreferencesScreen`, which builds each page from the shell's
+services. The Video and Playback pages stay too: they are written against
+`PlayerState`, which is not a feature yet. A registration API (each feature
+contributing a page and its place in the tree) is deferred to Phase 5, with
+the menus, so that both are done the same way.

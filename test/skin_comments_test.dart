@@ -1,5 +1,5 @@
-import "package:amped/src/features/preferences/screens/pages/skins_pages.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

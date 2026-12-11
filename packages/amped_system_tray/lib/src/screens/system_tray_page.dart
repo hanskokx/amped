@@ -1,26 +1,39 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_system_tray/amped_system_tray.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_shell.dart";
+import "../bloc/system_tray_bloc.dart";
+import "../classes/tray_mini_player_prefs.dart";
+import "../classes/tray_mode.dart";
 import "tray_mini_player_options.dart";
 
 /// Preferences > System Tray: whether the app keeps a tray icon, and whether
 /// closing the main window then hides it there instead of quitting.
 class SystemTrayPage extends StatelessWidget {
-  const SystemTrayPage({required this.shell, super.key});
+  const SystemTrayPage({
+    required this.tray,
+    required this.onModeChanged,
+    required this.onMiniPlayerChanged,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  final SystemTrayBloc tray;
+
+  /// Switches the tray mode: starting or stopping the icon is the app's.
+  final ValueChanged<TrayMode> onModeChanged;
+
+  /// Changes what the tray menu's mini-player shows.
+  final ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: shell,
-      builder: (context, _) => ListView(
+    return BlocBuilder<SystemTrayBloc, SystemTrayState>(
+      bloc: tray,
+      builder: (context, state) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
           Row(
@@ -36,7 +49,7 @@ class SystemTrayPage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(localizations.systemTrayHint),
           const SizedBox(height: 12),
-          if (shell.trayMissing) ...[
+          if (state.missing && state.mode.usesTray) ...[
             _Notice(
               icon: Icons.warning_amber_outlined,
               color: theme.colorScheme.error,
@@ -45,16 +58,16 @@ class SystemTrayPage extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           RadioGroup<TrayMode>(
-            groupValue: shell.trayMode,
+            groupValue: state.mode,
             onChanged: (mode) {
-              if (mode != null) shell.setTrayMode(mode);
+              if (mode != null) onModeChanged(mode);
             },
             child: Column(
               children: [
                 for (final mode in TrayMode.available)
                   _ModeCard(
                     mode: mode,
-                    selected: shell.trayMode == mode,
+                    selected: state.mode == mode,
                     title: _label(localizations, mode),
                     hint: _hint(localizations, mode),
                   ),
@@ -73,7 +86,10 @@ class SystemTrayPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          TrayMiniPlayerOptions(shell: shell),
+          TrayMiniPlayerOptions(
+            options: state.miniPlayer,
+            onChanged: onMiniPlayerChanged,
+          ),
         ],
       ),
     );

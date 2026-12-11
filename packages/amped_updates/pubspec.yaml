@@ -17,6 +17,8 @@ dependencies:
     path: ../amped_l10n
   amped_logging:
     path: ../amped_logging
+  amped_shared_ui:
+    path: ../amped_shared_ui
   amped_storage:
     path: ../amped_storage
   crypto: ^3.0.8

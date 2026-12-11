@@ -2,14 +2,14 @@ import "dart:async";
 import "dart:ui" as ui;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_menus.dart";
-import "../../../../app/amped_shell.dart";
-import "../../../../common/amped_dialog.dart";
+import "../contracts/skins_preferences_host.dart";
+import "../extensions/skin_views.dart";
+import "../preview/skin_previewer.dart";
 
 /// The user-facing name of a skin's family, shown beside it in the list.
 extension SkinFormatLabel on SkinFormat {
@@ -23,22 +23,22 @@ extension SkinFormatLabel on SkinFormat {
 
 /// Preferences > Skins: which skin is on, and where the other pages are.
 class SkinsOverviewPage extends StatelessWidget {
-  const SkinsOverviewPage({required this.shell, super.key});
+  const SkinsOverviewPage({required this.host, super.key});
 
-  final AmpedShell shell;
+  final SkinsPreferencesHost host;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: shell.skins,
+      listenable: host.skins,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
           Text(localizations.skins, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text(localizations.skinsSummary(shell.skins.active.name)),
+          Text(localizations.skinsSummary(host.skins.active.name)),
           const SizedBox(height: 8),
           Text(
             localizations.skinsSummaryHint,
@@ -58,12 +58,12 @@ class SkinsOverviewPage extends StatelessWidget {
 /// as they are changed.
 class SkinsBrowserPage extends StatefulWidget {
   const SkinsBrowserPage({
-    required this.shell,
+    required this.host,
     required this.onAddSkin,
     super.key,
   });
 
-  final AmpedShell shell;
+  final SkinsPreferencesHost host;
 
   /// What the drop target does when tapped: lets the user pick skins to
   /// add. The place for another source of skins, such as an online skin
@@ -103,7 +103,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
   /// The selected modern skin, loaded on its own to preview and set up.
   WasabiSkinPreviewController? _controller;
 
-  AmpedShell get shell => widget.shell;
+  SkinsPreferencesHost get host => widget.host;
 
   @override
   void dispose() {
@@ -124,12 +124,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
     if (current != null && current.name == selected.name) return current;
     _retire();
     final name = selected.name;
-    final colorThemes = shell.skins.colorThemes;
+    final colorThemes = host.skins.colorThemes;
     return _controller = WasabiSkinPreviewController(
       directory: directory,
       name: name,
       title: "Amped",
-      storage: shell.wasabiHost,
+      storage: host.wasabiStorage,
       settings: () async => (
         await colorThemes.savedTheme(name),
         await colorThemes.savedCustomThemes(name),
@@ -152,8 +152,8 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
     final skin = controller?.skin;
     if (controller != null && skin != null && controller.changed) {
       // The skin that is on takes the new options too.
-      final live = shell.wasabiScripts;
-      if (live != null && shell.skins.active.name == controller.name) {
+      final live = host.scripts;
+      if (live != null && host.skins.active.name == controller.name) {
         for (final MapEntry(:key, :value)
             in controller.pendingOptions.entries) {
           live.setConfigAttribute(key, value);
@@ -161,7 +161,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
       }
       controller.commitOptions();
       if (controller.themeDirty) {
-        await shell.skins.saveColorThemes(
+        await host.skins.saveColorThemes(
           controller.name,
           theme: skin.colorThemes.current?.name,
           customs: controller.customThemes,
@@ -169,25 +169,25 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
         controller.markThemesSaved();
       }
     }
-    await shell.skins.apply(selected);
+    await host.skins.apply(selected);
   }
 
-  void _close() => shell.dialogManager.close(AmpedDialog.preferences);
+  void _close() => host.close();
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: shell.skins,
+      listenable: host.skins,
       builder: (context, _) {
-        final active = shell.skins.active;
+        final active = host.skins.active;
         if (_lastActive != active.name) {
           _lastActive = active.name;
           _picked = null;
         }
         final selected =
-            shell.skins.skins.where((s) => s.name == _picked).firstOrNull ??
+            host.skins.skins.where((s) => s.name == _picked).firstOrNull ??
             active;
         final controller = _controllerFor(selected);
         _selectedIsModern = controller != null;
@@ -227,7 +227,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
                   SkinListTab(
-                    shell: shell,
+                    host: host,
                     selected: selected,
                     controller: controller,
                     onPick: (info) => setState(() => _picked = info.name),
@@ -236,7 +236,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                   controller == null
                       ? const SizedBox.shrink()
                       : ModernSettingsTab(
-                          shell: shell,
+                          host: host,
                           selected: selected,
                           controller: controller,
                         ),
@@ -287,7 +287,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
 /// preview of the selected one beside them.
 class SkinListTab extends StatefulWidget {
   const SkinListTab({
-    required this.shell,
+    required this.host,
     required this.selected,
     required this.controller,
     required this.onPick,
@@ -295,7 +295,7 @@ class SkinListTab extends StatefulWidget {
     super.key,
   });
 
-  final AmpedShell shell;
+  final SkinsPreferencesHost host;
   final SkinInfo selected;
 
   /// The selected skin loaded on its own, when it is a modern one.
@@ -311,17 +311,17 @@ class _SkinListTabState extends State<SkinListTab> {
   /// The skin whose remove button was pressed and awaits confirmation.
   String? _confirming;
 
-  AmpedShell get shell => widget.shell;
+  SkinsPreferencesHost get host => widget.host;
 
   Future<void> _remove(SkinInfo info) async {
     setState(() => _confirming = null);
-    await shell.skins.remove(info);
+    await host.skins.remove(info);
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final active = shell.skins.active;
+    final active = host.skins.active;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -340,7 +340,7 @@ class _SkinListTabState extends State<SkinListTab> {
                 child: InkClip(
                   child: ListView(
                     children: [
-                      for (final info in shell.skins.sortedSkins)
+                      for (final info in host.skins.sortedSkins)
                         ListTile(
                           dense: true,
                           selected: info.name == widget.selected.name,
@@ -385,7 +385,7 @@ class _SkinListTabState extends State<SkinListTab> {
               SizedBox(
                 width: 300,
                 child: SkinPreview(
-                  previewer: shell.skinPreviewer,
+                  previewer: host.previewer,
                   info: widget.selected,
                   controller: widget.controller,
                 ),
@@ -394,24 +394,6 @@ class _SkinListTabState extends State<SkinListTab> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Keeps what a list's tiles paint (the hover and selection highlights, which
-/// go on the nearest [Material]) inside the list, not over what is beside or
-/// below it.
-class InkClip extends StatelessWidget {
-  const InkClip({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      clipBehavior: Clip.hardEdge,
-      child: child,
     );
   }
 }
@@ -622,13 +604,13 @@ class _SkinCommentsState extends State<SkinComments> {
 /// is on, and take effect with Apply or OK.
 class ModernSettingsTab extends StatelessWidget {
   const ModernSettingsTab({
-    required this.shell,
+    required this.host,
     required this.selected,
     required this.controller,
     super.key,
   });
 
-  final AmpedShell shell;
+  final SkinsPreferencesHost host;
   final SkinInfo selected;
   final WasabiSkinPreviewController controller;
 
@@ -667,11 +649,14 @@ class ModernSettingsTab extends StatelessWidget {
                       child: TabBarView(
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
-                          ModernOptionsTab(controller: controller),
+                          ModernOptionsTab(
+                            controller: controller,
+                            optionLabel: host.optionLabel,
+                          ),
                           ColorThemesTab(controller: controller),
                           if (windows)
                             ModernWindowsTab(
-                              shell: shell,
+                              host: host,
                               selected: selected,
                               controller: controller,
                             ),
@@ -686,7 +671,7 @@ class ModernSettingsTab extends StatelessWidget {
             SizedBox(
               width: 300,
               child: SkinPreview(
-                previewer: shell.skinPreviewer,
+                previewer: host.previewer,
                 info: selected,
                 controller: controller,
               ),
@@ -702,9 +687,16 @@ class ModernSettingsTab extends StatelessWidget {
 /// config > options), as check boxes. Changes are kept, and shown on the
 /// skin that is on, when Apply or OK is pressed.
 class ModernOptionsTab extends StatelessWidget {
-  const ModernOptionsTab({required this.controller, super.key});
+  const ModernOptionsTab({
+    required this.controller,
+    required this.optionLabel,
+    super.key,
+  });
 
   final WasabiSkinPreviewController controller;
+
+  /// A skin option's label as the app shows it.
+  final String Function(String label) optionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -725,6 +717,7 @@ class ModernOptionsTab extends StatelessWidget {
                 SkinOptionTile(
                   option: option,
                   onToggle: controller.toggleOption,
+                  optionLabel: optionLabel,
                 ),
               if (options.isNotEmpty && switches.isNotEmpty) const Divider(),
               if (switches.isNotEmpty)
@@ -739,6 +732,7 @@ class ModernOptionsTab extends StatelessWidget {
                 SkinOptionTile(
                   option: option,
                   onToggle: controller.toggleOption,
+                  optionLabel: optionLabel,
                 ),
             ],
           ),
@@ -753,29 +747,29 @@ class ModernOptionsTab extends StatelessWidget {
 /// only for that one.
 class ModernWindowsTab extends StatelessWidget {
   const ModernWindowsTab({
-    required this.shell,
+    required this.host,
     required this.selected,
     required this.controller,
     super.key,
   });
 
-  final AmpedShell shell;
+  final SkinsPreferencesHost host;
   final SkinInfo selected;
   final WasabiSkinPreviewController controller;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final active = shell.skins.active.name == selected.name;
+    final active = host.skins.active.name == selected.name;
     final extras =
         controller.skin?.extraContainers ?? const <WasabiContainer>[];
     final names = {
       for (final container in extras) container.id: container.name,
     };
     return ListenableBuilder(
-      listenable: shell,
+      listenable: host,
       builder: (context, _) {
-        final windows = shell.skin.windows;
+        final windows = host.skin.windows;
         return InkClip(
           child: ListView(
             padding: const EdgeInsets.all(12),
@@ -797,8 +791,8 @@ class ModernWindowsTab extends StatelessWidget {
                           ? container.id
                           : container.name.trim(),
                     ),
-                    value: shell.isOpen(window),
-                    onChanged: (open) => shell.setOpen(window, open),
+                    value: host.isOpen(window),
+                    onChanged: (open) => host.setOpen(window, open),
                   )
               else
                 for (final name in names.values)
@@ -820,17 +814,19 @@ class SkinOptionTile extends StatelessWidget {
   const SkinOptionTile({
     required this.option,
     required this.onToggle,
+    required this.optionLabel,
     super.key,
   });
 
   final WasabiSkinOption option;
   final void Function(WasabiSkinOption option) onToggle;
+  final String Function(String label) optionLabel;
 
   @override
   Widget build(BuildContext context) {
     if (option.separator) return const Divider();
     // Skins name their pages after the player; this one is Amped.
-    final label = AmpedMenus.skinOptionLabel(
+    final label = optionLabel(
       option.label.split("\t").first,
     );
     final children = option.children;
@@ -843,7 +839,11 @@ class SkinOptionTile extends StatelessWidget {
           for (final child in children)
             Padding(
               padding: const EdgeInsets.only(left: 16),
-              child: SkinOptionTile(option: child, onToggle: onToggle),
+              child: SkinOptionTile(
+                option: child,
+                onToggle: onToggle,
+                optionLabel: optionLabel,
+              ),
             ),
         ],
       );

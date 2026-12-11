@@ -3,23 +3,44 @@ import "dart:convert";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
-import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_shell.dart";
-import "../../../../player/player_vis_source.dart";
-import "skins_pages.dart" show InkClip;
+import "../contracts/vis_source.dart";
+import "../services/preset_store.dart";
+import "../services/vis_host.dart";
+import "../widgets/vis_about.dart";
+import "../widgets/vis_preview.dart";
+import "../widgets/vis_settings.dart";
 
 /// Preferences > Visualizers: the presets, with a check mark by the one the
 /// visualization shows, and beside them the selected one running, what it
 /// says about itself and its settings. Selecting a preset and changing its
 /// settings only previews them, until Apply.
 class VisPage extends StatefulWidget {
-  const VisPage({required this.shell, this.active = true, super.key});
+  const VisPage({
+    required this.vis,
+    required this.source,
+    required this.onOpenStudio,
+    required this.onImport,
+    required this.onExport,
+    required this.onRemove,
+    this.active = true,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  final VisHost vis;
+
+  /// What the preview plays along with.
+  final VisSource source;
+
+  /// Opens the studio, on [preset] when given.
+  final void Function([PresetVisPlugin? preset]) onOpenStudio;
+  final Future<void> Function() onImport;
+  final Future<void> Function(PresetVisPlugin plugin) onExport;
+  final Future<void> Function(PresetVisPlugin preset) onRemove;
 
   /// Whether the page is the one showing: its preview rests while it isn't.
   final bool active;
@@ -30,7 +51,7 @@ class VisPage extends StatefulWidget {
 
 class _VisPageState extends State<VisPage> {
   late final VisPreviewHost _preview = VisPreviewHost(
-    PlayerVisSource(widget.shell.player),
+    widget.source,
     store: injector<KeyValueStore>(),
   );
 
@@ -53,8 +74,6 @@ class _VisPageState extends State<VisPage> {
 
   /// The list's closed groups: true for the user's, false for the built-ins.
   final Set<bool> _collapsed = {};
-
-  AmpedShell get shell => widget.shell;
 
   @override
   void dispose() {
@@ -97,16 +116,16 @@ class _VisPageState extends State<VisPage> {
     _drafts.remove(plugin.id);
     // Saved before it is selected, so that a running visualization starts
     // only once.
-    await shell.vis.saveConfig(plugin);
-    if (!mounted || !shell.vis.plugins.contains(plugin)) return;
-    if (!identical(plugin, shell.vis.plugin)) shell.vis.select(plugin, 0);
+    await widget.vis.saveConfig(plugin);
+    if (!mounted || !widget.vis.plugins.contains(plugin)) return;
+    if (!identical(plugin, widget.vis.plugin)) widget.vis.select(plugin, 0);
     setState(() => _picked = null);
   }
 
   /// Makes a copy of [plugin], with the settings as they are here, and
   /// selects it.
   Future<void> _copy(PresetVisPlugin plugin) async {
-    final copy = await shell.vis.copyPreset(
+    final copy = await widget.vis.copyPreset(
       _draftOf(plugin),
       AppLocalizations.of(context).visPresetCopyName(plugin.description),
     );
@@ -114,7 +133,7 @@ class _VisPageState extends State<VisPage> {
   }
 
   Future<void> _import() async {
-    await shell.importVisPresets();
+    await widget.onImport();
     // What was added is the one shown now.
     if (mounted) setState(() => _picked = null);
   }
@@ -123,7 +142,7 @@ class _VisPageState extends State<VisPage> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final vis = shell.vis;
+    final vis = widget.vis;
     return ListenableBuilder(
       listenable: vis,
       builder: (context, _) {
@@ -150,7 +169,7 @@ class _VisPageState extends State<VisPage> {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: shell.openVisStudio,
+                    onPressed: widget.onOpenStudio,
                     icon: const Icon(Icons.code, size: 18),
                     label: Text(localizations.launchVisStudio),
                   ),
@@ -216,7 +235,7 @@ class _VisPageState extends State<VisPage> {
   ) {
     final localizations = AppLocalizations.of(context);
     final builtIn = <PresetVisPlugin>[], custom = <PresetVisPlugin>[];
-    for (final plugin in shell.vis.listedPlugins) {
+    for (final plugin in widget.vis.listedPlugins) {
       (PresetStore.isUserPreset(plugin) ? custom : builtIn).add(plugin);
     }
     // With nothing of the user's, there is nothing to tell apart.
@@ -283,7 +302,7 @@ class _VisPageState extends State<VisPage> {
                 semanticLabel: AppLocalizations.of(context).visActive,
               ),
             IconButton(
-              onPressed: () => shell.openVisStudio(plugin),
+              onPressed: () => widget.onOpenStudio(plugin),
               icon: const Icon(Icons.edit_outlined, size: 18),
               tooltip: AppLocalizations.of(context).editVisPreset,
               visualDensity: VisualDensity.compact,
@@ -300,7 +319,7 @@ class _VisPageState extends State<VisPage> {
         onTap: () => setState(() {
           // Picking the one that is shown goes back to following it.
           final unchanged = _configOf(_draftOf(plugin)) == _configOf(plugin);
-          _picked = identical(plugin, shell.vis.plugin) && unchanged
+          _picked = identical(plugin, widget.vis.plugin) && unchanged
               ? null
               : plugin.id;
         }),
@@ -377,7 +396,7 @@ class _VisPageState extends State<VisPage> {
                       label: Text(localizations.copyVisPreset),
                     ),
                   OutlinedButton.icon(
-                    onPressed: () => shell.exportVisPreset(plugin),
+                    onPressed: () => widget.onExport(plugin),
                     icon: const Icon(Icons.file_upload_outlined, size: 18),
                     label: Text(localizations.exportVisPreset),
                   ),
@@ -444,7 +463,7 @@ class _VisPageState extends State<VisPage> {
         ),
       ),
     );
-    if (remove ?? false) await shell.removeVisPreset(preset);
+    if (remove ?? false) await widget.onRemove(preset);
   }
 }
 

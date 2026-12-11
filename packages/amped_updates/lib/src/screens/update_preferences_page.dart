@@ -1,9 +1,9 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_updates/amped_updates.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../widgets/preferences_widgets.dart";
+import "../bloc/updates_bloc.dart";
 
 /// Preferences > Updates: what Amped does about new releases.
 class UpdatePreferencesPage extends StatelessWidget {

@@ -1,17 +1,17 @@
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_updates/amped_updates.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../app/amped_shell.dart";
+import "../../../player/player_vis_source.dart";
 import "../preferences_page.dart";
-import "pages/library_preferences_page.dart";
-import "pages/media_library_page.dart";
-import "pages/notification_preferences_page.dart";
 import "pages/playback_page.dart";
-import "pages/skins_pages.dart";
-import "pages/system_tray_page.dart";
-import "pages/update_preferences_page.dart";
 import "pages/video_page.dart";
-import "pages/vis_page.dart";
 import "preferences_layout.dart";
 import "preferences_sidebar.dart";
 
@@ -41,10 +41,10 @@ class PreferencesScreen extends StatelessWidget {
                     key: ValueKey(candidate),
                     child: switch (candidate) {
                       PreferencesPage.skins => SkinsOverviewPage(
-                        shell: shell,
+                        host: shell.skinsHost,
                       ),
                       PreferencesPage.skinsInstalled => SkinsBrowserPage(
-                        shell: shell,
+                        host: shell.skinsHost,
                         onAddSkin: shell.skinInstaller.addSkins,
                       ),
                       PreferencesPage.skinsOnline => SkinBrowserPage(
@@ -52,7 +52,12 @@ class PreferencesScreen extends StatelessWidget {
                         install: shell.skins.importArchive,
                       ),
                       PreferencesPage.visualization => VisPage(
-                        shell: shell,
+                        vis: shell.vis,
+                        source: PlayerVisSource(shell.player),
+                        onOpenStudio: shell.openVisStudio,
+                        onImport: shell.importVisPresets,
+                        onExport: shell.exportVisPreset,
+                        onRemove: shell.removeVisPreset,
                         active: page == candidate,
                       ),
                       PreferencesPage.video => VideoPage(
@@ -62,7 +67,9 @@ class PreferencesScreen extends StatelessWidget {
                         player: shell.player,
                       ),
                       PreferencesPage.systemTray => SystemTrayPage(
-                        shell: shell,
+                        tray: shell.systemTray,
+                        onModeChanged: shell.setTrayMode,
+                        onMiniPlayerChanged: shell.setTrayMiniPlayer,
                       ),
                       PreferencesPage.mediaLibrary => MediaLibraryPage(
                         changes: shell.libraryPreferencesChanged,
@@ -70,10 +77,15 @@ class PreferencesScreen extends StatelessWidget {
                         onChange: shell.changeLibraryViewSettings,
                       ),
                       PreferencesPage.mediaSources => LibraryPreferencesPage(
-                        shell: shell,
+                        sources: shell.sources,
+                        watchFolders: shell.watchFolders,
+                        onAddFolder: shell.libraryActions.addWatchFolder,
                       ),
                       PreferencesPage.notifications =>
-                        NotificationPreferencesPage(shell: shell),
+                        NotificationPreferencesPage(
+                          notifications: shell.notifications,
+                          sources: shell.sources,
+                        ),
                       PreferencesPage.updates => UpdatePreferencesPage(
                         updates: shell.updates,
                       ),

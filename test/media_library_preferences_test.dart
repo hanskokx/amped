@@ -1,5 +1,3 @@
-import "package:amped/src/features/preferences/screens/pages/library_preferences_page.dart";
-import "package:amped/src/features/preferences/screens/pages/media_library_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";

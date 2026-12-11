@@ -1,27 +1,40 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../../../../app/amped_shell.dart";
+import "../widgets/preferences_subpage_header.dart";
+import "../widgets/remote_source_card.dart";
+import "../widgets/remove_source_button.dart";
+import "../widgets/source_panel.dart";
+import "../widgets/source_type_picker.dart";
+import "source_form.dart";
 
 /// Preferences > Media Library > Media Sources: the folders, servers and
 /// online accounts in the Media Library's tree.
 class LibraryPreferencesPage extends StatelessWidget {
-  const LibraryPreferencesPage({required this.shell, super.key});
+  const LibraryPreferencesPage({
+    required this.sources,
+    required this.watchFolders,
+    required this.onAddFolder,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  final LibrarySourceManager sources;
+  final WatchFolders watchFolders;
+
+  /// Asks for a folder to add.
+  final VoidCallback onAddFolder;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: shell.watchFolders,
+    listenable: watchFolders,
     builder: (context, _) => RemoteSourcesView(
-      sources: shell.sources,
+      sources: sources,
       folders: LocalFolders(
-        paths: shell.watchFolders.folders,
-        onAdd: shell.libraryActions.addWatchFolder,
-        onRemove: shell.watchFolders.remove,
+        paths: watchFolders.folders,
+        onAdd: onAddFolder,
+        onRemove: watchFolders.remove,
       ),
     ),
   );

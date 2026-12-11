@@ -20,6 +20,8 @@ dependencies:
     path: ../amped_library
   amped_logging:
     path: ../amped_logging
+  amped_shared_ui:
+    path: ../amped_shared_ui
   amped_skin:
     path: ../amped_skin
   amped_storage:

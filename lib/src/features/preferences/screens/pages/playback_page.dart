@@ -1,8 +1,8 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../../../../player/player_state.dart";
-import "../../widgets/preferences_widgets.dart";
 
 /// Preferences > Playback: whether podcasts and audiobooks pick up where they
 /// were left off without asking.

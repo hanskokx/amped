@@ -53,6 +53,7 @@ import "playlist_persistence.dart";
 import "shell_classic_host.dart";
 import "shell_menu_bar.dart";
 import "shell_notifications_host.dart";
+import "shell_skins_host.dart";
 import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
@@ -209,6 +210,9 @@ class AmpedShell extends ChangeNotifier {
 
   /// What modern skins' controls act on.
   late final ShellWasabiHost wasabiHost = ShellWasabiHost(this);
+
+  /// What the skin pages of Preferences ask of the shell.
+  late final ShellSkinsHost skinsHost = ShellSkinsHost(this);
 
   /// The active modern skin's running scripts.
   WasabiScriptRuntime? _scripts;

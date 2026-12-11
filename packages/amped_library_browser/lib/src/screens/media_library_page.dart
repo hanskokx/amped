@@ -1,10 +1,10 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/foundation.dart" show ValueListenable;
 import "package:material_ui/material_ui.dart";
 
-import "../../widgets/preferences_widgets.dart";
+import "../classes/library_view_settings.dart";
+import "library_view.dart";
 
 /// Preferences > Media Library: how the library sorts and filters what it
 /// lists. The library remembers what is picked in it, and what is picked here
