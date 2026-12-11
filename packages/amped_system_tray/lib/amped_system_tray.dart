@@ -10,3 +10,4 @@ export "src/classes/tray_mode.dart";
 export "src/hosts/linux_tray_host.dart";
 export "src/hosts/system_tray_menu.dart";
 export "src/screens/system_tray_page.dart";
+export "src/services/tray_controller.dart";

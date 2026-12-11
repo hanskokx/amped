@@ -57,6 +57,7 @@ import "shell_library_menu_actions.dart";
 import "shell_menu_bar.dart";
 import "shell_notifications_host.dart";
 import "shell_skins_host.dart";
+import "shell_tray_host.dart";
 import "skin_installer.dart";
 import "startup_guard.dart";
 import "tag_actions.dart";
@@ -242,29 +243,33 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// The OS media session (Now Playing, media keys).
   @override
   late final NowPlaying nowPlaying;
-  SystemTrayMenu? _systemTrayMenu;
 
   /// How the user wants the system tray.
   late SystemTrayBloc systemTray;
 
-  TrayMode get _trayMode => systemTray.state.mode;
+  /// The tray icon, its menu, and the windows hidden to it.
+  late final TrayController tray = _createTray();
+
+  TrayController _createTray() {
+    final controller = TrayController(
+      bloc: systemTray,
+      host: ShellTrayHost(this, onChanged: _onPlayerChanged),
+      channel: ampedChannel,
+    );
+    controller.addListener(notifyListeners);
+    return controller;
+  }
 
   /// How the app uses the system tray, from Preferences > System Tray.
-  TrayMode get trayMode => _trayMode;
+  TrayMode get trayMode => tray.mode;
 
-  /// Whether the windows are hidden to the tray: the app runs on, with its
-  /// tray icon as the only way back.
-  bool _hiddenToTray = false;
   @override
-  bool get hiddenToTray => _hiddenToTray;
+  bool get hiddenToTray => tray.hidden;
 
   /// Whether the tray is in use, and so closing the main window hides the
-  /// windows rather than quitting. False when the user turned the tray off,
-  /// and when the system did not give an icon: nothing could bring the
-  /// windows back then.
+  /// windows rather than quitting.
   @override
-  bool get trayActive =>
-      _trayMode.usesTray && (_systemTrayMenu?.available ?? false);
+  bool get trayActive => tray.active;
 
   /// The playlist editor's keyboard navigation, while it is showing.
   @override
@@ -644,7 +649,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// The classic Video window shows while it is open, except under the
   /// fullscreen video, which it must not float over.
   bool _videoWindowShows() =>
-      !_hiddenToTray &&
+      !tray.hidden &&
       _hasOpenWindow(SkinWindow.video) &&
       !dialogManager.windows.containsKey(AmpedDialog.video);
 
@@ -786,156 +791,45 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     );
   }
 
-  Future<void> initializeSystemTrayMenu() async {
-    if (!Platform.isLinux && !Platform.isMacOS && !Platform.isWindows) return;
-    if (!_trayMode.usesTray || _systemTrayMenu != null || _startingTray) {
-      return;
-    }
-    _startingTray = true;
-    try {
-      // A Linux desktop may have no tray at all (GNOME without its
-      // extension): an icon made there is never seen.
-      final missing = Platform.isLinux && !await linuxTrayHostAvailable();
-      if (missing != _trayMissing) {
-        systemTray.add(SystemTrayMissingChanged(missing: missing));
-        notifyListeners();
-      }
-      // The mode may have changed while the bus was asked.
-      if (missing || !_trayMode.usesTray || _systemTrayMenu != null) return;
-      final menu = _systemTrayMenu = SystemTrayMenu();
-      await menu.initialize(AmpedMenus.dock(this), onActivate: openTrayPopup);
-      // The mode may have been turned off while the icon was being made.
-      if (!_trayMode.usesTray) {
-        menu.dispose();
-        _systemTrayMenu = null;
-        return;
-      }
-    } finally {
-      _startingTray = false;
-    }
-    await _applyDockIcon();
-    _onPlayerChanged();
-  }
+  Future<void> initializeSystemTrayMenu() => tray.initialize();
 
   /// The mini-player window that opens from the tray icon on Windows and
   /// Linux.
   @override
   final TrayPopup trayPopup = TrayPopup();
 
-  /// Opens or closes the tray popup.
-  void openTrayPopup() {
-    final card = AmpedMenus.miniPlayerCard(this);
-    if (card == null) return;
-    unawaited(trayPopup.toggle(height: TrayPopupView.heightFor(card)));
-  }
-
-  bool _startingTray = false;
-  bool get _trayMissing => systemTray.state.missing;
-
   /// Whether the desktop has no tray for the icon, though the user wants one.
-  bool get trayMissing => _trayMissing && _trayMode.usesTray;
+  bool get trayMissing => tray.missing;
 
-  /// Switches the tray mode, saving it. Turning the tray off, or switching
-  /// to a mode that cannot use it, brings the windows back first: the user
-  /// would have no way to reach them, and closing the main window quits
-  /// from then on.
-  Future<void> setTrayMode(TrayMode mode) async {
-    if (mode == _trayMode) return;
-    systemTray.add(SystemTrayModeChanged(mode));
-    await systemTray.stream.firstWhere((state) => state.mode == mode);
-    if (mode.usesTray) {
-      await initializeSystemTrayMenu();
-    } else {
-      showFromTray();
-      _systemTrayMenu?.dispose();
-      _systemTrayMenu = null;
-    }
-    if (!trayActive) showFromTray();
-    await _applyDockIcon();
-    _onPlayerChanged();
-    notifyListeners();
-  }
+  /// Switches the tray mode, saving it.
+  Future<void> setTrayMode(TrayMode mode) => tray.setMode(mode);
 
-  /// Whether the windows stay off the taskbar (Windows and Linux; macOS has
-  /// the Dock icon instead). Only while a tray icon is there to stand in.
-  bool get _skipTaskbar =>
-      !Platform.isMacOS && _trayMode.hidesDock && trayActive;
-
-  /// Shows or hides the Dock icon (macOS) to match the tray mode. It is only
-  /// hidden while a tray icon is there to stand in for it.
-  Future<void> _applyDockIcon() async {
-    if (!Platform.isMacOS) return;
-    try {
-      await ampedChannel.invokeMethod("setDockIconVisible", {
-        "visible": !(_trayMode.hidesDock && trayActive),
-      });
-    } on MissingPluginException {
-      // Before the runner has set up its channel.
-    }
-  }
-
-  /// Tells the macOS runner whether the windows are hidden to the tray, so a
-  /// click on the Dock icon brings them back.
-  Future<void> _tellRunnerHidden() async {
-    if (!Platform.isMacOS) return;
-    try {
-      await ampedChannel.invokeMethod("setHiddenToTray", {
-        "hidden": _hiddenToTray,
-      });
-    } on MissingPluginException {
-      // Before the runner has set up its channel.
-    }
-  }
+  /// Whether the windows stay off the taskbar while a tray icon stands in.
+  bool get _skipTaskbar => tray.skipTaskbar;
 
   /// Hides every window but the notifier, leaving the app running in the
   /// tray.
-  void hideToTray() {
-    if (_hiddenToTray || !trayActive) return;
-    _hiddenToTray = true;
-    unawaited(_tellRunnerHidden());
-    for (final window in dialogManager.windows.values) {
-      NativeWindow.of(window).hide();
-    }
-    _onPlayerChanged();
-    notifyListeners();
-  }
+  void hideToTray() => tray.hideToTray();
 
   /// Brings the windows back from the tray, with the main window in front.
   @override
-  void showFromTray() {
-    if (!_hiddenToTray) return;
-    _hiddenToTray = false;
-    unawaited(_tellRunnerHidden());
-    for (final window in dialogManager.windows.values) {
-      NativeWindow.of(window).show();
-    }
-    setOpen(SkinWindow.main, true);
-    _onPlayerChanged();
-    activateApplication();
-    notifyListeners();
-  }
+  void showFromTray() => tray.showFromTray();
 
   /// Hides the windows to the tray, or brings them back.
   @override
-  void toggleTrayWindows() => _hiddenToTray ? showFromTray() : hideToTray();
+  void toggleTrayWindows() => tray.toggleWindows();
 
   /// Brings the tray menu up to date with the shell.
   @override
-  void refreshSystemTrayMenu() =>
-      _systemTrayMenu?.refresh(AmpedMenus.dock(this));
+  void refreshSystemTrayMenu() => tray.refresh();
 
   /// What the tray menu's mini-player shows.
   @override
-  TrayMiniPlayerPrefs get trayMiniPlayer => systemTray.state.miniPlayer;
+  TrayMiniPlayerPrefs get trayMiniPlayer => tray.miniPlayer;
 
   /// Changes what the tray menu's mini-player shows and remembers it.
-  Future<void> setTrayMiniPlayer(TrayMiniPlayerPrefs value) async {
-    if (value == trayMiniPlayer) return;
-    systemTray.add(SystemTrayMiniPlayerChanged(value));
-    await systemTray.stream.firstWhere((state) => state.miniPlayer == value);
-    refreshSystemTrayMenu();
-    notifyListeners();
-  }
+  Future<void> setTrayMiniPlayer(TrayMiniPlayerPrefs value) =>
+      tray.setMiniPlayer(value);
 
   /// The cover of the current track, as the tray menu shows it.
   @override
@@ -947,27 +841,17 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     },
   );
 
-  String _trayKey = "";
-  int _trayElapsed = -1;
-
   /// Keeps the tray mini-player in step with playback: a new menu when what
   /// it shows changes, and only its progress readout every second.
   void _followPlayerInTray() {
-    final menu = _systemTrayMenu;
-    if (menu == null) return;
     final entry = player.playlist.currentEntry;
-    final key =
-        "${identityHashCode(entry)}|${entry?.playingTitle}|${entry?.artist}|"
-        "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|${player.repeatValue}|"
-        "${player.playlist.isEmpty}";
-    if (key != _trayKey) {
-      _trayKey = key;
-      _trayElapsed = player.elapsedSec;
-      refreshSystemTrayMenu();
-    } else if (player.elapsedSec != _trayElapsed) {
-      _trayElapsed = player.elapsedSec;
-      menu.refreshLive(AmpedMenus.miniPlayer(this));
-    }
+    tray.follow(
+      key:
+          "${identityHashCode(entry)}|${entry?.playingTitle}|${entry?.artist}|"
+          "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|${player.repeatValue}|"
+          "${player.playlist.isEmpty}",
+      elapsedSec: player.elapsedSec,
+    );
   }
 
   @override
@@ -979,7 +863,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     unawaited(_notificationChanges?.cancel());
     unawaited(notifications.close());
     visualization.dispose();
-    _systemTrayMenu?.dispose();
+    tray.dispose();
     player.removeListener(_onPlayerChanged);
     player.video?.removeListener(_fitVideoWindow);
     player.buffering.removeListener(_onBufferingChanged);
@@ -1310,7 +1194,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     if (eqOpen == _skinEqOpen) return;
     _skinEqOpen = eqOpen;
     if (eqOpen != null) player.setEqOpen(eqOpen);
-    _systemTrayMenu?.refresh(AmpedMenus.dock(this));
+    tray.refresh();
     unawaited(menuBar.sync());
   }
 
@@ -2409,7 +2293,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
       final open = window == SkinWindow.video
           ? _videoWindowShows()
           : _hasOpenWindow(window) &&
-                (!_hiddenToTray || window == SkinWindow.notifier);
+                (!tray.hidden || window == SkinWindow.notifier);
       if (open && !windowState.controllers.containsKey(window)) {
         _createWindow(window);
       } else if (windowState.controllers.containsKey(window) &&
@@ -2447,7 +2331,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
         ..setSkipTaskbar(_skipTaskbar);
     }
     _applyShapes();
-    _systemTrayMenu?.refresh(AmpedMenus.dock(this));
+    tray.refresh();
     unawaited(menuBar.sync());
   }
 

@@ -320,3 +320,16 @@ and dialog code still has to hand over, which is the work of the next slices.
 shade actions, the main menu, and the tray's show action. No class in `lib`
 names `AmpedShell` as a parameter type for these any more, and the tests'
 fakes implement `WindowsHost`, so no test fakes the whole shell.
+
+### The tray leaves the shell
+
+The tray's runtime was about 200 lines of `AmpedShell`: whether the icon is
+there, whether the windows are hidden to it, the menu kept in step with
+playback, and the Dock icon. It is now `TrayController` in `amped_system_tray`,
+a `ChangeNotifier` over the `SystemTrayBloc` (what the user wants) that owns
+the icon and the hidden state. It asks the app for the little it cannot do
+itself through `TrayControllerHost`: build the menus, open the popup, hide and
+show the windows. `ShellTrayHost` answers that from the shell. The shell keeps
+one-line delegates (`trayActive`, `showFromTray`, ...) so `MenuHost` and
+`WindowsHost` did not change; they will point at `tray` directly as those
+contracts shrink.
