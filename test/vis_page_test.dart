@@ -23,6 +23,18 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Like [settle], but keeps going until [done] holds, so a slow disk cannot
+/// make a test look at the page before the file write it waits on is over.
+Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+  await settle(tester);
+}
+
 /// The page alone, without the preview, which draws in an isolate of its own.
 Future<VisHost> showPage(WidgetTester tester) async {
   final temp = Directory.systemTemp.createTempSync("amped_vis_page");
@@ -163,7 +175,10 @@ void main() {
 
     // A new copy opens the group it is in.
     await tester.tap(find.text("Copy"));
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () => listed("$builtIn copy").evaluate().isNotEmpty,
+    );
     expect(listed("Mine"), findsOneWidget);
     expect(listed("$builtIn copy"), findsOneWidget);
 
