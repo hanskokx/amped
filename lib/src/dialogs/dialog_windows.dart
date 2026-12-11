@@ -1,31 +1,18 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
-import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
-import "package:amped_tags/amped_tags.dart";
-import "package:amped_updates/amped_updates.dart";
-import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
-import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../app/amped_shell.dart";
 import "../app/dialog_manager.dart";
-import "../app/fullscreen_video.dart";
 import "../app/library_content.dart";
 import "../common/amped_dialog.dart";
-import "../features/preferences/screens/preferences_screen.dart";
 import "../main_window/presets_window.dart";
-import "about_window.dart";
 import "artwork_page.dart";
-import "bug_report_page.dart";
 import "dialog_theme.dart";
-import "edit_metadata_page.dart";
-import "remote_login_page.dart";
-import "resume_page.dart";
-import "startup_recovery_page.dart";
 
 /// The contents of a native-framed dialog window.
 class DialogWindowContent extends StatelessWidget {
@@ -41,76 +28,9 @@ class DialogWindowContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    if (dialog == AmpedDialog.vis) {
-      return VisWindowContent(host: shell.vis, fullscreen: true);
-    }
-    if (dialog == AmpedDialog.video) {
-      return FullscreenVideo(shell: shell);
-    }
-    final Widget body = switch (dialog) {
-      AmpedDialog.presets ||
-      AmpedDialog.searchPlaylist ||
-      AmpedDialog.artwork => _SkinnedDialog(
-        shell: shell,
-        dialog: dialog,
-      ),
-      AmpedDialog.preferences => PreferencesScreen(shell: shell),
-      AmpedDialog.about => AboutWindow(
-        skin: shell.skin.wasabi,
-        host: shell.wasabiHost,
-      ),
-      AmpedDialog.vis || AmpedDialog.video => const SizedBox(),
-      AmpedDialog.visStudio => switch (shell.studio) {
-        final studio? => StudioView(
-          key: ObjectKey(studio),
-          controller: studio,
-        ),
-        null => const SizedBox(),
-      },
-      AmpedDialog.editMetadata => EditMetadataPage(
-        key: ObjectKey(shell.requests.editMetadataPaths),
-        paths: shell.requests.editMetadataPaths,
-        read: readAllFileTagsInBackground,
-        save: shell.tags.saveFileTags,
-        onClose: () => shell.dialogManager.close(AmpedDialog.editMetadata),
-      ),
-      AmpedDialog.remoteLogin => RemoteLoginPage(
-        key: ObjectKey(shell.requests.remoteLoginRequest),
-        request: shell.requests.remoteLoginRequest,
-        onAnswer: shell.requests.answerRemoteLogin,
-      ),
-      AmpedDialog.resume => ResumePage(
-        key: ObjectKey(shell.requests.resumeRequest),
-        title: shell.requests.resumeRequest?.title ?? "",
-        position: shell.requests.resumeRequest?.position ?? Duration.zero,
-        onAnswer: (resume) => shell.requests.answerResume(resume: resume),
-      ),
-      AmpedDialog.bugReport => BugReportPage(
-        opened: shell.requests.bugReportOpened,
-        onClose: () => shell.dialogManager.close(AmpedDialog.bugReport),
-      ),
-      AmpedDialog.startupRecovery => StartupRecoveryPage(
-        skin: shell.skins.skippedSkin?.name ?? "",
-        canReset: shell.skippedSkinHasSettings,
-        onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
-      ),
-      AmpedDialog.update => UpdatesFlow(
-        key: ObjectKey(shell.updates.state.release),
-        bloc: shell.updates,
-        onClose: shell.requests.closeUpdate,
-        onOpenLink: shell.requests.openLink,
-      ),
-      AmpedDialog.fileInfo => FileInfoFlow(
-        key: ValueKey(shell.requests.fileInfoPath),
-        path: shell.requests.fileInfoPath ?? "",
-        save: shell.tags.saveFileTags,
-        openImage: shell.tags.openArtworkImage,
-        storeImage: shell.covers.storeCover,
-        exportImage: shell.tags.saveArtworkAs,
-        onClose: shell.requests.closeFileInfo,
-        lookup: lookUpTags,
-      ),
-    };
+    final spec = shell.dialogRegistry.specOf(dialog);
+    final body = spec.body(shell, dialog);
+    if (!spec.themed) return body;
     return ListenableBuilder(
       listenable: Listenable.merge([
         shell,
@@ -159,8 +79,8 @@ class DialogWindowContent extends StatelessWidget {
 
 /// A skinned dialog in the skin's frame (`gen.bmp`), with the skin's colours,
 /// without the OS title bar.
-class _SkinnedDialog extends StatelessWidget {
-  const _SkinnedDialog({required this.shell, required this.dialog});
+class SkinnedDialog extends StatelessWidget {
+  const SkinnedDialog({required this.shell, required this.dialog, super.key});
 
   final AmpedShell shell;
   final AmpedDialog dialog;

@@ -12,6 +12,7 @@ import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../player/player_state.dart";
+import "dialog_registry.dart";
 import "file_actions.dart";
 
 /// The app's dialog windows: opening them, where they were left, and the
@@ -20,6 +21,7 @@ class DialogManager {
   DialogManager({
     required this.player,
     required this.localizations,
+    required this._registry,
     required this._files,
     required this._dock,
     required this._changed,
@@ -31,6 +33,7 @@ class DialogManager {
 
   final PlayerState player;
   final AppLocalizations localizations;
+  final DialogRegistry _registry;
   final FileActions _files;
   final DockManager<SkinWindow> _dock;
   final void Function() _changed;
@@ -205,23 +208,7 @@ class DialogManager {
               minWidth: dialog.minSize!.width,
               minHeight: dialog.minSize!.height,
             ),
-      title: switch (dialog) {
-        AmpedDialog.presets => localizations.ampedPresetsTitle,
-        AmpedDialog.searchPlaylist => localizations.jumpToFileTitle,
-        AmpedDialog.preferences => localizations.ampedPreferencesTitle,
-        AmpedDialog.about => localizations.aboutAmpedTitle,
-        AmpedDialog.vis => localizations.ampedVisualizationWindow,
-        AmpedDialog.video => localizations.ampedVideoWindow,
-        AmpedDialog.visStudio => localizations.visStudioTitle,
-        AmpedDialog.fileInfo => localizations.fileInfoTitle,
-        AmpedDialog.editMetadata => localizations.editMetadataTitle,
-        AmpedDialog.remoteLogin => localizations.remoteLoginTitle,
-        AmpedDialog.resume => localizations.resumeTitle,
-        AmpedDialog.bugReport => localizations.aboutReportBug,
-        AmpedDialog.update => localizations.updateTitle,
-        AmpedDialog.startupRecovery => localizations.startupRecoveryTitle,
-        AmpedDialog.artwork => localizations.artworkTitle,
-      },
+      title: _registry.titleOf(dialog, localizations),
       delegate: delegate,
     );
     delegate.controller = controller;

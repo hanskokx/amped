@@ -412,3 +412,17 @@ holds on a phone, and the icons of the main and sort menus. It reuses
 (adding files, saving a list, the skins and Preferences pages) through the
 pieces above and a few callbacks. Showing the items as sheets stays in the
 shell, which has the screen.
+
+## The dialog registry
+
+`DialogRegistry` (`lib/src/app/dialog_registry.dart`) holds what a dialog is
+beyond where its window goes: a `DialogSpec` with the window's title and its
+contents. `DialogManager` asks it for titles, and `DialogWindowContent` asks it
+for contents, so neither knows any dialog by name. The dialogs are registered
+in one place, `registerAmpedDialogs` (`lib/src/dialogs/dialog_specs.dart`),
+which the shell calls once. A test checks that every `AmpedDialog` has a spec.
+
+`AmpedDialog` stays as the key, and keeps the window geometry (size, whether it
+is skinned or resizable, its least size), which is data about the key and which
+the tests rely on. Making the key open-ended, so that a feature can add a
+dialog without touching the enum, is a later step.

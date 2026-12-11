@@ -27,6 +27,7 @@ import "package:shared_preferences/shared_preferences.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
+import "../dialogs/dialog_specs.dart";
 import "../dialogs/dialog_windows.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../features/preferences/preferences_navigation.dart";
@@ -40,6 +41,7 @@ import "amped_menus.dart";
 import "cover_art.dart";
 import "desktop_services.dart";
 import "dialog_manager.dart";
+import "dialog_registry.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
@@ -596,11 +598,21 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
     appLink: openAppLink,
   );
 
+  /// The dialogs the app can open.
+  late final DialogRegistry dialogRegistry = _registeredDialogs();
+
+  static DialogRegistry _registeredDialogs() {
+    final registry = DialogRegistry();
+    registerAmpedDialogs(registry);
+    return registry;
+  }
+
   /// The dialog windows.
   @override
   late final DialogManager dialogManager = DialogManager(
     player: player,
     localizations: localizations,
+    registry: dialogRegistry,
     files: files,
     dock: dock,
     changed: notifyListeners,
