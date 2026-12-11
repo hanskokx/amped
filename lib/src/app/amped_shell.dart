@@ -1,6 +1,5 @@
 import "dart:async";
 import "dart:io";
-import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
@@ -46,9 +45,9 @@ import "dialog_registry.dart";
 import "dialog_requests.dart";
 import "file_actions.dart";
 import "library_actions.dart";
-import "main_window_scale.dart";
 import "menu_host.dart";
 import "modern_host.dart";
+import "modern_layouts.dart";
 import "modern_scripts.dart";
 import "modern_video.dart";
 import "now_playing.dart";
@@ -252,6 +251,25 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   late final ShellSkinsHost skinsHost = ShellSkinsHost(this);
   late final ShellLibraryMenuActions libraryMenus = ShellLibraryMenuActions(
     this,
+  );
+
+  /// How the modern skins' windows follow their layouts.
+  late final ModernLayouts modernLayouts = ModernLayouts(
+    player: player,
+    windowState: windowState,
+    dock: dock,
+    geometry: geometry,
+    skinnedWindows: skinnedWindows,
+    skin: () => skin,
+    scripts: () => _scripts,
+    fitToAlbumArt: _fitToAlbumArt,
+    fitToVideo: _fitToModernVideo,
+    isShaded: isShaded,
+    toggleShade: _toggleShade,
+    scriptsChanged: _onScriptsChanged,
+    playerChanged: _onPlayerChanged,
+    scheduleSave: _scheduleSave,
+    changed: notifyListeners,
   );
 
   /// Starts and stops the active modern skin's scripts.
@@ -1067,85 +1085,8 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// A drag on a modern skin's resize handle: the layout and its window take
   /// [size] (layout pixels), which is remembered for the skin.
   @override
-  void resizeModern(String containerId, WasabiLayout layout, Size size) {
-    final current = skin;
-    if (current is! ModernSkin) return;
-    final container = current.data.container(containerId);
-    if (container == null) return;
-    final window = current.windowForContainer(container.id);
-    var snapped = window == null
-        ? size
-        : _snapModernSize(current, window, layout, size);
-    final area = window == null
-        ? null
-        : wasabiAlbumArtArea(current.data, layout);
-    if (area != null) {
-      final root = layout.root;
-      Size limit(String w, String h, double fallback) => Size(
-        (root.optInt(w) ?? fallback).toDouble(),
-        (root.optInt(h) ?? fallback).toDouble(),
-      );
-      snapped =
-          _fitToAlbumArt(
-            window!,
-            snapped,
-            Size(
-              layout.size.width - area.width,
-              layout.size.height - area.height,
-            ),
-            min: limit("minimum_w", "minimum_h", 16),
-            max: limit("maximum_w", "maximum_h", 8000),
-          ) ??
-          snapped;
-    }
-    if (window == SkinWindow.video) {
-      snapped = _fitToModernVideo(layout, snapped) ?? snapped;
-    }
-    // Never larger than the display it is on: dragging a corner past the
-    // screen's edge would leave a window nobody can reach the edges of.
-    if (window != null) {
-      final rect = dock.rectOf(window);
-      final shown = rect == null
-          ? null
-          : DockGeometry.workAreaFor(rect, NativeScreen.workAreas());
-      if (shown != null) {
-        final scale = windowState.scaleOf(window);
-        snapped = Size(
-          min(snapped.width, (shown.width / scale).floorToDouble()),
-          min(snapped.height, (shown.height / scale).floorToDouble()),
-        );
-      }
-    }
-    if (snapped == layout.size) return;
-    current.resizeLayout(container, layout, snapped);
-    _onScriptsChanged();
-    _scripts
-      ?..layoutResized(layout)
-      ..layoutUserResized(layout)
-      ..changed();
-    notifyListeners();
-  }
-
-  /// [size] (layout pixels), asked for by a drag on [window]'s resize
-  /// handle, with its moving edges snapped to the screen and the windows
-  /// next to it the way Wasabi's `resize.cpp` docks them, then kept within
-  /// the layout's minimum and maximum size.
-  Size _snapModernSize(
-    ModernSkin current,
-    SkinWindow window,
-    WasabiLayout layout,
-    Size size,
-  ) {
-    final scale = windowState.scaleOf(window);
-    final snapped =
-        dock.snapResize(
-          window,
-          size * scale,
-          invertSnap: HardwareKeyboard.instance.isShiftPressed,
-        ) /
-        scale;
-    return current.clampSize(layout, snapped);
-  }
+  void resizeModern(String containerId, WasabiLayout layout, Size size) =>
+      modernLayouts.resize(containerId, layout, size);
 
   /// The skin opened or closed its equalizer (through the menus, or the
   /// user clicking its drawer): the menus follow, and so does the equalizer
@@ -1211,63 +1152,14 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   /// Switches the modern container of [window] to its layout [name]; false
   /// when it has none of that name (the caller falls back to windowshade).
   @override
-  bool switchModernLayout(SkinWindow window, String? name) {
-    final container = skin.modern?.container(window);
-    final layout = name == null || container == null
-        ? null
-        : container.layout(name.trim());
-    if (container == null || layout == null) return false;
-    final before = skin.modern?.layout(window);
-    if (identical(before, layout)) return true;
-    skin.modern?.choose(container, layout);
-    // The player's shade flag follows, for the menus that show it.
-    final shadeLike = layout.id.toLowerCase().contains("shade");
-    if (shadeLike != isShaded(window)) _toggleShade(window);
-    _onScriptsChanged();
-    _onPlayerChanged();
-    skinnedWindows.applyLayoutFlags(window);
-    dock
-        .nativeWindowOf(window)
-        ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
-    if (before != null) {
-      _scripts?.layoutSwitched(container.id, before, layout);
-    }
-    notifyListeners();
-    return true;
-  }
+  bool switchModernLayout(SkinWindow window, String? name) =>
+      modernLayouts.switchLayout(window, name);
 
-  /// A drag on the main window's resize grip: the main window scales so its
-  /// bottom-right corner follows [corner] (relative to its top-left, in
-  /// logical pixels), keeping the skin's proportions. The other windows
-  /// keep their size; the ones docked to its edges move with them.
-  void scaleMainTo(Offset corner) {
-    final rect = dock.rectOf(SkinWindow.main);
-    if (rect == null) return;
-    final full =
-        skin.modern?.layout(SkinWindow.main)?.size ??
-        windowState.fullSize(SkinWindow.main);
-    final area = DockGeometry.workAreaFor(rect, NativeScreen.workAreas());
-    final limit = MainWindowScale.limitFor(full, area);
-    setMainScale(
-      MainWindowScale.fromCorner(
-        windowState.baseSize(SkinWindow.main),
-        corner,
-        limit: limit,
-      ),
-    );
-  }
+  /// A drag on the main window's resize grip scales the main window.
+  void scaleMainTo(Offset corner) => modernLayouts.scaleMainTo(corner);
 
   /// Gives the main window [scale], resizing it around its top-left corner.
-  void setMainScale(double scale) {
-    if (scale == windowState.mainScale) return;
-    windowState.mainScale = scale;
-    if (windowState.controllers.containsKey(SkinWindow.main)) {
-      dock.resize(SkinWindow.main, windowState.scaled(SkinWindow.main));
-      geometry.applyShapes();
-    }
-    _scheduleSave();
-    notifyListeners();
-  }
+  void setMainScale(double scale) => modernLayouts.setMainScale(scale);
 
   @override
   void setOpen(SkinWindow window, bool open) {
@@ -1341,28 +1233,7 @@ class AmpedShell extends ChangeNotifier implements WindowsHost {
   void toggleVideoFullscreen() => videoWindow.toggleFullscreen();
 
   @override
-  void toggleShade(SkinWindow window) {
-    final before = skin.modern?.layout(window);
-    // The shade toggle (a menu, a double click) overrides a layout a script
-    // chose.
-    final container = skin.modern?.container(window);
-    if (container != null) skin.modern?.unchoose(container);
-    _toggleShade(window);
-    // The skin's scripts hear of the layout it changed to.
-    final after = skin.modern?.layout(window);
-    if (before != null && after != null && !identical(before, after)) {
-      skinnedWindows.applyLayoutFlags(window);
-      dock
-          .nativeWindowOf(window)
-          ?.setAlwaysOnTop(skinnedWindows.staysOnTop(window));
-    }
-    if (before != null &&
-        after != null &&
-        container != null &&
-        !identical(before, after)) {
-      _scripts?.layoutSwitched(container.id, before, after);
-    }
-  }
+  void toggleShade(SkinWindow window) => modernLayouts.toggleShade(window);
 
   void _toggleShade(SkinWindow window) {
     switch (window) {

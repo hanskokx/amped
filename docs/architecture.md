@@ -464,3 +464,15 @@ skin follows, stay in the shell and are passed in as callbacks. The shell reads
 
 The layout code of the modern skins (`resizeModern`, `switchModernLayout` and
 the snapping and fitting they use) is the next piece to take out of the shell.
+
+## `ModernLayouts`
+
+`ModernLayouts` (`lib/src/app/modern_layouts.dart`) is how the windows of a
+modern skin follow their layouts: a drag on a resize handle (snapped to the
+screen and the windows beside it, kept within the layout's limits and to the
+shape of a cover or a video, and never larger than the display), switching to
+another layout, windowshade, and the scale of the main window. What it can't
+know, such as the cover's shape or the player's shade flag, it is given as
+callbacks. The shell keeps `resizeModern`, `switchModernLayout`,
+`toggleShade`, `scaleMainTo` and `setMainScale` as one-line delegates for
+`MenuHost` and the windows.
