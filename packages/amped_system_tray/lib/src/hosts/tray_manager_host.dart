@@ -261,6 +261,21 @@ class TrayManagerHost implements TrayHost {
       if (definition.checkable || definition.live) {
         _bindings.add(_Binding(itemPath, menuItem));
       }
+      final symbol = definition.symbol;
+      // Windows draws a symbol's picture where macOS would draw the symbol.
+      final bytes =
+          definition.icon ??
+          (Platform.isWindows && symbol != null
+              ? MenuSymbols.of(symbol)
+              : null);
+      if (bytes != null && !Platform.isMacOS) {
+        final picture = tray.Image.fromBase64(base64Encode(bytes));
+        if (picture != null) {
+          _itemImages.add(picture);
+          menuItem.icon = picture;
+        }
+      }
+
       if (definition.children.isNotEmpty) {
         final submenu = tray.Menu.create();
         if (submenu != null) {
@@ -276,28 +291,7 @@ class TrayManagerHost implements TrayHost {
         }
       });
       menu.addItem(menuItem);
-      // After the item is in the menu: Windows draws the picture only for an
-      // item that already belongs to one.
-      _setPicture(menuItem, definition);
     }
-  }
-
-  /// Puts the item's picture beside its label: the picture it came with, or on
-  /// Windows the drawing of its symbol, which macOS draws itself.
-  void _setPicture(tray.MenuItem menuItem, NativeMenuItem definition) {
-    if (Platform.isMacOS) return;
-    final symbol = definition.symbol;
-    final bytes =
-        definition.icon ??
-        (Platform.isWindows && symbol != null ? MenuSymbols.of(symbol) : null);
-    if (bytes == null) return;
-    final picture = tray.Image.fromBase64(base64Encode(bytes));
-    if (picture == null) {
-      _log("A menu picture did not load", level: Level.warning);
-      return;
-    }
-    _itemImages.add(picture);
-    menuItem.icon = picture;
   }
 
   /// Whether any check box of the menu is not as [items] say.
