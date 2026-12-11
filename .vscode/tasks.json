@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // The generated `*.mapper.dart` files are not committed. This makes them
+      // when they are missing or older than their sources, and does nothing
+      // otherwise, so it is cheap to run before every launch.
+      "label": "Generate code if needed",
+      "type": "shell",
+      "command": "dart run tool/generate.dart --if-needed",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true }
+    },
+    {
+      // After changing an event, a state or another `@MappableClass`.
+      "label": "Generate code",
+      "type": "shell",
+      "command": "dart run tool/generate.dart",
+      "problemMatcher": []
+    }
+  ]
+}

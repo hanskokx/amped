@@ -1,0 +1,37 @@
+{
+  // The app is one program for desktop and mobile; the device picked in the
+  // status bar decides which. Each launch first makes the generated code.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Amped",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "preLaunchTask": "Generate code if needed"
+    },
+    {
+      "name": "Amped (profile mode)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "profile",
+      "preLaunchTask": "Generate code if needed"
+    },
+    {
+      "name": "Amped (release mode)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "preLaunchTask": "Generate code if needed"
+    },
+    {
+      "name": "Amped (test driver)",
+      "request": "launch",
+      "type": "dart",
+      "program": "test_driver/app.dart",
+      "preLaunchTask": "Generate code if needed"
+    }
+  ]
+}
