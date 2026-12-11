@@ -209,8 +209,9 @@ void main() {
     final dir = Directory.systemTemp.createTempSync("library_view_test");
     addTearDown(() => dir.deleteSync(recursive: true));
     for (var i = 0; i < 60; i++) {
-      File("${dir.path}/t${i.toString().padLeft(2, "0")}.mp3")
-          .writeAsStringSync("x");
+      File(
+        "${dir.path}/t${i.toString().padLeft(2, "0")}.mp3",
+      ).writeAsStringSync("x");
     }
     await tester.runAsync(() => library.add([dir.path]));
     await tester.pumpWidget(host(library));

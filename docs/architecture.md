@@ -629,7 +629,15 @@ files: `skin_gate_test` (the bundled skins in `assets/`), `preset_store_test`
 `ios/` `Info.plist`). `skin_preview_test` builds `native/skin_preview` and stays
 too.
 
-Candidates for the next slices: `playlist` and `playlist_search_page`, the
-library browser views (`library_view`, `video_view`, `podcast_view`,
-`saved_playlists`, `media_library_*`), then the shell fakes in
-`modern_host_test`, `preferences_menu_items_test` and `modern_scripts_test`.
+Fourth slice: `playlist_test` into `amped_playlist` (dev dependency on
+`amped_tags`), and eight library browser tests (`library_view`, `video_view`,
+`podcast_view`, `saved_playlists`, `media_library_menu`,
+`media_library_preferences`, `audiobook_progress_fill`, `description_text`)
+into `amped_library_browser` (dev dependency on `amped_remote_sources`).
+`playlist_search_page_test` stays in the app: it needs the bundled skin archive
+in `assets/skins`.
+
+What is left in the app's `test/` is what needs the app: its player, shells,
+menus, windows and dialogs, its bundled assets and platform files. The next
+slice is the shell fakes in `modern_host_test`, `preferences_menu_items_test`
+and `modern_scripts_test`.
