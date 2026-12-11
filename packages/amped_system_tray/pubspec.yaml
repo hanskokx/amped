@@ -24,6 +24,7 @@ dependencies:
     path: ../amped_tray
   dart_mappable: ^4.8.0
   dbus: ^0.8.0
+  fluentui_system_icons: ^1.1.273
   flutter:
     sdk: flutter
   flutter_bloc: ^9.0.0
