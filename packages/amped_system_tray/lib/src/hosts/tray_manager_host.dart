@@ -261,8 +261,9 @@ class TrayManagerHost implements TrayHost {
       if (definition.checkable || definition.live) {
         _bindings.add(_Binding(itemPath, menuItem));
       }
+      tray.Menu? submenu;
       if (definition.children.isNotEmpty) {
-        final submenu = tray.Menu.create();
+        submenu = tray.Menu.create();
         if (submenu != null) {
           _menus.add(submenu);
           _addItems(submenu, definition.children, path: itemPath);
@@ -278,26 +279,33 @@ class TrayManagerHost implements TrayHost {
       menu.addItem(menuItem);
       // After the item is in the menu: Windows draws the picture only for an
       // item that already belongs to one.
-      _setPicture(menuItem, definition);
+      if (_setPicture(menuItem, definition) && submenu != null) {
+        // Windows looks an item up by its command id to draw its picture, and
+        // an item with a submenu has none. Attaching the submenu again puts
+        // the item back in the menu with the picture it has by now.
+        menuItem.submenu = submenu;
+      }
     }
   }
 
   /// Puts the item's picture beside its label: the picture it came with, or on
-  /// Windows the drawing of its symbol, which macOS draws itself.
-  void _setPicture(tray.MenuItem menuItem, NativeMenuItem definition) {
-    if (Platform.isMacOS) return;
+  /// Windows the drawing of its symbol, which macOS draws itself. Whether it
+  /// set one.
+  bool _setPicture(tray.MenuItem menuItem, NativeMenuItem definition) {
+    if (Platform.isMacOS) return false;
     final symbol = definition.symbol;
     final bytes =
         definition.icon ??
         (Platform.isWindows && symbol != null ? MenuSymbols.of(symbol) : null);
-    if (bytes == null) return;
+    if (bytes == null) return false;
     final picture = tray.Image.fromBase64(base64Encode(bytes));
     if (picture == null) {
       _log("A menu picture did not load", level: Level.warning);
-      return;
+      return false;
     }
     _itemImages.add(picture);
     menuItem.icon = picture;
+    return true;
   }
 
   /// Whether any check box of the menu is not as [items] say.
