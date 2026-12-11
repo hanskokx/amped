@@ -323,7 +323,23 @@ void main() {
     await expectLater(
       silent.ping(),
       throwsA(
-        isA<PlexException>().having((e) => e.message, "message", "HTTP 500"),
+        isA<PlexException>().having((e) => e.message, "message", "Oops"),
+      ),
+    );
+    final bare = PlexClient(server: await answering(400, ""), token: "secret");
+    await expectLater(
+      bare.ping(),
+      throwsA(
+        isA<PlexException>().having(
+          (e) => e.message,
+          "message",
+          allOf(
+            startsWith("The server answered 400 "),
+            contains("to /library/sections."),
+            // The token is in the query, which is never shown.
+            isNot(contains("secret")),
+          ),
+        ),
       ),
     );
   });

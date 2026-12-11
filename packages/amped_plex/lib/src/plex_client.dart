@@ -82,7 +82,7 @@ class PlexClient {
       }
       if (response.statusCode != 200) {
         throw PlexException(
-          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+          await failureOf(response, path: path),
         );
       }
       return await response.transform(utf8.decoder).join();

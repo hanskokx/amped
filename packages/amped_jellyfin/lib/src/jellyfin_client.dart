@@ -122,7 +122,7 @@ class JellyfinClient {
       }
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw JellyfinException(
-          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+          await failureOf(response),
         );
       }
       final text = await response.transform(utf8.decoder).join();

@@ -85,6 +85,10 @@ class ShellMenuBar {
         shell.navigator.open(AppDestination.preferences);
       case "about":
         shell.navigator.open(AppDestination.about);
+      case "reportBug":
+        await shell.requests.reportBug(
+          locale: shell.localizations.localeName,
+        );
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
         if (shell.holdQuit()) return false;
@@ -134,6 +138,7 @@ class ShellMenuBar {
             "doubleSizeMode": shell.localizations.doubleSizeMode,
             "quit": shell.localizations.quit,
             "ampedTagline": shell.localizations.ampedTagline,
+            "aboutReportBug": shell.localizations.aboutReportBug,
             "macAboutMenu": shell.localizations.macAboutMenu,
             "macHideMenu": shell.localizations.macHideMenu,
             "macQuitMenu": shell.localizations.macQuitMenu,

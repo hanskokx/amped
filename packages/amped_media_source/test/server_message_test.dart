@@ -39,12 +39,59 @@ void main() {
       expect(serverMessage("  Unauthorized \n"), "Unauthorized");
     });
 
+    test("is the words of a short error page, such as a proxy's", () {
+      expect(
+        serverMessage(
+          "<html>\n<head><title>400 Bad Request</title></head>\n<body>\n"
+          "<center><h1>400 Bad Request</h1></center>\n"
+          "<center>The plain HTTP request was sent to HTTPS port</center>\n"
+          "<hr><center>nginx</center>\n</body>\n</html>",
+        ),
+        "400 Bad Request The plain HTTP request was sent to HTTPS port nginx",
+      );
+    });
+
+    test("is nothing for a whole page", () {
+      expect(serverMessage("<html>${"words " * 400}</html>"), isNull);
+    });
+
     test("is nothing when it said nothing readable", () {
       expect(serverMessage(""), isNull);
-      expect(serverMessage("<html><body>Oops</body></html>"), isNull);
+      expect(serverMessage("<html></html>"), isNull);
       expect(serverMessage("x" * 400), isNull);
       expect(serverMessage('{"status": 500}'), isNull);
       expect(serverMessage("{not json"), isNull);
+    });
+  });
+
+  group("what the user is told of a failed answer", () {
+    test("is the server's own message when it gave one", () {
+      expect(
+        failureText(500, "Internal Server Error", "Disk full."),
+        "Disk full.",
+      );
+    });
+
+    test("names the status and what usually causes it", () {
+      expect(
+        failureText(400, "Bad Request", null),
+        startsWith("The server answered 400 Bad Request. Check the address"),
+      );
+      expect(
+        failureText(404, "Not Found", null),
+        "The server answered 404 Not Found. Check the address; nothing is there.",
+      );
+      expect(
+        failureText(502, "Bad Gateway", null),
+        "The server answered 502 Bad Gateway. The server has a problem; try again later.",
+      );
+      expect(failureText(418, null, null), "The server answered 418.");
+      expect(
+        failureText(400, "Bad Request", null, path: "/library/sections/1/all"),
+        startsWith(
+          "The server answered 400 Bad Request to /library/sections/1/all.",
+        ),
+      );
     });
   });
 

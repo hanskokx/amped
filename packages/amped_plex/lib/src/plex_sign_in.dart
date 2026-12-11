@@ -62,7 +62,11 @@ class PlexSignIn {
       }
       if (response.statusCode >= 400) {
         throw PlexException(
-          serverMessage(text) ?? "plex.tv answered HTTP ${response.statusCode}",
+          failureText(
+            response.statusCode,
+            response.reasonPhrase,
+            serverMessage(text),
+          ),
         );
       }
       final decoded = jsonDecode(text);

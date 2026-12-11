@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] When a media server refuses a request without saying why, Amped now says
+  which request it was and what usually causes it, such as a wrong address or a
+  reverse proxy, instead of a bare "HTTP 400". A server's own error page is read
+  for its words too.
+- [macos] The About window has a Report a bug button again.
 - [all] A source whose sign-in was refused now has a "Sign in again" button in the
   Media Library on the desktop too, and it opens the same form on both: a Plex
   source signs in again in the browser and can present as a Plex Home user, with

@@ -185,7 +185,8 @@ void main() {
         isA<SubsonicException>().having(
           (e) => e.message,
           "message",
-          "HTTP 500",
+          "The server answered 500 Internal Server Error. "
+              "The server has a problem; try again later.",
         ),
       ),
     );

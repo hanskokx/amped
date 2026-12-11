@@ -103,7 +103,7 @@ class SubsonicClient {
       }
       if (response.statusCode != 200) {
         throw SubsonicException(
-          await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+          await failureOf(response),
         );
       }
       final text = await response.transform(utf8.decoder).join();

@@ -206,7 +206,8 @@ void main() {
         isA<JellyfinException>().having(
           (e) => e.message,
           "message",
-          "HTTP 502",
+          "The server answered 502 Bad Gateway. "
+              "The server has a problem; try again later.",
         ),
       ),
     );

@@ -66,6 +66,12 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
         copyrightLine(), font: .systemFont(ofSize: 11),
         color: .secondaryLabelColor),
     ]
+    if let report = nativeMenuLabels["aboutReportBug"], !report.isEmpty {
+      let button = NSButton(title: report, target: self, action: #selector(reportBug(_:)))
+      button.bezelStyle = .rounded
+      button.controlSize = .small
+      views.append(button)
+    }
     let stack = NSStackView(views: views)
     stack.orientation = .vertical
     stack.alignment = .centerX
@@ -93,6 +99,11 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     aboutWindow = window
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
+  }
+
+  /// The About window's Report a bug button: Dart opens the issue page.
+  @objc func reportBug(_ sender: Any?) {
+    send("reportBug")
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -145,7 +145,7 @@ Future<String> fetchText(
     }
     if (response.statusCode != 200) {
       throw PodcastException(
-        await readServerMessage(response) ?? "HTTP ${response.statusCode}",
+        await failureOf(response),
       );
     }
     return await response.transform(utf8.decoder).join();
@@ -185,7 +185,11 @@ Future<String> sendJson(
     }
     if (response.statusCode >= 300) {
       throw PodcastException(
-        serverMessage(answer) ?? "HTTP ${response.statusCode}",
+        failureText(
+          response.statusCode,
+          response.reasonPhrase,
+          serverMessage(answer),
+        ),
       );
     }
     return answer;
