@@ -4,11 +4,33 @@ part of "library_view.dart";
 /// Library window besides what they are given: how it is set up, what is
 /// picked, and the covers and panels it draws for them.
 abstract interface class _LayoutHost {
+  LibraryView get view;
   PlEditConfig get colors;
   ClassicSkinData? get skin;
   AppLocalizations get localizations;
   bool get sourcesOnTop;
   void Function(List<String> paths) get onContextMenu;
+
+  /// Runs a change to the window's state and draws again.
+  void update(VoidCallback change);
+
+  /// The paths of the tracks listed, in order, which the arrow keys move
+  /// through.
+  List<String> get navPaths;
+  set navPaths(List<String> paths);
+
+  /// How a saved playlist scrolls.
+  ScrollController get playlistScroll;
+
+  /// Opens the menu of the track at [path] among [paths].
+  void trackMenu(
+    String path,
+    List<String> paths, [
+    void Function(List<String> picked)? show,
+  ]);
+
+  /// The rows of the play statistics list [list].
+  List<PlayRow> statRows(PlayList list);
 
   _Picks get picks;
   _Panels get panels;
@@ -79,6 +101,8 @@ class _StateHost implements _LayoutHost {
   final _LibraryViewState _state;
 
   @override
+  LibraryView get view => _state.widget;
+  @override
   PlEditConfig get colors => _state.widget.colors;
   @override
   ClassicSkinData? get skin => _state.widget.skin;
@@ -89,6 +113,23 @@ class _StateHost implements _LayoutHost {
   @override
   void Function(List<String> paths) get onContextMenu =>
       _state.widget.onContextMenu;
+
+  @override
+  void update(VoidCallback change) => _state._update(change);
+  @override
+  List<String> get navPaths => _state._navPaths;
+  @override
+  set navPaths(List<String> paths) => _state._navPaths = paths;
+  @override
+  ScrollController get playlistScroll => _state._playlistScroll;
+  @override
+  void trackMenu(
+    String path,
+    List<String> paths, [
+    void Function(List<String> picked)? show,
+  ]) => _state._trackMenu(path, paths, show);
+  @override
+  List<PlayRow> statRows(PlayList list) => _state._statRows(list);
 
   @override
   _Picks get picks => _state._picks;

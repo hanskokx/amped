@@ -1029,14 +1029,12 @@ class _LibraryViewState extends State<LibraryView> {
                   }
 
                   if (playlist != null) {
-                    return _playlistBody(
-                      context,
-                      playlist: playlist,
-                      frame: frame,
+                    return frame(
+                      _PlaylistBody(host: _host, playlist: playlist),
                     );
                   }
                   if (source?.playList case final list?) {
-                    return _statsBody(context, list: list, frame: frame);
+                    return frame(_StatsBody(host: _host, list: list));
                   }
                   if (browsed == null) {
                     return frame(

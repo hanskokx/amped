@@ -217,10 +217,12 @@ table, chrome, columns and layouts). What the user is doing in the window
 tied to the widget tree. What is picked lives in `_Picks`, the panels and their
 scrolling in `_Panels`, and the pane bodies, covers, sorting and key handling
 are extensions in parts of the same file. The drill-down, browser, split and
-cover layouts are widgets of their own (`_DrillLayout` and the like) that ask
-the window for what they need through `_LayoutHost`. Turning the remaining
-methods (`_musicPanes`, `_compactMusic`, the search row) into widgets, and the
-parts into public ones, is the remaining work here.
+cover layouts, the saved playlist and the statistics lists are widgets of their
+own (`_DrillLayout`, `_PlaylistBody` and the like) that ask the window for what
+they need through `_LayoutHost`. The podcast and music bodies are still
+methods: they lean on about forty members of the state (sorting, columns,
+layouts), so they wait for that to move into a model of its own, as the picks
+and panels did. Making the parts public comes after.
 
 ## Eighth to tenth features: video cast, system tray, playlist
 
@@ -596,7 +598,7 @@ unit tests only.
 ### Still open
 
 - Tests that belong to `amped_library` still sit in the app's `test/`.
-- `_LibraryViewState` is about 900 lines; `_musicPanes` (about 230 lines) and the compact, search and details parts of the music body are still methods, and the layouts reach the window through `_LayoutHost`.
+- `_LibraryViewState` is about 900 lines; `_musicPanes` (about 230 lines), the compact, search and details parts of the music body and the podcast body are still methods; the sort, column and layout settings they lean on have to move into a model first. The widgets reach the window through `_LayoutHost`.
 - `MenuHost` and `WindowsHost` still list shell members.
 - `AmpedDialog` is an enum, not an open key.
 - The other mobile pages (skins, sources, visualizer, file info) still use the
