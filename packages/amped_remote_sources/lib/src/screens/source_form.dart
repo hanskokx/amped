@@ -54,6 +54,10 @@ class SourceForm extends StatefulWidget {
 }
 
 class _SourceFormState extends State<SourceForm> {
+  /// The window's width on a desktop, a readable column on a phone or tablet
+  /// (which has no back arrow of its own here).
+  double get _width => widget.showBack ? double.infinity : maxContentWidth;
+
   late final TextEditingController _name = TextEditingController(
     text: widget.editing?.name ?? "",
   );
@@ -276,6 +280,7 @@ class _SourceFormState extends State<SourceForm> {
       child: Column(
         children: [
           ContentWidth(
+            maxWidth: _width,
             child: PreferencesSubpageHeader(
               title: editing == null
                   ? localizations.libraryAddSourceTitle(
@@ -291,6 +296,7 @@ class _SourceFormState extends State<SourceForm> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: ContentWidth(
+                maxWidth: _width,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -317,7 +323,7 @@ class _SourceFormState extends State<SourceForm> {
             ),
           ),
           const Divider(height: 1),
-          ContentWidth(child: _footer(context)),
+          ContentWidth(maxWidth: _width, child: _footer(context)),
         ],
       ),
     );

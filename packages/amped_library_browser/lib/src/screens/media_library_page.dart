@@ -142,6 +142,8 @@ class MediaLibraryPage extends StatelessWidget {
       ];
 
       return ContentWidthList(
+        // A page of the desktop's Preferences, which fill the window.
+        maxWidth: double.infinity,
         padding: const EdgeInsets.all(12),
         builder: (padding) => ListView(
           padding: padding,

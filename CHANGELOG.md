@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [linux] On GNOME, where a click on the tray icon opens the menu, the
+  mini-player is in the tray menu: the track, play or pause, previous, next,
+  shuffle and repeat.
 - [desktop] Preferences shows a picture beside each page in its list, and the
   Media Sources page lays out the kinds of source in even rows, with the local
   folder looking like the others and no line about "no remote sources" when

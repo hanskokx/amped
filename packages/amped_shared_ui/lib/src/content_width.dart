@@ -36,8 +36,12 @@ class ContentWidthList extends StatelessWidget {
   const ContentWidthList({
     required this.builder,
     this.padding = EdgeInsets.zero,
+    this.maxWidth = maxContentWidth,
     super.key,
   });
+
+  /// How wide the rows get; [double.infinity] lets them fill the list.
+  final double maxWidth;
 
   final EdgeInsets padding;
   final Widget Function(EdgeInsets padding) builder;
@@ -49,7 +53,9 @@ class ContentWidthList extends StatelessWidget {
     top: false,
     child: LayoutBuilder(
       builder: (context, box) {
-        final margin = max(0.0, (box.maxWidth - maxContentWidth) / 2);
+        final margin = maxWidth.isInfinite
+            ? 0.0
+            : max(0.0, (box.maxWidth - maxWidth) / 2);
         return builder(padding + EdgeInsets.symmetric(horizontal: margin));
       },
     ),

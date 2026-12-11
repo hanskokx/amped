@@ -219,6 +219,10 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     );
   }
 
+  /// How wide the page's contents get: the window's width on a desktop, a
+  /// readable column on a phone or tablet.
+  double get _width => widget.handheld ? maxContentWidth : double.infinity;
+
   /// The kinds of source on this device to pick from, before the remote ones.
   List<Widget> _choices(BuildContext context) {
     final folders = widget.folders;
@@ -243,6 +247,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     return Column(
       children: [
         ContentWidth(
+          maxWidth: _width,
           child: PreferencesSubpageHeader(
             title: AppLocalizations.of(context).libraryChooseSourceType,
             onBack: _showList,
@@ -251,6 +256,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
         ),
         Expanded(
           child: ContentWidthList(
+            maxWidth: _width,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             builder: (padding) => ListView(
               padding: padding,
@@ -281,6 +287,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     return ContentWidthList(
+      maxWidth: _width,
       padding: const EdgeInsets.all(12),
       builder: (padding) => ListView(
         padding: padding,
@@ -392,6 +399,7 @@ class _LocalFolderView extends StatelessWidget {
     return Column(
       children: [
         ContentWidth(
+          maxWidth: showBack ? double.infinity : maxContentWidth,
           child: PreferencesSubpageHeader(
             title: _folderName(path),
             leading: const Icon(Icons.folder, size: 32),
@@ -403,6 +411,7 @@ class _LocalFolderView extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: ContentWidth(
+              maxWidth: showBack ? double.infinity : maxContentWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

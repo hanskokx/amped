@@ -24,6 +24,10 @@ class TrayPopup extends ChangeNotifier {
   /// API on (macOS shows the card in the menu itself).
   bool get available => !Platform.isMacOS && windowingEnabled;
 
+  /// Whether a click on the tray icon can reach the popup. Where the panel
+  /// opens the menu on a click instead (GNOME's), the menu holds the player.
+  bool get reachable => available && (!Platform.isLinux || _isKde);
+
   /// Wayland leaves where a window goes to the compositor, so the popup can
   /// only open beside the tray icon where the compositor can be asked to
   /// move it: KDE's, through a KWin script. Elsewhere it opens wherever the

@@ -444,9 +444,14 @@ abstract final class AmpedMenus {
   /// menu can hold a view; the popup that opens on a click shows it
   /// elsewhere, and text rows stand in where there is none.
   static List<NativeMenuItem> miniPlayer(TrayMenus shell) {
-    if (!Platform.isMacOS && shell.trayPopup.available) return const [];
+    if (!Platform.isMacOS && shell.trayPopup.reachable) return const [];
     return _miniPlayerItems(shell, asCard: Platform.isMacOS);
   }
+
+  /// Whether the menu's own mini-player can show the track's progress: a
+  /// panel that exports the menu to the desktop (Linux) is told of a new menu,
+  /// not of a label that changes every second.
+  static bool get _menuShowsProgress => !Platform.isLinux;
 
   /// What the tray popup shows, or null with the mini-player turned off.
   static NativePlayerCard? miniPlayerCard(TrayMenus shell) =>
@@ -487,7 +492,7 @@ abstract final class AmpedMenus {
       repeatMode: player.repeatValue,
       elapsedSec: player.elapsedSec,
       durationSec: entry?.duration?.inSeconds,
-      showProgress: options.progress,
+      showProgress: options.progress && (asCard || _menuShowsProgress),
       showArtwork: options.artwork,
       asCard: asCard,
       accent: shell.skinAccent,
