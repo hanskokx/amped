@@ -14,7 +14,7 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## Unreleased
+## 0.4.1
 
 - [macos] The downloadable build opens again. It was signed without a team yet
   asked for the keychain entitlement, so macOS refused to launch it. Saved
