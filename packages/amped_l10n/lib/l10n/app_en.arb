@@ -2768,6 +2768,14 @@
   "@newEpisodeNotifications": {
     "description": "Heading of the notification settings for newly added podcast episodes."
   },
+  "newEpisodeNotificationsHint": "What happens when a new episode of a podcast has been found.",
+  "@newEpisodeNotificationsHint": {
+    "description": "Explains the notification settings for newly found podcast episodes."
+  },
+  "newEpisodeNotificationsToggle": "Notify me when new podcast episodes are found",
+  "@newEpisodeNotificationsToggle": {
+    "description": "Label of the setting for whether to notify the user when podcast episodes are found."
+  },
   "newEpisodeClickAction": "When you click the notification",
   "@newEpisodeClickAction": {
     "description": "Label of the setting for what clicking the notification of new podcast episodes does."

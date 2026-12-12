@@ -53,13 +53,26 @@ class SkinsOverviewPage extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Text(localizations.skins, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(localizations.skinsSummary(host.skins.active.name)),
-          const SizedBox(height: 8),
-          Text(
-            localizations.skinsSummaryHint,
-            style: theme.textTheme.bodySmall,
+          PreferencesGroup(
+            icon: Icons.palette_outlined,
+            title: localizations.skins,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    localizations.skinsSummary(host.skins.active.name),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    localizations.skinsSummaryHint,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -229,47 +242,55 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Text(
-                localizations.skinsInstalled,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            TabBar(
-              controller: _tabs,
-              tabs: [
-                Tab(text: localizations.skins),
-                Tab(
-                  child: Text(
-                    localizations.modernSettings,
-                    style: controller == null
-                        ? TextStyle(color: theme.disabledColor)
-                        : null,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: PreferencesGroup(
+                  icon: Icons.inventory_2_outlined,
+                  title: localizations.skinsInstalled,
+                  expandChild: true,
+                  child: Column(
+                    children: [
+                      TabBar(
+                        controller: _tabs,
+                        tabs: [
+                          Tab(text: localizations.skins),
+                          Tab(
+                            child: Text(
+                              localizations.modernSettings,
+                              style: controller == null
+                                  ? TextStyle(color: theme.disabledColor)
+                                  : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          controller: _tabs,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            SkinListTab(
+                              host: host,
+                              selected: selected,
+                              controller: controller,
+                              onPick: (info) =>
+                                  setState(() => _picked = info.name),
+                              onAddSkin: widget.onAddSkin,
+                            ),
+                            controller == null
+                                ? const SizedBox.shrink()
+                                : ModernSettingsTab(
+                                    host: host,
+                                    selected: selected,
+                                    controller: controller,
+                                  ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabs,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  SkinListTab(
-                    host: host,
-                    selected: selected,
-                    controller: controller,
-                    onPick: (info) => setState(() => _picked = info.name),
-                    onAddSkin: widget.onAddSkin,
-                  ),
-                  controller == null
-                      ? const SizedBox.shrink()
-                      : ModernSettingsTab(
-                          host: host,
-                          selected: selected,
-                          controller: controller,
-                        ),
-                ],
               ),
             ),
             const Divider(height: 1),

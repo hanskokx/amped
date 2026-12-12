@@ -59,6 +59,7 @@ class PreferencesGroup extends StatelessWidget {
     required this.title,
     required this.child,
     this.hint,
+    this.expandChild = false,
     super.key,
   });
 
@@ -66,6 +67,7 @@ class PreferencesGroup extends StatelessWidget {
   final String title;
   final Widget child;
   final String? hint;
+  final bool expandChild;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -73,7 +75,10 @@ class PreferencesGroup extends StatelessWidget {
     children: [
       PrefsHeading(icon: icon, text: title, hint: hint, section: true),
       const SizedBox(height: 8),
-      Card(margin: EdgeInsets.zero, child: child),
+      if (expandChild)
+        Expanded(child: Card(margin: EdgeInsets.zero, child: child))
+      else
+        Card(margin: EdgeInsets.zero, child: child),
     ],
   );
 }

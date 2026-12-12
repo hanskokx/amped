@@ -2291,6 +2291,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newEpisodeNotifications => 'New episodes';
 
   @override
+  String get newEpisodeNotificationsHint =>
+      'What happens when a new episode of a podcast has been found.';
+
+  @override
+  String get newEpisodeNotificationsToggle =>
+      'Notify me when new podcast episodes are found';
+
+  @override
   String get newEpisodeClickAction => 'When you click the notification';
 
   @override
