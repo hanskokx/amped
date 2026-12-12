@@ -21,6 +21,7 @@ class FileInfoFlow extends StatelessWidget {
     required this.save,
     required this.openImage,
     required this.onClose,
+    this.canEdit = true,
     this.exportImage,
     this.storeImage,
     this.lookup,
@@ -33,6 +34,9 @@ class FileInfoFlow extends StatelessWidget {
 
   /// The file to show.
   final String path;
+
+  /// Whether this file's metadata and embedded artwork can be edited.
+  final bool canEdit;
 
   /// Writes the changes the user made.
   final FileInfoSaver save;
@@ -79,7 +83,12 @@ class FileInfoFlow extends StatelessWidget {
         storeImage: storeImage,
       ),
     )..add(const FileInfoStarted()),
-    child: FileInfoScreen(path: path, lookup: lookup, onClose: onClose),
+    child: FileInfoScreen(
+      path: path,
+      lookup: lookup,
+      canEdit: canEdit,
+      onClose: onClose,
+    ),
   );
 }
 
