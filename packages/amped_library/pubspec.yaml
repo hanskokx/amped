@@ -39,7 +39,6 @@ dependencies:
   audio_metadata_reader: ^1.8.1
   flutter:
     sdk: flutter
-  flutter_secure_storage: ^11.2.0
   material_ui: ^1.0.0
   smb_connect: ^0.0.9
   sqlite3: ^3.9.1

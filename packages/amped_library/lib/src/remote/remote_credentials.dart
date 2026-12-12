@@ -1,8 +1,8 @@
 import "dart:convert";
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 export "package:amped_media_source/amped_media_source.dart"
     show RemoteAuthException;
@@ -57,28 +57,17 @@ abstract class RemoteCredentialStore {
 /// Keeps them in the system's secure storage: the Keychain on macOS, the
 /// Credential Manager on Windows, the Secret Service (libsecret) on Linux.
 class SecureCredentialStore implements RemoteCredentialStore {
-  SecureCredentialStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            // Readable after the first unlock, so a refresh the system runs
-            // in the background, with the phone locked, can still sign in.
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock,
-            ),
-            // The app isn't sandboxed, so it uses the login keychain
-            // rather than one that needs a signed keychain group.
-            mOptions: MacOsOptions(usesDataProtectionKeychain: true),
-          );
+  SecureCredentialStore({SecureStore? storage})
+    : _storage = storage ?? SystemSecureStore();
 
-  final FlutterSecureStorage _storage;
+  final SecureStore _storage;
 
   static String _key(String server) => "amped.remote.$server";
 
   @override
   Future<RemoteLogin?> read(String server) async {
     try {
-      final text = await _storage.read(key: _key(server));
+      final text = await _storage.read(_key(server));
       if (text == null) return null;
       final json = jsonDecode(text) as Map<String, dynamic>;
       return RemoteLogin(json["user"] as String, json["password"] as String);
@@ -97,8 +86,8 @@ class SecureCredentialStore implements RemoteCredentialStore {
   Future<void> write(String server, RemoteLogin login) async {
     try {
       await _storage.write(
-        key: _key(server),
-        value: jsonEncode({"user": login.user, "password": login.password}),
+        _key(server),
+        jsonEncode({"user": login.user, "password": login.password}),
       );
     } on Object catch (error) {
       Arcane.log(
@@ -113,7 +102,7 @@ class SecureCredentialStore implements RemoteCredentialStore {
   @override
   Future<void> delete(String server) async {
     try {
-      await _storage.delete(key: _key(server));
+      await _storage.delete(_key(server));
     } on Object catch (error) {
       Arcane.log(
         "Could not forget the login",

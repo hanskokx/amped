@@ -1,4 +1,5 @@
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -36,5 +37,53 @@ void main() {
       await store.delete("k");
       expect(await store.read("k"), isNull);
     });
+    test("falls back when the keychain group is missing", () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final store = SystemSecureStore(
+        storage: _Refusing(),
+        fallback: const FlutterSecureStorage(),
+      );
+
+      await store.write("k", "v");
+      expect(await store.read("k"), "v");
+    });
+
+    test("rethrows other errors", () async {
+      final store = SystemSecureStore(
+        storage: _Refusing(code: "other"),
+        fallback: const FlutterSecureStorage(),
+      );
+
+      expect(store.read("k"), throwsA(isA<PlatformException>()));
+    });
   });
+}
+
+class _Refusing extends FlutterSecureStorage {
+  _Refusing({this.code = SystemSecureStore.missingEntitlement});
+
+  final String code;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw PlatformException(code: code);
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw PlatformException(code: code);
 }
