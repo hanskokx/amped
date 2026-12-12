@@ -99,11 +99,27 @@ void main() {
       ["Above", "Beyond"],
     );
     expect(
-      library.albums(artist: "Guest", parseCollaborators: true),
+      library.albums(artist: "Guest & Duo", parseCollaborators: true),
       ["Collaboration"],
     );
     expect(
-      library.search(artist: "Guest", parseCollaborators: true),
+      library.search(artist: "Guest & Duo", parseCollaborators: true),
+      hasLength(1),
+    );
+    expect(
+      library.albums(
+        artist: "Guest",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
+      ["Collaboration"],
+    );
+    expect(
+      library.search(
+        artist: "Guest",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
       hasLength(1),
     );
     expect(
