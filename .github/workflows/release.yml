@@ -14,7 +14,7 @@ on:
         description: Google Play track (none skips Google Play)
         type: choice
         options: [internal, alpha, beta, production, none]
-        default: internal
+        default: none
       play_draft:
         description: Leave the Google Play release as a draft
         type: boolean
