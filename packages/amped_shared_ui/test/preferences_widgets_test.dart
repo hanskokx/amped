@@ -51,6 +51,24 @@ void main() {
     expect(tester.getSize(find.byIcon(Icons.tune)).width, 20);
   });
 
+  testWidgets("PreferencesGroup puts its heading above its card", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const PreferencesGroup(
+          icon: Icons.tune,
+          title: "Playback",
+          child: Text("Resume"),
+        ),
+      ),
+    );
+
+    expect(find.text("Playback"), findsOneWidget);
+    expect(find.text("Resume"), findsOneWidget);
+    expect(find.byType(Card), findsOneWidget);
+  });
+
   testWidgets("PrefsToggle reports the new value", (tester) async {
     bool? changed;
     await tester.pumpWidget(

@@ -39,57 +39,69 @@ class UpdatePreferencesPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            PrefsHeading(
+            PreferencesGroup(
               icon: Icons.system_update_alt,
-              text: localizations.updatePreferences,
-            ),
-            const SizedBox(height: 12),
-            RadioGroup<UpdateMode>(
-              groupValue: shown,
-              onChanged: (mode) {
-                if (mode != null) updates.add(UpdatesModeChanged(mode));
-              },
+              title: localizations.updatePreferences,
               child: Column(
                 children: [
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.autorenew,
-                    value: UpdateMode.automatic,
-                    selected: shown == UpdateMode.automatic,
-                    enabled: installs,
-                    title: localizations.updateModeAutomatic,
-                    subtitle: installs
-                        ? localizations.updateModeAutomaticHint
-                        : localizations.updateModeAutomaticUnavailable,
+                  RadioGroup<UpdateMode>(
+                    groupValue: shown,
+                    onChanged: (mode) {
+                      if (mode != null) updates.add(UpdatesModeChanged(mode));
+                    },
+                    child: Column(
+                      children: [
+                        RadioListTile<UpdateMode>(
+                          value: UpdateMode.automatic,
+                          enabled: installs,
+                          secondary: const Icon(Icons.autorenew),
+                          title: Text(localizations.updateModeAutomatic),
+                          subtitle: Text(
+                            installs
+                                ? localizations.updateModeAutomaticHint
+                                : localizations.updateModeAutomaticUnavailable,
+                          ),
+                        ),
+                        RadioListTile<UpdateMode>(
+                          value: UpdateMode.notify,
+                          secondary: const Icon(
+                            Icons.notifications_active_outlined,
+                          ),
+                          title: Text(localizations.updateModeNotify),
+                          subtitle: Text(localizations.updateModeNotifyHint),
+                        ),
+                        RadioListTile<UpdateMode>(
+                          value: UpdateMode.off,
+                          secondary: const Icon(Icons.block),
+                          title: Text(localizations.updateModeOff),
+                          subtitle: Text(localizations.updateModeOffHint),
+                        ),
+                      ],
+                    ),
                   ),
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.notifications_active_outlined,
-                    value: UpdateMode.notify,
-                    selected: shown == UpdateMode.notify,
-                    title: localizations.updateModeNotify,
-                    subtitle: localizations.updateModeNotifyHint,
-                  ),
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.block,
-                    value: UpdateMode.off,
-                    selected: shown == UpdateMode.off,
-                    title: localizations.updateModeOff,
-                    subtitle: localizations.updateModeOffHint,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          localizations.updateManualHint,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                updates.add(const UpdatesWebsiteRequested()),
+                            icon: const Icon(Icons.open_in_new, size: 18),
+                            label: Text(localizations.updateWebsite),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              localizations.updateManualHint,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                onPressed: () => updates.add(const UpdatesWebsiteRequested()),
-                icon: const Icon(Icons.open_in_new, size: 18),
-                label: Text(localizations.updateWebsite),
               ),
             ),
           ],

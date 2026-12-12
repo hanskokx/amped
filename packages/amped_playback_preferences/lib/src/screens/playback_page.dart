@@ -32,17 +32,16 @@ class PlaybackPage extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          PrefsHeading(
+          PreferencesGroup(
             icon: Icons.play_circle_outline,
-            text: localizations.playbackPreferences,
-          ),
-          const SizedBox(height: 12),
-          PrefsToggle(
-            icon: Icons.restore,
-            value: settings.autoResume,
-            title: localizations.autoResume,
-            subtitle: localizations.autoResumeHint,
-            onChanged: settings.setAutoResume,
+            title: localizations.playbackPreferences,
+            child: SwitchListTile(
+              secondary: const Icon(Icons.restore),
+              value: settings.autoResume,
+              title: Text(localizations.autoResume),
+              subtitle: Text(localizations.autoResumeHint),
+              onChanged: settings.setAutoResume,
+            ),
           ),
         ],
       ),

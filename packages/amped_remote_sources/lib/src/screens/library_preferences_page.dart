@@ -283,89 +283,86 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
         remotes.isEmpty &&
         widget.localSources.isEmpty &&
         (folders?.paths.isEmpty ?? true);
-    final quiet = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return ContentWidthList(
       maxWidth: _width,
       padding: const EdgeInsets.all(12),
       builder: (padding) => ListView(
         padding: padding,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.handheld
-                          ? localizations.mobileMediaSources
-                          : localizations.libraryMediaSources,
-                      style: theme.textTheme.titleMedium,
+          PreferencesGroup(
+            icon: Icons.dns_outlined,
+            title: widget.handheld
+                ? localizations.mobileMediaSources
+                : localizations.libraryMediaSources,
+            hint: widget.handheld
+                ? localizations.mobileRemoteSourcesHint
+                : localizations.libraryMediaSourcesHint,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!empty) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FilledButton.icon(
+                        onPressed: () => setState(() => _picking = true),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(localizations.libraryAddSource),
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 12),
+                  ],
+                  for (final local in widget.localSources)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: local,
+                    ),
+                  if (folders != null)
+                    for (final path in folders.paths)
+                      Padding(
+                        key: ValueKey(path),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: SourcePanel(
+                          onTap: () => setState(() => _folder = path),
+                          child: ListTile(
+                            leading: const Icon(Icons.folder, size: 32),
+                            title: Text(_folderName(path)),
+                            subtitle: Text(path),
+                            trailing: const Icon(
+                              Icons.edit_outlined,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+                  if (empty) ...[
                     Text(
-                      widget.handheld
-                          ? localizations.mobileRemoteSourcesHint
-                          : localizations.libraryMediaSourcesHint,
-                      style: quiet,
+                      localizations.libraryChooseSourceType,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    SourceTypePicker(
+                      onPicked: _pick,
+                      handheld: widget.handheld,
+                      first: _choices(context),
                     ),
                   ],
-                ),
+                  for (final remote in remotes)
+                    Padding(
+                      key: ValueKey(remote.id),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: RemoteSourceCard(
+                        source: remote,
+                        loading: _sources.isLoading(remote.id),
+                        error: _sources.errorOf(remote.id),
+                        onEdit: () => setState(() => _editing = remote),
+                      ),
+                    ),
+                ],
               ),
-              if (!empty) ...[
-                const SizedBox(width: 12),
-                FilledButton.icon(
-                  onPressed: () => setState(() => _picking = true),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(localizations.libraryAddSource),
-                ),
-              ],
-            ],
+            ),
           ),
-          const SizedBox(height: 16),
-          for (final local in widget.localSources)
-            Padding(padding: const EdgeInsets.only(bottom: 8), child: local),
-          if (folders != null)
-            for (final path in folders.paths)
-              Padding(
-                key: ValueKey(path),
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SourcePanel(
-                  onTap: () => setState(() => _folder = path),
-                  child: ListTile(
-                    leading: const Icon(Icons.folder, size: 32),
-                    title: Text(_folderName(path)),
-                    subtitle: Text(path),
-                    trailing: const Icon(Icons.edit_outlined, size: 20),
-                  ),
-                ),
-              ),
-          if (empty) ...[
-            Text(
-              localizations.libraryChooseSourceType,
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            SourceTypePicker(
-              onPicked: _pick,
-              handheld: widget.handheld,
-              first: _choices(context),
-            ),
-          ],
-          for (final remote in remotes)
-            Padding(
-              key: ValueKey(remote.id),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: RemoteSourceCard(
-                source: remote,
-                loading: _sources.isLoading(remote.id),
-                error: _sources.errorOf(remote.id),
-                onEdit: () => setState(() => _editing = remote),
-              ),
-            ),
         ],
       ),
     );

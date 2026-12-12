@@ -50,65 +50,49 @@ class SystemTrayPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return BlocBuilder<SystemTrayBloc, SystemTrayState>(
       bloc: tray,
       builder: (context, state) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Row(
-            children: [
-              Icon(Icons.notifications_none, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                localizations.systemTrayPreferences,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(localizations.systemTrayHint),
-          const SizedBox(height: 12),
           if (state.missing && state.mode.usesTray) ...[
             _Notice(
               icon: Icons.warning_amber_outlined,
-              color: theme.colorScheme.error,
+              color: Theme.of(context).colorScheme.error,
               text: localizations.trayMissing,
             ),
             const SizedBox(height: 12),
           ],
-          RadioGroup<TrayMode>(
-            groupValue: state.mode,
-            onChanged: (mode) {
-              if (mode != null) onModeChanged(mode);
-            },
-            child: Column(
-              children: [
-                for (final mode in TrayMode.available)
-                  _ModeCard(
-                    mode: mode,
-                    selected: state.mode == mode,
-                    title: _label(localizations, mode),
-                    hint: _hint(localizations, mode),
-                  ),
-              ],
+          PreferencesGroup(
+            icon: Icons.web_asset_outlined,
+            title: localizations.systemTrayPreferences,
+            hint: localizations.systemTrayHint,
+            child: RadioGroup<TrayMode>(
+              groupValue: state.mode,
+              onChanged: (mode) {
+                if (mode != null) onModeChanged(mode);
+              },
+              child: Column(
+                children: [
+                  for (final mode in TrayMode.available)
+                    _ModeTile(
+                      mode: mode,
+                      selected: state.mode == mode,
+                      title: _label(localizations, mode),
+                      hint: _hint(localizations, mode),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.menu_open, size: 20, color: theme.hintColor),
-              const SizedBox(width: 8),
-              Text(
-                localizations.trayMenuSection,
-                style: theme.textTheme.titleSmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          TrayMiniPlayerOptions(
-            options: state.miniPlayer,
-            onChanged: onMiniPlayerChanged,
+          PreferencesGroup(
+            icon: Icons.menu_open,
+            title: localizations.trayMenuSection,
+            child: TrayMiniPlayerOptions(
+              options: state.miniPlayer,
+              onChanged: onMiniPlayerChanged,
+            ),
           ),
         ],
       ),
@@ -142,9 +126,9 @@ class SystemTrayPage extends StatelessWidget {
       };
 }
 
-/// One tray mode: an icon, its name and what it does, outlined when chosen.
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
+/// One tray mode: an icon, its name and what it does.
+class _ModeTile extends StatelessWidget {
+  const _ModeTile({
     required this.mode,
     required this.selected,
     required this.title,
@@ -164,27 +148,14 @@ class _ModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: selected ? colors.primary : colors.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: RadioListTile<TrayMode>(
-          value: mode,
-          selected: selected,
-          secondary: Icon(
-            _icon(mode),
-            color: selected ? colors.primary : colors.onSurfaceVariant,
-          ),
-          title: Text(title),
-          subtitle: Text(hint),
-        ),
+    return Material(
+      type: MaterialType.transparency,
+      child: RadioListTile<TrayMode>(
+        value: mode,
+        selected: selected,
+        secondary: Icon(_icon(mode)),
+        title: Text(title),
+        subtitle: Text(hint),
       ),
     );
   }

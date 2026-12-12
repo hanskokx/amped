@@ -3922,6 +3922,18 @@ abstract class AppLocalizations {
   /// **'New episodes'**
   String get newEpisodeNotifications;
 
+  /// Explains the notification settings for newly found podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens when a new episode of a podcast has been found.'**
+  String get newEpisodeNotificationsHint;
+
+  /// Label of the setting for whether to notify the user when podcast episodes are found.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me when new podcast episodes are found'**
+  String get newEpisodeNotificationsToggle;
+
   /// Label of the setting for what clicking the notification of new podcast episodes does.
   ///
   /// In en, this message translates to:

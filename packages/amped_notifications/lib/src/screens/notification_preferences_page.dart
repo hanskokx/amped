@@ -59,6 +59,11 @@ class NotificationPreferencesPage extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
+                  PrefsHeading(
+                    icon: Icons.notifications_outlined,
+                    text: localizations.notifications,
+                  ),
+                  const SizedBox(height: 12),
                   PrefsToggle(
                     icon: Icons.notifications_none,
                     value: notifications.enabled,
@@ -135,14 +140,9 @@ class NotificationPreferencesPage extends StatelessWidget {
                   ),
                   if (sources.hasPodcastSource) ...[
                     const SizedBox(height: 12),
-                    Opacity(
-                      opacity: notifications.enabled ? 1 : 0.4,
-                      child: IgnorePointer(
-                        ignoring: !notifications.enabled,
-                        child: _NewEpisodeSettings(
-                          notifications: notifications,
-                        ),
-                      ),
+                    _NewEpisodeSettings(
+                      notifications: notifications,
+                      notificationsEnabled: notifications.enabled,
                     ),
                   ],
                 ],
@@ -156,9 +156,13 @@ class NotificationPreferencesPage extends StatelessWidget {
 /// What clicking the notification of newly added episodes does; shown only
 /// when a podcast source could bring some.
 class _NewEpisodeSettings extends StatelessWidget {
-  const _NewEpisodeSettings({required this.notifications});
+  const _NewEpisodeSettings({
+    required this.notifications,
+    required this.notificationsEnabled,
+  });
 
   final NotificationsBloc notifications;
+  final bool notificationsEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +179,7 @@ class _NewEpisodeSettings extends StatelessWidget {
         PrefsHeading(
           icon: Icons.podcasts,
           text: localizations.newEpisodeNotifications,
+          hint: localizations.newEpisodeNotificationsHint,
         ),
         const SizedBox(height: 8),
         Card(
@@ -184,31 +189,57 @@ class _NewEpisodeSettings extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text(
-                    localizations.newEpisodeClickAction,
-                    style: theme.textTheme.titleSmall,
+                SwitchListTile(
+                  dense: true,
+                  title: Text(localizations.newEpisodeNotificationsToggle),
+                  value: notifications.state.newEpisodeNotificationsEnabled,
+                  onChanged: (enabled) => notifications.add(
+                    NotificationsNewEpisodesChanged(enabled),
                   ),
                 ),
-                RadioGroup<EpisodeClickAction>(
-                  groupValue: notifications.state.episodeClick,
-                  onChanged: (value) {
-                    if (value != null) {
-                      notifications.add(
-                        NotificationsEpisodeClickChanged(value),
-                      );
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      for (final entry in labels.entries)
-                        RadioListTile<EpisodeClickAction>(
-                          dense: true,
-                          value: entry.key,
-                          title: Text(entry.value),
+                const Divider(height: 1),
+                Opacity(
+                  opacity:
+                      notificationsEnabled &&
+                          notifications.state.newEpisodeNotificationsEnabled
+                      ? 1
+                      : 0.4,
+                  child: IgnorePointer(
+                    ignoring:
+                        !notificationsEnabled ||
+                        !notifications.state.newEpisodeNotificationsEnabled,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          child: Text(
+                            localizations.newEpisodeClickAction,
+                            style: theme.textTheme.titleSmall,
+                          ),
                         ),
-                    ],
+                        RadioGroup<EpisodeClickAction>(
+                          groupValue: notifications.state.episodeClick,
+                          onChanged: (value) {
+                            if (value != null) {
+                              notifications.add(
+                                NotificationsEpisodeClickChanged(value),
+                              );
+                            }
+                          },
+                          child: Column(
+                            children: [
+                              for (final entry in labels.entries)
+                                RadioListTile<EpisodeClickAction>(
+                                  dense: true,
+                                  value: entry.key,
+                                  title: Text(entry.value),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

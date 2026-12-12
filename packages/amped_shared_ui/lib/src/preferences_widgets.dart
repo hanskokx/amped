@@ -52,6 +52,39 @@ class PrefsHeading extends StatelessWidget {
   }
 }
 
+/// A section heading and the card that groups its preferences.
+class PreferencesGroup extends StatelessWidget {
+  const PreferencesGroup({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.hint,
+    this.expandChild = false,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final String? hint;
+  final bool expandChild;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PrefsHeading(icon: icon, text: title, hint: hint, section: true),
+      const SizedBox(height: 8),
+      if (expandChild)
+        Expanded(
+          child: Card(margin: EdgeInsets.zero, child: child),
+        )
+      else
+        Card(margin: EdgeInsets.zero, child: child),
+    ],
+  );
+}
+
 /// An outlined box around one option, accented while [selected].
 class PrefsOptionBox extends StatelessWidget {
   const PrefsOptionBox({required this.child, this.selected = false, super.key});

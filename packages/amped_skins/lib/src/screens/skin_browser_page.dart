@@ -386,10 +386,20 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                     onSelected: (sort) => unawaited(_runSort(sort)),
                     itemBuilder: (context) => [
                       for (final sort in SkinSort.values)
-                        CheckedPopupMenuItem<SkinSort>(
+                        PopupMenuItem<SkinSort>(
                           value: sort,
-                          checked: sort == _model.state.sort,
-                          child: Text(_sortLabel(localizations, sort)),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                child: sort == _model.state.sort
+                                    ? const Icon(Icons.check, size: 18)
+                                    : null,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(_sortLabel(localizations, sort)),
+                            ],
+                          ),
                         ),
                     ],
                   ),

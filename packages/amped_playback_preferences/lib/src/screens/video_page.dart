@@ -31,29 +31,32 @@ class VideoPage extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          PrefsHeading(
+          PreferencesGroup(
             icon: Icons.videocam_outlined,
-            text: localizations.video,
-          ),
-          const SizedBox(height: 12),
-          PrefsToggle(
-            icon: Icons.open_in_new,
-            value: settings.videoAutoOpen,
-            title: localizations.videoAutoOpen,
-            onChanged: settings.setVideoAutoOpen,
-          ),
-          PrefsToggle(
-            icon: Icons.close_fullscreen,
-            value: settings.videoAutoClose,
-            title: localizations.videoAutoClose,
-            onChanged: settings.setVideoAutoClose,
-          ),
-          PrefsToggle(
-            icon: Icons.stop_circle_outlined,
-            value: settings.videoStopOnClose,
-            title: localizations.videoStopOnClose,
-            subtitle: localizations.videoStopOnCloseHint,
-            onChanged: settings.setVideoStopOnClose,
+            title: localizations.video,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.open_in_new),
+                  value: settings.videoAutoOpen,
+                  title: Text(localizations.videoAutoOpen),
+                  onChanged: settings.setVideoAutoOpen,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.close_fullscreen),
+                  value: settings.videoAutoClose,
+                  title: Text(localizations.videoAutoClose),
+                  onChanged: settings.setVideoAutoClose,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.stop_circle_outlined),
+                  value: settings.videoStopOnClose,
+                  title: Text(localizations.videoStopOnClose),
+                  subtitle: Text(localizations.videoStopOnCloseHint),
+                  onChanged: settings.setVideoStopOnClose,
+                ),
+              ],
+            ),
           ),
         ],
       ),

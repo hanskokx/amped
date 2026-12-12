@@ -24,6 +24,7 @@ list each, such as `[macos] [linux]`.
   save asks you to choose the folder containing the audio file.
 - [ios] File Info is read-only: tags and embedded artwork can be viewed but not
   changed.
+- [desktop] Improves the preferences screen by adding clearer grouping.
 
 ## 0.4.1
 
