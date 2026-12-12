@@ -333,6 +333,8 @@ void main() {
 
     await tester.tap(find.byTooltip("Sort"));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.check), findsOneWidget);
     await tester.tap(find.text("Newest"));
     await tester.pumpAndSettle();
     final first = library.sorts.indexOf(SkinSort.newest);
