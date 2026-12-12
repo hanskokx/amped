@@ -76,7 +76,9 @@ class PreferencesGroup extends StatelessWidget {
       PrefsHeading(icon: icon, text: title, hint: hint, section: true),
       const SizedBox(height: 8),
       if (expandChild)
-        Expanded(child: Card(margin: EdgeInsets.zero, child: child))
+        Expanded(
+          child: Card(margin: EdgeInsets.zero, child: child),
+        )
       else
         Card(margin: EdgeInsets.zero, child: child),
     ],

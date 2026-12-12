@@ -257,8 +257,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     Emitter<NotificationsState> emit,
   ) async {
     if (!enabled ||
-        (event.episodes.isNotEmpty &&
-            !state.newEpisodeNotificationsEnabled)) {
+        (event.episodes.isNotEmpty && !state.newEpisodeNotificationsEnabled)) {
       return;
     }
     await api.requestPermission();
