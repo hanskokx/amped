@@ -185,8 +185,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Delete :keychain-access-groups' \
             macos/Runner/Release.entitlements
           sed -i '' \
-            -e 's/\([[:space:]]*\)CODE_SIGN_STYLE = Manual;/&\
-\1CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;/' \
+            -e 's/CODE_SIGN_STYLE = Manual;/CODE_SIGN_STYLE = Manual; CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;/' \
             macos/Runner.xcodeproj/project.pbxproj
           if grep -q 'Apple Development\|DEVELOPMENT_TEAM\|DevelopmentTeam' macos/Runner.xcodeproj/project.pbxproj; then
             echo "::error::The Xcode project still names a signing team."
