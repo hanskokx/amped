@@ -148,12 +148,15 @@ class _ModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RadioListTile<TrayMode>(
-      value: mode,
-      selected: selected,
-      secondary: Icon(_icon(mode)),
-      title: Text(title),
-      subtitle: Text(hint),
+    return Material(
+      type: MaterialType.transparency,
+      child: RadioListTile<TrayMode>(
+        value: mode,
+        selected: selected,
+        secondary: Icon(_icon(mode)),
+        title: Text(title),
+        subtitle: Text(hint),
+      ),
     );
   }
 }
