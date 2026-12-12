@@ -1,3 +1,4 @@
+import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 /// Where secrets are kept: passwords and tokens by name.
@@ -18,31 +19,71 @@ abstract interface class SecureStore {
 /// Credential Manager on Windows, the Secret Service (libsecret) on Linux.
 class SystemSecureStore implements SecureStore {
   /// A store over the system's, or over [storage] when a test gives one.
-  SystemSecureStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            // Readable after the first unlock, so a refresh the system runs
-            // in the background, with the phone locked, can still sign in.
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock,
-            ),
-            // The app isn't sandboxed, so it uses the login keychain
-            // rather than one that needs a signed keychain group.
-            mOptions: MacOsOptions(usesDataProtectionKeychain: true),
-          );
+  ///
+  /// On macOS it prefers the Data Protection keychain, which doesn't ask for
+  /// the login password on every launch. That keychain needs the
+  /// `keychain-access-groups` entitlement, which an ad hoc signed build can't
+  /// carry, so when the system refuses it ([missingEntitlement]) the store
+  /// falls back to the login keychain for good.
+  SystemSecureStore({
+    FlutterSecureStorage? storage,
+    FlutterSecureStorage? fallback,
+  }) : _primary = storage ?? _dataProtection,
+       _fallback = storage == null ? (fallback ?? _login) : fallback;
 
-  final FlutterSecureStorage _storage;
+  /// The Keychain's "entitlement missing" status, as the plugin reports it.
+  static const missingEntitlement = "-34018";
+
+  // Readable after the first unlock, so a refresh the system runs in the
+  // background, with the phone locked, can still sign in.
+  static const _ios = IOSOptions(
+    accessibility: KeychainAccessibility.first_unlock,
+  );
+
+  static const _dataProtection = FlutterSecureStorage(
+    iOptions: _ios,
+    mOptions: MacOsOptions(usesDataProtectionKeychain: true),
+  );
+
+  static const _login = FlutterSecureStorage(
+    iOptions: _ios,
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
+
+  final FlutterSecureStorage _primary;
+  final FlutterSecureStorage? _fallback;
+  bool _useFallback = false;
+
+  FlutterSecureStorage get _current =>
+      _useFallback ? _fallback ?? _primary : _primary;
+
+  Future<T> _run<T>(
+    Future<T> Function(FlutterSecureStorage storage) action,
+  ) async {
+    try {
+      return await action(_current);
+    } on PlatformException catch (error) {
+      final fallback = _fallback;
+      if (_useFallback ||
+          fallback == null ||
+          !(error.code == missingEntitlement ||
+              "${error.message}".contains(missingEntitlement))) {
+        rethrow;
+      }
+      _useFallback = true;
+      return action(fallback);
+    }
+  }
 
   @override
-  Future<String?> read(String key) => _storage.read(key: key);
+  Future<String?> read(String key) => _run((s) => s.read(key: key));
 
   @override
   Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+      _run((s) => s.write(key: key, value: value));
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<void> delete(String key) => _run((s) => s.delete(key: key));
 }
 
 /// Secrets held in memory, for tests and previews.
