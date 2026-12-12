@@ -20,7 +20,11 @@ extension on LibraryViewState {
       return;
     }
     if (one == null) return;
-    _picks.artists = {?one.artist};
+    _picks.artists = MediaLibrary.artistNames(
+      one.artist,
+      parseCollaborators: !books && _parseCollaborators,
+      splitAmpersands: !books && _splitAmpersands,
+    ).toSet();
     _picks.albums = {?one.album};
     if (books) _picks.series = {?one.series};
     // The panels are built with this, then scrolled to what is picked.

@@ -129,21 +129,32 @@ class MusicStats {
   final int trackCount;
 
   /// The stats of [tracks], the albums being those of [picked] artists.
-  factory MusicStats.of(List<TrackTags> tracks, Set<String> picked) {
+  factory MusicStats.of(
+    List<TrackTags> tracks,
+    Set<String> picked, {
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
     final albumsOf = <String, Set<String>>{};
     final tracksOf = <String, int>{};
     final albumTracks = <String, int>{};
     final albumYear = <String, int>{};
     for (final track in tracks) {
-      final artist = track.artist;
-      if (artist != null) {
+      final artists = MediaLibrary.artistNames(
+        track.artist,
+        parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
+      );
+      for (final artist in artists) {
         tracksOf[artist] = (tracksOf[artist] ?? 0) + 1;
         if (track.album != null) {
           (albumsOf[artist] ??= {}).add(track.album!);
         }
       }
       final album = track.album;
-      if (album != null && (picked.isEmpty || picked.contains(artist))) {
+      if (album != null &&
+          (picked.isEmpty ||
+              artists.any((artist) => picked.contains(artist)))) {
         albumTracks[album] = (albumTracks[album] ?? 0) + 1;
         if (track.year case final year?) {
           // The earliest the album's tracks say.

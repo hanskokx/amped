@@ -56,6 +56,78 @@ void main() {
     expect(library.search(query: "nothing"), isEmpty);
   });
 
+  test("parses collaborators into artist entries when enabled", () async {
+    final path = "${dir.path}/a/one.mp3";
+    final library = MediaLibrary(
+      readTags: (files) async => [
+        for (final file in files)
+          TrackTags(
+            file,
+            artist:
+                "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
+            album: "Collaboration",
+          ),
+      ],
+    );
+    await library.add([path]);
+
+    expect(
+      library.artists,
+      ["Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet"],
+    );
+    expect(
+      library.artistsFor(parseCollaborators: true),
+      ["Guest & Duo", "Lead", "Quartet", "Quintet", "Sextet", "Trio"],
+    );
+    expect(
+      library.artistsFor(parseCollaborators: true, splitAmpersands: true),
+      ["Duo", "Guest", "Lead", "Quartet", "Quintet", "Sextet", "Trio"],
+    );
+    expect(
+      MediaLibrary.artistNames(
+        "Above & Beyond",
+        parseCollaborators: true,
+      ),
+      ["Above & Beyond"],
+    );
+    expect(
+      MediaLibrary.artistNames(
+        "Above & Beyond",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
+      ["Above", "Beyond"],
+    );
+    expect(
+      library.albums(artist: "Guest & Duo", parseCollaborators: true),
+      ["Collaboration"],
+    );
+    expect(
+      library.search(artist: "Guest & Duo", parseCollaborators: true),
+      hasLength(1),
+    );
+    expect(
+      library.albums(
+        artist: "Guest",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
+      ["Collaboration"],
+    );
+    expect(
+      library.search(
+        artist: "Guest",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
+      hasLength(1),
+    );
+    expect(
+      library.tracks.single.artist,
+      "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
+    );
+  });
+
   test("keeps the tags in the cache and reads each file once", () async {
     final cache = MemoryTagCache();
     final reads = <String>[];

@@ -389,7 +389,9 @@ class LibraryViewState extends State<LibraryView> {
         _viewSettings.videoSort != saved.videoSort ||
         _viewSettings.videoFilter != saved.videoFilter ||
         _viewSettings.hideWatched != saved.hideWatched ||
-        _viewSettings.hideListened != saved.hideListened;
+        _viewSettings.hideListened != saved.hideListened ||
+        oldWidget.settings.parseCollaborators != saved.parseCollaborators ||
+        oldWidget.settings.splitAmpersands != saved.splitAmpersands;
     if (!changed) return;
     setState(() {
       _viewSettings.sortColumn = saved.sortColumn;
@@ -444,6 +446,8 @@ class LibraryViewState extends State<LibraryView> {
       coverCollapsed: _viewSettings.coverCollapsed,
       detailsExtra: _viewSettings.detailsExtra,
       hiddenColumns: {..._viewSettings.hiddenColumns},
+      parseCollaborators: widget.settings.parseCollaborators,
+      splitAmpersands: widget.settings.splitAmpersands,
     ),
   );
 
@@ -560,6 +564,16 @@ class LibraryViewState extends State<LibraryView> {
     }
     return null;
   }
+
+  bool get _parseCollaborators =>
+      widget.settings.parseCollaborators &&
+      !(_source?.movies ?? false) &&
+      !(_source?.shows ?? false) &&
+      !(_source?.podcast ?? false) &&
+      !(_source?.audiobooks ?? false);
+
+  bool get _splitAmpersands =>
+      _parseCollaborators && widget.settings.splitAmpersands;
 
   /// On a phone: the section opened though it has no source (so no tab has
   /// the library of the one before).

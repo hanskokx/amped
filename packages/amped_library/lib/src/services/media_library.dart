@@ -84,24 +84,117 @@ class MediaLibrary extends ArcaneService {
 
   /// The artists of the tracks, sorted; tracks without one count as
   /// `null` and are left out.
-  List<String> get artists => _distinct(tracks.map((t) => t.artist));
+  List<String> get artists => artistsFor();
+
+  /// The artists of the tracks, including collaborators when requested.
+  /// [splitAmpersands] treats `&` as a separator too.
+  List<String> artistsFor({
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) => _distinct(
+    tracks.expand(
+      (track) => artistNames(
+        track.artist,
+        parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
+      ),
+    ),
+  );
+
+  /// The names in an artist tag. Collaborator names are split only when
+  /// [parseCollaborators] is enabled; `&` is split only when
+  /// [splitAmpersands] is also enabled.
+  static List<String> artistNames(
+    String? artist, {
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
+    if (artist == null || artist.trim().isEmpty) return const [];
+    if (!parseCollaborators) return [artist];
+    final names = <String>[];
+    final separators = splitAmpersands
+        ? _collaboratorSeparator
+        : _collaboratorSeparatorWithoutAmpersand;
+    for (final part in artist.split(separators)) {
+      final name = part.trim();
+      if (name.isNotEmpty &&
+          !names.any(
+            (existing) => existing.toLowerCase() == name.toLowerCase(),
+          )) {
+        names.add(name);
+      }
+    }
+    return names;
+  }
+
+  static final _collaboratorSeparator = RegExp(
+    r"\s*(?:,|;|&|\+|\bw\/|"
+    r"\b(?:feat(?:uring)?|ft)\b\.?|"
+    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    caseSensitive: false,
+  );
+
+  static final _collaboratorSeparatorWithoutAmpersand = RegExp(
+    r"\s*(?:,|;|\+|\bw\/|"
+    r"\b(?:feat(?:uring)?|ft)\b\.?|"
+    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    caseSensitive: false,
+  );
+
+  /// Whether [track] is credited to [artist], including collaborators when
+  /// [parseCollaborators] is enabled.
+  static bool trackIsBy(
+    TrackTags track,
+    String artist, {
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) => artistNames(
+    track.artist,
+    parseCollaborators: parseCollaborators,
+    splitAmpersands: splitAmpersands,
+  ).contains(artist);
 
   /// The artists of the tracks that match [query] (see [search]), sorted.
-  List<String> artistsMatching(String query) {
+  List<String> artistsMatching(
+    String query, {
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
     final words = _words(query);
     return _distinct(
-      tracks.where((t) => _matches(t, words)).map((t) => t.artist),
+      tracks
+          .where((t) => _matches(t, words))
+          .expand(
+            (t) => artistNames(
+              t.artist,
+              parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
+            ),
+          ),
     );
   }
 
   /// The albums of [artist]'s tracks (of all tracks when null) that match
   /// [query] (see [search]).
-  List<String> albums({String? artist, String query = ""}) {
+  List<String> albums({
+    String? artist,
+    String query = "",
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
     final words = _words(query);
     return _distinct(
       tracks
           .where(
-            (t) => (artist == null || t.artist == artist) && _matches(t, words),
+            (t) =>
+                (artist == null ||
+                    trackIsBy(
+                      t,
+                      artist,
+                      parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
+                    )) &&
+                _matches(t, words),
           )
           .map((t) => t.album),
     );
@@ -124,11 +217,23 @@ class MediaLibrary extends ArcaneService {
 
   /// The tracks of [artist] and [album] (any when null) whose artist, album,
   /// title or file name contains every word of [query].
-  List<TrackTags> search({String query = "", String? artist, String? album}) {
+  List<TrackTags> search({
+    String query = "",
+    String? artist,
+    String? album,
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
     final words = _words(query);
     return [
       for (final track in tracks)
-        if ((artist == null || track.artist == artist) &&
+        if ((artist == null ||
+                trackIsBy(
+                  track,
+                  artist,
+                  parseCollaborators: parseCollaborators,
+                  splitAmpersands: splitAmpersands,
+                )) &&
             (album == null || track.album == album) &&
             _matches(track, words))
           track,

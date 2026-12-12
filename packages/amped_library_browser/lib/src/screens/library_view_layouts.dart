@@ -186,6 +186,14 @@ class DrillLayout extends StatelessWidget {
     final drillArtists = kit.drillArtists;
     final drillAlbums = kit.drillAlbums;
     final drillHasAlbums = kit.drillHasAlbums;
+    final parseCollaborators =
+        !kit.rows.video &&
+        !kit.rows.isMovies &&
+        !(kit.rows.source?.podcast ?? false) &&
+        !(kit.rows.source?.audiobooks ?? false) &&
+        host.view.settings.parseCollaborators;
+    final splitAmpersands =
+        parseCollaborators && host.view.settings.splitAmpersands;
     return host.coverColumns(
       [
         drillPane("artists", [
@@ -216,7 +224,13 @@ class DrillLayout extends StatelessWidget {
                 }
                 host.onContextMenu([
                   for (final t in everything)
-                    if (t.artist == name) t.path,
+                    if (MediaLibrary.trackIsBy(
+                      t,
+                      name,
+                      parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
+                    ))
+                      t.path,
                 ]);
               },
             ),
@@ -257,8 +271,13 @@ class DrillLayout extends StatelessWidget {
                     for (final t in everything)
                       if (t.album == title &&
                           (host.picks.artists.isEmpty ||
-                              host.picks.artists.contains(
-                                t.artist,
+                              host.picks.artists.any(
+                                (artist) => MediaLibrary.trackIsBy(
+                                  t,
+                                  artist,
+                                  parseCollaborators: parseCollaborators,
+                                  splitAmpersands: splitAmpersands,
+                                ),
                               )))
                         t.path,
                   ]);

@@ -67,9 +67,21 @@ class MusicRows {
         ? MusicLayout.browser
         : host.viewSettings.musicLayout;
     final isMovies = source?.movies ?? false;
+    final parseCollaborators =
+        !video &&
+        !isMovies &&
+        !(source?.podcast ?? false) &&
+        !(source?.audiobooks ?? false) &&
+        view.settings.parseCollaborators;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
-    final known = library.artists.toSet();
+    final known = library
+        .artistsFor(
+          parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
+        )
+        .toSet();
     if (!known.containsAll(host.picks.artists)) {
       host.picks.artists = host.picks.artists.intersection(known);
       host.picks.selected = {};
@@ -79,7 +91,11 @@ class MusicRows {
           in host.picks.artists.isEmpty
               ? <String?>[null]
               : host.picks.artists.toList())
-        ...library.albums(artist: artist),
+        ...library.albums(
+          artist: artist,
+          parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
+        ),
     };
     if (!albumsHere.containsAll(host.picks.albums)) {
       host.picks.albums = host.picks.albums.intersection(albumsHere);
@@ -90,20 +106,33 @@ class MusicRows {
             [
               for (final t in library.search(
                 query: host.query.text,
+                parseCollaborators: parseCollaborators,
+                splitAmpersands: splitAmpersands,
               ))
                 if (!host.viewSettings.hideWatched || (t.progress ?? 0) < 1) t,
             ],
             host.viewSettings.videoFilter,
             shows: video,
           )
-        : library.search(query: host.query.text);
+        : library.search(
+            query: host.query.text,
+            parseCollaborators: parseCollaborators,
+            splitAmpersands: splitAmpersands,
+          );
     final inLists = {
       for (final name in host.picks.lists) ...?source?.lists[name],
     };
     final unsorted = [
       for (final track in everything)
         if ((host.picks.artists.isEmpty ||
-                host.picks.artists.contains(track.artist)) &&
+                host.picks.artists.any(
+                  (artist) => MediaLibrary.trackIsBy(
+                    track,
+                    artist,
+                    parseCollaborators: parseCollaborators,
+                    splitAmpersands: splitAmpersands,
+                  ),
+                )) &&
             (host.picks.albums.isEmpty ||
                 host.picks.albums.contains(track.album)) &&
             (!isMovies ||
@@ -650,6 +679,13 @@ class MusicPanes extends StatelessWidget {
     final layout = rows.layout;
     final isMovies = rows.isMovies;
     final video = rows.video;
+    final parseCollaborators =
+        !video &&
+        !isMovies &&
+        !(rows.source?.podcast ?? false) &&
+        !(rows.source?.audiobooks ?? false) &&
+        view.settings.parseCollaborators;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     return Expanded(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -679,13 +715,19 @@ class MusicPanes extends StatelessWidget {
           // of those picked (when there is more than one to
           // pick from) and the tracks.
           final drillArtists = layout == MusicLayout.drill
-              ? library.artistsMatching(host.query.text)
+              ? library.artistsMatching(
+                  host.query.text,
+                  parseCollaborators: parseCollaborators,
+                  splitAmpersands: splitAmpersands,
+                )
               : const <String>[];
           final drillAlbums = layout == MusicLayout.drill
               ? [
                   if (host.picks.artists.isEmpty)
                     ...library.albums(
                       query: host.query.text,
+                      parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
                     )
                   else
                     for (final name in drillArtists)
@@ -693,6 +735,8 @@ class MusicPanes extends StatelessWidget {
                         ...library.albums(
                           artist: name,
                           query: host.query.text,
+                          parseCollaborators: parseCollaborators,
+                          splitAmpersands: splitAmpersands,
                         ),
                 ]
               : const <String>[];
@@ -784,6 +828,8 @@ class MusicPanes extends StatelessWidget {
               allAlbums: view.localizations.mlAllAlbums,
               library: library,
               query: host.query.text,
+              parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
               artists: host.picks.artists,
               albums: host.picks.albums,
               onAll: () {
@@ -800,7 +846,13 @@ class MusicPanes extends StatelessWidget {
               },
               onArtistMenu: (artist) => view.onContextMenu([
                 for (final t in everything)
-                  if (t.artist == artist) t.path,
+                  if (MediaLibrary.trackIsBy(
+                    t,
+                    artist,
+                    parseCollaborators: parseCollaborators,
+                    splitAmpersands: splitAmpersands,
+                  ))
+                    t.path,
               ]),
               onAlbumMenu:
                   (
@@ -810,7 +862,13 @@ class MusicPanes extends StatelessWidget {
                     [
                       for (final t in everything)
                         if (t.album == album &&
-                            (artist == null || t.artist == artist))
+                            (artist == null ||
+                                MediaLibrary.trackIsBy(
+                                  t,
+                                  artist,
+                                  parseCollaborators: parseCollaborators,
+                                  splitAmpersands: splitAmpersands,
+                                )))
                           t.path,
                     ],
                   ),
@@ -891,6 +949,13 @@ class MusicPanes extends StatelessWidget {
     final layout = rows.layout;
     final isMovies = rows.isMovies;
     final video = rows.video;
+    final parseCollaborators =
+        !video &&
+        !isMovies &&
+        !(source?.podcast ?? false) &&
+        !(source?.audiobooks ?? false) &&
+        view.settings.parseCollaborators;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     final everything = rows.everything;
     final dates = rows.dates;
     return (layout == MusicLayout.split || layout == MusicLayout.covers) &&
@@ -915,6 +980,8 @@ class MusicPanes extends StatelessWidget {
             MusicStats.of(
               everything,
               host.picks.artists,
+              parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
             ),
             onMenu: (panel, name) => host.panelMenu(
               panel,

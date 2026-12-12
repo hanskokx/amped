@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The Media Library can split featured collaborators in artist tags into
+  their own artist entries.
 - [android] File Info can save tags and artwork in shared storage. The first
   save asks you to choose the folder containing the audio file.
 - [ios] File Info is read-only: tags and embedded artwork can be viewed but not

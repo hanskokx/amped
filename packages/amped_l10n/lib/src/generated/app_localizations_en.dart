@@ -3092,6 +3092,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsMusic => 'Music';
 
   @override
+  String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
+
+  @override
+  String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
+
+  @override
   String get mediaLibraryPrefsPodcasts => 'Podcasts';
 
   @override

@@ -3562,6 +3562,14 @@
   "@mediaLibraryPrefsMusic": {
       "description": "Heading of the music sorting preferences."
   },
+  "mediaLibraryPrefsParseCollaborators": "Parse collaborators",
+  "@mediaLibraryPrefsParseCollaborators": {
+      "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
+  },
+  "mediaLibraryPrefsSplitAmpersands": "Split on &",
+  "@mediaLibraryPrefsSplitAmpersands": {
+      "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
+  },
   "mediaLibraryPrefsPodcasts": "Podcasts",
   "@mediaLibraryPrefsPodcasts": {
       "description": "Heading of the podcast sorting preferences."
