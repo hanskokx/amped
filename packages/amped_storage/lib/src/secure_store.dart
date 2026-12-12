@@ -31,8 +31,17 @@ class SystemSecureStore implements SecureStore {
   }) : _primary = storage ?? _dataProtection,
        _fallback = storage == null ? (fallback ?? _login) : fallback;
 
-  /// The Keychain's "entitlement missing" status, as the plugin reports it.
+  /// The Keychain's "entitlement missing" status, as the system reports it.
+  /// The Flutter plugin surfaces it as `details` (and sometimes in the
+  /// message) of an "Unexpected security result code" PlatformException.
   static const missingEntitlement = "-34018";
+
+  static bool _isMissingEntitlement(PlatformException error) {
+    if (error.code == missingEntitlement) return true;
+    if (error.message?.contains(missingEntitlement) ?? false) return true;
+    final details = error.details;
+    return details != null && details.toString().contains(missingEntitlement);
+  }
 
   // Readable after the first unlock, so a refresh the system runs in the
   // background, with the phone locked, can still sign in.
@@ -64,10 +73,7 @@ class SystemSecureStore implements SecureStore {
       return await action(_current);
     } on PlatformException catch (error) {
       final fallback = _fallback;
-      if (_useFallback ||
-          fallback == null ||
-          !(error.code == missingEntitlement ||
-              "${error.message}".contains(missingEntitlement))) {
+      if (_useFallback || fallback == null || !_isMissingEntitlement(error)) {
         rethrow;
       }
       _useFallback = true;
@@ -76,14 +82,58 @@ class SystemSecureStore implements SecureStore {
   }
 
   @override
-  Future<String?> read(String key) => _run((s) => s.read(key: key));
+  Future<String?> read(String key) async {
+    try {
+      final value = await _run((s) => s.read(key: key));
+      if (value != null) return value;
+    } on PlatformException {
+      // _run already fell back for a missing-entitlement primary. Any other
+      // error is surfaced to the caller, matching the previous behavior.
+      rethrow;
+    }
+    final fallback = _fallback;
+    if (_useFallback || fallback == null) return null;
+    try {
+      return await fallback.read(key: key);
+    } on PlatformException {
+      return null;
+    }
+  }
 
   @override
   Future<void> write(String key, String value) =>
       _run((s) => s.write(key: key, value: value));
 
   @override
-  Future<void> delete(String key) => _run((s) => s.delete(key: key));
+  Future<void> delete(String key) async {
+    Object? failure;
+    StackTrace? failureTrace;
+    if (!_useFallback) {
+      try {
+        await _primary.delete(key: key);
+      } on PlatformException catch (error, stackTrace) {
+        final fallback = _fallback;
+        if (fallback == null || !_isMissingEntitlement(error)) {
+          failure = error;
+          failureTrace = stackTrace;
+        } else {
+          _useFallback = true;
+        }
+      }
+    }
+    final fallback = _fallback;
+    if (fallback != null) {
+      try {
+        await fallback.delete(key: key);
+      } on PlatformException catch (error, stackTrace) {
+        failure ??= error;
+        failureTrace ??= stackTrace;
+      }
+    }
+    if (failure != null) {
+      Error.throwWithStackTrace(failure, failureTrace!);
+    }
+  }
 }
 
 /// Secrets held in memory, for tests and previews.

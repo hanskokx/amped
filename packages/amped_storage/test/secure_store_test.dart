@@ -37,6 +37,7 @@ void main() {
       await store.delete("k");
       expect(await store.read("k"), isNull);
     });
+
     test("falls back when the keychain group is missing", () async {
       FlutterSecureStorage.setMockInitialValues({});
       final store = SystemSecureStore(
@@ -46,6 +47,48 @@ void main() {
 
       await store.write("k", "v");
       expect(await store.read("k"), "v");
+    });
+
+    test(
+      "falls back when the missing entitlement is reported in details",
+      () async {
+        FlutterSecureStorage.setMockInitialValues({});
+        final store = SystemSecureStore(
+          storage: _Refusing(
+            code: "Unexpected security result code",
+            message: "A required entitlement isn't present.",
+            details: -34018,
+          ),
+          fallback: const FlutterSecureStorage(),
+        );
+
+        await store.write("k", "v");
+        expect(await store.read("k"), "v");
+      },
+    );
+
+    test(
+      "reads a login-keychain value when the data protection keychain is empty",
+      () async {
+        final fallback = _MemoryFlutterSecureStorage({"k": "saved"});
+        final store = SystemSecureStore(
+          storage: _MemoryFlutterSecureStorage(),
+          fallback: fallback,
+        );
+
+        expect(await store.read("k"), "saved");
+      },
+    );
+
+    test("deletes from both keychains", () async {
+      final primary = _MemoryFlutterSecureStorage({"k": "old"});
+      final fallback = _MemoryFlutterSecureStorage({"k": "old"});
+      final store = SystemSecureStore(storage: primary, fallback: fallback);
+
+      await store.delete("k");
+
+      expect(await primary.read(key: "k"), isNull);
+      expect(await fallback.read(key: "k"), isNull);
     });
 
     test("rethrows other errors", () async {
@@ -60,9 +103,18 @@ void main() {
 }
 
 class _Refusing extends FlutterSecureStorage {
-  _Refusing({this.code = SystemSecureStore.missingEntitlement});
+  _Refusing({
+    this.code = SystemSecureStore.missingEntitlement,
+    this.message,
+    this.details,
+  });
 
   final String code;
+  final String? message;
+  final Object? details;
+
+  PlatformException get _error =>
+      PlatformException(code: code, message: message, details: details);
 
   @override
   Future<String?> read({
@@ -73,7 +125,7 @@ class _Refusing extends FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) => throw PlatformException(code: code);
+  }) => throw _error;
 
   @override
   Future<void> write({
@@ -85,5 +137,65 @@ class _Refusing extends FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) => throw PlatformException(code: code);
+  }) => throw _error;
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw _error;
+}
+
+class _MemoryFlutterSecureStorage extends FlutterSecureStorage {
+  _MemoryFlutterSecureStorage([Map<String, String> initial = const {}])
+    : _values = {...initial};
+
+  final Map<String, String> _values;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _values[key];
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (value == null) {
+      _values.remove(key);
+    } else {
+      _values[key] = value;
+    }
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    _values.remove(key);
+  }
 }
