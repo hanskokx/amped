@@ -118,7 +118,7 @@ class MediaLibrary extends ArcaneService {
   }
 
   static final _collaboratorSeparator = RegExp(
-    r"\s*(?:&|\+|\bw\/|"
+    r"\s*(?:,|;|&|\+|\bw\/|"
     r"\b(?:feat(?:uring)?|ft)\b\.?|"
     r"\b(?:and|x|with|vs)\b\.?)\s*",
     caseSensitive: false,

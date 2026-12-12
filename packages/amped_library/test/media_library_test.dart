@@ -63,17 +63,20 @@ void main() {
         for (final file in files)
           TrackTags(
             file,
-            artist: "Lead feat. Guest & Duo x Trio and Quartet",
+            artist: "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
             album: "Collaboration",
           ),
       ],
     );
     await library.add([path]);
 
-    expect(library.artists, ["Lead feat. Guest & Duo x Trio and Quartet"]);
+    expect(
+      library.artists,
+      ["Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet"],
+    );
     expect(
       library.artistsFor(parseCollaborators: true),
-      ["Duo", "Guest", "Lead", "Quartet", "Trio"],
+      ["Duo", "Guest", "Lead", "Quartet", "Quintet", "Sextet", "Trio"],
     );
     expect(
       library.albums(artist: "Guest", parseCollaborators: true),
@@ -85,7 +88,7 @@ void main() {
     );
     expect(
       library.tracks.single.artist,
-      "Lead feat. Guest & Duo x Trio and Quartet",
+      "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
     );
   });
 
