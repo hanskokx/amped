@@ -436,24 +436,36 @@ class _VisPageState extends State<VisPage> {
                     ),
                 ],
               ),
-              const Divider(height: 24),
-              VisSettings(
-                key: ObjectKey(module),
-                module: module,
-                onChanged: () => _changed(plugin),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    // With nothing to load, every setting is its default.
-                    draft.loadConfig(const <String, Object?>{});
-                    _changed(plugin);
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.restart_alt, size: 18),
-                  label: Text(localizations.visResetSettings),
+              const SizedBox(height: 16),
+              PreferencesGroup(
+                icon: Icons.tune,
+                title: localizations.visSettingsFor(plugin.description),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VisSettings(
+                        key: ObjectKey(module),
+                        module: module,
+                        onChanged: () => _changed(plugin),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            // With nothing to load, settings are at defaults.
+                            draft.loadConfig(const <String, Object?>{});
+                            _changed(plugin);
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: Text(localizations.visResetSettings),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -62,10 +62,21 @@ class MediaLibraryPage extends StatelessWidget {
         LibraryViewSettings Function(LibraryViewSettings settings) edit,
       ) => onChange(edit);
 
-      Widget heading(String text, IconData icon) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 4),
-        child: PrefsHeading(icon: icon, text: text, section: true),
-      );
+      Widget section(String text, IconData icon, List<Widget> children) =>
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: PreferencesGroup(
+              icon: icon,
+              title: text,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
+            ),
+          );
 
       /// A labeled choice among [values], each shown as [label] says.
       Widget choice<T>(
@@ -153,97 +164,110 @@ class MediaLibraryPage extends StatelessWidget {
               text: l.mediaLibraryPreferences,
               hint: l.mediaLibraryPrefsHint,
             ),
-            heading(l.mediaLibraryPrefsVideos, Icons.movie_outlined),
-            choice(
-              l.mediaLibraryPrefsSortBy,
-              current.videoSort,
-              VideoSort.values,
-              videoSort,
-              (sort) => change((s) => s.copyWith(videoSort: sort)),
-            ),
-            choice(
-              l.mediaLibraryPrefsShow,
-              current.videoFilter,
-              VideoFilter.values,
-              videoFilter,
-              (filter) => change((s) => s.copyWith(videoFilter: filter)),
-            ),
-            toggle(
-              l.mlHideWatched,
-              current.hideWatched,
-              (on) => change((s) => s.copyWith(hideWatched: on)),
-            ),
-            heading(l.mediaLibraryPrefsMusic, Icons.music_note_outlined),
-            toggle(
-              l.mediaLibraryPrefsParseCollaborators,
-              current.parseCollaborators,
-              (on) => change((s) => s.copyWith(parseCollaborators: on)),
-            ),
-            if (current.parseCollaborators)
+            section(l.mediaLibraryPrefsVideos, Icons.movie_outlined, [
+              choice(
+                l.mediaLibraryPrefsSortBy,
+                current.videoSort,
+                VideoSort.values,
+                videoSort,
+                (sort) => change((s) => s.copyWith(videoSort: sort)),
+              ),
+              choice(
+                l.mediaLibraryPrefsShow,
+                current.videoFilter,
+                VideoFilter.values,
+                videoFilter,
+                (filter) => change((s) => s.copyWith(videoFilter: filter)),
+              ),
               toggle(
-                l.mediaLibraryPrefsSplitAmpersands,
-                current.splitAmpersands,
-                (on) => change((s) => s.copyWith(splitAmpersands: on)),
+                l.mlHideWatched,
+                current.hideWatched,
+                (on) => change((s) => s.copyWith(hideWatched: on)),
               ),
-            choice<LibraryColumn?>(
-              l.mediaLibraryPrefsSortBy,
-              current.musicSortColumn,
-              musicSorts,
-              (column) => column == null
-                  ? l.mediaLibraryPrefsAsLibrary
-                  : libraryColumnLabel(l, column, music: true),
-              (column) => change(
-                (s) => column == null
-                    ? s.copyWith(clearMusicSort: true)
-                    : s.copyWith(musicSortColumn: column),
+            ]),
+            section(l.mediaLibraryPrefsMusic, Icons.music_note_outlined, [
+              toggle(
+                l.mediaLibraryPrefsParseCollaborators,
+                current.parseCollaborators,
+                (on) => change((s) => s.copyWith(parseCollaborators: on)),
               ),
-            ),
-            toggle(
-              l.mediaLibraryPrefsAscending,
-              current.musicSortAscending,
-              (on) => change((s) => s.copyWith(musicSortAscending: on)),
-            ),
-            heading(l.mediaLibraryPrefsPodcasts, Icons.podcasts),
-            choice(
-              l.mediaLibraryPrefsSortBy,
-              episodeSorts.contains(current.sortColumn)
-                  ? current.sortColumn
-                  : LibraryColumn.published,
-              episodeSorts,
-              (column) => libraryColumnLabel(l, column),
-              (column) => change((s) => s.copyWith(sortColumn: column)),
-            ),
-            toggle(
-              l.mediaLibraryPrefsAscending,
-              current.sortAscending,
-              (on) => change((s) => s.copyWith(sortAscending: on)),
-            ),
-            heading(l.mediaLibraryPrefsAudiobooks, Icons.headphones_outlined),
-            choice<LibraryColumn?>(
-              l.mediaLibraryPrefsSortBy,
-              bookSorts.contains(current.bookSortColumn)
-                  ? current.bookSortColumn
-                  : null,
-              bookSorts,
-              (column) => column == null
-                  ? l.mediaLibraryPrefsBookDefault
-                  : libraryColumnLabel(l, column, audiobooks: true),
-              (column) => change(
-                (s) => column == null
-                    ? s.copyWith(clearBookSort: true)
-                    : s.copyWith(bookSortColumn: column),
+              if (current.parseCollaborators)
+                toggle(
+                  l.mediaLibraryPrefsSplitAmpersands,
+                  current.splitAmpersands,
+                  (on) => change((s) => s.copyWith(splitAmpersands: on)),
+                ),
+              choice<LibraryColumn?>(
+                l.mediaLibraryPrefsSortBy,
+                current.musicSortColumn,
+                musicSorts,
+                (column) => column == null
+                    ? l.mediaLibraryPrefsAsLibrary
+                    : libraryColumnLabel(l, column, music: true),
+                (column) => change(
+                  (s) => column == null
+                      ? s.copyWith(clearMusicSort: true)
+                      : s.copyWith(musicSortColumn: column),
+                ),
               ),
+              toggle(
+                l.mediaLibraryPrefsAscending,
+                current.musicSortAscending,
+                (on) => change((s) => s.copyWith(musicSortAscending: on)),
+              ),
+            ]),
+            section(l.mediaLibraryPrefsPodcasts, Icons.podcasts, [
+              choice(
+                l.mediaLibraryPrefsSortBy,
+                episodeSorts.contains(current.sortColumn)
+                    ? current.sortColumn
+                    : LibraryColumn.published,
+                episodeSorts,
+                (column) => libraryColumnLabel(l, column),
+                (column) => change((s) => s.copyWith(sortColumn: column)),
+              ),
+              toggle(
+                l.mediaLibraryPrefsAscending,
+                current.sortAscending,
+                (on) => change((s) => s.copyWith(sortAscending: on)),
+              ),
+            ]),
+            section(
+              l.mediaLibraryPrefsAudiobooks,
+              Icons.headphones_outlined,
+              [
+                choice<LibraryColumn?>(
+                  l.mediaLibraryPrefsSortBy,
+                  bookSorts.contains(current.bookSortColumn)
+                      ? current.bookSortColumn
+                      : null,
+                  bookSorts,
+                  (column) => column == null
+                      ? l.mediaLibraryPrefsBookDefault
+                      : libraryColumnLabel(l, column, audiobooks: true),
+                  (column) => change(
+                    (s) => column == null
+                        ? s.copyWith(clearBookSort: true)
+                        : s.copyWith(bookSortColumn: column),
+                  ),
+                ),
+                toggle(
+                  l.mediaLibraryPrefsAscending,
+                  current.bookSortAscending,
+                  (on) => change((s) => s.copyWith(bookSortAscending: on)),
+                ),
+              ],
             ),
-            toggle(
-              l.mediaLibraryPrefsAscending,
-              current.bookSortAscending,
-              (on) => change((s) => s.copyWith(bookSortAscending: on)),
-            ),
-            heading(l.mediaLibraryPrefsListened, Icons.check_circle_outline),
-            toggle(
-              l.mlHideListened,
-              current.hideListened,
-              (on) => change((s) => s.copyWith(hideListened: on)),
+            section(
+              l.mediaLibraryPrefsListened,
+              Icons.check_circle_outline,
+              [
+                toggle(
+                  l.mlHideListened,
+                  current.hideListened,
+                  (on) => change((s) => s.copyWith(hideListened: on)),
+                ),
+              ],
             ),
           ],
         ),
