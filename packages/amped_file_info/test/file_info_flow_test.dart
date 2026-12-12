@@ -446,21 +446,27 @@ void main() {
     await tester.tap(find.text("ID3v1"));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<CheckboxListTile>(
-        find.byKey(const ValueKey("id3v1.include")),
-      ).onChanged,
+      tester
+          .widget<CheckboxListTile>(
+            find.byKey(const ValueKey("id3v1.include")),
+          )
+          .onChanged,
       isNull,
     );
     expect(
-      tester.widget<OutlinedButton>(
-        find.byKey(const ValueKey("id3v1.copy")),
-      ).onPressed,
+      tester
+          .widget<OutlinedButton>(
+            find.byKey(const ValueKey("id3v1.copy")),
+          )
+          .onPressed,
       isNull,
     );
     expect(
-      tester.widget<TextField>(
-        find.byKey(const ValueKey("id3v1.title")),
-      ).enabled,
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey("id3v1.title")),
+          )
+          .enabled,
       isFalse,
     );
 
