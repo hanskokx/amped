@@ -24,11 +24,13 @@ class FileInfoScreen extends StatefulWidget {
   const FileInfoScreen({
     required this.path,
     required this.onClose,
+    this.canEdit = true,
     this.lookup,
     super.key,
   });
 
   final String path;
+  final bool canEdit;
 
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
@@ -115,6 +117,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   }
 
   Map<TagField, String> get _changes {
+    if (!widget.canEdit) return const {};
     final tags = _state.tags;
     if (tags == null || tags.error != null) return const {};
     return {
@@ -129,6 +132,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   /// What the ID3v1 and ID3v2 tabs changed, or null for an MP3's tags left
   /// alone.
   Id3Edit? get _id3Edit {
+    if (!widget.canEdit) return null;
     final tags = _state.tags;
     if (tags == null || tags.error != null || tags.format != TagFormat.mp3) {
       return null;
@@ -152,18 +156,22 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
 
   /// The "Download Artwork" button: the album's cover from the web, as a
   /// new picture.
-  void _download() => context.read<FileInfoBloc>().add(
-    FileInfoPictureDownloadRequested(
-      artist: _controllers[TagField.artist]!.text.trim(),
-      album: _controllers[TagField.album]!.text.trim(),
-    ),
-  );
+  void _download() {
+    if (!widget.canEdit) return;
+    context.read<FileInfoBloc>().add(
+      FileInfoPictureDownloadRequested(
+        artist: _controllers[TagField.artist]!.text.trim(),
+        album: _controllers[TagField.album]!.text.trim(),
+      ),
+    );
+  }
 
   /// Asks for the lookup's candidates and puts the picked one into the
   /// editable fields. Fields it has no value for keep theirs. The
   /// fingerprint goes into its (hidden) field too, so OK caches it in the
   /// file and the next lookup skips computing it.
   Future<void> _lookUp(TagLookupFn lookup) async {
+    if (!widget.canEdit) return;
     final bloc = context.read<FileInfoBloc>();
     final fingerprint = _controllers[TagField.acoustIdFingerprint]!;
     // A DialogRoute, not showDialog: with windowing on, showDialog opens a
@@ -200,9 +208,15 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
     }
   }
 
-  void _ok() => context.read<FileInfoBloc>().add(
-    FileInfoSaveRequested(changes: _changes, id3: _id3Edit),
-  );
+  void _ok() {
+    if (!widget.canEdit) {
+      widget.onClose(ok: true);
+      return;
+    }
+    context.read<FileInfoBloc>().add(
+      FileInfoSaveRequested(changes: _changes, id3: _id3Edit),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => MultiBlocListener(
@@ -225,7 +239,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
     final localizations = AppLocalizations.of(context);
     final tags = state.tags;
     final saveError = state.saveError;
-    final lookup = widget.lookup;
+    final lookup = widget.canEdit ? widget.lookup : null;
     final id3Tabs =
         tags != null && tags.error == null && tags.format == TagFormat.mp3;
     final canLookUp =
@@ -273,6 +287,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                             _BasicInfoTab(
                               tags: tags,
                               controllers: _controllers,
+                              canEdit: widget.canEdit,
                             ),
                             _AdvancedTab(tags: tags),
                             _ArtworkTab(
@@ -293,7 +308,8 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                               onDownload: _download,
                               downloading: state.downloading,
                               noDownload: state.noDownload,
-                              canStore: bloc.api.canStoreImage,
+                              canStore:
+                                  widget.canEdit && bloc.api.canStoreImage,
                               storedInDatabase: state.storedInDatabase,
                               onChange: () => bloc.add(
                                 const FileInfoPictureLoadRequested(
@@ -307,6 +323,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                                     ),
                               onDelete: () =>
                                   bloc.add(const FileInfoPictureDeleted()),
+                              canEdit: widget.canEdit,
                             ),
                             if (id3Tabs) ...[
                               _Id3Tab(
@@ -314,6 +331,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                                 tags: tags,
                                 controllers: _v1Controllers,
                                 include: _includeV1,
+                                canEdit: widget.canEdit,
                                 onInclude: (value) =>
                                     setState(() => _includeV1 = value),
                                 onCopy: () => _copyId3(toV2: true),
@@ -323,6 +341,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                                 tags: tags,
                                 controllers: _v2Controllers,
                                 include: _includeV2,
+                                canEdit: widget.canEdit,
                                 onInclude: (value) =>
                                     setState(() => _includeV2 = value),
                                 onCopy: () => _copyId3(toV2: false),
@@ -419,10 +438,15 @@ const double _narrowWidth = 480;
 
 /// The Basic Info tab: the Metadata box beside Format Info and Replay Gain.
 class _BasicInfoTab extends StatelessWidget {
-  const _BasicInfoTab({required this.tags, required this.controllers});
+  const _BasicInfoTab({
+    required this.tags,
+    required this.controllers,
+    required this.canEdit,
+  });
 
   final FileTags tags;
   final Map<TagField, TextEditingController> controllers;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +456,11 @@ class _BasicInfoTab extends StatelessWidget {
       label: localizations.metadataGroup,
       child: error != null
           ? Text(localizations.fileInfoReadError(error.describe(localizations)))
-          : _MetadataFields(tags: tags, controllers: controllers),
+          : _MetadataFields(
+              tags: tags,
+              controllers: controllers,
+              canEdit: canEdit,
+            ),
     );
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,6 +545,7 @@ class _Id3Tab extends StatelessWidget {
     required this.tags,
     required this.controllers,
     required this.include,
+    required this.canEdit,
     required this.onInclude,
     required this.onCopy,
   });
@@ -525,6 +554,7 @@ class _Id3Tab extends StatelessWidget {
   final FileTags tags;
   final Map<TagField, TextEditingController> controllers;
   final bool include;
+  final bool canEdit;
   final ValueChanged<bool> onInclude;
   final VoidCallback onCopy;
 
@@ -535,7 +565,7 @@ class _Id3Tab extends StatelessWidget {
     Widget field(TagField field, {int lines = 1}) => TextField(
       key: ValueKey("id3v$version.${field.name}"),
       controller: controllers[field],
-      enabled: include,
+      enabled: include && canEdit,
       minLines: lines,
       maxLines: lines,
       style: const TextStyle(fontSize: 12),
@@ -571,7 +601,9 @@ class _Id3Tab extends StatelessWidget {
                         : localizations.includeId3v2,
                     style: const TextStyle(fontSize: 12),
                   ),
-                  onChanged: (value) => onInclude(value ?? false),
+                  onChanged: canEdit
+                      ? (value) => onInclude(value ?? false)
+                      : null,
                 ),
                 Row(
                   children: [
@@ -599,7 +631,7 @@ class _Id3Tab extends StatelessWidget {
                       child: _GenreField(
                         key: ValueKey("id3v$version.genre"),
                         controller: controllers[TagField.genre]!,
-                        enabled: include,
+                        enabled: include && canEdit,
                       ),
                     ),
                   ],
@@ -619,7 +651,7 @@ class _Id3Tab extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: OutlinedButton(
                       key: ValueKey("id3v$version.copy"),
-                      onPressed: include ? onCopy : null,
+                      onPressed: include && canEdit ? onCopy : null,
                       child: Text(
                         v1
                             ? localizations.copyToId3v2
@@ -677,10 +709,15 @@ abstract final class _FormatInfo {
 
 /// The Metadata box's fields, laid out as in `IDD_FILEINFO_METADATA`.
 class _MetadataFields extends StatelessWidget {
-  const _MetadataFields({required this.tags, required this.controllers});
+  const _MetadataFields({
+    required this.tags,
+    required this.controllers,
+    required this.canEdit,
+  });
 
   final FileTags tags;
   final Map<TagField, TextEditingController> controllers;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -697,6 +734,7 @@ class _MetadataFields extends StatelessWidget {
                   field: TagField.track,
                   tags: tags,
                   controllers: controllers,
+                  canEdit: canEdit,
                 ),
               ),
               _Label(localizations.tagDisc, width: 52),
@@ -705,6 +743,7 @@ class _MetadataFields extends StatelessWidget {
                   field: TagField.disc,
                   tags: tags,
                   controllers: controllers,
+                  canEdit: canEdit,
                 ),
               ),
               _Label(localizations.tagBpm, width: 40),
@@ -713,6 +752,7 @@ class _MetadataFields extends StatelessWidget {
                   field: TagField.bpm,
                   tags: tags,
                   controllers: controllers,
+                  canEdit: canEdit,
                 ),
               ),
             ],
@@ -723,6 +763,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.title,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
           _FieldRow(
@@ -731,6 +772,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.artist,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
           _FieldRow(
@@ -739,6 +781,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.album,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
           _FieldRow(
@@ -747,6 +790,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.albumArtist,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
           // A narrow window shrinks the Year box, so the row always fits.
@@ -763,13 +807,14 @@ class _MetadataFields extends StatelessWidget {
                     field: TagField.year,
                     tags: tags,
                     controllers: controllers,
+                    canEdit: canEdit,
                   ),
                 ),
                 _Label(localizations.tagGenre, width: 52),
                 Expanded(
                   child: _GenreField(
                     controller: controllers[TagField.genre]!,
-                    enabled: tags.editable.contains(TagField.genre),
+                    enabled: canEdit && tags.editable.contains(TagField.genre),
                   ),
                 ),
               ],
@@ -781,6 +826,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.comment,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
               lines: 3,
             ),
           ),
@@ -790,6 +836,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.composer,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
           _FieldRow(
@@ -798,6 +845,7 @@ class _MetadataFields extends StatelessWidget {
               field: TagField.publisher,
               tags: tags,
               controllers: controllers,
+              canEdit: canEdit,
             ),
           ),
         ],
@@ -851,17 +899,19 @@ class _TagTextField extends StatelessWidget {
     required this.field,
     required this.tags,
     required this.controllers,
+    required this.canEdit,
     this.lines = 1,
   });
 
   final TagField field;
   final FileTags tags;
   final Map<TagField, TextEditingController> controllers;
+  final bool canEdit;
   final int lines;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = tags.editable.contains(field);
+    final enabled = canEdit && tags.editable.contains(field);
     return Tooltip(
       message: enabled ? "" : AppLocalizations.of(context).fileInfoNotEditable,
       child: TextField(
@@ -1030,6 +1080,7 @@ class _ArtworkTab extends StatelessWidget {
     required this.onChange,
     required this.onSaveAs,
     required this.onDelete,
+    required this.canEdit,
   });
 
   /// What the file holds; `null` while it's being read.
@@ -1049,6 +1100,7 @@ class _ArtworkTab extends StatelessWidget {
   final VoidCallback onChange;
   final VoidCallback? onSaveAs;
   final VoidCallback onDelete;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1056,7 +1108,7 @@ class _ArtworkTab extends StatelessWidget {
     final file = this.file;
     if (file == null) return const Center(child: CircularProgressIndicator());
     final error = file.error;
-    final editable = file.editable;
+    final editable = canEdit && file.editable;
     final index = selected;
     final picture = index == null ? null : pictures[index];
     const style = TextStyle(fontSize: 12);
@@ -1148,7 +1200,7 @@ class _ArtworkTab extends StatelessWidget {
               color: Theme.of(context).colorScheme.error,
             ),
           )
-        else if (!editable)
+        else if (!file.editable)
           Text(localizations.artworkNotEditable, style: style)
         else if (notAnImage)
           Text(

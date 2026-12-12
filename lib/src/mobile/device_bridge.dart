@@ -33,6 +33,32 @@ class DeviceBridge {
   Future<bool> audioAccess() async =>
       await channel.invokeMethod<bool>("audioAccess") ?? false;
 
+  /// Android: makes a writable app-owned copy of [path], asking the user for
+  /// folder access when needed. The copy must be committed or discarded.
+  Future<({String path, bool needsCommit})> prepareTagWrite(String path) async {
+    final reply = await channel.invokeMapMethod<String, Object?>(
+      "prepareTagWrite",
+      {"path": path},
+    );
+    final stagedPath = reply?["path"];
+    final needsCommit = reply?["needsCommit"];
+    if (stagedPath is! String || needsCommit is! bool) {
+      throw const FormatException("Invalid Android tag-write response");
+    }
+    return (path: stagedPath, needsCommit: needsCommit);
+  }
+
+  /// Android: copies an edited app-owned file back to its shared-storage file.
+  Future<void> commitTagWrite(String path, String stagedPath) =>
+      channel.invokeMethod<void>("commitTagWrite", {
+        "path": path,
+        "stagedPath": stagedPath,
+      });
+
+  /// Android: discards the temporary copy made for a tag write.
+  Future<void> cancelTagWrite(String stagedPath) =>
+      channel.invokeMethod<void>("cancelTagWrite", {"stagedPath": stagedPath});
+
   /// iOS: asks to read the Music library, the first time; whether it may.
   Future<bool> musicAccess() async =>
       await channel.invokeMethod<bool>("musicAccess") ?? false;

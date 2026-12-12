@@ -54,6 +54,9 @@ WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
 
+File Info is read-only on iOS: tracks from Files and the Music library are
+copies, so metadata edits there would not update the original songs.
+
 ## Supported formats
 
 ### Audio

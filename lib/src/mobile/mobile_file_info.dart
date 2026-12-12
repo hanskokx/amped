@@ -50,6 +50,7 @@ class MobileFileInfoPage extends StatelessWidget {
         top: false,
         child: FileInfoFlow(
           path: path,
+          canEdit: !Platform.isIOS,
           read: read,
           readPictures: readPictures,
           save: _save,
@@ -70,12 +71,24 @@ class MobileFileInfoPage extends StatelessWidget {
     List<EmbeddedPicture>? pictures,
     Id3Edit? id3,
   }) async {
-    await writeFileTagsInBackground(
-      path,
-      changes,
-      pictures: pictures,
-      id3: id3,
-    );
+    final staged = Platform.isAndroid
+        ? await shell.bridge.prepareTagWrite(path)
+        : null;
+    try {
+      await writeFileTagsInBackground(
+        staged?.path ?? path,
+        changes,
+        pictures: pictures,
+        id3: id3,
+      );
+      if (staged?.needsCommit ?? false) {
+        await shell.bridge.commitTagWrite(path, staged!.path);
+      }
+    } finally {
+      if (staged?.needsCommit ?? false) {
+        await shell.bridge.cancelTagWrite(staged!.path);
+      }
+    }
     await shell.player.playlist.fileTagsChanged(path);
     if (shell.music case final FolderMusic folders) {
       await folders.library.refresh([path]);
