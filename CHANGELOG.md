@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [macos] Remote media sources no longer forget saved logins after you quit and
+  reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
   their own artist entries.
 - [android] File Info can save tags and artwork in shared storage. The first
