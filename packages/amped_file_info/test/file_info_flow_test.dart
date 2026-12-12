@@ -39,6 +39,7 @@ void main() {
     WidgetTester tester, {
     FileTags fileTags = tags,
     FilePictures pictures = const FilePictures([], editable: true),
+    bool canEdit = true,
     List<Uint8List?> opened = const [],
     Future<Uint8List?> Function({
       required String artist,
@@ -62,6 +63,7 @@ void main() {
         home: Scaffold(
           body: FileInfoFlow(
             path: "/music/a.wav",
+            canEdit: canEdit,
             read: (_) async => fileTags,
             readPictures: (_) async => pictures,
             save: (path, changes, {pictures, id3}) async {
@@ -429,6 +431,55 @@ void main() {
     id3v1: {TagField.title: "Short", TagField.artist: "Band"},
     id3v2: {TagField.title: "Long title", TagField.artist: "Band"},
   );
+
+  testWidgets("read-only File Info disables metadata and artwork edits", (
+    tester,
+  ) async {
+    final (saved, closed) = await pump(
+      tester,
+      fileTags: mp3,
+      pictures: FilePictures([front], editable: true),
+      canEdit: false,
+    );
+
+    expect(field(tester, TagField.title).enabled, isFalse);
+    await tester.tap(find.text("ID3v1"));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CheckboxListTile>(
+        find.byKey(const ValueKey("id3v1.include")),
+      ).onChanged,
+      isNull,
+    );
+    expect(
+      tester.widget<OutlinedButton>(
+        find.byKey(const ValueKey("id3v1.copy")),
+      ).onPressed,
+      isNull,
+    );
+    expect(
+      tester.widget<TextField>(
+        find.byKey(const ValueKey("id3v1.title")),
+      ).enabled,
+      isFalse,
+    );
+
+    await openArtwork(tester);
+    for (final label in ["Choose...", "Download", "Change...", "Delete"]) {
+      expect(
+        tester
+            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label))
+            .onPressed,
+        isNull,
+        reason: label,
+      );
+    }
+
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    expect(saved, isEmpty);
+    expect(closed, [true]);
+  });
 
   testWidgets("an MP3's ID3v1 and ID3v2 tabs are edited apart", (
     tester,

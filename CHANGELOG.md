@@ -14,6 +14,13 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [android] File Info can save tags and artwork in shared storage. The first
+  save asks you to choose the folder containing the audio file.
+- [ios] File Info is read-only: tags and embedded artwork can be viewed but not
+  changed.
+
 ## 0.4.1
 
 - [macos] The downloadable build opens again. It was signed without a team yet
