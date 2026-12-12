@@ -20,14 +20,11 @@ extension on LibraryViewState {
         _picks.series.isEmpty || _picks.series.contains(t.series);
     bool named(String? value) => name.isEmpty || value == name;
     final matches = switch (panel) {
-      "artists" ||
-      "authors" =>
-        (TrackTags t) =>
-            MediaLibrary.artistNames(
-              t.artist,
-              parseCollaborators: _parseCollaborators,
-              splitAmpersands: _splitAmpersands,
-            ).any(named),
+      "artists" || "authors" => (TrackTags t) => MediaLibrary.artistNames(
+        t.artist,
+        parseCollaborators: _parseCollaborators,
+        splitAmpersands: _splitAmpersands,
+      ).any(named),
       "albums" =>
         (
           TrackTags t,

@@ -63,7 +63,8 @@ void main() {
         for (final file in files)
           TrackTags(
             file,
-            artist: "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
+            artist:
+                "Lead feat. Guest & Duo x Trio and Quartet, Quintet; Sextet",
             album: "Collaboration",
           ),
       ],

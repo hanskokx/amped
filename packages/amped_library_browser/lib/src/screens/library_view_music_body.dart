@@ -73,8 +73,7 @@ class MusicRows {
         !(source?.podcast ?? false) &&
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
-    final splitAmpersands =
-        parseCollaborators && view.settings.splitAmpersands;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
     final known = library
@@ -686,8 +685,7 @@ class MusicPanes extends StatelessWidget {
         !(rows.source?.podcast ?? false) &&
         !(rows.source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
-    final splitAmpersands =
-        parseCollaborators && view.settings.splitAmpersands;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     return Expanded(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -957,8 +955,7 @@ class MusicPanes extends StatelessWidget {
         !(source?.podcast ?? false) &&
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
-    final splitAmpersands =
-        parseCollaborators && view.settings.splitAmpersands;
+    final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
     final everything = rows.everything;
     final dates = rows.dates;
     return (layout == MusicLayout.split || layout == MusicLayout.covers) &&
