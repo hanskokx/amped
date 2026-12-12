@@ -165,20 +165,6 @@ extension on LibraryViewState {
     ];
   }
 
-  /// The groups of [all] by what [key] says (those without it left out), in
-  /// the order they first come.
-  Map<String, List<TrackTags>> _groupsBy(
-    List<TrackTags> all,
-    String? Function(TrackTags track) key,
-  ) {
-    final groups = <String, List<TrackTags>>{};
-    for (final track in all) {
-      final name = key(track);
-      if (name != null) (groups[name] ??= []).add(track);
-    }
-    return groups;
-  }
-
   /// The tiles of the shows, or of the artists, of [all]: the picture of a
   /// show or an artist, which the first of their tracks knows.
   List<CoverItem> _artistTiles(List<TrackTags> all, {required bool shows}) {
