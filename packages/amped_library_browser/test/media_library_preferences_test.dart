@@ -129,12 +129,23 @@ void main() {
 
     testWidgets("the music option parses collaborators", (tester) async {
       await pump(tester);
+      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
       await tester.ensureVisible(
         find.text(l.mediaLibraryPrefsParseCollaborators),
       );
       await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
       expect(settings.parseCollaborators, isTrue);
+      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsOneWidget);
+      await tester.ensureVisible(
+        find.text(l.mediaLibraryPrefsSplitAmpersands),
+      );
+      await tester.tap(find.text(l.mediaLibraryPrefsSplitAmpersands));
+      await tester.pump();
+      expect(settings.splitAmpersands, isTrue);
+      await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
+      await tester.pump();
+      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
     });
 
     testWidgets("music is sorted by a column, or as the library has it", (
@@ -206,8 +217,13 @@ void main() {
 
   test("collaborator parsing is saved and loaded", () async {
     final store = MemoryKeyValueStore();
-    await const LibraryViewSettings(parseCollaborators: true).save(store);
-    expect(LibraryViewSettings.load(store).parseCollaborators, isTrue);
+    await const LibraryViewSettings(
+      parseCollaborators: true,
+      splitAmpersands: true,
+    ).save(store);
+    final loaded = LibraryViewSettings.load(store);
+    expect(loaded.parseCollaborators, isTrue);
+    expect(loaded.splitAmpersands, isTrue);
   });
 
   group("Local Folder sources", () {

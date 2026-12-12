@@ -73,10 +73,15 @@ class MusicRows {
         !(source?.podcast ?? false) &&
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
+    final splitAmpersands =
+        parseCollaborators && view.settings.splitAmpersands;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
     final known = library
-        .artistsFor(parseCollaborators: parseCollaborators)
+        .artistsFor(
+          parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
+        )
         .toSet();
     if (!known.containsAll(host.picks.artists)) {
       host.picks.artists = host.picks.artists.intersection(known);
@@ -90,6 +95,7 @@ class MusicRows {
         ...library.albums(
           artist: artist,
           parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
         ),
     };
     if (!albumsHere.containsAll(host.picks.albums)) {
@@ -102,6 +108,7 @@ class MusicRows {
               for (final t in library.search(
                 query: host.query.text,
                 parseCollaborators: parseCollaborators,
+                splitAmpersands: splitAmpersands,
               ))
                 if (!host.viewSettings.hideWatched || (t.progress ?? 0) < 1) t,
             ],
@@ -111,6 +118,7 @@ class MusicRows {
         : library.search(
             query: host.query.text,
             parseCollaborators: parseCollaborators,
+            splitAmpersands: splitAmpersands,
           );
     final inLists = {
       for (final name in host.picks.lists) ...?source?.lists[name],
@@ -123,6 +131,7 @@ class MusicRows {
                     track,
                     artist,
                     parseCollaborators: parseCollaborators,
+                    splitAmpersands: splitAmpersands,
                   ),
                 )) &&
             (host.picks.albums.isEmpty ||
@@ -677,6 +686,8 @@ class MusicPanes extends StatelessWidget {
         !(rows.source?.podcast ?? false) &&
         !(rows.source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
+    final splitAmpersands =
+        parseCollaborators && view.settings.splitAmpersands;
     return Expanded(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -709,6 +720,7 @@ class MusicPanes extends StatelessWidget {
               ? library.artistsMatching(
                   host.query.text,
                   parseCollaborators: parseCollaborators,
+                  splitAmpersands: splitAmpersands,
                 )
               : const <String>[];
           final drillAlbums = layout == MusicLayout.drill
@@ -717,6 +729,7 @@ class MusicPanes extends StatelessWidget {
                     ...library.albums(
                       query: host.query.text,
                       parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
                     )
                   else
                     for (final name in drillArtists)
@@ -725,6 +738,7 @@ class MusicPanes extends StatelessWidget {
                           artist: name,
                           query: host.query.text,
                           parseCollaborators: parseCollaborators,
+                          splitAmpersands: splitAmpersands,
                         ),
                 ]
               : const <String>[];
@@ -817,6 +831,7 @@ class MusicPanes extends StatelessWidget {
               library: library,
               query: host.query.text,
               parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
               artists: host.picks.artists,
               albums: host.picks.albums,
               onAll: () {
@@ -837,6 +852,7 @@ class MusicPanes extends StatelessWidget {
                     t,
                     artist,
                     parseCollaborators: parseCollaborators,
+                    splitAmpersands: splitAmpersands,
                   ))
                     t.path,
               ]),
@@ -853,6 +869,7 @@ class MusicPanes extends StatelessWidget {
                                   t,
                                   artist,
                                   parseCollaborators: parseCollaborators,
+                                  splitAmpersands: splitAmpersands,
                                 )))
                           t.path,
                     ],
@@ -940,6 +957,8 @@ class MusicPanes extends StatelessWidget {
         !(source?.podcast ?? false) &&
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
+    final splitAmpersands =
+        parseCollaborators && view.settings.splitAmpersands;
     final everything = rows.everything;
     final dates = rows.dates;
     return (layout == MusicLayout.split || layout == MusicLayout.covers) &&
@@ -965,6 +984,7 @@ class MusicPanes extends StatelessWidget {
               everything,
               host.picks.artists,
               parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
             ),
             onMenu: (panel, name) => host.panelMenu(
               panel,

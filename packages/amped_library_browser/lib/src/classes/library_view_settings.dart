@@ -28,6 +28,7 @@ class LibraryViewSettings {
     this.musicSortColumn,
     this.musicSortAscending = true,
     this.parseCollaborators = false,
+    this.splitAmpersands = false,
     this.musicLayout = MusicLayout.drill,
     this.bookLayout = MusicLayout.split,
     this.movieLayout = MusicLayout.tracks,
@@ -76,6 +77,9 @@ class LibraryViewSettings {
 
   /// Whether artist tags are split into their credited collaborators.
   final bool parseCollaborators;
+
+  /// Whether `&` separates collaborators when [parseCollaborators] is on.
+  final bool splitAmpersands;
 
   /// How music is laid out, and how much of the height the artist and album
   /// panels have in the split layout, 0 to 1.
@@ -142,6 +146,7 @@ class LibraryViewSettings {
     bool? hideWatched,
     bool? hideListened,
     bool? parseCollaborators,
+    bool? splitAmpersands,
   }) => LibraryViewSettings(
     sourceId: sourceId ?? this.sourceId,
     artists: artists,
@@ -162,6 +167,7 @@ class LibraryViewSettings {
         : musicSortColumn ?? this.musicSortColumn,
     musicSortAscending: musicSortAscending ?? this.musicSortAscending,
     parseCollaborators: parseCollaborators ?? this.parseCollaborators,
+    splitAmpersands: splitAmpersands ?? this.splitAmpersands,
     musicLayout: musicLayout,
     bookLayout: bookLayout,
     movieLayout: movieLayout,
@@ -227,6 +233,7 @@ class LibraryViewSettings {
         musicSortColumn: column(json["musicSortColumn"]),
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
+        splitAmpersands: json["splitAmpersands"] as bool? ?? false,
         musicLayout: MusicLayout.values.firstWhere(
           (layout) => layout.name == json["musicLayout"],
           orElse: () => MusicLayout.drill,
@@ -339,6 +346,7 @@ class LibraryViewSettings {
       "musicSortColumn": musicSortColumn?.name,
       "musicSortAscending": musicSortAscending,
       "parseCollaborators": parseCollaborators,
+      "splitAmpersands": splitAmpersands,
       "musicLayout": musicLayout.name,
       "bookLayout": bookLayout.name,
       "movieLayout": movieLayout.name,

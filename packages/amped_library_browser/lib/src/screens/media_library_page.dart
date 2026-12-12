@@ -179,6 +179,12 @@ class MediaLibraryPage extends StatelessWidget {
               current.parseCollaborators,
               (on) => change((s) => s.copyWith(parseCollaborators: on)),
             ),
+            if (current.parseCollaborators)
+              toggle(
+                l.mediaLibraryPrefsSplitAmpersands,
+                current.splitAmpersands,
+                (on) => change((s) => s.copyWith(splitAmpersands: on)),
+              ),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
               current.musicSortColumn,

@@ -87,25 +87,35 @@ class MediaLibrary extends ArcaneService {
   List<String> get artists => artistsFor();
 
   /// The artists of the tracks, including collaborators when requested.
-  List<String> artistsFor({bool parseCollaborators = false}) => _distinct(
+  /// [splitAmpersands] treats `&` as a separator too.
+  List<String> artistsFor({
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) => _distinct(
     tracks.expand(
       (track) => artistNames(
         track.artist,
         parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
       ),
     ),
   );
 
   /// The names in an artist tag. Collaborator names are split only when
-  /// [parseCollaborators] is enabled.
+  /// [parseCollaborators] is enabled; `&` is split only when
+  /// [splitAmpersands] is also enabled.
   static List<String> artistNames(
     String? artist, {
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) {
     if (artist == null || artist.trim().isEmpty) return const [];
     if (!parseCollaborators) return [artist];
     final names = <String>[];
-    for (final part in artist.split(_collaboratorSeparator)) {
+    final separators = splitAmpersands
+        ? _collaboratorSeparator
+        : _collaboratorSeparatorWithoutAmpersand;
+    for (final part in artist.split(separators)) {
       final name = part.trim();
       if (name.isNotEmpty &&
           !names.any(
@@ -124,21 +134,31 @@ class MediaLibrary extends ArcaneService {
     caseSensitive: false,
   );
 
+  static final _collaboratorSeparatorWithoutAmpersand = RegExp(
+    r"\s*(?:,|;|\+|\bw\/|"
+    r"\b(?:feat(?:uring)?|ft)\b\.?|"
+    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    caseSensitive: false,
+  );
+
   /// Whether [track] is credited to [artist], including collaborators when
   /// [parseCollaborators] is enabled.
   static bool trackIsBy(
     TrackTags track,
     String artist, {
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) => artistNames(
     track.artist,
     parseCollaborators: parseCollaborators,
+    splitAmpersands: splitAmpersands,
   ).contains(artist);
 
   /// The artists of the tracks that match [query] (see [search]), sorted.
   List<String> artistsMatching(
     String query, {
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) {
     final words = _words(query);
     return _distinct(
@@ -148,6 +168,7 @@ class MediaLibrary extends ArcaneService {
             (t) => artistNames(
               t.artist,
               parseCollaborators: parseCollaborators,
+              splitAmpersands: splitAmpersands,
             ),
           ),
     );
@@ -159,6 +180,7 @@ class MediaLibrary extends ArcaneService {
     String? artist,
     String query = "",
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) {
     final words = _words(query);
     return _distinct(
@@ -170,6 +192,7 @@ class MediaLibrary extends ArcaneService {
                       t,
                       artist,
                       parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
                     )) &&
                 _matches(t, words),
           )
@@ -199,6 +222,7 @@ class MediaLibrary extends ArcaneService {
     String? artist,
     String? album,
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) {
     final words = _words(query);
     return [
@@ -208,6 +232,7 @@ class MediaLibrary extends ArcaneService {
                   track,
                   artist,
                   parseCollaborators: parseCollaborators,
+                  splitAmpersands: splitAmpersands,
                 )) &&
             (album == null || track.album == album) &&
             _matches(track, words))

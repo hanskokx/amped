@@ -3095,6 +3095,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
 
   @override
+  String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
+
+  @override
   String get mediaLibraryPrefsPodcasts => 'Podcasts';
 
   @override

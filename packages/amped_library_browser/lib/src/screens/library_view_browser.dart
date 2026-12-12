@@ -110,6 +110,7 @@ class BrowserList extends StatelessWidget {
     required this.library,
     required this.query,
     required this.parseCollaborators,
+    required this.splitAmpersands,
     required this.artists,
     required this.albums,
     required this.onAll,
@@ -130,6 +131,7 @@ class BrowserList extends StatelessWidget {
   final MediaLibrary library;
   final String query;
   final bool parseCollaborators;
+  final bool splitAmpersands;
   final Set<String> artists;
   final Set<String> albums;
   final VoidCallback onAll;
@@ -152,6 +154,7 @@ class BrowserList extends StatelessWidget {
     final names = library.artistsMatching(
       query,
       parseCollaborators: parseCollaborators,
+      splitAmpersands: splitAmpersands,
     );
     // The albums shown, in order: under each picked artist, or all of them
     // after the artists when none is.
@@ -162,11 +165,13 @@ class BrowserList extends StatelessWidget {
             artist: name,
             query: query,
             parseCollaborators: parseCollaborators,
+            splitAmpersands: splitAmpersands,
           ),
       if (artists.isEmpty)
         ...library.albums(
           query: query,
           parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
         ),
     ];
     final rows = <BrowserRow>[
@@ -188,6 +193,7 @@ class BrowserList extends StatelessWidget {
             artist: name,
             query: query,
             parseCollaborators: parseCollaborators,
+            splitAmpersands: splitAmpersands,
           ))
             BrowserRow(
               title,
@@ -204,6 +210,7 @@ class BrowserList extends StatelessWidget {
         for (final title in library.albums(
           query: query,
           parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
         ))
           BrowserRow(
             title,

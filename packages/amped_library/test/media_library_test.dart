@@ -76,7 +76,26 @@ void main() {
     );
     expect(
       library.artistsFor(parseCollaborators: true),
+      ["Guest & Duo", "Lead", "Quartet", "Quintet", "Sextet", "Trio"],
+    );
+    expect(
+      library.artistsFor(parseCollaborators: true, splitAmpersands: true),
       ["Duo", "Guest", "Lead", "Quartet", "Quintet", "Sextet", "Trio"],
+    );
+    expect(
+      MediaLibrary.artistNames(
+        "Above & Beyond",
+        parseCollaborators: true,
+      ),
+      ["Above & Beyond"],
+    );
+    expect(
+      MediaLibrary.artistNames(
+        "Above & Beyond",
+        parseCollaborators: true,
+        splitAmpersands: true,
+      ),
+      ["Above", "Beyond"],
     );
     expect(
       library.albums(artist: "Guest", parseCollaborators: true),

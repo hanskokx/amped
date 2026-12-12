@@ -192,6 +192,8 @@ class DrillLayout extends StatelessWidget {
         !(kit.rows.source?.podcast ?? false) &&
         !(kit.rows.source?.audiobooks ?? false) &&
         host.view.settings.parseCollaborators;
+    final splitAmpersands =
+        parseCollaborators && host.view.settings.splitAmpersands;
     return host.coverColumns(
       [
         drillPane("artists", [
@@ -226,6 +228,7 @@ class DrillLayout extends StatelessWidget {
                       t,
                       name,
                       parseCollaborators: parseCollaborators,
+                      splitAmpersands: splitAmpersands,
                     ))
                       t.path,
                 ]);
@@ -273,6 +276,7 @@ class DrillLayout extends StatelessWidget {
                                   t,
                                   artist,
                                   parseCollaborators: parseCollaborators,
+                                  splitAmpersands: splitAmpersands,
                                 ),
                               )))
                         t.path,

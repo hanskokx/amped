@@ -23,6 +23,7 @@ extension on LibraryViewState {
     _picks.artists = MediaLibrary.artistNames(
       one.artist,
       parseCollaborators: !books && _parseCollaborators,
+      splitAmpersands: !books && _splitAmpersands,
     ).toSet();
     _picks.albums = {?one.album};
     if (books) _picks.series = {?one.series};

@@ -133,6 +133,7 @@ class MusicStats {
     List<TrackTags> tracks,
     Set<String> picked, {
     bool parseCollaborators = false,
+    bool splitAmpersands = false,
   }) {
     final albumsOf = <String, Set<String>>{};
     final tracksOf = <String, int>{};
@@ -142,6 +143,7 @@ class MusicStats {
       final artists = MediaLibrary.artistNames(
         track.artist,
         parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
       );
       for (final artist in artists) {
         tracksOf[artist] = (tracksOf[artist] ?? 0) + 1;

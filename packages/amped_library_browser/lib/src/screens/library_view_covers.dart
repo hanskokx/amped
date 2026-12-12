@@ -13,6 +13,7 @@ extension on LibraryViewState {
             t,
             artist,
             parseCollaborators: _parseCollaborators,
+            splitAmpersands: _splitAmpersands,
           ),
         );
     bool bySeries(TrackTags t) =>
@@ -25,6 +26,7 @@ extension on LibraryViewState {
             MediaLibrary.artistNames(
               t.artist,
               parseCollaborators: _parseCollaborators,
+              splitAmpersands: _splitAmpersands,
             ).any(named),
       "albums" =>
         (
@@ -129,6 +131,7 @@ extension on LibraryViewState {
                         first,
                         artist,
                         parseCollaborators: _parseCollaborators,
+                        splitAmpersands: _splitAmpersands,
                       ),
                     ));
             final artist = _picks.artists.length == 1
@@ -136,6 +139,7 @@ extension on LibraryViewState {
                 : MediaLibrary.artistNames(
                     first.artist,
                     parseCollaborators: _parseCollaborators,
+                    splitAmpersands: _splitAmpersands,
                   ).firstOrNull;
             tap = () => _picks.pickAlbum(
               artist,
@@ -184,6 +188,7 @@ extension on LibraryViewState {
       for (final name in MediaLibrary.artistNames(
         track.artist,
         parseCollaborators: !shows && _parseCollaborators,
+        splitAmpersands: !shows && _splitAmpersands,
       )) {
         (groups[name] ??= []).add(track);
       }
@@ -244,6 +249,7 @@ extension on LibraryViewState {
                 t,
                 artist,
                 parseCollaborators: _parseCollaborators,
+                splitAmpersands: _splitAmpersands,
               ),
             ))
           t,

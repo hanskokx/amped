@@ -5224,6 +5224,12 @@ abstract class AppLocalizations {
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
 
+  /// Switch: split artist names at ampersands when parsing collaborators is enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Split on &'**
+  String get mediaLibraryPrefsSplitAmpersands;
+
   /// Heading of the podcast sorting preferences.
   ///
   /// In en, this message translates to:
