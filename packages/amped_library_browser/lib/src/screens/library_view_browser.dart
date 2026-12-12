@@ -109,6 +109,7 @@ class BrowserList extends StatelessWidget {
     required this.allAlbums,
     required this.library,
     required this.query,
+    required this.parseCollaborators,
     required this.artists,
     required this.albums,
     required this.onAll,
@@ -128,6 +129,7 @@ class BrowserList extends StatelessWidget {
   final String allAlbums;
   final MediaLibrary library;
   final String query;
+  final bool parseCollaborators;
   final Set<String> artists;
   final Set<String> albums;
   final VoidCallback onAll;
@@ -147,14 +149,25 @@ class BrowserList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final names = library.artistsMatching(query);
+    final names = library.artistsMatching(
+      query,
+      parseCollaborators: parseCollaborators,
+    );
     // The albums shown, in order: under each picked artist, or all of them
     // after the artists when none is.
     final listed = <String>[
       for (final name in names)
         if (artists.contains(name))
-          ...library.albums(artist: name, query: query),
-      if (artists.isEmpty) ...library.albums(query: query),
+          ...library.albums(
+            artist: name,
+            query: query,
+            parseCollaborators: parseCollaborators,
+          ),
+      if (artists.isEmpty)
+        ...library.albums(
+          query: query,
+          parseCollaborators: parseCollaborators,
+        ),
     ];
     final rows = <BrowserRow>[
       BrowserRow(allArtists, 0, artists.isEmpty && albums.isEmpty, onAll),
@@ -171,7 +184,11 @@ class BrowserList extends StatelessWidget {
           },
         ),
         if (artists.contains(name))
-          for (final title in library.albums(artist: name, query: query))
+          for (final title in library.albums(
+            artist: name,
+            query: query,
+            parseCollaborators: parseCollaborators,
+          ))
             BrowserRow(
               title,
               1,
@@ -184,7 +201,10 @@ class BrowserList extends StatelessWidget {
             ),
       ],
       if (artists.isEmpty)
-        for (final title in library.albums(query: query))
+        for (final title in library.albums(
+          query: query,
+          parseCollaborators: parseCollaborators,
+        ))
           BrowserRow(
             title,
             1,

@@ -27,6 +27,7 @@ class LibraryViewSettings {
     this.bookSortAscending = true,
     this.musicSortColumn,
     this.musicSortAscending = true,
+    this.parseCollaborators = false,
     this.musicLayout = MusicLayout.drill,
     this.bookLayout = MusicLayout.split,
     this.movieLayout = MusicLayout.tracks,
@@ -72,6 +73,9 @@ class LibraryViewSettings {
   final bool bookSortAscending;
   final LibraryColumn? musicSortColumn;
   final bool musicSortAscending;
+
+  /// Whether artist tags are split into their credited collaborators.
+  final bool parseCollaborators;
 
   /// How music is laid out, and how much of the height the artist and album
   /// panels have in the split layout, 0 to 1.
@@ -137,6 +141,7 @@ class LibraryViewSettings {
     VideoFilter? videoFilter,
     bool? hideWatched,
     bool? hideListened,
+    bool? parseCollaborators,
   }) => LibraryViewSettings(
     sourceId: sourceId ?? this.sourceId,
     artists: artists,
@@ -156,6 +161,7 @@ class LibraryViewSettings {
         ? null
         : musicSortColumn ?? this.musicSortColumn,
     musicSortAscending: musicSortAscending ?? this.musicSortAscending,
+    parseCollaborators: parseCollaborators ?? this.parseCollaborators,
     musicLayout: musicLayout,
     bookLayout: bookLayout,
     movieLayout: movieLayout,
@@ -220,6 +226,7 @@ class LibraryViewSettings {
         bookSortAscending: json["bookSortAscending"] as bool? ?? true,
         musicSortColumn: column(json["musicSortColumn"]),
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
+        parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         musicLayout: MusicLayout.values.firstWhere(
           (layout) => layout.name == json["musicLayout"],
           orElse: () => MusicLayout.drill,
@@ -331,6 +338,7 @@ class LibraryViewSettings {
       "bookSortAscending": bookSortAscending,
       "musicSortColumn": musicSortColumn?.name,
       "musicSortAscending": musicSortAscending,
+      "parseCollaborators": parseCollaborators,
       "musicLayout": musicLayout.name,
       "bookLayout": bookLayout.name,
       "movieLayout": movieLayout.name,

@@ -14,6 +14,11 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [all] The Media Library can split featured collaborators in artist tags into
+  their own artist entries.
+
 ## 0.4.1
 
 - [macos] The downloadable build opens again. It was signed without a team yet

@@ -7,13 +7,25 @@ extension on LibraryViewState {
   /// author, series or book, within what the panels before it have picked.
   List<String> _groupPaths(String panel, String name, List<TrackTags> all) {
     bool byAuthor(TrackTags t) =>
-        _picks.artists.isEmpty || _picks.artists.contains(t.artist);
+        _picks.artists.isEmpty ||
+        _picks.artists.any(
+          (artist) => MediaLibrary.trackIsBy(
+            t,
+            artist,
+            parseCollaborators: _parseCollaborators,
+          ),
+        );
     bool bySeries(TrackTags t) =>
         _picks.series.isEmpty || _picks.series.contains(t.series);
     bool named(String? value) => name.isEmpty || value == name;
     final matches = switch (panel) {
       "artists" ||
-      "authors" => (TrackTags t) => t.artist != null && named(t.artist),
+      "authors" =>
+        (TrackTags t) =>
+            MediaLibrary.artistNames(
+              t.artist,
+              parseCollaborators: _parseCollaborators,
+            ).any(named),
       "albums" =>
         (
           TrackTags t,
@@ -112,9 +124,24 @@ extension on LibraryViewState {
             picked =
                 _picks.albums.contains(first.album) &&
                 (_picks.artists.isEmpty ||
-                    _picks.artists.contains(first.artist));
-            tap = () =>
-                _picks.pickAlbum(first.artist, first.album ?? "", titles);
+                    _picks.artists.any(
+                      (artist) => MediaLibrary.trackIsBy(
+                        first,
+                        artist,
+                        parseCollaborators: _parseCollaborators,
+                      ),
+                    ));
+            final artist = _picks.artists.length == 1
+                ? _picks.artists.single
+                : MediaLibrary.artistNames(
+                    first.artist,
+                    parseCollaborators: _parseCollaborators,
+                  ).firstOrNull;
+            tap = () => _picks.pickAlbum(
+              artist,
+              first.album ?? "",
+              titles,
+            );
             subtitle = first.artist ?? "";
           }
           return CoverItem(
@@ -152,7 +179,15 @@ extension on LibraryViewState {
   /// show or an artist, which the first of their tracks knows.
   List<CoverItem> _artistTiles(List<TrackTags> all, {required bool shows}) {
     final l = widget.localizations;
-    final groups = _groupsBy(all, (t) => t.artist);
+    final groups = <String, List<TrackTags>>{};
+    for (final track in all) {
+      for (final name in MediaLibrary.artistNames(
+        track.artist,
+        parseCollaborators: !shows && _parseCollaborators,
+      )) {
+        (groups[name] ??= []).add(track);
+      }
+    }
     final names = groups.keys.toList();
     final dates = shows ? datesOfShows(all, _viewSettings.videoSort) : null;
     if (dates != null && _viewSettings.videoSort != VideoSort.name) {
@@ -203,7 +238,15 @@ extension on LibraryViewState {
     final l = widget.localizations;
     final here = [
       for (final t in all)
-        if (_picks.artists.isEmpty || _picks.artists.contains(t.artist)) t,
+        if (_picks.artists.isEmpty ||
+            _picks.artists.any(
+              (artist) => MediaLibrary.trackIsBy(
+                t,
+                artist,
+                parseCollaborators: _parseCollaborators,
+              ),
+            ))
+          t,
     ];
     final groups = <String, List<TrackTags>>{};
     for (final t in here) {

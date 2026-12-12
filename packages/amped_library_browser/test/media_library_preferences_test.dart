@@ -127,6 +127,16 @@ void main() {
       expect(settings.hideListened, isFalse);
     });
 
+    testWidgets("the music option parses collaborators", (tester) async {
+      await pump(tester);
+      await tester.ensureVisible(
+        find.text(l.mediaLibraryPrefsParseCollaborators),
+      );
+      await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
+      await tester.pump();
+      expect(settings.parseCollaborators, isTrue);
+    });
+
     testWidgets("music is sorted by a column, or as the library has it", (
       tester,
     ) async {
@@ -192,6 +202,12 @@ void main() {
     expect(after.sourceId, "plex");
     expect(after.treeWidth, 200);
     expect(before.copyWith(clearBookSort: true).bookSortColumn, isNull);
+  });
+
+  test("collaborator parsing is saved and loaded", () async {
+    final store = MemoryKeyValueStore();
+    await const LibraryViewSettings(parseCollaborators: true).save(store);
+    expect(LibraryViewSettings.load(store).parseCollaborators, isTrue);
   });
 
   group("Local Folder sources", () {

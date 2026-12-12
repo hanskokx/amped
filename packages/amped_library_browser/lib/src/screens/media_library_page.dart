@@ -174,6 +174,11 @@ class MediaLibraryPage extends StatelessWidget {
               (on) => change((s) => s.copyWith(hideWatched: on)),
             ),
             heading(l.mediaLibraryPrefsMusic, Icons.music_note_outlined),
+            toggle(
+              l.mediaLibraryPrefsParseCollaborators,
+              current.parseCollaborators,
+              (on) => change((s) => s.copyWith(parseCollaborators: on)),
+            ),
             choice<LibraryColumn?>(
               l.mediaLibraryPrefsSortBy,
               current.musicSortColumn,

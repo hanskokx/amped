@@ -5217,6 +5217,13 @@ abstract class AppLocalizations {
   /// **'Music'**
   String get mediaLibraryPrefsMusic;
 
+  /// Switch: split artist tags such as 'Artist feat. Guest' into separate
+  /// artist entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse collaborators'**
+  String get mediaLibraryPrefsParseCollaborators;
+
   /// Heading of the podcast sorting preferences.
   ///
   /// In en, this message translates to:
