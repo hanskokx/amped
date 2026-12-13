@@ -1280,6 +1280,24 @@
   "@mlShowCount": {"description": "How many TV shows.", "placeholders": {"count": {"type": "int"}}},
   "mlSeasonCount": "{count, plural, =1{1 season} other{{count} seasons}}",
   "@mlSeasonCount": {"description": "How many seasons.", "placeholders": {"count": {"type": "int"}}},
+  "mlSourceAll": "All",
+  "@mlSourceAll": {
+    "description": "Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source."
+  },
+  "sourceChoiceTitle": "Choose a source",
+  "@sourceChoiceTitle": {
+    "description": "Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading."
+  },
+  "sourceChoiceMessage": "\"{title}\" is in more than one source. Which one do you want to use?",
+  "@sourceChoiceMessage": {
+    "description": "Body of the source choice dialog. {title} is the name of the item.",
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "sourceChoiceRemember": "{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}",
+  "@sourceChoiceRemember": {
+    "description": "Checkbox of the source choice dialog: take the rest of the items of this action from the chosen source too, when they have it.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "mlSourceAllVideos": "All videos",
   "@mlSourceAllVideos": {
     "description": "Name of the source in the Media Library's Videos section that lists the videos of all sources."

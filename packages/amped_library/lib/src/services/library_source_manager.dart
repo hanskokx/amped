@@ -13,6 +13,7 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_subsonic/amped_subsonic.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "../cache/tag_cache.dart";
 import "../classes/library_sources.dart";
@@ -20,8 +21,10 @@ import "../classes/remote_source_type.dart";
 import "../classes/source_settings.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
+import "combined_library.dart";
 import "media_library.dart";
 import "ratings.dart";
+import "source_choice.dart";
 
 /// A remote source the user added, as it is saved: everything but the
 /// password, which is in the credential store.
@@ -203,6 +206,88 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// The videos of every source, listed as "All videos".
   final MediaLibrary allVideos = MediaLibrary.videos();
 
+  /// The id of the "All" source of each kind of media.
+  static const allMusicSourceId = "all:music";
+  static const allPodcastsSourceId = "all:podcasts";
+  static const allBooksSourceId = "all:books";
+
+  /// The music of the local library and every server, an item that several
+  /// have listed once; see [CombinedTracks].
+  final MediaLibrary allMusic = MediaLibrary();
+  final MediaLibrary allPodcasts = MediaLibrary();
+  final MediaLibrary allBooks = MediaLibrary();
+
+  CombinedTracks _combinedMusic = CombinedTracks.empty;
+  CombinedTracks _combinedPodcasts = CombinedTracks.empty;
+  CombinedTracks _combinedBooks = CombinedTracks.empty;
+  Timer? _combineTimer;
+
+  /// The item of the combined libraries that has a copy at [path], or null.
+  CombinedItem? combinedItemAt(String path) =>
+      _combinedMusic.itemAt(path) ??
+      _combinedPodcasts.itemAt(path) ??
+      _combinedBooks.itemAt(path);
+
+  /// Settles which source an action takes each item from, asking through
+  /// [ask] when several have it. Play, enqueue and download all use it.
+  SourceChoiceResolver sourceChooser(SourcePrompt ask) =>
+      SourceChoiceResolver(itemAt: combinedItemAt, ask: ask);
+
+  /// Keeps the "All" sources in step with the sources, at most every 300 ms
+  /// while a source is still adding pages.
+  void _combine() {
+    if (_disposed) return;
+    _combineTimer ??= Timer(const Duration(milliseconds: 300), () {
+      _combineTimer = null;
+      _combineNow();
+    });
+  }
+
+  void _combineNow() {
+    if (_disposed) return;
+    _combinedMusic = CombinedTracks.of([
+      if (!local.isEmpty)
+        SourceTracks(
+          sourceId: localSourceId,
+          label: localSourceLabel,
+          tracks: local.tracks,
+        ),
+      for (final remote in _remotes)
+        if (!_isPodcast(remote.config.type) && !remote.library.isEmpty)
+          SourceTracks(
+            sourceId: remote.config.id,
+            label: remote.config.name,
+            tracks: remote.library.tracks,
+          ),
+    ]);
+    _combinedPodcasts = CombinedTracks.of([
+      for (final remote in _remotes)
+        if (_isPodcast(remote.config.type) && !remote.library.isEmpty)
+          SourceTracks(
+            sourceId: remote.config.id,
+            label: remote.config.name,
+            tracks: remote.library.tracks,
+          ),
+    ]);
+    _combinedBooks = CombinedTracks.of([
+      for (final remote in _remotes)
+        if (remote.config.type == RemoteSourceType.audiobookshelf &&
+            !remote.books.isEmpty)
+          SourceTracks(
+            sourceId: "$bookSourcePrefix${remote.config.id}",
+            label: remote.config.name,
+            tracks: remote.books.tracks,
+          ),
+    ]);
+    allMusic.replaceWith(_combinedMusic.tracks);
+    allPodcasts.replaceWith(_combinedPodcasts.tracks);
+    allBooks.replaceWith(_combinedBooks.tracks);
+  }
+
+  /// What the local source is called in a choice between sources; set by
+  /// [sections], which is told the words to use.
+  String localSourceLabel = "Local";
+
   /// Where the passwords of remote sources are kept.
   final RemoteCredentialStore credentials;
 
@@ -332,11 +417,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> restore() async {
     for (final remote in _remotes) {
       remote.videos.removeListener(_mergeVideos);
+      remote.library.removeListener(_combine);
+      remote.books.removeListener(_combine);
     }
     _remotes.clear();
     if (!_watchingLocalVideos) {
       _watchingLocalVideos = true;
       localVideos?.addListener(_mergeVideos);
+      local.addListener(_combine);
     }
     final saved = store.getString(_sourcesKey);
     if (saved != null) {
@@ -357,7 +445,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         );
       }
     }
+    for (final remote in _remotes) {
+      remote.library.addListener(_combine);
+      remote.books.addListener(_combine);
+    }
     _mergeVideos();
+    _combine();
     notifyListeners();
   }
 
@@ -711,12 +804,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     _remotes.remove(remote);
     _refreshTimers.remove(id)?.cancel();
     remote.videos.removeListener(_mergeVideos);
+    remote.library.removeListener(_combine);
+    remote.books.removeListener(_combine);
     remote.library.dispose();
     remote.videos.dispose();
     remote.movies.dispose();
     remote.shows.dispose();
     remote.books.dispose();
     _mergeVideos();
+    _combine();
     notifyListeners();
     await _save();
     await credentials.delete(_credentialKey(id));
@@ -1325,6 +1421,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// A source that was added or restored: refreshed from now on, if the
   /// refreshing was started.
   _Remote _track(_Remote remote) {
+    remote.library.addListener(_combine);
+    remote.books.addListener(_combine);
+    _combine();
     if (_refreshStarted) {
       _scheduleRefresh(remote);
       unawaited(openVideos(remote.config.id));
@@ -1537,10 +1636,61 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   List<LibrarySourceSection> sections({
     required String localLabel,
     String allVideosLabel = "All videos",
+    String allLabel = "All",
     String Function(String name) moviesLabel = _moviesOf,
     String Function(String name) showsLabel = _showsOf,
   }) {
+    localSourceLabel = localLabel;
     final base = librarySections(local, localLabel: localLabel);
+    // An "All" source is there when more than one source has the kind.
+    LibrarySource all(
+      String id,
+      MediaLibrary library,
+      Iterable<_Remote> of, {
+      bool podcast = false,
+      bool audiobooks = false,
+      bool books = false,
+    }) => LibrarySource(
+      id: id,
+      label: allLabel,
+      library: library,
+      icon: Icons.library_music_outlined,
+      podcast: podcast,
+      audiobooks: audiobooks,
+      onOpen: () {
+        _combineNow();
+        for (final remote in of) {
+          unawaited(
+            books ? openBooks(remote.config.id) : open(remote.config.id),
+          );
+        }
+      },
+    );
+    final musicRemotes = [
+      for (final remote in _remotes)
+        if (!_isPodcast(remote.config.type)) remote,
+    ];
+    final podcastRemotes = [
+      for (final remote in _remotes)
+        if (_isPodcast(remote.config.type)) remote,
+    ];
+    final bookRemotes = [
+      for (final remote in _remotes)
+        if (remote.config.type == RemoteSourceType.audiobookshelf) remote,
+    ];
+    if (musicRemotes.isNotEmpty) {
+      final localSection = base.first;
+      base[0] = LibrarySourceSection(
+        id: localSection.id,
+        kind: localSection.kind,
+        label: localSection.label,
+        actions: localSection.actions,
+        sources: [
+          all(allMusicSourceId, allMusic, musicRemotes),
+          ...localSection.sources,
+        ],
+      );
+    }
     final video = localVideos;
     // A source with no videos is left out until it has some.
     final videoSources = <LibrarySource>[
@@ -1609,6 +1759,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         id: id,
         kind: kind,
         sources: [
+          if (kind == LibrarySourceKind.podcasts && remotes.length > 1)
+            all(
+              allPodcastsSourceId,
+              allPodcasts,
+              podcastRemotes,
+              podcast: true,
+            ),
           for (final remote in remotes)
             LibrarySource(
               id: remote.config.id,
@@ -1643,6 +1800,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           id: audiobooksSectionId,
           kind: LibrarySourceKind.audiobooks,
           sources: [
+            if (books.length > 1)
+              all(
+                allBooksSourceId,
+                allBooks,
+                bookRemotes,
+                podcast: true,
+                audiobooks: true,
+                books: true,
+              ),
             for (final remote in books)
               LibrarySource(
                 id: "$bookSourcePrefix${remote.config.id}",
@@ -1668,6 +1834,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       timer.cancel();
     }
     _mergeTimer?.cancel();
+    _combineTimer?.cancel();
+    local.removeListener(_combine);
+    allMusic.dispose();
+    allPodcasts.dispose();
+    allBooks.dispose();
     localVideos?.removeListener(_mergeVideos);
     for (final remote in _remotes) {
       remote.library.dispose();

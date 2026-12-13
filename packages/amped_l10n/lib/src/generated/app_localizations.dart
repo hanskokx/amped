@@ -2041,6 +2041,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 season} other{{count} seasons}}'**
   String mlSeasonCount(int count);
 
+  /// Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlSourceAll;
+
+  /// Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get sourceChoiceTitle;
+
+  /// Body of the source choice dialog. {title} is the name of the item.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" is in more than one source. Which one do you want to use?'**
+  String sourceChoiceMessage(String title);
+
+  /// Checkbox of the source choice dialog: take the rest of the items of this action from the chosen source too, when they have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}'**
+  String sourceChoiceRemember(int count);
+
   /// Name of the source in the Media Library's Videos section that lists the videos of all sources.
   ///
   /// In en, this message translates to:

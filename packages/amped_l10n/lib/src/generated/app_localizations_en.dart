@@ -1129,6 +1129,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mlSourceAll => 'All';
+
+  @override
+  String get sourceChoiceTitle => 'Choose a source';
+
+  @override
+  String sourceChoiceMessage(String title) {
+    return '\"$title\" is in more than one source. Which one do you want to use?';
+  }
+
+  @override
+  String sourceChoiceRemember(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Use this source for the $count remaining items',
+      one: 'Use this source for the 1 remaining item',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mlSourceAllVideos => 'All videos';
 
   @override

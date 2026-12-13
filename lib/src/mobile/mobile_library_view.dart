@@ -86,6 +86,7 @@ List<LibrarySourceSection> _serverSections(
   final servers = [
     for (final section in shell.sources.sections(
       localLabel: shell.localizations.mlSourceLocal,
+      allLabel: shell.localizations.mlSourceAll,
     ))
       if (section.kind == LibrarySourceKind.remote ||
           section.kind == LibrarySourceKind.podcasts ||

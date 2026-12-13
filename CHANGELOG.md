@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] You can change the Plex Home user of a saved source from its edit
+  screen, without removing the source and adding it again.
+- [all] With more than one source, the Media Library has an "All" source for
+  music, podcasts and audiobooks that lists items several sources have once.
+- [mobile] Playing or adding an item that more than one source has asks which
+  source to use, and can keep your choice for the rest of that action.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
