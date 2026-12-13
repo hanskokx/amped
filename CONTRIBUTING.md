@@ -102,3 +102,11 @@ Two things depend on the tags:
 
 To add or change a tag, update the changelog's table, the test and, if it
 affects Android, `play_notes.py` together.
+
+## Test coverage
+
+Pull requests must keep total test coverage at or above the floor in
+`tool/coverage_threshold.txt`; CI runs `dart run tool/coverage.dart --check`.
+Run `dart run tool/coverage.dart --report 30` to see the files with the most
+uncovered lines. When you add tests that raise coverage, raise the floor to
+match. The goal is 90%.
