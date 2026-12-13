@@ -44,6 +44,7 @@ class MobileSheets {
     List<NativeMenuItem> items, {
     Map<NativeMenuItem, Widget> previews,
     List<TouchMenuSection> sections,
+    Map<String, IconData> icons,
   })
   _showItems;
   final void Function(String message) _showMessage;
@@ -198,6 +199,7 @@ class MobileSheets {
       ],
       previews: previews,
       sections: sections,
+      icons: {localizations.reset: Icons.restart_alt},
     );
   }
 }

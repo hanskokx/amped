@@ -670,8 +670,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player: player,
     localizations: localizations,
     navigator: () => navigatorKey.currentState,
-    showItems: (items, {previews = const {}, sections = const []}) =>
-        showItems(items, previews: previews, sections: sections),
+    showItems:
+        (
+          items, {
+          previews = const {},
+          sections = const [],
+          icons = const {},
+        }) => showItems(
+          items,
+          previews: previews,
+          sections: sections,
+          icons: icons,
+        ),
     showMessage: showMessage,
     readCover: readCover,
     filePage: (path, position, total) => MobileFileInfoPage(
