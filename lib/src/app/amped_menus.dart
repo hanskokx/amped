@@ -161,7 +161,7 @@ abstract final class AmpedMenus {
     const NativeMenuItem.separator(),
     NativeMenuItem(
       label: shell.localizations.mlPreferences,
-      onSelected: () => shell.showPreferences(mediaLibraryPreferences),
+      onSelected: () => shell.showPreferences(mediaLibraryPage),
     ),
   ];
 

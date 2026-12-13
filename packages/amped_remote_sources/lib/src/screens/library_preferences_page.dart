@@ -1,5 +1,8 @@
+import "dart:async";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -91,14 +94,24 @@ class RemoteSourcesView extends StatefulWidget {
   const RemoteSourcesView({
     required this.sources,
     this.handheld = false,
+    this.floatingAdd,
     this.localSources = const [],
     this.localChoices = const [],
     this.folders,
     this.startPicking = false,
+    this.pickInSheet = false,
+    this.onSheet,
     this.startEditing,
     this.onClose,
     super.key,
   });
+
+  /// Whether the kinds of source are picked from a bottom sheet over the list,
+  /// not in a view of their own, which suits a screen with room to spare.
+  final bool pickInSheet;
+
+  /// Told when that sheet opens and closes.
+  final ValueChanged<bool>? onSheet;
 
   /// Whether it opens on the kinds of source to pick from.
   final bool startPicking;
@@ -113,6 +126,11 @@ class RemoteSourcesView extends StatefulWidget {
 
   /// Whether it is shown on a phone or tablet, which plays no video.
   final bool handheld;
+
+  /// Whether "Add source" is a button floating at the bottom, in reach of the
+  /// thumb, instead of one above the list. Defaults to [handheld]: a wide
+  /// handheld screen shows the page without its phone chrome but keeps it.
+  final bool? floatingAdd;
 
   /// The added sources on this device, listed with the remote ones, and the
   /// kinds of them that can be added, offered with the remote kinds.
@@ -130,7 +148,57 @@ class RemoteSourcesView extends StatefulWidget {
 class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// Whether the kinds of source are shown to pick from. With no sources they
   /// are part of the list instead.
-  late bool _picking = widget.startPicking;
+  late bool _picking = widget.startPicking && !widget.pickInSheet;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startPicking && widget.pickInSheet) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_showSheet());
+      });
+    }
+  }
+
+  /// Shows the kinds of source in a bottom sheet; picking one closes it and
+  /// opens that kind's form in the page.
+  Future<void> _showSheet() async {
+    widget.onSheet?.call(true);
+    final text = AppLocalizations.of(context);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (sheet) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  text.libraryChooseSourceType,
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+              ),
+              SourceTypePicker(
+                handheld: widget.handheld,
+                first: _choices(sheet),
+                onPicked: (type) {
+                  Navigator.of(sheet).pop();
+                  if (mounted) _pick(type);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      widget.onSheet?.call(false);
+    }
+  }
 
   /// The type of the source being added, or null when none is.
   RemoteSourceType? _adding;
@@ -221,7 +289,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
 
   /// How wide the page's contents get: the window's width on a desktop, a
   /// readable column on a phone or tablet.
-  double get _width => widget.handheld ? maxContentWidth : double.infinity;
+  double get _width => widget.handheld ? maxContentWidth : maxPreferencesWidth;
 
   /// The kinds of source on this device to pick from, before the remote ones.
   List<Widget> _choices(BuildContext context) {
@@ -283,60 +351,68 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
         remotes.isEmpty &&
         widget.localSources.isEmpty &&
         (folders?.paths.isEmpty ?? true);
-    return ContentWidthList(
+    // Folders and the device's own libraries, then the servers and accounts:
+    // the ones that are here, and the ones that are not.
+    final local = [
+      for (final local in widget.localSources) local,
+      if (folders != null)
+        for (final path in folders.paths)
+          SourcePanel(
+            key: ValueKey(path),
+            onTap: () => setState(() => _folder = path),
+            child: ListTile(
+              leading: const Icon(Icons.folder, size: 32),
+              title: Text(_folderName(path)),
+              subtitle: Text(path),
+              trailing: const Icon(Icons.edit_outlined, size: 20),
+            ),
+          ),
+    ];
+    final remote = [
+      for (final remote in remotes)
+        RemoteSourceCard(
+          key: ValueKey(remote.id),
+          source: remote,
+          loading: _sources.isLoading(remote.id),
+          error: _sources.errorOf(remote.id),
+          onEdit: () => setState(() => _editing = remote),
+        ),
+    ];
+    void add() => widget.pickInSheet
+        ? unawaited(_showSheet())
+        : setState(() => _picking = true);
+    // A phone adds from a button that floats at the bottom, in reach of the
+    // thumb; where there is room it is the first thing on the page.
+    final floating = (widget.floatingAdd ?? widget.handheld) && !empty;
+    final list = ContentWidthList(
       maxWidth: _width,
       padding: const EdgeInsets.all(12),
       builder: (padding) => ListView(
-        padding: padding,
+        padding: floating
+            // Room under the last row for the button over the list.
+            ? padding + const EdgeInsets.only(bottom: 88)
+            : padding,
         children: [
-          PreferencesGroup(
-            icon: Icons.dns_outlined,
-            title: widget.handheld
-                ? localizations.mobileMediaSources
-                : localizations.libraryMediaSources,
-            hint: widget.handheld
-                ? localizations.mobileRemoteSourcesHint
-                : localizations.libraryMediaSourcesHint,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!empty) ...[
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FilledButton.icon(
-                        onPressed: () => setState(() => _picking = true),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: Text(localizations.libraryAddSource),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  for (final local in widget.localSources)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: local,
-                    ),
-                  if (folders != null)
-                    for (final path in folders.paths)
-                      Padding(
-                        key: ValueKey(path),
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: SourcePanel(
-                          onTap: () => setState(() => _folder = path),
-                          child: ListTile(
-                            leading: const Icon(Icons.folder, size: 32),
-                            title: Text(_folderName(path)),
-                            subtitle: Text(path),
-                            trailing: const Icon(
-                              Icons.edit_outlined,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                  if (empty) ...[
+          if (!widget.handheld) ...[
+            PreferencesPageHeader(
+              icon: Icons.dns_outlined,
+              text: localizations.libraryMediaSources,
+              hint: localizations.libraryMediaSourcesPageHint,
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (empty)
+            PreferencesGroup(
+              icon: Icons.dns_outlined,
+              title: localizations.librarySourcesSection,
+              hint: widget.handheld
+                  ? localizations.mobileRemoteSourcesHint
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
                       localizations.libraryChooseSourceType,
                       style: theme.textTheme.titleSmall,
@@ -348,26 +424,87 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                       first: _choices(context),
                     ),
                   ],
-                  for (final remote in remotes)
-                    Padding(
-                      key: ValueKey(remote.id),
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: RemoteSourceCard(
-                        source: remote,
-                        loading: _sources.isLoading(remote.id),
-                        error: _sources.errorOf(remote.id),
-                        onEdit: () => setState(() => _editing = remote),
-                      ),
-                    ),
-                ],
+                ),
               ),
-            ),
-          ),
+            )
+          else ...[
+            if (!floating) ...[
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  onPressed: add,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(localizations.libraryAddSource),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (local.isNotEmpty)
+              ..._section(
+                icon: Icons.folder_outlined,
+                title: localizations.libraryLocalSources,
+                hint: localizations.libraryLocalSourcesHint,
+                rows: local,
+              ),
+            if (remote.isNotEmpty)
+              ..._section(
+                icon: Icons.cloud_outlined,
+                title: localizations.libraryRemoteSources,
+                hint: localizations.libraryRemoteSourcesHint,
+                rows: remote,
+              ),
+          ],
         ],
       ),
     );
+    if (!floating) return list;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: add,
+        icon: const Icon(Icons.add),
+        label: Text(localizations.libraryAddSource),
+      ),
+      body: list,
+    );
   }
 }
+
+/// A section of sources: its heading, then its rows. One row stands as it
+/// is under the heading, as a card around a single card would be two boxes;
+/// more are listed in the card the group gives them.
+List<Widget> _section({
+  required IconData icon,
+  required String title,
+  required String hint,
+  required List<Widget> rows,
+}) => [
+  if (rows.length == 1) ...[
+    PrefsHeading(icon: icon, text: title, hint: hint, section: true),
+    const SizedBox(height: 8),
+    rows.single,
+  ] else
+    PreferencesGroup(
+      icon: icon,
+      title: title,
+      hint: hint,
+      child: _sourceList(rows),
+    ),
+  const SizedBox(height: 16),
+];
+
+/// The rows of a group of sources, in the card the group gives them.
+Widget _sourceList(List<Widget> rows) => Padding(
+  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final row in rows)
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
+    ],
+  ),
+);
 
 /// The last part of a folder's [path], as its name.
 String _folderName(String path) {

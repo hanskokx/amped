@@ -1,4 +1,4 @@
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 
 /// The pages of the Preferences dialog, in the order of its tree. A feature
 /// contributes a [PreferencesPageSpec]; the app registers each where it

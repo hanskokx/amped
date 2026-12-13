@@ -652,5 +652,24 @@ void main() {
       await restored.loadAutoResume();
       expect(restored.autoResume, isFalse);
     });
+
+    test("video resuming is its own setting, on by default", () async {
+      final player = PlayerState(
+        store: settings,
+        engine: _OverrunEngine(),
+      );
+      await player.loadVideoOptions();
+      expect(player.videoAutoResume, isTrue);
+      player.setVideoAutoResume(false);
+      await pumpEventQueue();
+      final restored = PlayerState(
+        store: settings,
+        engine: _OverrunEngine(),
+      );
+      await restored.loadVideoOptions();
+      expect(restored.videoAutoResume, isFalse);
+      // The video setting leaves audio resuming alone.
+      expect(restored.autoResume, isTrue);
+    });
   });
 }

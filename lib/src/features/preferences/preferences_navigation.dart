@@ -1,6 +1,6 @@
 import "package:amped_library/amped_library.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/foundation.dart";
 

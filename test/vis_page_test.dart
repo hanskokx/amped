@@ -5,6 +5,7 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/player_vis_source.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
@@ -52,7 +53,7 @@ Future<VisHost> showPage(WidgetTester tester) async {
   addTearDown(vis.dispose);
   await tester.runAsync(vis.load);
   tester.view
-    ..physicalSize = const Size(660, 560)
+    ..physicalSize = const Size(660, 760)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -93,6 +94,20 @@ bool canApply(WidgetTester tester) =>
     null;
 
 void main() {
+  testWidgets("the page opens with the Visualizers header", (tester) async {
+    await showPage(tester);
+
+    final l = lookupAppLocalizations(const Locale("en"));
+    final header = tester.widget<PreferencesPageHeader>(
+      find.byType(PreferencesPageHeader),
+    );
+    expect(header.icon, Icons.graphic_eq);
+    expect(header.text, l.visualizers);
+    // The header is above everything else, the studio button beside it.
+    expect(find.text(l.launchVisStudio), findsOneWidget);
+    await settle(tester);
+  });
+
   testWidgets("selecting only previews, until Apply", (tester) async {
     final vis = await showPage(tester);
     final first = vis.plugins.first;

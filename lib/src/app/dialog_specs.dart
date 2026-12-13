@@ -59,7 +59,10 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(860, 560),
         minSize: const Size(860, 560),
         title: (text) => text.ampedPreferencesTitle,
-        body: (shell, _) => PreferencesScreen(shell: shell),
+        body: (shell, _) => PreferencesScreen(
+          navigation: shell.preferences,
+          registry: shell.preferencePages,
+        ),
       ),
     )
     ..register(

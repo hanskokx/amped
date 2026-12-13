@@ -1,0 +1,131 @@
+import "package:flutter/foundation.dart" show VoidCallback;
+import "package:material_ui/material_ui.dart" show IconData, ValueChanged;
+
+/// One setting a preference shows: a switch, a choice among values, or an
+/// action to take. An item carries what it shows — an id, a label, an
+/// optional subtitle and icon — resolved for the language it is built in,
+/// and how to change it. A feature builds its items from the settings it
+/// owns; the renderers show them.
+sealed class PreferenceItem {
+  const PreferenceItem({
+    required this.id,
+    required this.label,
+    this.subtitle,
+    this.icon,
+  });
+
+  /// What the setting is called by, stable between runs: the handle the app
+  /// and the tests use, not something shown.
+  final String id;
+
+  /// The setting's name, as shown. A choice whose group heading already names
+  /// it may leave this empty, and its radios are shown without a label.
+  final String label;
+
+  /// A line of explanation under the label, if it has one.
+  final String? subtitle;
+
+  /// The picture beside the setting, if it has one.
+  final IconData? icon;
+}
+
+/// A setting that is on or off, shown as a checkbox row on the desktop and a
+/// switch on a phone. [onChanged] null makes it read-only here, which is also
+/// how a setting that depends on another shows it is not available.
+final class PreferenceToggle extends PreferenceItem {
+  const PreferenceToggle({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.onChanged,
+    this.indented = false,
+    super.subtitle,
+    super.icon,
+  });
+
+  /// Whether the setting is on.
+  final bool value;
+
+  /// Whether this setting hangs off the one before it — a refinement of it —
+  /// and is shown set in beneath it.
+  final bool indented;
+
+  /// Turns the setting on or off; null when it cannot be changed here.
+  final ValueChanged<bool>? onChanged;
+}
+
+/// A setting picked from [values], shown as one radio among them. [labelOf]
+/// names each value; [subtitleOf] gives a value a line of explanation, and
+/// [iconOf] a picture. A null [onChanged] makes it read-only here.
+///
+/// Pictures are shown only when every value has its own: a row of radios that
+/// all wore the same icon, or only some of them one, would say nothing.
+///
+/// The renderers hold items as [PreferenceItem], so they reach the values
+/// through [value] and [values] (which read safely at any [T]) and the label
+/// and the change through [nameOf] and [pick] — [labelOf] and the setter are
+/// contravariant in [T], so reading them as [Object?] would throw.
+final class PreferenceChoice<T> extends PreferenceItem {
+  const PreferenceChoice({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.values,
+    required this._labelOf,
+    required this._onChanged,
+    this._subtitleOf,
+    this._iconOf,
+    super.subtitle,
+    super.icon,
+  });
+
+  /// The value picked now.
+  final T value;
+
+  /// The values that can be picked, in the order they are shown.
+  final List<T> values;
+
+  final String Function(T value) _labelOf;
+  final String? Function(T value)? _subtitleOf;
+  final IconData? Function(T value)? _iconOf;
+  final ValueChanged<T>? _onChanged;
+
+  /// Whether a value can be picked here; false when read-only.
+  bool get canPick => _onChanged != null;
+
+  /// The name of [value], as shown beside its radio.
+  ///
+  /// Takes the value as [Object?] because renderers hold the item erased; it
+  /// is one of [values], so the cast back to [T] holds.
+  String nameOf(Object? value) => _labelOf(value as T);
+
+  /// The line of explanation under [value]'s name, if it has one.
+  String? hintOf(Object? value) => _subtitleOf?.call(value as T);
+
+  /// The picture beside [value], if it has one.
+  IconData? iconFor(Object? value) => _iconOf?.call(value as T);
+
+  /// Whether the values are shown with pictures: only when each has its own.
+  bool get hasOptionIcons =>
+      _iconOf != null && values.every((value) => iconFor(value) != null);
+
+  /// Picks [value], which must be one of [values]; does nothing when
+  /// read-only here.
+  void pick(Object? value) => _onChanged?.call(value as T);
+}
+
+/// A setting that is not a value but something to do — opening a page or a
+/// window — shown as a button or a link. [onPressed] null makes it take no
+/// action here.
+final class PreferenceAction extends PreferenceItem {
+  const PreferenceAction({
+    required super.id,
+    required super.label,
+    required this.onPressed,
+    super.subtitle,
+    super.icon,
+  });
+
+  /// Takes the action; null when it cannot be taken here.
+  final VoidCallback? onPressed;
+}

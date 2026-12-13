@@ -388,6 +388,12 @@ abstract class AppLocalizations {
   /// **'Playback Notifications'**
   String get playbackNotifications;
 
+  /// Preferences toggle: whether Amped shows playback notifications at all.
+  ///
+  /// In en, this message translates to:
+  /// **'Show notifications'**
+  String get notificationsShow;
+
   /// Preference that sends playback notifications through the operating system instead of drawing them in-app.
   ///
   /// In en, this message translates to:
@@ -1744,6 +1750,12 @@ abstract class AppLocalizations {
   /// **'Tray menu'**
   String get trayMenuSection;
 
+  /// Heading above the tray mode options on the System Tray preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Behavior'**
+  String get trayBehaviorSection;
+
   /// Shown on the System Tray preferences page when the desktop has no tray to put an icon in.
   ///
   /// In en, this message translates to:
@@ -1762,7 +1774,25 @@ abstract class AppLocalizations {
   /// **'Use system tray (hide Dock icon)'**
   String get trayModeHideDock;
 
-  /// Name of the Preferences page with playback options.
+  /// Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get audio;
+
+  /// Heading of the group of resume settings on the Audio preferences page, and of the Media Library's section for podcasts and audiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks and Podcasts'**
+  String get audiobooksAndPodcasts;
+
+  /// Preferences switch: fade a track out while the next one fades in.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade between tracks'**
+  String get crossfade;
+
+  /// Heading of the group of playback options on the Audio preferences page.
   ///
   /// In en, this message translates to:
   /// **'Playback'**
@@ -2410,6 +2440,12 @@ abstract class AppLocalizations {
   /// **'Updates'**
   String get updatePreferences;
 
+  /// Heading above the update-check options on the Updates preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Update checks'**
+  String get updateChecksSection;
+
   /// Choice for what to do about new releases.
   ///
   /// In en, this message translates to:
@@ -3039,6 +3075,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hold Shift while closing the window to keep playing.'**
   String get videoStopOnCloseHint;
+
+  /// Video preference: continue a video where it was left off without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume videos automatically'**
+  String get videoAutoResume;
+
+  /// Heading of the group of video window options on the Video preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get window;
 
   /// File type filter in file dialogs for playlist files.
   ///
@@ -4144,17 +4192,29 @@ abstract class AppLocalizations {
   /// **'Apply'**
   String get applyAction;
 
-  /// Summary line of the active skin on the skins preferences page. {name} is the skin name.
+  /// Line on the skins preferences page naming who made the active skin. {author} is the author's name.
   ///
   /// In en, this message translates to:
-  /// **'Active skin: {name}'**
-  String skinsSummary(String name);
+  /// **'By {author}'**
+  String skinAuthor(String author);
 
-  /// Hint under the active skin summary.
+  /// Line on the skins preferences page with the active skin's version. {version} is the version text the skin gives.
   ///
   /// In en, this message translates to:
-  /// **'Choose a skin in Browser. A modern skin also has its options and color themes there.'**
+  /// **'Version {version}'**
+  String skinVersion(String version);
+
+  /// Hint under the active skin on the skins preferences page, pointing to where skins are picked and found.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another skin under Installed, or find new ones under Browser.'**
   String get skinsSummaryHint;
+
+  /// Heading above the active skin summary on the skins preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Active skin'**
+  String get skinsActiveSection;
 
   /// Error shown when a chosen file isn't a skin. {name} is the file name.
   ///
@@ -4701,18 +4761,6 @@ abstract class AppLocalizations {
   /// **'Preferences'**
   String get mobilePreferencesTitle;
 
-  /// Phone and tablet app: Preferences switch.
-  ///
-  /// In en, this message translates to:
-  /// **'Crossfade between tracks'**
-  String get mobileCrossfade;
-
-  /// Phone and tablet app: Preferences switch for the main window's time display.
-  ///
-  /// In en, this message translates to:
-  /// **'Show time remaining'**
-  String get mobileShowTimeRemaining;
-
   /// Phone and tablet app: shown for a track, artist or album without a name.
   ///
   /// In en, this message translates to:
@@ -5193,6 +5241,12 @@ abstract class AppLocalizations {
   /// **'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.'**
   String get libraryMediaSourcesHint;
 
+  /// Heading above the list of sources on the Media Sources page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get librarySourcesSection;
+
   /// A kind of source to add: a folder on this computer.
   ///
   /// In en, this message translates to:
@@ -5241,23 +5295,41 @@ abstract class AppLocalizations {
   /// **'Split on &'**
   String get mediaLibraryPrefsSplitAmpersands;
 
-  /// Heading of the podcast sorting preferences.
+  /// Subtitle of the switch that splits artist tags into separate artists: what turning it on does.
   ///
   /// In en, this message translates to:
-  /// **'Podcasts'**
-  String get mediaLibraryPrefsPodcasts;
+  /// **'Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.'**
+  String get mediaLibraryPrefsParseCollaboratorsHint;
 
-  /// Heading of the audiobook sorting preferences.
+  /// Subtitle of the switch that splits artist names at ampersands: what it does, and when to leave it off.
   ///
   /// In en, this message translates to:
-  /// **'Audiobooks'**
-  String get mediaLibraryPrefsAudiobooks;
+  /// **'Also treats \"Artist & Artist\" as two artists. Leave off for names that contain an &.'**
+  String get mediaLibraryPrefsSplitAmpersandsHint;
 
-  /// Heading of the preferences that filter what was listened to.
+  /// Subtitle of the crossfade switch in Preferences: what crossfading does.
   ///
   /// In en, this message translates to:
-  /// **'Podcasts and audiobooks'**
-  String get mediaLibraryPrefsListened;
+  /// **'The end of one track fades out as the next fades in, with no gap between them.'**
+  String get crossfadeHint;
+
+  /// Subtitle of the time remaining switch in Preferences: what the time display shows when it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows how much of the track is left, counting down, instead of how much has played.'**
+  String get timeRemainingHint;
+
+  /// Preferences label over the radios that pick how podcast episodes are sorted in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort podcasts by'**
+  String get mediaLibraryPrefsSortPodcasts;
+
+  /// Preferences label over the radios that pick how audiobooks are sorted in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort audiobooks by'**
+  String get mediaLibraryPrefsSortAudiobooks;
 
   /// Label of a choice of how a list is sorted.
   ///
@@ -5280,7 +5352,7 @@ abstract class AppLocalizations {
   /// Choice of sorting music: in the order the library has it.
   ///
   /// In en, this message translates to:
-  /// **'As in the library'**
+  /// **'Use the Media Library\'s sort order'**
   String get mediaLibraryPrefsAsLibrary;
 
   /// Choice of sorting audiobooks: by book, then by part.
@@ -5576,6 +5648,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The song can\'t be read from the library.'**
   String get sourceCannotReadSong;
+
+  /// Line under the Updates page title.
+  ///
+  /// In en, this message translates to:
+  /// **'When Amped looks for a new version, and what it does when it finds one.'**
+  String get updatePreferencesHint;
+
+  /// Line under the Notifications page title.
+  ///
+  /// In en, this message translates to:
+  /// **'What Amped tells you about, and where those messages show.'**
+  String get notificationsPreferencesHint;
+
+  /// Line under the System Tray page title.
+  ///
+  /// In en, this message translates to:
+  /// **'How Amped sits in the menu bar or tray, and what its mini player shows.'**
+  String get systemTrayPreferencesHint;
+
+  /// Line under the Installed skins page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the skin that is on, change its settings, or remove skins you no longer use.'**
+  String get skinsInstalledHint;
+
+  /// Line under the Browser skins page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the skin archive and install what you find.'**
+  String get skinsOnlineHint;
+
+  /// Line under the Visualizers page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the visualizer that plays, tune its settings, or make your own in the studio.'**
+  String get visualizersHint;
+
+  /// Line under the Audio page title.
+  ///
+  /// In en, this message translates to:
+  /// **'How music and other audio start, fade and play back.'**
+  String get audioPreferencesHint;
+
+  /// Line under the Video page title.
+  ///
+  /// In en, this message translates to:
+  /// **'How video starts, resumes and plays back.'**
+  String get videoPreferencesHint;
+
+  /// Tooltip of the section header on the phone's Preferences, which opens a menu of the sections to jump to.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to a section'**
+  String get mobilePreferencesJumpTo;
+
+  /// Line under the Media Sources page title.
+  ///
+  /// In en, this message translates to:
+  /// **'The folders and servers Amped plays your media from.'**
+  String get libraryMediaSourcesPageHint;
+
+  /// Heading of the group of sources that are on this device, such as folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Local sources'**
+  String get libraryLocalSources;
+
+  /// Line under the Local sources heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders and libraries on this device. They appear in the Media Library.'**
+  String get libraryLocalSourcesHint;
+
+  /// One line under Audio in the phone Preferences section menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Resuming, crossfade and time display'**
+  String get mobilePreferencesAudioSummary;
+
+  /// One line under Media Library in the phone Preferences section menu.
+  ///
+  /// In en, this message translates to:
+  /// **'How the library sorts and filters'**
+  String get mobilePreferencesLibrarySummary;
+
+  /// One line under Media Sources in the phone Preferences section menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders, servers and online accounts'**
+  String get mobilePreferencesSourcesSummary;
 }
 
 class _AppLocalizationsDelegate

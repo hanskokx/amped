@@ -1,6 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -56,29 +57,30 @@ void main() {
       changes = ValueNotifier(0);
     });
 
-    /// Opens [dropdown] and picks [choice].
-    Future<void> pick(
-      WidgetTester tester,
-      Finder dropdown,
-      String choice,
-    ) async {
-      await tester.ensureVisible(dropdown);
-      await tester.tap(dropdown);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(choice).last);
-      await tester.pumpAndSettle();
+    /// Scrolls [target] into view and lets the scroll land, so a tap that
+    /// follows hits it where it now is.
+    Future<void> reveal(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pump();
+    }
+
+    /// Picks [choice], shown as one radio among its group's radios.
+    Future<void> pick(WidgetTester tester, String choice) async {
+      final target = find.text(choice);
+      await reveal(tester, target);
+      await tester.tap(target);
+      await tester.pump();
     }
 
     testWidgets("lists the sorting and filtering of each kind of media", (
       tester,
     ) async {
       await pump(tester);
+      expect(find.text(l.mediaLibraryPreferences), findsOneWidget);
       for (final heading in [
         l.mediaLibraryPrefsVideos,
         l.mediaLibraryPrefsMusic,
-        l.mediaLibraryPrefsPodcasts,
-        l.mediaLibraryPrefsAudiobooks,
-        l.mediaLibraryPrefsListened,
+        l.audiobooksAndPodcasts,
       ]) {
         expect(find.text(heading), findsOneWidget, reason: heading);
       }
@@ -91,21 +93,11 @@ void main() {
 
     testWidgets(
       "picking how videos are sorted and shown changes the settings",
-      (
-        tester,
-      ) async {
+      (tester) async {
         await pump(tester);
-        await pick(
-          tester,
-          find.byType(DropdownButton<VideoSort>),
-          l.mlVideoSortAdded,
-        );
+        await pick(tester, l.mlVideoSortAdded);
         expect(settings.videoSort, VideoSort.added);
-        await pick(
-          tester,
-          find.byType(DropdownButton<VideoFilter>),
-          l.mlVideoFilterUnwatched,
-        );
+        await pick(tester, l.mlVideoFilterUnwatched);
         expect(settings.videoFilter, VideoFilter.unwatched);
         expect(changes.value, 2);
       },
@@ -118,7 +110,7 @@ void main() {
       await tester.tap(find.text(l.mlHideWatched));
       await tester.pump();
       expect(settings.hideWatched, isTrue);
-      await tester.ensureVisible(find.text(l.mlHideListened));
+      await reveal(tester, find.text(l.mlHideListened));
       await tester.tap(find.text(l.mlHideListened));
       await tester.pump();
       expect(settings.hideListened, isTrue);
@@ -130,19 +122,16 @@ void main() {
     testWidgets("the music option parses collaborators", (tester) async {
       await pump(tester);
       expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
-      await tester.ensureVisible(
-        find.text(l.mediaLibraryPrefsParseCollaborators),
-      );
+      await reveal(tester, find.text(l.mediaLibraryPrefsParseCollaborators));
       await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
       expect(settings.parseCollaborators, isTrue);
       expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsOneWidget);
-      await tester.ensureVisible(
-        find.text(l.mediaLibraryPrefsSplitAmpersands),
-      );
+      await reveal(tester, find.text(l.mediaLibraryPrefsSplitAmpersands));
       await tester.tap(find.text(l.mediaLibraryPrefsSplitAmpersands));
       await tester.pump();
       expect(settings.splitAmpersands, isTrue);
+      await reveal(tester, find.text(l.mediaLibraryPrefsParseCollaborators));
       await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
       expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
@@ -152,20 +141,14 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await pick(
-        tester,
-        find.byType(DropdownButton<LibraryColumn?>).first,
-        l.mlColumnGenre,
-      );
+      await pick(tester, l.mlColumnGenre);
       expect(settings.musicSortColumn, LibraryColumn.genre);
-      await pick(
-        tester,
-        find.byType(DropdownButton<LibraryColumn?>).first,
-        l.mediaLibraryPrefsAsLibrary,
-      );
+      await pick(tester, l.mediaLibraryPrefsAsLibrary);
       expect(settings.musicSortColumn, isNull);
       // The direction is kept apart from the column.
-      await tester.tap(find.text(l.mediaLibraryPrefsAscending).first);
+      final ascending = find.text(l.mediaLibraryPrefsAscending).first;
+      await reveal(tester, ascending);
+      await tester.tap(ascending);
       await tester.pump();
       expect(settings.musicSortAscending, isFalse);
     });
@@ -179,8 +162,8 @@ void main() {
       await pump(tester);
       expect(find.text(l.mlVideoSortWatched), findsOneWidget);
       expect(find.text(l.mlColumnArtist), findsOneWidget);
-      final hide = tester.widget<SwitchListTile>(
-        find.widgetWithText(SwitchListTile, l.mlHideWatched),
+      final hide = tester.widget<CheckboxListTile>(
+        find.widgetWithText(CheckboxListTile, l.mlHideWatched),
       );
       expect(hide.value, isTrue);
     });
@@ -191,6 +174,87 @@ void main() {
       changes.value++;
       await tester.pump();
       expect(find.text(l.mlVideoSortAired), findsOneWidget);
+    });
+
+    testWidgets("the page opens with a header matching its spec", (
+      tester,
+    ) async {
+      await pump(tester);
+
+      final spec = MediaLibraryPage.spec(
+        changes: changes,
+        settings: () => settings,
+        onChange: (_) {},
+      );
+      final header = tester.widget<PreferencesPageHeader>(
+        find.byType(PreferencesPageHeader),
+      );
+      expect(header.icon, spec.icon);
+      expect(header.text, spec.title(l));
+      expect(
+        tester.getTopLeft(find.byType(PreferencesPageHeader)).dy,
+        lessThan(tester.getTopLeft(find.byType(PreferencesGroup).first).dy),
+      );
+    });
+
+    test("podcasts and audiobooks are sorted under their own labels", () {
+      final groups = mediaLibraryPreferences(
+        settings: () => settings,
+        onChange: (_) {},
+        localizations: l,
+        platform: PreferencePlatform.desktop,
+      );
+      final items = groups
+          .firstWhere((group) => group.id == "audiobooksAndPodcasts")
+          .items;
+      expect(
+        items.whereType<PreferenceChoice<Object?>>().map((c) => c.label),
+        [l.mediaLibraryPrefsSortPodcasts, l.mediaLibraryPrefsSortAudiobooks],
+      );
+    });
+
+    test("splitting ampersands hangs off parsing collaborators", () {
+      settings = const LibraryViewSettings(parseCollaborators: true);
+      final music = mediaLibraryPreferences(
+        settings: () => settings,
+        onChange: (_) {},
+        localizations: l,
+        platform: PreferencePlatform.desktop,
+      ).firstWhere((group) => group.id == "music");
+      final split = music.items.firstWhere((i) => i.id == "splitAmpersands");
+      expect((split as PreferenceToggle).indented, isTrue);
+    });
+
+    test("the builder groups the library's kinds, the videos desktop-only", () {
+      List<PreferenceGroup> build(PreferencePlatform platform) =>
+          mediaLibraryPreferences(
+            settings: () => settings,
+            onChange: (_) {},
+            localizations: l,
+            platform: platform,
+          );
+
+      expect(
+        build(PreferencePlatform.desktop).map((group) => group.id),
+        ["videos", "music", "audiobooksAndPodcasts"],
+      );
+      // A phone has no video library to filter.
+      expect(
+        build(PreferencePlatform.mobile).map((group) => group.id),
+        ["music", "audiobooksAndPodcasts"],
+      );
+    });
+
+    test("the page is a spec under its own key", () {
+      final spec = MediaLibraryPage.spec(
+        changes: changes,
+        settings: () => settings,
+        onChange: (_) {},
+      );
+      expect(spec.page, mediaLibraryPage);
+      expect(mediaLibraryPage.name, "mediaLibrary");
+      expect(spec.title(l), l.mediaLibraryPreferences);
+      expect(spec.icon, Icons.library_music_outlined);
     });
   });
 

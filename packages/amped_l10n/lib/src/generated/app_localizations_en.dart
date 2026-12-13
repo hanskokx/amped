@@ -162,6 +162,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackNotifications => 'Playback Notifications';
 
   @override
+  String get notificationsShow => 'Show notifications';
+
+  @override
   String get nativeNotifications => 'Use System Notifications';
 
   @override
@@ -946,6 +949,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayMenuSection => 'Tray menu';
 
   @override
+  String get trayBehaviorSection => 'Behavior';
+
+  @override
   String get trayMissing =>
       'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.';
 
@@ -954,6 +960,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trayModeHideDock => 'Use system tray (hide Dock icon)';
+
+  @override
+  String get audio => 'Audio';
+
+  @override
+  String get audiobooksAndPodcasts => 'Audiobooks and Podcasts';
+
+  @override
+  String get crossfade => 'Crossfade between tracks';
 
   @override
   String get playbackPreferences => 'Playback';
@@ -1441,6 +1456,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatePreferences => 'Updates';
 
   @override
+  String get updateChecksSection => 'Update checks';
+
+  @override
   String get updateModeAutomatic => 'Update automatically';
 
   @override
@@ -1777,6 +1795,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get videoStopOnCloseHint =>
       'Hold Shift while closing the window to keep playing.';
+
+  @override
+  String get videoAutoResume => 'Resume videos automatically';
+
+  @override
+  String get window => 'Window';
 
   @override
   String get playlistFiles => 'Playlist files';
@@ -2437,13 +2461,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applyAction => 'Apply';
 
   @override
-  String skinsSummary(String name) {
-    return 'Active skin: $name';
+  String skinAuthor(String author) {
+    return 'By $author';
+  }
+
+  @override
+  String skinVersion(String version) {
+    return 'Version $version';
   }
 
   @override
   String get skinsSummaryHint =>
-      'Choose a skin in Browser. A modern skin also has its options and color themes there.';
+      'Pick another skin under Installed, or find new ones under Browser.';
+
+  @override
+  String get skinsActiveSection => 'Active skin';
 
   @override
   String skinNotValid(String name) {
@@ -2764,12 +2796,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobilePreferencesTitle => 'Preferences';
 
   @override
-  String get mobileCrossfade => 'Crossfade between tracks';
-
-  @override
-  String get mobileShowTimeRemaining => 'Show time remaining';
-
-  @override
   String get mobileUnknownName => 'Unknown';
 
   @override
@@ -3078,6 +3104,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
 
   @override
+  String get librarySourcesSection => 'Sources';
+
+  @override
   String get libraryLocalFolder => 'Local Folder';
 
   @override
@@ -3106,13 +3135,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
 
   @override
-  String get mediaLibraryPrefsPodcasts => 'Podcasts';
+  String get mediaLibraryPrefsParseCollaboratorsHint =>
+      'Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.';
 
   @override
-  String get mediaLibraryPrefsAudiobooks => 'Audiobooks';
+  String get mediaLibraryPrefsSplitAmpersandsHint =>
+      'Also treats \"Artist & Artist\" as two artists. Leave off for names that contain an &.';
 
   @override
-  String get mediaLibraryPrefsListened => 'Podcasts and audiobooks';
+  String get crossfadeHint =>
+      'The end of one track fades out as the next fades in, with no gap between them.';
+
+  @override
+  String get timeRemainingHint =>
+      'Shows how much of the track is left, counting down, instead of how much has played.';
+
+  @override
+  String get mediaLibraryPrefsSortPodcasts => 'Sort podcasts by';
+
+  @override
+  String get mediaLibraryPrefsSortAudiobooks => 'Sort audiobooks by';
 
   @override
   String get mediaLibraryPrefsSortBy => 'Sort by';
@@ -3124,7 +3166,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsAscending => 'Ascending';
 
   @override
-  String get mediaLibraryPrefsAsLibrary => 'As in the library';
+  String get mediaLibraryPrefsAsLibrary =>
+      'Use the Media Library\'s sort order';
 
   @override
   String get mediaLibraryPrefsBookDefault => 'By book, then part';
@@ -3321,4 +3364,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sourceCannotReadSong =>
       'The song can\'t be read from the library.';
+
+  @override
+  String get updatePreferencesHint =>
+      'When Amped looks for a new version, and what it does when it finds one.';
+
+  @override
+  String get notificationsPreferencesHint =>
+      'What Amped tells you about, and where those messages show.';
+
+  @override
+  String get systemTrayPreferencesHint =>
+      'How Amped sits in the menu bar or tray, and what its mini player shows.';
+
+  @override
+  String get skinsInstalledHint =>
+      'Pick the skin that is on, change its settings, or remove skins you no longer use.';
+
+  @override
+  String get skinsOnlineHint =>
+      'Search the skin archive and install what you find.';
+
+  @override
+  String get visualizersHint =>
+      'Pick the visualizer that plays, tune its settings, or make your own in the studio.';
+
+  @override
+  String get audioPreferencesHint =>
+      'How music and other audio start, fade and play back.';
+
+  @override
+  String get videoPreferencesHint =>
+      'How video starts, resumes and plays back.';
+
+  @override
+  String get mobilePreferencesJumpTo => 'Jump to a section';
+
+  @override
+  String get libraryMediaSourcesPageHint =>
+      'The folders and servers Amped plays your media from.';
+
+  @override
+  String get libraryLocalSources => 'Local sources';
+
+  @override
+  String get libraryLocalSourcesHint =>
+      'Folders and libraries on this device. They appear in the Media Library.';
+
+  @override
+  String get mobilePreferencesAudioSummary =>
+      'Resuming, crossfade and time display';
+
+  @override
+  String get mobilePreferencesLibrarySummary =>
+      'How the library sorts and filters';
+
+  @override
+  String get mobilePreferencesSourcesSummary =>
+      'Folders, servers and online accounts';
 }

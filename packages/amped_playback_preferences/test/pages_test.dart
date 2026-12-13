@@ -1,10 +1,13 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 class _Settings extends ChangeNotifier
     implements VideoSettings, PlaybackSettings {
+  @override
+  bool videoAutoResume = false;
   @override
   bool videoAutoOpen = false;
   @override
@@ -13,6 +16,16 @@ class _Settings extends ChangeNotifier
   bool videoStopOnClose = true;
   @override
   bool autoResume = false;
+  @override
+  bool crossfade = false;
+  @override
+  bool timeRemaining = false;
+
+  @override
+  void setVideoAutoResume(bool value) {
+    videoAutoResume = value;
+    notifyListeners();
+  }
 
   @override
   void setVideoAutoOpen(bool value) {
@@ -37,6 +50,18 @@ class _Settings extends ChangeNotifier
     autoResume = value;
     notifyListeners();
   }
+
+  @override
+  void setCrossfade(bool value) {
+    crossfade = value;
+    notifyListeners();
+  }
+
+  @override
+  void setTimeRemaining(bool value) {
+    timeRemaining = value;
+    notifyListeners();
+  }
 }
 
 Future<void> _show(WidgetTester tester, Widget page) => tester.pumpWidget(
@@ -48,40 +73,142 @@ Future<void> _show(WidgetTester tester, Widget page) => tester.pumpWidget(
 );
 
 void main() {
-  testWidgets("the Video page changes the three video settings", (
+  final l = lookupAppLocalizations(const Locale("en"));
+
+  testWidgets("the Audio page changes the three audio settings", (
+    tester,
+  ) async {
+    final settings = _Settings();
+    await _show(tester, AudioPage(settings: settings));
+
+    final boxes = find.byType(Checkbox);
+    expect(boxes, findsNWidgets(3));
+    await tester.tap(boxes.at(0));
+    await tester.tap(boxes.at(1));
+    await tester.tap(boxes.at(2));
+    await tester.pump();
+
+    expect(settings.autoResume, isTrue);
+    expect(settings.crossfade, isTrue);
+    expect(settings.timeRemaining, isTrue);
+  });
+
+  testWidgets("the Audio page is headed Audio, over its two groups", (
+    tester,
+  ) async {
+    final settings = _Settings();
+    await _show(tester, AudioPage(settings: settings));
+
+    expect(find.text(l.audio), findsOneWidget);
+    expect(find.text(l.audiobooksAndPodcasts), findsOneWidget);
+    expect(find.text(l.playbackPreferences), findsOneWidget);
+    // The resume setting explains itself, as it does on the phone.
+    expect(find.text(l.autoResumeHint), findsOneWidget);
+  });
+
+  testWidgets("the Video page changes the four video settings", (
     tester,
   ) async {
     final settings = _Settings();
     await _show(tester, VideoPage(settings: settings));
 
-    final switches = find.byType(Switch);
-    expect(switches, findsNWidgets(3));
-    await tester.tap(switches.at(0));
-    await tester.tap(switches.at(1));
-    await tester.tap(switches.at(2));
+    final boxes = find.byType(Checkbox);
+    expect(boxes, findsNWidgets(4));
+    await tester.tap(boxes.at(0));
+    await tester.tap(boxes.at(1));
+    await tester.tap(boxes.at(2));
+    await tester.tap(boxes.at(3));
     await tester.pump();
 
+    expect(settings.videoAutoResume, isTrue);
     expect(settings.videoAutoOpen, isTrue);
     expect(settings.videoAutoClose, isTrue);
     expect(settings.videoStopOnClose, isFalse);
   });
 
-  testWidgets("the Playback page changes whether playback resumes", (
+  testWidgets("the Video page groups resume apart from the window", (
     tester,
   ) async {
     final settings = _Settings();
-    await _show(tester, PlaybackPage(settings: settings));
+    await _show(tester, VideoPage(settings: settings));
 
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-
-    expect(settings.autoResume, isTrue);
+    expect(find.text(l.video), findsOneWidget);
+    expect(find.text(l.playbackPreferences), findsOneWidget);
+    expect(find.text(l.window), findsOneWidget);
+    // The video resume hint is the one audio uses.
+    expect(find.text(l.autoResumeHint), findsOneWidget);
   });
 
   test("each page is a spec under its own key", () {
     final settings = _Settings();
 
-    expect(VideoPage.spec(settings: settings).page, videoPreferences);
-    expect(PlaybackPage.spec(settings: settings).page, playbackPreferences);
+    expect(AudioPage.spec(settings: settings).page, audioPage);
+    expect(VideoPage.spec(settings: settings).page, videoPage);
+    expect(audioPage.name, "audio");
+    expect(videoPage.name, "video");
   });
+
+  test("each page's spec shows the icon its header shows", () {
+    final settings = _Settings();
+
+    expect(AudioPage.spec(settings: settings).icon, Icons.volume_up_outlined);
+    expect(VideoPage.spec(settings: settings).icon, Icons.movie_outlined);
+  });
+
+  test("the Audio page's groups are the ones the app composes", () {
+    final settings = _Settings();
+
+    final groups = audioPreferences(settings: settings, localizations: l);
+    expect(groups.map((group) => group.id), [
+      "audiobooksAndPodcasts",
+      "playback",
+    ]);
+    expect(groups.first.items.map((item) => item.id), ["autoResume"]);
+    expect(groups.last.items.map((item) => item.id), [
+      "crossfade",
+      "timeRemaining",
+    ]);
+  });
+
+  test("the Video page's groups are the ones the app composes", () {
+    final settings = _Settings();
+
+    final groups = videoPreferences(settings: settings, localizations: l);
+    expect(groups.map((group) => group.id), ["playback", "window"]);
+    expect(groups.first.items.map((item) => item.id), ["videoAutoResume"]);
+    expect(groups.last.items.map((item) => item.id), [
+      "videoAutoOpen",
+      "videoAutoClose",
+      "videoStopOnClose",
+    ]);
+  });
+
+  for (final (name, spec, page) in [
+    (
+      "Audio",
+      AudioPage.spec(settings: _Settings()),
+      AudioPage(settings: _Settings()),
+    ),
+    (
+      "Video",
+      VideoPage.spec(settings: _Settings()),
+      VideoPage(settings: _Settings()),
+    ),
+  ]) {
+    testWidgets("the $name page opens with a header matching its spec", (
+      tester,
+    ) async {
+      await _show(tester, page);
+
+      final header = tester.widget<PreferencesPageHeader>(
+        find.byType(PreferencesPageHeader),
+      );
+      expect(header.icon, spec.icon);
+      expect(header.text, spec.title(l));
+      expect(
+        tester.getTopLeft(find.byType(PreferencesPageHeader)).dy,
+        lessThan(tester.getTopLeft(find.byType(PreferencesGroup).first).dy),
+      );
+    });
+  }
 }

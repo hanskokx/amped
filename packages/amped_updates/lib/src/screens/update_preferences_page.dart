@@ -1,5 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -36,12 +36,17 @@ class UpdatePreferencesPage extends StatelessWidget {
         final shown = !installs && state.mode == UpdateMode.automatic
             ? UpdateMode.notify
             : state.mode;
-        return ListView(
-          padding: const EdgeInsets.all(12),
+        return PreferencesList(
           children: [
+            PreferencesPageHeader(
+              icon: Icons.system_update_alt,
+              text: localizations.updatePreferences,
+              hint: localizations.updatePreferencesHint,
+            ),
+            const SizedBox(height: 12),
             PreferencesGroup(
               icon: Icons.system_update_alt,
-              title: localizations.updatePreferences,
+              title: localizations.updateChecksSection,
               child: Column(
                 children: [
                   RadioGroup<UpdateMode>(
@@ -52,6 +57,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                     child: Column(
                       children: [
                         RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
                           value: UpdateMode.automatic,
                           enabled: installs,
                           secondary: const Icon(Icons.autorenew),
@@ -63,6 +69,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                           ),
                         ),
                         RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
                           value: UpdateMode.notify,
                           secondary: const Icon(
                             Icons.notifications_active_outlined,
@@ -71,6 +78,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                           subtitle: Text(localizations.updateModeNotifyHint),
                         ),
                         RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
                           value: UpdateMode.off,
                           secondary: const Icon(Icons.block),
                           title: Text(localizations.updateModeOff),
@@ -110,3 +118,6 @@ class UpdatePreferencesPage extends StatelessWidget {
     );
   }
 }
+
+/// Room between a card's edge and its options.
+const _optionPadding = EdgeInsets.symmetric(horizontal: 24);

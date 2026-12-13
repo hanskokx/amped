@@ -202,6 +202,8 @@
   "@playbackNotifications": {
     "description": "Menu entry that toggles the now-playing notification shown when the track changes."
   },
+  "notificationsShow": "Show notifications",
+  "@notificationsShow": {"description": "Preferences toggle: whether Amped shows playback notifications at all."},
   "nativeNotifications": "Use System Notifications",
   "@nativeNotifications": {
     "description": "Preference that sends playback notifications through the operating system instead of drawing them in-app."
@@ -1078,6 +1080,10 @@
   "@trayMenuSection": {
     "description": "Heading above the options for what the tray menu shows."
   },
+  "trayBehaviorSection": "Behavior",
+  "@trayBehaviorSection": {
+    "description": "Heading above the tray mode options on the System Tray preferences page."
+  },
   "trayMissing": "No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.",
   "@trayMissing": {
     "description": "Shown on the System Tray preferences page when the desktop has no tray to put an icon in."
@@ -1090,9 +1096,21 @@
   "@trayModeHideDock": {
     "description": "System Tray preference, macOS: show a tray icon and remove the Dock icon."
   },
+  "audio": "Audio",
+  "@audio": {
+    "description": "Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display."
+  },
+  "audiobooksAndPodcasts": "Audiobooks and Podcasts",
+  "@audiobooksAndPodcasts": {
+    "description": "Heading of the group of resume settings on the Audio preferences page, and of the Media Library's section for podcasts and audiobooks."
+  },
+  "crossfade": "Crossfade between tracks",
+  "@crossfade": {
+    "description": "Preferences switch: fade a track out while the next one fades in."
+  },
   "playbackPreferences": "Playback",
   "@playbackPreferences": {
-    "description": "Name of the Preferences page with playback options."
+    "description": "Heading of the group of playback options on the Audio preferences page."
   },
   "resumeTitle": "Resume playback",
   "@resumeTitle": {
@@ -1609,6 +1627,10 @@
   "@updatePreferences": {
     "description": "The Preferences page about new releases of Amped."
   },
+  "updateChecksSection": "Update checks",
+  "@updateChecksSection": {
+    "description": "Heading above the update-check options on the Updates preferences page."
+  },
   "updateModeAutomatic": "Update automatically",
   "@updateModeAutomatic": {
     "description": "Choice for what to do about new releases."
@@ -2067,6 +2089,14 @@
   "videoStopOnCloseHint": "Hold Shift while closing the window to keep playing.",
   "@videoStopOnCloseHint": {
     "description": "Hint under the stop-on-close video preference explaining the Shift shortcut."
+  },
+  "videoAutoResume": "Resume videos automatically",
+  "@videoAutoResume": {
+    "description": "Video preference: continue a video where it was left off without asking."
+  },
+  "window": "Window",
+  "@window": {
+    "description": "Heading of the group of video window options on the Video preferences page."
   },
   "playlistFiles": "Playlist files",
   "@playlistFiles": {
@@ -2966,18 +2996,31 @@
   "@applyAction": {
     "description": "Button that applies the chosen setting, such as a skin."
   },
-  "skinsSummary": "Active skin: {name}",
-  "@skinsSummary": {
-    "description": "Summary line of the active skin on the skins preferences page. {name} is the skin name.",
+  "skinAuthor": "By {author}",
+  "@skinAuthor": {
+    "description": "Line on the skins preferences page naming who made the active skin. {author} is the author's name.",
     "placeholders": {
-      "name": {
+      "author": {
         "type": "String"
       }
     }
   },
-  "skinsSummaryHint": "Choose a skin in Browser. A modern skin also has its options and color themes there.",
+  "skinVersion": "Version {version}",
+  "@skinVersion": {
+    "description": "Line on the skins preferences page with the active skin's version. {version} is the version text the skin gives.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "skinsSummaryHint": "Pick another skin under Installed, or find new ones under Browser.",
   "@skinsSummaryHint": {
-    "description": "Hint under the active skin summary."
+    "description": "Hint under the active skin on the skins preferences page, pointing to where skins are picked and found."
+  },
+  "skinsActiveSection": "Active skin",
+  "@skinsActiveSection": {
+    "description": "Heading above the active skin summary on the skins preferences page."
   },
   "skinNotValid": "{name} is not a skin.",
   "@skinNotValid": {
@@ -3366,10 +3409,6 @@
   "@mobileImportFailed": {"description": "Phone and tablet app: shown when picked files could not be copied into the app."},
   "mobilePreferencesTitle": "Preferences",
   "@mobilePreferencesTitle": {"description": "Phone and tablet app: title of the Preferences page."},
-  "mobileCrossfade": "Crossfade between tracks",
-  "@mobileCrossfade": {"description": "Phone and tablet app: Preferences switch."},
-  "mobileShowTimeRemaining": "Show time remaining",
-  "@mobileShowTimeRemaining": {"description": "Phone and tablet app: Preferences switch for the main window's time display."},
   "mobileUnknownName": "Unknown",
   "@mobileUnknownName": {"description": "Phone and tablet app: shown for a track, artist or album without a name."},
   "mobileSearchHint": "Search",
@@ -3541,6 +3580,10 @@
   "@libraryMediaSourcesHint": {
       "description": "Explains the Media Sources page."
   },
+  "librarySourcesSection": "Sources",
+  "@librarySourcesSection": {
+      "description": "Heading above the list of sources on the Media Sources page."
+  },
   "libraryLocalFolder": "Local Folder",
   "@libraryLocalFolder": {
       "description": "A kind of source to add: a folder on this computer."
@@ -3578,18 +3621,26 @@
   "@mediaLibraryPrefsSplitAmpersands": {
       "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
   },
-  "mediaLibraryPrefsPodcasts": "Podcasts",
-  "@mediaLibraryPrefsPodcasts": {
-      "description": "Heading of the podcast sorting preferences."
+  "mediaLibraryPrefsParseCollaboratorsHint": "Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.",
+  "@mediaLibraryPrefsParseCollaboratorsHint": {
+      "description": "Subtitle of the switch that splits artist tags into separate artists: what turning it on does."
   },
-  "mediaLibraryPrefsAudiobooks": "Audiobooks",
-  "@mediaLibraryPrefsAudiobooks": {
-      "description": "Heading of the audiobook sorting preferences."
+  "mediaLibraryPrefsSplitAmpersandsHint": "Also treats \"Artist & Artist\" as two artists. Leave off for names that contain an &.",
+  "@mediaLibraryPrefsSplitAmpersandsHint": {
+      "description": "Subtitle of the switch that splits artist names at ampersands: what it does, and when to leave it off."
   },
-  "mediaLibraryPrefsListened": "Podcasts and audiobooks",
-  "@mediaLibraryPrefsListened": {
-      "description": "Heading of the preferences that filter what was listened to."
+  "crossfadeHint": "The end of one track fades out as the next fades in, with no gap between them.",
+  "@crossfadeHint": {
+      "description": "Subtitle of the crossfade switch in Preferences: what crossfading does."
   },
+  "timeRemainingHint": "Shows how much of the track is left, counting down, instead of how much has played.",
+  "@timeRemainingHint": {
+      "description": "Subtitle of the time remaining switch in Preferences: what the time display shows when it is on."
+  },
+  "mediaLibraryPrefsSortPodcasts": "Sort podcasts by",
+  "@mediaLibraryPrefsSortPodcasts": {"description": "Preferences label over the radios that pick how podcast episodes are sorted in the Media Library."},
+  "mediaLibraryPrefsSortAudiobooks": "Sort audiobooks by",
+  "@mediaLibraryPrefsSortAudiobooks": {"description": "Preferences label over the radios that pick how audiobooks are sorted in the Media Library."},
   "mediaLibraryPrefsSortBy": "Sort by",
   "@mediaLibraryPrefsSortBy": {
       "description": "Label of a choice of how a list is sorted."
@@ -3602,7 +3653,7 @@
   "@mediaLibraryPrefsAscending": {
       "description": "Switch: whether a list is sorted from first to last."
   },
-  "mediaLibraryPrefsAsLibrary": "As in the library",
+  "mediaLibraryPrefsAsLibrary": "Use the Media Library's sort order",
   "@mediaLibraryPrefsAsLibrary": {
       "description": "Choice of sorting music: in the order the library has it."
   },
@@ -3854,5 +3905,65 @@
   "sourceCannotReadSong": "The song can't be read from the library.",
   "@sourceCannotReadSong": {
     "description": "Why a song of the phone's music library did not play."
+  },
+  "updatePreferencesHint": "When Amped looks for a new version, and what it does when it finds one.",
+  "@updatePreferencesHint": {
+    "description": "Line under the Updates page title."
+  },
+  "notificationsPreferencesHint": "What Amped tells you about, and where those messages show.",
+  "@notificationsPreferencesHint": {
+    "description": "Line under the Notifications page title."
+  },
+  "systemTrayPreferencesHint": "How Amped sits in the menu bar or tray, and what its mini player shows.",
+  "@systemTrayPreferencesHint": {
+    "description": "Line under the System Tray page title."
+  },
+  "skinsInstalledHint": "Pick the skin that is on, change its settings, or remove skins you no longer use.",
+  "@skinsInstalledHint": {
+    "description": "Line under the Installed skins page title."
+  },
+  "skinsOnlineHint": "Search the skin archive and install what you find.",
+  "@skinsOnlineHint": {
+    "description": "Line under the Browser skins page title."
+  },
+  "visualizersHint": "Pick the visualizer that plays, tune its settings, or make your own in the studio.",
+  "@visualizersHint": {
+    "description": "Line under the Visualizers page title."
+  },
+  "audioPreferencesHint": "How music and other audio start, fade and play back.",
+  "@audioPreferencesHint": {
+    "description": "Line under the Audio page title."
+  },
+  "videoPreferencesHint": "How video starts, resumes and plays back.",
+  "@videoPreferencesHint": {
+    "description": "Line under the Video page title."
+  },
+  "mobilePreferencesJumpTo": "Jump to a section",
+  "@mobilePreferencesJumpTo": {
+    "description": "Tooltip of the section header on the phone's Preferences, which opens a menu of the sections to jump to."
+  },
+  "libraryMediaSourcesPageHint": "The folders and servers Amped plays your media from.",
+  "@libraryMediaSourcesPageHint": {
+    "description": "Line under the Media Sources page title."
+  },
+  "libraryLocalSources": "Local sources",
+  "@libraryLocalSources": {
+    "description": "Heading of the group of sources that are on this device, such as folders."
+  },
+  "libraryLocalSourcesHint": "Folders and libraries on this device. They appear in the Media Library.",
+  "@libraryLocalSourcesHint": {
+    "description": "Line under the Local sources heading."
+  },
+  "mobilePreferencesAudioSummary": "Resuming, crossfade and time display",
+  "@mobilePreferencesAudioSummary": {
+    "description": "One line under Audio in the phone Preferences section menu."
+  },
+  "mobilePreferencesLibrarySummary": "How the library sorts and filters",
+  "@mobilePreferencesLibrarySummary": {
+    "description": "One line under Media Library in the phone Preferences section menu."
+  },
+  "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
+  "@mobilePreferencesSourcesSummary": {
+    "description": "One line under Media Sources in the phone Preferences section menu."
   }
 }

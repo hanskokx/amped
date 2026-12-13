@@ -7,7 +7,10 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -19,6 +22,8 @@ import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/playlist_persistence.dart";
+import "../features/preferences/preferences_navigation.dart";
+import "../features/preferences/preferences_registry.dart";
 import "../player/album_art.dart";
 import "../player/cover_files.dart";
 import "../player/player_state.dart";
@@ -31,12 +36,14 @@ import "mobile_about_page.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
+import "mobile_library_view.dart" show phoneLibrarySettings;
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
 import "mobile_navigator.dart";
 import "mobile_playback_sources.dart";
 import "mobile_playlists_page.dart";
 import "mobile_preferences_page.dart";
+import "mobile_preferences_pages.dart";
 import "mobile_presets.dart";
 import "mobile_saved_playlists.dart";
 import "mobile_sheets.dart";
@@ -116,13 +123,48 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   bool get libraryViewSettingsRead => libraryBrowser.state.read;
 
   /// Reads [libraryViewSettings], once.
-  Future<void> readLibraryViewSettings() {
+  Future<void> readLibraryViewSettings() async {
     libraryBrowser.add(const LibraryBrowserStarted());
-    return libraryBrowser.stream.firstWhere((state) => state.read);
+    await libraryBrowser.stream.firstWhere((state) => state.read);
+    libraryPreferencesChanged.value++;
   }
 
-  void saveLibraryViewSettings(LibraryViewSettings settings) =>
-      libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
+  /// Changes when the library's settings are changed from the Preferences
+  /// page or the library itself, for either to take them up.
+  final ValueNotifier<int> libraryPreferencesChanged = ValueNotifier(0);
+
+  /// Sets how the Media Library sorts and filters, from Preferences.
+  void changeLibraryViewSettings(
+    LibraryViewSettings Function(LibraryViewSettings settings) change,
+  ) => saveLibraryViewSettings(
+    change(libraryViewSettings ?? phoneLibrarySettings),
+  );
+
+  void saveLibraryViewSettings(LibraryViewSettings settings) {
+    libraryBrowser.add(LibraryBrowserSettingsChanged(settings));
+    libraryPreferencesChanged.value++;
+  }
+
+  /// The page for adding a source that is open, if one is.
+  Route<void>? addRoute;
+
+  /// Whether the kinds of source are showing in a bottom sheet over the wide
+  /// Preferences page, for a fold to carry them to the page of their own.
+  bool sourceSheetOpen = false;
+
+  /// How many times the sheet has been asked for by a layout change, and how
+  /// many of those it has shown: the difference is one it still owes.
+  int addSourceRequests = 0;
+  int addSourceShown = 0;
+
+  /// Where the Preferences page is in its page tree, for a wide screen's
+  /// sidebar layout; the narrow one's flat list knows no page but all of
+  /// them. It starts on Audio, the first of the phone's pages.
+  final PreferencesNavigation preferences = PreferencesNavigation(audioPage);
+
+  /// The pages of the Preferences, each from the feature that owns it.
+  late final PreferencesRegistry preferencePages =
+      registerMobilePreferencePages(this);
 
   /// The saved playlists: saving, loading, renaming, importing.
   late final MobileSavedPlaylists saving = MobileSavedPlaylists(
@@ -376,6 +418,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(playbackSources.loadPlayingRating);
     music?.dispose();
     _albumArt?.dispose();
+    libraryPreferencesChanged.dispose();
+    preferences.dispose();
     windows.dispose();
     revealRequest.dispose();
     visualizer.dispose();
@@ -627,9 +671,46 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       AppDestination.preferences: (_) => MobilePreferencesPage(shell: this),
       AppDestination.about: (_) => MobileAboutPage(shell: this),
       AppDestination.skins: (_) => MobileSkinsPage(shell: this),
-      AppDestination.mediaSources: (_) => MobileSourcesPage(shell: this),
+      // With no source yet there is nothing to manage: it opens on adding one.
+      AppDestination.mediaSources: (_) =>
+          MobileSourcesPage(shell: this, adding: !hasSources),
     },
   );
+
+  /// Whether any source is set up: a server, a folder, or the device's own
+  /// music library.
+  bool get hasSources =>
+      switch (music) {
+        final FolderMusic folders => folders.folders.isNotEmpty,
+        null => sources.remotes.isNotEmpty,
+        _ => true,
+      } ||
+      sources.remotes.isNotEmpty;
+
+  /// Opens the Media Sources: on a screen as wide as [context]'s is wide
+  /// enough for the Preferences' sidebar layout, their page of the
+  /// Preferences; on a narrow one a page of its own. With none yet it goes on
+  /// to adding.
+  void showMediaSources(BuildContext context) {
+    if (!_isWide(context)) return navigator.open(AppDestination.mediaSources);
+    preferences.select(mediaSourcesPreferences);
+    if (!hasSources) addSourceRequests++;
+    showPreferences();
+  }
+
+  /// Opens the choice of what to add: the sheet over the Media Sources page
+  /// of the Preferences on a wide screen, a page of its own on a narrow one.
+  void showAddSource(BuildContext context) {
+    if (!_isWide(context)) {
+      return _push((_) => MobileSourcesPage(shell: this, adding: true));
+    }
+    preferences.select(mediaSourcesPreferences);
+    addSourceRequests++;
+    showPreferences();
+  }
+
+  static bool _isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= MobilePreferencesPage.wideWidth;
 
   void showSkins() => navigator.open(AppDestination.skins);
 

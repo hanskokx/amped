@@ -30,6 +30,7 @@ const String _kVideoOpenKey = "amped.video_open";
 const String _kVideoAutoOpenKey = "amped.video_autoopen";
 const String _kVideoAutoCloseKey = "amped.video_autoclose";
 const String _kVideoStopCloseKey = "amped.video_stopclose";
+const String _kVideoAutoResumeKey = "amped.video_auto_resume";
 const String _kLibraryOpenKey = "amped.library_open";
 const String _kAlbumArtOpenKey = "amped.albumart_open";
 const String _kTimeRemainingKey = "amped.time_remaining";
@@ -194,6 +195,11 @@ class PlayerState extends ArcaneService
     notifyListeners();
   }
 
+  /// Whether a video continues where it was left off without asking
+  /// (`video_auto_resume`).
+  @override
+  bool videoAutoResume = true;
+
   /// Whether the Video window opens when a video starts
   /// (`config_video_autoopen`).
   @override
@@ -208,6 +214,14 @@ class PlayerState extends ArcaneService
   /// (`config_video_stopclose`); the sound plays on otherwise.
   @override
   bool videoStopOnClose = true;
+
+  @override
+  void setVideoAutoResume(bool value) {
+    if (videoAutoResume == value) return;
+    videoAutoResume = value;
+    unawaited(_saveBool(_kVideoAutoResumeKey, value));
+    notifyListeners();
+  }
 
   @override
   void setVideoAutoOpen(bool value) {
@@ -235,6 +249,7 @@ class PlayerState extends ArcaneService
 
   /// Restores the saved Video options.
   Future<void> loadVideoOptions() async {
+    videoAutoResume = _store.getBool(_kVideoAutoResumeKey) ?? true;
     videoAutoOpen = _store.getBool(_kVideoAutoOpenKey) ?? true;
     videoAutoClose = _store.getBool(_kVideoAutoCloseKey) ?? true;
     videoStopOnClose = _store.getBool(_kVideoStopCloseKey) ?? true;
@@ -815,6 +830,7 @@ class PlayerState extends ArcaneService
 
   /// Whether a track fades into the next as it ends (`Enable crossfading`
   /// in the Audio options, which modern skins bind toggles to).
+  @override
   bool crossfade = false;
 
   /// How long the end of one track and the start of the next overlap when
@@ -825,6 +841,7 @@ class PlayerState extends ArcaneService
   /// the ticker decides only once per track.
   int _crossfadeChecked = -1;
 
+  @override
   void setCrossfade(bool value) {
     if (crossfade == value) return;
     crossfade = value;
@@ -1335,6 +1352,14 @@ class PlayerState extends ArcaneService
   void toggleTimeRemaining() {
     timeRemaining = !timeRemaining;
     unawaited(_saveBool(_kTimeRemainingKey, timeRemaining));
+    notifyListeners();
+  }
+
+  @override
+  void setTimeRemaining(bool value) {
+    if (timeRemaining == value) return;
+    timeRemaining = value;
+    unawaited(_saveBool(_kTimeRemainingKey, value));
     notifyListeners();
   }
 

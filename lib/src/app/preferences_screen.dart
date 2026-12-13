@@ -1,20 +1,25 @@
 import "package:material_ui/material_ui.dart";
 
+import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_registry.dart";
 import "../features/preferences/screens/preferences_layout.dart";
 import "../features/preferences/screens/preferences_sidebar.dart";
-import "amped_shell.dart";
 
 /// The Preferences dialog: the registered pages in a tree, and the one chosen.
+/// It knows nothing of the shell; its caller hands it the navigation and the
+/// registry, which is how the desktop dialog and a wide mobile screen share it.
 class PreferencesScreen extends StatelessWidget {
-  const PreferencesScreen({required this.shell, super.key});
+  const PreferencesScreen({
+    required this.navigation,
+    required this.registry,
+    super.key,
+  });
 
-  final AmpedShell shell;
+  final PreferencesNavigation navigation;
+  final PreferencesRegistry registry;
 
   @override
   Widget build(BuildContext context) {
-    final navigation = shell.preferences;
-    final PreferencesRegistry registry = shell.preferencePages;
     return ListenableBuilder(
       listenable: navigation,
       builder: (context, _) {

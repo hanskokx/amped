@@ -172,6 +172,12 @@ void main() {
           ),
         ),
       );
+      // The page's header sits above the kinds, so at a low height the one
+      // wanted is scrolled to first.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey(RemoteSourceType.jellyfin)),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey(RemoteSourceType.jellyfin)));
       await tester.pumpAndSettle();
 
@@ -198,6 +204,72 @@ void main() {
       ]);
     });
   }
+
+  testWidgets("servers are listed under Remote sources, with no Local group "
+      "when there is nothing local", (tester) async {
+    await addServer();
+    await pump(tester);
+
+    expect(find.text("Remote sources"), findsOneWidget);
+    expect(find.text("Local sources"), findsNothing);
+    expect(find.text("Home"), findsOneWidget);
+  });
+
+  testWidgets("a source of this device is listed apart from the servers", (
+    tester,
+  ) async {
+    await addServer();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: RemoteSourcesView(
+            sources: sources,
+            localSources: const [
+              ListTile(title: Text("Device library")),
+              ListTile(title: Text("Another library")),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final local = tester.getTopLeft(find.text("Local sources")).dy;
+    final device = tester.getTopLeft(find.text("Device library")).dy;
+    final remote = tester.getTopLeft(find.text("Remote sources")).dy;
+    final server = tester.getTopLeft(find.text("Home")).dy;
+    // Local first, its source under it; then the remote ones.
+    expect(local, lessThan(device));
+    expect(device, lessThan(remote));
+    expect(remote, lessThan(server));
+  });
+
+  testWidgets(
+    "on a phone, its one local source is under a heading, not in a second card",
+    (
+      tester,
+    ) async {
+      await addServer();
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: RemoteSourcesView(
+              sources: sources,
+              handheld: true,
+              localSources: const [ListTile(title: Text("Device library"))],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text("Device library"), findsOneWidget);
+      expect(find.text("Local sources"), findsOneWidget);
+      expect(find.text("Remote sources"), findsOneWidget);
+    },
+  );
 
   testWidgets("a source is picked, filled in and added", (tester) async {
     await addServer();

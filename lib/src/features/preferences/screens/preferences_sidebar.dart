@@ -23,10 +23,16 @@ class PreferencesSidebar extends StatelessWidget {
       child: ListenableBuilder(
         listenable: navigation,
         builder: (context, _) => ListView(
+          // Room at the sides, so a chosen page's highlight is clear of the
+          // edge, as the rows' highlights on the pages are.
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           children: [
             for (final spec in registry.pages)
               ListTile(
                 dense: true,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 selected: spec.page == navigation.page,
                 contentPadding: EdgeInsets.only(
                   left: 12.0 + registry.depthOf(spec.page) * 16,

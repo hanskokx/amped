@@ -32,6 +32,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_media_source": Layer.core,
   "amped_preset": Layer.core,
   "amped_library": Layer.core,
+  "amped_preferences": Layer.core,
   "amped_shared_ui": Layer.core,
   "amped_audiobookshelf": Layer.core,
   "amped_jellyfin": Layer.core,

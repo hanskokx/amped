@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:ui" as ui;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -29,8 +30,10 @@ extension SkinFormatLabel on SkinFormat {
   };
 }
 
-/// Preferences > Skins: which skin is on, and where the other pages are.
-class SkinsOverviewPage extends StatelessWidget {
+/// Preferences > Skins: the skin that is on, with a live preview of it, what
+/// its author says of it and, for a modern skin, its options and color
+/// themes. Picking another skin is the Installed page's work.
+class SkinsOverviewPage extends StatefulWidget {
   const SkinsOverviewPage({required this.host, super.key});
 
   final SkinsPreferencesHost host;
@@ -45,38 +48,272 @@ class SkinsOverviewPage extends StatelessWidget {
       );
 
   @override
+  State<SkinsOverviewPage> createState() => _SkinsOverviewPageState();
+}
+
+class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
+  /// The active skin, loaded on its own while it is a modern one, to show
+  /// and to set up.
+  WasabiSkinPreviewController? _controller;
+
+  SkinsPreferencesHost get host => widget.host;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  /// The loaded copy of [active] while it is a modern skin.
+  WasabiSkinPreviewController? _controllerFor(SkinInfo active) {
+    final current = _controller;
+    if (!active.modern || active.directory == null) {
+      _retire();
+      return null;
+    }
+    if (current != null && current.name == active.name) return current;
+    _retire();
+    return _controller = previewControllerFor(host, active);
+  }
+
+  /// Lets go of the loaded skin once nothing shows it any more.
+  void _retire() {
+    final old = _controller;
+    _controller = null;
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: host.skins,
+      builder: (context, _) {
+        final active = host.skins.active;
+        final controller = _controllerFor(active);
+        return PreferencesList(
+          children: [
+            PreferencesPageHeader(
+              icon: Icons.palette_outlined,
+              text: localizations.skins,
+              hint: localizations.skinsSummaryHint,
+            ),
+            const SizedBox(height: 16),
+            PreferencesGroup(
+              icon: Icons.palette_outlined,
+              title: localizations.skinsActiveSection,
+              child: _ActiveSkin(
+                host: host,
+                info: active,
+                controller: controller,
+              ),
+            ),
+            if (controller != null) ...[
+              const SizedBox(height: 16),
+              PreferencesGroup(
+                icon: Icons.tune,
+                title: localizations.modernSettings,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ModernSettingsTab(
+                      host: host,
+                      selected: active,
+                      controller: controller,
+                      showPreview: false,
+                      fit: true,
+                    ),
+                    const Divider(height: 1),
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FilledButton(
+                            onPressed: controller.changed
+                                ? () => unawaited(
+                                    commitModernChanges(host, controller),
+                                  )
+                                : null,
+                            child: Text(localizations.applyAction),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The active skin's preview with what is known of it beside it, or above it
+/// when there is not the room: its name and kind, who made it and which
+/// version, and the comments they wrote.
+class _ActiveSkin extends StatelessWidget {
+  const _ActiveSkin({
+    required this.host,
+    required this.info,
+    required this.controller,
+  });
+
+  final SkinsPreferencesHost host;
+  final SkinInfo info;
+  final WasabiSkinPreviewController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = SizedBox(
+      width: 300,
+      height: 280,
+      child: SkinPreview(
+        previewer: host.previewer,
+        info: info,
+        controller: controller,
+        showComments: false,
+      ),
+    );
+    final controller_ = controller;
+    final details = controller_ == null
+        ? _SkinDetails(info: info, fields: const {})
+        : ListenableBuilder(
+            listenable: controller_,
+            builder: (context, _) => _SkinDetails(
+              info: info,
+              fields: controller_.skin?.info ?? const {},
+            ),
+          );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 600;
+        return Padding(
+          padding: const EdgeInsets.all(4),
+          child: narrow
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: preview),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: details,
+                    ),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    preview,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: details,
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// What a skin says of itself: its name, its kind, and the author, version,
+/// homepage and comments its description gives, where it gives them.
+class _SkinDetails extends StatelessWidget {
+  const _SkinDetails({required this.info, required this.fields});
+
+  final SkinInfo info;
+
+  /// The skin's own `<skininfo>` fields.
+  final Map<String, String> fields;
+
+  @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: host.skins,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          PreferencesGroup(
-            icon: Icons.palette_outlined,
-            title: localizations.skins,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    localizations.skinsSummary(host.skins.active.name),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    localizations.skinsSummaryHint,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
+    String? field(String key) {
+      final text = fields[key]?.trim();
+      return text == null || text.isEmpty ? null : text;
+    }
+
+    final author = field("author");
+    final version = field("version");
+    final homepage = field("homepage");
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(info.name, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 2),
+        Text(
+          info.format.label(localizations),
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+        ),
+        if (author != null) ...[
+          const SizedBox(height: 8),
+          Text(localizations.skinAuthor(author)),
         ],
-      ),
+        if (version != null) Text(localizations.skinVersion(version)),
+        if (homepage != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(homepage, style: theme.textTheme.bodySmall),
+          ),
+        SkinComments(comment: field("comment")),
+      ],
     );
+  }
+}
+
+/// The modern skin [selected] loaded on its own, to preview and to set up
+/// without putting it on. The caller disposes it.
+WasabiSkinPreviewController previewControllerFor(
+  SkinsPreferencesHost host,
+  SkinInfo selected,
+) {
+  final name = selected.name;
+  final colorThemes = host.skins.colorThemes;
+  return WasabiSkinPreviewController(
+    directory: selected.directory!,
+    name: name,
+    title: "Amped",
+    storage: host.wasabiStorage,
+    settings: () async => (
+      await colorThemes.savedTheme(name),
+      await colorThemes.savedCustomThemes(name),
+    ),
+  );
+}
+
+/// Keeps what was changed in [controller]'s skin: its options (shown on the
+/// skin that is on, if this is it) and its color themes.
+Future<void> commitModernChanges(
+  SkinsPreferencesHost host,
+  WasabiSkinPreviewController? controller,
+) async {
+  final skin = controller?.skin;
+  if (controller == null || skin == null || !controller.changed) return;
+  // The skin that is on takes the new options too.
+  final live = host.scripts;
+  if (live != null && host.skins.active.name == controller.name) {
+    for (final MapEntry(:key, :value) in controller.pendingOptions.entries) {
+      live.setConfigAttribute(key, value);
+    }
+  }
+  controller.commitOptions();
+  if (controller.themeDirty) {
+    await host.skins.saveColorThemes(
+      controller.name,
+      theme: skin.colorThemes.current?.name,
+      customs: controller.customThemes,
+    );
+    controller.markThemesSaved();
   }
 }
 
@@ -108,8 +345,9 @@ class SkinsBrowserPage extends StatefulWidget {
     page: skinsInstalledPreferences,
     title: (localizations) => localizations.skinsInstalled,
     icon: Icons.inventory_2_outlined,
-    builder: (context, {required active}) =>
-        SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
+    builder: (context, {required active}) => PreferencesColumn(
+      child: SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
+    ),
   );
 
   @override
@@ -157,26 +395,14 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
   /// The loaded copy of [selected] while it is a modern skin, made when it
   /// is picked.
   WasabiSkinPreviewController? _controllerFor(SkinInfo selected) {
-    final directory = selected.directory;
     final current = _controller;
-    if (!selected.modern || directory == null) {
+    if (!selected.modern || selected.directory == null) {
       _retire();
       return null;
     }
     if (current != null && current.name == selected.name) return current;
     _retire();
-    final name = selected.name;
-    final colorThemes = host.skins.colorThemes;
-    return _controller = WasabiSkinPreviewController(
-      directory: directory,
-      name: name,
-      title: "Amped",
-      storage: host.wasabiStorage,
-      settings: () async => (
-        await colorThemes.savedTheme(name),
-        await colorThemes.savedCustomThemes(name),
-      ),
-    );
+    return _controller = previewControllerFor(host, selected);
   }
 
   /// Lets go of the loaded skin once nothing shows it any more.
@@ -190,27 +416,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
 
   /// Puts [selected] on, with the options and color theme chosen for it.
   Future<void> _apply(SkinInfo selected) async {
-    final controller = _controller;
-    final skin = controller?.skin;
-    if (controller != null && skin != null && controller.changed) {
-      // The skin that is on takes the new options too.
-      final live = host.scripts;
-      if (live != null && host.skins.active.name == controller.name) {
-        for (final MapEntry(:key, :value)
-            in controller.pendingOptions.entries) {
-          live.setConfigAttribute(key, value);
-        }
-      }
-      controller.commitOptions();
-      if (controller.themeDirty) {
-        await host.skins.saveColorThemes(
-          controller.name,
-          theme: skin.colorThemes.current?.name,
-          customs: controller.customThemes,
-        );
-        controller.markThemesSaved();
-      }
-    }
+    await commitModernChanges(host, _controller);
     await host.skins.apply(selected);
   }
 
@@ -242,13 +448,19 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: PreferencesPageHeader(
+                icon: Icons.inventory_2_outlined,
+                text: localizations.skinsInstalled,
+                hint: localizations.skinsInstalledHint,
+              ),
+            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: PreferencesGroup(
-                  icon: Icons.inventory_2_outlined,
-                  title: localizations.skinsInstalled,
-                  expandChild: true,
+                child: Card(
+                  margin: EdgeInsets.zero,
                   child: Column(
                     children: [
                       TabBar(
@@ -501,12 +713,17 @@ class SkinPreview extends StatefulWidget {
     required this.previewer,
     required this.info,
     this.controller,
+    this.showComments = true,
     super.key,
   });
 
   final SkinPreviewer previewer;
   final SkinInfo info;
   final WasabiSkinPreviewController? controller;
+
+  /// Whether the author's comments are shown under the preview, for a page
+  /// that shows them elsewhere to leave out.
+  final bool showComments;
 
   @override
   State<SkinPreview> createState() => _SkinPreviewState();
@@ -567,7 +784,7 @@ class _SkinPreviewState extends State<SkinPreview> {
                     },
                   ),
           ),
-          if (controller != null)
+          if (controller != null && widget.showComments)
             ListenableBuilder(
               listenable: controller,
               builder: (context, _) =>
@@ -657,12 +874,23 @@ class ModernSettingsTab extends StatelessWidget {
     required this.host,
     required this.selected,
     required this.controller,
+    this.showPreview = true,
+    this.fit = false,
     super.key,
   });
 
   final SkinsPreferencesHost host;
   final SkinInfo selected;
   final WasabiSkinPreviewController controller;
+
+  /// Whether the skin's preview is shown beside its settings; a page that
+  /// shows the preview elsewhere leaves it out.
+  final bool showPreview;
+
+  /// Whether the panel is as high as the options are, not a height of its
+  /// own with a scroll inside. The color themes and the windows, which need
+  /// a height to lay out in, keep one.
+  final bool fit;
 
   @override
   Widget build(BuildContext context) {
@@ -671,14 +899,24 @@ class ModernSettingsTab extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         if (controller.failed) {
-          return Center(child: Text(localizations.skinNoPreview));
+          final message = Center(child: Text(localizations.skinNoPreview));
+          return fit ? SizedBox(height: 120, child: message) : message;
         }
         if (!controller.loaded) {
-          return const Center(child: CircularProgressIndicator());
+          const waiting = Center(child: CircularProgressIndicator());
+          return fit ? const SizedBox(height: 120, child: waiting) : waiting;
         }
         // The panels the skin brings of its own (Resin's "Color and
         // Opacity") are listed when it has any.
         final windows = controller.skin!.extraContainers.isNotEmpty;
+        if (fit) {
+          return _FittedSettings(
+            host: host,
+            selected: selected,
+            controller: controller,
+            windows: windows,
+          );
+        }
         return Row(
           children: [
             Expanded(
@@ -717,18 +955,88 @@ class ModernSettingsTab extends StatelessWidget {
                 ),
               ),
             ),
-            const VerticalDivider(width: 1),
-            SizedBox(
-              width: 300,
-              child: SkinPreview(
-                previewer: host.previewer,
-                info: selected,
-                controller: controller,
+            if (showPreview) ...[
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 300,
+                child: SkinPreview(
+                  previewer: host.previewer,
+                  info: selected,
+                  controller: controller,
+                ),
               ),
-            ),
+            ],
           ],
         );
       },
+    );
+  }
+}
+
+/// A modern skin's settings in [ModernSettingsTab]'s fit mode: the tabs over
+/// the one chosen, which is as high as its options. The color themes and the
+/// windows are laid out in a height of their own.
+class _FittedSettings extends StatelessWidget {
+  const _FittedSettings({
+    required this.host,
+    required this.selected,
+    required this.controller,
+    required this.windows,
+  });
+
+  final SkinsPreferencesHost host;
+  final SkinInfo selected;
+  final WasabiSkinPreviewController controller;
+  final bool windows;
+
+  /// The height the color themes and the windows have.
+  static const double _boundedHeight = 340;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return DefaultTabController(
+      length: windows ? 3 : 2,
+      child: Builder(
+        builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TabBar(
+                tabs: [
+                  Tab(text: localizations.modernSettingsOptions),
+                  Tab(text: localizations.modernSettingsColorThemes),
+                  if (windows) Tab(text: localizations.modernSettingsWindows),
+                ],
+              ),
+              ListenableBuilder(
+                listenable: tabs,
+                builder: (context, _) => switch (tabs.index) {
+                  0 => ModernOptionsTab(
+                    controller: controller,
+                    optionLabel: host.optionLabel,
+                    shrinkWrap: true,
+                  ),
+                  1 => SizedBox(
+                    height: _boundedHeight,
+                    child: ColorThemesTab(controller: controller),
+                  ),
+                  _ => SizedBox(
+                    height: _boundedHeight,
+                    child: ModernWindowsTab(
+                      host: host,
+                      selected: selected,
+                      controller: controller,
+                    ),
+                  ),
+                },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -740,10 +1048,15 @@ class ModernOptionsTab extends StatelessWidget {
   const ModernOptionsTab({
     required this.controller,
     required this.optionLabel,
+    this.shrinkWrap = false,
     super.key,
   });
 
   final WasabiSkinPreviewController controller;
+
+  /// Whether the list is only as high as its options, for a page that
+  /// scrolls as a whole.
+  final bool shrinkWrap;
 
   /// A skin option's label as the app shows it.
   final String Function(String label) optionLabel;
@@ -757,10 +1070,17 @@ class ModernOptionsTab extends StatelessWidget {
         final options = controller.options;
         final switches = controller.switches;
         if (options.isEmpty && switches.isEmpty) {
-          return Center(child: Text(localizations.modernSettingsNoOptions));
+          final none = Center(
+            child: Text(localizations.modernSettingsNoOptions),
+          );
+          return shrinkWrap
+              ? Padding(padding: const EdgeInsets.all(24), child: none)
+              : none;
         }
         return InkClip(
           child: ListView(
+            shrinkWrap: shrinkWrap,
+            physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
             padding: const EdgeInsets.all(12),
             children: [
               for (final option in options)

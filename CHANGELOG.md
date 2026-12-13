@@ -24,7 +24,38 @@ list each, such as `[macos] [linux]`.
   save asks you to choose the folder containing the audio file.
 - [ios] File Info is read-only: tags and embedded artwork can be viewed but not
   changed.
-- [desktop] Improves the preferences screen by adding clearer grouping.
+- [desktop] Improves the preferences screen by adding clearer grouping. Every
+  page now has the same header and the same layout as System Tray: options in
+  one card, each with a short explanation, and dependent options set in.
+- [desktop] The Playback preferences page is now **Audio**. It groups resuming
+  podcasts and audiobooks (**Audiobooks and Podcasts**) with crossfade and the
+  time display (**Playback**). Podcast and audiobook sorting stays in Media
+  Library.
+- [desktop] Videos have their own **Resume videos automatically** setting, on
+  by default. Before, videos followed the podcast and audiobook setting, so if
+  you had turned that off, videos will now continue where you left off without
+  asking until you turn the new setting off.
+- [desktop] The **Skins** preferences page now shows the skin that is on, with a
+  preview, its author, version and comments, and, for a modern skin, its
+  options and color themes. Pick another skin under Installed.
+- [desktop] Preferences pages are no wider than a readable column in a big
+  window.
+- [mobile] Preferences is one scrolling list of **Audio**, **Media Sources**
+  and **Media Library**. A header at the top names the section you are in and
+  hands over to the next as you scroll; tapping it lists the other sections to
+  jump to. The longer groups (Music, Audiobooks and Podcasts) fold up, and
+  content stays inside the safe area on folding phones.
+- [mobile] On a wide screen, such as an unfolded foldable, Preferences shows the
+  same sidebar as the desktop. Media Sources then holds the sources
+  themselves, and **Add source** picks the kind in a sheet. Folding the device
+  swaps that sheet for the add-source page, and unfolding swaps it back.
+- [mobile] Media Sources lists local and remote sources under their own
+  headings, with **Add source** as a button floating at the bottom. The kinds to
+  add are grouped the same way. Removing a folder asks first, and **Manage
+  sources** opens straight on adding when there are no sources yet.
+- [mobile] The Media Library preferences explain Parse collaborators and Split
+  on &, and the sort option that follows the Media Library's own order is now
+  worded that way.
 
 ## 0.4.1
 
