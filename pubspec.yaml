@@ -13,6 +13,7 @@ workspace:
   - packages/amped_bamp_skin
   - packages/amped_classic_skin
   - packages/amped_core
+  - packages/amped_downloads
   - packages/amped_file_info
   - packages/amped_jellyfin
   - packages/amped_l10n
@@ -59,6 +60,8 @@ dependencies:
     path: packages/amped_classic_skin
   amped_core:
     path: packages/amped_core
+  amped_downloads:
+    path: packages/amped_downloads
   amped_file_info:
     path: packages/amped_file_info
   amped_l10n:
