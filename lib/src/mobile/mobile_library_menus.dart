@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -11,12 +12,20 @@ import "mobile_shell.dart";
 /// What the Media Library of a phone or tablet does beyond its view: its
 /// menus, and keeping saved playlists.
 class MobileLibraryActions {
-  const MobileLibraryActions(this.shell, {required this.tagsOf});
+  const MobileLibraryActions(
+    this.shell, {
+    required this.tagsOf,
+    required this.tracksNear,
+  });
 
   final MobileShell shell;
 
   /// The tags of a track of one of the library's sources, if one has it.
   final TrackTags? Function(String location) tagsOf;
+
+  /// The tracks of the library that has the track at [location], where a
+  /// generated playlist finds its tracks.
+  final Iterable<TrackTags> Function(String location) tracksNear;
 
   /// [paths] as entries of a saved playlist, with their titles: a server's
   /// address names nothing a person would know.
@@ -63,6 +72,25 @@ class MobileLibraryActions {
     }
   }
 
+  NativeMenuItem _generateItem(List<String> paths) => LibraryMenu.generateItem(
+    shell.localizations,
+    generate: (criterion) {
+      final library = tracksNear(paths.first).toList();
+      return PlaylistGenerator.generate(
+        library: library,
+        seeds: [
+          for (final track in library)
+            if (paths.contains(track.path)) track,
+        ],
+        criterion: criterion,
+        playsOf: shell.playStats.playsOf,
+      );
+    },
+    open: (generated, {required play}) =>
+        play ? shell.playTracks(generated) : shell.addToPlaylist(generated),
+    save: newPlaylist,
+  );
+
   Future<void> _play(List<String> paths) => shell.playTracks(paths);
 
   /// The menu of the tracks at [paths] (a long press), as the desktop's
@@ -81,6 +109,7 @@ class MobileLibraryActions {
         label: text.mlMenuEnqueue(count),
         onSelected: () => unawaited(shell.addToPlaylist(paths)),
       ),
+      if (paths.isNotEmpty && !podcasts) _generateItem(paths),
       NativeMenuItem(
         label: text.mlMenuAddToPlaylist,
         children: [

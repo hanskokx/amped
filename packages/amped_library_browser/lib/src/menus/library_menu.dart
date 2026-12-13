@@ -16,6 +16,9 @@ abstract interface class LibraryMenuActions {
 
   /// Opens [paths] in the player: playing them, or adding them to the
   /// playlist.
+  /// How often the track at a location was played.
+  int playsOf(String location);
+
   Future<void> openPaths(List<String> paths, {required bool play});
   void revealPaths(List<String> paths);
   void showEditMetadata(List<String> paths);
@@ -33,6 +36,46 @@ abstract interface class LibraryMenuActions {
 /// The menus of the Media Library: its tracks, its saved playlists and its
 /// File menu.
 abstract final class LibraryMenu {
+  /// The "Generate playlist" submenu: for each criterion, a playlist built
+  /// by [generate] that can be played, enqueued or saved as a new playlist.
+  /// The playlist is built when an entry is chosen.
+  static NativeMenuItem generateItem(
+    AppLocalizations localizations, {
+    required List<String> Function(PlaylistCriterion criterion) generate,
+    required Future<void> Function(List<String> paths, {required bool play})
+    open,
+    required Future<void> Function(List<String> paths) save,
+  }) => NativeMenuItem(
+    label: localizations.mlMenuGenerate,
+    children: [
+      for (final (criterion, label) in [
+        (PlaylistCriterion.similar, localizations.mlGenerateSimilar),
+        (PlaylistCriterion.artist, localizations.mlGenerateSameArtist),
+        (PlaylistCriterion.album, localizations.mlGenerateSameAlbum),
+        (PlaylistCriterion.genre, localizations.mlGenerateSameGenre),
+      ])
+        NativeMenuItem(
+          label: label,
+          children: [
+            NativeMenuItem(
+              label: localizations.mlMenuPlay(2),
+              onSelected: () =>
+                  unawaited(open(generate(criterion), play: true)),
+            ),
+            NativeMenuItem(
+              label: localizations.mlMenuEnqueue(2),
+              onSelected: () =>
+                  unawaited(open(generate(criterion), play: false)),
+            ),
+            NativeMenuItem(
+              label: localizations.mlMenuNewPlaylist,
+              onSelected: () => unawaited(save(generate(criterion))),
+            ),
+          ],
+        ),
+    ],
+  );
+
   /// The Media Library's menu for the tracks at [paths] (right-click): what
   /// the playlist's context menu offers for files, plus playing and
   /// enqueueing them and removing them from the library. The labels are
@@ -60,32 +103,20 @@ abstract final class LibraryMenu {
       ),
       if (!fromServer) const NativeMenuItem.separator(),
       if (!fromServer)
-        NativeMenuItem(
-          label: localizations.mlMenuGenerate,
-          children: [
-            for (final (criterion, label) in [
-              (PlaylistCriterion.similar, localizations.mlGenerateSimilar),
-              (PlaylistCriterion.artist, localizations.mlGenerateSameArtist),
-              (PlaylistCriterion.album, localizations.mlGenerateSameAlbum),
-              (PlaylistCriterion.genre, localizations.mlGenerateSameGenre),
-            ])
-              NativeMenuItem(
-                label: label,
-                onSelected: () => unawaited(
-                  shell.openPaths(
-                    PlaylistGenerator.generate(
-                      library: shell.library.tracks,
-                      seeds: [
-                        for (final track in shell.library.tracks)
-                          if (paths.contains(track.path)) track,
-                      ],
-                      criterion: criterion,
-                    ),
-                    play: true,
-                  ),
-                ),
-              ),
-          ],
+        generateItem(
+          localizations,
+          generate: (criterion) => PlaylistGenerator.generate(
+            library: shell.library.tracks,
+            seeds: [
+              for (final track in shell.library.tracks)
+                if (paths.contains(track.path)) track,
+            ],
+            criterion: criterion,
+            playsOf: shell.playsOf,
+          ),
+          open: (generated, {required play}) =>
+              shell.openPaths(generated, play: play),
+          save: (generated) => shell.addToSavedPlaylist(null, generated),
         ),
       NativeMenuItem(
         label: localizations.mlMenuAddToPlaylist,

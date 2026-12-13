@@ -20,6 +20,10 @@ list each, such as `[macos] [linux]`.
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the
   spinner at the end of the results or on an error.
+- [all] Generate playlist is in the Media Library menu of tracks, albums and
+  artists, on a long press, right click and with several selected. The result
+  can be played, enqueued or saved as a playlist, and generated playlists now
+  count featured artists, nearby years and your play history.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
