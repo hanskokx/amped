@@ -68,6 +68,18 @@ class NotificationsEpisodeClickChanged extends NotificationsEvent
   final EpisodeClickAction action;
 }
 
+/// Whether newly found podcast episodes are announced.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class NotificationsNewEpisodesChanged extends NotificationsEvent
+    with NotificationsNewEpisodesChangedMappable {
+  const NotificationsNewEpisodesChanged(this.enabled);
+
+  final bool enabled;
+}
+
 /// Playback moved: [item] is what is current (anything the host knows how to describe), and [playing] whether it plays.
 @MappableClass(
   generateMethods:

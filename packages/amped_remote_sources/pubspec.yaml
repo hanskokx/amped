@@ -26,6 +26,8 @@ dependencies:
     path: ../amped_plex
   amped_podcast:
     path: ../amped_podcast
+  amped_preferences:
+    path: ../amped_preferences
   amped_shared_ui:
     path: ../amped_shared_ui
   amped_soundcloud:

@@ -7,11 +7,20 @@ class PrefsHeading extends StatelessWidget {
     required this.text,
     this.hint,
     this.section = false,
+    this.spaceAbove = true,
+    this.trailing,
     super.key,
   });
 
   final IconData icon;
   final String text;
+
+  /// Whether a section heading has room above it. Off where the caller keeps
+  /// that room outside the heading, as a tappable heading does.
+  final bool spaceAbove;
+
+  /// A widget at the end of the heading's line, such as a chevron.
+  final Widget? trailing;
 
   /// A line of explanation under the heading.
   final String? hint;
@@ -22,34 +31,72 @@ class PrefsHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              icon,
-              size: section ? 20 : 24,
-              color: section ? theme.hintColor : theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: section
-                    ? theme.textTheme.titleSmall
-                    : theme.textTheme.titleMedium,
+    return Padding(
+      // Room above a section, to set it off from the one before.
+      padding: EdgeInsets.only(top: section && spaceAbove ? 12 : 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                size: section ? 20 : 24,
+                color: section ? theme.hintColor : theme.colorScheme.primary,
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  style: section
+                      ? theme.textTheme.titleSmall
+                      : theme.textTheme.titleMedium,
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 6),
+            Text(hint!, style: theme.textTheme.bodySmall),
           ],
-        ),
-        if (hint != null) ...[
-          const SizedBox(height: 6),
-          Text(hint!, style: theme.textTheme.bodySmall),
         ],
-      ],
+      ),
     );
   }
+}
+
+/// A section heading and the card that groups its preferences.
+class PreferencesGroup extends StatelessWidget {
+  const PreferencesGroup({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.hint,
+    this.expandChild = false,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final String? hint;
+  final bool expandChild;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PrefsHeading(icon: icon, text: title, hint: hint, section: true),
+      const SizedBox(height: 8),
+      if (expandChild)
+        Expanded(
+          child: Card(margin: EdgeInsets.zero, child: child),
+        )
+      else
+        Card(margin: EdgeInsets.zero, child: child),
+    ],
+  );
 }
 
 /// An outlined box around one option, accented while [selected].

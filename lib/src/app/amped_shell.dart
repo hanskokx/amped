@@ -10,8 +10,8 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -733,7 +733,11 @@ class AmpedShell extends ChangeNotifier
     if (position == null || position < const Duration(seconds: 10)) {
       return null;
     }
-    if (player.autoResume) return position;
+    // Videos have their own resume setting, apart from audio's.
+    final autoResume = Playlist.isVideo(entry.location)
+        ? player.videoAutoResume
+        : player.autoResume;
+    if (autoResume) return position;
     final title = entry.title.isEmpty ? entry.location : entry.title;
     return await requests.promptResume(title, position) ? position : null;
   }

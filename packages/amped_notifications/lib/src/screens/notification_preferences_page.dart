@@ -1,6 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -56,26 +56,44 @@ class NotificationPreferencesPage extends StatelessWidget {
               // position applies to every in-app notification, the skin's too.
               final inAppEnabled =
                   notifications.enabled && !notifications.state.native;
-              return ListView(
-                padding: const EdgeInsets.all(12),
+              return PreferencesList(
                 children: [
-                  PrefsToggle(
-                    icon: Icons.notifications_none,
-                    value: notifications.enabled,
-                    title: localizations.playbackNotifications,
-                    subtitle: localizations.notificationsEnabledHint,
-                    onChanged: (value) =>
-                        notifications.add(NotificationsEnabledChanged(value)),
+                  PreferencesPageHeader(
+                    icon: Icons.notifications_outlined,
+                    text: localizations.notifications,
+                    hint: localizations.notificationsPreferencesHint,
                   ),
-                  PrefsToggle(
-                    icon: Icons.desktop_windows_outlined,
-                    value: notifications.state.native,
-                    title: localizations.nativeNotifications,
-                    onChanged: notifications.enabled
-                        ? (value) => notifications.add(
-                            NotificationsNativeChanged(value),
-                          )
-                        : null,
+                  const SizedBox(height: 12),
+                  PreferencesGroupView(
+                    group: PreferenceGroup(
+                      id: "playback",
+                      title: localizations.playbackNotifications,
+                      icon: Icons.notifications_none,
+                      hint: localizations.notificationsEnabledHint,
+                      items: [
+                        PreferenceToggle(
+                          id: "enabled",
+                          label: localizations.notificationsShow,
+                          icon: Icons.notifications_none,
+                          value: notifications.enabled,
+                          onChanged: (value) => notifications.add(
+                            NotificationsEnabledChanged(value),
+                          ),
+                        ),
+                        PreferenceToggle(
+                          id: "native",
+                          label: localizations.nativeNotifications,
+                          icon: Icons.desktop_windows_outlined,
+                          indented: true,
+                          value: notifications.state.native,
+                          onChanged: notifications.enabled
+                              ? (value) => notifications.add(
+                                  NotificationsNativeChanged(value),
+                                )
+                              : null,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Opacity(
@@ -88,6 +106,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                           PrefsHeading(
                             icon: Icons.chat_bubble_outline,
                             text: localizations.inAppNotifications,
+                            section: true,
                           ),
                           const SizedBox(height: 8),
                           Card(
@@ -135,14 +154,9 @@ class NotificationPreferencesPage extends StatelessWidget {
                   ),
                   if (sources.hasPodcastSource) ...[
                     const SizedBox(height: 12),
-                    Opacity(
-                      opacity: notifications.enabled ? 1 : 0.4,
-                      child: IgnorePointer(
-                        ignoring: !notifications.enabled,
-                        child: _NewEpisodeSettings(
-                          notifications: notifications,
-                        ),
-                      ),
+                    _NewEpisodeSettings(
+                      notifications: notifications,
+                      notificationsEnabled: notifications.enabled,
                     ),
                   ],
                 ],
@@ -156,66 +170,52 @@ class NotificationPreferencesPage extends StatelessWidget {
 /// What clicking the notification of newly added episodes does; shown only
 /// when a podcast source could bring some.
 class _NewEpisodeSettings extends StatelessWidget {
-  const _NewEpisodeSettings({required this.notifications});
+  const _NewEpisodeSettings({
+    required this.notifications,
+    required this.notificationsEnabled,
+  });
 
   final NotificationsBloc notifications;
+  final bool notificationsEnabled;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final labels = {
       EpisodeClickAction.nothing: localizations.newEpisodeClickNothing,
       EpisodeClickAction.enqueue: localizations.newEpisodeClickEnqueue,
       EpisodeClickAction.play: localizations.newEpisodeClickPlay,
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PrefsHeading(
-          icon: Icons.podcasts,
-          text: localizations.newEpisodeNotifications,
-        ),
-        const SizedBox(height: 8),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text(
-                    localizations.newEpisodeClickAction,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-                RadioGroup<EpisodeClickAction>(
-                  groupValue: notifications.state.episodeClick,
-                  onChanged: (value) {
-                    if (value != null) {
-                      notifications.add(
-                        NotificationsEpisodeClickChanged(value),
-                      );
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      for (final entry in labels.entries)
-                        RadioListTile<EpisodeClickAction>(
-                          dense: true,
-                          value: entry.key,
-                          title: Text(entry.value),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final enabled = notifications.state.newEpisodeNotificationsEnabled;
+    return PreferencesGroupView(
+      group: PreferenceGroup(
+        id: "newEpisodes",
+        title: localizations.newEpisodeNotifications,
+        icon: Icons.podcasts,
+        hint: localizations.newEpisodeNotificationsHint,
+        items: [
+          PreferenceToggle(
+            id: "newEpisodes",
+            label: localizations.newEpisodeNotificationsToggle,
+            value: enabled,
+            onChanged: (value) =>
+                notifications.add(NotificationsNewEpisodesChanged(value)),
           ),
-        ),
-      ],
+          PreferenceChoice<EpisodeClickAction>(
+            id: "episodeClick",
+            label: localizations.newEpisodeClickAction,
+            value: notifications.state.episodeClick,
+            values: labels.keys.toList(),
+            labelOf: (action) => labels[action]!,
+            // Nothing to click while the notifications are off.
+            onChanged: notificationsEnabled && enabled
+                ? (action) => notifications.add(
+                    NotificationsEpisodeClickChanged(action),
+                  )
+                : null,
+          ),
+        ],
+      ),
     );
   }
 }

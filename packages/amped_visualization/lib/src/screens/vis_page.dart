@@ -3,6 +3,7 @@ import "dart:convert";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
@@ -62,14 +63,16 @@ class VisPage extends StatefulWidget {
     page: visualizationPreferences,
     title: (localizations) => localizations.visualizers,
     icon: Icons.graphic_eq,
-    builder: (context, {required active}) => VisPage(
-      vis: vis,
-      source: source,
-      onOpenStudio: onOpenStudio,
-      onImport: onImport,
-      onExport: onExport,
-      onRemove: onRemove,
-      active: active,
+    builder: (context, {required active}) => PreferencesColumn(
+      child: VisPage(
+        vis: vis,
+        source: source,
+        onOpenStudio: onOpenStudio,
+        onImport: onImport,
+        onExport: onExport,
+        onRemove: onRemove,
+        active: active,
+      ),
     ),
   );
 
@@ -188,38 +191,41 @@ class _VisPageState extends State<VisPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      localizations.visualizers,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: widget.onOpenStudio,
-                    icon: const Icon(Icons.code, size: 18),
-                    label: Text(localizations.launchVisStudio),
-                  ),
-                ],
+              child: PreferencesPageHeader(
+                icon: Icons.graphic_eq,
+                text: localizations.visualizers,
+                hint: localizations.visualizersHint,
+                trailing: OutlinedButton.icon(
+                  onPressed: widget.onOpenStudio,
+                  icon: const Icon(Icons.code, size: 18),
+                  label: Text(localizations.launchVisStudio),
+                ),
               ),
             ),
-            const Divider(height: 1),
             Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: 250, child: _list(context, selected, active)),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: selected == null
-                        ? const SizedBox.shrink()
-                        : _details(context, selected, draft!),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: 250,
+                        child: _list(context, selected, active),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: selected == null
+                            ? const SizedBox.shrink()
+                            : _details(context, selected, draft!),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-            const Divider(height: 1),
             if (vis.presetProblem case final problem?)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -272,6 +278,8 @@ class _VisPageState extends State<VisPage> {
     return InkClip(
       // Not a lazy list: the selected tile must be there to scroll to.
       child: SingleChildScrollView(
+        // Room beside the rows, as the other pages' options have.
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -314,6 +322,7 @@ class _VisPageState extends State<VisPage> {
       child: ListTile(
         dense: true,
         selected: selected,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         // Set in under a heading, to tell the two apart.
         contentPadding: EdgeInsets.only(left: indented ? 32 : 16, right: 16),
         title: Text(
@@ -436,24 +445,36 @@ class _VisPageState extends State<VisPage> {
                     ),
                 ],
               ),
-              const Divider(height: 24),
-              VisSettings(
-                key: ObjectKey(module),
-                module: module,
-                onChanged: () => _changed(plugin),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    // With nothing to load, every setting is its default.
-                    draft.loadConfig(const <String, Object?>{});
-                    _changed(plugin);
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.restart_alt, size: 18),
-                  label: Text(localizations.visResetSettings),
+              const SizedBox(height: 16),
+              PreferencesGroup(
+                icon: Icons.tune,
+                title: localizations.visSettingsFor(plugin.description),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VisSettings(
+                        key: ObjectKey(module),
+                        module: module,
+                        onChanged: () => _changed(plugin),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            // With nothing to load, settings are at defaults.
+                            draft.loadConfig(const <String, Object?>{});
+                            _changed(plugin);
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: Text(localizations.visResetSettings),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

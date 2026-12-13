@@ -20,8 +20,8 @@ dependencies:
     path: ../amped_library
   amped_logging:
     path: ../amped_logging
-  amped_shared_ui:
-    path: ../amped_shared_ui
+  amped_preferences:
+    path: ../amped_preferences
   amped_storage:
     path: ../amped_storage
   dart_mappable: ^4.8.0

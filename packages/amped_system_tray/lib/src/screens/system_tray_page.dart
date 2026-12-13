@@ -1,14 +1,13 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/system_tray_bloc.dart";
 import "../classes/tray_mini_player_prefs.dart";
 import "../classes/tray_mode.dart";
-import "tray_mini_player_options.dart";
 
 /// The System Tray page of the Preferences dialog.
 const PreferencesPage systemTrayPreferences = PreferencesPage("systemTray");
@@ -50,147 +49,132 @@ class SystemTrayPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return BlocBuilder<SystemTrayBloc, SystemTrayState>(
       bloc: tray,
-      builder: (context, state) => ListView(
-        padding: const EdgeInsets.all(12),
+      builder: (context, state) => PreferencesList(
         children: [
-          Row(
-            children: [
-              Icon(Icons.notifications_none, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                localizations.systemTrayPreferences,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
+          PreferencesPageHeader(
+            icon: Icons.web_asset_outlined,
+            text: localizations.systemTrayPreferences,
+            hint: localizations.systemTrayPreferencesHint,
           ),
-          const SizedBox(height: 8),
-          Text(localizations.systemTrayHint),
           const SizedBox(height: 12),
           if (state.missing && state.mode.usesTray) ...[
             _Notice(
               icon: Icons.warning_amber_outlined,
-              color: theme.colorScheme.error,
+              color: Theme.of(context).colorScheme.error,
               text: localizations.trayMissing,
             ),
             const SizedBox(height: 12),
           ],
-          RadioGroup<TrayMode>(
-            groupValue: state.mode,
-            onChanged: (mode) {
-              if (mode != null) onModeChanged(mode);
-            },
-            child: Column(
-              children: [
-                for (final mode in TrayMode.available)
-                  _ModeCard(
-                    mode: mode,
-                    selected: state.mode == mode,
-                    title: _label(localizations, mode),
-                    hint: _hint(localizations, mode),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.menu_open, size: 20, color: theme.hintColor),
-              const SizedBox(width: 8),
-              Text(
-                localizations.trayMenuSection,
-                style: theme.textTheme.titleSmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          TrayMiniPlayerOptions(
-            options: state.miniPlayer,
-            onChanged: onMiniPlayerChanged,
-          ),
+          for (final group in trayPreferences(
+            state: state,
+            onModeChanged: onModeChanged,
+            onMiniPlayerChanged: onMiniPlayerChanged,
+            localizations: localizations,
+          )) ...[
+            PreferencesGroupView(group: group),
+            const SizedBox(height: 16),
+          ],
         ],
       ),
     );
   }
-
-  static String _label(AppLocalizations localizations, TrayMode mode) =>
-      switch (mode) {
-        TrayMode.keepDock =>
-          Platform.isMacOS
-              ? localizations.trayModeKeepDock
-              : localizations.trayModeKeepTaskbar,
-        TrayMode.off => localizations.trayModeOff,
-        TrayMode.hideDock =>
-          Platform.isMacOS
-              ? localizations.trayModeHideDock
-              : localizations.trayModeHideTaskbar,
-      };
-
-  static String _hint(AppLocalizations localizations, TrayMode mode) =>
-      switch (mode) {
-        TrayMode.keepDock =>
-          Platform.isMacOS
-              ? localizations.trayModeKeepDockHint
-              : localizations.trayModeKeepTaskbarHint,
-        TrayMode.off => localizations.trayModeOffHint,
-        TrayMode.hideDock =>
-          Platform.isMacOS
-              ? localizations.trayModeHideDockHint
-              : localizations.trayModeHideTaskbarHint,
-      };
 }
 
-/// One tray mode: an icon, its name and what it does, outlined when chosen.
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
-    required this.mode,
-    required this.selected,
-    required this.title,
-    required this.hint,
-  });
-
-  final TrayMode mode;
-  final bool selected;
-  final String title;
-  final String hint;
-
-  static IconData _icon(TrayMode mode) => switch (mode) {
+/// The System Tray page's groups: what closing the main window does, and what
+/// the tray menu shows. The page this style is taken from: the modes are
+/// radios with their own pictures and explanations, the mini-player options
+/// checkbox rows, the two it holds set in beneath it.
+List<PreferenceGroup> trayPreferences({
+  required SystemTrayState state,
+  required ValueChanged<TrayMode> onModeChanged,
+  required ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged,
+  required AppLocalizations localizations,
+}) {
+  final options = state.miniPlayer;
+  String label(TrayMode mode) => switch (mode) {
+    TrayMode.keepDock =>
+      Platform.isMacOS
+          ? localizations.trayModeKeepDock
+          : localizations.trayModeKeepTaskbar,
+    TrayMode.off => localizations.trayModeOff,
+    TrayMode.hideDock =>
+      Platform.isMacOS
+          ? localizations.trayModeHideDock
+          : localizations.trayModeHideTaskbar,
+  };
+  String hint(TrayMode mode) => switch (mode) {
+    TrayMode.keepDock =>
+      Platform.isMacOS
+          ? localizations.trayModeKeepDockHint
+          : localizations.trayModeKeepTaskbarHint,
+    TrayMode.off => localizations.trayModeOffHint,
+    TrayMode.hideDock =>
+      Platform.isMacOS
+          ? localizations.trayModeHideDockHint
+          : localizations.trayModeHideTaskbarHint,
+  };
+  IconData icon(TrayMode mode) => switch (mode) {
     TrayMode.keepDock => Icons.desktop_windows_outlined,
     TrayMode.off => Icons.power_settings_new,
     TrayMode.hideDock => Icons.visibility_off_outlined,
   };
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: selected ? colors.primary : colors.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(8),
+  return [
+    PreferenceGroup(
+      id: "behavior",
+      title: localizations.trayBehaviorSection,
+      icon: Icons.web_asset_outlined,
+      hint: localizations.systemTrayHint,
+      items: [
+        PreferenceChoice<TrayMode>(
+          id: "mode",
+          label: "",
+          value: state.mode,
+          values: TrayMode.available,
+          labelOf: label,
+          subtitleOf: hint,
+          iconOf: icon,
+          onChanged: onModeChanged,
         ),
-        child: RadioListTile<TrayMode>(
-          value: mode,
-          selected: selected,
-          secondary: Icon(
-            _icon(mode),
-            color: selected ? colors.primary : colors.onSurfaceVariant,
-          ),
-          title: Text(title),
-          subtitle: Text(hint),
+      ],
+    ),
+    PreferenceGroup(
+      id: "menu",
+      title: localizations.trayMenuSection,
+      icon: Icons.menu_open,
+      items: [
+        PreferenceToggle(
+          id: "miniPlayer",
+          label: localizations.trayMiniPlayerShow,
+          value: options.enabled,
+          onChanged: (value) =>
+              onMiniPlayerChanged(options.copyWith(enabled: value)),
         ),
-      ),
-    );
-  }
+        PreferenceToggle(
+          id: "miniPlayerArtwork",
+          label: localizations.trayMiniPlayerArtwork,
+          value: options.artwork,
+          indented: true,
+          onChanged: options.enabled
+              ? (value) => onMiniPlayerChanged(options.copyWith(artwork: value))
+              : null,
+        ),
+        PreferenceToggle(
+          id: "miniPlayerProgress",
+          label: localizations.trayMiniPlayerProgress,
+          value: options.progress,
+          indented: true,
+          onChanged: options.enabled
+              ? (value) =>
+                    onMiniPlayerChanged(options.copyWith(progress: value))
+              : null,
+        ),
+      ],
+    ),
+  ];
 }
 
-/// A short message with an icon, set apart from the options.
 class _Notice extends StatelessWidget {
   const _Notice({required this.icon, required this.color, required this.text});
 

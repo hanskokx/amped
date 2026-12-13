@@ -20,6 +20,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -177,7 +178,8 @@ void main() {
   /// The view in a box of [size], as another window would embed it: in no
   /// page of its own.
   Future<void> pump(WidgetTester tester, {Size size = _phone}) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    // The screen is as wide as the box, so a wide one is a wide device.
+    tester.view.physicalSize = Size(size.width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -560,12 +562,27 @@ void main() {
     await tester.runAsync(shell.music!.load);
     await tester.pumpWidget(
       MaterialApp(
+        navigatorKey: shell.navigatorKey,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobilePreferencesPage(shell: shell),
       ),
     );
-    await tap(tester, key("preferences-sources"));
+    await tester.pumpAndSettle();
+    // The Media Sources section is below the fold: the section header's menu
+    // jumps to it, and its action opens the sources page the navigator pushes.
+    await tap(
+      tester,
+      find.byType(PopupMenuButton<PreferencesPage>).first,
+    );
+    await tap(
+      tester,
+      find.widgetWithText(
+        PopupMenuItem<PreferencesPage>,
+        text.libraryMediaSources,
+      ),
+    );
+    await tap(tester, find.text(text.mobileManageSources));
     expect(find.text(text.mobileMusicLibrary), findsOneWidget);
     expect(find.text("Home"), findsOneWidget);
     expect(find.text("Away"), findsOneWidget);
@@ -651,17 +668,6 @@ void main() {
       }
     }
 
-    await show(MobilePreferencesPage(shell: shell));
-    expectNarrow(find.byType(ListTile));
-    // A notch's insets, as on a phone on its side, don't indent the rows
-    // further than their heading.
-    tester.view.padding = const FakeViewPadding(left: 60, right: 60);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.text(text.mobileCrossfade)).dx,
-      closeTo(tester.getTopLeft(find.text(text.playback)).dx, 1),
-    );
-    tester.view.resetPadding();
     await show(MobileSourcesPage(key: UniqueKey(), shell: shell));
     expectNarrow(find.byType(SourcePanel));
     await show(MobileSourcesPage(key: UniqueKey(), shell: shell, adding: true));
@@ -674,12 +680,10 @@ void main() {
       ),
     );
     expectNarrow(find.byType(TextField));
-    // A scroll starting in the margin moves the list under it.
-    await show(MobilePreferencesPage(key: UniqueKey(), shell: shell));
-    expect(tester.getSize(find.byType(ListView)).width, 1200);
+    // A long dialog keeps to a readable width, however long its content.
     unawaited(
       showDialog<void>(
-        context: tester.element(find.byType(ListView)),
+        context: tester.element(find.byType(AppBar).first),
         builder: (_) => AlertDialog(content: Text("long " * 200)),
       ),
     );

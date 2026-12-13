@@ -2,7 +2,7 @@ import "dart:async";
 import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -52,8 +52,9 @@ class SkinBrowserPage extends StatefulWidget {
     page: skinsOnlinePreferences,
     title: (localizations) => localizations.skinsOnline,
     icon: Icons.cloud_download_outlined,
-    builder: (context, {required active}) =>
-        SkinBrowserPage(library: library, install: install),
+    builder: (context, {required active}) => PreferencesColumn(
+      child: SkinBrowserPage(library: library, install: install),
+    ),
   );
 
   @override
@@ -364,72 +365,99 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
           children: [
             Padding(
               padding: const EdgeInsets.all(_gridPadding),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _search,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        hintText: localizations.skinBrowserSearchHint,
-                        isDense: true,
-                        border: const OutlineInputBorder(),
-                      ),
-                      onChanged: _onSearchChanged,
-                      onSubmitted: (text) => unawaited(_runSearch(text)),
-                    ),
+                  PreferencesPageHeader(
+                    icon: Icons.cloud_download_outlined,
+                    text: localizations.skinsOnline,
+                    hint: localizations.skinsOnlineHint,
                   ),
-                  PopupMenuButton<SkinSort>(
-                    tooltip: localizations.skinBrowserSort,
-                    icon: const Icon(Icons.sort),
-                    initialValue: _model.state.sort,
-                    onSelected: (sort) => unawaited(_runSort(sort)),
-                    itemBuilder: (context) => [
-                      for (final sort in SkinSort.values)
-                        CheckedPopupMenuItem<SkinSort>(
-                          value: sort,
-                          checked: sort == _model.state.sort,
-                          child: Text(_sortLabel(localizations, sort)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _search,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: localizations.skinBrowserSearchHint,
+                            isDense: true,
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged: _onSearchChanged,
+                          onSubmitted: (text) => unawaited(_runSearch(text)),
                         ),
+                      ),
+                      PopupMenuButton<SkinSort>(
+                        tooltip: localizations.skinBrowserSort,
+                        icon: const Icon(Icons.sort),
+                        initialValue: _model.state.sort,
+                        onSelected: (sort) => unawaited(_runSort(sort)),
+                        itemBuilder: (context) => [
+                          for (final sort in SkinSort.values)
+                            PopupMenuItem<SkinSort>(
+                              value: sort,
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 24,
+                                    child: sort == _model.state.sort
+                                        ? const Icon(Icons.check, size: 18)
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(_sortLabel(localizations, sort)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
               ),
             ),
             Expanded(
-              child:
-                  _model.state.skins.isEmpty &&
-                      !_model.state.loading &&
-                      !_model.state.hasMore &&
-                      error == null
-                  ? Center(child: Text(localizations.skinBrowserNoResults))
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        _gridWidth = constraints.maxWidth - 2 * _gridPadding;
-                        final grid = GridView.builder(
-                          controller: _scroll,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: _gridPadding,
-                          ),
-                          gridDelegate:
-                              SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: _tileMaxWidth,
-                                mainAxisExtent: _tileHeight,
-                                mainAxisSpacing: _tileSpacing,
-                                crossAxisSpacing: _tileSpacing,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _gridPadding),
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child:
+                      _model.state.skins.isEmpty &&
+                          !_model.state.loading &&
+                          !_model.state.hasMore &&
+                          error == null
+                      ? Center(child: Text(localizations.skinBrowserNoResults))
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            _gridWidth =
+                                constraints.maxWidth - 2 * _gridPadding;
+                            final grid = GridView.builder(
+                              controller: _scroll,
+                              padding: const EdgeInsets.all(_gridPadding),
+                              gridDelegate:
+                                  SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: _tileMaxWidth,
+                                    mainAxisExtent: _tileHeight,
+                                    mainAxisSpacing: _tileSpacing,
+                                    crossAxisSpacing: _tileSpacing,
+                                  ),
+                              itemCount: _model.state.skins.length,
+                              itemBuilder: (context, index) => _SkinTile(
+                                key: ValueKey(_model.state.skins[index].id),
+                                model: _model,
+                                skin: _model.state.skins[index],
+                                onOpen: () => unawaited(_openPreview(index)),
+                                handheld: false,
                               ),
-                          itemCount: _model.state.skins.length,
-                          itemBuilder: (context, index) => _SkinTile(
-                            key: ValueKey(_model.state.skins[index].id),
-                            model: _model,
-                            skin: _model.state.skins[index],
-                            onOpen: () => unawaited(_openPreview(index)),
-                            handheld: false,
-                          ),
-                        );
-                        return grid;
-                      },
-                    ),
+                            );
+                            return grid;
+                          },
+                        ),
+                ),
+              ),
             ),
             if (error != null)
               Padding(

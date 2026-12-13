@@ -113,12 +113,14 @@ void main() {
         "amped.native_notifications": true,
         "amped.notification_position": "topLeft",
         "amped.episode_click_action": "play",
+        "amped.new_episode_notifications_enabled": false,
       },
     );
     expect(bloc.enabled, isFalse);
     expect(bloc.state.native, isTrue);
     expect(bloc.state.position, NotificationPosition.topLeft);
     expect(bloc.state.episodeClick, EpisodeClickAction.play);
+    expect(bloc.state.newEpisodeNotificationsEnabled, isFalse);
   });
 
   test(
@@ -229,6 +231,42 @@ void main() {
     );
     await settle();
     expect(api.shown, ["New|Episode|e.mp3"]);
+  });
+
+  test("new podcast episode announcements can be disabled", () async {
+    final bloc = make();
+    expect(bloc.state.newEpisodeNotificationsEnabled, isTrue);
+
+    bloc.add(const NotificationsNewEpisodesChanged(false));
+    await settle();
+    expect(bloc.state.newEpisodeNotificationsEnabled, isFalse);
+    expect(store.getBool("amped.new_episode_notifications_enabled"), isFalse);
+
+    bloc.add(
+      const NotificationsAnnounced(
+        title: "New",
+        body: "Episode",
+        episodes: ["e.mp3"],
+      ),
+    );
+    await settle();
+    expect(api.shown, isEmpty);
+
+    bloc.add(const NotificationsAnnounced(title: "Other", body: "Background"));
+    await settle();
+    expect(api.shown, ["Other|Background|"]);
+
+    bloc.add(const NotificationsNewEpisodesChanged(true));
+    await settle();
+    bloc.add(
+      const NotificationsAnnounced(
+        title: "New",
+        body: "Episode",
+        episodes: ["e.mp3"],
+      ),
+    );
+    await settle();
+    expect(api.shown, ["Other|Background|", "New|Episode|e.mp3"]);
   });
 
   group("with a modern skin's own notifier", () {

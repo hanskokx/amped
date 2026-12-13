@@ -23,7 +23,9 @@ class PreferencesLayout extends StatelessWidget {
         children: [
           FocusTraversalGroup(child: sidebar),
           const VerticalDivider(width: 1),
-          Expanded(child: FocusTraversalGroup(child: page)),
+          Expanded(
+            child: FocusTraversalGroup(child: page),
+          ),
         ],
       );
     },

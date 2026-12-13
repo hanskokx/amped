@@ -1,5 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -36,60 +36,80 @@ class UpdatePreferencesPage extends StatelessWidget {
         final shown = !installs && state.mode == UpdateMode.automatic
             ? UpdateMode.notify
             : state.mode;
-        return ListView(
-          padding: const EdgeInsets.all(12),
+        return PreferencesList(
           children: [
-            PrefsHeading(
+            PreferencesPageHeader(
               icon: Icons.system_update_alt,
               text: localizations.updatePreferences,
+              hint: localizations.updatePreferencesHint,
             ),
             const SizedBox(height: 12),
-            RadioGroup<UpdateMode>(
-              groupValue: shown,
-              onChanged: (mode) {
-                if (mode != null) updates.add(UpdatesModeChanged(mode));
-              },
+            PreferencesGroup(
+              icon: Icons.system_update_alt,
+              title: localizations.updateChecksSection,
               child: Column(
                 children: [
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.autorenew,
-                    value: UpdateMode.automatic,
-                    selected: shown == UpdateMode.automatic,
-                    enabled: installs,
-                    title: localizations.updateModeAutomatic,
-                    subtitle: installs
-                        ? localizations.updateModeAutomaticHint
-                        : localizations.updateModeAutomaticUnavailable,
+                  RadioGroup<UpdateMode>(
+                    groupValue: shown,
+                    onChanged: (mode) {
+                      if (mode != null) updates.add(UpdatesModeChanged(mode));
+                    },
+                    child: Column(
+                      children: [
+                        RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
+                          value: UpdateMode.automatic,
+                          enabled: installs,
+                          secondary: const Icon(Icons.autorenew),
+                          title: Text(localizations.updateModeAutomatic),
+                          subtitle: Text(
+                            installs
+                                ? localizations.updateModeAutomaticHint
+                                : localizations.updateModeAutomaticUnavailable,
+                          ),
+                        ),
+                        RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
+                          value: UpdateMode.notify,
+                          secondary: const Icon(
+                            Icons.notifications_active_outlined,
+                          ),
+                          title: Text(localizations.updateModeNotify),
+                          subtitle: Text(localizations.updateModeNotifyHint),
+                        ),
+                        RadioListTile<UpdateMode>(
+                          contentPadding: _optionPadding,
+                          value: UpdateMode.off,
+                          secondary: const Icon(Icons.block),
+                          title: Text(localizations.updateModeOff),
+                          subtitle: Text(localizations.updateModeOffHint),
+                        ),
+                      ],
+                    ),
                   ),
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.notifications_active_outlined,
-                    value: UpdateMode.notify,
-                    selected: shown == UpdateMode.notify,
-                    title: localizations.updateModeNotify,
-                    subtitle: localizations.updateModeNotifyHint,
-                  ),
-                  PrefsRadio<UpdateMode>(
-                    icon: Icons.block,
-                    value: UpdateMode.off,
-                    selected: shown == UpdateMode.off,
-                    title: localizations.updateModeOff,
-                    subtitle: localizations.updateModeOffHint,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          localizations.updateManualHint,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                updates.add(const UpdatesWebsiteRequested()),
+                            icon: const Icon(Icons.open_in_new, size: 18),
+                            label: Text(localizations.updateWebsite),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              localizations.updateManualHint,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                onPressed: () => updates.add(const UpdatesWebsiteRequested()),
-                icon: const Icon(Icons.open_in_new, size: 18),
-                label: Text(localizations.updateWebsite),
               ),
             ),
           ],
@@ -98,3 +118,6 @@ class UpdatePreferencesPage extends StatelessWidget {
     );
   }
 }
+
+/// Room between a card's edge and its options.
+const _optionPadding = EdgeInsets.symmetric(horizontal: 24);

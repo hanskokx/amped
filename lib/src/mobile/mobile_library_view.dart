@@ -1,7 +1,6 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
-import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -279,10 +278,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     );
   }
 
-  void _manage() => shell.navigator.open(AppDestination.mediaSources);
+  void _manage() => shell.showMediaSources(context);
 
-  void _addSource() =>
-      _openSources(MobileSourcesPage(shell: shell, adding: true));
+  void _addSource() => shell.showAddSource(context);
 
   void _openSources(MobileSourcesPage page) =>
       unawaited(shell.pushPage((_) => page));
@@ -405,11 +403,13 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    // A change of skin changes the frame and the colors.
+    // A change of skin changes the frame and the colors; a change of the
+    // library's settings, from the Preferences page, changes what it lists.
     listenable: Listenable.merge([
       shell.skins,
       shell.sources,
       shell.savedPlaylists,
+      shell.libraryPreferencesChanged,
       ?shell.music,
     ]),
     builder: (context, _) {

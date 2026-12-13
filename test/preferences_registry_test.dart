@@ -1,7 +1,7 @@
 import "package:amped/src/features/preferences/preferences_registry.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
-import "package:flutter/widgets.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 PreferencesPageSpec _spec(String name) => PreferencesPageSpec(
   page: PreferencesPage(name),
@@ -41,5 +41,57 @@ void main() {
       () => registry.add(_spec("two"), under: const PreferencesPage("missing")),
       throwsA(isA<AssertionError>()),
     );
+  });
+
+  testWidgets("a page composed from groups shows them in order, headed by "
+      "its own header, without a shell", (tester) async {
+    final groups = [
+      for (final name in ["first", "second", "third"])
+        PreferenceGroup(
+          id: name,
+          title: "Group $name",
+          icon: Icons.tune,
+          items: [
+            PreferenceToggle(
+              id: "$name-toggle",
+              label: "Toggle $name",
+              value: false,
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+    ];
+    final registry = PreferencesRegistry()
+      ..add(
+        PreferencesPageSpec(
+          page: const PreferencesPage("composed"),
+          title: (_) => "Composed",
+          icon: Icons.tune,
+          builder: (context, {required active}) => PreferencesGroupsPage(
+            icon: Icons.tune,
+            title: "Composed",
+            groups: groups,
+          ),
+        ),
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) =>
+                registry.pages.single.builder(context, active: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(PreferencesPageHeader), findsOneWidget);
+    final tops = [
+      for (final name in ["first", "second", "third"])
+        tester.getTopLeft(find.text("Group $name")).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.text("Toggle second"), findsOneWidget);
   });
 }

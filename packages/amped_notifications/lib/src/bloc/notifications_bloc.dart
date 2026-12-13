@@ -36,6 +36,8 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
            episodeClick: EpisodeClickAction.fromName(
              store.getString(_episodeClickKey),
            ),
+           newEpisodeNotificationsEnabled:
+               store.getBool(_newEpisodeNotificationsEnabledKey) ?? true,
          ),
        ) {
     api.listenForClicks((locations) => add(NotificationsClicked(locations)));
@@ -44,6 +46,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     on<NotificationsNativeChanged>(_onNativeChanged);
     on<NotificationsPositionChanged>(_onPositionChanged);
     on<NotificationsEpisodeClickChanged>(_onEpisodeClickChanged);
+    on<NotificationsNewEpisodesChanged>(_onNewEpisodesChanged);
     on<NotificationsPlaybackChanged>(_onPlaybackChanged);
     on<NotificationsHidden>((event, emit) => emit(_hidden()));
     on<NotificationsSkinModePicked>(_onSkinModePicked);
@@ -59,6 +62,8 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   static const _nativeKey = "amped.native_notifications";
   static const _positionKey = "amped.notification_position";
   static const _episodeClickKey = "amped.episode_click_action";
+  static const _newEpisodeNotificationsEnabledKey =
+      "amped.new_episode_notifications_enabled";
 
   /// What the notifications need from the player, the sources and the skin.
   final NotificationsHost host;
@@ -174,6 +179,15 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     emit(state.copyWith(episodeClick: event.action));
   }
 
+  Future<void> _onNewEpisodesChanged(
+    NotificationsNewEpisodesChanged event,
+    Emitter<NotificationsState> emit,
+  ) async {
+    if (event.enabled == state.newEpisodeNotificationsEnabled) return;
+    await _store.setBool(_newEpisodeNotificationsEnabledKey, event.enabled);
+    emit(state.copyWith(newEpisodeNotificationsEnabled: event.enabled));
+  }
+
   /// Pops the notification up when playback moves to another item.
   void _onPlaybackChanged(
     NotificationsPlaybackChanged event,
@@ -242,7 +256,10 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     NotificationsAnnounced event,
     Emitter<NotificationsState> emit,
   ) async {
-    if (!enabled) return;
+    if (!enabled ||
+        (event.episodes.isNotEmpty && !state.newEpisodeNotificationsEnabled)) {
+      return;
+    }
     await api.requestPermission();
     await api.show(
       title: event.title,

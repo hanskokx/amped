@@ -17,12 +17,8 @@ import "amped_shell.dart";
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
   return PreferencesRegistry()
-    ..add(
-      NotificationPreferencesPage.spec(
-        notifications: shell.notifications,
-        sources: shell.sources,
-      ),
-    )
+    ..add(AudioPage.spec(settings: shell.player))
+    ..add(VideoPage.spec(settings: shell.player))
     ..add(
       MediaLibraryPage.spec(
         changes: shell.libraryPreferencesChanged,
@@ -38,10 +34,14 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         startEditing: () => navigation.sourceToEdit,
         edits: () => navigation.sourceEdits,
       ),
-      under: mediaLibraryPreferences,
+      under: mediaLibraryPage,
     )
-    ..add(VideoPage.spec(settings: shell.player))
-    ..add(PlaybackPage.spec(settings: shell.player))
+    ..add(
+      NotificationPreferencesPage.spec(
+        notifications: shell.notifications,
+        sources: shell.sources,
+      ),
+    )
     ..add(
       SystemTrayPage.spec(
         tray: shell.systemTray,

@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
 import "source_choice.dart";
@@ -30,8 +31,7 @@ class SourceTypePicker extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final choices = [
-          ...first,
+        final remote = [
           for (final type in RemoteSourceType.values)
             SourceChoice(
               key: ValueKey(type),
@@ -42,32 +42,58 @@ class SourceTypePicker extends StatelessWidget {
             ),
         ];
         final columns = constraints.maxWidth >= _twoColumns ? 2 : 1;
+        // With choices of its own, the two kinds are told apart by a heading
+        // each, as the sources are in the list.
+        if (first.isEmpty) return _grid(remote, columns);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var start = 0; start < choices.length; start += columns)
-              Padding(
-                padding: EdgeInsets.only(top: start == 0 ? 0 : _gap),
-                // Each row is as tall as its tallest choice.
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < columns; i++) ...[
-                        if (i > 0) const SizedBox(width: _gap),
-                        Expanded(
-                          child: start + i < choices.length
-                              ? choices[start + i]
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+            PrefsHeading(
+              icon: Icons.folder_outlined,
+              text: localizations.libraryLocalSources,
+              hint: localizations.libraryLocalSourcesHint,
+              section: true,
+              spaceAbove: false,
+            ),
+            const SizedBox(height: 8),
+            _grid(first, columns),
+            PrefsHeading(
+              icon: Icons.cloud_outlined,
+              text: localizations.libraryRemoteSources,
+              hint: localizations.libraryRemoteSourcesHint,
+              section: true,
+            ),
+            const SizedBox(height: 8),
+            _grid(remote, columns),
           ],
         );
       },
     );
   }
+
+  /// [choices] in rows of [columns], each row as tall as its tallest choice.
+  static Widget _grid(List<Widget> choices, int columns) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var start = 0; start < choices.length; start += columns)
+        Padding(
+          padding: EdgeInsets.only(top: start == 0 ? 0 : _gap),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < columns; i++) ...[
+                  if (i > 0) const SizedBox(width: _gap),
+                  Expanded(
+                    child: start + i < choices.length
+                        ? choices[start + i]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
 }

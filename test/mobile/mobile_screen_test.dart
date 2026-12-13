@@ -366,7 +366,7 @@ void main() {
     await pump(tester);
     shell.showPreferences();
     await tester.pumpAndSettle();
-    expect(find.text(text.mobileCrossfade), findsOneWidget);
+    expect(find.text(text.crossfade), findsOneWidget);
     expect(find.text(text.skins), findsNothing);
     expect(find.text(text.equalizer), findsNothing);
     expect(find.text(text.playlistEditor), findsNothing);

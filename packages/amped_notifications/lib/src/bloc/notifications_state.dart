@@ -11,6 +11,7 @@ class NotificationsState with NotificationsStateMappable {
     this.native = false,
     this.position = NotificationPosition.bottomRight,
     this.episodeClick = EpisodeClickAction.nothing,
+    this.newEpisodeNotificationsEnabled = true,
     this.shown = false,
     this.revealed = false,
     this.modeBeforeOff = SkinNotifierMode.always,
@@ -30,6 +31,9 @@ class NotificationsState with NotificationsStateMappable {
 
   /// What clicking the notification of new episodes does.
   final EpisodeClickAction episodeClick;
+
+  /// Whether notifications are shown when podcast episodes are found.
+  final bool newEpisodeNotificationsEnabled;
 
   /// Whether the popup's window shows.
   final bool shown;
