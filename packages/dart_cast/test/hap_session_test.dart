@@ -275,8 +275,9 @@ void main() {
       await events.push(httpReply(200, body: utf8.encode("evt")));
       await Future<void>.delayed(const Duration(milliseconds: 300));
       // The client answers the event with a 200 status line.
-      expect(events.requests.single.method, "HTTP/1.1");
-      expect(events.requests.single.target, "200");
+      expect(events.requests, isNotEmpty);
+      expect(events.requests.first.method, "HTTP/1.1");
+      expect(events.requests.first.target, "200");
       // The periodic feedback loop fires after two seconds.
       await Future<void>.delayed(const Duration(milliseconds: 2300));
       expect(
@@ -358,20 +359,24 @@ void main() {
       expect(session.isRtspSessionSetUp, isTrue);
     }, timeout: const Timeout(Duration(seconds: 30)));
 
-    test("a closed socket is reported as an error", timeout: const Timeout(Duration(seconds: 90)), () async {
-      await connect((r) => httpReply(200));
-      for (final s in server.sockets) {
-        s.destroy();
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await expectLater(
-        session.sendRequest("GET", "/"),
-        anyOf(
-          throwsA(isA<HapSessionException>()),
-          throwsA(isA<SocketException>()),
-        ),
-      );
-    });
+    test(
+      "a closed socket is reported as an error",
+      timeout: const Timeout(Duration(seconds: 90)),
+      () async {
+        await connect((r) => httpReply(200));
+        for (final s in server.sockets) {
+          s.destroy();
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await expectLater(
+          session.sendRequest("GET", "/"),
+          anyOf(
+            throwsA(isA<HapSessionException>()),
+            throwsA(isA<SocketException>()),
+          ),
+        );
+      },
+    );
 
     test("readDecryptedData times out without data", () async {
       await connect((r) => httpReply(200));

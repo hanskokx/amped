@@ -324,6 +324,15 @@ class FakeAccessory {
     return true;
   }
 
+  /// A fresh Ed25519 key pair as (private seed, public key).
+  static Future<(Uint8List, Uint8List)> newEd25519() async {
+    final kp = await Ed25519().newKeyPair();
+    return (
+      Uint8List.fromList(await kp.extractPrivateKeyBytes()),
+      Uint8List.fromList((await kp.extractPublicKey()).bytes),
+    );
+  }
+
   /// HAP credentials a client would hold after pairing with this accessory.
   Future<HapCredentials> credentialsFor({
     required Uint8List clientPrivate,

@@ -18,9 +18,103 @@ class HapRequest {
 
 typedef HapHandler = FutureOr<List<int>> Function(HapRequest request);
 
-/// The accessory half of the HAP encrypted transport: it reads framed
-/// ChaCha20-Poly1305 requests with the mirror-image keys and answers with
-/// whatever [handler] returns (raw HTTP/RTSP response bytes).
+/// One encrypted connection on the accessory side. Reads framed requests
+/// with the mirror-image keys and answers with whatever [handler] returns.
+class HapServerConnection {
+  HapServerConnection(
+    this.socket,
+    this.keys,
+    this.handler,
+    this.requests, {
+    List<int> initial = const [],
+    bool attach = true,
+  }) {
+    if (initial.isNotEmpty) feed(initial);
+    if (attach) {
+      socket.listen((data) => feed(data), onError: (_) {}, onDone: () {});
+    }
+  }
+
+  /// Hands raw bytes from the socket to this connection.
+  void feed(List<int> data) {
+    _buf.add(data);
+    _drain();
+  }
+
+  final Socket socket;
+  final ({Uint8List outputKey, Uint8List inputKey}) keys;
+  final HapHandler handler;
+  final List<HapRequest> requests;
+  final BytesBuilder _buf = BytesBuilder();
+  BytesBuilder _plain = BytesBuilder();
+  int _in = 0;
+  int _out = 0;
+  Future<void> _chain = Future.value();
+
+  void _drain() {
+    _chain = _chain.then((_) => _process());
+  }
+
+  Future<void> _process() async {
+    while (true) {
+      final bytes = _buf.toBytes();
+      if (bytes.length < 2) return;
+      final len = bytes[0] | (bytes[1] << 8);
+      if (bytes.length < 2 + len + 16) return;
+      final box = SecretBox(
+        bytes.sublist(2, 2 + len),
+        nonce: FakeHapServer._nonce(_in++),
+        mac: Mac(bytes.sublist(2 + len, 2 + len + 16)),
+      );
+      _plain.add(
+        await Chacha20.poly1305Aead().decrypt(
+          box,
+          secretKey: SecretKey(keys.outputKey),
+          aad: bytes.sublist(0, 2),
+        ),
+      );
+      _buf.clear();
+      _buf.add(bytes.sublist(2 + len + 16));
+      final req = FakeHapServer._tryParse(_plain.toBytes());
+      if (req == null) continue;
+      _plain = BytesBuilder();
+      _plain.add(req.$2);
+      requests.add(req.$1);
+      final reply = await handler(req.$1);
+      socket.add(await encrypt(reply));
+      await socket.flush();
+    }
+  }
+
+  Future<Uint8List> encrypt(List<int> data) async {
+    final out = BytesBuilder();
+    var off = 0;
+    while (off < data.length) {
+      final end = off + 1024 < data.length ? off + 1024 : data.length;
+      final chunk = data.sublist(off, end);
+      final aad = [chunk.length & 0xFF, chunk.length >> 8];
+      final box = await Chacha20.poly1305Aead().encrypt(
+        chunk,
+        secretKey: SecretKey(keys.inputKey),
+        nonce: FakeHapServer._nonce(_out++),
+        aad: aad,
+      );
+      out
+        ..add(aad)
+        ..add(box.cipherText)
+        ..add(box.mac.bytes);
+      off = end;
+    }
+    return out.toBytes();
+  }
+
+  Future<void> push(List<int> raw) async {
+    socket.add(await encrypt(raw));
+    await socket.flush();
+  }
+}
+
+/// The accessory half of the HAP encrypted transport.
 class FakeHapServer {
   FakeHapServer(this.sharedSecret, this.handler, {this.events = false});
 
@@ -30,7 +124,7 @@ class FakeHapServer {
   late ServerSocket server;
   final List<HapRequest> requests = [];
   final List<Socket> sockets = [];
-  final List<String> received = [];
+  final List<HapServerConnection> connections = [];
 
   int get port => server.port;
 
@@ -42,66 +136,16 @@ class FakeHapServer {
     server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((socket) {
       sockets.add(socket);
-      var inCounter = 0;
-      var outCounter = 0;
-      final buf = BytesBuilder();
-      var plain = BytesBuilder();
-      socket.listen(
-        (data) async {
-          buf.add(data);
-          while (true) {
-            final bytes = buf.toBytes();
-            if (bytes.length < 2) return;
-            final len = bytes[0] | (bytes[1] << 8);
-            if (bytes.length < 2 + len + 16) return;
-            final aad = bytes.sublist(0, 2);
-            final box = SecretBox(
-              bytes.sublist(2, 2 + len),
-              nonce: _nonce(inCounter++),
-              mac: Mac(bytes.sublist(2 + len, 2 + len + 16)),
-            );
-            plain.add(
-              await Chacha20.poly1305Aead().decrypt(
-                box,
-                // Server reads what the client wrote with its output key.
-                secretKey: SecretKey(keys.outputKey),
-                aad: aad,
-              ),
-            );
-            buf.clear();
-            buf.add(bytes.sublist(2 + len + 16));
-            final req = _tryParse(plain.toBytes());
-            if (req == null) continue;
-            plain = BytesBuilder();
-            requests.add(req.$1);
-            plain.add(req.$2);
-            final reply = await handler(req.$1);
-            final encrypted = await _encrypt(keys.inputKey, outCounter, reply);
-            outCounter += (reply.length / 1024).ceil().clamp(1, 1 << 20);
-            socket.add(encrypted);
-            await socket.flush();
-          }
-        },
-        onError: (_) {},
-        onDone: () {},
-      );
+      connections.add(HapServerConnection(socket, keys, handler, requests));
     });
   }
 
   /// Pushes unsolicited bytes (an event) to every connected client.
   Future<void> push(List<int> raw) async {
-    final keys =
-        events
-            ? await deriveEventKeys(sharedSecret)
-            : await deriveHapSessionKeys(sharedSecret);
-    for (final s in sockets) {
-      s.add(await _encrypt(keys.inputKey, _pushCounter, raw));
-      _pushCounter++;
-      await s.flush();
+    for (final c in connections) {
+      await c.push(raw);
     }
   }
-
-  int _pushCounter = 0;
 
   static (HapRequest, List<int>)? _tryParse(Uint8List d) {
     for (var i = 0; i + 3 < d.length; i++) {
@@ -136,30 +180,6 @@ class FakeHapServer {
       n[4 + i] = (c >> (8 * i)) & 0xFF;
     }
     return n;
-  }
-
-  Future<Uint8List> _encrypt(Uint8List key, int counter, List<int> data) async {
-    final out = BytesBuilder();
-    var off = 0;
-    var c = counter;
-    if (data.isEmpty) return Uint8List(0);
-    while (off < data.length) {
-      final end = off + 1024 < data.length ? off + 1024 : data.length;
-      final chunk = data.sublist(off, end);
-      final aad = [chunk.length & 0xFF, chunk.length >> 8];
-      final box = await Chacha20.poly1305Aead().encrypt(
-        chunk,
-        secretKey: SecretKey(key),
-        nonce: _nonce(c++),
-        aad: aad,
-      );
-      out
-        ..add(aad)
-        ..add(box.cipherText)
-        ..add(box.mac.bytes);
-      off = end;
-    }
-    return out.toBytes();
   }
 
   Future<void> close() async {
