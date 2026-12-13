@@ -144,7 +144,7 @@ void main() {
     expect(page.skins.map((s) => s.modern), [false, true]);
     final query = paths.single.queryParametersAll;
     expect(query["sort[]"], ["addeddate desc"]);
-    expect(query["start"], ["24"]);
+    expect(query["page"], ["2"]);
     expect(query["fl[]"], contains("skintype"));
     expect(query["q"]!.single, contains("title:(dark)"));
 
