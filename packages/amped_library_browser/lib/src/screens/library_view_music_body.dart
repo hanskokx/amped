@@ -67,6 +67,11 @@ class MusicRows {
         ? MusicLayout.browser
         : host.viewSettings.musicLayout;
     final isMovies = source?.movies ?? false;
+    final articles = sortArticlesOf(
+      view.localizations,
+      ignore: view.settings.ignoreArticles,
+    );
+    library.sortArticles = articles;
     final parseCollaborators =
         !video &&
         !isMovies &&
@@ -155,6 +160,7 @@ class MusicRows {
             sortedBy,
             host.viewSettings.musicSortAscending,
             ratingOf: host.ratingOf,
+            articles: articles,
           );
     // Movies the most recent first when asked; a
     // show's episodes stay in their order, the shows
@@ -949,6 +955,10 @@ class MusicPanes extends StatelessWidget {
     final layout = rows.layout;
     final isMovies = rows.isMovies;
     final video = rows.video;
+    final articles = sortArticlesOf(
+      view.localizations,
+      ignore: view.settings.ignoreArticles,
+    );
     final parseCollaborators =
         !video &&
         !isMovies &&
@@ -977,6 +987,7 @@ class MusicPanes extends StatelessWidget {
         : layout == MusicLayout.split
         ? musicPanels(
             view.localizations,
+            articles: articles,
             MusicStats.of(
               everything,
               host.picks.artists,

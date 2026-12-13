@@ -123,6 +123,14 @@ List<PreferenceGroup> mediaLibraryPreferences({
             value: current.splitAmpersands,
             onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
           ),
+        PreferenceToggle(
+          id: "ignoreArticles",
+          label: l.mediaLibraryPrefsIgnoreArticles,
+          subtitle: l.mediaLibraryPrefsIgnoreArticlesHint,
+          icon: Icons.sort_by_alpha,
+          value: current.ignoreArticles,
+          onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
+        ),
         PreferenceChoice<LibraryColumn?>(
           id: "musicSort",
           label: l.mediaLibraryPrefsSortBy,

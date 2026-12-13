@@ -259,6 +259,7 @@ List<PanelSpec> musicPanels(
   Map<String, DateTime?>? showDates,
   Map<String, int>? unwatchedShows,
   Map<String, int>? unwatchedSeasons,
+  List<String> articles = const [],
 }) {
   // A right-click picks the row (when it is not picked) and opens the menu
   // for all it stands for.
@@ -278,6 +279,7 @@ List<PanelSpec> musicPanels(
     artistSort,
     (a) => a.name,
     (a) => [a.albums, a.tracks],
+    articles: articles,
   );
   // The shows the most recent first, until a heading says otherwise.
   if (showDates != null && sorts["artists"] == null) {
@@ -296,6 +298,7 @@ List<PanelSpec> musicPanels(
     albumSort,
     (a) => a.name,
     (a) => [a.year, a.tracks],
+    articles: articles,
   );
   final artistNames = [for (final a in listedArtists) a.name];
   final albumNames = [for (final a in listedAlbums) a.name];
@@ -578,6 +581,7 @@ List<PanelSpec> bookPanelSpecs(
   required VoidCallback onAllBooks,
   required void Function(String book, List<String> listed) onBook,
   required void Function(String panel, String name) onMenu,
+  List<String> articles = const [],
 }) {
   VoidCallback menu(
     String panel,
@@ -596,18 +600,21 @@ List<PanelSpec> bookPanelSpecs(
     authorSort,
     (a) => a.name,
     (a) => [a.books, a.parts],
+    articles: articles,
   );
   final listedSeries = sortedItems(
     stats.series,
     seriesSort,
     (a) => a.name,
     (a) => [a.books],
+    articles: articles,
   );
   final listedBooks = sortedItems(
     stats.books,
     bookSort,
     (a) => a.name,
     (a) => [a.year, a.parts],
+    articles: articles,
   );
   final authorNames = [for (final a in listedAuthors) a.name];
   final seriesNames = [for (final s in listedSeries) s.name];

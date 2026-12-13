@@ -1,6 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_toolbar.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -401,5 +402,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(removed, ["/Volumes/Music"]);
     });
+  });
+
+  test("ignoreArticles is off by default and is saved", () async {
+    final store = MemoryKeyValueStore();
+    expect(LibraryViewSettings.load(store).ignoreArticles, isFalse);
+    await LibraryViewSettings().copyWith(ignoreArticles: true).save(store);
+    expect(LibraryViewSettings.load(store).ignoreArticles, isTrue);
+  });
+
+  test("MusicStats merges artists that differ by capitalization", () {
+    final stats = MusicStats.of([
+      for (var i = 0; i < 2; i++) TrackTags("/a$i.mp3", artist: "The xx"),
+      for (var i = 0; i < 3; i++) TrackTags("/b$i.mp3", artist: "The XX"),
+    ], {});
+    expect(stats.artists, hasLength(1));
+    expect(stats.artists.single.name, "The XX");
+    expect(stats.artists.single.tracks, 5);
   });
 }

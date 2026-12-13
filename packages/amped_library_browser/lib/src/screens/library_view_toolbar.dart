@@ -85,17 +85,30 @@ class PanelSort {
   int get hashCode => Object.hash(column, ascending);
 }
 
+/// The leading articles sorting skips: those of the language (see
+/// `mediaLibrarySortArticles`) when [ignore] is on, else none.
+List<String> sortArticlesOf(AppLocalizations l, {required bool ignore}) =>
+    ignore
+    ? [
+        for (final a in l.mediaLibrarySortArticles.split(","))
+          if (a.trim().isNotEmpty) a.trim().toLowerCase(),
+      ]
+    : const [];
+
 /// [items] ordered as [sort] says: by [name], or by one of the [numbers]
 /// (counts, a year) with the missing ones last either way, ties by name.
 List<T> sortedItems<T>(
   List<T> items,
   PanelSort? sort,
   String Function(T item) name,
-  List<int?> Function(T item) numbers,
-) {
+  List<int?> Function(T item) numbers, {
+  List<String> articles = const [],
+}) {
   final by = sort ?? PanelSort.byName;
-  int byName(T a, T b) =>
-      name(a).toLowerCase().compareTo(name(b).toLowerCase());
+  int byName(T a, T b) => MediaLibrary.sortKey(
+    name(a),
+    articles,
+  ).compareTo(MediaLibrary.sortKey(name(b), articles));
   int compare(T a, T b) {
     if (by.column == 0) return byName(a, b) * (by.ascending ? 1 : -1);
     final x = numbers(a)[by.column - 1];
@@ -135,6 +148,10 @@ class MusicStats {
     bool parseCollaborators = false,
     bool splitAmpersands = false,
   }) {
+    // Artists that differ only by capitalization are one, labeled by the
+    // spelling with the most tracks.
+    final spellings = <String, Map<String, int>>{};
+    final pickedKeys = {for (final name in picked) name.toLowerCase()};
     final albumsOf = <String, Set<String>>{};
     final tracksOf = <String, int>{};
     final albumTracks = <String, int>{};
@@ -145,7 +162,10 @@ class MusicStats {
         parseCollaborators: parseCollaborators,
         splitAmpersands: splitAmpersands,
       );
-      for (final artist in artists) {
+      for (final name in artists) {
+        final artist = name.toLowerCase();
+        final counts = spellings.putIfAbsent(artist, () => {});
+        counts[name] = (counts[name] ?? 0) + 1;
         tracksOf[artist] = (tracksOf[artist] ?? 0) + 1;
         if (track.album != null) {
           (albumsOf[artist] ??= {}).add(track.album!);
@@ -154,7 +174,9 @@ class MusicStats {
       final album = track.album;
       if (album != null &&
           (picked.isEmpty ||
-              artists.any((artist) => picked.contains(artist)))) {
+              artists.any(
+                (artist) => pickedKeys.contains(artist.toLowerCase()),
+              ))) {
         albumTracks[album] = (albumTracks[album] ?? 0) + 1;
         if (track.year case final year?) {
           // The earliest the album's tracks say.
@@ -164,11 +186,11 @@ class MusicStats {
     }
     return MusicStats(
       artists: [
-        for (final name in tracksOf.keys)
+        for (final key in tracksOf.keys)
           (
-            name: name,
-            albums: albumsOf[name]?.length ?? 0,
-            tracks: tracksOf[name]!,
+            name: MediaLibrary.mostCommonSpelling(spellings[key]!)!,
+            albums: albumsOf[key]?.length ?? 0,
+            tracks: tracksOf[key]!,
           ),
       ],
       albums: [

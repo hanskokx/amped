@@ -3623,6 +3623,18 @@
   "@mediaLibraryPrefsParseCollaborators": {
       "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
   },
+  "mediaLibraryPrefsIgnoreArticles": "Ignore leading articles when sorting",
+  "@mediaLibraryPrefsIgnoreArticles": {
+      "description": "Switch: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X."
+  },
+  "mediaLibraryPrefsIgnoreArticlesHint": "Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".",
+  "@mediaLibraryPrefsIgnoreArticlesHint": {
+      "description": "Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match."
+  },
+  "mediaLibrarySortArticles": "the, a, an",
+  "@mediaLibrarySortArticles": {
+      "description": "Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German."
+  },
   "mediaLibraryPrefsSplitAmpersands": "Split on &",
   "@mediaLibraryPrefsSplitAmpersands": {
       "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."

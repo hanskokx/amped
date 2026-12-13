@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5288,6 +5285,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
+
+  /// Switch: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore leading articles when sorting'**
+  String get mediaLibraryPrefsIgnoreArticles;
+
+  /// Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".'**
+  String get mediaLibraryPrefsIgnoreArticlesHint;
+
+  /// Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German.
+  ///
+  /// In en, this message translates to:
+  /// **'the, a, an'**
+  String get mediaLibrarySortArticles;
 
   /// Switch: split artist names at ampersands when parsing collaborators is enabled.
   ///

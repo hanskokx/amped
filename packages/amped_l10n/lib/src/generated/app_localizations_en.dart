@@ -3132,6 +3132,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
 
   @override
+  String get mediaLibraryPrefsIgnoreArticles =>
+      'Ignore leading articles when sorting';
+
+  @override
+  String get mediaLibraryPrefsIgnoreArticlesHint =>
+      'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".';
+
+  @override
+  String get mediaLibrarySortArticles => 'the, a, an';
+
+  @override
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
 
   @override

@@ -76,6 +76,10 @@ class PodcastRows {
     ];
     // Several books: the Book column first and the
     // parts grouped by it, unless sorted otherwise.
+    final articles = sortArticlesOf(
+      view.localizations,
+      ignore: view.settings.ignoreArticles,
+    );
     final severalBooks = titles.length > 1 && host.picks.albums.length != 1;
     final bookSort = host.viewSettings.bookSortColumn;
     final tracks = !books
@@ -84,19 +88,22 @@ class PodcastRows {
             host.viewSettings.sortColumn,
             host.viewSettings.sortAscending,
             ratingOf: host.ratingOf,
+            articles: articles,
           )
         : bookSort == null
-        ? LibraryColumn.sortedByBook(listed)
+        ? LibraryColumn.sortedByBook(listed, articles: articles)
         : LibraryColumn.sorted(
             listed,
             bookSort,
             host.viewSettings.bookSortAscending,
             ratingOf: host.ratingOf,
+            articles: articles,
           );
     final bookPanels =
         books && host.viewSettings.bookLayout == MusicLayout.split
         ? bookPanelSpecs(
             view.localizations,
+            articles: articles,
             BookStats.of(
               everything,
               host.picks.artists,
