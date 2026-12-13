@@ -218,7 +218,7 @@ void main() {
 
   test("a podcast's episodes are numbered by their dates", () async {
     final tracks = client().podcastTracks(
-      (await _fetch(address(), "/api/items/pod")),
+      await _fetch(address(), "/api/items/pod"),
       (id) => id,
     );
     expect(tracks, hasLength(2));
