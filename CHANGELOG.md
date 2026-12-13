@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The skin browser loads more skins as you scroll again, and stops the
+  spinner at the end of the results or on an error.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
