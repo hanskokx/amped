@@ -1,3 +1,14 @@
 # Paths (prefix) or `*suffix` rules left out of the coverage total. Keep this
 # short and justify every entry: code that cannot run in a test, not code that
 # is merely hard to test.
+# Constants and interfaces only: no executable lines, so lcov never lists them.
+packages/amped_theme/lib/src/colors.dart
+packages/amped_core/lib/src/app_navigator.dart
+packages/amped_playback_preferences/lib/src/contracts/
+# Raw FFI to OS libraries (AppKit status item, Win32 and GTK drag and drop) and
+# the generated-style native bindings: they need a live window or a system
+# library, so no unit test can reach them.
+packages/amped_tray/lib/src/mac_tray_host.dart
+packages/amped_tray/lib/src/macos_bindings.dart
+packages/file_drop/lib/
+packages/skin_preview/lib/src/bindings.dart
