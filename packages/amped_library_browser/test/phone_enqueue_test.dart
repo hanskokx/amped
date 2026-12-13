@@ -128,7 +128,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byKey(const ValueKey("library-select-all")));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining("2 artists"), findsWidgets);
+    // Both are picked, as the tab says.
+    expect(find.text("Ann · Bob"), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("library-enqueue")));
     await tester.pump();
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
