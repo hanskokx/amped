@@ -72,7 +72,7 @@ void main() {
   group("tokens", () {
     test("come from an answer, keeping an older refresh token", () {
       final now = DateTime.utc(2030);
-      final fresh = OAuthTokens.fromResponse({
+      final fresh = OAuthTokens.fromResponse(const {
         "access_token": "a",
         "refresh_token": "r",
         "expires_in": 60,
@@ -80,14 +80,14 @@ void main() {
       expect(fresh.expires, now.add(const Duration(seconds: 60)));
       expect(fresh.refreshToken, "r");
       final kept = OAuthTokens.fromResponse(
-        {"access_token": "b"},
+        const {"access_token": "b"},
         now: now,
         previousRefreshToken: "old",
       );
       expect(kept.refreshToken, "old");
       expect(kept.expires, now.add(const Duration(hours: 1)));
       expect(
-        () => OAuthTokens.fromResponse({"access_token": ""}),
+        () => OAuthTokens.fromResponse(const {"access_token": ""}),
         throwsA(isA<BrowserSignInException>()),
       );
     });
