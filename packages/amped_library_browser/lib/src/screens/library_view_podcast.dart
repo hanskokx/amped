@@ -38,6 +38,7 @@ class PodcastBrowser extends StatelessWidget {
     required this.onGroupMenu,
     required this.audiobooks,
     required this.episodesOnly,
+    this.rowArtwork = false,
     required this.podcasts,
     required this.counts,
     required this.picked,
@@ -106,6 +107,10 @@ class PodcastBrowser extends StatelessWidget {
 
   /// Whether only the episodes are listed, each with its podcast's picture.
   final bool episodesOnly;
+
+  /// Whether the parts of an audiobook have its picture before them, as an
+  /// episode does when only the episodes are listed.
+  final bool rowArtwork;
   final List<String> podcasts;
 
   /// How many episodes each podcast has, and how many of them are not
@@ -207,7 +212,7 @@ class PodcastBrowser extends StatelessWidget {
       focus: focus,
       onFocus: onFocus,
       colors: colors,
-      child: episodesOnly
+      child: episodesOnly || rowArtwork
           ? RowCovers(
               cover: (track) => RowCover(
                 key: ValueKey("row-cover:${pictureOf(track)}"),

@@ -1,6 +1,7 @@
 import "dart:math";
 
 import "package:amped_library/amped_library.dart";
+import "package:flutter/material.dart" show Icons;
 import "package:flutter/widgets.dart";
 
 import "../widgets/cover_grid.dart";
@@ -547,6 +548,34 @@ class MusicTrackTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final view = host.view;
+    final colors = view.colors;
+    final library = rows.library;
+    final source = rows.source;
+    final isMovies = rows.isMovies;
+    final video = rows.video;
+    final tracks = rows.tracks;
+    final paths = rows.paths;
+    final loader = view.coverLoader;
+    final table = _table(context);
+    // A picture before each row, where the settings ask for one.
+    return view.settings.albumArtwork && loader != null && !video
+        ? RowCovers(
+            cover: (track) => RowCover(
+              key: ValueKey("row-cover:${track.path}"),
+              colors: colors,
+              icon: Icons.album,
+              load: () async {
+                final bytes = await loader(track.path);
+                return bytes == null ? null : MemoryImage(bytes);
+              },
+            ),
+            child: table,
+          )
+        : table;
+  }
+
+  Widget _table(BuildContext context) {
     final view = host.view;
     final colors = view.colors;
     final library = rows.library;

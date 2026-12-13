@@ -2,6 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -12,6 +14,8 @@ void main() {
     WidgetTester tester, {
     MusicLayout layout = MusicLayout.drill,
     bool guest = false,
+    LibraryViewSettings? settings,
+    Future<Uint8List?> Function(String)? coverLoader,
   }) async {
     final enqueued = <List<String>>[];
     final library = MediaLibrary();
@@ -39,7 +43,8 @@ void main() {
           body: LibraryView(
             touch: true,
             sourcesOnTop: true,
-            settings: LibraryViewSettings(musicLayout: layout),
+            settings: settings ?? LibraryViewSettings(musicLayout: layout),
+            coverLoader: coverLoader,
             library: MediaLibrary(),
             sections: [
               LibrarySourceSection(
@@ -134,4 +139,36 @@ void main() {
     await tester.pump();
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
   });
+
+  test("the artwork settings are kept and off by default", () async {
+    expect(const LibraryViewSettings().albumArtwork, isFalse);
+    expect(const LibraryViewSettings().bookArtwork, isFalse);
+    final store = MemoryKeyValueStore();
+    await const LibraryViewSettings(
+      albumArtwork: true,
+      bookArtwork: true,
+    ).save(store);
+    final saved = LibraryViewSettings.load(store);
+    expect(saved.albumArtwork, isTrue);
+    expect(saved.bookArtwork, isTrue);
+  });
+
+  for (final on in [false, true]) {
+    testWidgets("album artwork before the rows is ${on ? "shown" : "off"}", (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        settings: LibraryViewSettings(
+          musicLayout: MusicLayout.tracks,
+          albumArtwork: on,
+        ),
+        coverLoader: (_) async => null,
+      );
+      expect(
+        find.byKey(const ValueKey("row-cover:a1")),
+        on ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 }

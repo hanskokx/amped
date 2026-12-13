@@ -148,6 +148,14 @@ List<PreferenceGroup> mediaLibraryPreferences({
             value: current.splitAmpersands,
             onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
           ),
+        PreferenceToggle(
+          id: "albumArtwork",
+          label: l.mediaLibraryPrefsAlbumArtwork,
+          subtitle: l.mediaLibraryPrefsAlbumArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.albumArtwork,
+          onChanged: (on) => change((s) => s.copyWith(albumArtwork: on)),
+        ),
         PreferenceChoice<LibraryColumn?>(
           id: "musicSort",
           label: l.mediaLibraryPrefsSortBy,
@@ -215,6 +223,14 @@ List<PreferenceGroup> mediaLibraryPreferences({
           icon: Icons.arrow_upward,
           value: current.bookSortAscending,
           onChanged: (on) => change((s) => s.copyWith(bookSortAscending: on)),
+        ),
+        PreferenceToggle(
+          id: "bookArtwork",
+          label: l.mediaLibraryPrefsBookArtwork,
+          subtitle: l.mediaLibraryPrefsBookArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.bookArtwork,
+          onChanged: (on) => change((s) => s.copyWith(bookArtwork: on)),
         ),
         PreferenceToggle(
           id: "hideListened",

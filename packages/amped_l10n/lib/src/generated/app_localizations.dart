@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5387,6 +5387,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
+
+  /// Switch: show each track's album artwork before its row in the music lists of the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Show album artwork in lists'**
+  String get mediaLibraryPrefsAlbumArtwork;
+
+  /// Subtitle of the switch that shows album artwork in the Media Library's music lists.
+  ///
+  /// In en, this message translates to:
+  /// **'A small picture before each track'**
+  String get mediaLibraryPrefsAlbumArtworkHint;
+
+  /// Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Show book artwork in lists'**
+  String get mediaLibraryPrefsBookArtwork;
+
+  /// Subtitle of the switch that shows book artwork in the Media Library's audiobook lists.
+  ///
+  /// In en, this message translates to:
+  /// **'A small picture before each part of a book'**
+  String get mediaLibraryPrefsBookArtworkHint;
 
   /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.
   ///
