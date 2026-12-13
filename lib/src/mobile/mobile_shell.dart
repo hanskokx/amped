@@ -618,6 +618,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     TouchMenuContent Function()? latest,
     ({Color background, Color text})? colors,
     String? title,
+    Widget? header,
   }) async {
     final context = _context;
     if (context == null) return;
@@ -639,6 +640,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       latest: latest,
       colors: colors,
       title: title,
+      header: header,
     );
   }
 
