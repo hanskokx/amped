@@ -92,6 +92,19 @@ list each, such as `[macos] [linux]`.
   and titles, so The xx sorts under X. With **Show articles at the end** on,
   artist, album and title names are listed as "XX, The" in the panels, track
   lists and covers.
+- [mobile] The Media Library's status text has a line of its own above the
+  buttons, which no longer crowd it out on a narrow screen.
+- [all] In the Media Library, panes that sit side by side (artists and albums,
+  authors and series) are stacked on a narrow screen.
+- [mobile] **All**, while selecting on the page of artists or albums, selects
+  every artist or album.
+- [mobile] Long-pressing an album shows its cover, title and artist at the top of
+  the menu; the menus of the Media Library have icons.
+- [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.
+- [mobile] The Media Library's lists can show album and audiobook artwork before
+  each row; turn it on in the Media Library preferences.
+- [mobile] The most played lists show the artwork, with the track and artist on
+  separate lines.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

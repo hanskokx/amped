@@ -1,5 +1,7 @@
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_library/amped_library.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
+import "package:flutter/material.dart" show Icons;
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
@@ -7,6 +9,7 @@ import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
 import "library_view_layouts.dart";
+import "library_view_touch.dart";
 import "library_view_tracks.dart";
 
 /// The tracks of a saved [playlist], in the frame of the source's view.
@@ -260,6 +263,31 @@ class StatsBody extends StatelessWidget {
                   itemBuilder: (context, i) {
                     final row = rows[i];
                     final location = row.location;
+                    if (Touch.maybeOf(context) != null) {
+                      final loader = view.coverLoader;
+                      return StatsTouchRow(
+                        colors: colors,
+                        rank: i + 1,
+                        label: row.label,
+                        plays: texts.mlStatsPlays(row.plays),
+                        selected:
+                            location != null &&
+                            host.picks.selected.contains(location),
+                        load: location == null || loader == null
+                            ? null
+                            : () async {
+                                final bytes = await loader(location);
+                                return bytes == null
+                                    ? null
+                                    : MemoryImage(bytes);
+                              },
+                        onTap: () => host.update(
+                          () => host.picks.selected = location == null
+                              ? {}
+                              : {location},
+                        ),
+                      );
+                    }
                     return BrowserItem(
                       colors: colors,
                       row: BrowserRow(
@@ -303,6 +331,108 @@ class StatsBody extends StatelessWidget {
           onEnqueue: () => view.onEnqueue(target),
         ),
       ],
+    );
+  }
+}
+
+/// A row of a play statistics list on a phone: the album's artwork, the
+/// track's title over the artist, in styles of their own, and the plays at
+/// the end.
+class StatsTouchRow extends StatelessWidget {
+  const StatsTouchRow({
+    super.key,
+    required this.colors,
+    required this.rank,
+    required this.label,
+    required this.plays,
+    required this.selected,
+    required this.load,
+    required this.onTap,
+  });
+
+  final PlEditConfig colors;
+  final int rank;
+
+  /// "Artist - Title" for a song or video; the name of a podcast.
+  final String label;
+  final String plays;
+  final bool selected;
+  final Future<ImageProvider?> Function()? load;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = label.indexOf(" - ");
+    final title = split < 0 ? label : label.substring(split + 3);
+    final artist = split < 0 ? null : label.substring(0, split);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ColoredBox(
+        color: selected ? colors.selectedBg : const Color(0x00000000),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: Text(
+                  "$rank",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.normal.withAlpha(160),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              RowCover(
+                key: ValueKey("stats-cover:$rank:$label"),
+                colors: colors,
+                icon: Icons.music_note,
+                load: load,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected ? colors.current : colors.normal,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (artist != null)
+                      Text(
+                        artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.normal.withAlpha(170),
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                plays,
+                maxLines: 1,
+                style: TextStyle(
+                  color: colors.normal.withAlpha(170),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -550,12 +550,7 @@ class MusicTrackTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = host.view;
     final colors = view.colors;
-    final library = rows.library;
-    final source = rows.source;
-    final isMovies = rows.isMovies;
     final video = rows.video;
-    final tracks = rows.tracks;
-    final paths = rows.paths;
     final loader = view.coverLoader;
     final table = _table(context);
     // A picture before each row, where the settings ask for one.
