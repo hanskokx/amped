@@ -793,6 +793,10 @@ class MusicPanes extends StatelessWidget {
                       "tracks",
                     ],
           };
+          host.panels.items = {
+            for (final panel in splitPanels ?? const <PanelSpec>[])
+              panel.id: [for (final row in panel.rows) row.name],
+          };
           host.panels.rows = {
             for (final panel in splitPanels ?? const <PanelSpec>[])
               panel.id: [
@@ -892,6 +896,7 @@ class MusicPanes extends StatelessWidget {
             String id,
             List<BrowserRow> rows,
           ) {
+            host.panels.items[id] = [for (final row in rows) row.text];
             host.panels.rows[id] = [
               for (final row in rows)
                 (

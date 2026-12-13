@@ -1325,6 +1325,9 @@ const double pagedBelow = 600;
 class Pager {
   BrowsePagesState? _state;
 
+  /// The page shown, or null with none (or the panes side by side).
+  int? get shown => _state?._shown;
+
   /// Turns to [page]: 0 the artists and albums, 1 the tracks.
   void show(int page) => _state?._settle(page);
 

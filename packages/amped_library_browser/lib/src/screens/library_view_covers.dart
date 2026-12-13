@@ -372,6 +372,7 @@ extension on LibraryViewState {
     String id = "covers",
     double tileWidth = CoverGrid.defaultTileWidth,
   }) {
+    _panels.items[id] = [for (final item in items) item.title];
     _panels.rows[id] = [
       for (final item in items) (selected: item.picked, pick: item.onTap),
     ];

@@ -113,4 +113,24 @@ void main() {
     await tester.pump();
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3"]));
   });
+
+  testWidgets("All, on the page of artists, selects every artist", (
+    tester,
+  ) async {
+    final enqueued = await pump(tester);
+    await tester.drag(find.text("A1"), const Offset(800, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("Select"));
+    await tester.pump();
+    await tester.tap(find.text("Ann"));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.drag(find.text("Ann").first, const Offset(800, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining("2 artists"), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey("library-enqueue")));
+    await tester.pump();
+    expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
+  });
 }

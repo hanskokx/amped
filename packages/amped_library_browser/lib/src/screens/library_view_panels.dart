@@ -20,6 +20,10 @@ class Panels {
   /// What each panel lists, to move through.
   Map<String, List<PaneRow>> rows = {};
 
+  /// The names each list panel lists (its "All" row aside), for what picks
+  /// them all.
+  Map<String, List<String>> items = {};
+
   /// How each panel scrolls.
   final Map<String, ScrollController> scrolls = {};
 

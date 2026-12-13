@@ -2,7 +2,31 @@ part of "library_view.dart";
 
 /// What is picked in the lists: tracks, artists, albums and the rest.
 extension on LibraryViewState {
-  void _selectAll() => _update(() => _picks.selected = _navPaths.toSet());
+  /// The "All" of selecting by touch: every row of the list page shown (all
+  /// the artists, or all the albums), else every track listed.
+  void _selectAll() => _update(() {
+    final page = _browsePage.shown;
+    final pane = page == null || page >= _panels.names.length
+        ? "tracks"
+        : _panels.names[page];
+    final l = widget.localizations;
+    final names = {
+      for (final name in _panels.items[pane] ?? const <String>[])
+        if (name != l.mlAllArtists && name != l.mlAllAlbums) name,
+    };
+    switch (pane) {
+      case "artists" || "artistCovers":
+        _picks.artists = names;
+        _picks.albums = {};
+        _picks.series = {};
+        _picks.selected = {};
+      case "albums" || "albumCovers":
+        _picks.albums = names;
+        _picks.selected = {};
+      default:
+        _picks.selected = _navPaths.toSet();
+    }
+  });
 
   /// Whether every row listed is selected.
   bool get _allSelected =>
