@@ -208,9 +208,6 @@ class TouchStatusRow extends StatelessWidget {
   final StatusRow row;
   final Touch touch;
 
-  /// What the status keeps of the width, beside the buttons.
-  static const double _statusWidth = 56;
-
   /// More than other buttons, which these are wider than tall by.
   static const double statusButtonPadding = 14;
 
@@ -256,15 +253,19 @@ class TouchStatusRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(3),
       child: LayoutBuilder(
-        builder: (context, box) => Row(
+        // The status has a line of its own: the buttons take most of the
+        // width of a narrow screen.
+        builder: (context, box) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: row.status),
-            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              child: row.status,
+            ),
             // Smaller in a box too narrow for them all.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: max(0, box.maxWidth - 4 - _statusWidth),
-              ),
+            Align(
+              alignment: Alignment.centerRight,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(

@@ -1024,14 +1024,19 @@ class CompactStatusRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: LayoutBuilder(
-          builder: (context, box) => Row(
+          builder: (context, box) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: status),
-              const SizedBox(width: 4),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: max(0, box.maxWidth - 4 - 56),
-                ),
+              // The status has a line of its own: the buttons take most of
+              // the width of a narrow screen.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: status,
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
