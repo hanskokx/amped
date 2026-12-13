@@ -3291,6 +3291,13 @@
       "name": {"type": "String", "example": "Home server"}
     }
   },
+  "libraryRemoveFeedConfirm": "Remove the feed {name}? Its episodes are no longer listed.",
+  "@libraryRemoveFeedConfirm": {
+    "description": "Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Daily News"}
+    }
+  },
   "libraryBack": "Back",
   "@libraryBack": {
     "description": "Preferences > Remote sources: button that returns to the previous view."

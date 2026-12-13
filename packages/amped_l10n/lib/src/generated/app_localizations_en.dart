@@ -2690,6 +2690,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String libraryRemoveFeedConfirm(String name) {
+    return 'Remove the feed $name? Its episodes are no longer listed.';
+  }
+
+  @override
   String get libraryBack => 'Back';
 
   @override

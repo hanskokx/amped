@@ -4560,6 +4560,12 @@ abstract class AppLocalizations {
   /// **'Remove {name}? Its saved sign-in is forgotten.'**
   String libraryRemoveConfirm(String name);
 
+  /// Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the feed {name}? Its episodes are no longer listed.'**
+  String libraryRemoveFeedConfirm(String name);
+
   /// Preferences > Remote sources: button that returns to the previous view.
   ///
   /// In en, this message translates to:
