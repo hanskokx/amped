@@ -112,9 +112,10 @@ void main() {
 
     test("falls back to a plain title and itunes images", () {
       final podcast = RssClient.parse(
-        '<rss xmlns:itunes="x"><channel>'
-        '<itunes:image href="http://img/c.png"/>'
-        "<itunes:summary>Sum</itunes:summary></channel></rss>",
+        """
+<rss xmlns:itunes="x"><channel>
+<itunes:image href="http://img/c.png"/>
+<itunes:summary>Sum</itunes:summary></channel></rss>""",
       );
       expect(podcast.title, "Podcast");
       expect(podcast.image, "http://img/c.png");
