@@ -161,6 +161,9 @@ class SplitPanels extends StatelessWidget {
     return List.filled(count, 1 / count);
   }
 
+  /// Narrower than this, the panels are stacked, not side by side.
+  static const double narrowBelow = 600;
+
   @override
   Widget build(BuildContext context) {
     final dividerWidth = dividerWidthOf(context);
@@ -188,6 +191,38 @@ class SplitPanels extends StatelessWidget {
               cover ??
               LayoutBuilder(
                 builder: (context, row) {
+                  // Too narrow for panels side by side: one above the other.
+                  if (row.maxWidth < narrowBelow && panels.length > 1) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, panel) in panels.indexed) ...[
+                          if (i > 0)
+                            SizedBox(
+                              height: 1,
+                              child: ColoredBox(
+                                color: colors.normal.withAlpha(90),
+                              ),
+                            ),
+                          Expanded(
+                            child: PaneFocus(
+                              key: keyOf(panel.id),
+                              id: panel.id,
+                              focus: focus,
+                              onFocus: onFocus,
+                              colors: colors,
+                              child: SplitPane(
+                                skin: skin,
+                                colors: colors,
+                                panel: panel,
+                                controller: scrollOf(panel.id),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  }
                   final available = max(
                     0.0,
                     row.maxWidth - dividerWidth * (panels.length - 1),

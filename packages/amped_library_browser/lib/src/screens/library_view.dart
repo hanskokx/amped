@@ -297,6 +297,9 @@ class LibraryViewState extends State<LibraryView> {
 
   /// A phone's artists and albums are a page beside the tracks, which it opens
   /// on.
+  /// Narrower than this, panes are stacked, not side by side.
+  static const double stackBelow = 600;
+
   final Pager _browsePage = Pager();
   final GlobalKey _browsePages = GlobalKey();
 
