@@ -16,8 +16,6 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
-- [all] Every text in the app's catalog now carries a description for
-  translators, and a test keeps it that way.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
