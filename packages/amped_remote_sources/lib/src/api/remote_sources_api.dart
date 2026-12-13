@@ -187,6 +187,16 @@ class RemoteSourcesApi {
   Future<Result<PlexSignInResult, AppError>> signInToPlex() =>
       guard(_sources.signInToPlex, map: _mapException);
 
+  /// The Home users of the Plex source [id], found with its saved token.
+  Future<Result<PlexSignInResult, AppError>> plexHomeUsers(String id) =>
+      guard(() async {
+        final found = await _sources.plexHomeUsers(id);
+        if (found == null) {
+          throw const SourceException("This source has no Plex sign-in.");
+        }
+        return (token: found.token, server: null, users: found.users);
+      }, map: _mapException);
+
   /// The token to use as [user] of the signed-in Plex Home.
   Future<Result<String, AppError>> switchPlexUser(
     String token,

@@ -436,6 +436,20 @@ class _SourceFormState extends State<SourceForm> {
               localizations.libraryPlexOrToken,
             ),
       _gap,
+      if (widget.editing case final editing? when _plexUsers.isEmpty) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _signingIn || _busy
+                ? null
+                : () =>
+                      _bloc.add(RemoteSourceFormPlexUsersRequested(editing.id)),
+            icon: const Icon(Icons.account_circle_outlined),
+            label: Text(localizations.librarySourcePlexChangeUser),
+          ),
+        ),
+        _gap,
+      ],
       if (_plexUsers.length > 1) ...[
         DropdownButtonFormField<PlexUser>(
           initialValue: _plexUser,

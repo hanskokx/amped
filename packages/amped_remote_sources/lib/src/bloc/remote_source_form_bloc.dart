@@ -18,6 +18,7 @@ class RemoteSourceFormBloc
   RemoteSourceFormBloc(this._api) : super(const RemoteSourceFormState()) {
     on<RemoteSourceFormSaved>(_onSaved);
     on<RemoteSourceFormPlexSignInRequested>(_onPlexSignIn);
+    on<RemoteSourceFormPlexUsersRequested>(_onPlexUsers);
     on<RemoteSourceFormPlexUserSwitched>(_onPlexUserSwitched);
     on<RemoteSourceFormPodcastsSearched>(_onPodcastsSearched);
     on<RemoteSourceFormPodcastResultsCleared>(
@@ -55,6 +56,23 @@ class RemoteSourceFormBloc
   ) async {
     emit(state.copyWith(signingIn: true, error: null));
     final result = await _api.signInToPlex();
+    emit(
+      result.isFailure
+          ? state.copyWith(signingIn: false, error: _failure(result.error))
+          : state.copyWith(
+              signingIn: false,
+              plexSignIn: result.value,
+              plexSignIns: state.plexSignIns + 1,
+            ),
+    );
+  }
+
+  Future<void> _onPlexUsers(
+    RemoteSourceFormPlexUsersRequested event,
+    Emitter<RemoteSourceFormState> emit,
+  ) async {
+    emit(state.copyWith(signingIn: true, error: null));
+    final result = await _api.plexHomeUsers(event.id);
     emit(
       result.isFailure
           ? state.copyWith(signingIn: false, error: _failure(result.error))

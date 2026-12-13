@@ -2707,6 +2707,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourcePlexUser => 'Present as';
 
   @override
+  String get librarySourcePlexChangeUser => 'Change Plex user';
+
+  @override
   String get librarySourcePlexPin => 'PIN';
 
   @override

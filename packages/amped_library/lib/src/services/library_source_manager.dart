@@ -546,6 +546,26 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
+  /// The Plex Home users of the saved source [id], with the token it is
+  /// signed in with, so that its user can be changed without signing in at
+  /// plex.tv again. Null when [id] is not a Plex source or has no token.
+  Future<({String token, List<PlexUser> users})?> plexHomeUsers(
+    String id,
+  ) async {
+    final remote = _find(id);
+    if (remote == null || remote.config.type != RemoteSourceType.plex) {
+      return null;
+    }
+    final token = (await credentials.read(_credentialKey(id)))?.password;
+    if (token == null || token.isEmpty) return null;
+    final signIn = plexSignIn();
+    try {
+      return (token: token, users: await signIn.homeUsers(token));
+    } finally {
+      signIn.close();
+    }
+  }
+
   /// The token that presents as [user] of the Plex Home [token] belongs to,
   /// given their [pin] when they have one.
   Future<String> switchPlexUser(
