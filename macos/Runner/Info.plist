@@ -224,6 +224,25 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.cursor</string>
+			<key>UTTypeDescription</key>
+			<string>Mouse Cursor</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>cur</string>
+					<string>ani</string>
+					<string>xcursor</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Amped finds Chromecasts on your network to play videos on them.</string>
