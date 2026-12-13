@@ -22,6 +22,10 @@ final class AmpedDialog {
   /// File Info (Alt+3), `IDD_FILEINFO`.
   static const fileInfo = AmpedDialog("fileInfo");
 
+  /// What is known of items that are no files: tracks and episodes of a
+  /// media source, and streams.
+  static const itemInfo = AmpedDialog("itemInfo");
+
   /// Edit metadata for selection (Shift+E), `IDD_EDIT_INFO`.
   static const editMetadata = AmpedDialog("editMetadata");
 

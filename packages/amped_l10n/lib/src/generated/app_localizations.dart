@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5738,6 +5735,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folders, servers and online accounts'**
   String get mobilePreferencesSourcesSummary;
+
+  /// Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get fileInfoSource;
+
+  /// Title of the window or page that lists what is known of items that are not files on this device (tracks of a server, podcast episodes, streams).
+  ///
+  /// In en, this message translates to:
+  /// **'Item information'**
+  String get itemInfoTitle;
+
+  /// Source of an item that is a file on this device, in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get itemInfoSourceLocal;
+
+  /// Source of an item that is a web address added to the playlist rather than a file or a media source.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet stream'**
+  String get itemInfoSourceStream;
+
+  /// Source of a podcast episode that comes from an RSS feed.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS feed'**
+  String get itemInfoSourceRss;
+
+  /// Source of an item whose media source has since been removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown source'**
+  String get itemInfoSourceUnknown;
+
+  /// Source of an item that comes from a media source, as the kind of source and the name the user gave it, for example Plex: Living room. {type} is the kind of source, {name} its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}: {name}'**
+  String itemInfoSourceNamed(String type, String name);
+
+  /// Label of the address of the server or feed that an item comes from, in the Item Information window.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get itemInfoServer;
+
+  /// Context menu entry that opens the Item Information window for the selected items. {count} is how many items are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View item information...} other{View information for items...}}'**
+  String viewItemInfo(int count);
+
+  /// Context menu entry that opens the Item Information window for the selected podcast episodes. {count} is how many episodes are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View episode information...} other{View information for episodes...}}'**
+  String viewEpisodeInfo(int count);
 }
 
 class _AppLocalizationsDelegate

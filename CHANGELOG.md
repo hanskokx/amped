@@ -16,6 +16,14 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] File Info shows where an item comes from: a local file, a media source
+  such as Plex, an RSS feed or an internet stream.
+- [all] Long-pressing or right-clicking podcast episodes, tracks of a media
+  source and playlist items offers *View episode information* or *View item
+  information*, which lists their details and source.
+- [mobile] *Show feature guide* moved from About to the bottom of the main menu.
+- [all] Email addresses in podcast descriptions are links that open your mail
+  app.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

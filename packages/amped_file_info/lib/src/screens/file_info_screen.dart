@@ -26,11 +26,16 @@ class FileInfoScreen extends StatefulWidget {
     required this.onClose,
     this.canEdit = true,
     this.lookup,
+    this.source,
     super.key,
   });
 
   final String path;
   final bool canEdit;
+
+  /// Where the file comes from ("Local file"), shown above its path; none
+  /// shown without it.
+  final String? source;
 
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
@@ -256,6 +261,14 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.source case final source?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: SelectableText(
+                    "${AppLocalizations.of(context).fileInfoSource}: $source",
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               TextField(
                 controller: _path,
                 readOnly: true,
