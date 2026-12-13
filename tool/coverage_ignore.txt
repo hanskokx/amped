@@ -12,3 +12,6 @@ packages/amped_tray/lib/src/mac_tray_host.dart
 packages/amped_tray/lib/src/macos_bindings.dart
 packages/file_drop/lib/
 packages/skin_preview/lib/src/bindings.dart
+# An interface and an enum: nothing in them runs.
+packages/amped_skin/lib/src/skin_storage.dart
+packages/amped_skin/lib/src/skin_format.dart
