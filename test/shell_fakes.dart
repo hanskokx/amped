@@ -1,12 +1,18 @@
 import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/dialog_manager.dart";
+import "package:amped/src/app/modern_video.dart";
+import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/app/video_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
+import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
@@ -141,6 +147,54 @@ class FakeVideoShell extends ChangeNotifier implements AmpedShell {
   final AppLocalizations localizations = lookupAppLocalizations(
     const Locale("en"),
   );
+  @override
+  final Skin skin = ClassicSkin(
+    const SkinInfo(name: "Amped Classic"),
+    ClassicSkinData(name: "Amped Classic", images: const {}),
+  );
+  @override
+  final VideoCastController chromecast = VideoCastController();
+  @override
+  final CastPlayback casting = FakeCasting();
+  @override
+  final FakeModernVideo modernVideo = FakeModernVideo();
+  @override
+  final FakeOpenness windowOpenness = FakeOpenness();
+
+  /// The menus the player asked to show.
+  final List<List<NativeMenuItem>> menus = [];
+  @override
+  void showMenu(List<NativeMenuItem> items, Offset? position) =>
+      menus.add(items);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeCasting implements CastPlayback {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeModernVideo implements ModernVideo {
+  final List<String> calls = [];
+  @override
+  void attachSlot() => calls.add("attach");
+  @override
+  void detachSlot() => calls.add("detach");
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeOpenness implements WindowOpenness {
+  final List<String> calls = [];
+  final Set<SkinWindow> open = {};
+  @override
+  bool isOpen(SkinWindow window) => open.contains(window);
+  @override
+  void toggle(SkinWindow window) => calls.add("toggle ${window.name}");
+  @override
+  void setOpen(SkinWindow window, bool value) =>
+      calls.add("set ${window.name} $value");
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
