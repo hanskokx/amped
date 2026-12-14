@@ -1,5 +1,6 @@
 import "dart:convert";
 import "dart:io";
+import "dart:math";
 import "dart:typed_data";
 
 /// One skin in the Internet Archive's skin collection
@@ -147,16 +148,33 @@ class ArchiveSkinLibrary {
           "fl[]": ["identifier", "title", "skintype"],
           "sort[]": sort.order,
           "rows": "$pageSize",
-          "start": "$offset",
+          // The archive ignores `start` and answers with the first page
+          // again, which is what kept the browser spinning; it pages by
+          // number from 1.
+          "page": "${pageNumber(offset)}",
           "output": "json",
         },
       ),
     );
+    return parsePage(utf8.decode(body), offset);
+  }
+
+  /// The 1-based page of the archive's search that holds [offset].
+  static int pageNumber(int offset) => offset ~/ pageSize + 1;
+
+  /// The most results the archive's search lets anyone page through.
+  static const int deepPagingLimit = 10000;
+
+  /// Reads a search reply to the request starting at [offset].
+  static ArchiveSkinPage parsePage(String body, int offset) {
     final Object? json;
     try {
-      json = jsonDecode(utf8.decode(body));
+      json = jsonDecode(body);
     } on FormatException {
       throw const ArchiveLibraryException("Unexpected reply");
+    }
+    if (json is Map<String, dynamic> && json["error"] != null) {
+      throw ArchiveLibraryException("${json["error"]}");
     }
     final response = json is Map<String, dynamic> ? json["response"] : null;
     if (response is! Map<String, dynamic>) {
@@ -169,7 +187,8 @@ class ArchiveSkinLibrary {
           if (doc is Map<String, dynamic> && doc["identifier"] is String)
             ArchiveSkin.fromJson(doc),
       ],
-      response["numFound"] as int? ?? 0,
+      // Past the limit the archive answers with an error, so stop there.
+      min(response["numFound"] as int? ?? 0, deepPagingLimit),
       next: offset + docs.length,
     );
   }

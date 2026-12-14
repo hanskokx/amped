@@ -222,6 +222,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   CombinedTracks _combinedBooks = CombinedTracks.empty;
   Timer? _combineTimer;
 
+  /// Whether an "All" source was opened, so the combined libraries are kept
+  /// up to date; before that there is nothing to keep.
+  bool _combineWanted = false;
+
   /// The item of the combined libraries that has a copy at [path], or null.
   CombinedItem? combinedItemAt(String path) =>
       _combinedMusic.itemAt(path) ??
@@ -236,7 +240,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// Keeps the "All" sources in step with the sources, at most every 300 ms
   /// while a source is still adding pages.
   void _combine() {
-    if (_disposed) return;
+    if (_disposed || !_combineWanted) return;
     _combineTimer ??= Timer(const Duration(milliseconds: 300), () {
       _combineTimer = null;
       _combineNow();
@@ -1658,6 +1662,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       podcast: podcast,
       audiobooks: audiobooks,
       onOpen: () {
+        _combineWanted = true;
         _combineNow();
         for (final remote in of) {
           unawaited(

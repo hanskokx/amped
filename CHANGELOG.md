@@ -22,6 +22,10 @@ list each, such as `[macos] [linux]`.
   music, podcasts and audiobooks that lists items several sources have once.
 - [mobile] Playing or adding an item that more than one source has asks which
   source to use, and can keep your choice for the rest of that action.
+- [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
+  and Xcursor files.
+- [all] The skin browser loads more skins as you scroll again, and stops the
+  spinner at the end of the results or on an error.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
