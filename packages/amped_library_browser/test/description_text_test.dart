@@ -26,8 +26,17 @@ void main() {
     expect(links("http://x.org/y_z)"), ["http://x.org/y_z"]);
   });
 
-  test("leaves emails and file names alone", () {
-    expect(links("write to me@example.com or open notes.txt"), isEmpty);
+  test("links email addresses with mailto, and leaves file names alone", () {
+    expect(links("write to me@example.com or open notes.txt"), [
+      "mailto:me@example.com",
+    ]);
+    expect(links("Mail first.last+tag@mail.example.co.uk."), [
+      "mailto:first.last+tag@mail.example.co.uk",
+    ]);
+    expect(links("see https://example.com/a@b.com now"), [
+      "https://example.com/a@b.com",
+    ]);
+    expect(links("open notes.txt"), isEmpty);
   });
 
   test("finds times in brackets and on their own", () {

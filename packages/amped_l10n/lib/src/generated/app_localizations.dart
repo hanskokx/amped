@@ -4920,37 +4920,37 @@ abstract class AppLocalizations {
   /// **'Music on this device'**
   String get mobileOnThisDevice;
 
-  /// No description provided for @mobileAddSourceRow.
+  /// Phone and tablet app: row at the end of the Media Library source list that opens the add-source flow.
   ///
   /// In en, this message translates to:
   /// **'Add source...'**
   String get mobileAddSourceRow;
 
-  /// No description provided for @mobileAddFolderRow.
+  /// Phone and tablet app: row in the list of device folders that opens the folder picker.
   ///
   /// In en, this message translates to:
   /// **'Add folder...'**
   String get mobileAddFolderRow;
 
-  /// No description provided for @mobileRemoveFolderConfirm.
+  /// Phone and tablet app: confirmation text when removing a folder from the Media Library. {name} is the folder name.
   ///
   /// In en, this message translates to:
   /// **'Remove {name} from the Media Library? Its files stay on this device.'**
   String mobileRemoveFolderConfirm(String name);
 
-  /// No description provided for @mobileManageSources.
+  /// Phone and tablet app: label of the preferences row that opens the source manager.
   ///
   /// In en, this message translates to:
   /// **'Manage sources'**
   String get mobileManageSources;
 
-  /// No description provided for @mobileManageSourcesHint.
+  /// Phone and tablet app: secondary text under the Manage sources row in preferences.
   ///
   /// In en, this message translates to:
   /// **'Add, edit or remove where your music, podcasts and audiobooks come from'**
   String get mobileManageSourcesHint;
 
-  /// No description provided for @mobileMusicLibraryEmpty.
+  /// iOS app: empty-state message when the device's Music library has no songs.
   ///
   /// In en, this message translates to:
   /// **'There are no songs in this device\'s Music app yet.'**
@@ -5003,6 +5003,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select'**
   String get mlTouchSelect;
+
+  /// Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mlTouchNone;
 
   /// Phone and tablet app: Media Library button that selects every track listed.
   ///
@@ -5285,6 +5291,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
+
+  /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Names'**
+  String get mediaLibraryPrefsNames;
+
+  /// Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore leading articles when sorting'**
+  String get mediaLibraryPrefsIgnoreArticles;
+
+  /// Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".'**
+  String get mediaLibraryPrefsIgnoreArticlesHint;
+
+  /// Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'.
+  ///
+  /// In en, this message translates to:
+  /// **'Show articles at the end'**
+  String get mediaLibraryPrefsArticlesAtEnd;
+
+  /// Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists \"The XX\" as \"XX, The\" wherever names are listed.'**
+  String get mediaLibraryPrefsArticlesAtEndHint;
+
+  /// Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German.
+  ///
+  /// In en, this message translates to:
+  /// **'the, a, an'**
+  String get mediaLibrarySortArticles;
 
   /// Switch: split artist names at ampersands when parsing collaborators is enabled.
   ///
@@ -5973,6 +6015,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage downloads'**
   String get downloadsManage;
+
+  /// Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get fileInfoSource;
+
+  /// Title of the window or page that lists what is known of items that are not files on this device (tracks of a server, podcast episodes, streams).
+  ///
+  /// In en, this message translates to:
+  /// **'Item information'**
+  String get itemInfoTitle;
+
+  /// Source of an item that is a file on this device, in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get itemInfoSourceLocal;
+
+  /// Source of an item that is a web address added to the playlist rather than a file or a media source.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet stream'**
+  String get itemInfoSourceStream;
+
+  /// Source of a podcast episode that comes from an RSS feed.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS feed'**
+  String get itemInfoSourceRss;
+
+  /// Source of an item whose media source has since been removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown source'**
+  String get itemInfoSourceUnknown;
+
+  /// Source of an item that comes from a media source, as the kind of source and the name the user gave it, for example Plex: Living room. {type} is the kind of source, {name} its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}: {name}'**
+  String itemInfoSourceNamed(String type, String name);
+
+  /// Tooltip of the button in the item information screen that goes to the previous of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous item'**
+  String get itemInfoPrevious;
+
+  /// Tooltip of the button in the item information screen that goes to the next of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Next item'**
+  String get itemInfoNext;
+
+  /// Shown under the pages of the item information screen when it describes several items: which one is on view.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String itemInfoPosition(int position, int total);
+
+  /// Tooltip of the button beside a value in the item information screen that copies the value to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get itemInfoCopy;
+
+  /// Message shown after a value in the item information screen was copied to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} copied'**
+  String itemInfoCopied(String label);
+
+  /// Label of the address of the server or feed that an item comes from, in the Item Information window.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get itemInfoServer;
+
+  /// Context menu entry that opens the Item Information window for the selected items. {count} is how many items are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View item information...} other{View information for items...}}'**
+  String viewItemInfo(int count);
+
+  /// Context menu entry that opens the Item Information window for the selected podcast episodes. {count} is how many episodes are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View episode information...} other{View information for episodes...}}'**
+  String viewEpisodeInfo(int count);
 }
 
 class _AppLocalizationsDelegate

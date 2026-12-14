@@ -43,6 +43,34 @@ list each, such as `[macos] [linux]`.
   queue that also runs at the next start. It is off unless you turn it on in the podcast's
   source settings. The source settings fade at the top and bottom instead of
   cutting off against the header.
+- [all] File Info shows where an item comes from: a local file, a media source
+  such as Plex, an RSS feed or an internet stream.
+- [all] Long-pressing or right-clicking podcast episodes, tracks of a media
+  source and playlist items offers *View episode information* or *View item
+  information*, which lists their details and source.
+- [mobile] *Show feature guide* moved from About to the main menu, above *About
+  Amped*.
+- [all] The item information screen is a card with the title, artist, album
+  and length up top, and the source, server and address below, each with a copy
+  button. Several items are pages to swipe through.
+- [mobile] In the Media Library, the *All* button becomes *None* once every
+  track listed is selected, and clears the selection.
+- [all] Email addresses in podcast descriptions are links that open your mail
+  app.
+- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
+  cursor as their icon in Finder.
+- [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
+  and Xcursor files.
+- [all] The skin browser loads more skins as you scroll again, and stops the
+  spinner at the end of the results or on an error.
+- [all] Artists whose names differ only by capitalization, such as The xx and
+  The XX, are now one artist in the Media Library, shown with the spelling that
+  has the most tracks.
+- [all] New Media Library preference **Ignore leading articles when sorting**
+  (off by default): "The", "A" and "An" are skipped when sorting artists, albums
+  and titles, so The xx sorts under X. With **Show articles at the end** on,
+  artist, album and title names are listed as "XX, The" in the panels, track
+  lists and covers.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

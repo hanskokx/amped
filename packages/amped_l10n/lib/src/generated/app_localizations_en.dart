@@ -2965,6 +2965,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchSelect => 'Select';
 
   @override
+  String get mlTouchNone => 'None';
+
+  @override
   String get mlTouchAll => 'All';
 
   @override
@@ -3130,6 +3133,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
+
+  @override
+  String get mediaLibraryPrefsNames => 'Names';
+
+  @override
+  String get mediaLibraryPrefsIgnoreArticles =>
+      'Ignore leading articles when sorting';
+
+  @override
+  String get mediaLibraryPrefsIgnoreArticlesHint =>
+      'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".';
+
+  @override
+  String get mediaLibraryPrefsArticlesAtEnd => 'Show articles at the end';
+
+  @override
+  String get mediaLibraryPrefsArticlesAtEndHint =>
+      'Lists \"The XX\" as \"XX, The\" wherever names are listed.';
+
+  @override
+  String get mediaLibrarySortArticles => 'the, a, an';
 
   @override
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
@@ -3621,4 +3645,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadsManage => 'Manage downloads';
+
+  @override
+  String get fileInfoSource => 'Source';
+
+  @override
+  String get itemInfoTitle => 'Item information';
+
+  @override
+  String get itemInfoSourceLocal => 'Local file';
+
+  @override
+  String get itemInfoSourceStream => 'Internet stream';
+
+  @override
+  String get itemInfoSourceRss => 'RSS feed';
+
+  @override
+  String get itemInfoSourceUnknown => 'Unknown source';
+
+  @override
+  String itemInfoSourceNamed(String type, String name) {
+    return '$type: $name';
+  }
+
+  @override
+  String get itemInfoPrevious => 'Previous item';
+
+  @override
+  String get itemInfoNext => 'Next item';
+
+  @override
+  String itemInfoPosition(int position, int total) {
+    return '$position of $total';
+  }
+
+  @override
+  String get itemInfoCopy => 'Copy';
+
+  @override
+  String itemInfoCopied(String label) {
+    return '$label copied';
+  }
+
+  @override
+  String get itemInfoServer => 'Server';
+
+  @override
+  String viewItemInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View information for items...',
+      one: 'View item information...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String viewEpisodeInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View information for episodes...',
+      one: 'View episode information...',
+    );
+    return '$_temp0';
+  }
 }

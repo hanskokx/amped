@@ -31,14 +31,29 @@ class DialogRequests {
   /// The files whose File Info dialog comes up after the one showing.
   final Queue<String> _fileInfoQueue = Queue();
 
+  /// The items the Item Information dialog lists.
+  List<String> itemInfoLocations = const [];
+
   /// Opens the File Info dialog on each of [paths] in turn, the next when
   /// one is closed with OK, and none more after Cancel (the playlist's
-  /// `ID_PE_ID3` loop in Pledit.cpp). URLs are skipped.
+  /// `ID_PE_ID3` loop in Pledit.cpp). URLs, which are no files, are listed
+  /// in the Item Information dialog instead.
   void showFileInfo(Iterable<String> paths) {
+    final items = paths.where((path) => path.contains("://")).toList();
     _fileInfoQueue
       ..clear()
       ..addAll(paths.where((path) => !path.contains("://")));
     _nextFileInfo();
+    if (items.isNotEmpty) showItemInfo(items);
+  }
+
+  /// Opens the Item Information dialog on [locations].
+  void showItemInfo(List<String> locations) {
+    itemInfoLocations = locations;
+    if (_dialogs.windows.containsKey(AmpedDialog.itemInfo)) {
+      _dialogs.close(AmpedDialog.itemInfo);
+    }
+    _dialogs.open(AmpedDialog.itemInfo);
   }
 
   /// Playlist > View file info... (Alt+3 in the playlist): the selected

@@ -132,6 +132,12 @@ class MobileLibraryActions {
         label: text.mlMenuRate(count),
         children: shell.ratingItems(paths),
       ),
+      NativeMenuItem(
+        label: podcasts && !books
+            ? text.viewEpisodeInfo(count)
+            : text.viewItemInfo(count),
+        onSelected: () => unawaited(shell.showItemInfo(paths)),
+      ),
     ];
   }
 
