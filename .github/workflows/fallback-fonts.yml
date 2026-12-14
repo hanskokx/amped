@@ -1,0 +1,48 @@
+# Keeps the bundled Noto Emoji up to date. New emoji reach the font a few
+# months after each Unicode release; this checks monthly and opens a pull
+# request when the pin in packages/amped_fallback_fonts/lib/fonts.json moves.
+name: Fallback fonts
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Update the pin
+        run: dart run tool/update_emoji_font.dart
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to update."
+            exit 0
+          fi
+          branch=chore/update-emoji-font
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add packages/amped_fallback_fonts/lib/fonts.json
+          git commit -m "chore: update the bundled emoji font"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number -q '.[].number')" ]; then
+            gh pr create --base main --head "$branch" \
+              --title "Update the bundled emoji font" \
+              --body "The pinned Noto Emoji moved upstream. Run the app's tests and check that recent emoji draw in both skin kinds. Close and reopen this pull request to run CI, which a pull request opened by a workflow does not start."
+          fi

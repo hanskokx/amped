@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Skins show text in more scripts and black-and-white emoji, from bundled
+  Noto fonts, when neither the skin nor the system has the character.
 - [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
   the song ticker and other text, in the skin's own text colors, instead of
   blanks.
