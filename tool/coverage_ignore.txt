@@ -16,6 +16,6 @@ lib/src/platform/gtk_file_dialogs.dart
 lib/main.dart
 
 # Drive SoLoud (audio device) and media_kit (libmpv); both need their native
-# libraries and a device, which a test run has not got.
+# libraries and an audio or video device, and a test run has neither.
 lib/src/player/audio_engine.dart
 lib/src/player/video_engine.dart
