@@ -116,8 +116,8 @@ void main() {
       tester.getTopLeft(find.text("Local two")).dx,
       greaterThan(first.dx + 150),
     );
-    // What the section does is under the list, as icons.
-    expect(find.bySemanticsLabel(l.mlNewPlaylistRow), findsOneWidget);
+    // What the section does is under the list, as labeled buttons.
+    expect(find.text(l.mlNewPlaylistRow), findsOneWidget);
   });
 
   testWidgets("a track of a server has its logo over its picture", (

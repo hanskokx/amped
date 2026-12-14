@@ -798,38 +798,69 @@ class PlaylistsPanel extends StatelessWidget {
                     ],
                   ),
           ),
-          // The section's actions are icons, as the list is narrow; their
-          // names are what a screen reader says.
+          // What the section does, as the buttons of the source chips: an
+          // outline, an icon and the name.
           if (section.actions.isNotEmpty)
             DecoratedBox(
               decoration: BoxDecoration(border: Border(top: line)),
-              child: Row(
-                children: [
-                  for (final action in section.actions)
-                    Expanded(
-                      child: Semantics(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 6,
+                  children: [
+                    for (final action in section.actions)
+                      Semantics(
                         button: true,
-                        label: action.label,
                         child: GestureDetector(
                           key: ValueKey("action:${action.label}"),
                           behavior: HitTestBehavior.opaque,
                           onTap: action.onTap,
-                          child: SizedBox(
-                            height: height,
-                            child: Center(
-                              child: ExcludeSemantics(
-                                child: Icon(
-                                  action.icon ?? Icons.add,
-                                  size: 20,
-                                  color: colors.normal,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: barRadius,
+                              color: colors.normalBg,
+                              border: Border.all(
+                                color: colors.normal.withAlpha(90),
+                              ),
+                            ),
+                            child: SizedBox(
+                              height: compact ? compactTarget - 8 : 34,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    ExcludeSemantics(
+                                      child: Icon(
+                                        action.icon ?? Icons.add,
+                                        size: 16,
+                                        color: colors.normal,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        action.label,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: colors.normal,
+                                          fontSize: size,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
