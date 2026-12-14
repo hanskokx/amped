@@ -177,7 +177,7 @@ void main() {
     (item["media"] as Map)["audioFiles"] = [
       {"ino": "only", "duration": 10},
     ];
-    (item["media"]["metadata"] as Map)
+    ((item["media"] as Map)["metadata"] as Map)
       ..remove("authorName")
       ..remove("series")
       ..["seriesName"] = "Other Saga #3"

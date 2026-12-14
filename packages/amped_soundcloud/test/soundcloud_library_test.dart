@@ -46,15 +46,17 @@ class _Redirect {
   final String to;
 }
 
-Map<String, Object?> _track(Object id, {Map<String, Object?> extra = const {}}) =>
-    {
-      "id": id,
-      "title": "Track $id",
-      "duration": 90500,
-      "genre": "Pop",
-      "user": {"username": "artist"},
-      ...extra,
-    };
+Map<String, Object?> _track(
+  Object id, {
+  Map<String, Object?> extra = const {},
+}) => {
+  "id": id,
+  "title": "Track $id",
+  "duration": 90500,
+  "genre": "Pop",
+  "user": {"username": "artist"},
+  ...extra,
+};
 
 void main() {
   late _Fake fake;
@@ -76,19 +78,31 @@ void main() {
       );
 
   test("a profile is normalized to its URL", () {
-    expect(SoundCloudClient.normalizeProfile("artist"),
-        "https://soundcloud.com/artist");
-    expect(SoundCloudClient.normalizeProfile("www.soundcloud.com/artist/likes"),
-        "https://soundcloud.com/artist");
-    expect(SoundCloudClient.normalizeProfile("https://soundcloud.com/a/b"),
-        "https://soundcloud.com/a");
-    expect(SoundCloudClient.normalizeProfile("http://127.0.0.1:8/x/y"),
-        "http://127.0.0.1:8/x");
+    expect(
+      SoundCloudClient.normalizeProfile("artist"),
+      "https://soundcloud.com/artist",
+    );
+    expect(
+      SoundCloudClient.normalizeProfile("www.soundcloud.com/artist/likes"),
+      "https://soundcloud.com/artist",
+    );
+    expect(
+      SoundCloudClient.normalizeProfile("https://soundcloud.com/a/b"),
+      "https://soundcloud.com/a",
+    );
+    expect(
+      SoundCloudClient.normalizeProfile("http://127.0.0.1:8/x/y"),
+      "http://127.0.0.1:8/x",
+    );
     expect(SoundCloudClient.normalizeProfile(" "), "");
-    expect(SoundCloudClient.normalizeProfile("https://soundcloud.com"),
-        "https://soundcloud.com");
-    expect(SoundCloudClient.redirectUriText(1234),
-        "http://127.0.0.1:1234/callback");
+    expect(
+      SoundCloudClient.normalizeProfile("https://soundcloud.com"),
+      "https://soundcloud.com",
+    );
+    expect(
+      SoundCloudClient.redirectUriText(1234),
+      "http://127.0.0.1:1234/callback",
+    );
   });
 
   test("credentials round-trip, and a plain secret stays a secret", () {
@@ -161,7 +175,9 @@ void main() {
   test("a cancelled load stops before asking for a page", () async {
     fake.handlers["/users/soundcloud:users:9/tracks"] = (_) => (
       200,
-      {"collection": [_track(1)]},
+      {
+        "collection": [_track(1)],
+      },
     );
     var calls = 0;
     await client().tracks(
@@ -177,37 +193,39 @@ void main() {
     expect(await client().user(), "soundcloud:users:42");
   });
 
-  test("a signed-in client reads its own library and refreshes its token",
-      () async {
-    fake.handlers["/oauth/token"] = (_) => (
-      200,
-      {
-        "access_token": "fresh",
-        "refresh_token": "next",
-        "expires_in": 3600,
-      },
-    );
-    fake.handlers["/me"] = (_) => (200, {});
-    fake.handlers["/me/tracks"] = (_) => (200, [_track(1)]);
-    fake.handlers["/me/likes/tracks"] = (_) => (200, <Object>[]);
-    final c = client(
-      tokens: OAuthTokens(
-        accessToken: "old",
-        refreshToken: "r",
-        expires: DateTime.utc(2000),
-      ),
-    );
-    expect(c.signedIn, isTrue);
-    expect(c.tokensChanged, isFalse);
-    await c.check();
-    expect(c.tokensChanged, isTrue);
-    expect(c.tokens!.accessToken, "fresh");
-    expect(fake.authorizations.last, "OAuth fresh");
-    final got = <TrackTags>[];
-    await c.tracks(onPage: got.addAll, pathOf: (id) => id);
-    expect(got.single.path, "soundcloud:tracks:1");
-    expect(fake.paths, isNot(contains(startsWith("/resolve"))));
-  });
+  test(
+    "a signed-in client reads its own library and refreshes its token",
+    () async {
+      fake.handlers["/oauth/token"] = (_) => (
+        200,
+        {
+          "access_token": "fresh",
+          "refresh_token": "next",
+          "expires_in": 3600,
+        },
+      );
+      fake.handlers["/me"] = (_) => (200, {});
+      fake.handlers["/me/tracks"] = (_) => (200, [_track(1)]);
+      fake.handlers["/me/likes/tracks"] = (_) => (200, <Object>[]);
+      final c = client(
+        tokens: OAuthTokens(
+          accessToken: "old",
+          refreshToken: "r",
+          expires: DateTime.utc(2000),
+        ),
+      );
+      expect(c.signedIn, isTrue);
+      expect(c.tokensChanged, isFalse);
+      await c.check();
+      expect(c.tokensChanged, isTrue);
+      expect(c.tokens!.accessToken, "fresh");
+      expect(fake.authorizations.last, "OAuth fresh");
+      final got = <TrackTags>[];
+      await c.tracks(onPage: got.addAll, pathOf: (id) => id);
+      expect(got.single.path, "soundcloud:tracks:1");
+      expect(fake.paths, isNot(contains(startsWith("/resolve"))));
+    },
+  );
 
   test("the stream URL is the best one offered", () async {
     fake.handlers["/tracks/soundcloud:tracks:1/streams"] = (_) => (
@@ -233,7 +251,7 @@ void main() {
   });
 
   test("a redirect without a location is stopped", () async {
-    fake.handlers["/tracks/t/streams"] = (_) => (302, _Redirect(""));
+    fake.handlers["/tracks/t/streams"] = (_) => (302, const _Redirect(""));
     await expectLater(
       client().streamUrl("t"),
       throwsA(isA<SoundCloudException>()),
@@ -275,7 +293,7 @@ void main() {
         {"hls_aac_160_url": "https://s/1"},
       );
       final remote = SoundCloudRemote(
-        SourceConnection(id: "sc", server: "artist", user: "id"),
+        const SourceConnection(id: "sc", server: "artist", user: "id"),
         "secret-remote",
         apiBase: fake.address,
         authBase: fake.address,
@@ -283,7 +301,10 @@ void main() {
       await remote.check();
       final got = <TrackTags>[];
       await remote.load(got.addAll, () => false);
-      expect(got.single.path, SourceLocation.build("sc", "soundcloud:tracks:1"));
+      expect(
+        got.single.path,
+        SourceLocation.build("sc", "soundcloud:tracks:1"),
+      );
       await remote.loadVideos((_) => fail("no videos"), () => false);
       expect(remote.coverUrl("x"), isNull);
       expect(await remote.streamUrl("soundcloud:tracks:1"), "https://s/1");
@@ -306,14 +327,17 @@ void main() {
         ),
       ).encode();
       final remote = SoundCloudRemote(
-        SourceConnection(id: "sc", server: "artist", user: "id"),
+        const SourceConnection(id: "sc", server: "artist", user: "id"),
         saved,
         apiBase: fake.address,
         authBase: fake.address,
       );
       await remote.check();
       final password = remote.refreshedPassword!;
-      expect(SoundCloudCredentials.parse(password).tokens!.accessToken, "fresh");
+      expect(
+        SoundCloudCredentials.parse(password).tokens!.accessToken,
+        "fresh",
+      );
       remote.close();
     });
   });

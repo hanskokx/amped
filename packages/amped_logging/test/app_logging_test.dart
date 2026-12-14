@@ -1,5 +1,3 @@
-import "dart:ui";
-
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
