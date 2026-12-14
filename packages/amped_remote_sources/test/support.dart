@@ -100,7 +100,7 @@ class _PlexSignIn extends PlexSignIn {
 
 late _Credentials credentials;
 late LibrarySourceManager manager;
-Object? checkFailure;
+Exception? checkFailure;
 List<PlexUser> plexUsers = const [];
 late _PlexSignIn plexSignIn;
 String? searchBase;
