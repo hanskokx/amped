@@ -83,13 +83,28 @@ List<LibrarySourceSection> _serverSections(
   MobileShell shell,
   VoidCallback? onAddSource,
 ) {
+  final all = shell.sources.sections(
+    localLabel: shell.localizations.mlSourceLocal,
+    allLabel: shell.localizations.mlSourceAll,
+  );
+  // The phone has no Local group here, so the "All" music source leads the
+  // remote sources.
+  final allMusic = [
+    for (final section in all)
+      for (final source in section.sources)
+        if (source.id == LibrarySourceManager.allMusicSourceId) source,
+  ];
   final servers = [
-    for (final section in shell.sources.sections(
-      localLabel: shell.localizations.mlSourceLocal,
-      allLabel: shell.localizations.mlSourceAll,
-    ))
-      if (section.kind == LibrarySourceKind.remote ||
-          section.kind == LibrarySourceKind.podcasts ||
+    for (final section in all)
+      if (section.kind == LibrarySourceKind.remote)
+        LibrarySourceSection(
+          id: section.id,
+          kind: section.kind,
+          label: section.label,
+          actions: section.actions,
+          sources: [...allMusic, ...section.sources],
+        )
+      else if (section.kind == LibrarySourceKind.podcasts ||
           section.kind == LibrarySourceKind.audiobooks)
         section,
   ];
