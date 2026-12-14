@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
+  the song ticker and other text, in the skin's own text colors, instead of
+  blanks.
 - [mobile] The Playlists page of the Media Library keeps New, Save queue
   and Import as labeled buttons under the list of playlists. Enqueue and
   Play moved to the tracks of the picked playlist, in one row with Add

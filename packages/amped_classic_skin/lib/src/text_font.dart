@@ -105,6 +105,10 @@ class TextFont {
   /// skin's `text.bmp` when it has it, else from the extended sheet, else
   /// blank.
   void paintGlyph(Canvas canvas, String char, Rect dst, Paint paint) {
+    if (usesSystemFont(char)) {
+      _paintSystem(canvas, char, dst, paint);
+      return;
+    }
     final cell = _needsExtended(char) ? extendedGlyphCell(char) : null;
     if (cell != null) {
       drawSkinSprite(
@@ -117,6 +121,92 @@ class TextFont {
       return;
     }
     drawSkinSprite(canvas, image, glyphRect(char), dst, paint);
+  }
+
+  /// Whether [char] is drawn in the system's font: it has no cell in
+  /// `text.bmp` or the built-in sheet (runes, CJK, Arabic, Hebrew, Thai,
+  /// Indic...) and shows something.
+  static bool usesSystemFont(String char) {
+    if (char.isEmpty) return false;
+    final first = char.runes.first;
+    if (first < 0x80 || plainEquivalent(char) != null) return false;
+    if (_blankCodes.hasMatch(char)) return false;
+    return extendedGlyphCell(char) == null;
+  }
+
+  /// What shows nothing: spaces, controls and the zero-width characters.
+  static final RegExp _blankCodes = RegExp(
+    r"^[\s\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]+$",
+  );
+
+  /// How many 5 px cells [char] takes: two for a wide (Chinese, Japanese,
+  /// Korean) character in the system's font, else one.
+  static int cellsOf(String char) {
+    if (!usesSystemFont(char)) return 1;
+    final code = char.runes.first;
+    final wide =
+        (code >= 0x1100 && code <= 0x115F) ||
+        (code >= 0x2E80 && code <= 0xA4CF) ||
+        (code >= 0xAC00 && code <= 0xD7A3) ||
+        (code >= 0xF900 && code <= 0xFAFF) ||
+        (code >= 0xFE30 && code <= 0xFE6F) ||
+        (code >= 0xFF00 && code <= 0xFF60) ||
+        (code >= 0xFFE0 && code <= 0xFFE6) ||
+        (code >= 0x20000 && code <= 0x3FFFD);
+    return wide ? 2 : 1;
+  }
+
+  static final Map<String, TextPainter> _systemTexts = {};
+
+  /// [char] in the system's font as a white mask.
+  static TextPainter _systemText(String char) {
+    if (_systemTexts.length > 256) _systemTexts.clear();
+    return _systemTexts[char] ??= TextPainter(
+      text: TextSpan(
+        text: char,
+        style: const TextStyle(
+          fontSize: 7,
+          height: 1,
+          color: ui.Color(0xFFFFFFFF),
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+  }
+
+  /// Draws [char] in the system's font, in the skin's text color, centered in
+  /// as many cells as it takes.
+  void _paintSystem(Canvas canvas, String char, Rect dst, Paint paint) {
+    final cell = Rect.fromLTWH(
+      dst.left,
+      dst.top,
+      dst.width * cellsOf(char),
+      dst.height,
+    );
+    final glyph = _systemText(char);
+    canvas
+      ..save()
+      ..clipRect(cell)
+      ..saveLayer(cell, Paint());
+    glyph.paint(
+      canvas,
+      Offset(
+        cell.left + (cell.width - glyph.width) / 2,
+        cell.top + (cell.height - glyph.height) / 2,
+      ),
+    );
+    for (var y = 0; y < charHeight; y++) {
+      canvas.drawRect(
+        Rect.fromLTWH(cell.left, cell.top + y, cell.width, 1),
+        Paint()
+          ..color = palette.inkAt(y)
+          ..blendMode = BlendMode.srcIn
+          ..isAntiAlias = false,
+      );
+    }
+    canvas
+      ..restore()
+      ..restore();
   }
 
   /// Whether the skin's own cells don't draw [char] as it is.
@@ -262,7 +352,7 @@ class _SkinTextPainter extends CustomPainter {
         TextFont.charHeight,
       );
       font.paintGlyph(canvas, char, dst, paint);
-      x += TextFont.charWidth;
+      x += TextFont.charWidth * TextFont.cellsOf(char);
     }
     canvas.restore();
   }
