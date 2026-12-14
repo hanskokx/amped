@@ -23,7 +23,9 @@ list each, such as `[macos] [linux]`.
 - [all] Generate playlist is in the Media Library menu of tracks, albums and
   artists, on a long press, right click and with several selected. The result
   can be played, enqueued or saved as a playlist, and generated playlists now
-  count featured artists, nearby years and your play history.
+  count featured artists, nearby years and your play history. On Plex, similar
+  playlists use the server's own sonic similarity when it has analyzed the
+  music.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

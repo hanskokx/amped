@@ -41,7 +41,8 @@ abstract final class LibraryMenu {
   /// The playlist is built when an entry is chosen.
   static NativeMenuItem generateItem(
     AppLocalizations localizations, {
-    required List<String> Function(PlaylistCriterion criterion) generate,
+    required Future<List<String>> Function(PlaylistCriterion criterion)
+    generate,
     required Future<void> Function(List<String> paths, {required bool play})
     open,
     required Future<void> Function(List<String> paths) save,
@@ -59,17 +60,19 @@ abstract final class LibraryMenu {
           children: [
             NativeMenuItem(
               label: localizations.mlMenuPlay(2),
-              onSelected: () =>
-                  unawaited(open(generate(criterion), play: true)),
+              onSelected: () => unawaited(
+                generate(criterion).then((p) => open(p, play: true)),
+              ),
             ),
             NativeMenuItem(
               label: localizations.mlMenuEnqueue(2),
-              onSelected: () =>
-                  unawaited(open(generate(criterion), play: false)),
+              onSelected: () => unawaited(
+                generate(criterion).then((p) => open(p, play: false)),
+              ),
             ),
             NativeMenuItem(
               label: localizations.mlMenuNewPlaylist,
-              onSelected: () => unawaited(save(generate(criterion))),
+              onSelected: () => unawaited(generate(criterion).then(save)),
             ),
           ],
         ),
@@ -105,15 +108,20 @@ abstract final class LibraryMenu {
       if (!fromServer)
         generateItem(
           localizations,
-          generate: (criterion) => PlaylistGenerator.generate(
-            library: shell.library.tracks,
-            seeds: [
-              for (final track in shell.library.tracks)
-                if (paths.contains(track.path)) track,
-            ],
-            criterion: criterion,
-            playsOf: shell.playsOf,
-          ),
+          generate: (criterion) =>
+              ServerPlaylistBackend(
+                shell.sources.similarTo,
+                LocalPlaylistBackend(
+                  shell.library.tracks,
+                  playsOf: shell.playsOf,
+                ),
+              ).generate(
+                seeds: [
+                  for (final track in shell.library.tracks)
+                    if (paths.contains(track.path)) track,
+                ],
+                criterion: criterion,
+              ),
           open: (generated, {required play}) =>
               shell.openPaths(generated, play: play),
           save: (generated) => shell.addToSavedPlaylist(null, generated),

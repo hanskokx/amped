@@ -76,14 +76,15 @@ class MobileLibraryActions {
     shell.localizations,
     generate: (criterion) {
       final library = tracksNear(paths.first).toList();
-      return PlaylistGenerator.generate(
-        library: library,
+      return ServerPlaylistBackend(
+        shell.sources.similarTo,
+        LocalPlaylistBackend(library, playsOf: shell.playStats.playsOf),
+      ).generate(
         seeds: [
           for (final track in library)
             if (paths.contains(track.path)) track,
         ],
         criterion: criterion,
-        playsOf: shell.playStats.playsOf,
       );
     },
     open: (generated, {required play}) =>

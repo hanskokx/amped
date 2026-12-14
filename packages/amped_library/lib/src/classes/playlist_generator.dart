@@ -56,6 +56,43 @@ class LocalPlaylistBackend implements PlaylistBackend {
   );
 }
 
+/// A [PlaylistBackend] that asks the servers of the seeds which tracks sound
+/// like them ([similarTo]) for [PlaylistCriterion.similar], then fills the
+/// rest from [fallback]. Other criteria, and servers that can't say, go to
+/// [fallback] alone.
+class ServerPlaylistBackend implements PlaylistBackend {
+  const ServerPlaylistBackend(this.similarTo, this.fallback);
+
+  final Future<List<String>> Function(List<String> seeds, {int limit})
+  similarTo;
+  final PlaylistBackend fallback;
+
+  @override
+  Future<List<String>> generate({
+    required List<TrackTags> seeds,
+    required PlaylistCriterion criterion,
+    int limit = PlaylistGenerator.defaultLimit,
+  }) async {
+    final local = await fallback.generate(
+      seeds: seeds,
+      criterion: criterion,
+      limit: limit,
+    );
+    if (criterion != PlaylistCriterion.similar) return local;
+    List<String> remote;
+    try {
+      remote = await similarTo([for (final s in seeds) s.path], limit: limit);
+    } on Object {
+      return local;
+    }
+    return {
+      for (final seed in seeds) seed.path,
+      ...remote,
+      ...local,
+    }.take(max(limit, 0)).toList();
+  }
+}
+
 /// Builds playlists from the Media Library's tags and some seed tracks.
 class PlaylistGenerator {
   const PlaylistGenerator._();

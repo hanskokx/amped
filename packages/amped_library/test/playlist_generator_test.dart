@@ -104,4 +104,62 @@ void main() {
       ["a1", "a2"],
     );
   });
+
+  group("server backend", () {
+    final local = LocalPlaylistBackend(library, random: Random(1));
+
+    test(
+      "the server's similar tracks come after the seeds, then local",
+      () async {
+        final backend = ServerPlaylistBackend(
+          (seeds, {limit = 50}) async => ["srv1", "srv2"],
+          local,
+        );
+        expect(
+          await backend.generate(
+            seeds: [a1],
+            criterion: PlaylistCriterion.similar,
+          ),
+          ["a1", "srv1", "srv2", "a2", "c1", "b1"],
+        );
+      },
+    );
+
+    test("the limit counts them all", () async {
+      final backend = ServerPlaylistBackend(
+        (seeds, {limit = 50}) async => ["srv1", "srv2"],
+        local,
+      );
+      expect(
+        await backend.generate(
+          seeds: [a1],
+          criterion: PlaylistCriterion.similar,
+          limit: 2,
+        ),
+        ["a1", "srv1"],
+      );
+    });
+
+    test("a failing server or another criterion is local only", () async {
+      final failing = ServerPlaylistBackend(
+        (seeds, {limit = 50}) async => throw StateError("down"),
+        local,
+      );
+      expect(
+        await failing.generate(
+          seeds: [a1],
+          criterion: PlaylistCriterion.similar,
+        ),
+        ["a1", "a2", "c1", "b1"],
+      );
+      final never = ServerPlaylistBackend(
+        (seeds, {limit = 50}) async => fail("asked"),
+        local,
+      );
+      expect(
+        await never.generate(seeds: [a1], criterion: PlaylistCriterion.artist),
+        ["a1", "a2"],
+      );
+    });
+  });
 }
