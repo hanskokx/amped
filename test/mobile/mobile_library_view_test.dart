@@ -302,7 +302,6 @@ void main() {
     expect(find.text(text.mlTouchViewSort), findsOneWidget);
     expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
     expect(key("view-refresh"), findsNothing);
-    expect(key("view-sort-direction"), findsOneWidget);
   });
 
   testWidgets("a search survives the window changing size", (tester) async {
@@ -962,16 +961,16 @@ void main() {
     expect(shell.libraryViewSettings?.musicSortColumn, LibraryColumn.rating);
   });
 
-  testWidgets("the arrow beside Sort by reverses the sort", (tester) async {
+  testWidgets("tapping the sort in use reverses it", (tester) async {
     await pump(tester);
     await tap(tester, key("library-view"));
     await tap(tester, key("view-sort:${text.mlColumnRating}"));
     expect(shell.libraryViewSettings?.musicSortAscending, isFalse);
     await tap(tester, key("library-view"));
-    await tap(tester, key("view-sort-direction"));
+    await tap(tester, key("view-sort:${text.mlColumnRating}"));
     expect(shell.libraryViewSettings?.musicSortAscending, isTrue);
     // The sheet stays open, with the arrow turned round.
-    expect(key("view-sort-direction"), findsOneWidget);
+    expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
   });
 
   testWidgets("pulling the list down reads the source anew", (tester) async {

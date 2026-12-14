@@ -150,25 +150,14 @@ class ViewSpec {
                       layouts.forSheet(close),
                     ],
                     if (sortChoices.isNotEmpty) ...[
-                      SortHeading(
+                      SortRows(
                         colors: colors,
                         text: l.mlTouchViewSort,
+                        choices: sortChoices,
                         ascending: sortAscending,
                         onFlip: onFlipSort,
-                        ascendingLabel: l.mlTouchSortAscending,
-                        descendingLabel: l.mlTouchSortDescending,
+                        onPicked: close,
                       ),
-                      for (final choice in sortChoices)
-                        SheetRow(
-                          key: ValueKey("view-sort:${choice.label}"),
-                          colors: colors,
-                          label: choice.label,
-                          on: choice.checked,
-                          onTap: () {
-                            close();
-                            choice.onSelected?.call();
-                          },
-                        ),
                     ],
                     if (filters != null || toggles.isNotEmpty)
                       heading(l.mlTouchViewFilters),
@@ -229,75 +218,70 @@ class ViewToggle {
   final ValueChanged<bool> onChanged;
 }
 
-/// The Sort by heading, with the icon across from it that reverses the sort.
-class SortHeading extends StatefulWidget {
-  const SortHeading({
+/// The Sort by heading and its rows. The row of the sort in use ends in an
+/// arrow for the direction, and a tap on it reverses the sort.
+class SortRows extends StatefulWidget {
+  const SortRows({
     super.key,
     required this.colors,
     required this.text,
-    required this.ascendingLabel,
-    required this.descendingLabel,
+    required this.choices,
+    required this.onPicked,
     this.ascending,
     this.onFlip,
   });
 
   final PlEditConfig colors;
   final String text;
+  final List<NativeMenuItem> choices;
   final bool? ascending;
   final VoidCallback? onFlip;
 
-  /// What the icon is called while the sort is ascending (it reverses it) and
-  /// while it is descending.
-  final String ascendingLabel;
-  final String descendingLabel;
+  /// Called when another sort is picked, which ends the sheet's part.
+  final VoidCallback onPicked;
 
   @override
-  State<SortHeading> createState() => SortHeadingState();
+  State<SortRows> createState() => SortRowsState();
 }
 
-class SortHeadingState extends State<SortHeading> {
+class SortRowsState extends State<SortRows> {
   late bool? _ascending = widget.ascending;
 
   @override
   Widget build(BuildContext context) {
     final ascending = _ascending;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              widget.text,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(
+            widget.text,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
-          if (ascending != null && widget.onFlip != null)
-            Semantics(
-              button: true,
-              label: ascending ? widget.descendingLabel : widget.ascendingLabel,
-              child: GestureDetector(
-                key: const ValueKey("view-sort-direction"),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  widget.onFlip!();
-                  setState(() => _ascending = !ascending);
-                },
-                child: SizedBox.square(
-                  dimension: compactTarget,
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      ascending ? Icons.arrow_upward : Icons.arrow_downward,
-                      size: 22,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(height: 8),
-        ],
-      ),
+        ),
+        for (final choice in widget.choices)
+          SheetRow(
+            key: ValueKey("view-sort:${choice.label}"),
+            colors: widget.colors,
+            label: choice.label,
+            on: choice.checked,
+            icon: choice.checked && ascending != null
+                ? (ascending ? Icons.arrow_upward : Icons.arrow_downward)
+                : null,
+            onTap: () {
+              if (choice.checked &&
+                  ascending != null &&
+                  widget.onFlip != null) {
+                widget.onFlip!();
+                setState(() => _ascending = !ascending);
+              } else {
+                widget.onPicked();
+                choice.onSelected?.call();
+              }
+            },
+          ),
+      ],
     );
   }
 }
