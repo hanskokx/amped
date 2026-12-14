@@ -3140,6 +3140,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".';
 
   @override
+  String get mediaLibraryPrefsArticlesAtEnd => 'Show articles at the end';
+
+  @override
+  String get mediaLibraryPrefsArticlesAtEndHint =>
+      'Lists \"The XX\" as \"XX, The\" in the artist and album lists.';
+
+  @override
   String get mediaLibrarySortArticles => 'the, a, an';
 
   @override

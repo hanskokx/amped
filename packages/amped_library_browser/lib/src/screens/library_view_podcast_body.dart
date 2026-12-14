@@ -104,6 +104,10 @@ class PodcastRows {
         ? bookPanelSpecs(
             view.localizations,
             articles: articles,
+            display: nameDisplay(
+              articles,
+              atEnd: view.settings.articlesAtEnd,
+            ),
             BookStats.of(
               everything,
               host.picks.artists,

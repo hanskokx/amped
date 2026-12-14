@@ -404,11 +404,28 @@ void main() {
     });
   });
 
-  test("ignoreArticles is off by default and is saved", () async {
-    final store = MemoryKeyValueStore();
-    expect(LibraryViewSettings.load(store).ignoreArticles, isFalse);
-    await const LibraryViewSettings().copyWith(ignoreArticles: true).save(store);
-    expect(LibraryViewSettings.load(store).ignoreArticles, isTrue);
+  test(
+    "ignoreArticles is on by default, articlesAtEnd off, both saved",
+    () async {
+      final store = MemoryKeyValueStore();
+      final loaded = LibraryViewSettings.load(store);
+      expect(loaded.ignoreArticles, isTrue);
+      expect(loaded.articlesAtEnd, isFalse);
+      await const LibraryViewSettings()
+          .copyWith(ignoreArticles: false, articlesAtEnd: true)
+          .save(store);
+      final saved = LibraryViewSettings.load(store);
+      expect(saved.ignoreArticles, isFalse);
+      expect(saved.articlesAtEnd, isTrue);
+    },
+  );
+
+  test("nameDisplay moves the article only when asked", () {
+    final atEnd = nameDisplay(const ["the", "a", "an"], atEnd: true);
+    expect(atEnd("The XX"), "XX, The");
+    expect(atEnd("Mango"), "Mango");
+    expect(nameDisplay(const ["the"], atEnd: false)("The XX"), "The XX");
+    expect(nameDisplay(const [], atEnd: true)("The XX"), "The XX");
   });
 
   test("MusicStats merges artists that differ by capitalization", () {

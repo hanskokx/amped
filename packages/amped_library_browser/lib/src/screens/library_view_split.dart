@@ -260,7 +260,9 @@ List<PanelSpec> musicPanels(
   Map<String, int>? unwatchedShows,
   Map<String, int>? unwatchedSeasons,
   List<String> articles = const [],
+  String Function(String name)? display,
 }) {
+  final show = display ?? (String name) => name;
   // A right-click picks the row (when it is not picked) and opens the menu
   // for all it stands for.
   VoidCallback menu(
@@ -329,7 +331,7 @@ List<PanelSpec> musicPanels(
         ),
         for (final artist in listedArtists)
           SplitRow(
-            artist.name,
+            show(artist.name),
             [
               "${artist.albums}",
               unwatchedShows == null
@@ -367,7 +369,7 @@ List<PanelSpec> musicPanels(
         ),
         for (final album in listedAlbums)
           SplitRow(
-            album.name,
+            show(album.name),
             [
               "${album.year ?? ""}",
               unwatchedSeasons == null
@@ -582,7 +584,9 @@ List<PanelSpec> bookPanelSpecs(
   required void Function(String book, List<String> listed) onBook,
   required void Function(String panel, String name) onMenu,
   List<String> articles = const [],
+  String Function(String name)? display,
 }) {
+  final show = display ?? (String name) => name;
   VoidCallback menu(
     String panel,
     String name,
@@ -644,7 +648,7 @@ List<PanelSpec> bookPanelSpecs(
         ),
         for (final author in listedAuthors)
           SplitRow(
-            author.name,
+            show(author.name),
             ["${author.books}", "${author.parts}"],
             authors.contains(author.name),
             () => onAuthor(author.name, authorNames),
@@ -673,7 +677,7 @@ List<PanelSpec> bookPanelSpecs(
         ),
         for (final item in listedSeries)
           SplitRow(
-            item.name,
+            show(item.name),
             ["${item.books}"],
             series.contains(item.name),
             () => onSeries(item.name, seriesNames),
@@ -702,7 +706,7 @@ List<PanelSpec> bookPanelSpecs(
         ),
         for (final book in listedBooks)
           SplitRow(
-            book.name,
+            show(book.name),
             ["${book.year ?? ""}", "${book.parts}"],
             books.contains(book.name),
             () => onBook(book.name, bookNames),

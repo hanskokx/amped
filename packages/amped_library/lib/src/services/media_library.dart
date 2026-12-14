@@ -71,6 +71,18 @@ class MediaLibrary extends ArcaneService {
       a.length == b.length &&
       [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((e) => e);
 
+  /// [name] with a leading one of [articles] moved to the end, `The XX`
+  /// as `XX, The`; the article keeps its capitalization. Other names, and
+  /// a name that is only an article, are returned as they are.
+  static String displayName(String name, List<String> articles) {
+    final key = sortKey(name, articles);
+    final trimmed = name.trim();
+    if (key.length >= trimmed.length) return name;
+    final article = trimmed.substring(0, trimmed.length - key.length).trim();
+    final rest = trimmed.substring(article.length).trimLeft();
+    return "$rest, $article";
+  }
+
   /// The text [name] sorts by: lowercase, without a leading one of
   /// [articles] (`the xx` sorts as `xx`). A name that is only an article
   /// keeps it.

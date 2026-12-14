@@ -131,6 +131,16 @@ List<PreferenceGroup> mediaLibraryPreferences({
           value: current.ignoreArticles,
           onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
         ),
+        if (current.ignoreArticles)
+          PreferenceToggle(
+            id: "articlesAtEnd",
+            label: l.mediaLibraryPrefsArticlesAtEnd,
+            subtitle: l.mediaLibraryPrefsArticlesAtEndHint,
+            icon: Icons.swap_horiz,
+            indented: true,
+            value: current.articlesAtEnd,
+            onChanged: (on) => change((s) => s.copyWith(articlesAtEnd: on)),
+          ),
         PreferenceChoice<LibraryColumn?>(
           id: "musicSort",
           label: l.mediaLibraryPrefsSortBy,

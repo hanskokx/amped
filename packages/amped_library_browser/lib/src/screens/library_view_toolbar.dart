@@ -95,6 +95,15 @@ List<String> sortArticlesOf(AppLocalizations l, {required bool ignore}) =>
       ]
     : const [];
 
+/// How names are listed: with a leading article moved to the end when
+/// [atEnd] (and [articles] is not empty), else as they are.
+String Function(String name) nameDisplay(
+  List<String> articles, {
+  required bool atEnd,
+}) => atEnd && articles.isNotEmpty
+    ? (name) => MediaLibrary.displayName(name, articles)
+    : (name) => name;
+
 /// [items] ordered as [sort] says: by [name], or by one of the [numbers]
 /// (counts, a year) with the missing ones last either way, ties by name.
 List<T> sortedItems<T>(

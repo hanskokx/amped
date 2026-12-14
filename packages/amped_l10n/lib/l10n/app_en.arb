@@ -3631,6 +3631,14 @@
   "@mediaLibraryPrefsIgnoreArticlesHint": {
       "description": "Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match."
   },
+  "mediaLibraryPrefsArticlesAtEnd": "Show articles at the end",
+  "@mediaLibraryPrefsArticlesAtEnd": {
+      "description": "Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'."
+  },
+  "mediaLibraryPrefsArticlesAtEndHint": "Lists \"The XX\" as \"XX, The\" in the artist and album lists.",
+  "@mediaLibraryPrefsArticlesAtEndHint": {
+      "description": "Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language."
+  },
   "mediaLibrarySortArticles": "the, a, an",
   "@mediaLibrarySortArticles": {
       "description": "Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German."

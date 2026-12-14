@@ -685,6 +685,10 @@ class MusicPanes extends StatelessWidget {
     final layout = rows.layout;
     final isMovies = rows.isMovies;
     final video = rows.video;
+    final articles = sortArticlesOf(
+      view.localizations,
+      ignore: view.settings.ignoreArticles,
+    );
     final parseCollaborators =
         !video &&
         !isMovies &&
@@ -818,6 +822,10 @@ class MusicPanes extends StatelessWidget {
             onFocus: host.panels.focusOn,
             colors: colors,
             child: BrowserList(
+              display: nameDisplay(
+                articles,
+                atEnd: view.settings.articlesAtEnd,
+              ),
               controller: host.panels.scrollOf(
                 "browser",
               ),
@@ -988,6 +996,10 @@ class MusicPanes extends StatelessWidget {
         ? musicPanels(
             view.localizations,
             articles: articles,
+            display: nameDisplay(
+              articles,
+              atEnd: view.settings.articlesAtEnd,
+            ),
             MusicStats.of(
               everything,
               host.picks.artists,

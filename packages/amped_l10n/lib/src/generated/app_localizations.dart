@@ -5298,6 +5298,18 @@ abstract class AppLocalizations {
   /// **'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".'**
   String get mediaLibraryPrefsIgnoreArticlesHint;
 
+  /// Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'.
+  ///
+  /// In en, this message translates to:
+  /// **'Show articles at the end'**
+  String get mediaLibraryPrefsArticlesAtEnd;
+
+  /// Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists \"The XX\" as \"XX, The\" in the artist and album lists.'**
+  String get mediaLibraryPrefsArticlesAtEndHint;
+
   /// Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German.
   ///
   /// In en, this message translates to:

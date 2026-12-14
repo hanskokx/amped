@@ -324,6 +324,19 @@ void main() {
       expect(MediaLibrary.sortKey("The xx"), "the xx");
     });
 
+    test("displayName moves the article to the end", () {
+      const articles = ["the", "a", "an"];
+      expect(MediaLibrary.displayName("The XX", articles), "XX, The");
+      expect(MediaLibrary.displayName("the xx", articles), "xx, the");
+      expect(
+        MediaLibrary.displayName("A Tribe Called Quest", articles),
+        "Tribe Called Quest, A",
+      );
+      expect(MediaLibrary.displayName("Theory", articles), "Theory");
+      expect(MediaLibrary.displayName("The", articles), "The");
+      expect(MediaLibrary.displayName("The XX", const []), "The XX");
+    });
+
     test("sorts artists and tracks by the name without the article", () async {
       final library = await libraryOf([
         ...tracksBy("The Apple", 1),
