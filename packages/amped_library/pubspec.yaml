@@ -16,6 +16,8 @@ dependencies:
     path: ../amped_audiobookshelf
   amped_core:
     path: ../amped_core
+  amped_downloads:
+    path: ../amped_downloads
   amped_jellyfin:
     path: ../amped_jellyfin
   amped_l10n:

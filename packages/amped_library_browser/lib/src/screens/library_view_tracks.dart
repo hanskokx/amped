@@ -8,6 +8,7 @@ import "package:flutter/foundation.dart" show setEquals;
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../widgets/offline_badge.dart";
 import "../widgets/track_drag_out.dart";
 
 import "library_view_browser.dart";
@@ -873,14 +874,24 @@ class TrackItem extends StatelessWidget {
           softWrap: false,
           style: style,
         ),
-        LibraryColumn.title => Text(
-          track.title == null
-              ? label(track)
-              : NameDisplayScope.of(context, track.title),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
+        LibraryColumn.title => Row(
+          children: [
+            if (OfflineCopies.has(context, track.path)) ...[
+              OfflineBadge(color: color),
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: Text(
+                track.title == null
+                    ? label(track)
+                    : NameDisplayScope.of(context, track.title),
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ],
         ),
         LibraryColumn.published => Text(
           deviceDate(context, track.published, withTime: true),

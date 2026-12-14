@@ -375,6 +375,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           source: remote,
           loading: _sources.isLoading(remote.id),
           error: _sources.errorOf(remote.id),
+          cover: () => _sources.sourceCover(remote.id),
           onEdit: () => setState(() => _editing = remote),
         ),
     ];

@@ -5868,6 +5868,244 @@ abstract class AppLocalizations {
   /// **'Folders, servers and online accounts'**
   String get mobilePreferencesSourcesSummary;
 
+  /// Preferences > Remote sources > podcast: title of the group of offline download settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get sourceDownloadSettingsTitle;
+
+  /// Preferences > Remote sources > podcast: switch that downloads new episodes for offline listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically download new episodes'**
+  String get sourceAutoDownload;
+
+  /// Preferences > Remote sources > podcast: explains the automatic download switch.
+  ///
+  /// In en, this message translates to:
+  /// **'New episodes are saved on this device when the podcast is refreshed.'**
+  String get sourceAutoDownloadHint;
+
+  /// Preferences > Remote sources > podcast: switch that deletes a downloaded episode from the device once it counts as played.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete episodes once listened to'**
+  String get sourceDeleteListened;
+
+  /// Preferences > Remote sources > podcast: explains the switch that deletes listened episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves space. Episodes count as listened as set under Playback; they can be downloaded again.'**
+  String get sourceDeleteListenedHint;
+
+  /// Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes to keep'**
+  String get sourceKeepEpisodes;
+
+  /// Preferences > Remote sources > podcast: choice that never deletes automatically downloaded episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep all'**
+  String get sourceKeepAllEpisodes;
+
+  /// Media Library context menu entry that saves the selected remote items for offline listening. {count} is how many items will be downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Download} other{Download {count} items}}'**
+  String mlMenuDownload(int count);
+
+  /// Media Library context menu entry that saves the selected remote items for offline listening, with the space they will take. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Download ({size})} other{Download {count} items ({size})}}'**
+  String mlMenuDownloadSized(int count, String size);
+
+  /// Media Library context menu entry that deletes the offline copies of the selected items.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove download'**
+  String get mlMenuRemoveDownload;
+
+  /// Title of the screen that lists the items saved for offline listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// Shown on the downloads screen when no item is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is downloaded.'**
+  String get downloadsEmpty;
+
+  /// Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {size}'**
+  String downloadsTotal(String size);
+
+  /// Downloads screen: tooltip of the button that deletes one download.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get downloadsDelete;
+
+  /// Downloads screen: tooltip of the button that tries a failed download again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get downloadsRetry;
+
+  /// Downloads screen: tooltip of the button that cancels a download in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get downloadsCancel;
+
+  /// Downloads screen: status of a download that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get downloadsFailed;
+
+  /// Downloads screen: status of a download that waits for its turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get downloadsQueued;
+
+  /// Tooltip of the badge on an item that has a copy on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Available offline'**
+  String get downloadedBadge;
+
+  /// Preferences > Remote sources > podcast: choice of how many episodes to keep.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Newest episode} other{Newest {count} episodes}}'**
+  String sourceKeepEpisodesCount(int count);
+
+  /// Preferences > Downloads: a line under the page's header, and the subtitle of the link to the downloads on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs and episodes saved on this device for offline listening.'**
+  String get downloadsHint;
+
+  /// Preferences > Remote sources: asks before removing a podcast, which has no sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String libraryRemovePodcastConfirm(String name);
+
+  /// Preferences > Remote sources: asks before removing a podcast that has downloaded episodes. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}? Its {count, plural, =1{downloaded episode} other{{count} downloaded episodes}} ({size}) will be deleted too.'**
+  String libraryRemovePodcastDownloadsConfirm(
+    String name,
+    int count,
+    String size,
+  );
+
+  /// Podcast settings > Downloads: how many episodes are saved on this device and the space they use. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode downloaded} other{{count} episodes downloaded}}, using {size}.'**
+  String sourceDownloadsUsage(int count, String size);
+
+  /// Podcast settings > Downloads: button that deletes the podcast's downloaded episodes from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete downloaded episodes'**
+  String get sourceDeleteDownloads;
+
+  /// Podcast settings > Downloads: asks before deleting the downloaded episodes. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.'**
+  String sourceDeleteDownloadsConfirm(int count, String size);
+
+  /// Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used · {free} free'**
+  String downloadsStorage(String used, String free);
+
+  /// Downloads screen: header of the downloaded podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get downloadsSectionPodcasts;
+
+  /// Downloads screen: header of the downloaded songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get downloadsSectionMusic;
+
+  /// Downloads screen: how many downloads a section or a podcast holds and the space they use. {size} looks like 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}} · {size}'**
+  String downloadsSectionSummary(int count, String size);
+
+  /// Downloads screen: title while picking downloads to delete. {count} is how many are picked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String downloadsSelected(int count);
+
+  /// Downloads screen: picks every download.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get downloadsSelectAll;
+
+  /// Downloads screen: picks the downloaded episodes that were listened to.
+  ///
+  /// In en, this message translates to:
+  /// **'Select listened'**
+  String get downloadsSelectListened;
+
+  /// Downloads screen: button that deletes the picked downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get downloadsDeleteSelected;
+
+  /// Downloads screen: how much of a downloaded episode was played.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% listened'**
+  String downloadsListenedPercent(int percent);
+
+  /// Downloads screen: a downloaded episode that was played to the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened'**
+  String get downloadsListened;
+
+  /// Preferences > Downloads (phone): the row that opens the downloads, with how many there are and the space they use.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing saved yet} =1{1 item, {size}} other{{count} items, {size}}}'**
+  String downloadsManageSummary(int count, String size);
+
+  /// Preferences > Downloads (phone): header of the group that holds the link to the downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline'**
+  String get downloadsGroupTitle;
+
+  /// Preferences > Downloads (phone): the row that opens the list of downloaded songs and episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage downloads'**
+  String get downloadsManage;
+
   /// Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows.
   ///
   /// In en, this message translates to:

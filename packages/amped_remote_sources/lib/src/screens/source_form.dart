@@ -15,7 +15,7 @@ import "package:material_ui/material_ui.dart";
 import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
 import "../widgets/preferences_subpage_header.dart";
-import "../widgets/remove_source_button.dart";
+import "../widgets/source_cover.dart";
 import "../widgets/source_panel.dart";
 
 /// The form that adds a remote source, or edits one. The server is contacted
@@ -319,37 +319,35 @@ class _SourceFormState extends State<SourceForm> {
                       widget.type.title(localizations),
                     )
                   : localizations.libraryEditSourceTitle(editing.name),
-              leading: SourceTypeIcon(widget.type),
+              leading: SourceCover(
+                type: widget.type,
+                cover: editing == null
+                    ? null
+                    : () => widget.sources.sourceCover(editing.id),
+              ),
               showBack: widget.showBack,
               onBack: _busy ? null : widget.onBack ?? widget.onDone,
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: ContentWidth(
-                maxWidth: _width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_soundCloud) ..._soundCloudIntro(context),
-                    if (_plex) ..._plexSignInSection(context),
-                    if (_podcast && editing == null) ..._podcastSearch(context),
-                    ..._fields(context),
-                    _gap,
-                    _options(context),
-                    if (editing != null) ...[
-                      const SizedBox(height: 24),
-                      RemoveSourceButton(
-                        confirmation: localizations.libraryRemoveConfirm(
-                          editing.name,
-                        ),
-                        onRemove: () {
-                          _bloc.add(RemoteSourceFormRemoved(editing.id));
-                        },
-                      ),
+            child: _faded(
+              context,
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: ContentWidth(
+                  maxWidth: _width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_soundCloud) ..._soundCloudIntro(context),
+                      if (_plex) ..._plexSignInSection(context),
+                      if (_podcast && editing == null)
+                        ..._podcastSearch(context),
+                      ..._fields(context),
+                      _gap,
+                      _options(context),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -358,6 +356,65 @@ class _SourceFormState extends State<SourceForm> {
           ContentWidth(maxWidth: _width, child: _footer(context)),
         ],
       ),
+    );
+  }
+
+  /// What is downloaded for the podcast [id], with a way to delete it.
+  Widget _downloadedEpisodes(BuildContext context, String id) {
+    final localizations = AppLocalizations.of(context);
+    final service = widget.sources.downloads;
+    if (service == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        final used = widget.sources.downloadsOf(id);
+        if (used.count == 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.sourceDownloadsUsage(
+                  used.count,
+                  formatBytes(used.bytes),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: Text(localizations.sourceDeleteDownloads),
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      content: Text(
+                        localizations.sourceDeleteDownloadsConfirm(
+                          used.count,
+                          formatBytes(used.bytes),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: Text(localizations.cancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: Text(localizations.sourceDeleteDownloads),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed ?? false) {
+                    await widget.sources.removeSourceDownloads(id);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -759,6 +816,7 @@ class _SourceFormState extends State<SourceForm> {
       settings: _settings,
       part: part,
       episodes: episodes,
+      rss: _podcast,
       onChanged: (settings) => setState(() => _settings = settings),
     );
     // Closed until asked for: it rarely needs changing.
@@ -798,16 +856,97 @@ class _SourceFormState extends State<SourceForm> {
         ),
       ),
     );
+    Widget downloads() => SourcePanel(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.download_for_offline_outlined),
+                const SizedBox(width: 16),
+                Text(
+                  localizations.sourceDownloadSettingsTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            section(SourceSettingsPart.downloads),
+            if (widget.editing case final editing?)
+              _downloadedEpisodes(context, editing.id),
+          ],
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         refresh(),
         if (episodes) ...[_gap, playback()],
+        if (_podcast) ...[_gap, downloads()],
       ],
     );
   }
 
   /// Cancel and save, always in view, with why saving failed.
+  /// [scroll] with its top and bottom edges fading into the background, not
+  /// cut off hard under the header and above the buttons.
+  Widget _faded(BuildContext context, Widget scroll) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    Widget edge({required bool top}) => Positioned(
+      left: 0,
+      right: 0,
+      top: top ? 0 : null,
+      bottom: top ? null : 0,
+      height: 16,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+              end: top ? Alignment.bottomCenter : Alignment.topCenter,
+              colors: [background, background.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(children: [scroll, edge(top: true), edge(top: false)]);
+  }
+
+  /// Asks before removing [editing], and removes it once confirmed.
+  Future<void> _remove(RemoteSourceConfig editing) async {
+    final localizations = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = removeConfirmation(localizations, widget.sources, editing);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            key: const Key("source-remove-confirm"),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(localizations.libraryRemoveSource),
+          ),
+        ],
+      ),
+    );
+    if ((confirmed ?? false) && mounted) {
+      _bloc.add(RemoteSourceFormRemoved(editing.id));
+    }
+  }
+
   Widget _footer(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -834,8 +973,16 @@ class _SourceFormState extends State<SourceForm> {
             const SizedBox(height: 8),
           ],
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              if (widget.editing case final editing?)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  onPressed: _busy ? null : () => unawaited(_remove(editing)),
+                  child: Text(localizations.libraryRemoveSource),
+                ),
+              const Spacer(),
               TextButton(
                 onPressed: _busy ? null : widget.onDone,
                 child: Text(localizations.cancel),
@@ -889,6 +1036,9 @@ enum SourceSettingsPart {
 
   /// When an episode counts as played.
   playback,
+
+  /// Whether new episodes are downloaded, and how many are kept.
+  downloads,
 }
 
 /// The settings of a source that are not about signing in: whether and how
@@ -900,11 +1050,15 @@ class SourceSettingsSection extends StatelessWidget {
     required this.part,
     required this.onChanged,
     this.episodes = false,
+    this.rss = false,
     super.key,
   });
 
   /// Whether the source has episodes, whose new ones are announced.
   final bool episodes;
+
+  /// Whether the source is a podcast of an RSS feed (or found on iTunes).
+  final bool rss;
 
   final SourceSettings settings;
 
@@ -1072,6 +1226,52 @@ class SourceSettingsSection extends StatelessWidget {
         ],
       );
     }
+    if (part == SourceSettingsPart.downloads) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.autoDownload,
+            title: Text(localizations.sourceAutoDownload),
+            subtitle: Text(localizations.sourceAutoDownloadHint),
+            onChanged: (value) =>
+                onChanged(settings.copyWith(autoDownload: value)),
+          ),
+          if (settings.autoDownload)
+            dropdown<int>(
+              label: localizations.sourceKeepEpisodes,
+              icon: Icons.auto_delete_outlined,
+              value: settings.keepEpisodes,
+              onPicked: (value) =>
+                  onChanged(settings.copyWith(keepEpisodes: value)),
+              items: [
+                for (final count in choices<int>(
+                  SourceSettings.keepChoices.where((c) => c != 0).toList(),
+                  settings.keepEpisodes,
+                ).where((c) => c != 0))
+                  DropdownMenuItem(
+                    value: count,
+                    child: Text(localizations.sourceKeepEpisodesCount(count)),
+                  ),
+                DropdownMenuItem(
+                  value: SourceSettings.keepAllEpisodes,
+                  child: Text(localizations.sourceKeepAllEpisodes),
+                ),
+              ],
+            ),
+          if (rss)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: settings.deleteListened,
+              title: Text(localizations.sourceDeleteListened),
+              subtitle: Text(localizations.sourceDeleteListenedHint),
+              onChanged: (value) =>
+                  onChanged(settings.copyWith(deleteListened: value)),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1133,4 +1333,25 @@ class SourceSettingsSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// What is asked before removing [source]. A podcast has no sign-in to forget,
+/// but it may have downloaded episodes that go with it.
+String removeConfirmation(
+  AppLocalizations localizations,
+  LibrarySourceManager sources,
+  RemoteSourceConfig source,
+) {
+  if (source.type != RemoteSourceType.podcast) {
+    return localizations.libraryRemoveConfirm(source.name);
+  }
+  final used = sources.downloadsOf(source.id);
+  if (used.count == 0) {
+    return localizations.libraryRemovePodcastConfirm(source.name);
+  }
+  return localizations.libraryRemovePodcastDownloadsConfirm(
+    source.name,
+    used.count,
+    formatBytes(used.bytes),
+  );
 }

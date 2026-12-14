@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -10,7 +11,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show mediaSourcesPreferences;
+    show DownloadsPage, mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -100,6 +101,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
+
+  /// The offline copies of remote items.
+  late final DownloadManager? downloads =
+      injector.isRegistered<DownloadManager>()
+      ? injector<DownloadManager>()
+      : null;
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
@@ -737,6 +744,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   static bool _isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= MobilePreferencesPage.wideWidth;
+
+  /// Opens the downloads: what is saved for offline listening.
+  void showDownloads() => _push(
+    (context) => Scaffold(
+      appBar: AppBar(title: Text(localizations.downloadsTitle)),
+      body: DownloadsPage(
+        downloads: downloads!,
+        artwork: sources.artwork,
+        listened: (location) => sources.tagsOf(location)?.progress,
+      ),
+    ),
+  );
 
   void showSkins() => navigator.open(AppDestination.skins);
 

@@ -3508,6 +3508,205 @@ class AppLocalizationsEn extends AppLocalizations {
       'Folders, servers and online accounts';
 
   @override
+  String get sourceDownloadSettingsTitle => 'Downloads';
+
+  @override
+  String get sourceAutoDownload => 'Automatically download new episodes';
+
+  @override
+  String get sourceAutoDownloadHint =>
+      'New episodes are saved on this device when the podcast is refreshed.';
+
+  @override
+  String get sourceDeleteListened => 'Delete episodes once listened to';
+
+  @override
+  String get sourceDeleteListenedHint =>
+      'Saves space. Episodes count as listened as set under Playback; they can be downloaded again.';
+
+  @override
+  String get sourceKeepEpisodes => 'Episodes to keep';
+
+  @override
+  String get sourceKeepAllEpisodes => 'Keep all';
+
+  @override
+  String mlMenuDownload(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Download $count items',
+      one: 'Download',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mlMenuDownloadSized(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Download $count items ($size)',
+      one: 'Download ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mlMenuRemoveDownload => 'Remove download';
+
+  @override
+  String get downloadsTitle => 'Downloads';
+
+  @override
+  String get downloadsEmpty => 'Nothing is downloaded.';
+
+  @override
+  String downloadsTotal(String size) {
+    return 'Using $size';
+  }
+
+  @override
+  String get downloadsDelete => 'Delete';
+
+  @override
+  String get downloadsRetry => 'Retry';
+
+  @override
+  String get downloadsCancel => 'Cancel';
+
+  @override
+  String get downloadsFailed => 'Failed';
+
+  @override
+  String get downloadsQueued => 'Waiting';
+
+  @override
+  String get downloadedBadge => 'Available offline';
+
+  @override
+  String sourceKeepEpisodesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Newest $count episodes',
+      one: 'Newest episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadsHint =>
+      'Songs and episodes saved on this device for offline listening.';
+
+  @override
+  String libraryRemovePodcastConfirm(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String libraryRemovePodcastDownloadsConfirm(
+    String name,
+    int count,
+    String size,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count downloaded episodes',
+      one: 'downloaded episode',
+    );
+    return 'Remove $name? Its $_temp0 ($size) will be deleted too.';
+  }
+
+  @override
+  String sourceDownloadsUsage(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes downloaded',
+      one: '1 episode downloaded',
+    );
+    return '$_temp0, using $size.';
+  }
+
+  @override
+  String get sourceDeleteDownloads => 'Delete downloaded episodes';
+
+  @override
+  String sourceDeleteDownloadsConfirm(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'all $count downloaded episodes',
+      one: 'the downloaded episode',
+    );
+    return 'Delete $_temp0 and free $size? The podcast stays subscribed.';
+  }
+
+  @override
+  String downloadsStorage(String used, String free) {
+    return '$used used · $free free';
+  }
+
+  @override
+  String get downloadsSectionPodcasts => 'Podcasts';
+
+  @override
+  String get downloadsSectionMusic => 'Music';
+
+  @override
+  String downloadsSectionSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String downloadsSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get downloadsSelectAll => 'Select all';
+
+  @override
+  String get downloadsSelectListened => 'Select listened';
+
+  @override
+  String get downloadsDeleteSelected => 'Delete selected';
+
+  @override
+  String downloadsListenedPercent(int percent) {
+    return '$percent% listened';
+  }
+
+  @override
+  String get downloadsListened => 'Listened';
+
+  @override
+  String downloadsManageSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items, $size',
+      one: '1 item, $size',
+      zero: 'Nothing saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadsGroupTitle => 'Saved offline';
+
+  @override
+  String get downloadsManage => 'Manage downloads';
+
+  @override
   String get fileInfoSource => 'Source';
 
   @override

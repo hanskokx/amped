@@ -164,6 +164,7 @@ class MobileLibraryActions {
             ),
         ],
       ),
+      ...LibraryMenu.downloadItems(shell.sources, text, paths),
       if (podcasts) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(

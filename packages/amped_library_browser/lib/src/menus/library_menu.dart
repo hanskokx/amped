@@ -144,6 +144,7 @@ abstract final class LibraryMenu {
             ),
         ],
       ),
+      ...downloadItems(shell.sources, localizations, paths),
       if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
@@ -209,6 +210,53 @@ abstract final class LibraryMenu {
         ),
       ],
     ];
+  }
+
+  /// The entries that download the items at [paths] or delete their offline
+  /// copies, with a separator before them; none when they can't be downloaded
+  /// (local files, or no downloads in this build).
+  static List<NativeMenuItem> downloadItems(
+    LibrarySourceManager sources,
+    AppLocalizations localizations,
+    List<String> paths,
+  ) {
+    if (paths.isEmpty || !paths.every(sources.canDownload)) return const [];
+    return [
+      const NativeMenuItem.separator(),
+      if (!paths.every(sources.isDownloaded))
+        _downloadItem(sources, localizations, paths),
+      if (paths.any(sources.isDownloaded))
+        NativeMenuItem(
+          label: localizations.mlMenuRemoveDownload,
+          onSelected: () => unawaited(
+            sources.removeDownloads(paths.where(sources.isDownloaded)),
+          ),
+        ),
+    ];
+  }
+
+  /// The entry that downloads the items among [paths] that aren't yet, named
+  /// with how many there are and, when the sources know all their sizes, the
+  /// space they will take.
+  static NativeMenuItem _downloadItem(
+    LibrarySourceManager sources,
+    AppLocalizations localizations,
+    List<String> paths,
+  ) {
+    final wanted = [
+      for (final path in paths)
+        if (!sources.isDownloaded(path)) path,
+    ];
+    final size = sources.downloadSizeOf(wanted);
+    return NativeMenuItem(
+      label: size.unknown == 0 && size.bytes > 0
+          ? localizations.mlMenuDownloadSized(
+              wanted.length,
+              formatBytes(size.bytes),
+            )
+          : localizations.mlMenuDownload(wanted.length),
+      onSelected: () => unawaited(sources.download(wanted)),
+    );
   }
 
   /// The context menu of a saved playlist in the Media Library's tree.

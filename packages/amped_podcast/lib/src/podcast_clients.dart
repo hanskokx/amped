@@ -34,6 +34,7 @@ class PodcastEpisode {
     this.number,
     this.progress,
     this.description,
+    this.size,
   });
 
   /// Names the episode within its source.
@@ -51,6 +52,9 @@ class PodcastEpisode {
   /// What the episode is about, as plain text.
   final String? description;
 
+  /// The size of the audio file in bytes, when the feed says.
+  final int? size;
+
   /// A copy with a different [number].
   PodcastEpisode numbered(int number) => PodcastEpisode(
     id: id,
@@ -62,6 +66,7 @@ class PodcastEpisode {
     number: number,
     progress: progress,
     description: description,
+    size: size,
   );
 }
 
@@ -125,6 +130,7 @@ class Podcast {
         progress: episode.progress,
         description: episode.description,
         showDescription: description,
+        size: episode.size,
       ),
   ];
 }
@@ -282,6 +288,7 @@ class RssClient {
           duration: parseDuration(text(item, "itunes:duration")),
           image: image(item),
           number: items.length - i,
+          size: int.tryParse(enclosure?.getAttribute("length") ?? ""),
           description: plainText(
             text(item, "content:encoded") ??
                 text(item, "description") ??

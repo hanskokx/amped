@@ -16,6 +16,34 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Songs and podcast episodes from remote sources can be downloaded for
+  offline listening, one at a time or several at once, from the Media Library
+  menu (right-click or long press). Downloaded items show a mark and play from
+  the saved copy. Preferences > Media Library > Downloads lists them with the
+  space they use and deletes them.
+- [all] The Downloads screen shows the space the downloads use next to the
+  space left, with a bar. Songs and episodes are listed apart, with cover art
+  and, for episodes, how much was listened to (green once finished); a long
+  list is grouped by podcast or album. Swipe an item away to delete it, or
+  long-press to pick several (all, or only the listened ones) and delete the
+  selection. On a phone, Preferences links to it with one row instead of two.
+- [all] The Download entry of the Media Library menu says how many items it
+  downloads and, when the source knows their sizes, how much space they take.
+  The downloaded mark in a phone's rows sits above the length.
+- [all] A podcast's own cover shows next to its name in its source settings and
+  in the list of sources.
+- [all] Podcasts can download new episodes automatically and keep only the
+  newest ones you choose. The setting is in the podcast's source settings,
+  including when you add the podcast. There you can also delete a podcast's
+  downloaded episodes, with how many there are and the space they use, and
+  removing a podcast says what goes with it. It no longer talks about a saved
+  sign-in, which podcasts don't have.
+- [all] Podcasts added by RSS or iTunes can delete an episode's download once
+  it counts as listened to, once it has stopped playing: every deleted download
+  waits in a queue if its file is playing, and the queue also runs at the next
+  start. It is off unless you turn it on in the podcast's
+  source settings. The source settings fade at the top and bottom instead of
+  cutting off against the header.
 - [all] A Plex source that presents as a Home user shows their name on its
   card in Media sources.
 - [all] You can change the Plex Home user of a saved source from its edit

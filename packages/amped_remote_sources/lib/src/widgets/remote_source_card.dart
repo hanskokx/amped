@@ -1,9 +1,12 @@
+import "dart:typed_data";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
+import "source_cover.dart";
 import "source_panel.dart";
 
 /// An added source: what and where it is, and how loading it went. Pressing
@@ -14,6 +17,7 @@ class RemoteSourceCard extends StatelessWidget {
     required this.onEdit,
     this.loading = false,
     this.error,
+    this.cover,
     super.key,
   });
 
@@ -25,6 +29,9 @@ class RemoteSourceCard extends StatelessWidget {
 
   /// Why they couldn't be loaded, or null.
   final SourceFailure? error;
+
+  /// The show's cover, for a podcast.
+  final Future<Uint8List?> Function()? cover;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +58,7 @@ class RemoteSourceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                SourceTypeIcon(source.type),
+                SourceCover(type: source.type, cover: cover),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

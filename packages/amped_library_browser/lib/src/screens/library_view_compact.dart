@@ -17,6 +17,7 @@ import "package:window_dock/window_dock.dart";
 
 import "../widgets/cover_grid.dart";
 import "../widgets/description_text.dart";
+import "../widgets/offline_badge.dart";
 
 import "library_view.dart";
 import "library_view_chrome.dart";
@@ -826,19 +827,30 @@ class CompactTrackRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          track.title == null
-                              ? TrackItem.label(track)
-                              : NameDisplayScope.of(context, track.title),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                track.title == null
+                                    ? TrackItem.label(track)
+                                    : NameDisplayScope.of(context, track.title),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                            // Right above the length on the line below.
+                            if (OfflineCopies.has(context, track.path)) ...[
+                              const SizedBox(width: 8),
+                              OfflineBadge(color: color),
+                            ],
+                          ],
                         ),
                         if (subtitle.text.isNotEmpty ||
                             subtitle.length.isNotEmpty)

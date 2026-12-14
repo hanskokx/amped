@@ -3,6 +3,8 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show removeConfirmation;
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -347,7 +349,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         label: text.libraryRemoveSource,
         onSelected: () => unawaited(
           _confirmRemove(
-            text.libraryRemoveConfirm(server.name),
+            removeConfirmation(text, shell.sources, server),
             () => shell.sources.remove(server.id),
           ),
         ),
@@ -523,12 +525,19 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           const LinearProgressIndicator(minHeight: 2),
         Expanded(
           // Android's folders say which of them can't be reached now.
-          child: music is FolderMusic
-              ? OfflineFolders(
-                  notifier: music.watched,
-                  child: _view(settings, sections, colors),
-                )
-              : _view(settings, sections, colors),
+          child: OfflineCopies(
+            notifier: Listenable.merge([
+              shell.sources,
+              ?shell.sources.downloads,
+            ]),
+            isDownloaded: shell.sources.isDownloaded,
+            child: music is FolderMusic
+                ? OfflineFolders(
+                    notifier: music.watched,
+                    child: _view(settings, sections, colors),
+                  )
+                : _view(settings, sections, colors),
+          ),
         ),
       ],
     );

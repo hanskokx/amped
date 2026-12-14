@@ -4061,6 +4061,175 @@
   "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
   "@mobilePreferencesSourcesSummary": {
     "description": "One line under Media Sources in the phone Preferences section menu."
+  },
+  "sourceDownloadSettingsTitle": "Downloads",
+  "@sourceDownloadSettingsTitle": {
+    "description": "Preferences > Remote sources > podcast: title of the group of offline download settings."
+  },
+  "sourceAutoDownload": "Automatically download new episodes",
+  "@sourceAutoDownload": {
+    "description": "Preferences > Remote sources > podcast: switch that downloads new episodes for offline listening."
+  },
+  "sourceAutoDownloadHint": "New episodes are saved on this device when the podcast is refreshed.",
+  "@sourceAutoDownloadHint": {
+    "description": "Preferences > Remote sources > podcast: explains the automatic download switch."
+  },
+  "sourceDeleteListened": "Delete episodes once listened to",
+  "@sourceDeleteListened": {
+    "description": "Preferences > Remote sources > podcast: switch that deletes a downloaded episode from the device once it counts as played."
+  },
+  "sourceDeleteListenedHint": "Saves space. Episodes count as listened as set under Playback; they can be downloaded again.",
+  "@sourceDeleteListenedHint": {
+    "description": "Preferences > Remote sources > podcast: explains the switch that deletes listened episodes."
+  },
+  "sourceKeepEpisodes": "Episodes to keep",
+  "@sourceKeepEpisodes": {
+    "description": "Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk."
+  },
+  "sourceKeepAllEpisodes": "Keep all",
+  "@sourceKeepAllEpisodes": {
+    "description": "Preferences > Remote sources > podcast: choice that never deletes automatically downloaded episodes."
+  },
+  "mlMenuDownload": "{count, plural, =1{Download} other{Download {count} items}}",
+  "@mlMenuDownload": {
+    "description": "Media Library context menu entry that saves the selected remote items for offline listening. {count} is how many items will be downloaded.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "mlMenuDownloadSized": "{count, plural, =1{Download ({size})} other{Download {count} items ({size})}}",
+  "@mlMenuDownloadSized": {
+    "description": "Media Library context menu entry that saves the selected remote items for offline listening, with the space they will take. {size} is a size such as 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "mlMenuRemoveDownload": "Remove download",
+  "@mlMenuRemoveDownload": {
+    "description": "Media Library context menu entry that deletes the offline copies of the selected items."
+  },
+  "downloadsTitle": "Downloads",
+  "@downloadsTitle": {
+    "description": "Title of the screen that lists the items saved for offline listening."
+  },
+  "downloadsEmpty": "Nothing is downloaded.",
+  "@downloadsEmpty": {
+    "description": "Shown on the downloads screen when no item is downloaded."
+  },
+  "downloadsTotal": "Using {size}",
+  "@downloadsTotal": {
+    "description": "Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.",
+    "placeholders": {"size": {"type": "String"}}
+  },
+  "downloadsDelete": "Delete",
+  "@downloadsDelete": {
+    "description": "Downloads screen: tooltip of the button that deletes one download."
+  },
+  "downloadsRetry": "Retry",
+  "@downloadsRetry": {
+    "description": "Downloads screen: tooltip of the button that tries a failed download again."
+  },
+  "downloadsCancel": "Cancel",
+  "@downloadsCancel": {
+    "description": "Downloads screen: tooltip of the button that cancels a download in progress."
+  },
+  "downloadsFailed": "Failed",
+  "@downloadsFailed": {
+    "description": "Downloads screen: status of a download that failed."
+  },
+  "downloadsQueued": "Waiting",
+  "@downloadsQueued": {
+    "description": "Downloads screen: status of a download that waits for its turn."
+  },
+  "downloadedBadge": "Available offline",
+  "@downloadedBadge": {
+    "description": "Tooltip of the badge on an item that has a copy on this device."
+  },
+  "sourceKeepEpisodesCount": "{count, plural, =1{Newest episode} other{Newest {count} episodes}}",
+  "@sourceKeepEpisodesCount": {
+    "description": "Preferences > Remote sources > podcast: choice of how many episodes to keep.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "downloadsHint": "Songs and episodes saved on this device for offline listening.",
+  "@downloadsHint": {
+    "description": "Preferences > Downloads: a line under the page's header, and the subtitle of the link to the downloads on a phone."
+  },
+  "libraryRemovePodcastConfirm": "Remove {name}?",
+  "@libraryRemovePodcastConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast, which has no sign-in.",
+    "placeholders": {"name": {"type": "String", "example": "Sample Show"}}
+  },
+  "libraryRemovePodcastDownloadsConfirm": "Remove {name}? Its {count, plural, =1{downloaded episode} other{{count} downloaded episodes}} ({size}) will be deleted too.",
+  "@libraryRemovePodcastDownloadsConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast that has downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {"name": {"type": "String", "example": "Sample Show"}, "count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "sourceDownloadsUsage": "{count, plural, =1{1 episode downloaded} other{{count} episodes downloaded}}, using {size}.",
+  "@sourceDownloadsUsage": {
+    "description": "Podcast settings > Downloads: how many episodes are saved on this device and the space they use. {size} is a size such as 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "sourceDeleteDownloads": "Delete downloaded episodes",
+  "@sourceDeleteDownloads": {
+    "description": "Podcast settings > Downloads: button that deletes the podcast's downloaded episodes from this device."
+  },
+  "sourceDeleteDownloadsConfirm": "Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.",
+  "@sourceDeleteDownloadsConfirm": {
+    "description": "Podcast settings > Downloads: asks before deleting the downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "downloadsStorage": "{used} used · {free} free",
+  "@downloadsStorage": {
+    "description": "Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.",
+    "placeholders": {"used": {"type": "String"}, "free": {"type": "String"}}
+  },
+  "downloadsSectionPodcasts": "Podcasts",
+  "@downloadsSectionPodcasts": {
+    "description": "Downloads screen: header of the downloaded podcast episodes."
+  },
+  "downloadsSectionMusic": "Music",
+  "@downloadsSectionMusic": {
+    "description": "Downloads screen: header of the downloaded songs."
+  },
+  "downloadsSectionSummary": "{count, plural, =1{1 item} other{{count} items}} · {size}",
+  "@downloadsSectionSummary": {
+    "description": "Downloads screen: how many downloads a section or a podcast holds and the space they use. {size} looks like 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "downloadsSelected": "{count} selected",
+  "@downloadsSelected": {
+    "description": "Downloads screen: title while picking downloads to delete. {count} is how many are picked.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "downloadsSelectAll": "Select all",
+  "@downloadsSelectAll": {
+    "description": "Downloads screen: picks every download."
+  },
+  "downloadsSelectListened": "Select listened",
+  "@downloadsSelectListened": {
+    "description": "Downloads screen: picks the downloaded episodes that were listened to."
+  },
+  "downloadsDeleteSelected": "Delete selected",
+  "@downloadsDeleteSelected": {
+    "description": "Downloads screen: button that deletes the picked downloads."
+  },
+  "downloadsListenedPercent": "{percent}% listened",
+  "@downloadsListenedPercent": {
+    "description": "Downloads screen: how much of a downloaded episode was played.",
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "downloadsListened": "Listened",
+  "@downloadsListened": {
+    "description": "Downloads screen: a downloaded episode that was played to the end."
+  },
+  "downloadsManageSummary": "{count, plural, =0{Nothing saved yet} =1{1 item, {size}} other{{count} items, {size}}}",
+  "@downloadsManageSummary": {
+    "description": "Preferences > Downloads (phone): the row that opens the downloads, with how many there are and the space they use.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "downloadsGroupTitle": "Saved offline",
+  "@downloadsGroupTitle": {
+    "description": "Preferences > Downloads (phone): header of the group that holds the link to the downloads."
+  },
+  "downloadsManage": "Manage downloads",
+  "@downloadsManage": {
+    "description": "Preferences > Downloads (phone): the row that opens the list of downloaded songs and episodes."
   }
   ,"fileInfoSource": "Source",
   "@fileInfoSource": {"description": "Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows."},

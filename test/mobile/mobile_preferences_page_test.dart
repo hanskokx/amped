@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/src/app/preferences_screen.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped/src/mobile/mobile_preferences_page.dart";
@@ -8,6 +10,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -66,14 +69,22 @@ void main() {
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );
-    MobileServices.register(
-      player: player,
-      sources: LibrarySourceManager(
+    final sources = LibrarySourceManager(
+      store: MemoryKeyValueStore(),
+      local: MediaLibrary(),
+      credentials: _Credentials(),
+    );
+    if (injector.isRegistered<DownloadManager>()) {
+      await injector.unregister<DownloadManager>();
+    }
+    injector.registerSingleton<DownloadManager>(
+      DownloadManager(
         store: MemoryKeyValueStore(),
-        local: MediaLibrary(),
-        credentials: _Credentials(),
+        directory: () async => Directory.systemTemp,
+        urlOf: sources.resolve,
       ),
     );
+    MobileServices.register(player: player, sources: sources);
     shell = MobileShell(
       player: player,
       skins: _Skins(
@@ -99,11 +110,16 @@ void main() {
     await tester.pump();
   }
 
-  test("the phone's pages are Audio, Media Sources and Media Library, "
-      "with no video, notifications, tray or updates", () {
+  test("the phone's pages are Audio, Media Sources, Downloads and Media "
+      "Library, with no video, notifications, tray or updates", () {
     final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
-    expect(pages, [audioPage, mediaSourcesPreferences, mediaLibraryPage]);
+    expect(pages, [
+      audioPage,
+      mediaSourcesPreferences,
+      downloadsPreferences,
+      mediaLibraryPage,
+    ]);
     expect(shell.preferences.page, audioPage);
   });
 
@@ -154,11 +170,11 @@ void main() {
       "section's takes its place", (tester) async {
     await pump(tester, 400);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(pinned(tester), text.mediaLibraryPreferences);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 3000));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 6000));
     await tester.pumpAndSettle();
     expect(pinned(tester), text.audio);
   });

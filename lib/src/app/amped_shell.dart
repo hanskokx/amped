@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -454,6 +455,9 @@ class AmpedShell extends ChangeNotifier
   @override
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
+  /// The offline copies of remote items.
+  final DownloadManager downloads = injector<DownloadManager>();
+
   /// How the Media Library was left (source, picks, sorting, column order),
   /// which a window opened later starts from.
   late LibraryBrowserBloc libraryBrowser;
@@ -809,6 +813,9 @@ class AmpedShell extends ChangeNotifier
           ),
         );
     player.playCounter = _countPlay;
+    sources.downloads?.inUse = (location) =>
+        (player.playing || player.paused) &&
+        player.playlist.currentEntry?.location == location;
     player.buffering.addListener(titleNotices.bufferingChanged);
     // The main window always exists (it anchors the others), hidden when
     // closed.

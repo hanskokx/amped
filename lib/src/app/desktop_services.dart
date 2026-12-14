@@ -7,6 +7,7 @@ import "package:amped_visualization/amped_visualization.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
+import "download_setup.dart";
 import "playlist_persistence.dart";
 
 /// Builds the services the desktop app shares and registers them with the
@@ -46,6 +47,8 @@ abstract final class DesktopServices {
       // Where the user left off in episodes is kept beside the tags.
       progressStore: player.tagCacheAs<ProgressStore>,
     );
+
+    setUpDownloads(sources, store);
 
     injector
       ..registerSingleton<PlayerState>(player)
