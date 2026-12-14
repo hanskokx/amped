@@ -47,10 +47,10 @@ String ssdpResponse(String usn, String location) =>
     "HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: $location\r\n"
     "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\nUSN: $usn\r\n\r\n";
 
-const descXml =
-    '''<root><device><friendlyName>Den TV</friendlyName><UDN>uuid:a</UDN>
+const descXml = """
+<root><device><friendlyName>Den TV</friendlyName><UDN>uuid:a</UDN>
 <serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>
-<controlURL>/avt</controlURL></service></serviceList></device></root>''';
+<controlURL>/avt</controlURL></service></serviceList></device></root>""";
 
 void main() {
   group("SSDP", () {

@@ -77,8 +77,8 @@ List<int> encodePts(int pts) => [
 /// A video PES start packet carrying [pts] and an H.264 NAL of [nalType]
 /// (5 = IDR keyframe, 1 = non-IDR).
 Uint8List videoPesStart({
-  int pid = 0x100,
   required int pts,
+  int pid = 0x100,
   int nalType = 5,
   bool withPts = true,
   int streamId = 0xE0,

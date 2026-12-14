@@ -660,7 +660,7 @@ void main() {
     setUp(() {
       up.text(
         "/master.m3u8",
-        '#EXTM3U\n'
+        "#EXTM3U\n"
             '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",DEFAULT=YES,URI="en.m3u8"\n'
             '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Japanese",DEFAULT=NO,URI="ja.m3u8"\n'
             '#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS="avc1.4D4828,mp4a.40.2",'

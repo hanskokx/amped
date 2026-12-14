@@ -1,3 +1,5 @@
+// ignore_for_file: close_sinks
+
 import "dart:async";
 import "dart:convert";
 import "dart:io";
@@ -364,10 +366,15 @@ void main() {
       timeout: const Timeout(Duration(seconds: 90)),
       () async {
         await connect((r) => httpReply(200));
+        // The accept may trail the client connect; wait for it.
+        for (var i = 0; i < 200 && server.sockets.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(server.sockets, isNotEmpty);
         for (final s in server.sockets) {
           s.destroy();
         }
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
         await expectLater(
           session.sendRequest("GET", "/"),
           anyOf(

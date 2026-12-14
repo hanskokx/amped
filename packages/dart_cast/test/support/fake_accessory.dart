@@ -128,7 +128,6 @@ class FakeAccessory {
   late BigInt _b;
   late BigInt _bPub;
   late BigInt _v;
-  BigInt? _aPub;
   int setupCalls = 0;
 
   Future<SimplePublicKey> get ltpk async {
@@ -163,7 +162,6 @@ class FakeAccessory {
         ]);
       case 3:
         final a = _big(tlv[Tlv8.tagPublicKey]!);
-        _aPub = a;
         final proof = tlv[Tlv8.tagProof]!;
         final u = _big(
           await _h([..._bytes(a, 384), ..._bytes(_bPub, 384)]),

@@ -1,7 +1,6 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:dart_cast/dart_cast.dart";
 import "package:dart_cast/src/core/ts_alt_audio_remuxer.dart";
 import "package:dart_cast/src/core/ts_dvb_stripper.dart";
 import "package:dart_cast/src/core/ts_keyframe_scanner.dart";

@@ -59,15 +59,15 @@ void main() {
     });
 
     test("bit-specific flags", () {
-      expect(AirPlayFeatures(1 << 49).supportsVideoV2, isTrue);
-      expect(AirPlayFeatures(1 << 49).supportsVideo, isTrue);
-      expect(AirPlayFeatures(1 << 43).supportsSystemPairing, isTrue);
-      expect(AirPlayFeatures(1 << 43).requiresHapPairing, isTrue);
-      expect(AirPlayFeatures(1 << 43).supportsTransientPairing, isTrue);
-      expect(AirPlayFeatures(1 << 46).requiresHapPairing, isTrue);
-      expect(AirPlayFeatures(1 << 46).supportsTransientPairing, isFalse);
-      expect(AirPlayFeatures(1 << 48).supportsCoreUtilsPairing, isTrue);
-      expect(AirPlayFeatures(1 << 48).isV2Protocol, isTrue);
+      expect(const AirPlayFeatures(1 << 49).supportsVideoV2, isTrue);
+      expect(const AirPlayFeatures(1 << 49).supportsVideo, isTrue);
+      expect(const AirPlayFeatures(1 << 43).supportsSystemPairing, isTrue);
+      expect(const AirPlayFeatures(1 << 43).requiresHapPairing, isTrue);
+      expect(const AirPlayFeatures(1 << 43).supportsTransientPairing, isTrue);
+      expect(const AirPlayFeatures(1 << 46).requiresHapPairing, isTrue);
+      expect(const AirPlayFeatures(1 << 46).supportsTransientPairing, isFalse);
+      expect(const AirPlayFeatures(1 << 48).supportsCoreUtilsPairing, isTrue);
+      expect(const AirPlayFeatures(1 << 48).isV2Protocol, isTrue);
       expect(const AirPlayFeatures(0).supportsVideo, isFalse);
       expect(const AirPlayFeatures(0).requiresHapPairing, isFalse);
     });

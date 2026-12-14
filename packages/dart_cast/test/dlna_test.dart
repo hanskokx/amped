@@ -11,7 +11,7 @@ import "support/http_fixture.dart";
 import "support/ts_builder.dart";
 
 String envelope(String action, String inner) =>
-    '<s:Envelope><s:Body><u:${action}Response>$inner</u:${action}Response></s:Body></s:Envelope>';
+    "<s:Envelope><s:Body><u:${action}Response>$inner</u:${action}Response></s:Body></s:Envelope>";
 
 /// A loopback UPnP renderer that records SOAP actions.
 class FakeRenderer {
@@ -56,7 +56,8 @@ class FakeRenderer {
   Future<void> close() => server.close(force: true);
 }
 
-const description = '''<?xml version="1.0"?>
+const description = '''
+<?xml version="1.0"?>
 <root xmlns="urn:schemas-upnp-org:device-1-0">
   <URLBase>http://10.0.0.9:8080/</URLBase>
   <device>
@@ -132,7 +133,7 @@ void main() {
       expect(
         DlnaSoapBuilder.buildPlay(),
         contains(
-          "<u:Play xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\">",
+          '<u:Play xmlns:u="urn:schemas-upnp-org:service:AVTransport:1">',
         ),
       );
       expect(DlnaSoapBuilder.buildPlay(), contains("<Speed>1</Speed>"));

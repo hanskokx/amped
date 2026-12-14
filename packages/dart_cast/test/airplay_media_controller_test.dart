@@ -14,9 +14,9 @@ final secret = Uint8List.fromList(List.generate(64, (i) => (i * 5 + 1) % 256));
 
 // bit 0 (video v1), bit 49 (video v2), bit 38 (v2 protocol)
 const v1Only = AirPlayFeatures(1);
-final v2Only = AirPlayFeatures((1 << 49) | (1 << 38));
-final v2AndV1 = AirPlayFeatures((1 << 49) | (1 << 38) | 1);
-final v2NoVideo = AirPlayFeatures(1 << 38);
+const v2Only = AirPlayFeatures((1 << 49) | (1 << 38));
+const v2AndV1 = AirPlayFeatures((1 << 49) | (1 << 38) | 1);
+const v2NoVideo = AirPlayFeatures(1 << 38);
 
 void main() {
   late FakeHapServer server;
@@ -45,14 +45,13 @@ void main() {
     await server.close();
   });
 
-  HapHandler rtspOk =
-      (r) => httpReply(
-        200,
-        proto: r.protocol.startsWith("RTSP") ? "RTSP/1.0" : "HTTP/1.1",
-        headers: {
-          if (r.headers.containsKey("cseq")) "CSeq": r.headers["cseq"]!,
-        },
-      );
+  FutureOr<List<int>> rtspOk(HapRequest r) => httpReply(
+    200,
+    proto: r.protocol.startsWith("RTSP") ? "RTSP/1.0" : "HTTP/1.1",
+    headers: {
+      if (r.headers.containsKey("cseq")) "CSeq": r.headers["cseq"]!,
+    },
+  );
 
   group("AirPlay 1", () {
     test("plays by binary plist and rejects non-200", () async {

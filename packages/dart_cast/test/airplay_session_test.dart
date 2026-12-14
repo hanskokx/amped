@@ -11,10 +11,10 @@ import "support/fake_airplay_device.dart";
 import "support/fake_hap_server.dart";
 
 const infoXml =
-    '<plist><dict><key>model</key><string>AppleTV</string></dict></plist>';
+    "<plist><dict><key>model</key><string>AppleTV</string></dict></plist>";
 String playbackXml({double rate = 1, bool ready = true, double pos = 4}) =>
-    '<plist><dict><key>duration</key><real>100.0</real>'
-    '<key>position</key><real>$pos</real><key>rate</key><real>$rate</real>'
+    "<plist><dict><key>duration</key><real>100.0</real>"
+    "<key>position</key><real>$pos</real><key>rate</key><real>$rate</real>"
     '<key>readyToPlay</key><${ready ? "true" : "false"}/></dict></plist>';
 
 CastDevice deviceFor(FakeAirPlayDevice d, String features) => CastDevice(
@@ -176,8 +176,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(s.state, SessionState.paused);
       body =
-          '<plist><dict><key>error</key><dict><key>code</key><integer>-5</integer>'
-          '<key>domain</key><string>X</string></dict></dict></plist>';
+          "<plist><dict><key>error</key><dict><key>code</key><integer>-5</integer>"
+          "<key>domain</key><string>X</string></dict></dict></plist>";
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(s.state, SessionState.idle);
     });

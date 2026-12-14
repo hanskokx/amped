@@ -184,7 +184,8 @@ void main() {
   });
 
   group("PlistCodec", () {
-    const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+    const xml = '''
+<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
   <key>duration</key><real>120.5</real>

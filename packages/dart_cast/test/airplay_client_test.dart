@@ -5,7 +5,8 @@ import "package:http/http.dart" as http;
 import "package:http/testing.dart";
 import "package:test/test.dart";
 
-const playbackXml = '''<?xml version="1.0"?>
+const playbackXml = '''
+<?xml version="1.0"?>
 <plist version="1.0"><dict>
 <key>duration</key><real>90.0</real>
 <key>position</key><real>3.5</real>
@@ -89,7 +90,7 @@ void main() {
     routes["GET /playback-info"] = (_) => http.Response(playbackXml, 200);
     routes["GET /server-info"] =
         (_) => http.Response(
-          '<plist><dict><key>deviceid</key><string>AA</string><key>model</key><string>AppleTV</string></dict></plist>',
+          "<plist><dict><key>deviceid</key><string>AA</string><key>model</key><string>AppleTV</string></dict></plist>",
           200,
         );
     routes["GET /scrub"] =
@@ -110,7 +111,7 @@ void main() {
     test("returns the first useful /info", () async {
       routes["GET /info"] =
           (_) => http.Response(
-            '<plist><dict><key>model</key><string>M</string></dict></plist>',
+            "<plist><dict><key>model</key><string>M</string></dict></plist>",
             200,
           );
       final r = await client.probeDeviceInfo();
@@ -132,7 +133,7 @@ void main() {
       routes["GET /info"] = (_) => http.Response("", 404);
       routes["GET /server-info"] =
           (_) => http.Response(
-            '<plist><dict><key>deviceid</key><string>Z</string></dict></plist>',
+            "<plist><dict><key>deviceid</key><string>Z</string></dict></plist>",
             200,
           );
       final r = await client.probeDeviceInfo();
