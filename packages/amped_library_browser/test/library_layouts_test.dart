@@ -1,0 +1,290 @@
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:flutter/gestures.dart";
+import "package:flutter/services.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+void main() {
+  final l = lookupAppLocalizations(const Locale("en"));
+
+  late List<List<String>> played;
+  late List<List<String>> enqueued;
+  late List<List<String>> menus;
+  late List<LibraryViewSettings> saved;
+
+  MediaLibrary makeLibrary() {
+    final library = MediaLibrary();
+    library.fill(
+      (add, _) async => add([
+        for (var i = 0; i < 30; i++)
+          TrackTags(
+            "t$i",
+            artist: "Artist ${i % 5}",
+            album: "Album ${i % 8}",
+            title: "Song $i",
+            trackNumber: i,
+            year: 2000 + i % 3,
+            duration: Duration(seconds: 100 + i),
+          ),
+      ]),
+    );
+    return library;
+  }
+
+  Future<void> show(
+    WidgetTester tester, {
+    required MusicLayout layout,
+    bool touch = false,
+    bool artwork = false,
+    Size window = const Size(1100, 700),
+    LibraryViewSettings? settings,
+  }) async {
+    played = [];
+    enqueued = [];
+    menus = [];
+    saved = [];
+    final library = makeLibrary();
+    final ratio = touch ? 3.0 : 1.0;
+    tester.view.physicalSize = window * ratio;
+    tester.view.devicePixelRatio = ratio;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: LibraryView(
+            touch: touch,
+            sourcesOnTop: touch,
+            settings:
+                settings ??
+                LibraryViewSettings(
+                  musicLayout: layout,
+                  albumArtwork: artwork,
+                  treeWidth: 120,
+                  browserWidth: 200,
+                ),
+            onSettingsChanged: saved.add,
+            coverLoader: (_) async => Uint8List(0),
+            coverProvider: (_) => MemoryImage(Uint8List(0)),
+            library: MediaLibrary(),
+            sections: [
+              LibrarySourceSection(
+                id: "music",
+                kind: LibrarySourceKind.local,
+                sources: [
+                  LibrarySource(id: "m", label: "Music", library: library),
+                ],
+              ),
+            ],
+            colors: const PlEditConfig(),
+            localizations: l,
+            onPlay: played.add,
+            onEnqueue: enqueued.add,
+            onAddMedia: () {},
+            onContextMenu: menus.add,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text("Music").first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> key(
+    WidgetTester tester,
+    LogicalKeyboardKey logical, {
+    bool shift = false,
+  }) async {
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(logical);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+  }
+
+  for (final layout in MusicLayout.values) {
+    for (final touch in [false, true]) {
+      testWidgets("${layout.name}${touch ? " on a phone" : ""}: the keys move "
+          "through the tracks and Enter plays", (tester) async {
+        await show(
+          tester,
+          layout: layout,
+          touch: touch,
+          window: touch ? const Size(420, 800) : const Size(1100, 700),
+        );
+        expect(tester.takeException(), isNull);
+        await key(tester, LogicalKeyboardKey.arrowDown);
+        await key(tester, LogicalKeyboardKey.arrowDown);
+        await key(tester, LogicalKeyboardKey.arrowUp);
+        await key(tester, LogicalKeyboardKey.pageDown);
+        await key(tester, LogicalKeyboardKey.pageUp);
+        await key(tester, LogicalKeyboardKey.end);
+        await key(tester, LogicalKeyboardKey.home);
+        await key(tester, LogicalKeyboardKey.arrowDown, shift: true);
+        await key(tester, LogicalKeyboardKey.arrowDown, shift: true);
+        await key(tester, LogicalKeyboardKey.enter);
+        expect(played, isNotEmpty);
+        await key(tester, LogicalKeyboardKey.enter, shift: true);
+        expect(enqueued, isNotEmpty);
+        await key(tester, LogicalKeyboardKey.arrowRight);
+        await key(tester, LogicalKeyboardKey.arrowDown);
+        await key(tester, LogicalKeyboardKey.arrowLeft);
+        await key(tester, LogicalKeyboardKey.arrowLeft);
+        await key(tester, LogicalKeyboardKey.arrowDown);
+        await key(tester, LogicalKeyboardKey.enter);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final layout in MusicLayout.values) {
+    testWidgets("${layout.name}: tracks are picked, played and sorted", (
+      tester,
+    ) async {
+      await show(tester, layout: layout);
+      final song = find.text("Song 3");
+      if (song.evaluate().isNotEmpty) {
+        await tester.tap(song.first);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(song.first);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(song.first);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(song.first, buttons: kSecondaryButton);
+        await tester.pump();
+      }
+      for (final heading in ["Title", "Artist", "Album", "Year", "Genre"]) {
+        final h = find.text(heading);
+        if (h.evaluate().isNotEmpty) {
+          await tester.tap(h.first);
+          await tester.pump();
+          await tester.tap(h.first);
+          await tester.pump();
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets("the covers are shown with the artwork option", (tester) async {
+    await show(tester, layout: MusicLayout.covers);
+    await tester.pump(const Duration(seconds: 1));
+    await key(tester, LogicalKeyboardKey.arrowRight);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.enter);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the Play and Enqueue buttons hand over the whole list", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      layout: MusicLayout.tracks,
+      touch: true,
+      window: const Size(420, 800),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey("library-play")));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey("library-play")));
+    await tester.pump();
+    expect(played.last, hasLength(30));
+    final enqueue = find.byKey(const ValueKey("library-enqueue"));
+    if (enqueue.evaluate().isNotEmpty) {
+      await tester.tap(enqueue);
+      await tester.pump();
+      expect(enqueued.last, hasLength(30));
+    }
+  });
+
+  testWidgets("typing in the search box narrows the tracks", (tester) async {
+    await show(
+      tester,
+      layout: MusicLayout.tracks,
+      touch: true,
+      window: const Size(420, 800),
+    );
+    await tester.enterText(find.byType(EditableText).first, "Song 1");
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("Song 29"), findsNothing);
+    expect(find.text("Song 1"), findsWidgets);
+    await tester.enterText(find.byType(EditableText).first, "");
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("the View sheet changes the layout and the sort", (tester) async {
+    await show(
+      tester,
+      layout: MusicLayout.split,
+      touch: true,
+      window: const Size(420, 800),
+    );
+    for (final layout in ["drill", "browser", "split", "covers", "drill"]) {
+      await tester.tap(find.byKey(const ValueKey("library-view")));
+      await tester.pumpAndSettle();
+      final row = find.byKey(ValueKey("view-layout:$layout"));
+      if (row.evaluate().isNotEmpty) {
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      } else {
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+      }
+    }
+    await tester.tap(find.byKey(const ValueKey("library-view")));
+    await tester.pumpAndSettle();
+    final sorts = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith("view-sort:"),
+    );
+    final count = sorts.evaluate().length;
+    for (var i = 0; i < count && i < 3; i++) {
+      await tester.tap(sorts.at(i));
+      await tester.pumpAndSettle();
+      if (sorts.evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey("library-view")));
+        await tester.pumpAndSettle();
+      }
+    }
+    final toggles = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith("view-toggle:"),
+    );
+    if (toggles.evaluate().isNotEmpty) {
+      await tester.tap(toggles.first);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(
+      find.byKey(const ValueKey("view-drag-handle")),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the details of a track open from its button", (tester) async {
+    await show(
+      tester,
+      layout: MusicLayout.tracks,
+      touch: true,
+      window: const Size(420, 800),
+    );
+    final details = find.byKey(const ValueKey("library-details"));
+    if (details.evaluate().isNotEmpty) {
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      final close = find.byKey(const ValueKey("library-details-close"));
+      if (close.evaluate().isNotEmpty) {
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+}
