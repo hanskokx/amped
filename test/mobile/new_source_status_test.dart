@@ -141,6 +141,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Takes the screen down and stops the source's timers.
+  Future<void> finish(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    sources.dispose();
+  }
+
   Future<void> addSource(WidgetTester tester) async {
     await tester.runAsync(
       () => sources.addNavidrome(
@@ -169,6 +175,8 @@ void main() {
     await pump(tester);
     await addSource(tester);
     expect(find.text(text.mlSourceConnecting), findsOneWidget);
+    // The status fills the pane, in place of its empty artists and tracks.
+    expect(find.text("All Artists"), findsNothing);
     _Server.gate.complete();
     await tester.runAsync(pumpEventQueue);
     await tester.pumpAndSettle();
@@ -184,6 +192,7 @@ void main() {
     await tester.runAsync(pumpEventQueue);
     await tester.pumpAndSettle();
     expect(find.text("Server on fire"), findsOneWidget);
+    await finish(tester);
   });
 
   testWidgets("saving a source that failed reads it again at once", (
@@ -205,5 +214,32 @@ void main() {
     expect(_Server.loads, 2);
     expect(find.text("Server on fire"), findsNothing);
     expect(find.text("Anthem"), findsWidgets);
+  });
+
+  testWidgets("a source that failed is tried again, but not a refused login", (
+    tester,
+  ) async {
+    sources.retryAfter = const Duration(milliseconds: 50);
+    _Server.failWith = const SourceException("No network");
+    _Server.gate.complete();
+    await pump(tester);
+    await addSource(tester);
+    await tester.runAsync(pumpEventQueue);
+    expect(_Server.loads, 1);
+
+    _Server.failWith = null;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(_Server.loads, 2);
+    expect(find.text("Anthem"), findsWidgets);
+
+    // A login the server refused is not retried: that needs a new password.
+    _Server.failWith = const RemoteAuthException("Wrong password");
+    await tester.runAsync(() => sources.reload(sources.remotes.single.id));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(pumpEventQueue);
+    expect(_Server.loads, 3);
+    await finish(tester);
   });
 }

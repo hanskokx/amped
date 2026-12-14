@@ -829,6 +829,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null) return;
     _remotes.remove(remote);
     _refreshTimers.remove(id)?.cancel();
+    _retryTimers.remove(id)?.cancel();
     remote.videos.removeListener(_mergeVideos);
     remote.library.removeListener(_combine);
     remote.books.removeListener(_combine);
@@ -950,9 +951,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         }, isCancelled),
       );
       remote.loaded = true;
+      _retryTimers.remove(id)?.cancel();
     } on Object catch (error) {
       remote.needsLogin = error is RemoteAuthException;
       remote.error = sourceFailureOf(error);
+      _retryLater(remote);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1620,6 +1623,24 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   static const _artworkKept = 20;
 
   final Map<String, Timer> _refreshTimers = {};
+
+  /// How long after a failed load, other than for a login that was refused,
+  /// the source is tried again: the network may only be down for a moment.
+  Duration retryAfter = const Duration(seconds: 15);
+
+  final Map<String, Timer> _retryTimers = {};
+
+  void _retryLater(_Remote remote) {
+    final id = remote.config.id;
+    _retryTimers.remove(id)?.cancel();
+    if (_disposed || remote.needsLogin) return;
+    _retryTimers[id] = Timer(retryAfter, () {
+      _retryTimers.remove(id);
+      if (_disposed || _find(id) != remote || remote.error == null) return;
+      unawaited(reload(id));
+    });
+  }
+
   final Set<String> _refreshingIds = {};
   bool _refreshStarted = false;
 
@@ -2053,6 +2074,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   void dispose() {
     _disposed = true;
     for (final timer in _refreshTimers.values) {
+      timer.cancel();
+    }
+    for (final timer in _retryTimers.values) {
       timer.cancel();
     }
     _mergeTimer?.cancel();

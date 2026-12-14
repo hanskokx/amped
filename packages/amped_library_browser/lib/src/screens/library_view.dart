@@ -1003,53 +1003,63 @@ class LibraryViewState extends State<LibraryView> {
                   }
                   if (browsed == null) {
                     return frame(
-                      Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: Text(
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
                                 source?.error?.describe(widget.localizations) ??
                                     widget.localizations.mlSourceUnavailable,
+                                textAlign: TextAlign.center,
                               ),
-                            ),
-                            if (source?.error != null)
-                              if (source!.needsLogin
-                                      ? widget.onSignInAgain
-                                      : widget.onRefresh
-                                  case final again?) ...[
-                                const SizedBox(height: 8),
-                                TouchButton(
-                                  colors: colors,
-                                  label: source.needsLogin
-                                      ? widget.localizations.mlSourceSignInAgain
-                                      : widget.localizations.skinBrowserRetry,
-                                  onTap: () => again(_sourceId),
-                                ),
-                              ],
-                          ],
+                              if (source?.error != null)
+                                if (source!.needsLogin
+                                        ? widget.onSignInAgain
+                                        : widget.onRefresh
+                                    case final again?) ...[
+                                  const SizedBox(height: 8),
+                                  TouchButton(
+                                    colors: colors,
+                                    label: source.needsLogin
+                                        ? widget
+                                              .localizations
+                                              .mlSourceSignInAgain
+                                        : widget.localizations.skinBrowserRetry,
+                                    onTap: () => again(_sourceId),
+                                  ),
+                                ],
+                            ],
+                          ),
                         ),
                       ),
                     );
                   }
-                  if (source?.podcast ?? false) {
-                    return frame(
-                      PodcastBody(
-                        host: _host,
-                        source: source,
-                        browsed: browsed,
-                        outer: outer,
-                      ),
-                    );
-                  }
+                  final Widget body = (source?.podcast ?? false)
+                      ? PodcastBody(
+                          host: _host,
+                          source: source,
+                          browsed: browsed,
+                          outer: outer,
+                        )
+                      : MusicBody(
+                          host: _host,
+                          source: source,
+                          browsed: browsed,
+                          outer: outer,
+                          compact: compact,
+                        );
+                  if (source?.type == null) return frame(body);
+                  // A server's source with nothing to list yet shows its
+                  // status over the whole pane, not over empty panes.
                   return frame(
-                    MusicBody(
-                      host: _host,
-                      source: source,
-                      browsed: browsed,
-                      outer: outer,
-                      compact: compact,
+                    ListenableBuilder(
+                      listenable: browsed,
+                      builder: (context, _) =>
+                          browsed.isEmpty && browsed.scanning
+                          ? const SizedBox.expand()
+                          : body,
                     ),
                   );
                 },

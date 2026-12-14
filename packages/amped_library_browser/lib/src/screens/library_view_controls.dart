@@ -281,6 +281,7 @@ class LibraryLoading extends StatelessWidget {
       return Positioned.fill(
         child: IgnorePointer(
           child: Stack(
+            fit: StackFit.expand,
             children: [
               if (library.isEmpty)
                 Center(
