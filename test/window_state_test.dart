@@ -176,8 +176,8 @@ void main() {
 
   group("rescaling", () {
     test("every window scales about the main window, docked ones with it", () {
-      place(SkinWindow.main, Rect.fromLTWH(100, 100, 275, 116));
-      place(SkinWindow.eq, Rect.fromLTWH(100, 216, 275, 116));
+      place(SkinWindow.main, const Rect.fromLTWH(100, 100, 275, 116));
+      place(SkinWindow.eq, const Rect.fromLTWH(100, 216, 275, 116));
       state.rescale(2);
       expect(state.scale, 2);
       expect(state.mainScale, 2);
@@ -190,14 +190,14 @@ void main() {
     });
 
     test("a dragged main scale is reset first", () {
-      place(SkinWindow.main, Rect.fromLTWH(100, 100, 275, 116));
+      place(SkinWindow.main, const Rect.fromLTWH(100, 100, 275, 116));
       state.mainScale = 1.5;
       state.rescale(2);
       expect(state.mainScale, 2);
     });
 
     test("the new main scale is saved at once", () async {
-      place(SkinWindow.main, Rect.fromLTWH(100, 100, 275, 116));
+      place(SkinWindow.main, const Rect.fromLTWH(100, 100, 275, 116));
       state.rescale(2);
       await pumpEventQueue();
       expect(store.getDouble(WindowState.mainScaleKey), 2);
