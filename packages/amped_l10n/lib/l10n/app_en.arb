@@ -3550,6 +3550,8 @@
   "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}},
   "mlTouchSelect": "Select",
   "@mlTouchSelect": {"description": "Phone and tablet app: Media Library switch that makes taps select several rows."},
+  "mlTouchNone": "None",
+  "@mlTouchNone": {"description": "Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected."},
   "mlTouchAll": "All",
   "@mlTouchAll": {"description": "Phone and tablet app: Media Library button that selects every track listed."},
   "mlTouchClearSearch": "Clear search",
@@ -3674,6 +3676,30 @@
   "mediaLibraryPrefsParseCollaborators": "Parse collaborators",
   "@mediaLibraryPrefsParseCollaborators": {
       "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
+  },
+  "mediaLibraryPrefsNames": "Names",
+  "@mediaLibraryPrefsNames": {
+      "description": "Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed."
+  },
+  "mediaLibraryPrefsIgnoreArticles": "Ignore leading articles when sorting",
+  "@mediaLibraryPrefsIgnoreArticles": {
+      "description": "Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X."
+  },
+  "mediaLibraryPrefsIgnoreArticlesHint": "Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".",
+  "@mediaLibraryPrefsIgnoreArticlesHint": {
+      "description": "Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match."
+  },
+  "mediaLibraryPrefsArticlesAtEnd": "Show articles at the end",
+  "@mediaLibraryPrefsArticlesAtEnd": {
+      "description": "Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'."
+  },
+  "mediaLibraryPrefsArticlesAtEndHint": "Lists \"The XX\" as \"XX, The\" wherever names are listed.",
+  "@mediaLibraryPrefsArticlesAtEndHint": {
+      "description": "Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language."
+  },
+  "mediaLibrarySortArticles": "the, a, an",
+  "@mediaLibrarySortArticles": {
+      "description": "Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German."
   },
   "mediaLibraryPrefsSplitAmpersands": "Split on &",
   "@mediaLibraryPrefsSplitAmpersands": {
@@ -4023,5 +4049,44 @@
   "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
   "@mobilePreferencesSourcesSummary": {
     "description": "One line under Media Sources in the phone Preferences section menu."
+  }
+  ,"fileInfoSource": "Source",
+  "@fileInfoSource": {"description": "Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows."},
+  "itemInfoTitle": "Item information",
+  "@itemInfoTitle": {"description": "Title of the window or page that lists what is known of items that are not files on this device (tracks of a server, podcast episodes, streams)."},
+  "itemInfoSourceLocal": "Local file",
+  "@itemInfoSourceLocal": {"description": "Source of an item that is a file on this device, in the File Info and Item Information windows."},
+  "itemInfoSourceStream": "Internet stream",
+  "@itemInfoSourceStream": {"description": "Source of an item that is a web address added to the playlist rather than a file or a media source."},
+  "itemInfoSourceRss": "RSS feed",
+  "@itemInfoSourceRss": {"description": "Source of a podcast episode that comes from an RSS feed."},
+  "itemInfoSourceUnknown": "Unknown source",
+  "@itemInfoSourceUnknown": {"description": "Source of an item whose media source has since been removed."},
+  "itemInfoSourceNamed": "{type}: {name}",
+  "@itemInfoSourceNamed": {
+    "description": "Source of an item that comes from a media source, as the kind of source and the name the user gave it, for example Plex: Living room. {type} is the kind of source, {name} its name.",
+    "placeholders": {"type": {"type": "String"}, "name": {"type": "String"}}
+  },
+  "itemInfoPrevious": "Previous item",
+  "@itemInfoPrevious": {"description": "Tooltip of the button in the item information screen that goes to the previous of several items."},
+  "itemInfoNext": "Next item",
+  "@itemInfoNext": {"description": "Tooltip of the button in the item information screen that goes to the next of several items."},
+  "itemInfoPosition": "{position} of {total}",
+  "@itemInfoPosition": {"description": "Shown under the pages of the item information screen when it describes several items: which one is on view.", "placeholders": {"position": {"type": "int", "example": "2"}, "total": {"type": "int", "example": "5"}}},
+  "itemInfoCopy": "Copy",
+  "@itemInfoCopy": {"description": "Tooltip of the button beside a value in the item information screen that copies the value to the clipboard."},
+  "itemInfoCopied": "{label} copied",
+  "@itemInfoCopied": {"description": "Message shown after a value in the item information screen was copied to the clipboard.", "placeholders": {"label": {"type": "String", "example": "Address"}}},
+  "itemInfoServer": "Server",
+  "@itemInfoServer": {"description": "Label of the address of the server or feed that an item comes from, in the Item Information window."},
+  "viewItemInfo": "{count, plural, =1{View item information...} other{View information for items...}}",
+  "@viewItemInfo": {
+    "description": "Context menu entry that opens the Item Information window for the selected items. {count} is how many items are selected.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "viewEpisodeInfo": "{count, plural, =1{View episode information...} other{View information for episodes...}}",
+  "@viewEpisodeInfo": {
+    "description": "Context menu entry that opens the Item Information window for the selected podcast episodes. {count} is how many episodes are selected.",
+    "placeholders": {"count": {"type": "int"}}
   }
 }

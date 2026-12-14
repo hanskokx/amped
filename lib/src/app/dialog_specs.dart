@@ -9,6 +9,7 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../common/amped_dialog.dart";
+import "../common/item_info.dart";
 import "../dialogs/about_window.dart";
 import "../dialogs/bug_report_page.dart";
 import "../dialogs/edit_metadata_page.dart";
@@ -207,7 +208,37 @@ void registerAmpedDialogs(DialogRegistry registry) {
           exportImage: shell.tags.saveArtworkAs,
           onClose: shell.requests.closeFileInfo,
           lookup: lookUpTags,
+          source: ItemInfo.sourceLabel(
+            shell.requests.fileInfoPath ?? "",
+            shell.localizations,
+            shell.sources,
+          ),
         ),
+      ),
+    )
+    ..register(
+      AmpedDialog.itemInfo,
+      DialogSpec(
+        size: const Size(480, 420),
+        minSize: const Size(360, 280),
+        title: (text) => text.itemInfoTitle,
+        body: (shell, _) {
+          final entries = {
+            for (final entry in shell.player.playlist.entries)
+              entry.location: entry,
+          };
+          return ItemInfoList(
+            items: [
+              for (final location in shell.requests.itemInfoLocations)
+                ItemInfo.of(
+                  location,
+                  text: shell.localizations,
+                  sources: shell.sources,
+                  entry: entries[location],
+                ),
+            ],
+          );
+        },
       ),
     );
 }

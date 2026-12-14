@@ -25,6 +25,7 @@ class FileInfoFlow extends StatelessWidget {
     this.exportImage,
     this.storeImage,
     this.lookup,
+    this.source,
     this.read = readFileTagsInBackground,
     this.readPictures = readFilePicturesInBackground,
     this.downloadImage = _fetchArt,
@@ -57,6 +58,9 @@ class FileInfoFlow extends StatelessWidget {
   /// Looks up tags online; no "Look up tags..." button without one.
   final TagLookupFn? lookup;
 
+  /// Where the file comes from, shown above its path.
+  final String? source;
+
   /// Reads the tags and the pictures of a file.
   final TagReader read;
   final PictureReader readPictures;
@@ -86,6 +90,7 @@ class FileInfoFlow extends StatelessWidget {
     child: FileInfoScreen(
       path: path,
       lookup: lookup,
+      source: source,
       canEdit: canEdit,
       onClose: onClose,
     ),

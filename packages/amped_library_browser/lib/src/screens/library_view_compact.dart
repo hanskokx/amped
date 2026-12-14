@@ -185,6 +185,7 @@ class ViewSpec {
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
+          allSelected: touch.allSelected,
           child: content,
         );
       },
@@ -611,9 +612,9 @@ String deviceDate(
         break;
       case LibraryColumn.artist:
       case LibraryColumn.showName:
-        add(track.artist);
+        add(NameDisplayScope.of(context, track.artist));
       case LibraryColumn.album:
-        add(track.album);
+        add(NameDisplayScope.of(context, track.album));
       case LibraryColumn.genre:
         add(track.genres.join(", "));
       case LibraryColumn.year:
@@ -826,7 +827,9 @@ class CompactTrackRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          track.title ?? TrackItem.label(track),
+                          track.title == null
+                              ? TrackItem.label(track)
+                              : NameDisplayScope.of(context, track.title),
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
@@ -959,9 +962,9 @@ class CompactStatusRow extends StatelessWidget {
       if (touch.selecting) ...[
         button(
           const ValueKey("library-select-all"),
-          l.mlTouchAll,
+          touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
           touch.onSelectAll,
-          semanticLabel: l.selectAll,
+          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
         ),
         button(
           const ValueKey("library-select"),
@@ -1154,6 +1157,7 @@ class DetailsBar extends StatelessWidget {
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
+          allSelected: touch.allSelected,
           child: content,
         );
       },
