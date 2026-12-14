@@ -452,6 +452,8 @@ class LibraryViewState extends State<LibraryView> {
       hiddenColumns: {..._viewSettings.hiddenColumns},
       parseCollaborators: widget.settings.parseCollaborators,
       splitAmpersands: widget.settings.splitAmpersands,
+      albumArtwork: widget.settings.albumArtwork,
+      bookArtwork: widget.settings.bookArtwork,
     ),
   );
 

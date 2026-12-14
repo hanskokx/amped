@@ -16,6 +16,7 @@ void main() {
     bool guest = false,
     LibraryViewSettings? settings,
     Future<Uint8List?> Function(String)? coverLoader,
+    List<LibraryViewSettings>? remembered,
   }) async {
     final enqueued = <List<String>>[];
     final library = MediaLibrary();
@@ -61,6 +62,7 @@ void main() {
             onEnqueue: enqueued.add,
             onAddMedia: () {},
             onContextMenu: (_) {},
+            onSettingsChanged: remembered?.add,
           ),
         ),
       ),
@@ -151,6 +153,27 @@ void main() {
     final saved = LibraryViewSettings.load(store);
     expect(saved.albumArtwork, isTrue);
     expect(saved.bookArtwork, isTrue);
+  });
+
+  testWidgets("the artwork options survive what the view remembers", (
+    tester,
+  ) async {
+    final remembered = <LibraryViewSettings>[];
+    await pump(
+      tester,
+      settings: const LibraryViewSettings(
+        albumArtwork: true,
+        bookArtwork: true,
+      ),
+      remembered: remembered,
+    );
+    await tester.drag(find.text("A1"), const Offset(400, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("One"));
+    await tester.pump(const Duration(seconds: 1));
+    expect(remembered, isNotEmpty);
+    expect(remembered.last.albumArtwork, isTrue);
+    expect(remembered.last.bookArtwork, isTrue);
   });
 
   for (final on in [false, true]) {
