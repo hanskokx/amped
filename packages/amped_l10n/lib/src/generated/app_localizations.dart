@@ -2041,6 +2041,78 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 season} other{{count} seasons}}'**
   String mlSeasonCount(int count);
 
+  /// Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlSourceAll;
+
+  /// Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get sourceChoiceTitle;
+
+  /// Body of the source choice dialog, under the item's title and artist.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one source has this. Which copy do you want?'**
+  String get sourceChoiceMessage;
+
+  /// Badge in the source choice dialog on the copy with the highest bitrate or sample rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality'**
+  String get sourceChoiceBest;
+
+  /// What the source choice dialog calls the local library, under its name, where a server shows its kind.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get sourceChoiceThisDevice;
+
+  /// Shown in the source choice dialog for a copy whose source did not report its bitrate or sample rate.
+  ///
+  /// In en, this message translates to:
+  /// **'No quality details'**
+  String get sourceChoiceNoDetails;
+
+  /// A bitrate in the source choice dialog, in kilobits per second.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kbps'**
+  String sourceChoiceKbps(int value);
+
+  /// A sample rate in the source choice dialog, in kilohertz, such as 44.1.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kHz'**
+  String sourceChoiceKhz(String value);
+
+  /// A copy with one audio channel, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get sourceChoiceMono;
+
+  /// A copy with two audio channels, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo'**
+  String get sourceChoiceStereo;
+
+  /// A copy with more than two audio channels, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String sourceChoiceChannels(int count);
+
+  /// Checkbox of the source choice dialog: take the rest of the items of this action from the chosen source too, when they have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}'**
+  String sourceChoiceRemember(int count);
+
   /// Name of the source in the Media Library's Videos section that lists the videos of all sources.
   ///
   /// In en, this message translates to:

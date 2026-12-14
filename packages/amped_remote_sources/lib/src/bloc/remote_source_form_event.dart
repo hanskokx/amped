@@ -31,6 +31,21 @@ class RemoteSourceFormPlexSignInRequested extends RemoteSourceFormEvent
   const RemoteSourceFormPlexSignInRequested();
 }
 
+/// The user asked for the Home users of the saved Plex source [id].
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class RemoteSourceFormPlexUsersRequested extends RemoteSourceFormEvent
+    with RemoteSourceFormPlexUsersRequestedMappable {
+  const RemoteSourceFormPlexUsersRequested(this.id, {this.silent = false});
+
+  final String id;
+
+  /// Whether a lookup that fails says nothing: it was not asked for.
+  final bool silent;
+}
+
 /// The user presented as [user] of the Plex Home, with the [pin] it asks for.
 @MappableClass(
   generateMethods:

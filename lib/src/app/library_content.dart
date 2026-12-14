@@ -158,6 +158,7 @@ class LibraryContent extends StatelessWidget {
                 sections: shell.sources.sections(
                   localLabel: shell.localizations.mlSourceLocal,
                   allVideosLabel: shell.localizations.mlSourceAllVideos,
+                  allLabel: shell.localizations.mlSourceAll,
                   moviesLabel: shell.localizations.mlSourceMovies,
                   showsLabel: shell.localizations.mlSourceShows,
                 ),

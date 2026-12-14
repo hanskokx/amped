@@ -1129,6 +1129,57 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mlSourceAll => 'All';
+
+  @override
+  String get sourceChoiceTitle => 'Choose a source';
+
+  @override
+  String get sourceChoiceMessage =>
+      'More than one source has this. Which copy do you want?';
+
+  @override
+  String get sourceChoiceBest => 'Best quality';
+
+  @override
+  String get sourceChoiceThisDevice => 'This device';
+
+  @override
+  String get sourceChoiceNoDetails => 'No quality details';
+
+  @override
+  String sourceChoiceKbps(int value) {
+    return '$value kbps';
+  }
+
+  @override
+  String sourceChoiceKhz(String value) {
+    return '$value kHz';
+  }
+
+  @override
+  String get sourceChoiceMono => 'Mono';
+
+  @override
+  String get sourceChoiceStereo => 'Stereo';
+
+  @override
+  String sourceChoiceChannels(int count) {
+    return '$count channels';
+  }
+
+  @override
+  String sourceChoiceRemember(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Use this source for the $count remaining items',
+      one: 'Use this source for the 1 remaining item',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mlSourceAllVideos => 'All videos';
 
   @override

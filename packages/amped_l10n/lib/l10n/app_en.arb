@@ -1280,6 +1280,58 @@
   "@mlShowCount": {"description": "How many TV shows.", "placeholders": {"count": {"type": "int"}}},
   "mlSeasonCount": "{count, plural, =1{1 season} other{{count} seasons}}",
   "@mlSeasonCount": {"description": "How many seasons.", "placeholders": {"count": {"type": "int"}}},
+  "mlSourceAll": "All",
+  "@mlSourceAll": {
+    "description": "Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source."
+  },
+  "sourceChoiceTitle": "Choose a source",
+  "@sourceChoiceTitle": {
+    "description": "Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading."
+  },
+  "sourceChoiceMessage": "More than one source has this. Which copy do you want?",
+  "@sourceChoiceMessage": {
+    "description": "Body of the source choice dialog, under the item's title and artist."
+  },
+  "sourceChoiceBest": "Best quality",
+  "@sourceChoiceBest": {
+    "description": "Badge in the source choice dialog on the copy with the highest bitrate or sample rate."
+  },
+  "sourceChoiceThisDevice": "This device",
+  "@sourceChoiceThisDevice": {
+    "description": "What the source choice dialog calls the local library, under its name, where a server shows its kind."
+  },
+  "sourceChoiceNoDetails": "No quality details",
+  "@sourceChoiceNoDetails": {
+    "description": "Shown in the source choice dialog for a copy whose source did not report its bitrate or sample rate."
+  },
+  "sourceChoiceKbps": "{value} kbps",
+  "@sourceChoiceKbps": {
+    "description": "A bitrate in the source choice dialog, in kilobits per second.",
+    "placeholders": {"value": {"type": "int"}}
+  },
+  "sourceChoiceKhz": "{value} kHz",
+  "@sourceChoiceKhz": {
+    "description": "A sample rate in the source choice dialog, in kilohertz, such as 44.1.",
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "sourceChoiceMono": "Mono",
+  "@sourceChoiceMono": {
+    "description": "A copy with one audio channel, in the source choice dialog."
+  },
+  "sourceChoiceStereo": "Stereo",
+  "@sourceChoiceStereo": {
+    "description": "A copy with two audio channels, in the source choice dialog."
+  },
+  "sourceChoiceChannels": "{count} channels",
+  "@sourceChoiceChannels": {
+    "description": "A copy with more than two audio channels, in the source choice dialog.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "sourceChoiceRemember": "{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}",
+  "@sourceChoiceRemember": {
+    "description": "Checkbox of the source choice dialog: take the rest of the items of this action from the chosen source too, when they have it.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "mlSourceAllVideos": "All videos",
   "@mlSourceAllVideos": {
     "description": "Name of the source in the Media Library's Videos section that lists the videos of all sources."

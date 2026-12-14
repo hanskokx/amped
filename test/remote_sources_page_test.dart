@@ -65,6 +65,9 @@ class _MemoryStore implements RemoteCredentialStore {
 /// A plex.tv that approves at once and has a Plex Home of two users, the
 /// second of them behind the PIN 1234.
 class _FakePlexSignIn extends PlexSignIn {
+  /// Whether the account has a Plex Home; set by a test.
+  static bool home = true;
+
   @override
   Future<String> signIn(
     BrowserOpener opener, {
@@ -76,10 +79,12 @@ class _FakePlexSignIn extends PlexSignIn {
   Future<List<String>> servers(String token) async => const [];
 
   @override
-  Future<List<PlexUser>> homeUsers(String token) async => const [
-    PlexUser(uuid: "u1", name: "Dad"),
-    PlexUser(uuid: "u2", name: "Kid", protected: true),
-  ];
+  Future<List<PlexUser>> homeUsers(String token) async => home
+      ? const [
+          PlexUser(uuid: "u1", name: "Dad"),
+          PlexUser(uuid: "u2", name: "Kid", protected: true),
+        ]
+      : const [PlexUser(uuid: "u1", name: "Dad")];
 
   @override
   Future<String> switchUser(
@@ -387,6 +392,7 @@ void main() {
     late LibrarySourceManager plex;
 
     setUp(() async {
+      _FakePlexSignIn.home = true;
       plex = LibrarySourceManager(
         store: settings,
         local: MediaLibrary(readTags: (files) async => const []),
@@ -427,6 +433,33 @@ void main() {
       await tester.tap(find.text(user).last);
       await tester.pumpAndSettle();
     }
+
+    testWidgets("an account with no Home users is offered no user to pick", (
+      tester,
+    ) async {
+      _FakePlexSignIn.home = false;
+      await openForm(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text("Present as"), findsNothing);
+      await signIn(tester);
+      expect(find.text("Present as"), findsNothing);
+    });
+
+    testWidgets("a Plex Home is offered at once, with no sign-in", (
+      tester,
+    ) async {
+      await openForm(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text("Present as"), findsOneWidget);
+      await presentAs(tester, "Dad");
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+
+      expect(store.logins.values.single.password, "dad-token");
+      expect(plex.remotes.single.account, "Dad");
+    });
 
     testWidgets("keeps the account's token when no Home user is picked", (
       tester,

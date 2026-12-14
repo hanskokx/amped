@@ -26,6 +26,10 @@ class _Api implements RemoteSourcesApi {
       _result((token: "tok", server: "http://plex:32400", users: const []));
 
   @override
+  Future<Result<PlexSignInResult, AppError>> plexHomeUsers(String id) async =>
+      _result((token: "stored", server: null, users: const []));
+
+  @override
   Future<Result<String, AppError>> switchPlexUser(
     String token,
     PlexUser user, {
@@ -114,4 +118,14 @@ void main() {
     await bloc.stream.firstWhere((s) => s.saved);
     expect(api.removed, ["plex-1"]);
   });
+
+  test(
+    "an existing Plex source's Home users load from its saved token",
+    () async {
+      bloc.add(const RemoteSourceFormPlexUsersRequested("plex-1"));
+      final state = await bloc.stream.firstWhere((s) => !s.signingIn);
+      expect(state.plexSignIn?.token, "stored");
+      expect(state.plexSignIns, 1);
+    },
+  );
 }
