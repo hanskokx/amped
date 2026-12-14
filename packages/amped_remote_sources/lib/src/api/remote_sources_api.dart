@@ -41,10 +41,14 @@ class AddPlex extends SourceSave {
     required super.settings,
     required this.server,
     required this.token,
+    this.account,
   });
 
   final String server;
   final String token;
+
+  /// The Plex Home user presented as, or null for the account's own.
+  final String? account;
 }
 
 class AddJellyfin extends SourceSave {
@@ -98,11 +102,15 @@ class EditSource extends SourceSave {
     required super.settings,
     required this.server,
     required this.user,
+    this.account,
     this.password,
     this.browserSignIn = false,
   });
 
   final String id;
+
+  /// The Plex Home user switched to, or null to keep the one saved.
+  final String? account;
   final String server;
   final String user;
 
@@ -146,6 +154,7 @@ class RemoteSourcesApi {
         name: request.name,
         server: request.server,
         token: request.token,
+        account: request.account,
         settings: request.settings,
       ),
       AddJellyfin() => _sources.addJellyfin(
@@ -175,6 +184,7 @@ class RemoteSourcesApi {
         name: request.name,
         server: request.server,
         user: request.user,
+        account: request.account,
         password: request.password,
         settings: request.settings,
         browserSignIn: request.browserSignIn,

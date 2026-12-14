@@ -153,7 +153,9 @@ class _SourceFormState extends State<SourceForm> {
     final editing = widget.editing;
     if (_busy || !_complete) return;
     final user = _plexUser;
+    String? account;
     if (_plex && user != null) {
+      account = user.name;
       final before = _bloc.state.switches;
       _bloc.add(
         RemoteSourceFormPlexUserSwitched(_password.text, user, _plexPin.text),
@@ -182,6 +184,7 @@ class _SourceFormState extends State<SourceForm> {
                     : _tokenOnly
                     ? LibrarySourceManager.plexUser
                     : _user.text,
+                account: account,
                 password: _password.text.isEmpty ? null : _password.text,
                 settings: settings,
                 browserSignIn: _soundCloud && _browserSignIn,
@@ -200,6 +203,7 @@ class _SourceFormState extends State<SourceForm> {
                 name: name,
                 server: _server.text,
                 token: _password.text,
+                account: account,
                 settings: settings,
               )
             : _jellyfin

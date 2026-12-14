@@ -39,6 +39,7 @@ class RemoteSourceConfig {
     required this.name,
     required this.server,
     required this.user,
+    this.account,
     SourceSettings? settings,
   }) : settings =
            settings ?? SourceSettings.usualFor(podcast: _podcastType(type));
@@ -54,6 +55,7 @@ class RemoteSourceConfig {
       name: json["name"] as String,
       server: json["server"] as String,
       user: json["user"] as String,
+      account: json["account"] as String?,
       settings: SourceSettings.fromJson(
         json["settings"] as Map<String, dynamic>?,
         SourceSettings.usualFor(podcast: _podcastType(type)),
@@ -71,6 +73,10 @@ class RemoteSourceConfig {
   final String server;
   final String user;
 
+  /// Whom the source presents as when that is not [user]: the Plex Home
+  /// user, shown on its card. Null when it is the account's own.
+  final String? account;
+
   /// Whether and how often it is refreshed, and when an episode of it counts
   /// as played.
   final SourceSettings settings;
@@ -83,6 +89,7 @@ class RemoteSourceConfig {
     String? name,
     String? server,
     String? user,
+    String? account,
     SourceSettings? settings,
   }) => RemoteSourceConfig(
     id: id,
@@ -90,6 +97,7 @@ class RemoteSourceConfig {
     name: name ?? this.name,
     server: server ?? this.server,
     user: user ?? this.user,
+    account: account ?? this.account,
     settings: settings ?? this.settings,
   );
 
@@ -99,6 +107,7 @@ class RemoteSourceConfig {
     "name": name,
     "server": server,
     "user": user,
+    if (account != null) "account": account,
     "settings": settings.toJson(),
   };
 }
@@ -507,6 +516,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     required String name,
     required String server,
     required String token,
+    String? account,
     SourceSettings? settings,
   }) async {
     final config = RemoteSourceConfig(
@@ -515,6 +525,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       name: name.trim().isEmpty ? PlexClient.normalizeServer(server) : name,
       server: PlexClient.normalizeServer(server),
       user: plexUser,
+      account: account,
       settings: settings,
     );
     await check(config, token);
@@ -741,6 +752,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     String? name,
     String? server,
     String? user,
+    String? account,
     String? password,
     SourceSettings? settings,
     bool browserSignIn = false,
@@ -754,6 +766,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           ? null
           : _normalizeServer(remote.config.type, server),
       user: user,
+      account: account,
     );
     final saved = await credentials.read(_credentialKey(id));
     var newPassword = password ?? saved?.password ?? "";

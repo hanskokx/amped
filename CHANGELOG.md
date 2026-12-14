@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] A Plex source that presents as a Home user shows their name on its
+  card in Media sources.
 - [all] You can change the Plex Home user of a saved source from its edit
   screen, without removing the source and adding it again.
 - [all] With more than one source, the Media Library has an "All" source for

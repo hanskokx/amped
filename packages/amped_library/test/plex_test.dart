@@ -163,6 +163,22 @@ void main() {
     Future<RemoteSourceConfig> add() =>
         manager.addPlex(name: "Plex", server: server.address, token: "tok3n");
 
+    test("the Home user it presents as is kept, and kept on edit", () async {
+      final config = await manager.addPlex(
+        name: "Plex",
+        server: server.address,
+        token: "tok3n",
+        account: "Kid",
+      );
+      expect(config.account, "Kid");
+      expect(RemoteSourceConfig.fromJson(config.toJson()).account, "Kid");
+      // An edit that does not switch user keeps it.
+      await manager.edit(config.id, name: "Renamed");
+      expect(manager.remotes.single.account, "Kid");
+      await manager.edit(config.id, account: "Parent");
+      expect(manager.remotes.single.account, "Parent");
+    });
+
     test("a refused token adds nothing", () async {
       await expectLater(
         manager.addPlex(name: "Plex", server: server.address, token: "bad"),

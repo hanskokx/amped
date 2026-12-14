@@ -36,6 +36,9 @@ class RemoteSourceCard extends StatelessWidget {
     final address = switch (source.type) {
       RemoteSourceType.navidrome ||
       RemoteSourceType.jellyfin => "${source.user} · ${source.server}",
+      // Plex signs in with a token; who it presents as is the Home user.
+      RemoteSourceType.plex when source.account != null =>
+        "${source.account} · ${source.server}",
       // Their "user" is a stand-in, or an application's key.
       _ => source.server,
     };
