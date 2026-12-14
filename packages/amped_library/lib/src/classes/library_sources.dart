@@ -119,6 +119,7 @@ class LibrarySectionAction {
     this.onTap, {
     this.icon,
     this.shortLabel,
+    this.enabled = true,
   });
 
   final String label;
@@ -128,6 +129,9 @@ class LibrarySectionAction {
   final VoidCallback onTap;
 
   final IconData? icon;
+
+  /// Whether it can be tapped; a button that can't is dimmed.
+  final bool enabled;
 }
 
 /// A top-level node of the source tree and the sources under it.

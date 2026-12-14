@@ -68,6 +68,7 @@ class LibraryView extends StatefulWidget {
     this.onNewPlaylist,
     this.onRemoveFromPlaylist,
     this.onAddToPlaylist,
+    this.canSavePlaylist = true,
     this.onMoveInPlaylist,
     this.onDropOnPlaylist,
     this.onImportPlaylists,
@@ -165,6 +166,10 @@ class LibraryView extends StatefulWidget {
 
   /// Called with a saved playlist's id to add the player's playlist to it.
   final ValueChanged<int>? onAddToPlaylist;
+
+  /// Whether the player's playlist has tracks to save; the button that
+  /// saves it is dimmed when not.
+  final bool canSavePlaylist;
 
   /// Moves the entries at these indices of the saved playlist with this id
   /// so that they land before the entry at the last index (the end for the
@@ -570,6 +575,7 @@ class LibraryViewState extends State<LibraryView> {
                 widget.localizations.mlSavePlaylistRow,
                 save,
                 icon: Icons.save,
+                enabled: widget.canSavePlaylist,
                 shortLabel: widget.localizations.mlSavePlaylistShort,
               ),
             if (widget.onImportPlaylists case final import?)

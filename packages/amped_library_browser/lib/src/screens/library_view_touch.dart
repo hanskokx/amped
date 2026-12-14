@@ -889,7 +889,7 @@ class PlaylistsPanel extends StatelessWidget {
                               icon: action.icon ?? Icons.add,
                               label: action.shortLabel ?? action.label,
                               semantics: action.label,
-                              onTap: action.onTap,
+                              onTap: action.enabled ? action.onTap : null,
                             ),
                           ),
                       ],

@@ -216,6 +216,52 @@ void main() {
     expect(removed.single, [1]);
   });
 
+  testWidgets("Save queue is dimmed while the player's playlist is empty", (
+    tester,
+  ) async {
+    final saved = SavedPlaylists();
+    addTearDown(saved.dispose);
+    var savedCount = 0;
+    tester.view.physicalSize = const Size(1170, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<void> show({required bool can}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: LibraryView(
+              touch: true,
+              sourcesOnTop: true,
+              library: MediaLibrary(),
+              colors: const PlEditConfig(),
+              localizations: l,
+              onPlay: (_) {},
+              onEnqueue: (_) {},
+              onAddMedia: () {},
+              onContextMenu: (_) {},
+              playlists: saved,
+              onSavePlaylist: () => savedCount++,
+              canSavePlaylist: can,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text(l.mlSectionPlaylists).first);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    final button = find.byKey(ValueKey("action:${l.mlSavePlaylistRow}"));
+    await show(can: false);
+    await tester.tap(button);
+    expect(savedCount, 0);
+    await show(can: true);
+    await tester.tap(button);
+    expect(savedCount, 1);
+  });
+
   test("the artwork settings are kept and off by default", () async {
     expect(const LibraryViewSettings().albumArtwork, isFalse);
     expect(const LibraryViewSettings().bookArtwork, isFalse);
