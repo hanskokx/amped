@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/desktop_services.dart";
 import "package:amped/src/app/window_platform.dart";
+import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -10,7 +11,6 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:amped/src/player/player_state.dart";
 
 import "fake_windows.dart";
 import "shell_fakes.dart";

@@ -1,0 +1,212 @@
+import "package:amped/src/app/modern_window.dart";
+import "package:amped/src/app/modern_host.dart";
+import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_skin/amped_skin.dart";
+import "package:amped_wasabi/amped_wasabi.dart" show ModernSkin, WasabiAction;
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:window_dock/window_dock.dart";
+
+import "shell_fakes.dart";
+import "shell_harness.dart";
+
+void main() {
+  late ShellHarness h;
+
+  setUpAll(enableFlutterWindowing);
+
+  Future<void> startModern(WidgetTester tester) async {
+    h = (await tester.runAsync(ShellHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    await tester.runAsync(() async {
+      final modern = h.shell.skins.skins.firstWhere(
+        (s) => s.name == "Amped Modern",
+      );
+      await h.shell.skins.apply(modern);
+      await Future<void>.delayed(const Duration(seconds: 2));
+    });
+  }
+
+  testWidgets("the modern skin's main window is drawn from its scripts", (
+    tester,
+  ) async {
+    await startModern(tester);
+    expect(h.shell.skin, isA<ModernSkin>());
+    await tester.pumpWidget(
+      localized(ModernWindowView(shell: h.shell, window: SkinWindow.main)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(ModernWindowView), findsOneWidget);
+  });
+
+  group("the host skins talk to", () {
+    late ShellWasabiHost host;
+
+    WasabiAction act(String name, [String? param, String container = "main"]) =>
+        WasabiAction(name, param, container: container);
+
+    void hostTest(String name, Future<void> Function(WidgetTester) body) =>
+        testWidgets(name, (tester) async {
+          await body(tester);
+          // The dock's and the scripts' timers run out.
+          await tester.pump(const Duration(seconds: 2));
+          await tester.pump(const Duration(seconds: 2));
+        });
+
+    Future<void> modern(WidgetTester tester) async {
+      await startModern(tester);
+      host = h.shell.wasabiHost;
+    }
+
+    hostTest("transport actions drive the player", (tester) async {
+      await modern(tester);
+      final player = h.player;
+      await tester.runAsync(
+        () => player.playlist.add(["http://a/1", "http://a/2"]),
+      );
+      for (final name in ["PLAY", "PAUSE", "STOP", "PREV", "NEXT"]) {
+        host.runAction(act(name));
+      }
+      host.runAction(act("SHUFFLE"));
+      expect(player.shuffle, isTrue);
+      expect(host.isActive("SHUFFLE", null), isTrue);
+      host.runAction(act("TOGGLE_REPEAT"));
+      expect(host.isActive("REPEAT", null), player.repeat);
+      host.runAction(act("EQ_TOGGLE"));
+      host.runAction(act("EQ_AUTO"));
+      expect(host.isActive("EQ_TOGGLE", null), player.eqEnabled);
+      expect(host.isActive("EQ_AUTO", null), player.eqAuto);
+      expect(host.isActive("VIS_RANDOM", null), h.shell.vis.random);
+      expect(host.isActive("NOTHING", null), isFalse);
+    });
+
+    hostTest("window actions open, toggle and close windows", (
+      tester,
+    ) async {
+      await modern(tester);
+      host.runAction(act("PL"));
+      host.runAction(act("EQ"));
+      expect(
+        host.isActive("PL", null),
+        h.shell.windowOpenness.isOpen(SkinWindow.pl),
+      );
+      expect(
+        host.isActive("EQ", null),
+        h.shell.windowOpenness.isOpen(SkinWindow.eq),
+      );
+      for (final param in [
+        "guid:pl",
+        "guid:eq",
+        "guid:ml",
+        "guid:video",
+        "guid:vis",
+        "thinger",
+        "{F0816D7B-FFFC-4343-80F2-E8199AAF3F8D}",
+        "unknown",
+        null,
+      ]) {
+        host.runAction(act("TOGGLE", param));
+        host.isActive("TOGGLE", param);
+      }
+      host.runAction(act("TOGGLE", "b397a4ce-455a-4d62-8bf6-d0f91acb70e6"));
+      expect(h.shell.dialogManager.windows, contains(AmpedDialog.preferences));
+      host.runAction(act("TOGGLE", "d6201408-476a-4308-bf1b-7baca1124b12"));
+      host.runAction(act("MINIMIZE"));
+      host.runAction(act("SWITCH", "shade"));
+      host.runAction(act("SWITCH", "normal"));
+      host.runAction(act("SWITCH", "x", "notifier"));
+      host.runAction(act("SWITCH", "x", "nonexistent"));
+      host.runAction(act("TRACKINFO"));
+      host.runAction(act("VIS_PREV"));
+      host.runAction(act("VIS_NEXT"));
+      host.runAction(act("VIS_RANDOM"));
+      host.runAction(act("VIS_FS"));
+      host.runAction(act("VIS_CFG"));
+      host.runAction(act("VID_FS"));
+      host.runAction(act("VID_1X"));
+      host.runAction(act("VID_2X"));
+      host.runAction(act("VID_TV"));
+      host.runAction(act("NOT_AN_ACTION"));
+    });
+
+    hostTest("sliders read and set the player's values", (tester) async {
+      await modern(tester);
+      final player = h.player;
+      host.setSliderValue("VOLUME", null, 0.5, done: true);
+      expect(host.sliderValue("VOLUME", null), closeTo(0.5, 0.01));
+      host.setSliderValue("PAN", null, 0, done: true);
+      expect(host.sliderValue("PAN", null), 0);
+      host.setSliderValue("EQ_PREAMP", null, 0.25, done: true);
+      expect(host.sliderValue("EQ_PREAMP", null), closeTo(0.25, 0.02));
+      host.setSliderValue("EQ_BAND", "preamp", 0.75, done: true);
+      expect(host.sliderValue("EQ_BAND", "preamp"), closeTo(0.75, 0.02));
+      host.setSliderValue("EQ_BAND", "3", 0.5, done: true);
+      expect(host.sliderValue("EQ_BAND", "3"), closeTo(0.5, 0.02));
+      expect(host.sliderValue("EQ_BAND", "99"), isNull);
+      expect(host.sliderValue("SEEK", null), isNull);
+      expect(host.sliderValue("OTHER", null), isNull);
+      host.setSliderValue("SEEK", null, 0.5, done: false);
+      host.setSliderValue("SEEK", null, 0.5, done: true);
+      host.seekTo(1000);
+      expect(player.eqBands, isNotEmpty);
+    });
+
+    hostTest("what skins ask about the track", (tester) async {
+      await modern(tester);
+      await tester.runAsync(() => h.player.playlist.add(["http://a/1"]));
+      expect(host.playbackStatus, 0);
+      expect(host.songTitle, isNotEmpty);
+      expect(host.trackTitle, isNotEmpty);
+      expect(host.songInfoText, "");
+      for (final name in [
+        "artist",
+        "album",
+        "title",
+        "track",
+        "disc",
+        "genre",
+        "year",
+        "rating",
+        "length",
+        "filename",
+        "nonsense",
+        "bitrate",
+        "type",
+      ]) {
+        host.playItemMetadata(name);
+      }
+      expect(host.playItemLocation, isA<String>());
+      expect(host.videoPlaying, isFalse);
+      expect(host.videoFullscreen, isFalse);
+      expect(host.appMinimized, isFalse);
+      expect(host.timeRemaining, isFalse);
+      host.toggleTimeRemaining();
+      expect(host.timeRemaining, isTrue);
+      host.activateApplication();
+      expect(host.albumArt, isNull);
+      expect(host.layoutScale("main"), greaterThan(0));
+      expect(host.layoutScale("nonexistent"), 1);
+      expect(host.viewport.isEmpty, isFalse);
+      expect(host.windowOrigin("main"), isNotNull);
+      expect(host.windowOrigin("nonexistent"), isNull);
+      expect(host.popupMenuOpacity, closeTo(240 / 255, 0.01));
+    });
+
+    hostTest("settings are kept for the skin", (tester) async {
+      await modern(tester);
+      host.writePrivate("sec", "item", "1");
+      expect(host.readPrivate("sec", "item"), "1");
+      expect(host.readPrivate("sec", "missing"), isNull);
+    });
+
+    hostTest("a link to a gone host searches the library", (tester) async {
+      await modern(tester);
+      host.openExternal(
+        "http://amped.invalid/nowplaying/artist/?artistName=Abba",
+      );
+      host.openExternal("http://amped.invalid/x");
+      host.refreshAlbumArt();
+      expect(host.albumArtLoading, isA<bool>());
+    });
+  });
+}

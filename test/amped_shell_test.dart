@@ -1,6 +1,5 @@
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
-import "package:amped/src/player/player_state.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -52,7 +51,7 @@ void main() {
   });
 
   test("windows resize to the skin's grid, shaded ones only in width", () {
-    final playlist = SkinWindow.pl;
+    const playlist = SkinWindow.pl;
     h.shell.resize(SkinWindow.main, const Size(500, 500));
     h.shell.resize(playlist, const Size(500, 300));
     final size = h.shell.windowState.sizes[playlist] ?? playlist.defaultSize;
