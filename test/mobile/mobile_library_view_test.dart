@@ -776,14 +776,19 @@ void main() {
 
   testWidgets("All becomes None once every track is selected", (tester) async {
     await pump(tester);
+    // The "All" source has the button's word too.
+    Finder inButton(String label) => find.descendant(
+      of: key("library-select-all"),
+      matching: find.text(label),
+    );
     await tap(tester, key("library-select"));
-    expect(find.text(text.mlTouchAll), findsOneWidget);
+    expect(inButton(text.mlTouchAll), findsOneWidget);
     await tap(tester, key("library-select-all"));
-    expect(find.text(text.mlTouchNone), findsOneWidget);
-    expect(find.text(text.mlTouchAll), findsNothing);
+    expect(inButton(text.mlTouchNone), findsOneWidget);
+    expect(inButton(text.mlTouchAll), findsNothing);
     await tap(tester, key("library-select-all"));
     expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
-    expect(find.text(text.mlTouchAll), findsOneWidget);
+    expect(inButton(text.mlTouchAll), findsOneWidget);
   });
 
   testWidgets("while selecting, a long press selects up to there", (
