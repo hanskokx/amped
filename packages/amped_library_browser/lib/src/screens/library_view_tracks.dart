@@ -16,6 +16,7 @@ import "library_view_columns.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
 import "library_view_podcast.dart";
+import "library_view_toolbar.dart";
 import "library_view_touch.dart";
 
 /// The episodes: the headings and rows scroll sideways together when the
@@ -806,14 +807,14 @@ class TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.album => Text(
-          track.album ?? "",
+          NameDisplayScope.of(context, track.album),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
           style: style,
         ),
         LibraryColumn.artist => Text(
-          track.artist ?? "",
+          NameDisplayScope.of(context, track.artist),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
@@ -827,7 +828,7 @@ class TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.showName => Text(
-          track.artist ?? "",
+          NameDisplayScope.of(context, track.artist),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
@@ -873,7 +874,9 @@ class TrackItem extends StatelessWidget {
           style: style,
         ),
         LibraryColumn.title => Text(
-          track.title ?? label(track),
+          track.title == null
+              ? label(track)
+              : NameDisplayScope.of(context, track.title),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,

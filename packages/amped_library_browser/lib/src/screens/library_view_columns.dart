@@ -163,15 +163,18 @@ enum LibraryColumn {
 
   /// [tracks] grouped by book (by title) and in the order of the parts of
   /// each.
-  static List<TrackTags> sortedByBook(List<TrackTags> tracks) =>
-      [...tracks]..sort((a, b) {
-        final book = (a.album ?? "").toLowerCase().compareTo(
-          (b.album ?? "").toLowerCase(),
-        );
-        return book != 0
-            ? book
-            : (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0);
-      });
+  static List<TrackTags> sortedByBook(
+    List<TrackTags> tracks, {
+    List<String> articles = const [],
+  }) => [...tracks]
+    ..sort((a, b) {
+      final book = MediaLibrary.sortKey(a.album, articles).compareTo(
+        MediaLibrary.sortKey(b.album, articles),
+      );
+      return book != 0
+          ? book
+          : (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0);
+    });
 
   /// [tracks] ordered by this column; ties and missing values keep the
   /// order of the podcast's episodes, and missing values go last. The
@@ -181,18 +184,19 @@ enum LibraryColumn {
     LibraryColumn column,
     bool ascending, {
     int Function(TrackTags track)? ratingOf,
+    List<String> articles = const [],
   }) {
     int compare(TrackTags a, TrackTags b) {
       Comparable<Object>? key(TrackTags t) => switch (column) {
         number => t.trackNumber,
-        album => (t.album ?? "").toLowerCase(),
-        title => (t.title ?? "").toLowerCase(),
+        album => MediaLibrary.sortKey(t.album, articles),
+        title => MediaLibrary.sortKey(t.title, articles),
         published => t.published,
         length => t.duration,
         progress => t.progress,
-        artist => (t.artist ?? "").toLowerCase(),
+        artist => MediaLibrary.sortKey(t.artist, articles),
         genre => t.genres.isEmpty ? null : t.genres.first.toLowerCase(),
-        showName => (t.artist ?? "").toLowerCase(),
+        showName => MediaLibrary.sortKey(t.artist, articles),
         season => t.discNumber,
         episode => t.trackNumber,
         year => t.year,

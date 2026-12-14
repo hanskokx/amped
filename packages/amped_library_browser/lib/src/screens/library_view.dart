@@ -734,7 +734,20 @@ class LibraryViewState extends State<LibraryView> {
   @override
   Widget build(BuildContext context) => RatingScope(
     notifier: widget.ratings,
-    child: _view(context),
+    child: NameDisplayScope(
+      display: _nameDisplay,
+      child: _view(context),
+    ),
+  );
+
+  /// How artist, album and title names are listed (see
+  /// `Show articles at the end`).
+  String Function(String name) get _nameDisplay => nameDisplay(
+    sortArticlesOf(
+      widget.localizations,
+      ignore: widget.settings.ignoreArticles,
+    ),
+    atEnd: widget.settings.articlesAtEnd,
   );
 
   Widget _view(BuildContext context) {

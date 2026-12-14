@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5288,6 +5285,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
+
+  /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Names'**
+  String get mediaLibraryPrefsNames;
+
+  /// Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore leading articles when sorting'**
+  String get mediaLibraryPrefsIgnoreArticles;
+
+  /// Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".'**
+  String get mediaLibraryPrefsIgnoreArticlesHint;
+
+  /// Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'.
+  ///
+  /// In en, this message translates to:
+  /// **'Show articles at the end'**
+  String get mediaLibraryPrefsArticlesAtEnd;
+
+  /// Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists \"The XX\" as \"XX, The\" wherever names are listed.'**
+  String get mediaLibraryPrefsArticlesAtEndHint;
+
+  /// Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German.
+  ///
+  /// In en, this message translates to:
+  /// **'the, a, an'**
+  String get mediaLibrarySortArticles;
 
   /// Switch: split artist names at ampersands when parsing collaborators is enabled.
   ///

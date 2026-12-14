@@ -22,6 +22,14 @@ list each, such as `[macos] [linux]`.
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the
   spinner at the end of the results or on an error.
+- [all] Artists whose names differ only by capitalization, such as The xx and
+  The XX, are now one artist in the Media Library, shown with the spelling that
+  has the most tracks.
+- [all] New Media Library preference **Ignore leading articles when sorting**
+  (off by default): "The", "A" and "An" are skipped when sorting artists, albums
+  and titles, so The xx sorts under X. With **Show articles at the end** on,
+  artist, album and title names are listed as "XX, The" in the panels, track
+  lists and covers.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

@@ -1,6 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_toolbar.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -236,12 +237,12 @@ void main() {
 
       expect(
         build(PreferencePlatform.desktop).map((group) => group.id),
-        ["videos", "music", "audiobooksAndPodcasts"],
+        ["names", "videos", "music", "audiobooksAndPodcasts"],
       );
       // A phone has no video library to filter.
       expect(
         build(PreferencePlatform.mobile).map((group) => group.id),
-        ["music", "audiobooksAndPodcasts"],
+        ["names", "music", "audiobooksAndPodcasts"],
       );
     });
 
@@ -401,5 +402,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(removed, ["/Volumes/Music"]);
     });
+  });
+
+  test(
+    "ignoreArticles and articlesAtEnd are off by default and saved",
+    () async {
+      final store = MemoryKeyValueStore();
+      final loaded = LibraryViewSettings.load(store);
+      expect(loaded.ignoreArticles, isFalse);
+      expect(loaded.articlesAtEnd, isFalse);
+      await const LibraryViewSettings()
+          .copyWith(ignoreArticles: true, articlesAtEnd: true)
+          .save(store);
+      final saved = LibraryViewSettings.load(store);
+      expect(saved.ignoreArticles, isTrue);
+      expect(saved.articlesAtEnd, isTrue);
+    },
+  );
+
+  test("nameDisplay moves the article only when asked", () {
+    final atEnd = nameDisplay(const ["the", "a", "an"], atEnd: true);
+    expect(atEnd("The XX"), "XX, The");
+    expect(atEnd("Mango"), "Mango");
+    expect(nameDisplay(const ["the"], atEnd: false)("The XX"), "The XX");
+    expect(nameDisplay(const [], atEnd: true)("The XX"), "The XX");
+  });
+
+  test("MusicStats merges artists that differ by capitalization", () {
+    final stats = MusicStats.of([
+      for (var i = 0; i < 2; i++) TrackTags("/a$i.mp3", artist: "The xx"),
+      for (var i = 0; i < 3; i++) TrackTags("/b$i.mp3", artist: "The XX"),
+    ], {});
+    expect(stats.artists, hasLength(1));
+    expect(stats.artists.single.name, "The XX");
+    expect(stats.artists.single.tracks, 5);
+  });
+
+  testWidgets("NameDisplayScope shows names as the scope says", (tester) async {
+    String? shown;
+    String? plain;
+    await tester.pumpWidget(
+      NameDisplayScope(
+        display: nameDisplay(const ["the"], atEnd: true),
+        child: Builder(
+          builder: (context) {
+            shown = NameDisplayScope.of(context, "The XX");
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          plain = NameDisplayScope.of(context, "The XX");
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(shown, "XX, The");
+    expect(plain, "The XX");
   });
 }
