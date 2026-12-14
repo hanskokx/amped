@@ -36,4 +36,47 @@ void main() {
     expect(find.text("https://example.com/one.mp3"), findsOneWidget);
     expect(find.byTooltip(text.itemInfoCopy), findsWidgets);
   });
+
+  testWidgets("several items are pages, swiped or stepped through", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ItemInfoList(
+            items: [
+              ItemInfo(location: "a.mp3", source: "Local file", title: "One"),
+              ItemInfo(location: "b.mp3", source: "Local file", title: "Two"),
+              ItemInfo(location: "c.mp3", source: "Local file", title: "Three"),
+            ],
+          ),
+        ),
+      ),
+    );
+    final text = AppLocalizations.of(tester.element(find.byType(Scaffold)));
+    expect(find.text(text.itemInfoPosition(1, 3)), findsOneWidget);
+    expect(find.text("One"), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey("item-info-pages")),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Two"), findsOneWidget);
+    expect(find.text(text.itemInfoPosition(2, 3)), findsOneWidget);
+
+    await tester.tap(find.byTooltip(text.itemInfoNext));
+    await tester.pumpAndSettle();
+    expect(find.text("Three"), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.chevron_right),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
 }

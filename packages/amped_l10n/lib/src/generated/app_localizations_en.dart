@@ -3450,6 +3450,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get itemInfoPrevious => 'Previous item';
+
+  @override
+  String get itemInfoNext => 'Next item';
+
+  @override
+  String itemInfoPosition(int position, int total) {
+    return '$position of $total';
+  }
+
+  @override
   String get itemInfoCopy => 'Copy';
 
   @override

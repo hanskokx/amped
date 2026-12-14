@@ -25,7 +25,7 @@ list each, such as `[macos] [linux]`.
   Amped*.
 - [all] The item information screen is a card with the title, artist, album
   and length up top, and the source, server and address below, each with a copy
-  button.
+  button. Several items are pages to swipe through.
 - [mobile] In the Media Library, the *All* button becomes *None* once every
   track listed is selected, and clears the selection.
 - [all] Email addresses in podcast descriptions are links that open your mail

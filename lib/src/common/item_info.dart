@@ -82,23 +82,84 @@ class ItemInfo {
 
 /// A list of [items], each a card: what the item is at the top, then where
 /// it comes from. Values can be selected, and copied with a button.
-class ItemInfoList extends StatelessWidget {
+class ItemInfoList extends StatefulWidget {
   const ItemInfoList({required this.items, super.key});
 
   final List<ItemInfo> items;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 16),
-      itemBuilder: (context, index) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: _ItemInfoCard(item: items[index]),
-        ),
+  State<ItemInfoList> createState() => _ItemInfoListState();
+}
+
+class _ItemInfoListState extends State<ItemInfoList> {
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Widget _card(ItemInfo item) => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: _ItemInfoCard(item: item),
       ),
+    ),
+  );
+
+  void _go(int page) => unawaited(
+    _pages.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    if (items.length == 1) return _card(items.single);
+    final text = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Expanded(
+          child: PageView(
+            key: const ValueKey("item-info-pages"),
+            controller: _pages,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: [for (final item in items) _card(item)],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: text.itemInfoPrevious,
+                icon: const Icon(Icons.chevron_left),
+                onPressed: _page > 0 ? () => _go(_page - 1) : null,
+              ),
+              Text(
+                text.itemInfoPosition(_page + 1, items.length),
+                style: theme.textTheme.labelLarge,
+              ),
+              IconButton(
+                tooltip: text.itemInfoNext,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: _page < items.length - 1
+                    ? () => _go(_page + 1)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

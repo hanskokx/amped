@@ -5784,6 +5784,24 @@ abstract class AppLocalizations {
   /// **'{type}: {name}'**
   String itemInfoSourceNamed(String type, String name);
 
+  /// Tooltip of the button in the item information screen that goes to the previous of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous item'**
+  String get itemInfoPrevious;
+
+  /// Tooltip of the button in the item information screen that goes to the next of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Next item'**
+  String get itemInfoNext;
+
+  /// Shown under the pages of the item information screen when it describes several items: which one is on view.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String itemInfoPosition(int position, int total);
+
   /// Tooltip of the button beside a value in the item information screen that copies the value to the clipboard.
   ///
   /// In en, this message translates to:

@@ -3991,6 +3991,12 @@
     "description": "Source of an item that comes from a media source, as the kind of source and the name the user gave it, for example Plex: Living room. {type} is the kind of source, {name} its name.",
     "placeholders": {"type": {"type": "String"}, "name": {"type": "String"}}
   },
+  "itemInfoPrevious": "Previous item",
+  "@itemInfoPrevious": {"description": "Tooltip of the button in the item information screen that goes to the previous of several items."},
+  "itemInfoNext": "Next item",
+  "@itemInfoNext": {"description": "Tooltip of the button in the item information screen that goes to the next of several items."},
+  "itemInfoPosition": "{position} of {total}",
+  "@itemInfoPosition": {"description": "Shown under the pages of the item information screen when it describes several items: which one is on view.", "placeholders": {"position": {"type": "int", "example": "2"}, "total": {"type": "int", "example": "5"}}},
   "itemInfoCopy": "Copy",
   "@itemInfoCopy": {"description": "Tooltip of the button beside a value in the item information screen that copies the value to the clipboard."},
   "itemInfoCopied": "{label} copied",
