@@ -361,14 +361,10 @@ class SheetRow extends StatelessWidget {
     selected: on,
     child: ListTile(
       dense: true,
-      leading: icon != null
-          ? Icon(icon)
-          : on
-          ? const Icon(Icons.check)
-          : const SizedBox(width: 24),
+      // The tick leads, as in the menus without icons; an icon goes to the end.
+      leading: on ? const Icon(Icons.check) : const SizedBox(width: 24),
       title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
-      // As in the menus: with an icon in front, the tick is at the end.
-      trailing: on && icon != null ? const Icon(Icons.check) : null,
+      trailing: icon != null ? Icon(icon) : null,
       onTap: onTap,
     ),
   );
