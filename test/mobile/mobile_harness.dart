@@ -1,0 +1,61 @@
+import "dart:io";
+
+import "package:amped/src/mobile/mobile_services.dart";
+import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/player/player_state.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../shell_fakes.dart";
+
+/// A real [MobileShell] with the real services, its settings in memory and
+/// its files in a scratch folder.
+class MobileHarness {
+  MobileHarness._(this.shell, this.player, this.dir);
+
+  final MobileShell shell;
+  final PlayerState player;
+  final Directory dir;
+
+  static Future<MobileHarness> start() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final dir = Directory.systemTemp.createTempSync("mobile_harness");
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel("plugins.flutter.io/path_provider"),
+          (call) async => dir.path,
+        );
+    await injector.reset();
+    final store = MemoryKeyValueStore();
+    injector.registerSingleton<KeyValueStore>(store);
+    final player = PlayerState(store: store, engine: QuietEngine());
+    MobileServices.register(player: player);
+    final shell = MobileShell(
+      player: player,
+      skins: await SkinManager.load(store: store, classicOnly: true),
+      localizations: await AppLocalizations.delegate.load(const Locale("en")),
+    );
+    return MobileHarness._(shell, player, dir);
+  }
+
+  Future<void> stop() async {
+    shell.dispose();
+    await injector.reset();
+    dir.deleteSync(recursive: true);
+  }
+
+  /// [child] with what the phone app's screens read from the context.
+  Widget app(Widget child) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    navigatorKey: shell.navigatorKey,
+    scaffoldMessengerKey: shell.messengerKey,
+    home: child,
+  );
+}
