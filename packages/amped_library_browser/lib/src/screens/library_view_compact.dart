@@ -10,7 +10,8 @@ import "package:material_ui/material_ui.dart"
         IconButton,
         Icons,
         ListTile,
-        ListTileTheme,
+        MaterialType,
+        Theme,
         Material,
         MaterialLocalizations,
         Switch,
@@ -87,33 +88,29 @@ class ViewSpec {
   Future<void> show(BuildContext context) {
     final touch = Touch.maybeOf(context);
     final l = localizations;
-    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+    // The app's own look, as its main menu has: the library's skin colors
+    // theme only the library, not what opens above it.
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final appTheme = Theme.of(root);
     return showModalBottomSheet<void>(
-      context: context,
+      context: root,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: colors.normalBg,
       builder: (sheet) {
         void close() => Navigator.of(sheet).pop();
         Widget heading(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             text,
-            style: TextStyle(
-              color: colors.normal,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
         );
         // Looks as the app's other sheets do: the rounded sheet, the handle
         // that closes it, a bold title, and rows as a menu's.
-        final content = ListTileTheme.merge(
-          textColor: colors.normal,
-          iconColor: colors.normal,
+        final content = Theme(
+          data: appTheme,
           child: Material(
-            color: colors.normalBg,
-            textStyle: TextStyle(color: colors.normal, fontFamily: font),
+            type: MaterialType.transparency,
             child: SafeArea(
               child: SingleChildScrollView(
                 child: Column(
@@ -129,7 +126,8 @@ class ViewSpec {
                         child: Center(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: colors.normal.withAlpha(128),
+                              color: appTheme.colorScheme.onSurfaceVariant
+                                  .withAlpha(128),
                               borderRadius: BorderRadius.circular(2),
                             ),
                             child: const SizedBox(width: 36, height: 4),
@@ -141,8 +139,7 @@ class ViewSpec {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                       child: Text(
                         l.mlTouchView,
-                        style: TextStyle(
-                          color: colors.normal,
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -263,7 +260,6 @@ class SortHeadingState extends State<SortHeading> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     final ascending = _ascending;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
@@ -272,11 +268,7 @@ class SortHeadingState extends State<SortHeading> {
           Expanded(
             child: Text(
               widget.text,
-              style: TextStyle(
-                color: colors.normal,
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
           if (ascending != null && widget.onFlip != null)
@@ -296,7 +288,7 @@ class SortHeadingState extends State<SortHeading> {
                     child: Icon(
                       ascending ? Icons.arrow_upward : Icons.arrow_downward,
                       size: 22,
-                      color: colors.current,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),
@@ -331,7 +323,6 @@ class SheetSwitchState extends State<SheetSwitch> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     return MergeSemantics(
       child: ListTile(
         dense: true,
@@ -339,13 +330,6 @@ class SheetSwitchState extends State<SheetSwitch> {
         trailing: Switch(
           value: _value,
           onChanged: _set,
-          activeThumbColor: colors.current,
-          activeTrackColor: colors.selectedBg,
-          inactiveThumbColor: colors.normal,
-          inactiveTrackColor: colors.normalBg,
-          trackOutlineColor: WidgetStatePropertyAll(
-            colors.normal.withAlpha(140),
-          ),
         ),
         onTap: () => _set(!_value),
       ),
