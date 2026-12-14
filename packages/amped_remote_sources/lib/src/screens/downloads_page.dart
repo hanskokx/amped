@@ -116,7 +116,8 @@ class _DownloadsPageState extends State<DownloadsPage> {
     return ListenableBuilder(
       listenable: widget.downloads,
       builder: (context, _) {
-        final records = widget.downloads.records;
+        final records = [...widget.downloads.records]
+          ..sort((a, b) => b.added.compareTo(a.added));
         if (records.isEmpty) {
           return Center(child: Text(localizations.downloadsEmpty));
         }
@@ -129,64 +130,77 @@ class _DownloadsPageState extends State<DownloadsPage> {
           for (final record in records)
             if (!record.podcast) record,
         ];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (picked == null)
-              _StorageSummary(used: widget.downloads.totalBytes, free: _free)
-            else
-              _SelectionBar(
-                count: picked.length,
-                onSelectAll: () => setState(
-                  () =>
-                      _picked = {for (final record in records) record.location},
-                ),
-                onSelectListened: widget.listened == null
-                    ? null
-                    : () => setState(
-                        () => _picked = {
-                          for (final record in records)
-                            if (_isListened(record)) record.location,
-                        },
-                      ),
-                onCancel: () => setState(() => _picked = null),
-              ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 88),
-                children: [
-                  if (podcasts.isNotEmpty)
-                    ..._section(
-                      localizations.downloadsSectionPodcasts,
-                      podcasts,
-                      localizations,
+        // A readable column on a wide screen, not edge to edge.
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (picked == null)
+                  _StorageSummary(
+                    used: widget.downloads.totalBytes,
+                    free: _free,
+                  )
+                else
+                  _SelectionBar(
+                    count: picked.length,
+                    onSelectAll: () => setState(
+                      () => _picked = {
+                        for (final record in records) record.location,
+                      },
                     ),
-                  if (music.isNotEmpty)
-                    ..._section(
-                      localizations.downloadsSectionMusic,
-                      music,
-                      localizations,
-                    ),
-                ],
-              ),
-            ),
-            if (picked != null)
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.error,
-                      foregroundColor: Theme.of(context).colorScheme.onError,
-                    ),
-                    onPressed: picked.isEmpty ? null : _deletePicked,
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(localizations.downloadsDeleteSelected),
+                    onSelectListened: widget.listened == null
+                        ? null
+                        : () => setState(
+                            () => _picked = {
+                              for (final record in records)
+                                if (_isListened(record)) record.location,
+                            },
+                          ),
+                    onCancel: () => setState(() => _picked = null),
+                  ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    children: [
+                      if (podcasts.isNotEmpty)
+                        ..._section(
+                          localizations.downloadsSectionPodcasts,
+                          podcasts,
+                          localizations,
+                        ),
+                      if (music.isNotEmpty)
+                        ..._section(
+                          localizations.downloadsSectionMusic,
+                          music,
+                          localizations,
+                        ),
+                    ],
                   ),
                 ),
-              ),
-          ],
+                if (picked != null)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onError,
+                        ),
+                        onPressed: picked.isEmpty ? null : _deletePicked,
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(localizations.downloadsDeleteSelected),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -293,7 +307,10 @@ class _StorageSummary extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 minHeight: 8,
-                value: used + free == 0 ? 0 : used / (used + free),
+                // At least a sliver, or a few megabytes of a terabyte show nothing.
+                value: used + free == 0
+                    ? 0
+                    : (used / (used + free)).clamp(0.02, 1.0),
               ),
             ),
           ],
