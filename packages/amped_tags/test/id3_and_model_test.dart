@@ -442,9 +442,9 @@ void main() {
         expect(const Id3Edit().isEmpty, isTrue);
         expect(const Id3Edit(includeV1: true).isEmpty, isFalse);
         expect(const Id3Edit(v2: {TagField.title: "x"}).isEmpty, isFalse);
-        final unreadable = FileTags.unreadable(
+        const unreadable = FileTags.unreadable(
           TagFormat.unknown,
-          const TagFailure.problem(TagProblem.unsupportedFileType),
+          TagFailure.problem(TagProblem.unsupportedFileType),
         );
         expect(unreadable.error!.english, "Unsupported file type");
         expect(unreadable.fields, isEmpty);
