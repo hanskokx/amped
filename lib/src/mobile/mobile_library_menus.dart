@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart" show LibraryMenu;
 import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -99,6 +100,7 @@ class MobileLibraryActions {
             ),
         ],
       ),
+      ...LibraryMenu.downloadItems(shell.sources, text, paths),
       if (podcasts) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(

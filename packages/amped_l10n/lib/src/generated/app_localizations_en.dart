@@ -3487,4 +3487,8 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get downloadsHint =>
+      'Songs and episodes saved on this device for offline listening.';
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5843,6 +5843,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Newest episode} other{Newest {count} episodes}}'**
   String sourceKeepEpisodesCount(int count);
+
+  /// Preferences > Downloads: a line under the page's header, and the subtitle of the link to the downloads on a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs and episodes saved on this device for offline listening.'**
+  String get downloadsHint;
 }
 
 class _AppLocalizationsDelegate

@@ -4039,5 +4039,9 @@
   "@sourceKeepEpisodesCount": {
     "description": "Preferences > Remote sources > podcast: choice of how many episodes to keep.",
     "placeholders": {"count": {"type": "int"}}
+  },
+  "downloadsHint": "Songs and episodes saved on this device for offline listening.",
+  "@downloadsHint": {
+    "description": "Preferences > Downloads: a line under the page's header, and the subtitle of the link to the downloads on a phone."
   }
 }

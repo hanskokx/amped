@@ -105,28 +105,7 @@ abstract final class LibraryMenu {
             ),
         ],
       ),
-      if (fromServer && paths.every(shell.sources.canDownload)) ...[
-        const NativeMenuItem.separator(),
-        if (!paths.every(shell.sources.isDownloaded))
-          NativeMenuItem(
-            label: localizations.mlMenuDownload,
-            onSelected: () => unawaited(
-              shell.sources.download([
-                for (final path in paths)
-                  if (!shell.sources.isDownloaded(path)) path,
-              ]),
-            ),
-          ),
-        if (paths.any(shell.sources.isDownloaded))
-          NativeMenuItem(
-            label: localizations.mlMenuRemoveDownload,
-            onSelected: () => unawaited(
-              shell.sources.removeDownloads(
-                paths.where(shell.sources.isDownloaded),
-              ),
-            ),
-          ),
-      ],
+      ...downloadItems(shell.sources, localizations, paths),
       if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
@@ -182,6 +161,37 @@ abstract final class LibraryMenu {
           onSelected: () => shell.revealPaths(paths),
         ),
       ],
+    ];
+  }
+
+  /// The entries that download the items at [paths] or delete their offline
+  /// copies, with a separator before them; none when they can't be downloaded
+  /// (local files, or no downloads in this build).
+  static List<NativeMenuItem> downloadItems(
+    LibrarySourceManager sources,
+    AppLocalizations localizations,
+    List<String> paths,
+  ) {
+    if (paths.isEmpty || !paths.every(sources.canDownload)) return const [];
+    return [
+      const NativeMenuItem.separator(),
+      if (!paths.every(sources.isDownloaded))
+        NativeMenuItem(
+          label: localizations.mlMenuDownload,
+          onSelected: () => unawaited(
+            sources.download([
+              for (final path in paths)
+                if (!sources.isDownloaded(path)) path,
+            ]),
+          ),
+        ),
+      if (paths.any(sources.isDownloaded))
+        NativeMenuItem(
+          label: localizations.mlMenuRemoveDownload,
+          onSelected: () => unawaited(
+            sources.removeDownloads(paths.where(sources.isDownloaded)),
+          ),
+        ),
     ];
   }
 

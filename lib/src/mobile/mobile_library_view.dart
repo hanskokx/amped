@@ -497,12 +497,19 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           const LinearProgressIndicator(minHeight: 2),
         Expanded(
           // Android's folders say which of them can't be reached now.
-          child: music is FolderMusic
-              ? OfflineFolders(
-                  notifier: music.watched,
-                  child: _view(settings, sections, colors),
-                )
-              : _view(settings, sections, colors),
+          child: OfflineCopies(
+            notifier: Listenable.merge([
+              shell.sources,
+              ?shell.sources.downloads,
+            ]),
+            isDownloaded: shell.sources.isDownloaded,
+            child: music is FolderMusic
+                ? OfflineFolders(
+                    notifier: music.watched,
+                    child: _view(settings, sections, colors),
+                  )
+                : _view(settings, sections, colors),
+          ),
         ),
       ],
     );
