@@ -3463,9 +3463,12 @@
   "@mobileMusicLibraryHint": {"description": "iOS app: what the Music library source brings."},
   "mobileOnThisDevice": "Music on this device",
   "mobileAddSourceRow": "Add source...",
+  "@mobileAddSourceRow": {"description": "Phone and tablet app: row at the end of the Media Library source list that opens the add-source flow."},
   "mobileAddFolderRow": "Add folder...",
+  "@mobileAddFolderRow": {"description": "Phone and tablet app: row in the list of device folders that opens the folder picker."},
   "mobileRemoveFolderConfirm": "Remove {name} from the Media Library? Its files stay on this device.",
   "@mobileRemoveFolderConfirm": {
+    "description": "Phone and tablet app: confirmation text when removing a folder from the Media Library. {name} is the folder name.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -3473,8 +3476,11 @@
     }
   },
   "mobileManageSources": "Manage sources",
+  "@mobileManageSources": {"description": "Phone and tablet app: label of the preferences row that opens the source manager."},
   "mobileManageSourcesHint": "Add, edit or remove where your music, podcasts and audiobooks come from",
+  "@mobileManageSourcesHint": {"description": "Phone and tablet app: secondary text under the Manage sources row in preferences."},
   "mobileMusicLibraryEmpty": "There are no songs in this device's Music app yet.",
+  "@mobileMusicLibraryEmpty": {"description": "iOS app: empty-state message when the device's Music library has no songs."},
   "@mobileOnThisDevice": {"description": "iOS app: name of the Music library source."},
   "mobileAllowMusic": "Allow access to your music",
   "@mobileAllowMusic": {"description": "iOS app: row that opens Settings when the Music library was refused."},

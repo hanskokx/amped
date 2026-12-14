@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -4920,37 +4920,37 @@ abstract class AppLocalizations {
   /// **'Music on this device'**
   String get mobileOnThisDevice;
 
-  /// No description provided for @mobileAddSourceRow.
+  /// Phone and tablet app: row at the end of the Media Library source list that opens the add-source flow.
   ///
   /// In en, this message translates to:
   /// **'Add source...'**
   String get mobileAddSourceRow;
 
-  /// No description provided for @mobileAddFolderRow.
+  /// Phone and tablet app: row in the list of device folders that opens the folder picker.
   ///
   /// In en, this message translates to:
   /// **'Add folder...'**
   String get mobileAddFolderRow;
 
-  /// No description provided for @mobileRemoveFolderConfirm.
+  /// Phone and tablet app: confirmation text when removing a folder from the Media Library. {name} is the folder name.
   ///
   /// In en, this message translates to:
   /// **'Remove {name} from the Media Library? Its files stay on this device.'**
   String mobileRemoveFolderConfirm(String name);
 
-  /// No description provided for @mobileManageSources.
+  /// Phone and tablet app: label of the preferences row that opens the source manager.
   ///
   /// In en, this message translates to:
   /// **'Manage sources'**
   String get mobileManageSources;
 
-  /// No description provided for @mobileManageSourcesHint.
+  /// Phone and tablet app: secondary text under the Manage sources row in preferences.
   ///
   /// In en, this message translates to:
   /// **'Add, edit or remove where your music, podcasts and audiobooks come from'**
   String get mobileManageSourcesHint;
 
-  /// No description provided for @mobileMusicLibraryEmpty.
+  /// iOS app: empty-state message when the device's Music library has no songs.
   ///
   /// In en, this message translates to:
   /// **'There are no songs in this device\'s Music app yet.'**

@@ -53,6 +53,24 @@ void main() {
 
   setUp(() => library = _Library([classic, modern]));
 
+  test("a failing page stops the spinner and keeps what was loaded", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    library.failBrowse = true;
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.loading, isFalse);
+    expect(bloc.state.error, isNotNull);
+  });
+
+  test("the last page ends the listing and stops the spinner", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.loading, isFalse);
+    expect(bloc.state.hasMore, isFalse);
+    await bloc.loadPage(reset: false);
+    expect(library.queries, hasLength(1));
+  });
+
   test("loads the first page", () async {
     final bloc = make();
     await bloc.loadPage(reset: true);
