@@ -215,10 +215,10 @@ void main() {
         final dir = Directory.systemTemp.createTempSync("themes_plain");
         addTearDown(() => dir.deleteSync(recursive: true));
         File("${dir.path}/skin.xml").writeAsStringSync('''
-<WinampAbstractionLayer version="1.0">
+<WasabiXML version="1.0">
 <skininfo><name>Plain</name></skininfo>
 <container id="main"><layout id="normal" w="10" h="10"/></container>
-</WinampAbstractionLayer>''');
+</WasabiXML>''');
         final plain = (await tester.runAsync(() => WasabiSkinData.load(dir)))!;
         await tester.pumpWidget(_list(plain, host, object));
         expect(find.byType(WasabiColorThemesView), findsOneWidget);

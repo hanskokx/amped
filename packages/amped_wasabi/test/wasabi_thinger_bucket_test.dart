@@ -36,11 +36,11 @@ Future<WasabiSkinData> _skin(
     }
   }
   File("${dir.path}/skin.xml").writeAsStringSync('''
-<WinampAbstractionLayer version="1.0">
+<WasabiXML version="1.0">
 <skininfo><name>Thinger</name></skininfo>
 <elements>$bitmaps</elements>
 <container id="main"><layout id="normal" w="200" h="34"/></container>
-</WinampAbstractionLayer>''');
+</WasabiXML>''');
   return (await tester.runAsync(() => WasabiSkinData.load(dir)))!;
 }
 

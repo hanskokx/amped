@@ -41,10 +41,10 @@ Future<WasabiSkinData> loadSyntheticSkin(
       ..writeAsStringSync(value);
   }
   File("${dir.path}/skin.xml").writeAsStringSync('''
-<WinampAbstractionLayer version="1.0">
+<WasabiXML version="1.0">
 <skininfo><name>Synthetic</name></skininfo>
 $body
-</WinampAbstractionLayer>''');
+</WasabiXML>''');
   return (await tester.runAsync(() => WasabiSkinData.load(dir)))!;
 }
 

@@ -64,7 +64,7 @@ void main() {
     final dir = Directory.systemTemp.createTempSync("modern_skin_synth");
     addTearDown(() => dir.deleteSync(recursive: true));
     File("${dir.path}/skin.xml").writeAsStringSync('''
-<WinampAbstractionLayer version="1.0">
+<WasabiXML version="1.0">
 <skininfo><name>Synthetic</name></skininfo>
 <container id="main" name="Main" default_visible="1">
   <layout id="normal" w="200" h="100" linkwidth="shade"/>
@@ -82,7 +82,7 @@ void main() {
 <container id="the_readme" name="Readme" default_visible="1">
   <layout id="normal" w="80" h="80"/>
 </container>
-</WinampAbstractionLayer>''');
+</WasabiXML>''');
     synthetic = await WasabiSkinData.load(dir);
   });
 
