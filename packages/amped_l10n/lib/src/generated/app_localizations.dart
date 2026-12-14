@@ -5004,6 +5004,12 @@ abstract class AppLocalizations {
   /// **'Select'**
   String get mlTouchSelect;
 
+  /// Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mlTouchNone;
+
   /// Phone and tablet app: Media Library button that selects every track listed.
   ///
   /// In en, this message translates to:
@@ -5777,6 +5783,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{type}: {name}'**
   String itemInfoSourceNamed(String type, String name);
+
+  /// Tooltip of the button beside a value in the item information screen that copies the value to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get itemInfoCopy;
+
+  /// Message shown after a value in the item information screen was copied to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} copied'**
+  String itemInfoCopied(String label);
 
   /// Label of the address of the server or feed that an item comes from, in the Item Information window.
   ///

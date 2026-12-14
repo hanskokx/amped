@@ -2965,6 +2965,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchSelect => 'Select';
 
   @override
+  String get mlTouchNone => 'None';
+
+  @override
   String get mlTouchAll => 'All';
 
   @override
@@ -3444,6 +3447,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String itemInfoSourceNamed(String type, String name) {
     return '$type: $name';
+  }
+
+  @override
+  String get itemInfoCopy => 'Copy';
+
+  @override
+  String itemInfoCopied(String label) {
+    return '$label copied';
   }
 
   @override

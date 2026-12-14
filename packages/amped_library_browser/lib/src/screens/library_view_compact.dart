@@ -185,6 +185,7 @@ class ViewSpec {
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
+          allSelected: touch.allSelected,
           child: content,
         );
       },
@@ -959,9 +960,9 @@ class CompactStatusRow extends StatelessWidget {
       if (touch.selecting) ...[
         button(
           const ValueKey("library-select-all"),
-          l.mlTouchAll,
+          touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
           touch.onSelectAll,
-          semanticLabel: l.selectAll,
+          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
         ),
         button(
           const ValueKey("library-select"),
@@ -1154,6 +1155,7 @@ class DetailsBar extends StatelessWidget {
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
+          allSelected: touch.allSelected,
           child: content,
         );
       },

@@ -1,7 +1,10 @@
+import "dart:async";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 /// What is shown of one item in File Info and Item Information: where it
@@ -77,8 +80,8 @@ class ItemInfo {
   }
 }
 
-/// A list of [items], each with what is known of it, as text that can be
-/// selected.
+/// A list of [items], each a card: what the item is at the top, then where
+/// it comes from. Values can be selected, and copied with a button.
 class ItemInfoList extends StatelessWidget {
   const ItemInfoList({required this.items, super.key});
 
@@ -86,47 +89,155 @@ class ItemInfoList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(height: 32),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final length = item.length;
-        final rows = [
-          (text.tagTitle, item.title),
-          (text.tagArtist, item.artist),
-          (text.tagAlbum, item.album),
-          (text.mlColumnLength, length == null ? null : _clock(length)),
-          (text.fileInfoSource, item.source),
-          (text.itemInfoServer, item.server),
-          // A source's own address says nothing to a person.
-          (
-            text.fileInfoAddress,
-            SourceLocation.isSource(item.location) ? null : item.location,
-          ),
-        ];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (label, value) in rows)
-              if (value != null && value.isNotEmpty) ...[
-                Text(label, style: theme.textTheme.labelSmall),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: SelectableText(value),
+      separatorBuilder: (_, _) => const SizedBox(height: 16),
+      itemBuilder: (context, index) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _ItemInfoCard(item: items[index]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemInfoCard extends StatelessWidget {
+  const _ItemInfoCard({required this.item});
+
+  final ItemInfo item;
+
+  IconData get _icon {
+    if (SourceLocation.isSource(item.location)) return Icons.cloud_outlined;
+    if (item.location.contains("://")) return Icons.podcasts;
+    return Icons.audio_file_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final length = item.length;
+    final byline = [
+      item.artist,
+      item.album,
+    ].whereType<String>().where((part) => part.isNotEmpty).join(" · ");
+    final title = item.title;
+    final rows = [
+      if (length != null) (Icons.schedule, text.mlColumnLength, _clock(length)),
+      (Icons.input, text.fileInfoSource, item.source),
+      if (item.server != null)
+        (Icons.dns_outlined, text.itemInfoServer, item.server!),
+      // A source's own address says nothing to a person.
+      if (!SourceLocation.isSource(item.location))
+        (Icons.link, text.fileInfoAddress, item.location),
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: colors.primaryContainer,
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  child: Icon(_icon, size: 28),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        title == null || title.isEmpty ? item.location : title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
+                      if (byline.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: SelectableText(
+                            byline,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
-          ],
-        );
-      },
+            ),
+          ),
+          for (final (icon, label, value) in rows)
+            _InfoRow(icon: icon, label: label, value: value),
+        ],
+      ),
     );
   }
 
   static String _clock(Duration length) {
     final seconds = (length.inSeconds % 60).toString().padLeft(2, "0");
     return "${length.inMinutes}:$seconds";
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                SelectableText(value, style: theme.textTheme.bodyLarge),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: text.itemInfoCopy,
+            icon: const Icon(Icons.copy, size: 18),
+            onPressed: () {
+              unawaited(Clipboard.setData(ClipboardData(text: value)));
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(content: Text(text.itemInfoCopied(label))),
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 }

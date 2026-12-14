@@ -21,7 +21,13 @@ list each, such as `[macos] [linux]`.
 - [all] Long-pressing or right-clicking podcast episodes, tracks of a media
   source and playlist items offers *View episode information* or *View item
   information*, which lists their details and source.
-- [mobile] *Show feature guide* moved from About to the bottom of the main menu.
+- [mobile] *Show feature guide* moved from About to the main menu, above *About
+  Amped*.
+- [all] The item information screen is a card with the title, artist, album
+  and length up top, and the source, server and address below, each with a copy
+  button.
+- [mobile] In the Media Library, the *All* button becomes *None* once every
+  track listed is selected, and clears the selection.
 - [all] Email addresses in podcast descriptions are links that open your mail
   app.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files

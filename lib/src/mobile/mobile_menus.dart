@@ -156,11 +156,11 @@ class MobileMenus {
       NativeMenuItem(label: text.skins, onSelected: _showSkins),
       NativeMenuItem(label: text.preferences, onSelected: _showPreferences),
       const NativeMenuItem.separator(),
-      NativeMenuItem(label: text.aboutAmpedTitle, onSelected: _showAbout),
       NativeMenuItem(
         label: text.mobileShowFeatureGuide,
         onSelected: _replayGuide,
       ),
+      NativeMenuItem(label: text.aboutAmpedTitle, onSelected: _showAbout),
     ];
   }
 

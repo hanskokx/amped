@@ -57,6 +57,7 @@ class Touch extends InheritedWidget {
     required super.child,
     this.compact = false,
     this.selectedCount = 0,
+    this.allSelected = false,
   });
 
   /// Whether the library is as narrow as a phone: two-line rows, bigger
@@ -65,6 +66,10 @@ class Touch extends InheritedWidget {
 
   /// How many rows are selected.
   final int selectedCount;
+
+  /// Whether every row listed is selected, so that the All button is a None
+  /// button.
+  final bool allSelected;
 
   /// Whether the library has little height.
   final bool short;
@@ -86,7 +91,8 @@ class Touch extends InheritedWidget {
       old.selecting != selecting ||
       old.short != short ||
       old.compact != compact ||
-      old.selectedCount != selectedCount;
+      old.selectedCount != selectedCount ||
+      old.allSelected != allSelected;
 }
 
 double rowHeightOf(BuildContext context) => switch (Touch.maybeOf(context)) {
@@ -226,8 +232,8 @@ class TouchStatusRow extends StatelessWidget {
           key: const ValueKey("library-select-all"),
           padding: statusButtonPadding,
           colors: row.colors,
-          label: l.mlTouchAll,
-          semanticLabel: l.selectAll,
+          label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
+          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
           onTap: touch.onSelectAll,
         ),
       TouchButton(

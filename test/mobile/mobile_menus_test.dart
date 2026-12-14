@@ -98,11 +98,13 @@ void main() {
     expect(item(track, text.cropFiles).onSelected, isNull);
   });
 
-  test("the main menu ends with the feature guide", () {
+  test("the main menu ends with the feature guide above About", () {
     final main = menus.items(ClassicMenu.main);
 
-    expect(main.last.label, text.mobileShowFeatureGuide);
-    main.last.onSelected!();
+    expect(main.last.label, text.aboutAmpedTitle);
+    final guide = main[main.length - 2];
+    expect(guide.label, text.mobileShowFeatureGuide);
+    guide.onSelected!();
     expect(shown, ["guide"]);
   });
 
