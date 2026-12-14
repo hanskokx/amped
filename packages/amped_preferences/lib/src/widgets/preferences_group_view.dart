@@ -101,9 +101,12 @@ class _SegmentedRow extends StatelessWidget {
 
 /// The segmented control of a [PreferenceSegmented].
 class PreferenceSegments extends StatelessWidget {
-  const PreferenceSegments(this.item, {super.key});
+  const PreferenceSegments(this.item, {this.icons = true, super.key});
 
   final PreferenceSegmented<Object?> item;
+
+  /// Whether the segments carry their pictures; a phone has no room for them.
+  final bool icons;
 
   @override
   Widget build(BuildContext context) => SegmentedButton<Object?>(
@@ -116,7 +119,9 @@ class PreferenceSegments extends StatelessWidget {
       for (final value in item.values)
         ButtonSegment<Object?>(
           value: value,
-          icon: item.iconFor(value) == null ? null : Icon(item.iconFor(value)),
+          icon: !icons || item.iconFor(value) == null
+              ? null
+              : Icon(item.iconFor(value)),
           label: Text(item.nameOf(value)),
         ),
     ],

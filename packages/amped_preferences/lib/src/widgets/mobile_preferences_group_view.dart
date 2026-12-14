@@ -144,12 +144,27 @@ class _MobilePreferencesGroupViewState
                             ),
                             final PreferenceChoice<Object?> item =>
                               _MobileChoice(item),
-                            final PreferenceSegmented<Object?> item => ListTile(
-                              title: Text(item.label),
-                              subtitle: item.subtitle == null
-                                  ? null
-                                  : Text(item.subtitle!),
-                              trailing: PreferenceSegments(item),
+                            final PreferenceSegmented<Object?> item => Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              // A phone is too narrow for the control beside
+                              // its label, so it goes under it.
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.label),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: PreferenceSegments(
+                                      item,
+                                      icons: false,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             final PreferenceAction item => ListTile(
                               enabled: item.onPressed != null,
