@@ -31,6 +31,6 @@ class OfflineBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: AppLocalizations.of(context).downloadedBadge,
-    child: Icon(Icons.download_done, size: 13, color: color),
+    child: Icon(Icons.cloud_download_outlined, size: 14, color: color),
   );
 }

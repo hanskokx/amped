@@ -120,7 +120,8 @@ void main() {
     );
     await tester.pump();
     expect(find.text("40% listened"), findsOneWidget);
-    expect(find.text("Listened"), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text("Listened"), findsNothing);
   });
 
   testWidgets("swiping an item away deletes it", (tester) async {

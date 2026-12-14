@@ -312,19 +312,6 @@ class _SourceFormState extends State<SourceForm> {
                     ..._fields(context),
                     _gap,
                     _options(context),
-                    if (editing != null) ...[
-                      const SizedBox(height: 24),
-                      RemoveSourceButton(
-                        confirmation: removeConfirmation(
-                          localizations,
-                          widget.sources,
-                          editing,
-                        ),
-                        onRemove: () {
-                          _bloc.add(RemoteSourceFormRemoved(editing.id));
-                        },
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -868,6 +855,37 @@ class _SourceFormState extends State<SourceForm> {
   }
 
   /// Cancel and save, always in view, with why saving failed.
+  /// Asks before removing [editing], and removes it once confirmed.
+  Future<void> _remove(RemoteSourceConfig editing) async {
+    final localizations = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = removeConfirmation(localizations, widget.sources, editing);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            key: const Key("source-remove-confirm"),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(localizations.libraryRemoveSource),
+          ),
+        ],
+      ),
+    );
+    if ((confirmed ?? false) && mounted) {
+      _bloc.add(RemoteSourceFormRemoved(editing.id));
+    }
+  }
+
   Widget _footer(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -894,8 +912,16 @@ class _SourceFormState extends State<SourceForm> {
             const SizedBox(height: 8),
           ],
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              if (widget.editing case final editing?)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  onPressed: _busy ? null : () => unawaited(_remove(editing)),
+                  child: Text(localizations.libraryRemoveSource),
+                ),
+              const Spacer(),
               TextButton(
                 onPressed: _busy ? null : widget.onDone,
                 child: Text(localizations.cancel),

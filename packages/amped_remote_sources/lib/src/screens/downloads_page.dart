@@ -466,16 +466,22 @@ class _DownloadTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    done
-                        ? localizations.downloadsListened
-                        : localizations.downloadsListenedPercent(
-                            (heard * 100).round(),
-                          ),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: done ? Colors.green : null,
+                  if (done)
+                    Tooltip(
+                      message: localizations.downloadsListened,
+                      child: const Icon(
+                        Icons.check_circle,
+                        size: 16,
+                        color: Colors.green,
+                      ),
+                    )
+                  else
+                    Text(
+                      localizations.downloadsListenedPercent(
+                        (heard * 100).round(),
+                      ),
+                      style: theme.textTheme.labelSmall,
                     ),
-                  ),
                 ],
               ),
             ),

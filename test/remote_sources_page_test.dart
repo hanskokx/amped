@@ -359,31 +359,24 @@ void main() {
     expect(find.byTooltip("Remove"), findsNothing);
     await tester.tap(find.byTooltip("Edit"));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text("Remove"));
     await tester.tap(find.text("Remove"));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(RemoveSourceButton),
+        of: find.byType(AlertDialog),
         matching: find.text("Cancel"),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(sources.remotes, hasLength(1));
 
-    await tester.ensureVisible(find.text("Remove"));
     await tester.tap(find.text("Remove"));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       find.text("Remove Home? Its saved sign-in is forgotten."),
       findsOneWidget,
     );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(RemoveSourceButton),
-        matching: find.text("Remove"),
-      ),
-    );
+    await tester.tap(find.byKey(const Key("source-remove-confirm")));
     await tester.pumpAndSettle();
 
     expect(sources.remotes, isEmpty);
