@@ -315,7 +315,12 @@ class SourceTabs extends StatefulWidget {
     required this.onSource,
     required this.sourceMenu,
     this.onEmptySection,
+    this.listed = const {},
   });
+
+  /// The ids of the sections whose sources are listed beside the library
+  /// (a [PlaylistsPanel]), so that no line of them is shown here.
+  final Set<String> listed;
 
   static const double tabHeight = 40;
   static const double optionsHeight = 40;
@@ -612,6 +617,7 @@ class SourceTabsState extends State<SourceTabs> {
         ),
     ];
 
+    final listing = widget.listed.contains(open.id);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -640,39 +646,193 @@ class SourceTabsState extends State<SourceTabs> {
             },
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: panel,
-            border: Border(bottom: line),
+        if (listing)
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(bottom: line)),
+            child: const SizedBox(height: 0),
+          )
+        else
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: panel,
+              border: Border(bottom: line),
+            ),
+            child: SizedBox(
+              height: short
+                  ? shortOptionsHeight
+                  : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
+              child: scrolling(
+                // Each section starts at its own start.
+                key: ValueKey("options:${open.id}"),
+                _optionScroll,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(width: 2),
+                    if (options.isEmpty)
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(widget.localizations.mlSectionNoSources),
+                        ),
+                      )
+                    else
+                      ...options,
+                    const SizedBox(width: 2),
+                  ],
+                ),
+              ),
+            ),
           ),
-          child: SizedBox(
-            height: short
-                ? shortOptionsHeight
-                : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
-            child: scrolling(
-              // Each section starts at its own start.
-              key: ValueKey("options:${open.id}"),
-              _optionScroll,
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(width: 2),
-                  if (options.isEmpty)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(widget.localizations.mlSectionNoSources),
+      ],
+    );
+  }
+}
+
+/// The saved playlists listed down the left of the library, with what the
+/// section does (a new playlist, saving the one playing...) under them: the
+/// tracks of the one picked are shown beside.
+class PlaylistsPanel extends StatelessWidget {
+  const PlaylistsPanel({
+    super.key,
+    required this.colors,
+    required this.section,
+    required this.selectedId,
+    required this.onSource,
+    required this.sourceMenu,
+    required this.localizations,
+  });
+
+  final PlEditConfig colors;
+  final LibrarySourceSection section;
+  final String selectedId;
+  final ValueChanged<String> onSource;
+
+  /// What opens a playlist's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
+  final AppLocalizations localizations;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = Touch.maybeOf(context)?.compact ?? false;
+    final size = compact ? 14.0 : 12.0;
+    final height = compact ? compactTarget : 38.0;
+    final line = BorderSide(color: colors.normal.withAlpha(90));
+
+    Widget row({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool picked = false,
+      VoidCallback? onLongPress,
+    }) {
+      final color = picked ? colors.current : colors.normal;
+      return Semantics(
+        button: true,
+        selected: picked,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onLongPress,
+          child: ColoredBox(
+            color: picked ? colors.selectedBg : const Color(0x00000000),
+            child: SizedBox(
+              height: height,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: size,
+                          fontWeight: picked ? FontWeight.bold : null,
+                        ),
                       ),
-                    )
-                  else
-                    ...options,
-                  const SizedBox(width: 2),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ],
+      );
+    }
+
+    return ColoredBox(
+      color: colors.normalBg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: section.sources.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(
+                      localizations.mlSectionNoSources,
+                      style: TextStyle(color: colors.normal, fontSize: size),
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      for (final source in section.sources)
+                        row(
+                          key: ValueKey("source:${source.id}"),
+                          icon: Icons.queue_music,
+                          label: source.label,
+                          onTap: () => onSource(source.id),
+                          picked: source.id == selectedId,
+                          onLongPress: sourceMenu(source),
+                        ),
+                    ],
+                  ),
+          ),
+          // The section's actions are icons, as the list is narrow; their
+          // names are what a screen reader says.
+          if (section.actions.isNotEmpty)
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(top: line)),
+              child: Row(
+                children: [
+                  for (final action in section.actions)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: action.label,
+                        child: GestureDetector(
+                          key: ValueKey("action:${action.label}"),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: action.onTap,
+                          child: SizedBox(
+                            height: height,
+                            child: Center(
+                              child: ExcludeSemantics(
+                                child: Icon(
+                                  action.icon ?? Icons.add,
+                                  size: 20,
+                                  color: colors.normal,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

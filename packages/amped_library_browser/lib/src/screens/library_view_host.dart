@@ -36,6 +36,9 @@ class StateHost implements LayoutHost {
   ]) => _state._trackMenu(path, paths, show);
   @override
   List<PlayRow> statRows(PlayList list) => _state._statRows(list);
+  @override
+  RemoteSourceType? sourceTypeOf(String location) =>
+      _state._sourceTypeOf(location);
 
   @override
   TextEditingController get query => _state._query;

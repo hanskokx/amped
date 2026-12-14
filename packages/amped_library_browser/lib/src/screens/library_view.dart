@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -476,8 +477,26 @@ class LibraryViewState extends State<LibraryView> {
 
   void _changed() => setState(() {});
 
+  /// The kind of server the track at [location] is of, if it is of one.
+  RemoteSourceType? _sourceTypeOf(String location) {
+    final id = SourceLocation.parse(location)?.sourceId;
+    if (id == null) return null;
+    for (final section in _sections) {
+      for (final source in section.sources) {
+        if (source.id == id) return source.type;
+      }
+    }
+    return null;
+  }
+
   /// Runs [change] and draws again, for the parts that extend this state.
   void _update(VoidCallback change) => setState(change);
+
+  /// The width from which the playlists are listed beside their tracks, and
+  /// how wide that list is.
+  static const double _twoPanelsFrom = 260;
+  static const double _minPlaylistsWidth = 96;
+  static const double _maxPlaylistsWidth = 190;
 
   List<LibrarySourceSection> get _sections {
     final saved = widget.playlists;
@@ -869,6 +888,20 @@ class LibraryViewState extends State<LibraryView> {
                         children: [tree, treeDivider, body],
                       );
                     }
+                    // The playlists are listed down the left, the tracks of
+                    // the one picked beside them, where there is room.
+                    final listed = _sections
+                        .where((s) => s.id == playlistsSectionId)
+                        .firstOrNull;
+                    final listing =
+                        listed != null &&
+                        (playlist != null ||
+                            _emptySection == playlistsSectionId) &&
+                        outer.maxWidth >= _twoPanelsFrom;
+                    final panelWidth = min(
+                      _maxPlaylistsWidth,
+                      max(_minPlaylistsWidth, outer.maxWidth * 0.34),
+                    ).toDouble();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -881,8 +914,34 @@ class LibraryViewState extends State<LibraryView> {
                           sourceMenu: _sourceMenu,
                           onEmptySection: (id) =>
                               setState(() => _emptySection = id),
+                          listed: listing ? {playlistsSectionId} : const {},
                         ),
-                        body,
+                        if (listing)
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(
+                                  width: panelWidth,
+                                  child: PlaylistsPanel(
+                                    colors: colors,
+                                    localizations: widget.localizations,
+                                    section: listed,
+                                    selectedId: _sourceId,
+                                    onSource: _pickSource,
+                                    sourceMenu: _sourceMenu,
+                                  ),
+                                ),
+                                PaneDivider(
+                                  color: colors.normal.withAlpha(90),
+                                  onDrag: (_) {},
+                                ),
+                                body,
+                              ],
+                            ),
+                          )
+                        else
+                          body,
                       ],
                     );
                   }

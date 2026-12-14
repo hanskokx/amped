@@ -51,6 +51,9 @@ abstract interface class LayoutHost {
   /// The rows of the play statistics list [list].
   List<PlayRow> statRows(PlayList list);
 
+  /// The kind of server the track at [location] is of, if it is of one.
+  RemoteSourceType? sourceTypeOf(String location);
+
   /// The search field and its focus.
   TextEditingController get query;
   FocusNode get queryFocus;
