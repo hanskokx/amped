@@ -77,9 +77,10 @@ s1.onSetFinalPosition(int p) { note("final"); }
 ''',
     );
     run.host.config[const WasabiCfgAttrib(
-      WasabiCfgAttrib.uiOptions,
-      "Enable tooltips",
-    )] = 1;
+          WasabiCfgAttrib.uiOptions,
+          "Enable tooltips",
+        )] =
+        1;
     await pumpSyntheticLayout(
       tester,
       run.skin,

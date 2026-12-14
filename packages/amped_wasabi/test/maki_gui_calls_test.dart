@@ -11,7 +11,7 @@ void main() {
     final run = await runMaki(
       tester,
       host: host,
-      declarations: r'''
+      declarations: r"""
 Global Edit ed;
 Global Text tx;
 Global Slider sl;
@@ -20,7 +20,7 @@ Global Group grp;
 Global GuiObject lyr;
 Global Int moved;
 sl.onSetPosition(int p) { moved = p; }
-''',
+""",
       layoutBody: '''
     <edit id="ed" x="0" y="10" w="80" h="14" autoenter="0"/>
     <text id="tx" x="0" y="30" w="80" h="14" text="Hi" fontsize="12"/>

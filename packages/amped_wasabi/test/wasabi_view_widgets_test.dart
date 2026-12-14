@@ -1,5 +1,3 @@
-import "package:amped_wasabi/amped_wasabi.dart";
-import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 import "synthetic_skin.dart";

@@ -9,13 +9,13 @@ void main() {
     final run = await runMaki(
       tester,
       images: {"b.png": (4, 4)},
-      skinBody: '''
+      skinBody: """
 <elements><bitmap id="b" file="b.png"/></elements>
 <color id="my.red" value="200,10,20"/>
 <gammaset id="Warm"><gammagroup id="General" value="100,-200,300" gray="1" boost="1"/><gammagroup id="Extra" value="5,6,7"/></gammaset>
 <gammaset id="Cool"><gammagroup id="General" value="0,0,0"/></gammaset>
-''',
-      onLoaded: r'''
+""",
+      onLoaded: r"""
   ColorMgr cm = new ColorMgr;
   note("n:" + integertostring(cm.getNumGammaSets()) + " colors:" + integertostring(cm.getNumColors()));
   GammaSet warm = cm.getGammaSet("Warm");
@@ -39,11 +39,11 @@ void main() {
   Color c = cm.getColor("my.red");
   note("color:" + integertostring(c.getRed()) + "," + integertostring(c.getGreen()) + "," + integertostring(c.getBlue()) + "," + integertostring(c.getAlpha()));
   note("nocolor:" + integertostring(isobjectvalid(cm.getColor("none.such"))) + integertostring(isobjectvalid(cm.enumColor(0))));
-''',
-      declarations: r'''
+""",
+      declarations: r"""
 Function String enumgammaset(ColorMgr cm, Int i);
 String enumgammaset(ColorMgr cm, Int i) { return cm.enumGammaSet(i).getId(); }
-''',
+""",
     );
     final log = run.log;
     expect(log, contains("n:3 colors:0;"));
@@ -68,15 +68,15 @@ String enumgammaset(ColorMgr cm, Int i) { return cm.enumGammaSet(i).getId(); }
         "data.xml":
             '<root><cfg name="a" value="1"/><cfg name="b" value="2"/><other x="3"/></root>',
       },
-      declarations: r'''
+      declarations: r"""
 Global XmlDoc doc;
 Global String seen;
 doc.parser_onCallback(String xmlpath, String xmltag, List paramname, List paramvalue) {
   seen = seen + xmltag + "=" + paramvalue.enumItem(0) + "/";
 }
 doc.parser_onCloseCallback(String xmlpath, String xmltag) { seen = seen + "x"; }
-''',
-      onLoaded: r'''
+""",
+      onLoaded: r"""
   BitList bits = new BitList;
   bits.setSize(4);
   bits.setItem(2, 1);
@@ -111,7 +111,7 @@ doc.parser_onCloseCallback(String xmlpath, String xmltag) { seen = seen + "x"; }
   note("after:" + l.enumItem(0));
   l.removeAll();
   note("empty:" + integertostring(l.getNumItems()));
-''',
+""",
     );
     final log = run.log;
     expect(log, contains("bits:10100;"));
@@ -130,7 +130,7 @@ doc.parser_onCloseCallback(String xmlpath, String xmltag) { seen = seen + "x"; }
   ) async {
     final run = await runMaki(
       tester,
-      onLoaded: r'''
+      onLoaded: r"""
   Container c = getContainer("main");
   c.toggle();
   note("dyn:" + integertostring(c.isDynamic()) + " name:" + c.getName());
@@ -138,7 +138,7 @@ doc.parser_onCloseCallback(String xmlpath, String xmltag) { seen = seen + "x"; }
   note("layouts:" + integertostring(c.getNumLayouts()) + c.enumLayout(0).getId() + integertostring(isobjectvalid(c.enumLayout(9))));
   note("cur:" + c.getCurLayout().getId());
   c.switchToLayout("normal");
-''',
+""",
     );
     expect(run.log, contains("dyn:0 name:"));
     expect(run.log, contains("layouts:1normal0;"));

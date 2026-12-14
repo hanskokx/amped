@@ -65,8 +65,7 @@ void main() {
 
   testWidgets("date calls format an epoch time", (tester) async {
     // 2021-03-04 05:06:07 in the machine's time zone.
-    final epoch =
-        DateTime(2021, 3, 4, 5, 6, 7).millisecondsSinceEpoch ~/ 1000;
+    final epoch = DateTime(2021, 3, 4, 5, 6, 7).millisecondsSinceEpoch ~/ 1000;
     final run = await runMaki(
       tester,
       onLoaded:

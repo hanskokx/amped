@@ -25,7 +25,9 @@ void main() {
         ),
       );
       // The skin loads in real time.
-      await Future<void>.delayed(const Duration(seconds: 2));
+      for (var i = 0; i < 200 && !controller.loaded; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     });
     addTearDown(controller.dispose);
     await tester.pump();

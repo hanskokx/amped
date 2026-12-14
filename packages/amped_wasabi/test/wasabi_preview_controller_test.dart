@@ -119,7 +119,9 @@ void main() {
         size: const Size(1, 1),
         region: null,
       );
-      WasabiPreviewHost(title: "T").resizeLayout("main", layout, const Size(30.4, 40.6));
+      WasabiPreviewHost(
+        title: "T",
+      ).resizeLayout("main", layout, const Size(30.4, 40.6));
       expect(layout.root["w"], "30");
       expect(layout.root["h"], "41");
     });

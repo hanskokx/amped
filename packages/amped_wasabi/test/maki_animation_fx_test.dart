@@ -48,7 +48,10 @@ an.onPause() { note("paused"); }
     expect(text, contains("replay:1;"));
     expect(text, contains("range:1-2;"));
     expect(text, contains("cur:3;"));
-    expect(text, contains("state:100;playing;state:010;paused;state:001;state:010;"));
+    expect(
+      text,
+      contains("state:100;playing;state:010;paused;state:001;state:010;"),
+    );
 
     // Stepping walks the frames, then stops at the end without a replay.
     final node = run.layout.root.children.firstWhere((c) => c.id == "an");
@@ -59,7 +62,10 @@ an.onPause() { note("paused"); }
     expect(animation.frame, 2);
     animation.step();
     expect(animation.isPlaying, isFalse);
-    expect(run.runtime.find(run.layout.root, "log")!["#text"], contains("stopped;"));
+    expect(
+      run.runtime.find(run.layout.root, "log")!["#text"],
+      contains("stopped;"),
+    );
   });
 
   testWidgets("a looping animation starts over and one that counts down", (
@@ -71,8 +77,8 @@ an.onPause() { note("paused"); }
       skinBody: '<elements><bitmap id="strip" file="strip.png"/></elements>',
       layoutBody:
           '<animatedlayer id="an" image="strip" x="0" y="20" w="10" h="10" autoplay="1"/>'
-          '<animatedlayer id="plain" image="strip" x="0" y="40" w="10" h="10"/>',
-      onLoaded: '',
+          ' <animatedlayer id="plain" image="strip" x="0" y="40" w="10" h="10"/>',
+      onLoaded: "",
     );
     final node = run.layout.root.children.firstWhere((c) => c.id == "an");
     final animation = run.runtime.animationOf(node)!;
@@ -107,8 +113,7 @@ fxl.fx_onGetPixelD(Double r, Double d, Double x, Double y) { return d * 0.5; }
 fxl.fx_onGetPixelX(Double r, Double d, Double x, Double y) { return x * 0.5; }
 fxl.fx_onGetPixelA(Double r, Double d, Double x, Double y) { return 0.5; }
 ''',
-      layoutBody:
-          '<layer id="fxl" image="strip" x="0" y="20" w="40" h="10"/>',
+      layoutBody: '<layer id="fxl" image="strip" x="0" y="20" w="40" h="10"/>',
       onLoaded: r'''
   fxl = lay.findObject("fxl");
   fxl.fx_setGridSize(4, 2);

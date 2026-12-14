@@ -148,7 +148,9 @@ void main() {
   test("setExtraOpen remembers and restores the open state", () {
     final storage = _Storage();
     final skin = buildSynth(storage);
-    final container = skin.windows.firstWhere((w) => w.$2.id == "skin_prefs").$2;
+    final container = skin.windows
+        .firstWhere((w) => w.$2.id == "skin_prefs")
+        .$2;
     expect(skin.setExtraOpen(container, true), isTrue);
     expect(skin.setExtraOpen(container, true), isFalse);
     expect(skin.isExtraOpen(container), isTrue);
@@ -194,28 +196,33 @@ void main() {
     expect(skin.ownsNotifier, data.scripts.isEmpty);
   });
 
-  test("resizeLayout stores the size, clampSize bounds it, restore reads it", () {
-    final storage = _Storage();
-    final skin = build(storage);
-    final main = skin.container(SkinWindow.main)!;
-    final layout = skin.layout(SkinWindow.main)!;
-    final clamped = skin.clampSize(layout, const Size(1, 1e9));
-    expect(clamped.width, greaterThanOrEqualTo(16));
-    expect(clamped.height, lessThanOrEqualTo(8000));
-    skin.resizeLayout(main, layout, const Size(500, 300));
-    expect(layout.root["w"], "500");
-    expect(layout.root["h"], "300");
-    expect(
-      storage.getStringList("wasabi.size.Test Modern.${main.id}.${layout.id}"),
-      ["500", "300"],
-    );
-    layout.root.attributes
-      ..["w"] = "1"
-      ..["h"] = "1";
-    skin.restoreSizes();
-    expect(layout.root["w"], "500");
-    expect(layout.root["h"], "300");
-  });
+  test(
+    "resizeLayout stores the size, clampSize bounds it, restore reads it",
+    () {
+      final storage = _Storage();
+      final skin = build(storage);
+      final main = skin.container(SkinWindow.main)!;
+      final layout = skin.layout(SkinWindow.main)!;
+      final clamped = skin.clampSize(layout, const Size(1, 1e9));
+      expect(clamped.width, greaterThanOrEqualTo(16));
+      expect(clamped.height, lessThanOrEqualTo(8000));
+      skin.resizeLayout(main, layout, const Size(500, 300));
+      expect(layout.root["w"], "500");
+      expect(layout.root["h"], "300");
+      expect(
+        storage.getStringList(
+          "wasabi.size.Test Modern.${main.id}.${layout.id}",
+        ),
+        ["500", "300"],
+      );
+      layout.root.attributes
+        ..["w"] = "1"
+        ..["h"] = "1";
+      skin.restoreSizes();
+      expect(layout.root["w"], "500");
+      expect(layout.root["h"], "300");
+    },
+  );
 
   test("linked layouts take the resized width unless unlinked", () {
     final skin = buildSynth(_Storage());
