@@ -49,7 +49,7 @@ void main() {
                 onRefresh: withCallbacks
                     ? (id) async => asked.add("refresh $id")
                     : null,
-                onSignInAgain: withCallbacks
+                onFixSource: withCallbacks
                     ? (id) => asked.add("sign in $id")
                     : null,
                 onPlay: (_) {},
@@ -77,14 +77,15 @@ void main() {
     expect(asked, ["sign in plex-1"]);
   });
 
-  testWidgets("a source that failed otherwise offers to try again", (
+  testWidgets("a source that failed otherwise offers to fix it", (
     tester,
   ) async {
     final asked = await show(tester, needsLogin: false);
 
-    await tester.tap(find.text(l.skinBrowserRetry));
+    expect(find.text(l.skinBrowserRetry), findsNothing);
+    await tester.tap(find.text(l.mlSourceFix));
 
-    expect(asked, ["refresh plex-1"]);
+    expect(asked, ["sign in plex-1"]);
   });
 
   testWidgets("with nothing to refresh with, there is only the reason", (

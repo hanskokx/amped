@@ -484,6 +484,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   static String _credentialKey(String id) => "source:$id";
 
+  /// The saved login of the source [id]. A podcast feed has no sign-in, so
+  /// it needs none saved: a missing login is no reason to ask for one.
+  Future<RemoteLogin?> _login(String id) async {
+    final saved = await credentials.read(_credentialKey(id));
+    if (saved != null) return saved;
+    return _find(id)?.config.type == RemoteSourceType.podcast
+        ? const RemoteLogin(podcastUser, "")
+        : null;
+  }
+
   // --- Remote sources -------------------------------------------------------
 
   /// Adds a Navidrome/Subsonic server. Throws what [check] throws when the
@@ -672,7 +682,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null || remote.config.type != RemoteSourceType.plex) {
       return null;
     }
-    final token = (await credentials.read(_credentialKey(id)))?.password;
+    final token = (await _login(id))?.password;
     if (token == null || token.isEmpty) return null;
     final signIn = plexSignIn();
     try {
@@ -773,7 +783,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       user: user,
       account: account,
     );
-    final saved = await credentials.read(_credentialKey(id));
+    final saved = await _login(id);
     var newPassword = password ?? saved?.password ?? "";
     if (browserSignIn && remote.config.type == RemoteSourceType.soundcloud) {
       // The client secret stays; the tokens are asked for anew.
@@ -891,7 +901,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         : null;
     final remoteSource = _find(id);
     if (refreshed == null || remoteSource == null) return;
-    final login = await credentials.read(_credentialKey(id));
+    final login = await _login(id);
     await credentials.write(
       _credentialKey(id),
       RemoteLogin(login?.user ?? remoteSource.config.user, refreshed),
@@ -923,7 +933,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote.loaded || remote.library.scanning) return;
     remote.error = null;
     remote.needsLogin = false;
-    final login = await credentials.read(_credentialKey(id));
+    final login = await _login(id);
     if (login == null) {
       remote.error = SourceFailure.problem(
         SourceProblem.noSavedPassword,
@@ -982,7 +992,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         _isPodcast(remote.config.type)) {
       return;
     }
-    final login = await credentials.read(_credentialKey(id));
+    final login = await _login(id);
     if (login == null) return;
     final connection = remoteFactory(remote.config, login.password);
     try {
@@ -1026,7 +1036,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> openBooks(String id) async {
     final remote = _find(id);
     if (remote == null || remote.booksLoaded || remote.books.scanning) return;
-    final login = await credentials.read(_credentialKey(id));
+    final login = await _login(id);
     if (login == null) return;
     final connection = remoteFactory(remote.config, login.password);
     if (connection is! HasBooks) {
@@ -1085,7 +1095,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         subject: location,
       );
     }
-    final login = await credentials.read(_credentialKey(parsed.sourceId));
+    final login = await _login(parsed.sourceId);
     if (login == null) {
       throw RemoteAuthException.problem(
         SourceProblem.noSavedPassword,
@@ -1161,7 +1171,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       await downloads!.remove([location]);
     }
     try {
-      final login = await credentials.read(_credentialKey(parsed.sourceId));
+      final login = await _login(parsed.sourceId);
       if (login == null) return;
       final connection = remoteFactory(remote.config, login.password);
       try {
@@ -1369,7 +1379,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       final remote = _remoteOf(seed);
       if (parsed == null || remote == null) continue;
       try {
-        final login = await credentials.read(_credentialKey(parsed.sourceId));
+        final login = await _login(parsed.sourceId);
         if (login == null) continue;
         final connection = remoteFactory(remote.config, login.password);
         try {
@@ -1452,7 +1462,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         _showRating(remote, location, stars > 0 ? stars : null);
       }
       notifyListeners();
-      final login = await credentials.read(_credentialKey(id));
+      final login = await _login(id);
       if (login == null) {
         throw RemoteAuthException(
           "No saved password for ${remote.config.name}.",
@@ -1504,7 +1514,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final remote = parsed == null ? null : _find(parsed.sourceId);
     if (parsed == null || remote == null) return null;
     try {
-      final login = await credentials.read(_credentialKey(parsed.sourceId));
+      final login = await _login(parsed.sourceId);
       if (login == null) return null;
       final connection = remoteFactory(remote.config, login.password);
       Duration? position;
@@ -1560,7 +1570,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       var url =
           (remote.tagsOf(location) ?? remote.videos.tagsOf(location))?.imageUrl;
       if (url == null) {
-        final login = await credentials.read(_credentialKey(parsed.sourceId));
+        final login = await _login(parsed.sourceId);
         if (login == null) return null;
         final connection = remoteFactory(remote.config, login.password);
         try {
@@ -1779,7 +1789,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     // Someone is loading it on screen; that is as good as a refresh.
     if (_disposed || remote.library.scanning || !_refreshingIds.add(id)) return;
     try {
-      final login = await credentials.read(_credentialKey(id));
+      final login = await _login(id);
       if (login == null || _disposed || !_remotes.contains(remote)) return;
       final connection = remoteFactory(remote.config, login.password);
       try {
@@ -1817,7 +1827,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         remote.error = null;
         await _markRefreshed(id);
         if (changed) notifyListeners();
-        if (added.isNotEmpty && _isPodcast(remote.config.type)) {
+        if (added.isNotEmpty &&
+            _isPodcast(remote.config.type) &&
+            remote.config.settings.notifyNewEpisodes) {
           onNewEpisodes?.call(remote.config.name, added);
         }
         if (_isPodcast(remote.config.type)) {

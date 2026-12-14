@@ -102,7 +102,10 @@ class MobilePlaylistsPage extends StatelessWidget {
             child: Text(text.mlRenamePlaylistTitle),
           ),
           PopupMenuItem(
-            value: () => unawaited(shell.savedPlaylists.delete(playlist.id)),
+            value: () {
+              unawaited(shell.ratings.rate([playlist.ratingKey], 0));
+              unawaited(shell.savedPlaylists.delete(playlist.id));
+            },
             child: Text(text.delete),
           ),
         ],

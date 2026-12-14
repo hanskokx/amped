@@ -11,8 +11,10 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
 import "package:window_dock/window_dock.dart";
 
+import "../classes/library_view_controller.dart";
 import "../classes/library_view_settings.dart";
 import "../widgets/cover_grid.dart";
+import "../widgets/empty_note.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -66,6 +68,9 @@ class LibraryView extends StatefulWidget {
     this.ratings,
     this.onSavePlaylist,
     this.onNewPlaylist,
+    this.onCreatePlaylist,
+    this.onRenamePlaylist,
+    this.controller,
     this.onRemoveFromPlaylist,
     this.onAddToPlaylist,
     this.canSavePlaylist = true,
@@ -84,7 +89,7 @@ class LibraryView extends StatefulWidget {
     this.sourcesOnTop = false,
     this.onShowChoices,
     this.onRefresh,
-    this.onSignInAgain,
+    this.onFixSource,
     this.onPlaylistTrackMenu,
     super.key,
     this.onAddMedia = _addNothing,
@@ -112,9 +117,9 @@ class LibraryView extends StatefulWidget {
   /// by touch when the list is pulled down.
   final Future<void> Function(String sourceId)? onRefresh;
 
-  /// Signs the source with this id in again, offered when its login was
-  /// refused.
-  final void Function(String sourceId)? onSignInAgain;
+  /// Opens the settings of the source with this id, offered when it failed
+  /// to load: where its login is signed in again or its address corrected.
+  final void Function(String sourceId)? onFixSource;
 
   /// By touch: the menu of tracks of the saved playlist with this id, the
   /// entries at [indices] (a mouse has Delete and Alt+arrows for these).
@@ -160,6 +165,18 @@ class LibraryView extends StatefulWidget {
 
   /// Asks for a name and creates an empty saved playlist.
   final VoidCallback? onNewPlaylist;
+
+  /// By touch: creates an empty saved playlist named so. When given, a new
+  /// playlist is named in the list itself, with no dialog; [onNewPlaylist]
+  /// is for where there is no such list.
+  final Future<void> Function(String name)? onCreatePlaylist;
+
+  /// By touch: renames the saved playlist with this id. When given, the
+  /// [controller] renames it in the list itself, with no dialog.
+  final Future<void> Function(int id, String name)? onRenamePlaylist;
+
+  /// Lets the owner ask the view for things, such as renaming a playlist.
+  final LibraryViewController? controller;
 
   /// Removes the entries at these indices from the saved playlist with this
   /// id (Delete, in its track list).
@@ -336,6 +353,7 @@ class LibraryViewState extends State<LibraryView> {
   @override
   void initState() {
     super.initState();
+    widget.controller?.attach(_renamePlaylist);
     final saved = widget.settings;
     _sourceId = saved.sourceId;
     _picks.artists = {...saved.artists};
@@ -394,6 +412,10 @@ class LibraryViewState extends State<LibraryView> {
   @override
   void didUpdateWidget(LibraryView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(widget.controller, oldWidget.controller)) {
+      oldWidget.controller?.attach(null);
+      widget.controller?.attach(_renamePlaylist);
+    }
     final saved = widget.settings;
     if (identical(saved, oldWidget.settings)) return;
     // Preferences changed how things are sorted and filtered.
@@ -480,6 +502,7 @@ class LibraryViewState extends State<LibraryView> {
 
   @override
   void dispose() {
+    widget.controller?.attach(null);
     LibraryView.searchRequest.removeListener(_takeSearchRequest);
     _cancelPrompt?.cancel();
     _query.removeListener(_changed);
@@ -516,7 +539,34 @@ class LibraryViewState extends State<LibraryView> {
         _browsePage.advance();
       },
       sourceMenu: _sourceMenu,
+      naming: _namingPlaylist && widget.onCreatePlaylist != null,
+      // Not the name of a playlist there already: the two would look alike.
+      defaultName: _unusedName(
+        widget.localizations.mlPlaylistDefaultName,
+        {for (final source in section.sources) source.label},
+      ),
+      onNamed: (name) {
+        setState(() => _namingPlaylist = false);
+        unawaited(widget.onCreatePlaylist?.call(name) ?? Future.value());
+      },
+      onNamingCancelled: () => setState(() => _namingPlaylist = false),
+      renamingId: _renamingPlaylist,
+      onRenamed: (id, name) {
+        setState(() => _renamingPlaylist = null);
+        unawaited(widget.onRenamePlaylist?.call(id, name) ?? Future.value());
+      },
+      onRenameCancelled: () => setState(() => _renamingPlaylist = null),
     );
+  }
+
+  /// [name], or with the first number after it that none of [taken] has.
+  static String _unusedName(String name, Set<String> taken) {
+    if (!taken.contains(name)) return name;
+    var n = 2;
+    while (taken.contains("$name $n")) {
+      n++;
+    }
+    return "$name $n";
   }
 
   /// The kind of server the track at [location] is of, if it is of one.
@@ -559,7 +609,9 @@ class LibraryViewState extends State<LibraryView> {
             if (widget.onNewPlaylist case final create?)
               LibrarySectionAction(
                 widget.localizations.mlNewPlaylistRow,
-                create,
+                widget.touch && widget.onCreatePlaylist != null
+                    ? () => setState(() => _namingPlaylist = true)
+                    : create,
                 icon: Icons.add,
                 shortLabel: widget.localizations.mlNewPlaylistShort,
               ),
@@ -638,8 +690,30 @@ class LibraryViewState extends State<LibraryView> {
   /// the library of the one before).
   String? _emptySection;
 
+  /// By touch: whether a new playlist is being named, in a row of the list.
+  bool _namingPlaylist = false;
+
+  /// By touch: the saved playlist whose row asks for a new name, or null.
+  int? _renamingPlaylist;
+
+  void _renamePlaylist(int id) {
+    if (widget.onRenamePlaylist == null) return;
+    // The list is a page of its own beside the tracks of the one picked.
+    _browsePage.show(0);
+    setState(() {
+      _namingPlaylist = false;
+      _renamingPlaylist = id;
+    });
+  }
+
   void _pickSource(String id) {
     _awaited = null;
+    if (_namingPlaylist || _renamingPlaylist != null) {
+      setState(() {
+        _namingPlaylist = false;
+        _renamingPlaylist = null;
+      });
+    }
     if (_emptySection != null) setState(() => _emptySection = null);
     if (id == _sourceId) return;
     setState(() {
@@ -934,17 +1008,32 @@ class LibraryViewState extends State<LibraryView> {
                             Positioned.fill(child: panel)
                           else if (empty)
                             Positioned.fill(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Align(
-                                  alignment: Alignment.topLeft,
-                                  child: Text(
-                                    key: const ValueKey(
-                                      "library-empty-section",
-                                    ),
-                                    widget.localizations.mlSectionNoSources,
-                                  ),
-                                ),
+                              child: EmptyNote(
+                                key: const ValueKey("library-empty-section"),
+                                widget.localizations.mlSectionNoSources,
+                                // Where the tab would list its sources: what
+                                // can be done to have some.
+                                actions: [
+                                  for (final action
+                                      in _sections
+                                              .where(
+                                                (s) => s.id == _emptySection,
+                                              )
+                                              .firstOrNull
+                                              ?.actions ??
+                                          const <LibrarySectionAction>[])
+                                    if (action.inPane)
+                                      OutlinedIconButton(
+                                        key: ValueKey("action:${action.label}"),
+                                        wrap: true,
+                                        colors: colors,
+                                        icon: action.icon ?? Icons.add,
+                                        label: action.label,
+                                        onTap: action.enabled
+                                            ? action.onTap
+                                            : null,
+                                      ),
+                                ],
                               ),
                             ),
                         ],
@@ -1003,18 +1092,23 @@ class LibraryViewState extends State<LibraryView> {
                                 textAlign: TextAlign.center,
                               ),
                               if (source?.error != null)
-                                if (source!.needsLogin
-                                        ? widget.onSignInAgain
-                                        : widget.onRefresh
+                                if (widget.onFixSource ?? widget.onRefresh
                                     case final again?) ...[
                                   const SizedBox(height: 8),
-                                  TouchButton(
+                                  OutlinedIconButton(
                                     colors: colors,
-                                    label: source.needsLogin
+                                    icon: widget.onFixSource == null
+                                        ? Icons.refresh
+                                        : source!.needsLogin
+                                        ? Icons.login
+                                        : Icons.build_outlined,
+                                    label: widget.onFixSource == null
+                                        ? widget.localizations.skinBrowserRetry
+                                        : source!.needsLogin
                                         ? widget
                                               .localizations
                                               .mlSourceSignInAgain
-                                        : widget.localizations.skinBrowserRetry,
+                                        : widget.localizations.mlSourceFix,
                                     onTap: () => again(_sourceId),
                                   ),
                                 ],

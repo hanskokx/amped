@@ -127,7 +127,7 @@ class LibraryContent extends StatelessWidget {
 
   /// Opens the form of the server the source [id] is of, where it is signed
   /// in again.
-  void _signInAgain(String id) {
+  void _editSource(String id) {
     if (shell.sources.remoteOf(id) case final server?) {
       shell.editSource(server);
     }
@@ -170,7 +170,7 @@ class LibraryContent extends StatelessWidget {
                 onShowChoices: (items) => shell.showMenu(items, null),
                 localizations: shell.localizations,
                 onRefresh: _refresh,
-                onSignInAgain: _signInAgain,
+                onFixSource: _editSource,
                 onPlay: (paths) =>
                     unawaited(shell.files.openPaths(paths, play: true)),
                 onEnqueue: (paths) =>

@@ -6,6 +6,7 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
 import "../widgets/cover_grid.dart";
+import "../widgets/empty_note.dart";
 import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
@@ -485,13 +486,8 @@ class CompactMusic extends StatelessWidget {
         ),
         Expanded(
           child: library.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(
-                    library.scanning
-                        ? l.mlTrackCount(0)
-                        : host.emptyText(source),
-                  ),
+              ? EmptyNote(
+                  library.scanning ? l.mlTrackCount(0) : host.emptyText(source),
                 )
               : TrackList(
                   controller: host.compactScroll,
@@ -673,14 +669,11 @@ class MusicTrackTable extends StatelessWidget {
     final tracks = rows.tracks;
     final paths = rows.paths;
     return library.isEmpty
-        ? Padding(
-            padding: const EdgeInsets.all(6),
-            // The progress is in the status row.
-            child: Text(
-              library.scanning
-                  ? view.localizations.mlTrackCount(0)
-                  : host.emptyText(source),
-            ),
+        // The progress is in the status row.
+        ? EmptyNote(
+            library.scanning
+                ? view.localizations.mlTrackCount(0)
+                : host.emptyText(source),
           )
         : TrackTable(
             key: host.musicTable,

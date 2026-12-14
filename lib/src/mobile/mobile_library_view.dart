@@ -5,6 +5,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show removeConfirmation;
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -68,6 +69,7 @@ List<LibrarySourceSection> mobileSections(
               shell.localizations.mobileAllowMusic,
               () => unawaited(shell.bridge.openSettings()),
               icon: Icons.lock_open,
+              inPane: true,
             ),
           if (addFolder != null)
             LibrarySectionAction(
@@ -202,6 +204,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// change of the window's size may build anew.
   final TextEditingController _search = TextEditingController();
 
+  final LibraryViewController _controller = LibraryViewController();
+
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
     tagsOf: _tagsOf,
@@ -244,18 +248,16 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     return null;
   }
 
-  /// A menu in the skin's list colors, headed by [title] (what it is of).
+  /// A menu drawn as the main menu is, headed by [title] (what it is of).
   void _menu(
     List<NativeMenuItem> items, {
     String? title,
     Widget? header,
   }) {
-    final colors = _colors;
     unawaited(
       shell.showItems(
         items,
         icons: _actions.menuIcons,
-        colors: (background: colors.normalBg, text: colors.normal),
         title: title,
         header: header,
       ),
@@ -279,51 +281,56 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       for (final t in tags)
         if (t?.artist case final artist? when artist.isNotEmpty) artist,
     };
-    final colors = _colors;
-    return Row(
-      children: [
-        SizedBox.square(
-          dimension: 56,
-          child: FutureBuilder(
-            future: shell.readCover(paths.first),
-            builder: (context, snapshot) => switch (snapshot.data) {
-              final bytes? => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.memory(bytes, fit: BoxFit.cover),
-              ),
-              null => Icon(Icons.album, size: 40, color: colors.normal),
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                album,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.normal,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              if (artists.isNotEmpty)
-                Text(
-                  artists.join(", "),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.normal.withAlpha(180),
-                    fontSize: 14,
+    return Builder(
+      builder: (context) {
+        final theme = Theme.of(context);
+        final color = theme.colorScheme.onSurface;
+        return Row(
+          children: [
+            SizedBox.square(
+              dimension: 56,
+              child: FutureBuilder(
+                future: shell.readCover(paths.first),
+                builder: (context, snapshot) => switch (snapshot.data) {
+                  final bytes? => ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Image.memory(bytes, fit: BoxFit.cover),
                   ),
-                ),
-            ],
-          ),
-        ),
-      ],
+                  null => Icon(Icons.album, size: 40, color: color),
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    album,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  if (artists.isNotEmpty)
+                    Text(
+                      artists.join(", "),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color.withAlpha(180),
+                        fontSize: 14,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -424,7 +431,63 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           ),
         ),
       ),
-    ], title: source.label);
+    ], header: _sourceHeader(source, server));
+  }
+
+  /// The heading of a server source's menu: its logo and name, the kind of
+  /// server, where it is and who it is signed in as, and why it failed when
+  /// it has.
+  Widget _sourceHeader(LibrarySource source, RemoteSourceConfig server) {
+    final text = shell.localizations;
+    return Builder(
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        final lines = [
+          server.type.title(text),
+          server.server,
+          if (server.user.isNotEmpty) server.user,
+        ];
+        final error = source.error?.describe(text);
+        return Row(
+          spacing: 12,
+          children: [
+            SourceTypeIcon(server.type),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    server.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    lines.join(" · "),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (error != null)
+                    Text(
+                      error,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.error, fontSize: 13),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   /// Asks [question], and calls [remove] once it is confirmed.
@@ -465,7 +528,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         await music?.rescan();
       }
     } else if (shell.sources.needsLogin(server)) {
-      _signInAgain(server);
+      _editSource(server);
     } else if (isBooks) {
       await shell.sources.reload(server);
       await shell.sources.openBooks(server);
@@ -476,7 +539,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   /// Opens the form of the server the source [id] is of, where it is signed
   /// in again, as on the desktop.
-  void _signInAgain(String id) {
+  void _editSource(String id) {
     if (shell.sources.remoteOf(id) case final server?) {
       _openSources(MobileSourcesPage(shell: shell, editing: server));
     }
@@ -649,13 +712,17 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       },
       onShowChoices: _menu,
       onRefresh: _refresh,
-      onSignInAgain: _signInAgain,
+      onFixSource: _editSource,
       playlists: shell.savedPlaylists,
       playStats: shell.playStats,
       ratings: shell.ratings,
       onSavePlaylist: () => unawaited(shell.saveList()),
       canSavePlaylist: !shell.player.playlist.isEmpty,
       onNewPlaylist: () => unawaited(_actions.newPlaylist()),
+      // Named in the list itself, not in a dialog.
+      onCreatePlaylist: (name) async {
+        await shell.savedPlaylists.create(name, const []);
+      },
       onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
       onAddPathsToPlaylist: (id, paths) => unawaited(
         shell.savedPlaylists.appendItems(id, _actions.itemsOf(paths)),
@@ -665,8 +732,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           unawaited(shell.savedPlaylists.removeAt(id, indices)),
       onMoveInPlaylist: (id, indices, to) =>
           unawaited(shell.savedPlaylists.move(id, indices, to)),
+      controller: _controller,
+      onRenamePlaylist: (id, name) => shell.savedPlaylists.rename(id, name),
       onPlaylistMenu: (id) => _menu(
-        _actions.playlistMenu(id),
+        _actions.playlistMenu(id, rename: _controller.renamePlaylist),
         title: shell.savedPlaylists.byId(id)?.name,
       ),
       onPlaylistTrackMenu: (id, indices, paths) => _menu(

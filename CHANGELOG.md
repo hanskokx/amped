@@ -16,6 +16,27 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] New playlist is named in a row at the top of the list instead of in
+  a dialog: type over the usual name, press Done, or tap the cross to drop it.
+- [mobile] Renaming a playlist happens in its own row too, not in a dialog.
+- [mobile] Playlists can be rated: each row ends in five stars. Tap one to
+  choose it (tap the rating again to clear it) or drag across them. Rate
+  playlist is also in the long-press menu.
+- [ios] "Allow access to your music" sits under the empty Library message
+  instead of among the tabs. On Android, Add folder stays among the tabs.
+- [all] Each podcast has a switch for notifying about its new episodes.
+- [mobile] Saving a source that fails shows the reason in a message that can
+  be dismissed, and the Save button is no longer pushed away from the edge.
+- [all] A podcast feed with no saved login loads instead of asking to sign in
+  again: feeds have no sign-in.
+- [all] The empty panes of the Media Library (no sources, nothing in a source,
+  nothing played) say so centered in the pane, in the panes' own text.
+- [all] A source that failed to load offers "Fix...", which opens its settings,
+  instead of a Retry that changed nothing visible when the server was still
+  unreachable.
+- [mobile] The menu of a source in the Media Library is drawn like the main
+  menu, and its heading shows the server's logo, name, kind, address, user and
+  the reason it failed.
 - [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
   the song ticker and other text, in the skin's own text colors, instead of
   blanks.

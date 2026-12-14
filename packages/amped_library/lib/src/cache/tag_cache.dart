@@ -69,6 +69,12 @@ class SavedPlaylist {
   final List<SavedPlaylistItem> items;
 
   SavedPlaylist renamed(String name) => SavedPlaylist(id, name, items);
+
+  /// What the playlist's star rating is kept under, with those of tracks:
+  /// not an address anything else could have.
+  String get ratingKey => ratingKeyOf(id);
+
+  static String ratingKeyOf(int id) => "amped-playlist:$id";
 }
 
 /// Where the Media Library keeps its [SavedPlaylist]s. A [TagCache] that

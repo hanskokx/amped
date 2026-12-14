@@ -237,7 +237,7 @@ class MobileLibraryActions {
   }
 
   /// The menu of the saved playlist [id] itself.
-  List<NativeMenuItem> playlistMenu(int id) {
+  List<NativeMenuItem> playlistMenu(int id, {void Function(int id)? rename}) {
     final text = shell.localizations;
     final playlist = shell.savedPlaylists.byId(id);
     if (playlist == null) return const [];
@@ -256,7 +256,14 @@ class MobileLibraryActions {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: text.mlMenuRenamePlaylist,
-        onSelected: () => unawaited(shell.renamePlaylist(playlist)),
+        // In the list, where the library has one; else asked for in a dialog.
+        onSelected: () => rename != null
+            ? rename(id)
+            : unawaited(shell.renamePlaylist(playlist)),
+      ),
+      NativeMenuItem(
+        label: text.mlMenuRatePlaylist,
+        children: shell.ratingItems([playlist.ratingKey]),
       ),
       NativeMenuItem(
         label: text.mlMenuDuplicatePlaylist,
@@ -270,7 +277,11 @@ class MobileLibraryActions {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: text.mlMenuDeletePlaylist,
-        onSelected: () => unawaited(shell.savedPlaylists.delete(id)),
+        onSelected: () {
+          // Its rating goes with it: a new playlist may take its id.
+          unawaited(shell.ratings.rate([playlist.ratingKey], 0));
+          unawaited(shell.savedPlaylists.delete(id));
+        },
       ),
     ];
   }
