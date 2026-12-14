@@ -1,0 +1,3 @@
+# Paths (prefix) or `*suffix` rules left out of the coverage total. Keep this
+# short and justify every entry: code that cannot run in a test, not code that
+# is merely hard to test.
