@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5849,6 +5849,40 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Songs and episodes saved on this device for offline listening.'**
   String get downloadsHint;
+
+  /// Preferences > Remote sources: asks before removing a podcast, which has no sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String libraryRemovePodcastConfirm(String name);
+
+  /// Preferences > Remote sources: asks before removing a podcast that has downloaded episodes. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}? Its {count, plural, =1{downloaded episode} other{{count} downloaded episodes}} ({size}) will be deleted too.'**
+  String libraryRemovePodcastDownloadsConfirm(
+    String name,
+    int count,
+    String size,
+  );
+
+  /// Podcast settings > Downloads: how many episodes are saved on this device and the space they use. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode downloaded} other{{count} episodes downloaded}}, using {size}.'**
+  String sourceDownloadsUsage(int count, String size);
+
+  /// Podcast settings > Downloads: button that deletes the podcast's downloaded episodes from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete downloaded episodes'**
+  String get sourceDeleteDownloads;
+
+  /// Podcast settings > Downloads: asks before deleting the downloaded episodes. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.'**
+  String sourceDeleteDownloadsConfirm(int count, String size);
 }
 
 class _AppLocalizationsDelegate

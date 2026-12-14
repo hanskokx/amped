@@ -3,6 +3,8 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show removeConfirmation;
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -321,7 +323,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         label: text.libraryRemoveSource,
         onSelected: () => unawaited(
           _confirmRemove(
-            text.libraryRemoveConfirm(server.name),
+            removeConfirmation(text, shell.sources, server),
             () => shell.sources.remove(server.id),
           ),
         ),

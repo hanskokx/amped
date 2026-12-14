@@ -73,27 +73,28 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       summary: (localizations) => localizations.mobilePreferencesSourcesSummary,
       groups: (localizations) => _sourcesGroups(shell, localizations),
     ),
-    MobilePreferencePage(
-      spec: DownloadsPage.spec(downloads: shell.downloads),
-      hint: (localizations) => localizations.downloadsHint,
-      summary: (localizations) => localizations.downloadsHint,
-      groups: (localizations) => [
-        PreferenceGroup(
-          id: "downloads",
-          title: localizations.downloadsTitle,
-          icon: Icons.download_for_offline_outlined,
-          items: [
-            PreferenceAction(
-              id: "manage",
-              label: localizations.downloadsTitle,
-              subtitle: localizations.downloadsHint,
-              icon: Icons.download_for_offline_outlined,
-              onPressed: shell.showDownloads,
-            ),
-          ],
-        ),
-      ],
-    ),
+    if (shell.downloads case final downloads?)
+      MobilePreferencePage(
+        spec: DownloadsPage.spec(downloads: downloads),
+        hint: (localizations) => localizations.downloadsHint,
+        summary: (localizations) => localizations.downloadsHint,
+        groups: (localizations) => [
+          PreferenceGroup(
+            id: "downloads",
+            title: localizations.downloadsTitle,
+            icon: Icons.download_for_offline_outlined,
+            items: [
+              PreferenceAction(
+                id: "manage",
+                label: localizations.downloadsTitle,
+                subtitle: localizations.downloadsHint,
+                icon: Icons.download_for_offline_outlined,
+                onPressed: shell.showDownloads,
+              ),
+            ],
+          ),
+        ],
+      ),
     MobilePreferencePage(
       spec: MediaLibraryPage.spec(
         changes: shell.libraryPreferencesChanged,

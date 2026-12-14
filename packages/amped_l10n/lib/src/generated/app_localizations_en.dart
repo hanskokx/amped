@@ -3491,4 +3491,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get downloadsHint =>
       'Songs and episodes saved on this device for offline listening.';
+
+  @override
+  String libraryRemovePodcastConfirm(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String libraryRemovePodcastDownloadsConfirm(
+    String name,
+    int count,
+    String size,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count downloaded episodes',
+      one: 'downloaded episode',
+    );
+    return 'Remove $name? Its $_temp0 ($size) will be deleted too.';
+  }
+
+  @override
+  String sourceDownloadsUsage(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes downloaded',
+      one: '1 episode downloaded',
+    );
+    return '$_temp0, using $size.';
+  }
+
+  @override
+  String get sourceDeleteDownloads => 'Delete downloaded episodes';
+
+  @override
+  String sourceDeleteDownloadsConfirm(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'all $count downloaded episodes',
+      one: 'the downloaded episode',
+    );
+    return 'Delete $_temp0 and free $size? The podcast stays subscribed.';
+  }
 }

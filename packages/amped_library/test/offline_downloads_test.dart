@@ -164,6 +164,21 @@ void main() {
     expect(downloads.records, isEmpty);
   });
 
+  test("a source's downloads are counted and can be deleted alone", () async {
+    final config = await subscribe();
+    expect(manager.downloadsOf(config.id), (count: 0, bytes: 0));
+    await manager.download([
+      SourceLocation.build(config.id, "http://audio/One.mp3"),
+    ]);
+    await settle();
+    final used = manager.downloadsOf(config.id);
+    expect(used.count, 1);
+    expect(used.bytes, greaterThan(0));
+    await manager.removeSourceDownloads(config.id);
+    expect(downloads.records, isEmpty);
+    expect(manager.remotes.map((r) => r.id), contains(config.id));
+  });
+
   test("the download settings survive being saved", () {
     final settings = SourceSettings.usualFor(
       podcast: true,

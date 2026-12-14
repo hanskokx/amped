@@ -705,13 +705,30 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     notifyListeners();
     await _save();
     await credentials.delete(_credentialKey(id));
-    final service = downloads;
-    if (service != null) {
-      await service.remove([
-        for (final record in service.records)
-          if (record.group == id) record.location,
-      ]);
+    await removeSourceDownloads(id);
+  }
+
+  /// How many finished downloads the source [id] has, and the space they use.
+  ({int count, int bytes}) downloadsOf(String id) {
+    var count = 0;
+    var bytes = 0;
+    for (final record in downloads?.records ?? const <DownloadRecord>[]) {
+      if (record.group == id && record.isDone) {
+        count++;
+        bytes += record.bytes;
+      }
     }
+    return (count: count, bytes: bytes);
+  }
+
+  /// Deletes every download of the source [id], finished or not.
+  Future<void> removeSourceDownloads(String id) async {
+    final service = downloads;
+    if (service == null) return;
+    await service.remove([
+      for (final record in service.records)
+        if (record.group == id) record.location,
+    ]);
   }
 
   /// [check], and the password to save: refreshed when the check refreshed

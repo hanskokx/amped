@@ -4043,5 +4043,29 @@
   "downloadsHint": "Songs and episodes saved on this device for offline listening.",
   "@downloadsHint": {
     "description": "Preferences > Downloads: a line under the page's header, and the subtitle of the link to the downloads on a phone."
+  },
+  "libraryRemovePodcastConfirm": "Remove {name}?",
+  "@libraryRemovePodcastConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast, which has no sign-in.",
+    "placeholders": {"name": {"type": "String", "example": "Sample Show"}}
+  },
+  "libraryRemovePodcastDownloadsConfirm": "Remove {name}? Its {count, plural, =1{downloaded episode} other{{count} downloaded episodes}} ({size}) will be deleted too.",
+  "@libraryRemovePodcastDownloadsConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast that has downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {"name": {"type": "String", "example": "Sample Show"}, "count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "sourceDownloadsUsage": "{count, plural, =1{1 episode downloaded} other{{count} episodes downloaded}}, using {size}.",
+  "@sourceDownloadsUsage": {
+    "description": "Podcast settings > Downloads: how many episodes are saved on this device and the space they use. {size} is a size such as 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
+  },
+  "sourceDeleteDownloads": "Delete downloaded episodes",
+  "@sourceDeleteDownloads": {
+    "description": "Podcast settings > Downloads: button that deletes the podcast's downloaded episodes from this device."
+  },
+  "sourceDeleteDownloadsConfirm": "Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.",
+  "@sourceDeleteDownloadsConfirm": {
+    "description": "Podcast settings > Downloads: asks before deleting the downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}
   }
 }

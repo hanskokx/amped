@@ -102,7 +102,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
 
   /// The offline copies of remote items.
-  late final DownloadManager downloads = injector<DownloadManager>();
+  late final DownloadManager? downloads =
+      injector.isRegistered<DownloadManager>()
+      ? injector<DownloadManager>()
+      : null;
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
@@ -720,7 +723,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   void showDownloads() => _push(
     (context) => Scaffold(
       appBar: AppBar(title: Text(localizations.downloadsTitle)),
-      body: DownloadsPage(downloads: downloads),
+      body: DownloadsPage(downloads: downloads!),
     ),
   );
 

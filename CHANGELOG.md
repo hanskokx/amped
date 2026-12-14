@@ -23,7 +23,10 @@ list each, such as `[macos] [linux]`.
   space they use and deletes them.
 - [all] Podcasts can download new episodes automatically and keep only the
   newest ones you choose. The setting is in the podcast's source settings,
-  including when you add the podcast.
+  including when you add the podcast. There you can also delete a podcast's
+  downloaded episodes, with how many there are and the space they use, and
+  removing a podcast says what goes with it. It no longer talks about a saved
+  sign-in, which podcasts don't have.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

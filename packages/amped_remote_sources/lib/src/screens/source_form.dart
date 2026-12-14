@@ -309,8 +309,10 @@ class _SourceFormState extends State<SourceForm> {
                     if (editing != null) ...[
                       const SizedBox(height: 24),
                       RemoveSourceButton(
-                        confirmation: localizations.libraryRemoveConfirm(
-                          editing.name,
+                        confirmation: removeConfirmation(
+                          localizations,
+                          widget.sources,
+                          editing,
                         ),
                         onRemove: () {
                           _bloc.add(RemoteSourceFormRemoved(editing.id));
@@ -326,6 +328,65 @@ class _SourceFormState extends State<SourceForm> {
           ContentWidth(maxWidth: _width, child: _footer(context)),
         ],
       ),
+    );
+  }
+
+  /// What is downloaded for the podcast [id], with a way to delete it.
+  Widget _downloadedEpisodes(BuildContext context, String id) {
+    final localizations = AppLocalizations.of(context);
+    final service = widget.sources.downloads;
+    if (service == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        final used = widget.sources.downloadsOf(id);
+        if (used.count == 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.sourceDownloadsUsage(
+                  used.count,
+                  formatBytes(used.bytes),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: Text(localizations.sourceDeleteDownloads),
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      content: Text(
+                        localizations.sourceDeleteDownloadsConfirm(
+                          used.count,
+                          formatBytes(used.bytes),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: Text(localizations.cancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: Text(localizations.sourceDeleteDownloads),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed ?? false) {
+                    await widget.sources.removeSourceDownloads(id);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -784,6 +845,8 @@ class _SourceFormState extends State<SourceForm> {
             ),
             const SizedBox(height: 8),
             section(SourceSettingsPart.downloads),
+            if (widget.editing case final editing?)
+              _downloadedEpisodes(context, editing.id),
           ],
         ),
       ),
@@ -1164,4 +1227,25 @@ class SourceSettingsSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// What is asked before removing [source]. A podcast has no sign-in to forget,
+/// but it may have downloaded episodes that go with it.
+String removeConfirmation(
+  AppLocalizations localizations,
+  LibrarySourceManager sources,
+  RemoteSourceConfig source,
+) {
+  if (source.type != RemoteSourceType.podcast) {
+    return localizations.libraryRemoveConfirm(source.name);
+  }
+  final used = sources.downloadsOf(source.id);
+  if (used.count == 0) {
+    return localizations.libraryRemovePodcastConfirm(source.name);
+  }
+  return localizations.libraryRemovePodcastDownloadsConfirm(
+    source.name,
+    used.count,
+    formatBytes(used.bytes),
+  );
 }
