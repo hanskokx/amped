@@ -125,29 +125,44 @@ void main() {
       tester.getTopLeft(find.text("Local two")).dx,
       greaterThan(first.dx + 150),
     );
-    // What the section does is under the list, as labeled buttons.
-    expect(find.text(l.mlNewPlaylistShort), findsOneWidget);
+    // What the section does is icons over the list, each with its tooltip.
+    final tips = [
+      for (final e in find.byType(Tooltip).evaluate())
+        (e.widget as Tooltip).message,
+    ];
+    expect(tips, contains(l.mlNewPlaylistRow));
+    expect(tips, contains(l.mlImportPlaylistRow));
   });
 
-  testWidgets("the playlists page has its actions in one row and plays", (
-    tester,
-  ) async {
-    await pump(tester, width: 400);
-    await tester.tap(find.byKey(const ValueKey("library-page-browse")));
-    await tester.pumpAndSettle();
-    final newPlaylist = tester.getRect(
-      find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
-    );
-    final save = tester.getRect(
-      find.byKey(ValueKey("action:${l.mlSavePlaylistRow}")),
-    );
-    expect(save.top, newPlaylist.top);
-    expect(save.left, greaterThan(newPlaylist.right));
-    await tester.tap(find.byKey(const ValueKey("playlists-play")));
-    await tester.tap(find.byKey(const ValueKey("playlists-enqueue")));
-    expect(played.single, [remote, "/music/two.mp3"]);
-    expect(enqueued.single, [remote, "/music/two.mp3"]);
-  });
+  testWidgets(
+    "the playlists page has its actions as header icons, Enqueue and Play side by side",
+    (
+      tester,
+    ) async {
+      await pump(tester, width: 400);
+      await tester.tap(find.byKey(const ValueKey("library-page-browse")));
+      await tester.pumpAndSettle();
+      final newPlaylist = tester.getRect(
+        find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
+      );
+      final save = tester.getRect(
+        find.byKey(ValueKey("action:${l.mlSavePlaylistRow}")),
+      );
+      expect(save.top, newPlaylist.top);
+      expect(save.left, greaterThan(newPlaylist.right - 1));
+      final play = tester.getRect(find.byKey(const ValueKey("playlists-play")));
+      final enqueue = tester.getRect(
+        find.byKey(const ValueKey("playlists-enqueue")),
+      );
+      expect(play.top, enqueue.top);
+      expect(play.left, greaterThan(enqueue.right));
+      expect(find.text(l.mlEnqueue), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey("playlists-play")));
+      await tester.tap(find.byKey(const ValueKey("playlists-enqueue")));
+      expect(played.single, [remote, "/music/two.mp3"]);
+      expect(enqueued.single, [remote, "/music/two.mp3"]);
+    },
+  );
 
   testWidgets("a track of a server has its logo over its picture", (
     tester,
