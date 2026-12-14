@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -4685,6 +4685,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Present as'**
   String get librarySourcePlexUser;
+
+  /// Note on a Plex source's edit screen after Change Plex user found that the account has no other Plex Home users.
+  ///
+  /// In en, this message translates to:
+  /// **'This Plex account has no Home users to change to.'**
+  String get librarySourcePlexNoHomeUsers;
 
   /// Preferences > Library > Plex: button, shown when editing a saved Plex source, that loads the Plex Home users so the source can present as another one without signing in again.
   ///

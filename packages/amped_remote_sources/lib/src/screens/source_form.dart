@@ -124,6 +124,10 @@ class _SourceFormState extends State<SourceForm> {
   /// The users of the signed-in Plex Home, and the one to present as.
   List<PlexUser> _plexUsers = const [];
   PlexUser? _plexUser;
+
+  /// Whether the account was asked for its Home users and has none to
+  /// change to, so the way to change user is not offered.
+  bool _plexNoHome = false;
   final TextEditingController _plexPin = TextEditingController();
 
   /// Opens plex.tv in the browser and waits for the user to approve; the
@@ -136,6 +140,7 @@ class _SourceFormState extends State<SourceForm> {
     _password.text = result.token;
     _plexSignedIn = true;
     _plexUsers = result.users;
+    _plexNoHome = result.users.length < 2;
     _plexUser = null;
     _plexPin.clear();
     if (_server.text.trim().isEmpty && result.server != null) {
@@ -440,7 +445,16 @@ class _SourceFormState extends State<SourceForm> {
               localizations.libraryPlexOrToken,
             ),
       _gap,
-      if (widget.editing case final editing? when _plexUsers.isEmpty) ...[
+      if (widget.editing != null && _plexNoHome && _plexSignedIn) ...[
+        _note(
+          context,
+          Icons.info_outline,
+          localizations.librarySourcePlexNoHomeUsers,
+        ),
+        _gap,
+      ],
+      if (widget.editing case final editing?
+          when _plexUsers.isEmpty && !_plexNoHome) ...[
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

@@ -3378,6 +3378,10 @@
   "@librarySourcePlexUser": {
     "description": "Preferences > Library > Plex: label of the choice of which Plex Home user to present as."
   },
+  "librarySourcePlexNoHomeUsers": "This Plex account has no Home users to change to.",
+  "@librarySourcePlexNoHomeUsers": {
+    "description": "Note on a Plex source's edit screen after Change Plex user found that the account has no other Plex Home users."
+  },
   "librarySourcePlexChangeUser": "Change Plex user",
   "@librarySourcePlexChangeUser": {
     "description": "Preferences > Library > Plex: button, shown when editing a saved Plex source, that loads the Plex Home users so the source can present as another one without signing in again."
