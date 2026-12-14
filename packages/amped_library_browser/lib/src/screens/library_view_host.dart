@@ -165,8 +165,12 @@ class StateHost implements LayoutHost {
     shows: shows,
   );
   @override
-  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
-      _state._paged(colors, pages, labels);
+  Widget paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  }) => _state._paged(colors, pages, labels, badges: badges);
 
   @override
   String pickedOr(Set<String> picked, String all) =>

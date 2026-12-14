@@ -1206,7 +1206,7 @@
   "@mlNewPlaylistShort": {
     "description": "Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist."
   },
-  "mlSavePlaylistShort": "Save",
+  "mlSavePlaylistShort": "Save queue",
   "@mlSavePlaylistShort": {
     "description": "Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist."
   },
@@ -1363,6 +1363,10 @@
   "mlSourceSignInAgain": "Sign in again",
   "@mlSourceSignInAgain": {
     "description": "Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again."
+  },
+  "mlSourceConnecting": "Connecting...",
+  "@mlSourceConnecting": {
+    "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
   },
   "mlSourceUnavailable": "This source can't be browsed yet.",
   "@mlSourceUnavailable": {
@@ -3291,6 +3295,13 @@
       "name": {"type": "String", "example": "Home server"}
     }
   },
+  "libraryRemoveFeedConfirm": "Remove the feed {name}? Its episodes are no longer listed.",
+  "@libraryRemoveFeedConfirm": {
+    "description": "Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Daily News"}
+    }
+  },
   "libraryBack": "Back",
   "@libraryBack": {
     "description": "Preferences > Remote sources: button that returns to the previous view."
@@ -3584,6 +3595,30 @@
   "@mlTouchViewFilters": {"description": "Phone app: heading in the Media Library's View sheet above the filters."},
   "mlTouchSelectedCount": "{count} selected",
   "@mlTouchSelectedCount": {"description": "Phone app: Media Library bar that says how many rows are selected while selecting.", "placeholders": {"count": {"type": "int"}}},
+  "mlDetailsPage": "{index} of {count}",
+  "@mlDetailsPage": {"description": "Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.", "placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
+  "mlPlaylistAddShort": "Add tracks",
+  "@mlPlaylistAddShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it."},
+  "mlPlaylistRemoveShort": "Remove",
+  "@mlPlaylistRemoveShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it."},
+  "mlPlaylistEmptyHint": "Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.",
+  "@mlPlaylistEmptyHint": {"description": "Phone and tablet app: what a saved playlist without tracks says in the Media Library."},
+  "mobileSaveQueueEmpty": "Nothing to save: the player's playlist is empty. Enqueue some tracks first.",
+  "@mobileSaveQueueEmpty": {"description": "Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks."},
+  "mobileAddQueueEmpty": "Nothing to add: the player's playlist is empty. Enqueue some tracks first.",
+  "@mobileAddQueueEmpty": {"description": "Phone and tablet app: message when adding the player's playlist to a saved playlist and it has no tracks."},
+  "mlPlaylistPickTitle": "Add to {name}",
+  "@mlPlaylistPickTitle": {"description": "Phone and tablet app: heading of the sheet that picks tracks to add to a saved playlist.", "placeholders": {"name": {"type": "String"}}},
+  "mlPlaylistPickAdd": "{count, plural, =0{Add} =1{Add 1 track} other{Add {count} tracks}}",
+  "@mlPlaylistPickAdd": {"description": "Phone and tablet app: button of the track picker that adds the tracks picked; with none picked it only says Add and does nothing.", "placeholders": {"count": {"type": "int"}}},
+  "mlPlaylistPickQueue": "From the player's queue",
+  "@mlPlaylistPickQueue": {"description": "Phone and tablet app: button of the track picker that adds the player's playlist to the saved playlist."},
+  "mlPlaylistPickInPlaylist": "In playlist",
+  "@mlPlaylistPickInPlaylist": {"description": "Phone and tablet app: marks a track in the picker that the saved playlist has already."},
+  "mlPlaylistPickShown": "Pick shown",
+  "@mlPlaylistPickShown": {"description": "Phone and tablet app: button of the track picker that picks every track the search shows."},
+  "mlPlaylistPickNone": "No tracks to pick from.",
+  "@mlPlaylistPickNone": {"description": "Phone and tablet app: what the track picker says when the library has no track that matches."},
   "mlTouchDone": "Done",
   "@mlTouchDone": {"description": "Phone app: Media Library button that ends selecting several rows."},
   "mobileRemoveFromPlaylist": "Remove from playlist",
@@ -3688,6 +3723,22 @@
   "mediaLibraryPrefsParseCollaborators": "Parse collaborators",
   "@mediaLibraryPrefsParseCollaborators": {
       "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
+  },
+  "mediaLibraryPrefsAlbumArtwork": "Show album artwork in lists",
+  "@mediaLibraryPrefsAlbumArtwork": {
+      "description": "Switch: show each track's album artwork before its row in the music lists of the Media Library."
+  },
+  "mediaLibraryPrefsAlbumArtworkHint": "A small picture before each track",
+  "@mediaLibraryPrefsAlbumArtworkHint": {
+      "description": "Subtitle of the switch that shows album artwork in the Media Library's music lists."
+  },
+  "mediaLibraryPrefsBookArtwork": "Show book artwork in lists",
+  "@mediaLibraryPrefsBookArtwork": {
+      "description": "Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library."
+  },
+  "mediaLibraryPrefsBookArtworkHint": "A small picture before each part of a book",
+  "@mediaLibraryPrefsBookArtworkHint": {
+      "description": "Subtitle of the switch that shows book artwork in the Media Library's audiobook lists."
   },
   "mediaLibraryPrefsNames": "Names",
   "@mediaLibraryPrefsNames": {

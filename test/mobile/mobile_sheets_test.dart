@@ -33,6 +33,7 @@ void main() {
             items, {
             Map<NativeMenuItem, Widget> previews = const {},
             List<TouchMenuSection> sections = const [],
+            Map<String, IconData> icons = const {},
           }) async {
             shown = items;
           },

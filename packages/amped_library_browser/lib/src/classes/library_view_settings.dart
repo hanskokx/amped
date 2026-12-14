@@ -29,6 +29,8 @@ class LibraryViewSettings {
     this.musicSortAscending = true,
     this.parseCollaborators = false,
     this.splitAmpersands = false,
+    this.albumArtwork = false,
+    this.bookArtwork = false,
     this.ignoreArticles = false,
     this.articlesAtEnd = false,
     this.musicLayout = MusicLayout.drill,
@@ -82,6 +84,12 @@ class LibraryViewSettings {
 
   /// Whether `&` separates collaborators when [parseCollaborators] is on.
   final bool splitAmpersands;
+
+  /// Whether the rows of music show the album's artwork before them.
+  final bool albumArtwork;
+
+  /// Whether the rows of an audiobook's parts show its artwork before them.
+  final bool bookArtwork;
 
   /// Whether sorting skips a leading article (The, A, An) in names.
   final bool ignoreArticles;
@@ -156,6 +164,8 @@ class LibraryViewSettings {
     bool? hideListened,
     bool? parseCollaborators,
     bool? splitAmpersands,
+    bool? albumArtwork,
+    bool? bookArtwork,
     bool? ignoreArticles,
     bool? articlesAtEnd,
   }) => LibraryViewSettings(
@@ -179,6 +189,8 @@ class LibraryViewSettings {
     musicSortAscending: musicSortAscending ?? this.musicSortAscending,
     parseCollaborators: parseCollaborators ?? this.parseCollaborators,
     splitAmpersands: splitAmpersands ?? this.splitAmpersands,
+    albumArtwork: albumArtwork ?? this.albumArtwork,
+    bookArtwork: bookArtwork ?? this.bookArtwork,
     ignoreArticles: ignoreArticles ?? this.ignoreArticles,
     articlesAtEnd: articlesAtEnd ?? this.articlesAtEnd,
     musicLayout: musicLayout,
@@ -247,6 +259,8 @@ class LibraryViewSettings {
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
+        albumArtwork: json["albumArtwork"] as bool? ?? false,
+        bookArtwork: json["bookArtwork"] as bool? ?? false,
         ignoreArticles: json["ignoreArticles"] as bool? ?? false,
         articlesAtEnd: json["articlesAtEnd"] as bool? ?? false,
         musicLayout: MusicLayout.values.firstWhere(
@@ -362,6 +376,8 @@ class LibraryViewSettings {
       "musicSortAscending": musicSortAscending,
       "parseCollaborators": parseCollaborators,
       "splitAmpersands": splitAmpersands,
+      "albumArtwork": albumArtwork,
+      "bookArtwork": bookArtwork,
       "ignoreArticles": ignoreArticles,
       "articlesAtEnd": articlesAtEnd,
       "musicLayout": musicLayout.name,

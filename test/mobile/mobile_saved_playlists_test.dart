@@ -34,7 +34,7 @@ void main() {
   test("an empty playlist is not saved, and says so", () async {
     await saving.saveList();
 
-    expect(messages, [text.mobilePlaylistEmpty]);
+    expect(messages, [text.mobileSaveQueueEmpty]);
     expect(store.playlists, isEmpty);
   });
 

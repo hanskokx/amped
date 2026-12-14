@@ -67,6 +67,9 @@ class LibraryView extends StatefulWidget {
     this.onSavePlaylist,
     this.onNewPlaylist,
     this.onRemoveFromPlaylist,
+    this.onAddToPlaylist,
+    this.canSavePlaylist = true,
+    this.onAddPathsToPlaylist,
     this.onMoveInPlaylist,
     this.onDropOnPlaylist,
     this.onImportPlaylists,
@@ -161,6 +164,17 @@ class LibraryView extends StatefulWidget {
   /// Removes the entries at these indices from the saved playlist with this
   /// id (Delete, in its track list).
   final void Function(int id, List<int> indices)? onRemoveFromPlaylist;
+
+  /// Called with a saved playlist's id to add the player's playlist to it.
+  final ValueChanged<int>? onAddToPlaylist;
+
+  /// Whether the player's playlist has tracks to save; the button that
+  /// saves it is dimmed when not.
+  final bool canSavePlaylist;
+
+  /// Called with a saved playlist's id and the paths of the tracks picked to
+  /// add to it.
+  final void Function(int id, List<String> paths)? onAddPathsToPlaylist;
 
   /// Moves the entries at these indices of the saved playlist with this id
   /// so that they land before the entry at the last index (the end for the
@@ -297,6 +311,9 @@ class LibraryViewState extends State<LibraryView> {
 
   /// A phone's artists and albums are a page beside the tracks, which it opens
   /// on.
+  /// Narrower than this, panes are stacked, not side by side.
+  static const double stackBelow = 600;
+
   final Pager _browsePage = Pager();
   final GlobalKey _browsePages = GlobalKey();
 
@@ -449,6 +466,8 @@ class LibraryViewState extends State<LibraryView> {
       hiddenColumns: {..._viewSettings.hiddenColumns},
       parseCollaborators: widget.settings.parseCollaborators,
       splitAmpersands: widget.settings.splitAmpersands,
+      albumArtwork: widget.settings.albumArtwork,
+      bookArtwork: widget.settings.bookArtwork,
     ),
   );
 
@@ -487,16 +506,6 @@ class LibraryViewState extends State<LibraryView> {
         .where((s) => s.id == playlistsSectionId)
         .firstOrNull;
     if (section == null) return null;
-    // The tracks of the playlist picked, to play or enqueue from the list.
-    final paths = switch (_source?.playlistId) {
-      final id? => switch (widget.playlists?.byId(id)) {
-        final playlist? when playlist.items.isNotEmpty => [
-          for (final item in playlist.items) item.location,
-        ],
-        _ => null,
-      },
-      _ => null,
-    };
     return PlaylistsPanel(
       colors: widget.colors,
       localizations: widget.localizations,
@@ -507,8 +516,6 @@ class LibraryViewState extends State<LibraryView> {
         _browsePage.advance();
       },
       sourceMenu: _sourceMenu,
-      onPlay: paths == null ? null : () => widget.onPlay(paths),
-      onEnqueue: paths == null ? null : () => widget.onEnqueue(paths),
     );
   }
 
@@ -561,6 +568,7 @@ class LibraryViewState extends State<LibraryView> {
                 widget.localizations.mlSavePlaylistRow,
                 save,
                 icon: Icons.save,
+                enabled: widget.canSavePlaylist,
                 shortLabel: widget.localizations.mlSavePlaylistShort,
               ),
             if (widget.onImportPlaylists case final import?)
@@ -914,7 +922,13 @@ class LibraryViewState extends State<LibraryView> {
                             ),
                           ),
                           if (!empty && browsed != null)
-                            LibraryLoading(library: browsed, colors: colors),
+                            LibraryLoading(
+                              library: browsed,
+                              colors: colors,
+                              message: source?.type == null
+                                  ? null
+                                  : widget.localizations.mlSourceConnecting,
+                            ),
                           if (_playlistsPanel(false) case final panel?
                               when empty)
                             Positioned.fill(child: panel)
@@ -977,53 +991,63 @@ class LibraryViewState extends State<LibraryView> {
                   }
                   if (browsed == null) {
                     return frame(
-                      Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: Text(
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
                                 source?.error?.describe(widget.localizations) ??
                                     widget.localizations.mlSourceUnavailable,
+                                textAlign: TextAlign.center,
                               ),
-                            ),
-                            if (source?.error != null)
-                              if (source!.needsLogin
-                                      ? widget.onSignInAgain
-                                      : widget.onRefresh
-                                  case final again?) ...[
-                                const SizedBox(height: 8),
-                                TouchButton(
-                                  colors: colors,
-                                  label: source.needsLogin
-                                      ? widget.localizations.mlSourceSignInAgain
-                                      : widget.localizations.skinBrowserRetry,
-                                  onTap: () => again(_sourceId),
-                                ),
-                              ],
-                          ],
+                              if (source?.error != null)
+                                if (source!.needsLogin
+                                        ? widget.onSignInAgain
+                                        : widget.onRefresh
+                                    case final again?) ...[
+                                  const SizedBox(height: 8),
+                                  TouchButton(
+                                    colors: colors,
+                                    label: source.needsLogin
+                                        ? widget
+                                              .localizations
+                                              .mlSourceSignInAgain
+                                        : widget.localizations.skinBrowserRetry,
+                                    onTap: () => again(_sourceId),
+                                  ),
+                                ],
+                            ],
+                          ),
                         ),
                       ),
                     );
                   }
-                  if (source?.podcast ?? false) {
-                    return frame(
-                      PodcastBody(
-                        host: _host,
-                        source: source,
-                        browsed: browsed,
-                        outer: outer,
-                      ),
-                    );
-                  }
+                  final Widget body = (source?.podcast ?? false)
+                      ? PodcastBody(
+                          host: _host,
+                          source: source,
+                          browsed: browsed,
+                          outer: outer,
+                        )
+                      : MusicBody(
+                          host: _host,
+                          source: source,
+                          browsed: browsed,
+                          outer: outer,
+                          compact: compact,
+                        );
+                  if (source?.type == null) return frame(body);
+                  // A server's source with nothing to list yet shows its
+                  // status over the whole pane, not over empty panes.
                   return frame(
-                    MusicBody(
-                      host: _host,
-                      source: source,
-                      browsed: browsed,
-                      outer: outer,
-                      compact: compact,
+                    ListenableBuilder(
+                      listenable: browsed,
+                      builder: (context, _) =>
+                          browsed.isEmpty && browsed.scanning
+                          ? const SizedBox.expand()
+                          : body,
                     ),
                   );
                 },
@@ -1059,7 +1083,7 @@ class LibraryViewState extends State<LibraryView> {
         builder: (context, box) => Touch(
           short: _short = box.maxHeight < touchShortBelow,
           compact: widget.sourcesOnTop,
-          selectedCount: _picks.selected.length,
+          selectedCount: _pickedCount,
           allSelected: _allSelected,
           selecting: _picks.selecting,
           onSelecting: _picks.toggleSelecting,

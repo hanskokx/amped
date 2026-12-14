@@ -1046,7 +1046,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlNewPlaylistShort => 'New';
 
   @override
-  String get mlSavePlaylistShort => 'Save';
+  String get mlSavePlaylistShort => 'Save queue';
 
   @override
   String get mlImportPlaylistShort => 'Import';
@@ -1202,6 +1202,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlSourceSignInAgain => 'Sign in again';
+
+  @override
+  String get mlSourceConnecting => 'Connecting...';
 
   @override
   String get mlSourceUnavailable => 'This source can\'t be browsed yet.';
@@ -2690,6 +2693,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String libraryRemoveFeedConfirm(String name) {
+    return 'Remove the feed $name? Its episodes are no longer listed.';
+  }
+
+  @override
   String get libraryBack => 'Back';
 
   @override
@@ -3060,6 +3068,58 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mlDetailsPage(int index, int count) {
+    return '$index of $count';
+  }
+
+  @override
+  String get mlPlaylistAddShort => 'Add tracks';
+
+  @override
+  String get mlPlaylistRemoveShort => 'Remove';
+
+  @override
+  String get mlPlaylistEmptyHint =>
+      'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.';
+
+  @override
+  String get mobileSaveQueueEmpty =>
+      'Nothing to save: the player\'s playlist is empty. Enqueue some tracks first.';
+
+  @override
+  String get mobileAddQueueEmpty =>
+      'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.';
+
+  @override
+  String mlPlaylistPickTitle(String name) {
+    return 'Add to $name';
+  }
+
+  @override
+  String mlPlaylistPickAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count tracks',
+      one: 'Add 1 track',
+      zero: 'Add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mlPlaylistPickQueue => 'From the player\'s queue';
+
+  @override
+  String get mlPlaylistPickInPlaylist => 'In playlist';
+
+  @override
+  String get mlPlaylistPickShown => 'Pick shown';
+
+  @override
+  String get mlPlaylistPickNone => 'No tracks to pick from.';
+
+  @override
   String get mlTouchDone => 'Done';
 
   @override
@@ -3193,6 +3253,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
+
+  @override
+  String get mediaLibraryPrefsAlbumArtwork => 'Show album artwork in lists';
+
+  @override
+  String get mediaLibraryPrefsAlbumArtworkHint =>
+      'A small picture before each track';
+
+  @override
+  String get mediaLibraryPrefsBookArtwork => 'Show book artwork in lists';
+
+  @override
+  String get mediaLibraryPrefsBookArtworkHint =>
+      'A small picture before each part of a book';
 
   @override
   String get mediaLibraryPrefsNames => 'Names';

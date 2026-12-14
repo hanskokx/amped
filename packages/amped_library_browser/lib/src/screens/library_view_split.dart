@@ -100,8 +100,15 @@ class SplitPanels extends StatelessWidget {
 
   /// The least width of [panel]: room for its counts and a little of the
   /// names.
-  static double leastWidthOf(PanelSpec panel) =>
-      leastNames + cellGap * 2 + panel.counts.length * countWidth;
+  static double leastWidthOf(PanelSpec panel, {bool touch = false}) =>
+      leastNames + cellGap * 2 + countsShown(panel, touch: touch) * countWidth;
+
+  /// How many of the counts of [panel] show: on a touch screen the last of
+  /// several (the tracks, the parts) is left out, there being little room.
+  static int countsShown(PanelSpec panel, {required bool touch}) =>
+      touch && panel.counts.length > 1
+      ? panel.counts.length - 1
+      : panel.counts.length;
   static const double leastNames = 40;
 
   /// The widths of panels that share [available] by [shares], each at least
@@ -161,15 +168,74 @@ class SplitPanels extends StatelessWidget {
     return List.filled(count, 1 / count);
   }
 
+  /// Narrower than this, the panels are stacked, not side by side.
+  static const double narrowBelow = 600;
+
+  /// By touch, narrower than this the panels are stacked; a small window
+  /// (a phone's, or one among others on a tablet) keeps two side by side, each
+  /// with the whole of the room above the tracks, not a row or two.
+  static const double touchStackedBelow = 320;
+
+  /// How many rows of a panel show by touch in a window under [narrowBelow]
+  /// wide, the half row saying there is more: in a tall window, and in a
+  /// short one.
+  static const double touchRowsTall = 5.5;
+  static const double touchRowsShort = 3.5;
+
+  /// How tall a row of a panel is by touch: a line, and a little more with
+  /// a picture in it.
+  static double paneRowHeight(BuildContext context, {bool covers = false}) {
+    final short = Touch.maybeOf(context)?.short ?? false;
+    final line = short ? shortRowHeight : touchRowHeight;
+    return covers ? line + 4 : line;
+  }
+
+  /// Whether the rows of [panels] have pictures.
+  static bool hasCovers(List<PanelSpec> panels) =>
+      panels.any((panel) => panel.rows.any((row) => row.leading != null));
+
+  /// Whether panels stack in a window [width] wide.
+  static bool stackedAt(double width, int count, {required bool touch}) =>
+      count > 1 && width < (touch ? touchStackedBelow : narrowBelow);
+
   @override
   Widget build(BuildContext context) {
     final dividerWidth = dividerWidthOf(context);
+    final touch = Touch.of(context);
+    // A small touch window gives the panels the height of a few rows, not a
+    // share of the window, which the tracks need.
+    final small = touch ? headerHeightOf(context) : null;
+    final rowHeight = touch
+        ? paneRowHeight(context, covers: hasCovers(panels))
+        : null;
     return LayoutBuilder(
-      builder: (context, box) => _build(box.maxHeight, dividerWidth),
+      builder: (context, box) {
+        final fixed =
+            small != null && rowHeight != null && box.maxWidth < narrowBelow
+            ? small +
+                  rowHeight *
+                      (box.maxHeight < 600 ? touchRowsShort : touchRowsTall)
+            : null;
+        return _build(
+          box.maxHeight,
+          dividerWidth,
+          stacked: stackedAt(box.maxWidth, panels.length, touch: touch),
+          touch: touch,
+          fixed: fixed,
+          rowHeight: rowHeight,
+        );
+      },
     );
   }
 
-  Widget _build(double height, double dividerWidth) {
+  Widget _build(
+    double height,
+    double dividerWidth, {
+    required bool stacked,
+    required bool touch,
+    double? fixed,
+    double? rowHeight,
+  }) {
     // Neither side keeps less than its least: in a window too small for
     // both, the tracks have a little more than half.
     final tracksLeast = min(leastTracks, height * 0.55);
@@ -178,7 +244,18 @@ class SplitPanels extends StatelessWidget {
       max(0.0, height - tracksLeast - dividerWidth),
     );
     final room = max(panelsLeast, height - dividerWidth - tracksLeast);
-    final top = (fraction * height).clamp(panelsLeast, room);
+    // Panels stacked one above the other need room for each: they take the
+    // share of all of them side by side, up to most of the window.
+    final share = stacked ? min(0.7, fraction * panels.length) : fraction;
+    final double top =
+        (fixed == null
+                ? share * height
+                : (stacked ? fixed * panels.length : fixed))
+            .clamp(
+              panelsLeast,
+              fixed == null ? room : max(panelsLeast, min(room, height * 0.6)),
+            )
+            .toDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -188,13 +265,47 @@ class SplitPanels extends StatelessWidget {
               cover ??
               LayoutBuilder(
                 builder: (context, row) {
+                  // Too narrow for panels side by side: one above the other.
+                  if (stackedAt(row.maxWidth, panels.length, touch: touch)) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, panel) in panels.indexed) ...[
+                          if (i > 0)
+                            SizedBox(
+                              height: 1,
+                              child: ColoredBox(
+                                color: colors.normal.withAlpha(90),
+                              ),
+                            ),
+                          Expanded(
+                            child: PaneFocus(
+                              key: keyOf(panel.id),
+                              id: panel.id,
+                              focus: focus,
+                              onFocus: onFocus,
+                              colors: colors,
+                              child: SplitPane(
+                                skin: skin,
+                                colors: colors,
+                                panel: panel,
+                                controller: scrollOf(panel.id),
+                                rowHeight: rowHeight,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  }
                   final available = max(
                     0.0,
                     row.maxWidth - dividerWidth * (panels.length - 1),
                   );
                   final shares = sharesOf(weights, panels.length);
                   final leasts = [
-                    for (final panel in panels) leastWidthOf(panel),
+                    for (final panel in panels)
+                      leastWidthOf(panel, touch: Touch.of(context)),
                   ];
                   final widths = fit(shares, available, leasts);
                   return Row(
@@ -222,6 +333,7 @@ class SplitPanels extends StatelessWidget {
                               colors: colors,
                               panel: panel,
                               controller: scrollOf(panel.id),
+                              rowHeight: rowHeight,
                             ),
                           ),
                         ),
@@ -233,7 +345,10 @@ class SplitPanels extends StatelessWidget {
         ),
         HorizontalDivider(
           color: colors.normal.withAlpha(90),
-          onDrag: (dy) => onMoved(dy / height),
+          // A height of a few rows is not dragged.
+          onDrag: (dy) {
+            if (fixed == null) onMoved(dy / height);
+          },
         ),
         Expanded(child: bottom),
       ],
@@ -261,6 +376,8 @@ List<PanelSpec> musicPanels(
   Map<String, int>? unwatchedSeasons,
   List<String> articles = const [],
   String Function(String name)? display,
+  Widget? Function(String name)? artistCover,
+  Widget? Function(String name)? albumCover,
 }) {
   final show = display ?? (String name) => name;
   // A right-click picks the row (when it is not picked) and opens the menu
@@ -346,6 +463,7 @@ List<PanelSpec> musicPanels(
               artists.contains(artist.name),
               () => onArtist(artist.name, artistNames),
             ),
+            artistCover?.call(artist.name),
           ),
       ],
     ),
@@ -384,6 +502,7 @@ List<PanelSpec> musicPanels(
               albums.contains(album.name),
               () => onAlbum(album.name, albumNames),
             ),
+            albumCover?.call(album.name),
           ),
       ],
     ),
@@ -730,9 +849,13 @@ class SplitRow {
     this.selected,
     this.onTap, [
     this.onMenu,
+    this.leading,
   ]);
 
   final String name;
+
+  /// A picture before the name, such as a cover.
+  final Widget? leading;
   final List<String> counts;
   final bool selected;
   final VoidCallback onTap;
@@ -753,7 +876,11 @@ class SplitPane extends StatelessWidget {
     required this.colors,
     required this.panel,
     required this.controller,
+    this.rowHeight,
   });
+
+  /// How tall a row is by touch, if not as the library's rows are.
+  final double? rowHeight;
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
@@ -811,7 +938,9 @@ class SplitPane extends StatelessWidget {
           : SizedBox(width: width, child: tappable);
     }
 
-    final needed = SplitPanels.leastWidthOf(panel);
+    final touch = Touch.of(context);
+    final needed = SplitPanels.leastWidthOf(panel, touch: touch);
+    final shown = SplitPanels.countsShown(panel, touch: touch);
     final headerHeight = headerHeightOf(context);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -832,7 +961,7 @@ class SplitPane extends StatelessWidget {
                     : CrossAxisAlignment.center,
                 children: [
                   heading(0, panel.heading),
-                  for (final (i, count) in panel.counts.indexed)
+                  for (final (i, count) in panel.counts.take(shown).indexed)
                     heading(i + 1, count, width: countWidth),
                 ],
               ),
@@ -845,6 +974,7 @@ class SplitPane extends StatelessWidget {
             colors: colors,
             controller: controller,
             itemCount: panel.rows.length,
+            itemHeight: rowHeight,
             itemBuilder: (context, i) {
               final row = panel.rows[i];
               final color = row.selected ? colors.current : colors.normal;
@@ -858,6 +988,11 @@ class SplitPane extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: cellGap),
                     child: Row(
                       children: [
+                        if (row.leading case final leading?)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: leading,
+                          ),
                         Expanded(
                           child: Text(
                             row.name,
@@ -867,7 +1002,7 @@ class SplitPane extends StatelessWidget {
                             style: style(color, bold: i == 0),
                           ),
                         ),
-                        for (final count in row.counts)
+                        for (final count in row.counts.take(shown))
                           SizedBox(
                             width: countWidth,
                             child: Text(

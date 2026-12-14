@@ -72,6 +72,7 @@ class PodcastBrowser extends StatelessWidget {
     required this.scanning,
     required this.empty,
     required this.emptyText,
+    this.rowArtwork = false,
   });
 
   final ClassicSkinData? skin;
@@ -106,6 +107,10 @@ class PodcastBrowser extends StatelessWidget {
 
   /// Whether only the episodes are listed, each with its podcast's picture.
   final bool episodesOnly;
+
+  /// Whether the parts of an audiobook have its picture before them, as an
+  /// episode does when only the episodes are listed.
+  final bool rowArtwork;
   final List<String> podcasts;
 
   /// How many episodes each podcast has, and how many of them are not
@@ -207,7 +212,7 @@ class PodcastBrowser extends StatelessWidget {
       focus: focus,
       onFocus: onFocus,
       colors: colors,
-      child: episodesOnly
+      child: episodesOnly || rowArtwork
           ? RowCovers(
               cover: (track) => RowCover(
                 key: ValueKey("row-cover:${pictureOf(track)}"),
@@ -471,8 +476,15 @@ class DetailsPanel extends StatefulWidget {
     required this.onOpenArtwork,
     required this.onSeek,
     this.inSheet = false,
+    this.pages = const [],
+    this.page = 0,
     super.key,
   });
+
+  /// What each of several selected rows says, for the Details sheet to page
+  /// through, and which of them [details] is. Empty for one.
+  final List<Details> pages;
+  final int page;
 
   /// Whether this is the panel in the Details sheet of a phone, rather than
   /// the one under the library.

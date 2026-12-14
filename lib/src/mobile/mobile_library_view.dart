@@ -245,7 +245,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   }
 
   /// A menu in the skin's list colors, headed by [title] (what it is of).
-  void _menu(List<NativeMenuItem> items, {String? title}) {
+  void _menu(
+    List<NativeMenuItem> items, {
+    String? title,
+    Widget? header,
+  }) {
     final colors = _colors;
     unawaited(
       shell.showItems(
@@ -253,7 +257,73 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         icons: _actions.menuIcons,
         colors: (background: colors.normalBg, text: colors.normal),
         title: title,
+        header: header,
       ),
+    );
+  }
+
+  /// The heading of the menu of the tracks at [paths] when they are one album:
+  /// its cover, with the album and its artist. Null for other tracks.
+  Widget? _albumHeader(List<String> paths) {
+    if (paths.length < 2) return null;
+    final tags = [for (final path in paths) _tagsOf(path)];
+    final first = tags.first;
+    final album = first?.album;
+    if (first == null ||
+        album == null ||
+        album.trim().isEmpty ||
+        tags.any((t) => t?.album != album)) {
+      return null;
+    }
+    final artists = {
+      for (final t in tags)
+        if (t?.artist case final artist? when artist.isNotEmpty) artist,
+    };
+    final colors = _colors;
+    return Row(
+      children: [
+        SizedBox.square(
+          dimension: 56,
+          child: FutureBuilder(
+            future: shell.readCover(paths.first),
+            builder: (context, snapshot) => switch (snapshot.data) {
+              final bytes? => ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.memory(bytes, fit: BoxFit.cover),
+              ),
+              null => Icon(Icons.album, size: 40, color: colors.normal),
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                album,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colors.normal,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              if (artists.isNotEmpty)
+                Text(
+                  artists.join(", "),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.normal.withAlpha(180),
+                    fontSize: 14,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -437,6 +507,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       shell.skins,
       shell.sources,
       shell.savedPlaylists,
+      shell.player.playlist,
       shell.libraryPreferencesChanged,
       ?shell.music,
     ]),
@@ -568,8 +639,14 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       onPlay: (paths) => unawaited(shell.playTracks(paths)),
       onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
       onSourceMenu: _sourceMenu,
-      onContextMenu: (paths) =>
-          _menu(_actions.trackMenu(paths), title: _tracksTitle(paths)),
+      onContextMenu: (paths) {
+        final header = _albumHeader(paths);
+        _menu(
+          _actions.trackMenu(paths),
+          title: header == null ? _tracksTitle(paths) : null,
+          header: header,
+        );
+      },
       onShowChoices: _menu,
       onRefresh: _refresh,
       onSignInAgain: _signInAgain,
@@ -577,7 +654,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       playStats: shell.playStats,
       ratings: shell.ratings,
       onSavePlaylist: () => unawaited(shell.saveList()),
+      canSavePlaylist: !shell.player.playlist.isEmpty,
       onNewPlaylist: () => unawaited(_actions.newPlaylist()),
+      onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
+      onAddPathsToPlaylist: (id, paths) => unawaited(
+        shell.savedPlaylists.appendItems(id, _actions.itemsOf(paths)),
+      ),
       onImportPlaylists: () => unawaited(_actions.importPlaylist()),
       onRemoveFromPlaylist: (id, indices) =>
           unawaited(shell.savedPlaylists.removeAt(id, indices)),

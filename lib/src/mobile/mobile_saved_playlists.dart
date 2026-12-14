@@ -46,7 +46,7 @@ class MobileSavedPlaylists {
   /// saved under it before.
   Future<void> saveList() async {
     if (player.playlist.isEmpty) {
-      _showMessage(localizations.mobilePlaylistEmpty);
+      _showMessage(localizations.mobileSaveQueueEmpty);
       return;
     }
     final name = await _promptName(
@@ -74,6 +74,22 @@ class MobileSavedPlaylists {
       await playlists.delete(id);
     }
     _showMessage(localizations.mobilePlaylistSaved(name));
+  }
+
+  /// Adds the tracks of the player's playlist to the saved playlist [id].
+  Future<void> addQueueTo(int id) async {
+    if (player.playlist.isEmpty) {
+      _showMessage(localizations.mobileAddQueueEmpty);
+      return;
+    }
+    await playlists.appendItems(id, [
+      for (final entry in player.playlist.entries)
+        SavedPlaylistItem(
+          entry.location,
+          title: entry.title,
+          duration: entry.duration,
+        ),
+    ]);
   }
 
   /// Puts [saved] in place of the playlist and goes back to the player.

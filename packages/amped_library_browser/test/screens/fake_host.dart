@@ -160,7 +160,12 @@ class FakeHost implements LayoutHost {
       picked.isEmpty ? all : picked.join(", ");
 
   @override
-  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels) {
+  Widget paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  }) {
     pagedViews.add((pages: pages, labels: labels));
     return Column(children: pages);
   }

@@ -38,7 +38,7 @@ const double touchDetailsBelow = 260;
 
 /// Shorter than this (a window among others), the search field and the
 /// buttons share a line, and rows and bars are tighter.
-const double touchShortBelow = 420;
+const double touchShortBelow = 480;
 const double shortRowHeight = 26;
 const double shortHeaderHeight = 24;
 const double shortTabHeight = 32;
@@ -208,78 +208,139 @@ class TouchStatusRow extends StatelessWidget {
   final StatusRow row;
   final Touch touch;
 
-  /// What the status keeps of the width, beside the buttons.
-  static const double _statusWidth = 56;
-
   /// More than other buttons, which these are wider than tall by.
   static const double statusButtonPadding = 14;
 
   @override
   Widget build(BuildContext context) {
     if (touch.compact) return compactStatusRow(row, touch);
-    final l = row.localizations;
-    final buttons = [
-      TouchButton(
+    return ActionBar(
+      colors: row.colors,
+      status: row.status,
+      short: touch.short,
+      buttons: statusButtons(row, touch),
+    );
+  }
+}
+
+/// The buttons of the bottom row by touch, outlined with an icon and a name,
+/// as the library's other actions are: select (or done, and all or none while
+/// selecting), then enqueue and play. [height] is theirs when not the usual.
+List<Widget> statusButtons(StatusRow row, Touch touch) {
+  final l = row.localizations;
+  final colors = row.colors;
+  return [
+    if (touch.selecting) ...[
+      OutlinedIconButton(
+        key: const ValueKey("library-select-all"),
+        colors: colors,
+        icon: touch.allSelected ? Icons.deselect : Icons.select_all,
+        label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
+        semantics: touch.allSelected ? l.selectNone : l.selectAll,
+        onTap: touch.onSelectAll,
+      ),
+      OutlinedIconButton(
         key: const ValueKey("library-select"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: l.mlTouchSelect,
-        active: touch.selecting,
+        colors: colors,
+        icon: Icons.check,
+        label: l.mlTouchDone,
         onTap: touch.onSelecting,
       ),
-      if (touch.selecting)
-        TouchButton(
-          key: const ValueKey("library-select-all"),
-          padding: statusButtonPadding,
-          colors: row.colors,
-          label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
-          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
-          onTap: touch.onSelectAll,
-        ),
-      TouchButton(
-        key: const ValueKey("library-enqueue"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: row.enqueueText,
-        enabled: row.enabled,
-        onTap: row.onEnqueue,
+    ] else
+      OutlinedIconButton(
+        key: const ValueKey("library-select"),
+        colors: colors,
+        icon: Icons.checklist,
+        label: l.mlTouchSelect,
+        onTap: touch.onSelecting,
       ),
-      TouchButton(
-        key: const ValueKey("library-play"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: row.playText,
-        enabled: row.enabled,
-        onTap: row.onPlay,
+    OutlinedIconButton(
+      key: const ValueKey("library-enqueue"),
+      colors: colors,
+      icon: Icons.playlist_add,
+      label: row.enqueueText,
+      onTap: row.enabled ? row.onEnqueue : null,
+    ),
+    OutlinedIconButton(
+      key: const ValueKey("library-play"),
+      colors: colors,
+      active: true,
+      icon: Icons.play_arrow,
+      label: row.playText,
+      onTap: row.enabled ? row.onPlay : null,
+    ),
+  ];
+}
+
+/// Buttons on one line, which scrolls sideways where they are too many for the
+/// width.
+class ButtonStrip extends StatelessWidget {
+  const ButtonStrip({required this.children, this.spacing = 6, super.key});
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: spacing,
+      children: children,
+    ),
+  );
+}
+
+/// The bar under a list by touch, the same on every tab: an optional status
+/// on a line of its own, and under it the [buttons] on one line, left-aligned,
+/// which scrolls sideways where they do not fit. In a [short] window the
+/// status and the buttons share the line.
+class ActionBar extends StatelessWidget {
+  const ActionBar({
+    required this.colors,
+    required this.buttons,
+    this.status,
+    this.short = false,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final Widget? status;
+  final List<Widget> buttons;
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final strip = ButtonStrip(children: buttons);
+    final status = this.status == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: this.status,
+          );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
       ),
-    ];
-    return Padding(
-      padding: const EdgeInsets.all(3),
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            Expanded(child: row.status),
-            const SizedBox(width: 4),
-            // Smaller in a box too narrow for them all.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: max(0, box.maxWidth - 4 - _statusWidth),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: short && status != null
+            ? Row(
+                spacing: 6,
+                children: [
+                  Expanded(child: status),
+                  Flexible(flex: 3, child: strip),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  ?status,
+                  Align(alignment: Alignment.centerLeft, child: strip),
+                ],
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (i, button) in buttons.indexed) ...[
-                      if (i > 0) const SizedBox(width: 3),
-                      button,
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -700,9 +761,9 @@ class SourceTabsState extends State<SourceTabs> {
   }
 }
 
-/// The saved playlists listed down the left of the library, with what the
-/// section does (a new playlist, saving the one playing...) under them: the
-/// tracks of the one picked are shown beside.
+/// The saved playlists listed down the left of the library, with what is done
+/// to them all (a new playlist, saving the one playing...) as buttons under
+/// them. Enqueue and Play for the one picked are with its tracks.
 class PlaylistsPanel extends StatelessWidget {
   const PlaylistsPanel({
     super.key,
@@ -712,13 +773,7 @@ class PlaylistsPanel extends StatelessWidget {
     required this.onSource,
     required this.sourceMenu,
     required this.localizations,
-    this.onPlay,
-    this.onEnqueue,
   });
-
-  /// Plays or enqueues the playlist picked; null with none to play.
-  final VoidCallback? onPlay;
-  final VoidCallback? onEnqueue;
 
   final PlEditConfig colors;
   final LibrarySourceSection section;
@@ -734,7 +789,6 @@ class PlaylistsPanel extends StatelessWidget {
     final compact = Touch.maybeOf(context)?.compact ?? false;
     final size = compact ? 14.0 : 12.0;
     final height = compact ? compactTarget : 38.0;
-    final line = BorderSide(color: colors.normal.withAlpha(90));
 
     Widget row({
       required Key key,
@@ -786,56 +840,20 @@ class PlaylistsPanel extends StatelessWidget {
       );
     }
 
-    // An outlined button of an icon and a name; dimmed with no [onTap].
     Widget button({
       required Key key,
       required IconData icon,
       required String label,
       required VoidCallback? onTap,
       String? semantics,
-    }) {
-      final color = onTap == null
-          ? colors.normal.withAlpha(110)
-          : colors.normal;
-      return Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: semantics,
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: barRadius,
-              color: colors.normalBg,
-              border: Border.all(color: colors.normal.withAlpha(90)),
-            ),
-            child: SizedBox(
-              height: compact ? compactTarget - 8 : 34,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: ExcludeSemantics(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: color, fontSize: size),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    }) => OutlinedIconButton(
+      key: key,
+      colors: colors,
+      icon: icon,
+      label: label,
+      onTap: onTap,
+      semantics: semantics,
+    );
 
     return ColoredBox(
       color: colors.normalBg,
@@ -866,59 +884,106 @@ class PlaylistsPanel extends StatelessWidget {
                     ],
                   ),
           ),
-          // What the section does, as the buttons of the source chips: an
-          // outline, an icon and a short name, in a row; and under it what
-          // the picked playlist does.
-          DecoratedBox(
-            decoration: BoxDecoration(border: Border(top: line)),
+          // What is done to the playlists as a whole: a new one, the queue
+          // saved, a file imported.
+          ActionBar(
+            colors: colors,
+            buttons: [
+              for (final action in section.actions)
+                button(
+                  key: ValueKey("action:${action.label}"),
+                  icon: action.icon ?? Icons.add,
+                  label: action.shortLabel ?? action.label,
+                  semantics: action.label,
+                  onTap: action.enabled ? action.onTap : null,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An outlined button of an icon and a name, as the library's list actions
+/// are; dimmed with no [onTap].
+class OutlinedIconButton extends StatelessWidget {
+  const OutlinedIconButton({
+    required this.colors,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.semantics,
+    this.active = false,
+    this.height,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  /// The button is on or is the main one: its colors are the picked row's.
+  final bool active;
+
+  /// Taller or shorter than usual by touch.
+  final double? height;
+
+  /// What a screen reader says, where the label is short.
+  final String? semantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = Touch.maybeOf(context)?.compact ?? false;
+    final size = compact ? 14.0 : 12.0;
+    final base = active ? colors.current : colors.normal;
+    final color = onTap == null ? base.withAlpha(110) : base;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: active,
+      label: semantics,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: barRadius,
+            color: active ? colors.selectedBg : colors.normalBg,
+            border: Border.all(
+              color: colors.normal.withAlpha(active ? 200 : 90),
+            ),
+          ),
+          child: SizedBox(
+            height: height ?? (compact ? compactTarget - 8 : 34),
             child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (section.actions.isNotEmpty)
-                    Row(
-                      spacing: 6,
-                      children: [
-                        for (final action in section.actions)
-                          Expanded(
-                            child: button(
-                              key: ValueKey("action:${action.label}"),
-                              icon: action.icon ?? Icons.add,
-                              label: action.shortLabel ?? action.label,
-                              semantics: action.label,
-                              onTap: action.onTap,
-                            ),
-                          ),
-                      ],
+                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: size,
+                          fontWeight: active ? FontWeight.bold : null,
+                        ),
+                      ),
                     ),
-                  Row(
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: button(
-                          key: const ValueKey("playlists-enqueue"),
-                          icon: Icons.playlist_add,
-                          label: localizations.mlEnqueue,
-                          onTap: onEnqueue,
-                        ),
-                      ),
-                      Expanded(
-                        child: button(
-                          key: const ValueKey("playlists-play"),
-                          icon: Icons.play_arrow,
-                          label: localizations.play,
-                          onTap: onPlay,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -7,7 +7,11 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
+        IconButton,
         Icons,
+        ListTile,
+        MaterialType,
+        Theme,
         Material,
         MaterialLocalizations,
         Switch,
@@ -34,6 +38,7 @@ import "library_view_tracks.dart";
 /// breakpoint changes layout with its state (source, search, sort, layout,
 /// selection) kept, the same view building both.
 const double compactTarget = 48;
+const double compactShortTarget = 40;
 
 /// The height of the search bar above a library (the playlist's), and of the
 /// buttons beside it, which are as tall, and as wide (a square) for those
@@ -83,97 +88,103 @@ class ViewSpec {
   Future<void> show(BuildContext context) {
     final touch = Touch.maybeOf(context);
     final l = localizations;
-    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+    // The app's own look, as its main menu has: the library's skin colors
+    // theme only the library, not what opens above it.
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final appTheme = Theme.of(root);
     return showModalBottomSheet<void>(
-      context: context,
+      context: root,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: colors.normalBg,
-      shape: Border(top: BorderSide(color: colors.normal, width: 2)),
       builder: (sheet) {
         void close() => Navigator.of(sheet).pop();
         Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
-            text.toUpperCase(),
-            style: TextStyle(
-              color: colors.normal.withAlpha(170),
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-            ),
+            text,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
         );
-        final content = Material(
-          color: colors.normalBg,
-          textStyle: TextStyle(color: colors.normal, fontFamily: font),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                    child: Text(
-                      l.mlTouchView,
-                      style: TextStyle(
-                        color: colors.current,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  if (layouts case final layouts?) ...[
-                    heading(l.mlTouchViewLayout),
-                    layouts.forSheet(close),
-                  ],
-                  if (sortChoices.isNotEmpty) ...[
-                    SortHeading(
-                      colors: colors,
-                      text: l.mlTouchViewSort,
-                      ascending: sortAscending,
-                      onFlip: onFlipSort,
-                      ascendingLabel: l.mlTouchSortAscending,
-                      descendingLabel: l.mlTouchSortDescending,
-                    ),
-                    for (final choice in sortChoices)
-                      SheetRow(
-                        key: ValueKey("view-sort:${choice.label}"),
-                        colors: colors,
-                        label: choice.label,
-                        on: choice.checked,
-                        onTap: () {
-                          close();
-                          choice.onSelected?.call();
-                        },
-                      ),
-                  ],
-                  if (filters != null || toggles.isNotEmpty)
-                    heading(l.mlTouchViewFilters),
-                  for (final toggle in toggles)
-                    SheetSwitch(
-                      key: ValueKey("view-toggle:${toggle.label}"),
-                      colors: colors,
-                      toggle: toggle,
-                    ),
-                  if (filters case final filters?)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      // A filter was chosen: the sheet has done its part.
-                      child: Listener(
-                        onPointerUp: (_) => scheduleMicrotask(close),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: filters,
+        // Looks as the app's other sheets do: the rounded sheet, the handle
+        // that closes it, a bold title, and rows as a menu's.
+        final content = Theme(
+          data: appTheme,
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GestureDetector(
+                      key: const ValueKey("view-drag-handle"),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: close,
+                      child: SizedBox(
+                        height: 32,
+                        child: Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: appTheme.colorScheme.onSurfaceVariant
+                                  .withAlpha(128),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: const SizedBox(width: 36, height: 4),
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Text(
+                        l.mlTouchView,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (layouts case final layouts?) ...[
+                      heading(l.mlTouchViewLayout),
+                      layouts.forSheet(close),
+                    ],
+                    if (sortChoices.isNotEmpty) ...[
+                      SortRows(
+                        colors: colors,
+                        text: l.mlTouchViewSort,
+                        choices: sortChoices,
+                        ascending: sortAscending,
+                        onFlip: onFlipSort,
+                        onPicked: close,
+                      ),
+                    ],
+                    if (filters != null || toggles.isNotEmpty)
+                      heading(l.mlTouchViewFilters),
+                    for (final toggle in toggles)
+                      SheetSwitch(
+                        key: ValueKey("view-toggle:${toggle.label}"),
+                        colors: colors,
+                        toggle: toggle,
+                      ),
+                    if (filters case final filters?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        // A filter was chosen: the sheet has done its part.
+                        child: Listener(
+                          onPointerUp: (_) => scheduleMicrotask(close),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: filters,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
               ),
             ),
           ),
@@ -207,81 +218,70 @@ class ViewToggle {
   final ValueChanged<bool> onChanged;
 }
 
-/// The Sort by heading, with the icon across from it that reverses the sort.
-class SortHeading extends StatefulWidget {
-  const SortHeading({
+/// The Sort by heading and its rows. The row of the sort in use ends in an
+/// arrow for the direction, and a tap on it reverses the sort.
+class SortRows extends StatefulWidget {
+  const SortRows({
     super.key,
     required this.colors,
     required this.text,
-    required this.ascendingLabel,
-    required this.descendingLabel,
+    required this.choices,
+    required this.onPicked,
     this.ascending,
     this.onFlip,
   });
 
   final PlEditConfig colors;
   final String text;
+  final List<NativeMenuItem> choices;
   final bool? ascending;
   final VoidCallback? onFlip;
 
-  /// What the icon is called while the sort is ascending (it reverses it) and
-  /// while it is descending.
-  final String ascendingLabel;
-  final String descendingLabel;
+  /// Called when another sort is picked, which ends the sheet's part.
+  final VoidCallback onPicked;
 
   @override
-  State<SortHeading> createState() => SortHeadingState();
+  State<SortRows> createState() => SortRowsState();
 }
 
-class SortHeadingState extends State<SortHeading> {
+class SortRowsState extends State<SortRows> {
   late bool? _ascending = widget.ascending;
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     final ascending = _ascending;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              widget.text.toUpperCase(),
-              style: TextStyle(
-                color: colors.normal.withAlpha(170),
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-              ),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(
+            widget.text,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
-          if (ascending != null && widget.onFlip != null)
-            Semantics(
-              button: true,
-              label: ascending ? widget.descendingLabel : widget.ascendingLabel,
-              child: GestureDetector(
-                key: const ValueKey("view-sort-direction"),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  widget.onFlip!();
-                  setState(() => _ascending = !ascending);
-                },
-                child: SizedBox.square(
-                  dimension: compactTarget,
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      ascending ? Icons.arrow_upward : Icons.arrow_downward,
-                      size: 22,
-                      color: colors.current,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(height: 8),
-        ],
-      ),
+        ),
+        for (final choice in widget.choices)
+          SheetRow(
+            key: ValueKey("view-sort:${choice.label}"),
+            colors: widget.colors,
+            label: choice.label,
+            on: choice.checked,
+            icon: choice.checked && ascending != null
+                ? (ascending ? Icons.arrow_upward : Icons.arrow_downward)
+                : null,
+            onTap: () {
+              if (choice.checked &&
+                  ascending != null &&
+                  widget.onFlip != null) {
+                widget.onFlip!();
+                setState(() => _ascending = !ascending);
+              } else {
+                widget.onPicked();
+                choice.onSelected?.call();
+              }
+            },
+          ),
+      ],
     );
   }
 }
@@ -307,40 +307,15 @@ class SheetSwitchState extends State<SheetSwitch> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     return MergeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _set(!_value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: compactTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.toggle.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.normal, fontSize: 16),
-                  ),
-                ),
-                Switch(
-                  value: _value,
-                  onChanged: _set,
-                  activeThumbColor: colors.current,
-                  activeTrackColor: colors.selectedBg,
-                  inactiveThumbColor: colors.normal,
-                  inactiveTrackColor: colors.normalBg,
-                  trackOutlineColor: WidgetStatePropertyAll(
-                    colors.normal.withAlpha(140),
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: ListTile(
+        dense: true,
+        title: Text(widget.toggle.label, maxLines: 2),
+        trailing: Switch(
+          value: _value,
+          onChanged: _set,
         ),
+        onTap: () => _set(!_value),
       ),
     );
   }
@@ -365,50 +340,18 @@ class SheetRow extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    final color = on ? colors.current : colors.normal;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ColoredBox(
-          color: on ? colors.selectedBg : colors.normalBg,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: compactTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  if (icon != null) ...[
-                    ExcludeSemantics(child: Icon(icon, size: 20, color: color)),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 16,
-                        fontWeight: on ? FontWeight.bold : null,
-                      ),
-                    ),
-                  ),
-                  if (on)
-                    ExcludeSemantics(
-                      child: Icon(Icons.check, size: 20, color: color),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: ListTile(
+      dense: true,
+      // The tick leads, as in the menus without icons; an icon goes to the end.
+      leading: on ? const Icon(Icons.check) : const SizedBox(width: 24),
+      title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: icon != null ? Icon(icon) : null,
+      onTap: onTap,
+    ),
+  );
 }
 
 /// The layouts as rows with their names, for the View sheet.
@@ -587,11 +530,11 @@ String deviceDate(
 }
 
 /// What a row says under its title on a phone: the artist, the album, the
-/// date and the rating of a track or episode, as the columns shown order them,
+/// and the date of a track or episode, as the columns shown order them,
 /// without those a row has no room for (the number). The length is apart, for
 /// the right edge, and the progress too is left out when [filled]: the row
-/// shows it by its background.
-({String text, String length}) _compactSubtitle(
+/// shows it by its background. The rating too is apart, above the length.
+({String text, String length, String rating}) _compactSubtitle(
   BuildContext context,
   TrackTags track,
   List<LibraryColumn>? columns, {
@@ -599,6 +542,7 @@ String deviceDate(
 }) {
   final parts = <String>[];
   var length = "";
+  var rating = "";
   void add(String? text) {
     if (text != null && text.trim().isNotEmpty) parts.add(text);
   }
@@ -637,10 +581,10 @@ String deviceDate(
       case LibraryColumn.rating:
         final stars =
             RatingScope.of(context)?.ratingOf(track.path) ?? track.rating ?? 0;
-        if (stars > 0) add("★" * stars);
+        if (stars > 0) rating = "★" * stars;
     }
   }
-  return (text: parts.join(" · "), length: length);
+  return (text: parts.join(" · "), length: length, rating: rating);
 }
 
 /// A track or episode on a phone: its title, and under it what the columns
@@ -670,12 +614,16 @@ class RowCover extends StatefulWidget {
     required this.colors,
     required this.icon,
     required this.load,
+    this.size = rowCoverSize,
     super.key,
   });
 
   final PlEditConfig colors;
   final IconData icon;
   final Future<ImageProvider?> Function()? load;
+
+  /// How wide and tall it is.
+  final double size;
 
   @override
   State<RowCover> createState() => RowCoverState();
@@ -702,13 +650,13 @@ class RowCoverState extends State<RowCover> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(rowCoverRadius),
         child: SizedBox.square(
-          dimension: rowCoverSize,
+          dimension: widget.size,
           child: image == null
               ? ColoredBox(
                   color: widget.colors.normal.withAlpha(30),
                   child: Icon(
                     widget.icon,
-                    size: 22,
+                    size: widget.size / 2,
                     color: widget.colors.normal.withAlpha(140),
                   ),
                 )
@@ -850,6 +798,19 @@ class CompactTrackRow extends StatelessWidget {
                               const SizedBox(width: 8),
                               OfflineBadge(color: color),
                             ],
+                            if (subtitle.rating.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                subtitle.rating,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         if (subtitle.text.isNotEmpty ||
@@ -913,96 +874,6 @@ class CompactStatusRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = row.localizations;
     final colors = row.colors;
-    Widget button(
-      Key key,
-      String label,
-      VoidCallback onTap, {
-      bool enabled = true,
-      bool primary = false,
-      String? semanticLabel,
-    }) {
-      final color = primary ? colors.current : colors.normal;
-      return Semantics(
-        button: true,
-        enabled: enabled,
-        label: semanticLabel,
-        excludeSemantics: semanticLabel != null,
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? onTap : null,
-          child: Opacity(
-            opacity: enabled ? 1 : 0.4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: barRadius,
-                color: primary ? colors.selectedBg : colors.normalBg,
-                border: Border.all(
-                  color: colors.normal.withAlpha(primary ? 200 : 90),
-                ),
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: compactTarget,
-                  minHeight: compactTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TouchStatusRow.statusButtonPadding,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final buttons = [
-      if (touch.selecting) ...[
-        button(
-          const ValueKey("library-select-all"),
-          touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
-          touch.onSelectAll,
-          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
-        ),
-        button(
-          const ValueKey("library-select"),
-          l.mlTouchDone,
-          touch.onSelecting,
-        ),
-      ] else
-        button(
-          const ValueKey("library-select"),
-          l.mlTouchSelect,
-          touch.onSelecting,
-        ),
-      button(
-        const ValueKey("library-enqueue"),
-        row.enqueueText,
-        row.onEnqueue,
-        enabled: row.enabled,
-      ),
-      button(
-        const ValueKey("library-play"),
-        row.playText,
-        row.onPlay,
-        enabled: row.enabled,
-        primary: true,
-      ),
-    ];
     final status = touch.selecting
         ? DefaultTextStyle.merge(
             style: TextStyle(
@@ -1017,38 +888,11 @@ class CompactStatusRow extends StatelessWidget {
             ),
           )
         : row.status;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: LayoutBuilder(
-          builder: (context, box) => Row(
-            children: [
-              Expanded(child: status),
-              const SizedBox(width: 4),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: max(0, box.maxWidth - 4 - 56),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (i, button) in buttons.indexed) ...[
-                        if (i > 0) const SizedBox(width: 4),
-                        button,
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return ActionBar(
+      colors: colors,
+      status: status,
+      short: touch.short,
+      buttons: statusButtons(row, touch),
     );
   }
 }
@@ -1134,30 +978,37 @@ class DetailsBar extends StatelessWidget {
       builder: (sheet) {
         // As tall as what it shows, up to most of the screen.
         final height = MediaQuery.sizeOf(sheet).height * 0.8;
+        Widget panelOf(Details details) => DetailsPanel(
+          key: ValueKey(details.cover?.key),
+          inSheet: true,
+          details: details,
+          colors: colors,
+          label: panel.label,
+          maxHeight: min(160, height / 3),
+          totalMax: height,
+          collapsed: false,
+          onToggle: () => Navigator.of(sheet).pop(),
+          extra: max(0, height - min(160, height / 3) - 56),
+          onGrow: (_, _) {},
+          onOpenArtwork: panel.onOpenArtwork,
+          onSeek: panel.onSeek,
+        );
+        final pages = panel.pages;
+        final body = pages.length < 2
+            ? panelOf(panel.details)
+            : _DetailsPages(
+                colors: colors,
+                initial: panel.page.clamp(0, pages.length - 1),
+                pages: [for (final details in pages) panelOf(details)],
+                height: height,
+              );
         final content = Material(
           color: colors.normalBg,
           textStyle: TextStyle(color: colors.normal, fontFamily: font),
           child: SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: height),
-              child: Padding(
-                padding: EdgeInsets.zero,
-                child: DetailsPanel(
-                  key: ValueKey(panel.details.cover?.key),
-                  inSheet: true,
-                  details: panel.details,
-                  colors: colors,
-                  label: panel.label,
-                  maxHeight: min(160, height / 3),
-                  totalMax: height,
-                  collapsed: false,
-                  onToggle: () => Navigator.of(sheet).pop(),
-                  extra: max(0, height - min(160, height / 3) - 56),
-                  onGrow: (_, _) {},
-                  onOpenArtwork: panel.onOpenArtwork,
-                  onSeek: panel.onSeek,
-                ),
-              ),
+              child: body,
             ),
           ),
         );
@@ -1320,6 +1171,9 @@ const double pagedBelow = 600;
 class Pager {
   BrowsePagesState? _state;
 
+  /// The page shown, or null with none (or the panes side by side).
+  int? get shown => _state?._shown;
+
   /// Turns to [page]: 0 the artists and albums, 1 the tracks.
   void show(int page) => _state?._settle(page);
 
@@ -1338,8 +1192,13 @@ class BrowsePages extends StatefulWidget {
     required this.colors,
     required this.pages,
     required this.labels,
+    this.badges,
     super.key,
   });
+
+  /// A small count in a rounded badge after a tab's text, by tab; null for
+  /// none.
+  final List<String?>? badges;
 
   final Pager pager;
   final PlEditConfig colors;
@@ -1418,6 +1277,7 @@ class BrowsePagesState extends State<BrowsePages>
                       ? "library-page-browse"
                       : "library-page-$i",
                   text: label,
+                  badge: widget.badges?.elementAtOrNull(i),
                   on: _shown == i,
                   index: i,
                 ),
@@ -1473,6 +1333,7 @@ class BrowsePagesState extends State<BrowsePages>
     required String text,
     required bool on,
     required int index,
+    String? badge,
   }) {
     final colors = widget.colors;
     return Expanded(
@@ -1497,15 +1358,51 @@ class BrowsePagesState extends State<BrowsePages>
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: on ? colors.normal : colors.normal.withAlpha(160),
-                      fontWeight: on ? FontWeight.bold : FontWeight.normal,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: on
+                                ? colors.normal
+                                : colors.normal.withAlpha(160),
+                            fontWeight: on
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (badge != null)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: colors.normal.withAlpha(on ? 200 : 110),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1,
+                            ),
+                            child: Text(
+                              badge,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: on
+                                    ? colors.normal
+                                    : colors.normal.withAlpha(160),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -1513,6 +1410,90 @@ class BrowsePagesState extends State<BrowsePages>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The Details sheet of several selected rows: one page of details each, to
+/// swipe through, with which of them is shown under them.
+class _DetailsPages extends StatefulWidget {
+  const _DetailsPages({
+    required this.colors,
+    required this.initial,
+    required this.pages,
+    required this.height,
+  });
+
+  final PlEditConfig colors;
+  final int initial;
+  final List<Widget> pages;
+  final double height;
+
+  @override
+  State<_DetailsPages> createState() => _DetailsPagesState();
+}
+
+class _DetailsPagesState extends State<_DetailsPages> {
+  late final PageController _controller = PageController(
+    initialPage: widget.initial,
+  );
+  late int _page = widget.initial;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _go(int page) => unawaited(
+    _controller.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final count = widget.pages.length;
+    final l = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: widget.height - compactTarget,
+          child: PageView(
+            key: const ValueKey("library-details-pages"),
+            controller: _controller,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: widget.pages,
+          ),
+        ),
+        SizedBox(
+          height: compactTarget,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _page > 0 ? () => _go(_page - 1) : null,
+                color: colors.normal,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Text(
+                l.mlDetailsPage(_page + 1, count),
+                key: const ValueKey("library-details-page"),
+                style: TextStyle(color: colors.normal),
+              ),
+              IconButton(
+                onPressed: _page < count - 1 ? () => _go(_page + 1) : null,
+                color: colors.normal,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

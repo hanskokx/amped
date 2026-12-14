@@ -301,14 +301,19 @@ extension on LibraryViewState {
   /// Panels side by side with a bar between them, sharing the width as
   /// [flex] says.
   /// [pages] as swipeable pages under tabs, for a phone's width.
-  Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
-      BrowsePages(
-        key: _browsePages,
-        pager: _browsePage,
-        colors: colors,
-        pages: pages,
-        labels: labels,
-      );
+  Widget _paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  }) => BrowsePages(
+    key: _browsePages,
+    pager: _browsePage,
+    colors: colors,
+    pages: pages,
+    labels: labels,
+    badges: badges,
+  );
 
   /// What the filter is on a page: what is picked, or [all].
   String _pickedOr(Set<String> picked, String all) =>
@@ -346,24 +351,40 @@ extension on LibraryViewState {
     return _rowOf(colors, panes, [for (final i in kept) flex?[i] ?? 1]);
   }
 
-  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) => Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, pane) in panes.indexed) ...[
-        if (i > 0)
-          SizedBox(
-            width: widget.touch ? touchDividerWidth : PaneDivider.width,
-            child: Center(
-              child: SizedBox(
-                width: dividerLine,
-                child: ColoredBox(color: colors.normal.withAlpha(215)),
-              ),
-            ),
-          ),
-        Expanded(flex: flex[i], child: pane),
-      ],
-    ],
-  );
+  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) =>
+      LayoutBuilder(
+        builder: (context, box) {
+          // Too narrow for panes side by side: one above the other.
+          final stacked = box.maxWidth < LibraryViewState.stackBelow;
+          final thickness = widget.touch
+              ? touchDividerWidth
+              : PaneDivider.width;
+          final line = ColoredBox(color: colors.normal.withAlpha(215));
+          return Flex(
+            direction: stacked ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, pane) in panes.indexed) ...[
+                if (i > 0)
+                  stacked
+                      ? SizedBox(
+                          height: thickness,
+                          child: Center(
+                            child: SizedBox(height: dividerLine, child: line),
+                          ),
+                        )
+                      : SizedBox(
+                          width: thickness,
+                          child: Center(
+                            child: SizedBox(width: dividerLine, child: line),
+                          ),
+                        ),
+                Expanded(flex: flex[i], child: pane),
+              ],
+            ],
+          );
+        },
+      );
 
   /// The grid of covers for [items], with the scroll and keys of its panel.
   Widget _coverGrid(
@@ -372,6 +393,7 @@ extension on LibraryViewState {
     String id = "covers",
     double tileWidth = CoverGrid.defaultTileWidth,
   }) {
+    _panels.items[id] = [for (final item in items) item.title];
     _panels.rows[id] = [
       for (final item in items) (selected: item.picked, pick: item.onTap),
     ];

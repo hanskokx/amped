@@ -30,6 +30,8 @@ class MobileLibraryActions {
 
   /// [paths] as entries of a saved playlist, with their titles: a server's
   /// address names nothing a person would know.
+  List<SavedPlaylistItem> itemsOf(List<String> paths) => _items(paths);
+
   List<SavedPlaylistItem> _items(List<String> paths) => [
     for (final path in paths)
       if (tagsOf(path) case final tags?)

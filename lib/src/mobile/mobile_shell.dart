@@ -194,6 +194,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// saved under it before.
   @override
   Future<void> saveList() => saving.saveList();
+  Future<void> addQueueTo(int id) => saving.addQueueTo(id);
 
   /// Saves the playlist as [name].
   Future<void> savePlaylistAs(String name) => saving.saveAs(name);
@@ -618,6 +619,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     TouchMenuContent Function()? latest,
     ({Color background, Color text})? colors,
     String? title,
+    Widget? header,
   }) async {
     final context = _context;
     if (context == null) return;
@@ -639,6 +641,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       latest: latest,
       colors: colors,
       title: title,
+      header: header,
     );
   }
 
@@ -668,8 +671,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player: player,
     localizations: localizations,
     navigator: () => navigatorKey.currentState,
-    showItems: (items, {previews = const {}, sections = const []}) =>
-        showItems(items, previews: previews, sections: sections),
+    showItems:
+        (
+          items, {
+          previews = const {},
+          sections = const [],
+          icons = const {},
+        }) => showItems(
+          items,
+          previews: previews,
+          sections: sections,
+          icons: icons,
+        ),
     showMessage: showMessage,
     readCover: readCover,
     filePage: (path, position, total) => MobileFileInfoPage(
