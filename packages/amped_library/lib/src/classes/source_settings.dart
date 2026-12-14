@@ -279,9 +279,10 @@ class SourceSettings {
         json["completion"] as Map<String, dynamic>?,
       ),
       autoDownload: json["autoDownload"] as bool? ?? usual.autoDownload,
-      keepEpisodes: json["keepEpisodes"] is int && json["keepEpisodes"] >= 0
-          ? json["keepEpisodes"] as int
-          : usual.keepEpisodes,
+      keepEpisodes: switch (json["keepEpisodes"]) {
+        final int keep when keep >= 0 => keep,
+        _ => usual.keepEpisodes,
+      },
       deleteListened: json["deleteListened"] as bool? ?? usual.deleteListened,
     );
   }
