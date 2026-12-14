@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -2053,11 +2053,59 @@ abstract class AppLocalizations {
   /// **'Choose a source'**
   String get sourceChoiceTitle;
 
-  /// Body of the source choice dialog. {title} is the name of the item.
+  /// Body of the source choice dialog, under the item's title and artist.
   ///
   /// In en, this message translates to:
-  /// **'\"{title}\" is in more than one source. Which one do you want to use?'**
-  String sourceChoiceMessage(String title);
+  /// **'More than one source has this. Which copy do you want?'**
+  String get sourceChoiceMessage;
+
+  /// Badge in the source choice dialog on the copy with the highest bitrate or sample rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality'**
+  String get sourceChoiceBest;
+
+  /// What the source choice dialog calls the local library, under its name, where a server shows its kind.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get sourceChoiceThisDevice;
+
+  /// Shown in the source choice dialog for a copy whose source did not report its bitrate or sample rate.
+  ///
+  /// In en, this message translates to:
+  /// **'No quality details'**
+  String get sourceChoiceNoDetails;
+
+  /// A bitrate in the source choice dialog, in kilobits per second.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kbps'**
+  String sourceChoiceKbps(int value);
+
+  /// A sample rate in the source choice dialog, in kilohertz, such as 44.1.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kHz'**
+  String sourceChoiceKhz(String value);
+
+  /// A copy with one audio channel, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get sourceChoiceMono;
+
+  /// A copy with two audio channels, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo'**
+  String get sourceChoiceStereo;
+
+  /// A copy with more than two audio channels, in the source choice dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String sourceChoiceChannels(int count);
 
   /// Checkbox of the source choice dialog: take the rest of the items of this action from the chosen source too, when they have it.
   ///

@@ -261,6 +261,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           SourceTracks(
             sourceId: remote.config.id,
             label: remote.config.name,
+            type: remote.config.type,
             tracks: remote.library.tracks,
           ),
     ]);
@@ -270,6 +271,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           SourceTracks(
             sourceId: remote.config.id,
             label: remote.config.name,
+            type: remote.config.type,
             tracks: remote.library.tracks,
           ),
     ]);
@@ -280,6 +282,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           SourceTracks(
             sourceId: "$bookSourcePrefix${remote.config.id}",
             label: remote.config.name,
+            type: remote.config.type,
             tracks: remote.books.tracks,
           ),
     ]);

@@ -1288,10 +1288,44 @@
   "@sourceChoiceTitle": {
     "description": "Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading."
   },
-  "sourceChoiceMessage": "\"{title}\" is in more than one source. Which one do you want to use?",
+  "sourceChoiceMessage": "More than one source has this. Which copy do you want?",
   "@sourceChoiceMessage": {
-    "description": "Body of the source choice dialog. {title} is the name of the item.",
-    "placeholders": {"title": {"type": "String"}}
+    "description": "Body of the source choice dialog, under the item's title and artist."
+  },
+  "sourceChoiceBest": "Best quality",
+  "@sourceChoiceBest": {
+    "description": "Badge in the source choice dialog on the copy with the highest bitrate or sample rate."
+  },
+  "sourceChoiceThisDevice": "This device",
+  "@sourceChoiceThisDevice": {
+    "description": "What the source choice dialog calls the local library, under its name, where a server shows its kind."
+  },
+  "sourceChoiceNoDetails": "No quality details",
+  "@sourceChoiceNoDetails": {
+    "description": "Shown in the source choice dialog for a copy whose source did not report its bitrate or sample rate."
+  },
+  "sourceChoiceKbps": "{value} kbps",
+  "@sourceChoiceKbps": {
+    "description": "A bitrate in the source choice dialog, in kilobits per second.",
+    "placeholders": {"value": {"type": "int"}}
+  },
+  "sourceChoiceKhz": "{value} kHz",
+  "@sourceChoiceKhz": {
+    "description": "A sample rate in the source choice dialog, in kilohertz, such as 44.1.",
+    "placeholders": {"value": {"type": "String"}}
+  },
+  "sourceChoiceMono": "Mono",
+  "@sourceChoiceMono": {
+    "description": "A copy with one audio channel, in the source choice dialog."
+  },
+  "sourceChoiceStereo": "Stereo",
+  "@sourceChoiceStereo": {
+    "description": "A copy with two audio channels, in the source choice dialog."
+  },
+  "sourceChoiceChannels": "{count} channels",
+  "@sourceChoiceChannels": {
+    "description": "A copy with more than two audio channels, in the source choice dialog.",
+    "placeholders": {"count": {"type": "int"}}
   },
   "sourceChoiceRemember": "{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}",
   "@sourceChoiceRemember": {

@@ -21,7 +21,9 @@ list each, such as `[macos] [linux]`.
 - [all] With more than one source, the Media Library has an "All" source for
   music, podcasts and audiobooks that lists items several sources have once.
 - [mobile] Playing or adding an item that more than one source has asks which
-  source to use, and can keep your choice for the rest of that action.
+  source to use. A sheet lists each copy with its source's logo, its bitrate,
+  sample rate and channels, and marks the best quality; it can keep your choice
+  for the rest of that action.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the

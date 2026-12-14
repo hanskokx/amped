@@ -150,4 +150,42 @@ void main() {
       ]);
     });
   });
+
+  group("CombinedItem.best", () {
+    CombinedItem item(List<TrackTags> copies) => CombinedItem([
+      for (var i = 0; i < copies.length; i++)
+        SourcedTrack(sourceId: "s$i", label: "S$i", tags: copies[i]),
+    ]);
+
+    test("is the copy with the higher bitrate, then sample rate", () {
+      expect(
+        item([
+          const TrackTags("a", bitrate: 128),
+          const TrackTags("b", bitrate: 320),
+        ]).best?.sourceId,
+        "s1",
+      );
+      expect(
+        item([
+          const TrackTags("a", bitrate: 900, sampleRate: 44100),
+          const TrackTags("b", bitrate: 900, sampleRate: 96000),
+        ]).best?.sourceId,
+        "s1",
+      );
+    });
+
+    test("is none when the copies tie or say nothing", () {
+      expect(
+        item([const TrackTags("a"), const TrackTags("b")]).best,
+        isNull,
+      );
+      expect(
+        item([
+          const TrackTags("a", bitrate: 320),
+          const TrackTags("b", bitrate: 320),
+        ]).best,
+        isNull,
+      );
+    });
+  });
 }

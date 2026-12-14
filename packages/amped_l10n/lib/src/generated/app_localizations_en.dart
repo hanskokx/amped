@@ -1135,8 +1135,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceChoiceTitle => 'Choose a source';
 
   @override
-  String sourceChoiceMessage(String title) {
-    return '\"$title\" is in more than one source. Which one do you want to use?';
+  String get sourceChoiceMessage =>
+      'More than one source has this. Which copy do you want?';
+
+  @override
+  String get sourceChoiceBest => 'Best quality';
+
+  @override
+  String get sourceChoiceThisDevice => 'This device';
+
+  @override
+  String get sourceChoiceNoDetails => 'No quality details';
+
+  @override
+  String sourceChoiceKbps(int value) {
+    return '$value kbps';
+  }
+
+  @override
+  String sourceChoiceKhz(String value) {
+    return '$value kHz';
+  }
+
+  @override
+  String get sourceChoiceMono => 'Mono';
+
+  @override
+  String get sourceChoiceStereo => 'Stereo';
+
+  @override
+  String sourceChoiceChannels(int count) {
+    return '$count channels';
   }
 
   @override

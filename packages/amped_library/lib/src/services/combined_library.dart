@@ -1,15 +1,21 @@
 import "package:amped_media_source/amped_media_source.dart";
 
+import "../classes/remote_source_type.dart";
+
 /// One source's tracks, to be combined with those of the other sources.
 class SourceTracks {
   const SourceTracks({
     required this.sourceId,
     required this.label,
     required this.tracks,
+    this.type,
   });
 
   final String sourceId;
   final String label;
+
+  /// The kind of server, or null for this device.
+  final RemoteSourceType? type;
   final List<TrackTags> tracks;
 }
 
@@ -19,10 +25,14 @@ class SourcedTrack {
     required this.sourceId,
     required this.label,
     required this.tags,
+    this.type,
   });
 
   final String sourceId;
   final String label;
+
+  /// The kind of server it is on, or null for this device.
+  final RemoteSourceType? type;
   final TrackTags tags;
 
   String get path => tags.path;
@@ -40,6 +50,17 @@ class CombinedItem {
 
   /// Whether more than one source has it, so playing it needs a choice.
   bool get hasChoice => variants.length > 1;
+
+  /// The copy with the best sound, or null when none says how good it is.
+  /// Higher bitrate wins, then higher sample rate; a tie has none.
+  SourcedTrack? get best {
+    int rank(SourcedTrack t) =>
+        (t.tags.bitrate ?? 0) * 1000000 + (t.tags.sampleRate ?? 0);
+    final ranked = [...variants]..sort((a, b) => rank(b).compareTo(rank(a)));
+    if (rank(ranked.first) == 0) return null;
+    if (ranked.length > 1 && rank(ranked.first) == rank(ranked[1])) return null;
+    return ranked.first;
+  }
 
   /// The copy that [sourceId] has, or null.
   SourcedTrack? from(String sourceId) {
@@ -87,6 +108,7 @@ class CombinedTracks {
           sourceId: source.sourceId,
           label: source.label,
           tags: tags,
+          type: source.type,
         );
         final key = dedupKey(tags);
         if (key == null) {
