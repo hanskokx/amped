@@ -387,7 +387,12 @@ class SourceTabsState extends State<SourceTabs> {
     final last = _last[section.id];
     final source = last != null && _has(section, last)
         ? last
-        : section.sources.firstOrNull?.id;
+        // A tab opens on a source of its own: "All" is there to be picked.
+        : (section.sources
+                      .where((source) => !source.id.startsWith("all:"))
+                      .firstOrNull ??
+                  section.sources.firstOrNull)
+              ?.id;
     setState(() => _opened = section.id);
     if (source != null) {
       widget.onEmptySection?.call(null);

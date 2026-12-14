@@ -624,7 +624,13 @@ class LibraryViewState extends State<LibraryView> {
     final fallback =
         all.any((source) => source.id == localSourceId) || all.isEmpty
         ? localSourceId
-        : all.first.id;
+        // "All" is there to be picked, not to be where a view lands.
+        : all
+              .firstWhere(
+                (s) => !s.id.startsWith("all:"),
+                orElse: () => all.first,
+              )
+              .id;
     if (fallback == _sourceId) return;
     _awaited ??= (
       id: _sourceId,
