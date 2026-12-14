@@ -25,6 +25,8 @@ list each, such as `[macos] [linux]`.
   Play All, and a playlist's Add tracks and Remove) are outlined with an icon
   and a name, as the playlist actions are, and sit to the left on one line
   that scrolls sideways when they do not fit, instead of being squeezed.
+- [desktop] The star ratings in the Media Library's track list shrink to fit
+  their column instead of being cut off at the right at a large text size.
 - [all] A source that is being contacted says "Connecting..." in the Media
   Library instead of showing an empty list, and saving a source that had
   failed (a new password or address) reads it again at once. Before, it

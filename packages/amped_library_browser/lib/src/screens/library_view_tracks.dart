@@ -911,15 +911,20 @@ class TrackItem extends StatelessWidget {
           colors: colors,
           color: color,
         ),
-        LibraryColumn.rating => Text(
-          "\u2605" *
-              (RatingScope.of(context)?.ratingOf(track.path) ??
-                  track.rating ??
-                  0),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-          style: style,
+        // Five stars at a large text size are wider than the column: they
+        // shrink to fit rather than being cut off.
+        LibraryColumn.rating => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            "\u2605" *
+                (RatingScope.of(context)?.ratingOf(track.path) ??
+                    track.rating ??
+                    0),
+            maxLines: 1,
+            softWrap: false,
+            style: style,
+          ),
         ),
       };
       final padded = Padding(
