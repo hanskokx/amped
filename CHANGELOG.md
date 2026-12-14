@@ -28,7 +28,7 @@ list each, such as `[macos] [linux]`.
   count featured artists, nearby years and your play history. On Plex, similar
   playlists use the server's own sonic similarity when it has analyzed the
   music.
-- [ios][android] The Media Library's menus have icons, and its Playlists tab
+- [mobile] The Media Library's menus have icons, and its Playlists tab
   works like the music: the playlists and the tracks of the one picked are two
   tabs, or side by side where there is room. Playlist tracks show their album
   cover and the logo of the server they are from.
