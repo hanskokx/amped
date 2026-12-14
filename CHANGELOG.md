@@ -30,6 +30,8 @@ list each, such as `[macos] [linux]`.
   track listed is selected, and clears the selection.
 - [all] Email addresses in podcast descriptions are links that open your mail
   app.
+- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
+  cursor as their icon in Finder.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the
