@@ -37,6 +37,7 @@ class MediaLibrary extends ArcaneService {
   final TagReader _readTags;
   final Map<String, TrackTags> _tracks = {};
   List<TrackTags>? _sorted;
+  List<String> _sortArticles = const [];
   TagCache? _cache;
   LibraryStore? _store;
   bool _scanning = false;
@@ -46,9 +47,57 @@ class MediaLibrary extends ArcaneService {
 
   /// Every track, sorted by artist, album, disc, track number and title.
   List<TrackTags> get tracks =>
-      _sorted ??= (_tracks.values.toList()..sort(compareTracks));
+      _sorted ??= (_tracks.values.toList()
+        ..sort((a, b) => compareTracks(a, b, _sortArticles)));
 
   bool get isEmpty => _tracks.isEmpty;
+
+  /// The leading articles (lowercase, such as `the`) that sorting skips;
+  /// empty when sorting takes names as they are. Names are never changed,
+  /// only where they sort.
+  List<String> get sortArticles => _sortArticles;
+
+  set sortArticles(List<String> articles) {
+    final normalized = [
+      for (final a in articles)
+        if (a.trim().isNotEmpty) a.trim().toLowerCase(),
+    ];
+    if (_sameList(normalized, _sortArticles)) return;
+    _sortArticles = normalized;
+    _sorted = null;
+  }
+
+  static bool _sameList(List<String> a, List<String> b) =>
+      a.length == b.length &&
+      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((e) => e);
+
+  /// [name] with a leading one of [articles] moved to the end, `The XX`
+  /// as `XX, The`; the article keeps its capitalization. Other names, and
+  /// a name that is only an article, are returned as they are.
+  static String displayName(String name, List<String> articles) {
+    final key = sortKey(name, articles);
+    final trimmed = name.trim();
+    if (key.length >= trimmed.length) return name;
+    final article = trimmed.substring(0, trimmed.length - key.length).trim();
+    final rest = trimmed.substring(article.length).trimLeft();
+    return "$rest, $article";
+  }
+
+  /// The text [name] sorts by: lowercase, without a leading one of
+  /// [articles] (`the xx` sorts as `xx`). A name that is only an article
+  /// keeps it.
+  static String sortKey(String? name, [List<String> articles = const []]) {
+    final lower = (name ?? "").trim().toLowerCase();
+    for (final article in articles) {
+      if (lower.length > article.length &&
+          lower.startsWith(article) &&
+          RegExp(r"\s").hasMatch(lower[article.length])) {
+        final rest = lower.substring(article.length).trimLeft();
+        if (rest.isNotEmpty) return rest;
+      }
+    }
+    return lower;
+  }
 
   /// The tags of the track at [path], or null when it is not in the library.
   TrackTags? tagsOf(String path) => _tracks[path];
@@ -66,21 +115,28 @@ class MediaLibrary extends ArcaneService {
   }
 
   /// How tracks are ordered in the library.
-  static int compareTracks(TrackTags a, TrackTags b) {
-    final byArtist = _compareText(a.artist, b.artist);
+  static int compareTracks(
+    TrackTags a,
+    TrackTags b, [
+    List<String> articles = const [],
+  ]) {
+    final byArtist = _compareText(a.artist, b.artist, articles);
     if (byArtist != 0) return byArtist;
-    final byAlbum = _compareText(a.album, b.album);
+    final byAlbum = _compareText(a.album, b.album, articles);
     if (byAlbum != 0) return byAlbum;
     final byDisc = (a.discNumber ?? 0).compareTo(b.discNumber ?? 0);
     if (byDisc != 0) return byDisc;
     final byNumber = (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0);
     if (byNumber != 0) return byNumber;
-    final byTitle = _compareText(a.title, b.title);
+    final byTitle = _compareText(a.title, b.title, articles);
     return byTitle != 0 ? byTitle : a.path.compareTo(b.path);
   }
 
-  static int _compareText(String? a, String? b) =>
-      (a ?? "").toLowerCase().compareTo((b ?? "").toLowerCase());
+  static int _compareText(
+    String? a,
+    String? b,
+    List<String> articles,
+  ) => sortKey(a, articles).compareTo(sortKey(b, articles));
 
   /// The artists of the tracks, sorted; tracks without one count as
   /// `null` and are left out.
@@ -92,14 +148,61 @@ class MediaLibrary extends ArcaneService {
     bool parseCollaborators = false,
     bool splitAmpersands = false,
   }) => _distinct(
-    tracks.expand(
-      (track) => artistNames(
+    _artistNamesOf(
+      tracks,
+      parseCollaborators: parseCollaborators,
+      splitAmpersands: splitAmpersands,
+    ),
+  );
+
+  Iterable<String> _artistNamesOf(
+    Iterable<TrackTags> from, {
+    required bool parseCollaborators,
+    required bool splitAmpersands,
+  }) => from.expand(
+    (track) => artistNames(
+      track.artist,
+      parseCollaborators: parseCollaborators,
+      splitAmpersands: splitAmpersands,
+    ),
+  );
+
+  /// The label of the artist that [name] belongs to: names that differ only
+  /// by capitalization are one artist, shown as the spelling of the most
+  /// tracks. A tie goes to the spelling that sorts first by code units.
+  /// Returns [name] when the library has no such artist.
+  String artistLabel(
+    String name, {
+    bool parseCollaborators = false,
+    bool splitAmpersands = false,
+  }) {
+    final key = name.toLowerCase();
+    final counts = <String, int>{};
+    for (final track in tracks) {
+      for (final n in artistNames(
         track.artist,
         parseCollaborators: parseCollaborators,
         splitAmpersands: splitAmpersands,
-      ),
-    ),
-  );
+      )) {
+        if (n.toLowerCase() == key) counts[n] = (counts[n] ?? 0) + 1;
+      }
+    }
+    return mostCommonSpelling(counts) ?? name;
+  }
+
+  /// The spelling with the highest count; a tie goes to the one that sorts
+  /// first by code units. Null when [counts] is empty.
+  static String? mostCommonSpelling(Map<String, int> counts) {
+    String? best;
+    for (final entry in counts.entries) {
+      if (best == null ||
+          entry.value > counts[best]! ||
+          (entry.value == counts[best] && entry.key.compareTo(best) < 0)) {
+        best = entry.key;
+      }
+    }
+    return best;
+  }
 
   /// The names in an artist tag. Collaborator names are split only when
   /// [parseCollaborators] is enabled; `&` is split only when
@@ -152,7 +255,7 @@ class MediaLibrary extends ArcaneService {
     track.artist,
     parseCollaborators: parseCollaborators,
     splitAmpersands: splitAmpersands,
-  ).contains(artist);
+  ).any((name) => name.toLowerCase() == artist.toLowerCase());
 
   /// The artists of the tracks that match [query] (see [search]), sorted.
   List<String> artistsMatching(
@@ -162,15 +265,11 @@ class MediaLibrary extends ArcaneService {
   }) {
     final words = _words(query);
     return _distinct(
-      tracks
-          .where((t) => _matches(t, words))
-          .expand(
-            (t) => artistNames(
-              t.artist,
-              parseCollaborators: parseCollaborators,
-              splitAmpersands: splitAmpersands,
-            ),
-          ),
+      _artistNamesOf(
+        tracks.where((t) => _matches(t, words)),
+        parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
+      ),
     );
   }
 
@@ -206,13 +305,22 @@ class MediaLibrary extends ArcaneService {
       .where((w) => w.isNotEmpty)
       .toList();
 
-  static List<String> _distinct(Iterable<String?> values) {
-    final seen = <String>{
-      for (final value in values)
-        if (value != null && value.trim().isNotEmpty) value,
-    };
-    return seen.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  /// The distinct values, sorted. Values that differ only by capitalization
+  /// are one value, labeled by its most common spelling (see [artistLabel]).
+  List<String> _distinct(Iterable<String?> values) {
+    final spellings = <String, Map<String, int>>{};
+    for (final value in values) {
+      if (value == null || value.trim().isEmpty) continue;
+      final counts = spellings.putIfAbsent(value.toLowerCase(), () => {});
+      counts[value] = (counts[value] ?? 0) + 1;
+    }
+    return [for (final counts in spellings.values) mostCommonSpelling(counts)!]
+      ..sort((a, b) {
+        final byKey = sortKey(a, _sortArticles).compareTo(
+          sortKey(b, _sortArticles),
+        );
+        return byKey != 0 ? byKey : a.compareTo(b);
+      });
   }
 
   /// The tracks of [artist] and [album] (any when null) whose artist, album,
@@ -234,7 +342,8 @@ class MediaLibrary extends ArcaneService {
                   parseCollaborators: parseCollaborators,
                   splitAmpersands: splitAmpersands,
                 )) &&
-            (album == null || track.album == album) &&
+            (album == null ||
+                track.album?.toLowerCase() == album.toLowerCase()) &&
             _matches(track, words))
           track,
     ];

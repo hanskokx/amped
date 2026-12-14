@@ -611,9 +611,9 @@ String deviceDate(
         break;
       case LibraryColumn.artist:
       case LibraryColumn.showName:
-        add(track.artist);
+        add(NameDisplayScope.of(context, track.artist));
       case LibraryColumn.album:
-        add(track.album);
+        add(NameDisplayScope.of(context, track.album));
       case LibraryColumn.genre:
         add(track.genres.join(", "));
       case LibraryColumn.year:
@@ -826,7 +826,9 @@ class CompactTrackRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          track.title ?? TrackItem.label(track),
+                          track.title == null
+                              ? TrackItem.label(track)
+                              : NameDisplayScope.of(context, track.title),
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,

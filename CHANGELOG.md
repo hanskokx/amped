@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
+  cursor as their icon in Finder.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the
@@ -30,6 +32,14 @@ list each, such as `[macos] [linux]`.
   works like the music: the playlists and the tracks of the one picked are two
   tabs, or side by side where there is room. Playlist tracks show their album
   cover and the logo of the server they are from.
+- [all] Artists whose names differ only by capitalization, such as The xx and
+  The XX, are now one artist in the Media Library, shown with the spelling that
+  has the most tracks.
+- [all] New Media Library preference **Ignore leading articles when sorting**
+  (off by default): "The", "A" and "An" are skipped when sorting artists, albums
+  and titles, so The xx sorts under X. With **Show articles at the end** on,
+  artist, album and title names are listed as "XX, The" in the panels, track
+  lists and covers.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into
