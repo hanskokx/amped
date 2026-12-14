@@ -11,6 +11,13 @@ void main() {
   final l = lookupAppLocalizations(const Locale("en"));
   final remote = SourceLocation.build("plex-1", "7");
 
+  final played = <List<String>>[];
+  final enqueued = <List<String>>[];
+  setUp(() {
+    played.clear();
+    enqueued.clear();
+  });
+
   Future<void> pump(
     WidgetTester tester, {
     required double width,
@@ -66,11 +73,13 @@ void main() {
             ],
             colors: const PlEditConfig(),
             localizations: l,
-            onPlay: (_) {},
-            onEnqueue: (_) {},
+            onPlay: played.add,
+            onEnqueue: enqueued.add,
             onAddMedia: () {},
             onContextMenu: (_) {},
             onNewPlaylist: () {},
+            onSavePlaylist: () {},
+            onImportPlaylists: () {},
           ),
         ),
       ),
@@ -117,7 +126,27 @@ void main() {
       greaterThan(first.dx + 150),
     );
     // What the section does is under the list, as labeled buttons.
-    expect(find.text(l.mlNewPlaylistRow), findsOneWidget);
+    expect(find.text(l.mlNewPlaylistShort), findsOneWidget);
+  });
+
+  testWidgets("the playlists page has its actions in one row and plays", (
+    tester,
+  ) async {
+    await pump(tester, width: 400);
+    await tester.tap(find.byKey(const ValueKey("library-page-browse")));
+    await tester.pumpAndSettle();
+    final newPlaylist = tester.getRect(
+      find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
+    );
+    final save = tester.getRect(
+      find.byKey(ValueKey("action:${l.mlSavePlaylistRow}")),
+    );
+    expect(save.top, newPlaylist.top);
+    expect(save.left, greaterThan(newPlaylist.right));
+    await tester.tap(find.byKey(const ValueKey("playlists-play")));
+    await tester.tap(find.byKey(const ValueKey("playlists-enqueue")));
+    expect(played.single, [remote, "/music/two.mp3"]);
+    expect(enqueued.single, [remote, "/music/two.mp3"]);
   });
 
   testWidgets("a track of a server has its logo over its picture", (

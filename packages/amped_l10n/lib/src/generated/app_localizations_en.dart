@@ -1043,6 +1043,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlSavePlaylistRow => 'Save current playlist...';
 
   @override
+  String get mlNewPlaylistShort => 'New';
+
+  @override
+  String get mlSavePlaylistShort => 'Save';
+
+  @override
+  String get mlImportPlaylistShort => 'Import';
+
+  @override
   String get mlImportPlaylistRow => 'Import playlist...';
 
   @override

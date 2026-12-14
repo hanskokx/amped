@@ -701,7 +701,13 @@ class PlaylistsPanel extends StatelessWidget {
     required this.onSource,
     required this.sourceMenu,
     required this.localizations,
+    this.onPlay,
+    this.onEnqueue,
   });
+
+  /// Plays or enqueues the playlist picked; null with none to play.
+  final VoidCallback? onPlay;
+  final VoidCallback? onEnqueue;
 
   final PlEditConfig colors;
   final LibrarySourceSection section;
@@ -769,6 +775,57 @@ class PlaylistsPanel extends StatelessWidget {
       );
     }
 
+    // An outlined button of an icon and a name; dimmed with no [onTap].
+    Widget button({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback? onTap,
+      String? semantics,
+    }) {
+      final color = onTap == null
+          ? colors.normal.withAlpha(110)
+          : colors.normal;
+      return Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: semantics,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: barRadius,
+              color: colors.normalBg,
+              border: Border.all(color: colors.normal.withAlpha(90)),
+            ),
+            child: SizedBox(
+              height: compact ? compactTarget - 8 : 34,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: color, fontSize: size),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return ColoredBox(
       color: colors.normalBg,
       child: Column(
@@ -799,70 +856,57 @@ class PlaylistsPanel extends StatelessWidget {
                   ),
           ),
           // What the section does, as the buttons of the source chips: an
-          // outline, an icon and the name.
-          if (section.actions.isNotEmpty)
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: line)),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 6,
-                  children: [
-                    for (final action in section.actions)
-                      Semantics(
-                        button: true,
-                        child: GestureDetector(
-                          key: ValueKey("action:${action.label}"),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: action.onTap,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: barRadius,
-                              color: colors.normalBg,
-                              border: Border.all(
-                                color: colors.normal.withAlpha(90),
-                              ),
-                            ),
-                            child: SizedBox(
-                              height: compact ? compactTarget - 8 : 34,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    ExcludeSemantics(
-                                      child: Icon(
-                                        action.icon ?? Icons.add,
-                                        size: 16,
-                                        color: colors.normal,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        action.label,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: colors.normal,
-                                          fontSize: size,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+          // outline, an icon and a short name, in a row; and under it what
+          // the picked playlist does.
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: line)),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  if (section.actions.isNotEmpty)
+                    Row(
+                      spacing: 6,
+                      children: [
+                        for (final action in section.actions)
+                          Expanded(
+                            child: button(
+                              key: ValueKey("action:${action.label}"),
+                              icon: action.icon ?? Icons.add,
+                              label: action.shortLabel ?? action.label,
+                              semantics: action.label,
+                              onTap: action.onTap,
                             ),
                           ),
+                      ],
+                    ),
+                  Row(
+                    spacing: 6,
+                    children: [
+                      Expanded(
+                        child: button(
+                          key: const ValueKey("playlists-enqueue"),
+                          icon: Icons.playlist_add,
+                          label: localizations.mlEnqueue,
+                          onTap: onEnqueue,
                         ),
                       ),
-                  ],
-                ),
+                      Expanded(
+                        child: button(
+                          key: const ValueKey("playlists-play"),
+                          icon: Icons.play_arrow,
+                          label: localizations.play,
+                          onTap: onPlay,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );
