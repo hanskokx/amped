@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -476,6 +477,53 @@ class LibraryViewState extends State<LibraryView> {
 
   void _changed() => setState(() {});
 
+  /// The saved playlists as a list of their own, where the library has its
+  /// sources above it and the playlists are what is open (one picked, or
+  /// none yet): picking one turns to its tracks. Otherwise null.
+  Widget? _playlistsPanel(bool picked) {
+    if (!widget.sourcesOnTop) return null;
+    if (!picked && _emptySection != playlistsSectionId) return null;
+    final section = _sections
+        .where((s) => s.id == playlistsSectionId)
+        .firstOrNull;
+    if (section == null) return null;
+    // The tracks of the playlist picked, to play or enqueue from the list.
+    final paths = switch (_source?.playlistId) {
+      final id? => switch (widget.playlists?.byId(id)) {
+        final playlist? when playlist.items.isNotEmpty => [
+          for (final item in playlist.items) item.location,
+        ],
+        _ => null,
+      },
+      _ => null,
+    };
+    return PlaylistsPanel(
+      colors: widget.colors,
+      localizations: widget.localizations,
+      section: section,
+      selectedId: _sourceId,
+      onSource: (id) {
+        _pickSource(id);
+        _browsePage.advance();
+      },
+      sourceMenu: _sourceMenu,
+      onPlay: paths == null ? null : () => widget.onPlay(paths),
+      onEnqueue: paths == null ? null : () => widget.onEnqueue(paths),
+    );
+  }
+
+  /// The kind of server the track at [location] is of, if it is of one.
+  RemoteSourceType? _sourceTypeOf(String location) {
+    final id = SourceLocation.parse(location)?.sourceId;
+    if (id == null) return null;
+    for (final section in _sections) {
+      for (final source in section.sources) {
+        if (source.id == id) return source.type;
+      }
+    }
+    return null;
+  }
+
   /// Runs [change] and draws again, for the parts that extend this state.
   void _update(VoidCallback change) => setState(change);
 
@@ -506,18 +554,21 @@ class LibraryViewState extends State<LibraryView> {
                 widget.localizations.mlNewPlaylistRow,
                 create,
                 icon: Icons.add,
+                shortLabel: widget.localizations.mlNewPlaylistShort,
               ),
             if (widget.onSavePlaylist case final save?)
               LibrarySectionAction(
                 widget.localizations.mlSavePlaylistRow,
                 save,
                 icon: Icons.save,
+                shortLabel: widget.localizations.mlSavePlaylistShort,
               ),
             if (widget.onImportPlaylists case final import?)
               LibrarySectionAction(
                 widget.localizations.mlImportPlaylistRow,
                 import,
                 icon: Icons.file_open,
+                shortLabel: widget.localizations.mlImportPlaylistShort,
               ),
           ],
         ),
@@ -864,7 +915,10 @@ class LibraryViewState extends State<LibraryView> {
                           ),
                           if (!empty && browsed != null)
                             LibraryLoading(library: browsed, colors: colors),
-                          if (empty)
+                          if (_playlistsPanel(false) case final panel?
+                              when empty)
+                            Positioned.fill(child: panel)
+                          else if (empty)
                             Positioned.fill(
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
@@ -888,6 +942,10 @@ class LibraryViewState extends State<LibraryView> {
                         children: [tree, treeDivider, body],
                       );
                     }
+                    // The playlists are a page (or a column) of their own,
+                    // with the tracks of the one picked, so the line of them
+                    // is left out of the tabs.
+                    final listing = _playlistsPanel(playlist != null);
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -900,6 +958,9 @@ class LibraryViewState extends State<LibraryView> {
                           sourceMenu: _sourceMenu,
                           onEmptySection: (id) =>
                               setState(() => _emptySection = id),
+                          listed: listing == null
+                              ? const {}
+                              : {playlistsSectionId},
                         ),
                         body,
                       ],

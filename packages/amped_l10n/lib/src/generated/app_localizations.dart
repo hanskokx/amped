@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -1908,6 +1908,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save current playlist...'**
   String get mlSavePlaylistRow;
+
+  /// Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get mlNewPlaylistShort;
+
+  /// Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mlSavePlaylistShort;
+
+  /// Short label of the button under the saved playlists on a phone or tablet that reads playlist files into new saved playlists.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get mlImportPlaylistShort;
 
   /// Row under the saved playlists in the Media Library's source tree; reads playlist files into new saved playlists.
   ///

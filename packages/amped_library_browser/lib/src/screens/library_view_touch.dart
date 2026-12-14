@@ -321,7 +321,12 @@ class SourceTabs extends StatefulWidget {
     required this.onSource,
     required this.sourceMenu,
     this.onEmptySection,
+    this.listed = const {},
   });
+
+  /// The ids of the sections whose sources are listed beside the library
+  /// (a [PlaylistsPanel]), so that no line of them is shown here.
+  final Set<String> listed;
 
   static const double tabHeight = 40;
   static const double optionsHeight = 40;
@@ -623,6 +628,7 @@ class SourceTabsState extends State<SourceTabs> {
         ),
     ];
 
+    final listing = widget.listed.contains(open.id);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -651,39 +657,269 @@ class SourceTabsState extends State<SourceTabs> {
             },
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: panel,
-            border: Border(bottom: line),
+        if (listing)
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(bottom: line)),
+            child: const SizedBox(height: 0),
+          )
+        else
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: panel,
+              border: Border(bottom: line),
+            ),
+            child: SizedBox(
+              height: short
+                  ? shortOptionsHeight
+                  : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
+              child: scrolling(
+                // Each section starts at its own start.
+                key: ValueKey("options:${open.id}"),
+                _optionScroll,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(width: 2),
+                    if (options.isEmpty)
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(widget.localizations.mlSectionNoSources),
+                        ),
+                      )
+                    else
+                      ...options,
+                    const SizedBox(width: 2),
+                  ],
+                ),
+              ),
+            ),
           ),
-          child: SizedBox(
-            height: short
-                ? shortOptionsHeight
-                : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
-            child: scrolling(
-              // Each section starts at its own start.
-              key: ValueKey("options:${open.id}"),
-              _optionScroll,
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(width: 2),
-                  if (options.isEmpty)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(widget.localizations.mlSectionNoSources),
+      ],
+    );
+  }
+}
+
+/// The saved playlists listed down the left of the library, with what the
+/// section does (a new playlist, saving the one playing...) under them: the
+/// tracks of the one picked are shown beside.
+class PlaylistsPanel extends StatelessWidget {
+  const PlaylistsPanel({
+    super.key,
+    required this.colors,
+    required this.section,
+    required this.selectedId,
+    required this.onSource,
+    required this.sourceMenu,
+    required this.localizations,
+    this.onPlay,
+    this.onEnqueue,
+  });
+
+  /// Plays or enqueues the playlist picked; null with none to play.
+  final VoidCallback? onPlay;
+  final VoidCallback? onEnqueue;
+
+  final PlEditConfig colors;
+  final LibrarySourceSection section;
+  final String selectedId;
+  final ValueChanged<String> onSource;
+
+  /// What opens a playlist's menu, if it has one.
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
+  final AppLocalizations localizations;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = Touch.maybeOf(context)?.compact ?? false;
+    final size = compact ? 14.0 : 12.0;
+    final height = compact ? compactTarget : 38.0;
+    final line = BorderSide(color: colors.normal.withAlpha(90));
+
+    Widget row({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool picked = false,
+      VoidCallback? onLongPress,
+    }) {
+      final color = picked ? colors.current : colors.normal;
+      return Semantics(
+        button: true,
+        selected: picked,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onLongPress,
+          child: ColoredBox(
+            color: picked ? colors.selectedBg : const Color(0x00000000),
+            child: SizedBox(
+              height: height,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: size,
+                          fontWeight: picked ? FontWeight.bold : null,
+                        ),
                       ),
-                    )
-                  else
-                    ...options,
-                  const SizedBox(width: 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // An outlined button of an icon and a name; dimmed with no [onTap].
+    Widget button({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback? onTap,
+      String? semantics,
+    }) {
+      final color = onTap == null
+          ? colors.normal.withAlpha(110)
+          : colors.normal;
+      return Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: semantics,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: barRadius,
+              color: colors.normalBg,
+              border: Border.all(color: colors.normal.withAlpha(90)),
+            ),
+            child: SizedBox(
+              height: compact ? compactTarget - 8 : 34,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: color, fontSize: size),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ),
-      ],
+      );
+    }
+
+    return ColoredBox(
+      color: colors.normalBg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: section.sources.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(
+                      key: const ValueKey("library-empty-section"),
+                      localizations.mlSectionNoSources,
+                      style: TextStyle(color: colors.normal, fontSize: size),
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      for (final source in section.sources)
+                        row(
+                          key: ValueKey("source:${source.id}"),
+                          icon: Icons.queue_music,
+                          label: source.label,
+                          onTap: () => onSource(source.id),
+                          picked: source.id == selectedId,
+                          onLongPress: sourceMenu(source),
+                        ),
+                    ],
+                  ),
+          ),
+          // What the section does, as the buttons of the source chips: an
+          // outline, an icon and a short name, in a row; and under it what
+          // the picked playlist does.
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: line)),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  if (section.actions.isNotEmpty)
+                    Row(
+                      spacing: 6,
+                      children: [
+                        for (final action in section.actions)
+                          Expanded(
+                            child: button(
+                              key: ValueKey("action:${action.label}"),
+                              icon: action.icon ?? Icons.add,
+                              label: action.shortLabel ?? action.label,
+                              semantics: action.label,
+                              onTap: action.onTap,
+                            ),
+                          ),
+                      ],
+                    ),
+                  Row(
+                    spacing: 6,
+                    children: [
+                      Expanded(
+                        child: button(
+                          key: const ValueKey("playlists-enqueue"),
+                          icon: Icons.playlist_add,
+                          label: localizations.mlEnqueue,
+                          onTap: onEnqueue,
+                        ),
+                      ),
+                      Expanded(
+                        child: button(
+                          key: const ValueKey("playlists-play"),
+                          icon: Icons.play_arrow,
+                          label: localizations.play,
+                          onTap: onPlay,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

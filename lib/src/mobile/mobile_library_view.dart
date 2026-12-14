@@ -205,6 +205,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
     tagsOf: _tagsOf,
+    tracksNear: _tracksNear,
   );
 
   @override
@@ -228,6 +229,14 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     super.dispose();
   }
 
+  Iterable<TrackTags> _tracksNear(String location) {
+    for (final source in mobileSources(shell)) {
+      final library = source.library;
+      if (library?.tagsOf(location) != null) return library!.tracks;
+    }
+    return const [];
+  }
+
   TrackTags? _tagsOf(String location) {
     for (final source in mobileSources(shell)) {
       if (source.library?.tagsOf(location) case final tags?) return tags;
@@ -241,6 +250,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     unawaited(
       shell.showItems(
         items,
+        icons: _actions.menuIcons,
         colors: (background: colors.normalBg, text: colors.normal),
         title: title,
       ),

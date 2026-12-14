@@ -1355,6 +1355,45 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     ]);
   }
 
+  /// The locations of at most [limit] tracks the servers of [seeds] say
+  /// sound like them, the closest first, or none for seeds whose server
+  /// can't say. Never throws.
+  Future<List<String>> similarTo(List<String> seeds, {int limit = 50}) async {
+    final found = <String>[];
+    for (final seed in seeds) {
+      final parsed = SourceLocation.parse(seed);
+      final remote = _remoteOf(seed);
+      if (parsed == null || remote == null) continue;
+      try {
+        final login = await credentials.read(_credentialKey(parsed.sourceId));
+        if (login == null) continue;
+        final connection = remoteFactory(remote.config, login.password);
+        try {
+          if (connection is! SuggestsSimilarTracks) continue;
+          await _know(remote, [seed]);
+          final ids = await (connection as SuggestsSimilarTracks).similarTo(
+            parsed.itemId,
+            ratingId: remote.itemAt(seed)?.ratingId,
+            limit: limit,
+          );
+          found.addAll([
+            for (final id in ids) SourceLocation.build(parsed.sourceId, id),
+          ]);
+        } finally {
+          connection.close();
+        }
+      } on Object catch (error) {
+        Arcane.log(
+          "Could not ask the server for similar tracks",
+          metadata: {"source": remote.config.name, "error": "$error"},
+          level: Level.warning,
+          module: "LibrarySourceManager",
+        );
+      }
+    }
+    return found;
+  }
+
   /// Loads the source of [location], when its server keeps ratings and
   /// the item isn't known yet, so that its rating can be shown. For an
   /// item that plays from a playlist before its source was looked at.
