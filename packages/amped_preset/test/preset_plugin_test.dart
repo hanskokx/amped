@@ -47,7 +47,7 @@ void main() {
   test("a saved configuration restores and ignores what does not fit", () {
     final plugin = _plugin("shapeshifter");
     final settings = plugin.modules.single.settings;
-    (settings.whereType<VisChoiceSetting>().first).onChanged(3);
+    settings.whereType<VisChoiceSetting>().first.onChanged(3);
     final saved = plugin.saveConfig()! as Map;
     expect(saved.containsKey(PresetVisPlugin.titleKey), isTrue);
 
