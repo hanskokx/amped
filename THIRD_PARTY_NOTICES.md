@@ -15,6 +15,8 @@ limit the terms of third-party material, which stays under its owners' terms.
 | Jellyfin icon, © Jellyfin contributors, adapted | `packages/amped_library/assets/images/logos/jellyfin.svg` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Inter, © The Inter Project Authors | `packages/amped_theme/fonts/Inter-*.ttf` | SIL OFL 1.1, in [`Inter-LICENSE.txt`](packages/amped_theme/fonts/Inter-LICENSE.txt) |
 | JetBrains Mono, © The JetBrains Mono Project Authors | `packages/amped_theme/fonts/JetBrainsMonoNL-*.ttf` | SIL OFL 1.1, in [`JetBrainsMono-OFL.txt`](packages/amped_theme/fonts/JetBrainsMono-OFL.txt) |
+| Noto Sans scripts (Arabic, Hebrew, Thai, Indic and others), © The Noto Project Authors | fetched into `packages/amped_fallback_fonts/lib/fonts/`, not committed | SIL OFL 1.1, in `NotoSans-OFL.txt` beside them |
+| Noto Emoji, © Google Inc. | fetched into `packages/amped_fallback_fonts/lib/fonts/`, not committed | SIL OFL 1.1, in `NotoEmoji-OFL.txt` beside them |
 
 ## Names and logos
 

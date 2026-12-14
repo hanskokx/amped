@@ -27,6 +27,8 @@ const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
   "amped_core": Layer.core,
   "amped_downloads": Layer.core,
+  "amped_fallback_fonts": Layer.core,
+  "amped_font_builder": Layer.core,
   "amped_l10n": Layer.core,
   "amped_logging": Layer.core,
   "amped_maki": Layer.core,

@@ -3,6 +3,7 @@ import "dart:io";
 import "dart:math" as math;
 import "dart:ui" as ui;
 
+import "package:amped_fallback_fonts/amped_fallback_fonts.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:custom_cursor/custom_cursor.dart";
 import "package:flutter/foundation.dart" show ValueNotifier;
@@ -261,14 +262,15 @@ class WasabiBitmapFont {
 
   static final Map<(String, bool, int), TextPainter> _systemTexts = {};
 
-  /// [text] laid out in the system's font at [systemFontSize], in white to be
-  /// used as a mask; [rtl] sets the direction it is shaped and ordered in.
+  /// [text] laid out in the system's font (the bundled fallback fonts for what
+  /// it lacks) at [systemFontSize], in white to be used as a mask; [rtl] sets the direction it is shaped and ordered in.
   TextPainter systemText(String text, {required bool rtl}) {
     if (_systemTexts.length > 256) _systemTexts.clear();
     return _systemTexts[(text, rtl, systemFontSize.round())] ??= TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamilyFallback: fallbackFontFamilies,
           fontSize: systemFontSize,
           height: 1,
           color: const ui.Color(0xFFFFFFFF),

@@ -37,6 +37,8 @@ list each, such as `[macos] [linux]`.
 - [mobile] The menu of a source in the Media Library is drawn like the main
   menu, and its heading shows the server's logo, name, kind, address, user and
   the reason it failed.
+- [all] Skins show text in more scripts and black-and-white emoji, from bundled
+  Noto fonts, when neither the skin nor the system has the character.
 - [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
   the song ticker and other text, in the skin's own text colors, instead of
   blanks.

@@ -12,6 +12,8 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  amped_fallback_fonts:
+    path: ../amped_fallback_fonts
   amped_logging:
     path: ../amped_logging
   amped_maki:
