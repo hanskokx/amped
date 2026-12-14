@@ -305,6 +305,7 @@ class AmpedShell extends ChangeNotifier
     trayHidden: () => tray.hidden,
     ownNotifier: () => _ownNotifier,
     skipTaskbar: () => _skipTaskbar,
+    nativeOf: _platform.nativeOf,
   );
 
   /// Which of the player's windows are open, and how each is opened.
@@ -411,6 +412,7 @@ class AmpedShell extends ChangeNotifier
     idleVideoSlot: () => modernVideo.inSlot && !player.videoPlaying,
     showOverVideo: () =>
         _scripts?.cancelsComponent(wasabiVisGuid, goingVisible: true),
+    nativeOf: _platform.nativeOf,
   );
 
   /// Where the video is shown when a modern skin takes it from its window.
