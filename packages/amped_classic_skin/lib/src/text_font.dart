@@ -1,6 +1,7 @@
 import "dart:typed_data";
 import "dart:ui" as ui;
 
+import "package:amped_fallback_fonts/amped_fallback_fonts.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
@@ -158,13 +159,15 @@ class TextFont {
 
   static final Map<String, TextPainter> _systemTexts = {};
 
-  /// [char] in the system's font as a white mask.
+  /// [char] in the system's font (the bundled fallback fonts for what it
+  /// lacks) as a white mask.
   static TextPainter _systemText(String char) {
     if (_systemTexts.length > 256) _systemTexts.clear();
     return _systemTexts[char] ??= TextPainter(
       text: TextSpan(
         text: char,
         style: const TextStyle(
+          fontFamilyFallback: fallbackFontFamilies,
           fontSize: 7,
           height: 1,
           color: ui.Color(0xFFFFFFFF),

@@ -1,0 +1,19 @@
+name: amped_font_builder
+description: >-
+  Fetches the fallback fonts the app bundles (see amped_fallback_fonts) at build
+  time, as a build_runner builder, and keeps their pins up to date.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  build: ^4.0.0
+  crypto: ^3.0.6
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0

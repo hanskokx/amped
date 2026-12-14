@@ -65,7 +65,10 @@ done
   assets and platform files.
 - The `*.mapper.dart` files next to the Bloc events and states are generated and
   not committed. Run `dart run build_runner build --workspace` after a checkout and after
-  changing an event, a state or another `@MappableClass`.
+  changing an event, a state or another `@MappableClass`. The same step fetches the
+  fallback fonts (about 5 MB, once) that `packages/amped_fallback_fonts/lib/fonts.json`
+  pins, so it needs a connection the first time. `dart run tool/update_emoji_font.dart`
+  moves the emoji pin to the latest upstream; a monthly workflow does that too.
 - Format with `dart format`, and use American English in the app, the docs and
   comments.
 

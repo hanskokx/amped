@@ -14,7 +14,9 @@ workspace:
   - packages/amped_classic_skin
   - packages/amped_core
   - packages/amped_downloads
+  - packages/amped_fallback_fonts
   - packages/amped_file_info
+  - packages/amped_font_builder
   - packages/amped_jellyfin
   - packages/amped_l10n
   - packages/amped_library
@@ -148,6 +150,8 @@ dependencies:
   workmanager: ^0.10.10
 
 dev_dependencies:
+  amped_font_builder:
+    path: packages/amped_font_builder
   amped_plex:
     path: packages/amped_plex
   arcane_analysis: ^1.0.5

@@ -1,0 +1,46 @@
+# GitHub's hosted macOS runners are sometimes all busy: a job waits about 15
+# minutes and is cancelled with "The job was not acquired by Runner of type
+# hosted", having run no step. This reruns such jobs, twice at most, so a
+# queue that was only busy does not leave a pull request without its iOS build.
+# A job that ran and failed is never rerun here, and neither is a run for a
+# commit the branch has moved past.
+name: Rerun unstarted jobs
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Rerun the jobs that never started
+        run: |
+          # Jobs that were cancelled without running a step.
+          unstarted=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+            --jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length')
+          if [ "$unstarted" -eq 0 ]; then
+            echo "No job was left unstarted."
+            exit 0
+          fi
+          # A newer commit has its own run; this one is stale.
+          head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha 2>/dev/null || echo "")
+          if [ -n "$head" ] && [ "$head" != "$SHA" ]; then
+            echo "The branch has moved on; leaving this run."
+            exit 0
+          fi
+          gh run rerun "$RUN" --repo "$REPO" --failed

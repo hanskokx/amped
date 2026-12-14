@@ -1,0 +1,35 @@
+builders:
+  fallback_fonts:
+    import: "package:amped_font_builder/builder.dart"
+    builder_factories: ["fallbackFonts"]
+    # The files of lib/fonts.json; a test keeps the two in step.
+    build_extensions:
+      "fonts.json":
+        - "fonts/NotoEmoji-OFL.txt"
+        - "fonts/NotoEmoji.ttf"
+        - "fonts/NotoSans-OFL.txt"
+        - "fonts/NotoSansArabic.ttf"
+        - "fonts/NotoSansArmenian.ttf"
+        - "fonts/NotoSansBengali.ttf"
+        - "fonts/NotoSansDevanagari.ttf"
+        - "fonts/NotoSansEthiopic.ttf"
+        - "fonts/NotoSansGeorgian.ttf"
+        - "fonts/NotoSansGothic.ttf"
+        - "fonts/NotoSansGujarati.ttf"
+        - "fonts/NotoSansGurmukhi.ttf"
+        - "fonts/NotoSansHebrew.ttf"
+        - "fonts/NotoSansKannada.ttf"
+        - "fonts/NotoSansKhmer.ttf"
+        - "fonts/NotoSansLao.ttf"
+        - "fonts/NotoSansMalayalam.ttf"
+        - "fonts/NotoSansMyanmar.ttf"
+        - "fonts/NotoSansOgham.ttf"
+        - "fonts/NotoSansRunic.ttf"
+        - "fonts/NotoSansSinhala.ttf"
+        - "fonts/NotoSansSymbols.ttf"
+        - "fonts/NotoSansSymbols2.ttf"
+        - "fonts/NotoSansTamil.ttf"
+        - "fonts/NotoSansTelugu.ttf"
+        - "fonts/NotoSansThai.ttf"
+    build_to: source
+    auto_apply: dependents
