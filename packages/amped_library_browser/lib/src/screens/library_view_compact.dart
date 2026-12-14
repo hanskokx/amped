@@ -15,9 +15,9 @@ import "package:material_ui/material_ui.dart"
         showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
-import "../widgets/offline_badge.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/description_text.dart";
+import "../widgets/offline_badge.dart";
 
 import "library_view.dart";
 import "library_view_chrome.dart";

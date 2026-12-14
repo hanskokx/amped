@@ -15,7 +15,6 @@ import "package:material_ui/material_ui.dart";
 import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
 import "../widgets/preferences_subpage_header.dart";
-import "../widgets/remove_source_button.dart";
 import "../widgets/source_cover.dart";
 import "../widgets/source_panel.dart";
 

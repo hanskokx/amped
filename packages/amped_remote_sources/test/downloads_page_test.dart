@@ -1,8 +1,8 @@
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 class _FakeDownloads extends ChangeNotifier implements DownloadService {
   _FakeDownloads(this._records);

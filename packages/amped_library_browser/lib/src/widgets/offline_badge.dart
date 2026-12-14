@@ -1,5 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 /// Which items of the library have an offline copy, for the rows to badge.
 /// Rows depend on it, so they redraw when [notifier] (the downloads) says
