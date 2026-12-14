@@ -1,12 +1,18 @@
+import "dart:async";
+
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "library_view.dart";
+import "library_view_add_tracks.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
 import "library_view_layouts.dart";
+import "library_view_touch.dart";
 import "library_view_tracks.dart";
 
 /// The tracks of a saved [playlist], in the frame of the source's view.
@@ -25,18 +31,58 @@ class PlaylistBody extends StatelessWidget {
     Duration(seconds: 15),
   ];
 
+  /// What is known of a track of a playlist that the library has no tags of:
+  /// a title of the form "Artist - Title" is told apart in the artist and the
+  /// title, to be shown on two lines.
+  static TrackTags _tagsOf(SavedPlaylistItem item) {
+    final title = item.title;
+    final split = title?.indexOf(" - ") ?? -1;
+    if (title == null || split <= 0) {
+      return TrackTags(
+        item.location,
+        title: title,
+        duration: item.duration,
+      );
+    }
+    return TrackTags(
+      item.location,
+      artist: title.substring(0, split),
+      title: title.substring(split + 3),
+      duration: item.duration,
+    );
+  }
+
+  /// The sources of the library whose tracks can be added to a playlist.
+  static List<LibrarySource> _pickable(LibraryView view) {
+    final sections = view.sections;
+    if (sections == null) {
+      return [
+        LibrarySource(
+          id: "library",
+          label: view.localizations.mlSourceLocal,
+          library: view.library,
+        ),
+      ];
+    }
+    return [
+      for (final section in sections)
+        for (final source in section.sources)
+          if (source.library != null &&
+              !source.podcast &&
+              !source.audiobooks &&
+              !source.movies &&
+              !source.shows)
+            source,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final view = host.view;
     final colors = view.colors;
     final tracks = [
       for (final item in playlist.items)
-        view.library.tagsOf(item.location) ??
-            TrackTags(
-              item.location,
-              title: item.title,
-              duration: item.duration,
-            ),
+        view.library.tagsOf(item.location) ?? _tagsOf(item),
     ];
     final paths = [
       for (final item in playlist.items) item.location,
@@ -106,31 +152,67 @@ class PlaylistBody extends StatelessWidget {
             ),
           ),
         ),
-        StatusRow(
-          localizations: view.localizations,
-          buttonBuilder: view.buttonBuilder,
-          colors: colors,
-          status: Text(
-            host.picks.selected.isEmpty
-                ? view.localizations.mlTrackCount(
-                    tracks.length,
-                  )
+        if (Touch.maybeOf(context) != null)
+          PlaylistTouchBar(
+            colors: colors,
+            localizations: view.localizations,
+            status: host.picks.selected.isEmpty
+                ? view.localizations.mlTrackCount(tracks.length)
                 : view.localizations.mlSelectedTrackCount(
                     host.picks.selected.length,
                   ),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
+            canRemove: host.picks.selected.isNotEmpty,
+            onEnqueue: target.isEmpty ? null : () => view.onEnqueue(target),
+            onPlay: target.isEmpty ? null : () => view.onPlay(target),
+            onAdd: () => unawaited(
+              AddTracksSheet.show(
+                context,
+                colors: colors,
+                localizations: view.localizations,
+                playlistName: playlist.name,
+                sources: _pickable(view),
+                inPlaylist: {for (final item in playlist.items) item.location},
+                onAdd: (paths) =>
+                    view.onAddPathsToPlaylist?.call(playlist.id, paths),
+                onAddQueue: view.onAddToPlaylist == null
+                    ? null
+                    : () => view.onAddToPlaylist!(playlist.id),
+              ),
+            ),
+            onRemove: () {
+              view.onRemoveFromPlaylist?.call(playlist.id, [
+                for (final (i, item) in playlist.items.indexed)
+                  if (host.picks.selected.contains(item.location)) i,
+              ]);
+              host.update(() => host.picks.selected = {});
+            },
+          )
+        else
+          StatusRow(
+            localizations: view.localizations,
+            buttonBuilder: view.buttonBuilder,
+            colors: colors,
+            status: Text(
+              host.picks.selected.isEmpty
+                  ? view.localizations.mlTrackCount(
+                      tracks.length,
+                    )
+                  : view.localizations.mlSelectedTrackCount(
+                      host.picks.selected.length,
+                    ),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+            playLabel: view.localizations.play,
+            addLabel: view.localizations.mlSavePlaylistButton,
+            onAdd: view.onSavePlaylist ?? () {},
+            enqueueLabel: view.localizations.mlEnqueue,
+            enabled: target.isNotEmpty,
+            selected: host.picks.selected.length,
+            onPlay: () => view.onPlay(target),
+            onEnqueue: () => view.onEnqueue(target),
           ),
-          playLabel: view.localizations.play,
-          addLabel: view.localizations.mlSavePlaylistButton,
-          onAdd: view.onSavePlaylist ?? () {},
-          enqueueLabel: view.localizations.mlEnqueue,
-          enabled: target.isNotEmpty,
-          selected: host.picks.selected.length,
-          onPlay: () => view.onPlay(target),
-          onEnqueue: () => view.onEnqueue(target),
-        ),
       ],
     );
     final panel = host.playlistsPanel;
@@ -141,10 +223,8 @@ class PlaylistBody extends StatelessWidget {
           ? host.paged(
               colors,
               [panel, content],
-              [
-                playlist.name,
-                view.localizations.mlTrackCount(tracks.length),
-              ],
+              [view.localizations.mlSectionPlaylists, playlist.name],
+              badges: [null, "${tracks.length}"],
             )
           // Wide: the playlists beside the tracks.
           : Row(
@@ -260,6 +340,31 @@ class StatsBody extends StatelessWidget {
                   itemBuilder: (context, i) {
                     final row = rows[i];
                     final location = row.location;
+                    if (Touch.maybeOf(context) != null) {
+                      final loader = view.coverLoader;
+                      return StatsTouchRow(
+                        colors: colors,
+                        rank: i + 1,
+                        label: row.label,
+                        plays: texts.mlStatsPlays(row.plays),
+                        selected:
+                            location != null &&
+                            host.picks.selected.contains(location),
+                        load: location == null || loader == null
+                            ? null
+                            : () async {
+                                final bytes = await loader(location);
+                                return bytes == null
+                                    ? null
+                                    : MemoryImage(bytes);
+                              },
+                        onTap: () => host.update(
+                          () => host.picks.selected = location == null
+                              ? {}
+                              : {location},
+                        ),
+                      );
+                    }
                     return BrowserItem(
                       colors: colors,
                       row: BrowserRow(
@@ -301,6 +406,184 @@ class StatsBody extends StatelessWidget {
           selected: host.picks.selected.length,
           onPlay: () => view.onPlay(target),
           onEnqueue: () => view.onEnqueue(target),
+        ),
+      ],
+    );
+  }
+}
+
+/// A row of a play statistics list on a phone: the album's artwork, the
+/// track's title over the artist, in styles of their own, and the plays at
+/// the end.
+class StatsTouchRow extends StatelessWidget {
+  const StatsTouchRow({
+    super.key,
+    required this.colors,
+    required this.rank,
+    required this.label,
+    required this.plays,
+    required this.selected,
+    required this.load,
+    required this.onTap,
+  });
+
+  final PlEditConfig colors;
+  final int rank;
+
+  /// "Artist - Title" for a song or video; the name of a podcast.
+  final String label;
+  final String plays;
+  final bool selected;
+  final Future<ImageProvider?> Function()? load;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = label.indexOf(" - ");
+    final title = split < 0 ? label : label.substring(split + 3);
+    final artist = split < 0 ? null : label.substring(0, split);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ColoredBox(
+        color: selected ? colors.selectedBg : const Color(0x00000000),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: Text(
+                  "$rank",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.normal.withAlpha(160),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              RowCover(
+                key: ValueKey("stats-cover:$rank:$label"),
+                colors: colors,
+                icon: Icons.music_note,
+                load: load,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected ? colors.current : colors.normal,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (artist != null)
+                      Text(
+                        artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.normal.withAlpha(170),
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                plays,
+                maxLines: 1,
+                style: TextStyle(
+                  color: colors.normal.withAlpha(170),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom of a saved playlist's tracks on a phone or tablet: how many
+/// there are on a line of its own, and under it the buttons that enqueue or
+/// play the playlist (or the tracks selected), add the player's playlist or
+/// tracks of the library to it, and take the selected tracks out.
+class PlaylistTouchBar extends StatelessWidget {
+  const PlaylistTouchBar({
+    super.key,
+    required this.colors,
+    required this.localizations,
+    required this.status,
+    required this.canRemove,
+    required this.onAdd,
+    required this.onRemove,
+    required this.onEnqueue,
+    required this.onPlay,
+  });
+
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+  final String status;
+  final bool canRemove;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  /// Null with nothing to enqueue or play.
+  final VoidCallback? onEnqueue;
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback? onTap,
+    ) => OutlinedIconButton(
+      key: ValueKey(key),
+      colors: colors,
+      icon: icon,
+      label: label,
+      onTap: onTap,
+    );
+    return ActionBar(
+      colors: colors,
+      status: Text(
+        status,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: colors.normal),
+      ),
+      buttons: [
+        button(
+          "playlists-enqueue",
+          Icons.playlist_add,
+          localizations.mlEnqueue,
+          onEnqueue,
+        ),
+        button("playlists-play", Icons.play_arrow, localizations.play, onPlay),
+        button(
+          "playlist-add",
+          Icons.add,
+          localizations.mlPlaylistAddShort,
+          onAdd,
+        ),
+        button(
+          "playlist-remove",
+          Icons.remove_circle_outline,
+          localizations.mlPlaylistRemoveShort,
+          canRemove ? onRemove : null,
         ),
       ],
     );

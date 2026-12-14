@@ -161,7 +161,12 @@ abstract interface class LayoutHost {
     required bool movies,
     required bool shows,
   });
-  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels);
+  Widget paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  });
 
   /// The heading of a panel that shows what is [picked], or [all].
   String pickedOr(Set<String> picked, String all);
@@ -201,6 +206,7 @@ class DrillLayout extends StatelessWidget {
         host.view.settings.parseCollaborators;
     final splitAmpersands =
         parseCollaborators && host.view.settings.splitAmpersands;
+    final covers = kit.covers;
     return host.coverColumns(
       [
         drillPane("artists", [
@@ -222,6 +228,7 @@ class DrillLayout extends StatelessWidget {
                 host.picks.pickArtist(name, drillArtists);
                 host.nextBrowsePage();
               },
+              leading: covers?.artist(name),
               onSecondaryTap: () {
                 if (!host.picks.artists.contains(name)) {
                   host.picks.pickArtist(
@@ -265,6 +272,7 @@ class DrillLayout extends StatelessWidget {
                   );
                   host.nextBrowsePage();
                 },
+                leading: covers?.album(title),
                 onSecondaryTap: () {
                   if (!host.picks.albums.contains(
                     title,

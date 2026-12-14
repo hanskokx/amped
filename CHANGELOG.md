@@ -16,6 +16,34 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] The Playlists page of the Media Library keeps New, Save queue
+  and Import as labeled buttons under the list of playlists. Enqueue and
+  Play moved to the tracks of the picked playlist, in one row with Add
+  tracks and Remove, under a line of their own for the track count, so
+  picking a playlist no longer sends you back to the list to play it.
+- [mobile] The buttons under the Media Library's lists (Select, Enqueue All,
+  Play All, and a playlist's Add tracks and Remove) are outlined with an icon
+  and a name, as the playlist actions are, and sit to the left on one line
+  that scrolls sideways when they do not fit, instead of being squeezed.
+- [desktop] The star ratings in the Media Library's track list shrink to fit
+  their column instead of being cut off at the right at a large text size.
+- [all] A source that is being contacted says "Connecting..." in the Media
+  Library instead of showing an empty list, and saving a source that had
+  failed (a new password or address) reads it again at once. Before, it
+  stayed empty, with no status, until the library was left and opened again.
+  The status and any error are centered in the whole pane, and a source that
+  failed for any reason but a refused login is tried again every 15 seconds.
+- [mobile] The Media Library fits a small window: the artists and albums
+  panes stay side by side over the tracks, each a few rows tall, and in a short window the status and its buttons share one
+  line. With Show album artwork in lists on, the artists pane shows an image
+  before each artist and the albums pane a cover before each album.
+- [mobile] A saved playlist's tracks show the title with the artist under it,
+  and have Add (the player's playlist) and Remove (the selected tracks)
+  buttons in place of Enqueue All and Play All, which are on the list of
+  playlists. Save is called Save queue, and says why when there is nothing to
+  save. A rating shows above the length of a track. Add tracks opens a picker
+  of the library's tracks (with search and sources) to tick and add, or the
+  player's queue.
 - [all] Songs and podcast episodes from remote sources can be downloaded for
   offline listening, one at a time or several at once, from the Media Library
   menu (right-click or long press). Downloaded items show a mark and play from
@@ -95,6 +123,24 @@ list each, such as `[macos] [linux]`.
   and titles, so The xx sorts under X. With **Show articles at the end** on,
   artist, album and title names are listed as "XX, The" in the panels, track
   lists and covers.
+- [mobile] The Media Library's status text has a line of its own above the
+  buttons, which no longer crowd it out on a narrow screen.
+- [all] In the Media Library, panes that sit side by side (artists and albums,
+  authors and series) are stacked on a narrow screen.
+- [mobile] **All**, while selecting on the page of artists or albums, selects
+  every artist or album.
+- [mobile] With several tracks selected, the Details sheet pages through them,
+  one after another, and the selection bar counts the artists or albums
+  picked on their pages, not only tracks.
+- [mobile] The Media Library's artist and album panes leave out their last
+  count (tracks) on a touch screen, which stopped the text from overflowing.
+- [mobile] Long-pressing an album shows its cover, title and artist at the top of
+  the menu; the menus of the Media Library have icons.
+- [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.
+- [mobile] The Media Library's lists can show album and audiobook artwork before
+  each row; turn it on in the Media Library preferences.
+- [mobile] The most played lists show the artwork, with the track and artist on
+  separate lines.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

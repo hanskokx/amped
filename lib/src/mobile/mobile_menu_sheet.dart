@@ -65,6 +65,9 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 /// ticked at its end; without, the tick leads. The entries whose labels are in
 /// [pages] open a page, and end in a chevron, as a submenu's do.
 ///
+/// A [header] stands in the place of the [title], for a menu of something
+/// with a picture, as an album.
+///
 /// An entry with a widget in [previews] ends in it, as a picture of what it
 /// picks.
 Future<void> showTouchMenu(
@@ -81,6 +84,7 @@ Future<void> showTouchMenu(
   TouchMenuContent Function()? latest,
   ({Color background, Color text})? colors,
   String? title,
+  Widget? header,
 }) async {
   final closed = folded ?? <String>{};
   final chosen = await showModalBottomSheet<NativeMenuItem>(
@@ -95,8 +99,13 @@ Future<void> showTouchMenu(
         mainAxisSize: MainAxisSize.min,
         children: [
           _DragHandle(color: colors?.text),
-          // What the menu is of, where that isn't plain.
-          if (title != null)
+          // What the menu is of, where a line of text doesn't say it.
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: header,
+            )
+          else if (title != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Align(

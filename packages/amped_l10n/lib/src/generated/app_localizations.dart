@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -1918,7 +1918,7 @@ abstract class AppLocalizations {
   /// Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
+  /// **'Save queue'**
   String get mlSavePlaylistShort;
 
   /// Short label of the button under the saved playlists on a phone or tablet that reads playlist files into new saved playlists.
@@ -2160,6 +2160,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again'**
   String get mlSourceSignInAgain;
+
+  /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get mlSourceConnecting;
 
   /// Message in the Media Library's track pane when the selected source has no tracks to list.
   ///
@@ -4560,6 +4566,12 @@ abstract class AppLocalizations {
   /// **'Remove {name}? Its saved sign-in is forgotten.'**
   String libraryRemoveConfirm(String name);
 
+  /// Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the feed {name}? Its episodes are no longer listed.'**
+  String libraryRemoveFeedConfirm(String name);
+
   /// Preferences > Remote sources: button that returns to the previous view.
   ///
   /// In en, this message translates to:
@@ -5160,6 +5172,78 @@ abstract class AppLocalizations {
   /// **'{count} selected'**
   String mlTouchSelectedCount(int count);
 
+  /// Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {count}'**
+  String mlDetailsPage(int index, int count);
+
+  /// Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tracks'**
+  String get mlPlaylistAddShort;
+
+  /// Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mlPlaylistRemoveShort;
+
+  /// Phone and tablet app: what a saved playlist without tracks says in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.'**
+  String get mlPlaylistEmptyHint;
+
+  /// Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to save: the player\'s playlist is empty. Enqueue some tracks first.'**
+  String get mobileSaveQueueEmpty;
+
+  /// Phone and tablet app: message when adding the player's playlist to a saved playlist and it has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.'**
+  String get mobileAddQueueEmpty;
+
+  /// Phone and tablet app: heading of the sheet that picks tracks to add to a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {name}'**
+  String mlPlaylistPickTitle(String name);
+
+  /// Phone and tablet app: button of the track picker that adds the tracks picked; with none picked it only says Add and does nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Add} =1{Add 1 track} other{Add {count} tracks}}'**
+  String mlPlaylistPickAdd(int count);
+
+  /// Phone and tablet app: button of the track picker that adds the player's playlist to the saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'From the player\'s queue'**
+  String get mlPlaylistPickQueue;
+
+  /// Phone and tablet app: marks a track in the picker that the saved playlist has already.
+  ///
+  /// In en, this message translates to:
+  /// **'In playlist'**
+  String get mlPlaylistPickInPlaylist;
+
+  /// Phone and tablet app: button of the track picker that picks every track the search shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick shown'**
+  String get mlPlaylistPickShown;
+
+  /// Phone and tablet app: what the track picker says when the library has no track that matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracks to pick from.'**
+  String get mlPlaylistPickNone;
+
   /// Phone app: Media Library button that ends selecting several rows.
   ///
   /// In en, this message translates to:
@@ -5381,6 +5465,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
+
+  /// Switch: show each track's album artwork before its row in the music lists of the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Show album artwork in lists'**
+  String get mediaLibraryPrefsAlbumArtwork;
+
+  /// Subtitle of the switch that shows album artwork in the Media Library's music lists.
+  ///
+  /// In en, this message translates to:
+  /// **'A small picture before each track'**
+  String get mediaLibraryPrefsAlbumArtworkHint;
+
+  /// Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Show book artwork in lists'**
+  String get mediaLibraryPrefsBookArtwork;
+
+  /// Subtitle of the switch that shows book artwork in the Media Library's audiobook lists.
+  ///
+  /// In en, this message translates to:
+  /// **'A small picture before each part of a book'**
+  String get mediaLibraryPrefsBookArtworkHint;
 
   /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.
   ///

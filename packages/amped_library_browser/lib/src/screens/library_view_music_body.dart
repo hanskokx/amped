@@ -1,10 +1,11 @@
 import "dart:math";
 
+import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "../widgets/cover_grid.dart";
-
 import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
@@ -222,6 +223,94 @@ class MusicRows {
   }
 }
 
+/// The pictures before the rows of the artists and albums panes: an artist's
+/// image (from the URL its tracks carry) and an album's cover (from its first
+/// track).
+class PaneCovers {
+  const PaneCovers._(this._host, this._artists, this._albums);
+
+  final LayoutHost _host;
+  final Map<String, TrackTags> _artists;
+  final Map<String, TrackTags> _albums;
+
+  /// The pictures for [rows], or null where they are not shown: on a desktop,
+  /// for videos, and when the settings leave artwork out of the lists.
+  static PaneCovers? of(LayoutHost host, MusicRows rows) {
+    final view = host.view;
+    if (!view.touch ||
+        !view.settings.albumArtwork ||
+        rows.video ||
+        rows.isMovies) {
+      return null;
+    }
+    final artists = <String, TrackTags>{};
+    final albums = <String, TrackTags>{};
+    for (final track in rows.everything) {
+      if (track.artist case final artist?) {
+        final known = artists[artist];
+        if (known == null ||
+            (known.artistImageUrl == null && track.artistImageUrl != null)) {
+          artists[artist] = track;
+        }
+      }
+      if (track.album case final album?) albums.putIfAbsent(album, () => track);
+    }
+    return PaneCovers._(host, artists, albums);
+  }
+
+  /// The image of the artist [name].
+  Widget? artist(String name) {
+    final url = _artists[name]?.artistImageUrl;
+    final view = _host.view;
+    return PaneCover(
+      key: ValueKey("pane-cover:artist:$name"),
+      colors: view.colors,
+      icon: Icons.person,
+      load: url == null ? null : () async => view.coverProvider(url),
+    );
+  }
+
+  /// The cover of the album [title].
+  Widget? album(String title) {
+    final track = _albums[title];
+    final view = _host.view;
+    final loader = view.coverLoader;
+    return PaneCover(
+      key: ValueKey("pane-cover:album:$title"),
+      colors: view.colors,
+      icon: Icons.album,
+      load: track == null || loader == null
+          ? null
+          : () async {
+              final bytes = await loader(track.path);
+              return bytes == null ? null : MemoryImage(bytes);
+            },
+    );
+  }
+}
+
+/// A picture before a row of a pane, as tall as the row leaves room for.
+class PaneCover extends StatelessWidget {
+  const PaneCover({
+    required this.colors,
+    required this.icon,
+    required this.load,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final Future<ImageProvider?> Function()? load;
+
+  @override
+  Widget build(BuildContext context) => RowCover(
+    colors: colors,
+    icon: icon,
+    load: load,
+    size: rowHeightOf(context) - 8,
+  );
+}
+
 /// What the layouts of the music, movie and show panes are made of: the
 /// room they have, the tracks pane and the lists the drill-down and the browser
 /// show.
@@ -239,7 +328,12 @@ class PaneKit {
     required this.drillArtists,
     required this.drillAlbums,
     required this.drillHasAlbums,
+    this.covers,
   });
+
+  /// The pictures before the rows of the artists and albums, or null for
+  /// none.
+  final PaneCovers? covers;
 
   final MusicRows rows;
   final BoxConstraints constraints;
@@ -549,6 +643,29 @@ class MusicTrackTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = host.view;
     final colors = view.colors;
+    final video = rows.video;
+    final loader = view.coverLoader;
+    final table = _table(context);
+    // A picture before each row, where the settings ask for one.
+    return view.settings.albumArtwork && loader != null && !video
+        ? RowCovers(
+            cover: (track) => RowCover(
+              key: ValueKey("row-cover:${track.path}"),
+              colors: colors,
+              icon: Icons.album,
+              load: () async {
+                final bytes = await loader(track.path);
+                return bytes == null ? null : MemoryImage(bytes);
+              },
+            ),
+            child: table,
+          )
+        : table;
+  }
+
+  Widget _table(BuildContext context) {
+    final view = host.view;
+    final colors = view.colors;
     final library = rows.library;
     final source = rows.source;
     final isMovies = rows.isMovies;
@@ -719,7 +836,8 @@ class MusicPanes extends StatelessWidget {
             colors: colors,
             child: plainContent,
           );
-          final splitPanels = _splitPanels(rows, constraints);
+          final covers = PaneCovers.of(host, rows);
+          final splitPanels = _splitPanels(rows, constraints, covers);
           // The panels the arrow keys move between.
           // The drill-down's panels: the artists, the albums
           // of those picked (when there is more than one to
@@ -792,6 +910,10 @@ class MusicPanes extends StatelessWidget {
                       "albumCovers",
                       "tracks",
                     ],
+          };
+          host.panels.items = {
+            for (final panel in splitPanels ?? const <PanelSpec>[])
+              panel.id: [for (final row in panel.rows) row.name],
           };
           host.panels.rows = {
             for (final panel in splitPanels ?? const <PanelSpec>[])
@@ -892,6 +1014,7 @@ class MusicPanes extends StatelessWidget {
             String id,
             List<BrowserRow> rows,
           ) {
+            host.panels.items[id] = [for (final row in rows) row.text];
             host.panels.rows[id] = [
               for (final row in rows)
                 (
@@ -931,6 +1054,7 @@ class MusicPanes extends StatelessWidget {
             drillArtists: drillArtists,
             drillAlbums: drillAlbums,
             drillHasAlbums: drillHasAlbums,
+            covers: covers,
           );
           final Widget row = switch (layout) {
             MusicLayout.tracks => content,
@@ -957,6 +1081,7 @@ class MusicPanes extends StatelessWidget {
   List<PanelSpec>? _splitPanels(
     MusicRows rows,
     BoxConstraints constraints,
+    PaneCovers? covers,
   ) {
     final view = host.view;
     final source = rows.source;
@@ -1040,6 +1165,8 @@ class MusicPanes extends StatelessWidget {
             showDates: video && host.viewSettings.videoSort != VideoSort.name
                 ? dates
                 : null,
+            artistCover: covers?.artist,
+            albumCover: covers?.album,
           )
         : null;
   }
@@ -1060,6 +1187,7 @@ class MusicPanes extends StatelessWidget {
         ? null
         : _musicDetails(tracks);
     if (details == null) return row;
+    final pages = _selectedDetails(tracks);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1067,6 +1195,8 @@ class MusicPanes extends StatelessWidget {
         DetailsPanel(
           key: ValueKey(details.cover?.key),
           details: details,
+          pages: pages,
+          page: pages.length - 1,
           onSeek: null,
           colors: colors,
           label: view.localizations.mlDetails,
@@ -1099,6 +1229,34 @@ class MusicPanes extends StatelessWidget {
         "${(track.sampleRate! / 1000).toStringAsFixed(1)} kHz",
     ];
     return facts.isEmpty ? null : facts.join("  ·  ");
+  }
+
+  /// What the details say of each track selected, in the order they were
+  /// picked; empty unless there are several.
+  List<Details> _selectedDetails(List<TrackTags> tracks) {
+    if (host.picks.selected.length < 2) return const [];
+    final byPath = {for (final t in tracks) t.path: t};
+    final view = host.view;
+    final loader = view.coverLoader;
+    return [
+      for (final path in host.picks.selected)
+        if (byPath[path] case final track?)
+          Details(
+            title: track.title ?? TrackItem.label(track),
+            meta: [
+              ?track.artist,
+              ?track.album,
+              if (track.duration != null) TrackItem.time(track.duration),
+            ].join("  ·  "),
+            text: track.description ?? _facts(track),
+            cover: loader == null
+                ? null
+                : Cover(track.path, () async {
+                    final bytes = await loader(track.path);
+                    return bytes == null ? null : MemoryImage(bytes);
+                  }),
+          ),
+    ];
   }
 
   /// What the details panel says under the music: the track selected, else
