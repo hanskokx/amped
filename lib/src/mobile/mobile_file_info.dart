@@ -10,6 +10,7 @@ import "package:amped_tags/amped_tags.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../common/item_info.dart";
 import "device_music.dart";
 import "mobile_shell.dart";
 
@@ -59,6 +60,7 @@ class MobileFileInfoPage extends StatelessWidget {
           exportImage: null,
           onClose: ({required ok}) => Navigator.of(context).pop(ok),
           lookup: lookUpTags,
+          source: ItemInfo.sourceLabel(path, text, shell.sources),
         ),
       ),
     );
@@ -133,6 +135,7 @@ class MobileTrackDetails extends StatefulWidget {
     required this.entry,
     required this.localizations,
     required this.readCover,
+    this.info,
     this.position = 1,
     this.total = 1,
     super.key,
@@ -145,6 +148,9 @@ class MobileTrackDetails extends StatefulWidget {
   final Future<Uint8List?> Function(String location) readCover;
   final int position;
   final int total;
+
+  /// Where the entry comes from, and the server's address.
+  final ItemInfo? info;
 
   @override
   State<MobileTrackDetails> createState() => _MobileTrackDetailsState();
@@ -173,6 +179,8 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
       (text.tagArtist, entry.artist),
       (text.tagAlbum, entry.album),
       (text.mlColumnLength, length == null ? null : _clock(length)),
+      (text.fileInfoSource, widget.info?.source),
+      (text.itemInfoServer, widget.info?.server),
       // A source's own address says nothing to a person.
       (text.fileInfoAddress, entry.isSource ? null : entry.location),
     ];

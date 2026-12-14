@@ -232,4 +232,132 @@ void main() {
       expect(library.tracks, hasLength(100));
     },
   );
+
+  Future<MediaLibrary> libraryOf(List<TrackTags> tags) async {
+    final folder = Directory("${dir.path}/grouping")..createSync();
+    final byPath = <String, TrackTags>{};
+    for (final tag in tags) {
+      final path = "${folder.path}/${tag.path.split("/").last}";
+      File(path).writeAsStringSync("x");
+      byPath[path] = TrackTags(
+        path,
+        artist: tag.artist,
+        album: tag.album,
+        title: tag.title,
+      );
+    }
+    final library = MediaLibrary(
+      readTags: (files) async => [for (final f in files) byPath[f]],
+    );
+    await library.add([folder.path]);
+    return library;
+  }
+
+  List<TrackTags> tracksBy(String artist, int count, {String album = "A"}) => [
+    for (var i = 0; i < count; i++)
+      TrackTags(
+        "${dir.path}/a/$artist-$album-$i.mp3",
+        artist: artist,
+        album: album,
+        title: "t$i",
+      ),
+  ];
+
+  group("artists that differ only by capitalization", () {
+    test(
+      "are one artist, labeled by the spelling with the most tracks",
+      () async {
+        final library = await libraryOf([
+          ...tracksBy("The xx", 2),
+          ...tracksBy("The XX", 3, album: "B"),
+        ]);
+        expect(library.artists, ["The XX"]);
+        expect(library.artistLabel("the xx"), "The XX");
+        expect(library.artistsMatching("xx"), ["The XX"]);
+        expect(library.search(artist: "The XX"), hasLength(5));
+        expect(library.search(artist: "The xx"), hasLength(5));
+        expect(library.albums(artist: "The XX"), ["A", "B"]);
+      },
+    );
+
+    test("a tie goes to the spelling that sorts first", () async {
+      final library = await libraryOf([
+        ...tracksBy("The xx", 2),
+        ...tracksBy("The XX", 2, album: "B"),
+      ]);
+      expect(library.artists, ["The XX"]);
+    });
+
+    test("count after splitting collaborators", () async {
+      final library = await libraryOf([
+        ...tracksBy("Lead feat. DJ Foo", 1),
+        ...tracksBy("dj foo", 3, album: "B"),
+        ...tracksBy("DJ Foo", 1, album: "C"),
+      ]);
+      expect(
+        library.artistsFor(parseCollaborators: true),
+        ["dj foo", "Lead"],
+      );
+      expect(
+        MediaLibrary.trackIsBy(
+              library.tracks.first,
+              "LEAD",
+              parseCollaborators: true,
+            ) ||
+            MediaLibrary.trackIsBy(
+              library.tracks.last,
+              "LEAD",
+              parseCollaborators: true,
+            ),
+        isTrue,
+      );
+    });
+  });
+
+  group("ignoring leading articles when sorting", () {
+    test("sortKey skips an article but not a name that is one", () {
+      const articles = ["the", "a", "an"];
+      expect(MediaLibrary.sortKey("The xx", articles), "xx");
+      expect(MediaLibrary.sortKey("A Tribe", articles), "tribe");
+      expect(MediaLibrary.sortKey("Theory", articles), "theory");
+      expect(MediaLibrary.sortKey("The", articles), "the");
+      expect(MediaLibrary.sortKey("The xx"), "the xx");
+    });
+
+    test("displayName moves the article to the end", () {
+      const articles = ["the", "a", "an"];
+      expect(MediaLibrary.displayName("The XX", articles), "XX, The");
+      expect(MediaLibrary.displayName("the xx", articles), "xx, the");
+      expect(
+        MediaLibrary.displayName("A Tribe Called Quest", articles),
+        "Tribe Called Quest, A",
+      );
+      expect(MediaLibrary.displayName("Theory", articles), "Theory");
+      expect(MediaLibrary.displayName("The", articles), "The");
+      expect(MediaLibrary.displayName("The XX", const []), "The XX");
+    });
+
+    test("sorts artists and tracks by the name without the article", () async {
+      final library = await libraryOf([
+        ...tracksBy("The Apple", 1),
+        ...tracksBy("Mango", 1, album: "B"),
+        ...tracksBy("Zebra", 1, album: "C"),
+      ]);
+      expect(library.artists, ["Mango", "The Apple", "Zebra"]);
+      expect(library.tracks.map((t) => t.artist), [
+        "Mango",
+        "The Apple",
+        "Zebra",
+      ]);
+      library.sortArticles = ["The", "A", "An"];
+      expect(library.artists, ["The Apple", "Mango", "Zebra"]);
+      expect(library.tracks.map((t) => t.artist), [
+        "The Apple",
+        "Mango",
+        "Zebra",
+      ]);
+      // The names themselves are unchanged.
+      expect(library.tracks.first.artist, "The Apple");
+    });
+  });
 }

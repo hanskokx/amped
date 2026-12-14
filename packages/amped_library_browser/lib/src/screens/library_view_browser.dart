@@ -97,6 +97,8 @@ class SourceTree extends StatelessWidget {
   }
 }
 
+String _same(String name) => name;
+
 /// The artists, each followed by its albums when picked.
 class BrowserList extends StatelessWidget {
   const BrowserList({
@@ -118,6 +120,7 @@ class BrowserList extends StatelessWidget {
     required this.onAlbum,
     required this.onArtistMenu,
     required this.onAlbumMenu,
+    this.display = _same,
   });
 
   final ScrollController controller;
@@ -132,6 +135,9 @@ class BrowserList extends StatelessWidget {
   final String query;
   final bool parseCollaborators;
   final bool splitAmpersands;
+
+  /// How artist and album names are shown.
+  final String Function(String name) display;
   final Set<String> artists;
   final Set<String> albums;
   final VoidCallback onAll;
@@ -178,7 +184,7 @@ class BrowserList extends StatelessWidget {
       BrowserRow(allArtists, 0, artists.isEmpty && albums.isEmpty, onAll),
       for (final name in names) ...[
         BrowserRow(
-          name,
+          display(name),
           0,
           artists.contains(name),
           () => onArtist(name, names),
@@ -196,7 +202,7 @@ class BrowserList extends StatelessWidget {
             splitAmpersands: splitAmpersands,
           ))
             BrowserRow(
-              title,
+              display(title),
               1,
               albums.contains(title),
               () => onAlbum(name, title, listed),
@@ -213,7 +219,7 @@ class BrowserList extends StatelessWidget {
           splitAmpersands: splitAmpersands,
         ))
           BrowserRow(
-            title,
+            display(title),
             1,
             albums.contains(title),
             () => onAlbum(null, title, listed),

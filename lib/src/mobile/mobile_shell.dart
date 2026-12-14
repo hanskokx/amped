@@ -648,6 +648,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     showPreferences: showPreferences,
     showAbout: showAbout,
     showFileInfo: showSelectedFileInfo,
+    showItemInfo: showItemInfo,
+    replayGuide: replayGuide,
   );
 
   /// What [menu] holds on a phone.
@@ -655,6 +657,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The pages and sheets about the playing music.
   late final MobileSheets sheets = MobileSheets(
+    sources: sources,
     player: player,
     localizations: localizations,
     navigator: () => navigatorKey.currentState,
@@ -669,6 +672,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       total: total,
     ),
   );
+
+  /// What is known of the items at [locations]: where they come from, and
+  /// their tags.
+  Future<void> showItemInfo(List<String> locations) =>
+      sheets.showItemInfo(locations);
 
   /// File info of the picked tracks, or of the current one with none picked.
   Future<void> showSelectedFileInfo() => sheets.showSelectedFileInfo();

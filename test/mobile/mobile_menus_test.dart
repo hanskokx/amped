@@ -64,6 +64,8 @@ void main() {
       showPreferences: () => shown.add("preferences"),
       showAbout: () => shown.add("about"),
       showFileInfo: () async => shown.add("file info"),
+      showItemInfo: (locations) async => shown.add("item info $locations"),
+      replayGuide: () => shown.add("guide"),
     );
   });
 
@@ -95,6 +97,29 @@ void main() {
     expect(item(track, text.removeItems).onSelected, isNull);
     expect(item(track, text.cropFiles).onSelected, isNull);
   });
+
+  test("the main menu ends with the feature guide above About", () {
+    final main = menus.items(ClassicMenu.main);
+
+    expect(main.last.label, text.aboutAmpedTitle);
+    final guide = main[main.length - 2];
+    expect(guide.label, text.mobileShowFeatureGuide);
+    guide.onSelected!();
+    expect(shown, ["guide"]);
+  });
+
+  test(
+    "the track menu offers item information for the picked tracks",
+    () async {
+      await player.playlist.add(["http://a.example/a", "http://a.example/b"]);
+      player.playlist.select({1, 0});
+
+      final info = item(menus.trackMenu(), text.viewItemInfo(2));
+      info.onSelected!();
+
+      expect(shown, ["item info [http://a.example/a, http://a.example/b]"]);
+    },
+  );
 
   test("rebuilding the titles of an empty playlist says it is empty", () {
     menus.rebuildTitles();

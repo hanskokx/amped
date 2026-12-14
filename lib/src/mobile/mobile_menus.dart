@@ -29,6 +29,8 @@ class MobileMenus {
     required this._showPreferences,
     required this._showAbout,
     required this._showFileInfo,
+    required this._showItemInfo,
+    required this._replayGuide,
   });
 
   final PlayerState player;
@@ -46,6 +48,12 @@ class MobileMenus {
 
   /// Shows the file info of the picked tracks.
   final Future<void> Function() _showFileInfo;
+
+  /// Shows what is known of the items at some locations.
+  final Future<void> Function(List<String> locations) _showItemInfo;
+
+  /// Shows the first-run feature guide again.
+  final VoidCallback _replayGuide;
 
   /// What [menu] holds on a phone.
   List<NativeMenuItem> items(ClassicMenu menu) {
@@ -148,6 +156,10 @@ class MobileMenus {
       NativeMenuItem(label: text.skins, onSelected: _showSkins),
       NativeMenuItem(label: text.preferences, onSelected: _showPreferences),
       const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: text.mobileShowFeatureGuide,
+        onSelected: _replayGuide,
+      ),
       NativeMenuItem(label: text.aboutAmpedTitle, onSelected: _showAbout),
     ];
   }
@@ -170,6 +182,17 @@ class MobileMenus {
       NativeMenuItem(
         label: localizations.cropFiles,
         onSelected: any ? playlist.crop : null,
+      ),
+      NativeMenuItem(
+        label: localizations.viewItemInfo(selected.length),
+        onSelected: any
+            ? () => unawaited(
+                _showItemInfo([
+                  for (final index in selected.toList()..sort())
+                    playlist.entries[index].location,
+                ]),
+              )
+            : null,
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(label: localizations.rateItems, children: _rate()),
@@ -211,6 +234,7 @@ class MobileMenus {
     localizations.skins: Icons.palette,
     localizations.preferences: Icons.settings,
     localizations.aboutAmpedTitle: Icons.info_outline,
+    localizations.mobileShowFeatureGuide: Icons.tour_outlined,
   };
 
   /// The sort list's icons, by label.

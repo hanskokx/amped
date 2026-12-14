@@ -1,11 +1,13 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../common/item_info.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "eq_preview.dart";
@@ -25,7 +27,11 @@ class MobileSheets {
     required this._showMessage,
     required this._readCover,
     required this._filePage,
+    this.sources,
   });
+
+  /// Where the items come from; without them, only files and streams are told apart.
+  final LibrarySourceManager? sources;
 
   final PlayerState player;
   final AppLocalizations localizations;
@@ -75,6 +81,12 @@ class MobileSheets {
                   entry: entry,
                   localizations: localizations,
                   readCover: _readCover,
+                  info: ItemInfo.of(
+                    entry.location,
+                    text: localizations,
+                    sources: sources,
+                    entry: entry,
+                  ),
                   position: position,
                   total: entries.length,
                 )
@@ -83,6 +95,37 @@ class MobileSheets {
       );
       if (ok != true) return;
     }
+  }
+
+  /// What is known of the items at [locations], on one page: for tracks of a
+  /// server and podcast episodes, which are no files to open File Info on.
+  Future<void> showItemInfo(List<String> locations) async {
+    final navigator = _navigator();
+    if (navigator == null || locations.isEmpty) return;
+    final entries = {
+      for (final entry in player.playlist.entries) entry.location: entry,
+    };
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(localizations.itemInfoTitle)),
+          body: SafeArea(
+            top: false,
+            child: ItemInfoList(
+              items: [
+                for (final location in locations)
+                  ItemInfo.of(
+                    location,
+                    text: localizations,
+                    sources: sources,
+                    entry: entries[location],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> showEqPresets() async {

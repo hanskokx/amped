@@ -29,6 +29,8 @@ class TimePart extends DescriptionPart {
 
 /// Splits [text] into plain text, links and times.
 ///
+/// An email address is a link too, to `mailto:`.
+///
 /// Links are written with `https://` or `http://`, or bare (`plus.npr.org`,
 /// `example.com/show`) when they end in a well-known top-level domain; the
 /// punctuation after one belongs to the sentence. Times are `12:34` or
@@ -60,6 +62,15 @@ List<DescriptionPart> parseDescription(String text, {Duration? length}) {
     );
     if (uri == null || !uri.hasAuthority || !uri.host.contains(".")) continue;
     matches.add((start: match.start, end: end, part: LinkPart(found, uri)));
+  }
+
+  for (final match in _emails.allMatches(text)) {
+    final address = match.group(0)!;
+    matches.add((
+      start: match.start,
+      end: match.end,
+      part: LinkPart(address, Uri(scheme: "mailto", path: address)),
+    ));
   }
 
   for (final match in _times.allMatches(text)) {
@@ -126,6 +137,12 @@ final RegExp _links = RegExp(
   r"""(?<![@\w./-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:"""
   "$_topLevels"
   r""")\b(?![@\w-])(?:/[^\s<>"]*)?""",
+  caseSensitive: false,
+);
+
+/// An email address: a name, `@`, and a domain ending in a top-level one.
+final RegExp _emails = RegExp(
+  r"(?<![\w.%+-])[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b",
   caseSensitive: false,
 );
 
