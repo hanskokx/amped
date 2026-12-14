@@ -125,7 +125,6 @@ class _SourceFormState extends State<SourceForm> {
   bool get _busy => _bloc.state.saving;
   bool get _searching => _bloc.state.searching;
   bool get _signingIn => _bloc.state.signingIn;
-  SourceFailure? get _error => _bloc.state.error;
   List<PodcastSearchResult>? get _results => _bloc.state.results;
 
   void _search() => _bloc.add(RemoteSourceFormPodcastsSearched(_term.text));
@@ -286,10 +285,14 @@ class _SourceFormState extends State<SourceForm> {
         bloc: _bloc,
         listenWhen: (previous, current) =>
             previous.plexSignIns != current.plexSignIns ||
-            previous.saved != current.saved,
+            previous.saved != current.saved ||
+            previous.error != current.error,
         listener: (context, state) {
           if (state.saved) {
+            ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
             widget.onDone();
+          } else if (state.error case final error?) {
+            _showError(context, error);
           } else if (state.plexSignIn case final result?) {
             setState(() => _applyPlexSignIn(result));
           }
@@ -856,6 +859,28 @@ class _SourceFormState extends State<SourceForm> {
         ),
       ),
     );
+    Widget notifications() => SourcePanel(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.notifications_outlined),
+                const SizedBox(width: 16),
+                Text(
+                  localizations.sourceNotificationSettingsTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            section(SourceSettingsPart.notifications),
+          ],
+        ),
+      ),
+    );
     Widget downloads() => SourcePanel(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -886,6 +911,7 @@ class _SourceFormState extends State<SourceForm> {
         refresh(),
         if (episodes) ...[_gap, playback()],
         if (_podcast) ...[_gap, downloads()],
+        if (episodes) ...[_gap, notifications()],
       ],
     );
   }
@@ -947,31 +973,35 @@ class _SourceFormState extends State<SourceForm> {
     }
   }
 
+  /// Tells why saving failed in a message at the bottom, which is swiped or
+  /// closed away, and which stays until then.
+  void _showError(BuildContext context, SourceFailure error) {
+    final theme = Theme.of(context);
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error.describe(AppLocalizations.of(context)),
+            style: TextStyle(color: theme.colorScheme.onErrorContainer),
+          ),
+          backgroundColor: theme.colorScheme.errorContainer,
+          closeIconColor: theme.colorScheme.onErrorContainer,
+          showCloseIcon: true,
+          persist: true,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   Widget _footer(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final error = _error;
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (error != null) ...[
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                error.describe(localizations),
-                style: TextStyle(color: theme.colorScheme.onErrorContainer),
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           Row(
             children: [
               if (widget.editing case final editing?)
@@ -982,31 +1012,47 @@ class _SourceFormState extends State<SourceForm> {
                   onPressed: _busy ? null : () => unawaited(_remove(editing)),
                   child: Text(localizations.libraryRemoveSource),
                 ),
-              const Spacer(),
-              TextButton(
-                onPressed: _busy ? null : widget.onDone,
-                child: Text(localizations.cancel),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([_server, _user, _password]),
-                  builder: (context, _) => FilledButton.icon(
-                    onPressed: _busy || !_complete
-                        ? null
-                        : () => unawaited(_save()),
-                    icon: _busy ? const _Spinner() : null,
-                    label: Text(
-                      _busy
-                          ? _browserSignIn
-                                ? localizations.librarySourceWaitingForBrowser
-                                : localizations.librarySourceChecking
-                          : widget.editing != null
-                          ? localizations.librarySourceSave
-                          : _podcast
-                          ? localizations.librarySourceSubscribe
-                          : localizations.librarySourceConnect,
-                    ),
+              // The buttons share the line's end; a Spacer beside the Flexible
+              // would leave the Save button half of the room to sit in.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: _busy ? null : widget.onDone,
+                        child: Text(localizations.cancel),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([
+                            _server,
+                            _user,
+                            _password,
+                          ]),
+                          builder: (context, _) => FilledButton.icon(
+                            onPressed: _busy || !_complete
+                                ? null
+                                : () => unawaited(_save()),
+                            icon: _busy ? const _Spinner() : null,
+                            label: Text(
+                              _busy
+                                  ? _browserSignIn
+                                        ? localizations
+                                              .librarySourceWaitingForBrowser
+                                        : localizations.librarySourceChecking
+                                  : widget.editing != null
+                                  ? localizations.librarySourceSave
+                                  : _podcast
+                                  ? localizations.librarySourceSubscribe
+                                  : localizations.librarySourceConnect,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1039,6 +1085,9 @@ enum SourceSettingsPart {
 
   /// Whether new episodes are downloaded, and how many are kept.
   downloads,
+
+  /// Whether new episodes are announced.
+  notifications,
 }
 
 /// The settings of a source that are not about signing in: whether and how
@@ -1224,6 +1273,16 @@ class SourceSettingsSection extends StatelessWidget {
               ),
           ]),
         ],
+      );
+    }
+    if (part == SourceSettingsPart.notifications) {
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: settings.notifyNewEpisodes,
+        title: Text(localizations.sourceNotifyNewEpisodes),
+        subtitle: Text(localizations.sourceNotifyNewEpisodesHint),
+        onChanged: (value) =>
+            onChanged(settings.copyWith(notifyNewEpisodes: value)),
       );
     }
     if (part == SourceSettingsPart.downloads) {

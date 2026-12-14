@@ -127,6 +127,7 @@ class SourceSettings {
     this.autoDownload = false,
     this.keepEpisodes = defaultKeepEpisodes,
     this.deleteListened = false,
+    this.notifyNewEpisodes = true,
   });
 
   /// The usual settings for a source of its kind: podcasts are looked at
@@ -141,7 +142,8 @@ class SourceSettings {
       completion = const PodcastCompletion(),
       autoDownload = false,
       keepEpisodes = defaultKeepEpisodes,
-      deleteListened = false;
+      deleteListened = false,
+      notifyNewEpisodes = true;
 
   /// The usual settings for a podcast source (which refreshes) or another
   /// kind of source.
@@ -184,6 +186,11 @@ class SourceSettings {
   /// as played (see [completion]). Off unless asked for.
   final bool deleteListened;
 
+  /// Whether a refresh that finds new episodes says so in a notification.
+  /// The notifications of new episodes must also be on in the app's
+  /// preferences, or none is shown.
+  final bool notifyNewEpisodes;
+
   static const defaultKeepEpisodes = 5;
   static const keepAllEpisodes = 0;
   static const keepChoices = [1, 3, 5, 10, 25, keepAllEpisodes];
@@ -223,6 +230,7 @@ class SourceSettings {
     bool? autoDownload,
     int? keepEpisodes,
     bool? deleteListened,
+    bool? notifyNewEpisodes,
   }) => SourceSettings(
     refreshAtStartup: refreshAtStartup ?? this.refreshAtStartup,
     refreshWhileRunning: refreshWhileRunning ?? this.refreshWhileRunning,
@@ -233,6 +241,7 @@ class SourceSettings {
     autoDownload: autoDownload ?? this.autoDownload,
     keepEpisodes: keepEpisodes ?? this.keepEpisodes,
     deleteListened: deleteListened ?? this.deleteListened,
+    notifyNewEpisodes: notifyNewEpisodes ?? this.notifyNewEpisodes,
   );
 
   Map<String, dynamic> toJson() => {
@@ -245,6 +254,7 @@ class SourceSettings {
     "autoDownload": autoDownload,
     "keepEpisodes": keepEpisodes,
     "deleteListened": deleteListened,
+    "notifyNewEpisodes": notifyNewEpisodes,
   };
 
   /// The saved settings; [usual] stands for what is missing or unusable.
@@ -284,6 +294,8 @@ class SourceSettings {
         _ => usual.keepEpisodes,
       },
       deleteListened: json["deleteListened"] as bool? ?? usual.deleteListened,
+      notifyNewEpisodes:
+          json["notifyNewEpisodes"] as bool? ?? usual.notifyNewEpisodes,
     );
   }
 
@@ -298,7 +310,8 @@ class SourceSettings {
       other.completion == completion &&
       other.autoDownload == autoDownload &&
       other.keepEpisodes == keepEpisodes &&
-      other.deleteListened == deleteListened;
+      other.deleteListened == deleteListened &&
+      other.notifyNewEpisodes == notifyNewEpisodes;
 
   @override
   int get hashCode => Object.hash(
@@ -311,5 +324,6 @@ class SourceSettings {
     autoDownload,
     keepEpisodes,
     deleteListened,
+    notifyNewEpisodes,
   );
 }

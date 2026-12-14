@@ -120,6 +120,7 @@ class LibrarySectionAction {
     this.icon,
     this.shortLabel,
     this.enabled = true,
+    this.inPane = false,
   });
 
   final String label;
@@ -132,6 +133,11 @@ class LibrarySectionAction {
 
   /// Whether it can be tapped; a button that can't is dimmed.
   final bool enabled;
+
+  /// Whether a section with no sources shows it under its empty message,
+  /// where the sources would be, instead of among the tabs: for what is
+  /// needed before it can have any, as access to the Music library.
+  final bool inPane;
 }
 
 /// A top-level node of the source tree and the sources under it.

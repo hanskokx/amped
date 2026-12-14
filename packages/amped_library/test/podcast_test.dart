@@ -163,6 +163,26 @@ void main() {
 
   tearDown(() => http.close(force: true));
 
+  test("a feed with no saved login still loads: it has no sign-in", () async {
+    final store = _MemoryStore();
+    final manager = LibrarySourceManager(
+      store: settings,
+      local: MediaLibrary(readTags: (files) async => const []),
+      credentials: store,
+    );
+    addTearDown(manager.dispose);
+    final config = await manager.addPodcast(
+      name: "",
+      feed: "${address()}/feed.xml",
+    );
+    store.logins.clear();
+    await manager.open(config.id);
+    expect(manager.errorOf(config.id), isNull);
+    expect(manager.needsLogin(config.id), isFalse);
+    final section = manager.sections(localLabel: "Local").last;
+    expect(section.sources.single.library!.tracks, hasLength(2));
+  });
+
   test("the manager subscribes, lists and plays a podcast", () async {
     final manager = LibrarySourceManager(
       store: settings,
@@ -383,6 +403,31 @@ void main() {
       // The same feed again says nothing more.
       await manager.refreshPodcasts();
       expect(announced, hasLength(1));
+    });
+
+    test("a podcast set not to notify still gets its new episodes", () async {
+      final config = await manager.addPodcast(
+        name: "",
+        feed: "${address()}/feed.xml",
+        settings: const SourceSettings(notifyNewEpisodes: false),
+      );
+      await manager.open(config.id);
+      feedBody = _feed.replaceFirst(
+        "<item>\n    <title>Two</title>",
+        "<item><title>Three</title> "
+            '<enclosure url="http://audio/three.mp3" type="audio/mpeg"/> '
+            "</item>\n  <item>\n    <title>Two</title>",
+      );
+      await manager.refreshPodcasts();
+      expect(shown().tracks, hasLength(3));
+      expect(announced, isEmpty);
+      expect(
+        SourceSettings.fromJson(
+          const SourceSettings(notifyNewEpisodes: false).toJson(),
+          const SourceSettings(),
+        ).notifyNewEpisodes,
+        isFalse,
+      );
     });
 
     test("loads a source nobody opened without calling it all new", () async {

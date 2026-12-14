@@ -6,6 +6,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../widgets/empty_note.dart";
 import "library_view.dart";
 import "library_view_add_tracks.dart";
 import "library_view_browser.dart";
@@ -329,10 +330,7 @@ class StatsBody extends StatelessWidget {
       children: [
         Expanded(
           child: rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(texts.mlStatsNothingPlayed),
-                )
+              ? EmptyNote(texts.mlStatsNothingPlayed)
               : SkinList(
                   skin: view.skin,
                   colors: colors,

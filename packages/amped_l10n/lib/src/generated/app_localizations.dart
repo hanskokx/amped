@@ -1891,6 +1891,12 @@ abstract class AppLocalizations {
   /// **'Duplicate'**
   String get mlMenuDuplicatePlaylist;
 
+  /// Saved playlist context menu entry that opens the star ratings to give the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate playlist'**
+  String get mlMenuRatePlaylist;
+
   /// Media Library context menu submenu that adds the selected tracks to a saved playlist.
   ///
   /// In en, this message translates to:
@@ -2160,6 +2166,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again'**
   String get mlSourceSignInAgain;
+
+  /// Button under a remote source's error in the Media Library; it opens the source's settings, where the address or login can be corrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix...'**
+  String get mlSourceFix;
 
   /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
   ///
@@ -5987,6 +5999,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folders, servers and online accounts'**
   String get mobilePreferencesSourcesSummary;
+
+  /// Heading of the box of a podcast source's settings about notifications of its new episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get sourceNotificationSettingsTitle;
+
+  /// Switch in a podcast source's settings: whether a notification says that a refresh found new episodes of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify about new episodes'**
+  String get sourceNotifyNewEpisodes;
+
+  /// Explains the switch for notifying about new episodes of one podcast: the app's own and the system's notification settings still apply.
+  ///
+  /// In en, this message translates to:
+  /// **'If notifications of new episodes are turned off in Preferences or in the system, you won\'t get any, whatever this is set to.'**
+  String get sourceNotifyNewEpisodesHint;
 
   /// Preferences > Remote sources > podcast: title of the group of offline download settings.
   ///

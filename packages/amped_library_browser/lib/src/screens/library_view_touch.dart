@@ -4,9 +4,12 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart" show maxRating;
+import "package:flutter/services.dart" show TextCapitalization, TextInputAction;
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../widgets/empty_note.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
@@ -264,7 +267,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch) {
     OutlinedIconButton(
       key: const ValueKey("library-play"),
       colors: colors,
-      active: true,
       icon: Icons.play_arrow,
       label: row.playText,
       onTap: row.enabled ? row.onPlay : null,
@@ -593,6 +595,7 @@ class SourceTabsState extends State<SourceTabs> {
       VoidCallback onTap, {
       bool picked = false,
       VoidCallback? onLongPress,
+      Widget? trailing,
     }) {
       final color = picked ? colors.current : colors.normal;
       return Padding(
@@ -681,12 +684,14 @@ class SourceTabsState extends State<SourceTabs> {
           ),
         ),
       for (final action in open.actions)
-        chip(
-          ValueKey("action:${action.label}"),
-          action.label,
-          (color) => icon(action.icon ?? Icons.add, color),
-          action.onTap,
-        ),
+        // Under the empty message, in a section with no sources.
+        if (!(action.inPane && open.sources.isEmpty))
+          chip(
+            ValueKey("action:${action.label}"),
+            action.label,
+            (color) => icon(action.icon ?? Icons.add, color),
+            action.onTap,
+          ),
     ];
 
     final listing = widget.listed.contains(open.id);
@@ -718,7 +723,10 @@ class SourceTabsState extends State<SourceTabs> {
             },
           ),
         ),
-        if (listing)
+        // A section with no sources says so in the pane below, with the
+        // buttons that add some.
+        if (listing ||
+            (open.sources.isEmpty && open.actions.every((a) => a.inPane)))
           DecoratedBox(
             decoration: BoxDecoration(border: Border(bottom: line)),
             child: const SizedBox(height: 0),
@@ -773,7 +781,29 @@ class PlaylistsPanel extends StatelessWidget {
     required this.onSource,
     required this.sourceMenu,
     required this.localizations,
+    this.naming = false,
+    this.defaultName = "",
+    this.onNamed,
+    this.onNamingCancelled,
+    this.renamingId,
+    this.onRenamed,
+    this.onRenameCancelled,
   });
+
+  /// The id of the playlist whose row asks for a new name, or null.
+  final int? renamingId;
+  final void Function(int id, String name)? onRenamed;
+  final VoidCallback? onRenameCancelled;
+
+  /// Whether a row at the top asks for the name of a new playlist.
+  final bool naming;
+
+  /// What the name asked for starts as, all of it picked to type over.
+  final String defaultName;
+
+  /// Hears the name that was asked for.
+  final ValueChanged<String>? onNamed;
+  final VoidCallback? onNamingCancelled;
 
   final PlEditConfig colors;
   final LibrarySourceSection section;
@@ -797,6 +827,7 @@ class PlaylistsPanel extends StatelessWidget {
       required VoidCallback onTap,
       bool picked = false,
       VoidCallback? onLongPress,
+      Widget? trailing,
     }) {
       final color = picked ? colors.current : colors.normal;
       return Semantics(
@@ -831,12 +862,28 @@ class PlaylistsPanel extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ?trailing,
                   ],
                 ),
               ),
             ),
           ),
         ),
+      );
+    }
+
+    final ratings = RatingScope.of(context);
+    Widget? starsOf(LibrarySource source, {required bool picked}) {
+      final id = source.playlistId;
+      if (id == null || ratings == null) return null;
+      final key = SavedPlaylist.ratingKeyOf(id);
+      return PlaylistStars(
+        key: ValueKey("stars:${source.id}"),
+        stars: ratings.ratingOf(key),
+        color: picked ? colors.current : colors.normal,
+        size: size,
+        semanticLabel: source.label,
+        onRate: (stars) => unawaited(ratings.rate([key], stars)),
       );
     }
 
@@ -861,26 +908,53 @@ class PlaylistsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: section.sources.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text(
-                      key: const ValueKey("library-empty-section"),
-                      localizations.mlSectionNoSources,
-                      style: TextStyle(color: colors.normal, fontSize: size),
-                    ),
+            child: section.sources.isEmpty && !naming
+                ? EmptyNote(
+                    key: const ValueKey("library-empty-section"),
+                    localizations.mlSectionNoSources,
                   )
                 : ListView(
                     children: [
-                      for (final source in section.sources)
-                        row(
-                          key: ValueKey("source:${source.id}"),
-                          icon: Icons.queue_music,
-                          label: source.label,
-                          onTap: () => onSource(source.id),
-                          picked: source.id == selectedId,
-                          onLongPress: sourceMenu(source),
+                      if (naming)
+                        NewPlaylistRow(
+                          colors: colors,
+                          height: height,
+                          size: size,
+                          initial: defaultName,
+                          cancelLabel: localizations.cancel,
+                          confirmLabel: localizations.save,
+                          onNamed: (name) => onNamed?.call(name),
+                          onCancelled: () => onNamingCancelled?.call(),
                         ),
+                      for (final source in section.sources)
+                        if (source.playlistId != null &&
+                            source.playlistId == renamingId)
+                          NewPlaylistRow(
+                            key: ValueKey("rename:${source.id}"),
+                            colors: colors,
+                            height: height,
+                            size: size,
+                            icon: Icons.edit_outlined,
+                            initial: source.label,
+                            cancelLabel: localizations.cancel,
+                            confirmLabel: localizations.save,
+                            onNamed: (name) =>
+                                onRenamed?.call(source.playlistId!, name),
+                            onCancelled: () => onRenameCancelled?.call(),
+                          )
+                        else
+                          row(
+                            key: ValueKey("source:${source.id}"),
+                            icon: Icons.queue_music,
+                            label: source.label,
+                            onTap: () => onSource(source.id),
+                            picked: !naming && source.id == selectedId,
+                            onLongPress: sourceMenu(source),
+                            trailing: starsOf(
+                              source,
+                              picked: !naming && source.id == selectedId,
+                            ),
+                          ),
                     ],
                   ),
           ),
@@ -916,6 +990,7 @@ class OutlinedIconButton extends StatelessWidget {
     this.semantics,
     this.active = false,
     this.height,
+    this.wrap = false,
     super.key,
   });
 
@@ -923,6 +998,10 @@ class OutlinedIconButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+
+  /// Whether a label that is too long for the room goes on a second line
+  /// instead of being cut: for a button that is on a line of its own.
+  final bool wrap;
 
   /// The button is on or is the main one: its colors are the picked row's.
   final bool active;
@@ -955,10 +1034,18 @@ class OutlinedIconButton extends StatelessWidget {
               color: colors.normal.withAlpha(active ? 200 : 90),
             ),
           ),
-          child: SizedBox(
-            height: height ?? (compact ? compactTarget - 8 : 34),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: height ?? (compact ? compactTarget - 8 : 34),
+              maxHeight: wrap
+                  ? double.infinity
+                  : height ?? (compact ? compactTarget - 8 : 34),
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: wrap ? 6 : 0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -968,8 +1055,8 @@ class OutlinedIconButton extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Text(
                         label,
-                        maxLines: 1,
-                        softWrap: false,
+                        maxLines: wrap ? 3 : 1,
+                        softWrap: wrap,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: color,
@@ -980,6 +1067,253 @@ class OutlinedIconButton extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row at the top of the playlists that asks for the name of a new one in
+/// place: the usual name is picked to type over, Done on the keyboard (or
+/// leaving the row) keeps it, and the cross, or an empty name, drops it.
+class NewPlaylistRow extends StatefulWidget {
+  const NewPlaylistRow({
+    required this.colors,
+    required this.height,
+    required this.size,
+    required this.initial,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.onNamed,
+    required this.onCancelled,
+    this.icon = Icons.add,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final double height;
+  final double size;
+  final String initial;
+
+  /// What leads the row: a plus for a new playlist, a pencil to rename one.
+  final IconData icon;
+  final String cancelLabel;
+  final String confirmLabel;
+  final ValueChanged<String> onNamed;
+  final VoidCallback onCancelled;
+
+  @override
+  State<NewPlaylistRow> createState() => _NewPlaylistRowState();
+}
+
+class _NewPlaylistRowState extends State<NewPlaylistRow> {
+  late final TextEditingController _text =
+      TextEditingController(
+          text: widget.initial,
+        )
+        ..selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: widget.initial.length,
+        );
+  final FocusNode _focus = FocusNode();
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _finish();
+    });
+    // Asked for once the row is on screen: the keyboard then comes up with
+    // it, which an autofocus that the library's own focus beats does not do.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Keeps the name, or drops the row when there is none; once.
+  void _finish({bool keep = true}) {
+    if (_done) return;
+    _done = true;
+    final name = _text.text.trim();
+    if (keep && name.isNotEmpty) {
+      widget.onNamed(name);
+    } else {
+      widget.onCancelled();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final style = TextStyle(color: colors.normal, fontSize: widget.size);
+    Widget icon(IconData data, String label, VoidCallback onTap) => Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: widget.height - 4,
+          height: widget.height - 4,
+          child: Icon(data, size: 18, color: colors.current),
+        ),
+      ),
+    );
+    // Drawn as a text field, not as a row of the list: outlined on the
+    // list's own background, so it is not taken for the picked playlist.
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.normalBg,
+          borderRadius: barRadius,
+          border: Border.all(color: colors.current, width: 1.5),
+        ),
+        child: SizedBox(
+          height: widget.height - 4,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(widget.icon, size: 16, color: colors.normal),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: EditableText(
+                    key: const ValueKey("new-playlist-name"),
+                    controller: _text,
+                    focusNode: _focus,
+                    style: style,
+                    cursorColor: colors.current,
+                    backgroundCursorColor: colors.normal,
+                    selectionColor: colors.current.withAlpha(90),
+                    maxLines: 1,
+                    textInputAction: TextInputAction.done,
+                    // A name is not a word to be corrected ("qw" became
+                    // "Qantas"), but begins with a capital.
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.sentences,
+                    onSubmitted: (_) => _finish(),
+                  ),
+                ),
+                icon(
+                  Icons.close,
+                  widget.cancelLabel,
+                  () => _finish(keep: false),
+                ),
+                icon(Icons.check, widget.confirmLabel, _finish),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A playlist's five stars at the end of its row: a tap on one chooses it
+/// (on the one that is the rating, no rating); a finger dragged over them
+/// rates as it goes, and the rating is kept where it is let go.
+class PlaylistStars extends StatefulWidget {
+  const PlaylistStars({
+    required this.stars,
+    required this.color,
+    required this.size,
+    required this.onRate,
+    this.semanticLabel,
+    super.key,
+  });
+
+  /// The rating, 0 to [maxRating].
+  final int stars;
+  final Color color;
+
+  /// The font size of the row, which the stars follow.
+  final double size;
+  final String? semanticLabel;
+  final ValueChanged<int> onRate;
+
+  @override
+  State<PlaylistStars> createState() => _PlaylistStarsState();
+}
+
+class _PlaylistStarsState extends State<PlaylistStars> {
+  /// The rating under the finger while it drags, else null.
+  int? _dragged;
+
+  double get _glyph => widget.size * 1.3;
+  static const double _margin = 12;
+  double get _width => _glyph * maxRating;
+
+  /// The stars end at the right of the box, after a margin on its left.
+  int _at(double dx) => ((dx - _margin) / _glyph).ceil().clamp(0, maxRating);
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _dragged ?? widget.stars;
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      value: "$shown / $maxRating",
+      onTap: () => widget.onRate(widget.stars),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) {
+          final stars = _at(details.localPosition.dx);
+          // The star that is the rating, tapped again, takes it away.
+          widget.onRate(stars == widget.stars ? 0 : stars);
+        },
+        onHorizontalDragStart: (details) =>
+            setState(() => _dragged = _at(details.localPosition.dx)),
+        onHorizontalDragUpdate: (details) =>
+            setState(() => _dragged = _at(details.localPosition.dx)),
+        onHorizontalDragCancel: () => setState(() => _dragged = null),
+        onHorizontalDragEnd: (_) {
+          final stars = _dragged;
+          setState(() => _dragged = null);
+          if (stars != null && stars != widget.stars) widget.onRate(stars);
+        },
+        child: SizedBox(
+          width: _width + _margin,
+          height: double.infinity,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: ExcludeSemantics(
+              child: SizedBox(
+                width: _width,
+                child: Row(
+                  children: [
+                    for (var star = 1; star <= maxRating; star++)
+                      SizedBox(
+                        width: _glyph,
+                        child: Text(
+                          star <= shown ? "\u2605" : "\u2606",
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: star <= shown
+                                ? widget.color
+                                : widget.color.withAlpha(110),
+                            fontSize: widget.size + 2,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

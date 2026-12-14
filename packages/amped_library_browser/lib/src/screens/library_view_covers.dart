@@ -25,18 +25,15 @@ extension on LibraryViewState {
         parseCollaborators: _parseCollaborators,
         splitAmpersands: _splitAmpersands,
       ).any(named),
-      "albums" =>
-        (
-          TrackTags t,
-        ) => t.album != null && named(t.album) && byAuthor(t),
-      "series" =>
-        (
-          TrackTags t,
-        ) => t.series != null && named(t.series) && byAuthor(t),
-      "books" =>
-        (
-          TrackTags t,
-        ) => t.album != null && named(t.album) && byAuthor(t) && bySeries(t),
+      "albums" => (
+        TrackTags t,
+      ) => t.album != null && named(t.album) && byAuthor(t),
+      "series" => (
+        TrackTags t,
+      ) => t.series != null && named(t.series) && byAuthor(t),
+      "books" => (
+        TrackTags t,
+      ) => t.album != null && named(t.album) && byAuthor(t) && bySeries(t),
       _ => (TrackTags t) => false,
     };
     return [

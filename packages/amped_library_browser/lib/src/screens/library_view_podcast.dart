@@ -10,6 +10,7 @@ import "package:material_ui/material_ui.dart" show Icons;
 
 import "../widgets/description_text.dart";
 
+import "../widgets/empty_note.dart";
 import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
@@ -176,12 +177,7 @@ class PodcastBrowser extends StatelessWidget {
           column,
     ];
     final Widget tracksTable = empty
-        ? Padding(
-            padding: const EdgeInsets.all(6),
-            child: Text(
-              scanning ? localizations.mlTrackCount(0) : emptyText,
-            ),
-          )
+        ? EmptyNote(scanning ? localizations.mlTrackCount(0) : emptyText)
         : TrackTable(
             key: tableKey,
             music: false,

@@ -4,6 +4,7 @@ library;
 
 export "src/api/library_browser_api.dart";
 export "src/bloc/library_browser_bloc.dart";
+export "src/classes/library_view_controller.dart" show LibraryViewController;
 export "src/classes/library_view_settings.dart";
 export "src/menus/library_menu.dart";
 export "src/screens/library_view.dart"

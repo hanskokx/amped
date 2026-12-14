@@ -1034,6 +1034,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuDuplicatePlaylist => 'Duplicate';
 
   @override
+  String get mlMenuRatePlaylist => 'Rate playlist';
+
+  @override
   String get mlMenuAddToPlaylist => 'Add to playlist';
 
   @override
@@ -1202,6 +1205,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlSourceSignInAgain => 'Sign in again';
+
+  @override
+  String get mlSourceFix => 'Fix...';
 
   @override
   String get mlSourceConnecting => 'Connecting...';
@@ -3586,6 +3592,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobilePreferencesSourcesSummary =>
       'Folders, servers and online accounts';
+
+  @override
+  String get sourceNotificationSettingsTitle => 'Notifications';
+
+  @override
+  String get sourceNotifyNewEpisodes => 'Notify about new episodes';
+
+  @override
+  String get sourceNotifyNewEpisodesHint =>
+      'If notifications of new episodes are turned off in Preferences or in the system, you won\'t get any, whatever this is set to.';
 
   @override
   String get sourceDownloadSettingsTitle => 'Downloads';

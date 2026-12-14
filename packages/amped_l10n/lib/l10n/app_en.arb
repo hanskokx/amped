@@ -1190,6 +1190,10 @@
   "@mlMenuDuplicatePlaylist": {
     "description": "Saved playlist context menu entry that makes a copy of the playlist."
   },
+  "mlMenuRatePlaylist": "Rate playlist",
+  "@mlMenuRatePlaylist": {
+    "description": "Saved playlist context menu entry that opens the star ratings to give the playlist."
+  },
   "mlMenuAddToPlaylist": "Add to playlist",
   "@mlMenuAddToPlaylist": {
     "description": "Media Library context menu submenu that adds the selected tracks to a saved playlist."
@@ -1363,6 +1367,10 @@
   "mlSourceSignInAgain": "Sign in again",
   "@mlSourceSignInAgain": {
     "description": "Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again."
+  },
+  "mlSourceFix": "Fix...",
+  "@mlSourceFix": {
+    "description": "Button under a remote source's error in the Media Library; it opens the source's settings, where the address or login can be corrected."
   },
   "mlSourceConnecting": "Connecting...",
   "@mlSourceConnecting": {
@@ -4120,6 +4128,18 @@
   "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
   "@mobilePreferencesSourcesSummary": {
     "description": "One line under Media Sources in the phone Preferences section menu."
+  },
+  "sourceNotificationSettingsTitle": "Notifications",
+  "@sourceNotificationSettingsTitle": {
+    "description": "Heading of the box of a podcast source's settings about notifications of its new episodes."
+  },
+  "sourceNotifyNewEpisodes": "Notify about new episodes",
+  "@sourceNotifyNewEpisodes": {
+    "description": "Switch in a podcast source's settings: whether a notification says that a refresh found new episodes of it."
+  },
+  "sourceNotifyNewEpisodesHint": "If notifications of new episodes are turned off in Preferences or in the system, you won't get any, whatever this is set to.",
+  "@sourceNotifyNewEpisodesHint": {
+    "description": "Explains the switch for notifying about new episodes of one podcast: the app's own and the system's notification settings still apply."
   },
   "sourceDownloadSettingsTitle": "Downloads",
   "@sourceDownloadSettingsTitle": {
