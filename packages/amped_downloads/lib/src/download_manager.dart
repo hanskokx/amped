@@ -39,12 +39,24 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   final int maxConcurrent;
 
   static const storeKey = "downloads.queue";
+  static const pendingKey = "downloads.pending";
+
+  /// How long a file that is still in use waits before the next try.
+  static const pendingRetry = Duration(seconds: 15);
 
   final Downloader _downloader;
   final Map<String, DownloadRecord> _records = {};
   final Set<String> _active = {};
   final Set<String> _cancelled = {};
   Directory? _folder;
+
+  /// Files to delete once nothing plays them: location to file name.
+  final Map<String, String> _pending = {};
+  Timer? _pendingTimer;
+  bool _sweeping = false;
+
+  @override
+  bool Function(String location)? inUse;
   bool _disposed = false;
   int _counter = 0;
 
@@ -94,9 +106,65 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
         _records.clear();
       }
     }
+    try {
+      final pending = store.getString(pendingKey);
+      if (pending != null) {
+        _pending.addAll((jsonDecode(pending) as Map).cast<String, String>());
+      }
+    } on Object {
+      _pending.clear();
+    }
     await _sweep();
     notifyListeners();
     _pump();
+    // Without waiting: the files are deleted as the app goes on.
+    unawaited(deletePending());
+  }
+
+  @override
+  Future<void> removeWhenFree(Iterable<String> locations) async {
+    for (final location in locations.toList()) {
+      final record = _records[location];
+      if (record == null) continue;
+      if (!record.isDone) {
+        await remove([location]);
+        continue;
+      }
+      _records.remove(location);
+      _pending[location] = record.fileName;
+    }
+    await _save();
+    if (!_disposed) notifyListeners();
+    unawaited(deletePending());
+  }
+
+  /// Deletes the queued files that nothing plays, one at a time so that the
+  /// app stays responsive, and tries again later for those that are in use
+  /// or locked.
+  Future<void> deletePending() async {
+    final folder = _folder;
+    if (_sweeping || folder == null) return;
+    _sweeping = true;
+    try {
+      for (final MapEntry(key: location, value: name)
+          in _pending.entries.toList()) {
+        if (_disposed) return;
+        if (inUse?.call(location) ?? false) continue;
+        final file = File(p.join(folder.path, name));
+        await _delete(file);
+        if (!file.existsSync()) _pending.remove(location);
+        // Let the app draw between files.
+        await Future<void>.delayed(Duration.zero);
+      }
+      await store.setString(pendingKey, jsonEncode(_pending));
+    } finally {
+      _sweeping = false;
+    }
+    _pendingTimer?.cancel();
+    _pendingTimer = null;
+    if (_pending.isNotEmpty && !_disposed) {
+      _pendingTimer = Timer(pendingRetry, () => unawaited(deletePending()));
+    }
   }
 
   /// Deletes files in the folder that no record names.
@@ -271,6 +339,7 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   @override
   void dispose() {
     _disposed = true;
+    _pendingTimer?.cancel();
     super.dispose();
   }
 }

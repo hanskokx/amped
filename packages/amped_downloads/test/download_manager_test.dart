@@ -181,4 +181,48 @@ void main() {
     await settle();
     expect(downloader.started, hasLength(1));
   });
+
+  group("removing when free", () {
+    const location = "amped-source://s/a";
+
+    test("waits while the file is played, then deletes it", () async {
+      final manager = make();
+      addTearDown(manager.dispose);
+      await manager.restore();
+      await manager.enqueue([_request("a")]);
+      await settle();
+      final path = manager.localPathOf(location)!;
+
+      var playing = true;
+      manager.inUse = (which) => playing && which == location;
+      await manager.removeWhenFree([location]);
+      await settle();
+      // Forgotten at once, but the file stays for the player.
+      expect(manager.recordOf(location), isNull);
+      expect(File(path).existsSync(), isTrue);
+
+      playing = false;
+      await manager.deletePending();
+      expect(File(path).existsSync(), isFalse);
+    });
+
+    test("a queue left by the last run is worked through at start", () async {
+      final first = make();
+      await first.restore();
+      await first.enqueue([_request("a")]);
+      await settle();
+      final path = first.localPathOf(location)!;
+      first.inUse = (_) => true;
+      await first.removeWhenFree([location]);
+      await settle();
+      expect(File(path).existsSync(), isTrue);
+      first.dispose();
+
+      final second = make();
+      addTearDown(second.dispose);
+      await second.restore();
+      await settle();
+      expect(File(path).existsSync(), isFalse);
+    });
+  });
 }

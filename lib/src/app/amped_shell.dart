@@ -813,6 +813,9 @@ class AmpedShell extends ChangeNotifier
           ),
         );
     player.playCounter = _countPlay;
+    sources.downloads?.inUse = (location) =>
+        (player.playing || player.paused) &&
+        player.playlist.currentEntry?.location == location;
     player.buffering.addListener(titleNotices.bufferingChanged);
     // The main window always exists (it anchors the others), hidden when
     // closed.

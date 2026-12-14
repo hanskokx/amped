@@ -1018,7 +1018,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
               duration: duration,
             )) &&
         downloads?.recordOf(location) != null) {
-      await downloads!.remove([location]);
+      await downloads!.removeWhenFree([location]);
     }
     try {
       final login = await credentials.read(_credentialKey(parsed.sourceId));

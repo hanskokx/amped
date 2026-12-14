@@ -120,6 +120,9 @@ class MobilePlaybackSources {
     SourceLocation.artworkResolver = _artworkOf;
     player.resumeOffer = offerResume;
     player.playCounter = countPlay;
+    sources.downloads?.inUse = (location) =>
+        (player.playing || player.paused) &&
+        player.playlist.currentEntry?.location == location;
     player.progressReporter = (entry, position, length, {required finished}) {
       // The Music library keeps no place in its songs for us.
       if (_isDeviceSong(entry.location)) return;
