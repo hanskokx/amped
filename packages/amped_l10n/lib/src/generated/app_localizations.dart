@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5165,6 +5165,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} selected'**
   String mlTouchSelectedCount(int count);
+
+  /// Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {count}'**
+  String mlDetailsPage(int index, int count);
 
   /// Phone app: Media Library button that ends selecting several rows.
   ///

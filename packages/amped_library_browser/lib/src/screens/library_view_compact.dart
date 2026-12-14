@@ -7,6 +7,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
+        IconButton,
         Icons,
         Material,
         MaterialLocalizations,
@@ -1139,30 +1140,37 @@ class DetailsBar extends StatelessWidget {
       builder: (sheet) {
         // As tall as what it shows, up to most of the screen.
         final height = MediaQuery.sizeOf(sheet).height * 0.8;
+        Widget panelOf(Details details) => DetailsPanel(
+          key: ValueKey(details.cover?.key),
+          inSheet: true,
+          details: details,
+          colors: colors,
+          label: panel.label,
+          maxHeight: min(160, height / 3),
+          totalMax: height,
+          collapsed: false,
+          onToggle: () => Navigator.of(sheet).pop(),
+          extra: max(0, height - min(160, height / 3) - 56),
+          onGrow: (_, _) {},
+          onOpenArtwork: panel.onOpenArtwork,
+          onSeek: panel.onSeek,
+        );
+        final pages = panel.pages;
+        final body = pages.length < 2
+            ? panelOf(panel.details)
+            : _DetailsPages(
+                colors: colors,
+                initial: panel.page.clamp(0, pages.length - 1),
+                pages: [for (final details in pages) panelOf(details)],
+                height: height,
+              );
         final content = Material(
           color: colors.normalBg,
           textStyle: TextStyle(color: colors.normal, fontFamily: font),
           child: SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: height),
-              child: Padding(
-                padding: EdgeInsets.zero,
-                child: DetailsPanel(
-                  key: ValueKey(panel.details.cover?.key),
-                  inSheet: true,
-                  details: panel.details,
-                  colors: colors,
-                  label: panel.label,
-                  maxHeight: min(160, height / 3),
-                  totalMax: height,
-                  collapsed: false,
-                  onToggle: () => Navigator.of(sheet).pop(),
-                  extra: max(0, height - min(160, height / 3) - 56),
-                  onGrow: (_, _) {},
-                  onOpenArtwork: panel.onOpenArtwork,
-                  onSeek: panel.onSeek,
-                ),
-              ),
+              child: body,
             ),
           ),
         );
@@ -1521,6 +1529,90 @@ class BrowsePagesState extends State<BrowsePages>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The Details sheet of several selected rows: one page of details each, to
+/// swipe through, with which of them is shown under them.
+class _DetailsPages extends StatefulWidget {
+  const _DetailsPages({
+    required this.colors,
+    required this.initial,
+    required this.pages,
+    required this.height,
+  });
+
+  final PlEditConfig colors;
+  final int initial;
+  final List<Widget> pages;
+  final double height;
+
+  @override
+  State<_DetailsPages> createState() => _DetailsPagesState();
+}
+
+class _DetailsPagesState extends State<_DetailsPages> {
+  late final PageController _controller = PageController(
+    initialPage: widget.initial,
+  );
+  late int _page = widget.initial;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _go(int page) => unawaited(
+    _controller.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final count = widget.pages.length;
+    final l = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: widget.height - compactTarget,
+          child: PageView(
+            key: const ValueKey("library-details-pages"),
+            controller: _controller,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: widget.pages,
+          ),
+        ),
+        SizedBox(
+          height: compactTarget,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _page > 0 ? () => _go(_page - 1) : null,
+                color: colors.normal,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Text(
+                l.mlDetailsPage(_page + 1, count),
+                key: const ValueKey("library-details-page"),
+                style: TextStyle(color: colors.normal),
+              ),
+              IconButton(
+                onPressed: _page < count - 1 ? () => _go(_page + 1) : null,
+                color: colors.normal,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

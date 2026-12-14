@@ -98,6 +98,9 @@ list each, such as `[macos] [linux]`.
   authors and series) are stacked on a narrow screen.
 - [mobile] **All**, while selecting on the page of artists or albums, selects
   every artist or album.
+- [mobile] With several tracks selected, the Details sheet pages through them,
+  one after another, and the selection bar counts the artists or albums
+  picked on their pages, not only tracks.
 - [mobile] Long-pressing an album shows its cover, title and artist at the top of
   the menu; the menus of the Media Library have icons.
 - [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.

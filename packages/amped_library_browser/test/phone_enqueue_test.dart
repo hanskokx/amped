@@ -144,6 +144,26 @@ void main() {
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
   });
 
+  testWidgets("the Details sheet pages through several selected tracks", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text("Select"));
+    await tester.pump();
+    await tester.tap(find.text("A1"));
+    await tester.tap(find.text("A2"));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("library-details")));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.mlDetailsPage(2, 2)), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.mlDetailsPage(1, 2)), findsOneWidget);
+  });
+
   test("the artwork settings are kept and off by default", () async {
     expect(const LibraryViewSettings().albumArtwork, isFalse);
     expect(const LibraryViewSettings().bookArtwork, isFalse);

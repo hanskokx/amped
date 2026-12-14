@@ -3591,6 +3591,8 @@
   "@mlTouchViewFilters": {"description": "Phone app: heading in the Media Library's View sheet above the filters."},
   "mlTouchSelectedCount": "{count} selected",
   "@mlTouchSelectedCount": {"description": "Phone app: Media Library bar that says how many rows are selected while selecting.", "placeholders": {"count": {"type": "int"}}},
+  "mlDetailsPage": "{index} of {count}",
+  "@mlDetailsPage": {"description": "Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.", "placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "mlTouchDone": "Done",
   "@mlTouchDone": {"description": "Phone app: Media Library button that ends selecting several rows."},
   "mobileRemoveFromPlaylist": "Remove from playlist",

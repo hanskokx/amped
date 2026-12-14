@@ -1088,6 +1088,7 @@ class MusicPanes extends StatelessWidget {
         ? null
         : _musicDetails(tracks);
     if (details == null) return row;
+    final pages = _selectedDetails(tracks);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1095,6 +1096,8 @@ class MusicPanes extends StatelessWidget {
         DetailsPanel(
           key: ValueKey(details.cover?.key),
           details: details,
+          pages: pages,
+          page: pages.length - 1,
           onSeek: null,
           colors: colors,
           label: view.localizations.mlDetails,
@@ -1127,6 +1130,34 @@ class MusicPanes extends StatelessWidget {
         "${(track.sampleRate! / 1000).toStringAsFixed(1)} kHz",
     ];
     return facts.isEmpty ? null : facts.join("  ·  ");
+  }
+
+  /// What the details say of each track selected, in the order they were
+  /// picked; empty unless there are several.
+  List<Details> _selectedDetails(List<TrackTags> tracks) {
+    if (host.picks.selected.length < 2) return const [];
+    final byPath = {for (final t in tracks) t.path: t};
+    final view = host.view;
+    final loader = view.coverLoader;
+    return [
+      for (final path in host.picks.selected)
+        if (byPath[path] case final track?)
+          Details(
+            title: track.title ?? TrackItem.label(track),
+            meta: [
+              ?track.artist,
+              ?track.album,
+              if (track.duration != null) TrackItem.time(track.duration),
+            ].join("  ·  "),
+            text: track.description ?? _facts(track),
+            cover: loader == null
+                ? null
+                : Cover(track.path, () async {
+                    final bytes = await loader(track.path);
+                    return bytes == null ? null : MemoryImage(bytes);
+                  }),
+          ),
+    ];
   }
 
   /// What the details panel says under the music: the track selected, else

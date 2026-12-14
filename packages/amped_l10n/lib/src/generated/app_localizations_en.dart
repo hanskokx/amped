@@ -3065,6 +3065,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mlDetailsPage(int index, int count) {
+    return '$index of $count';
+  }
+
+  @override
   String get mlTouchDone => 'Done';
 
   @override

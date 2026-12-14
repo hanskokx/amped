@@ -476,8 +476,15 @@ class DetailsPanel extends StatefulWidget {
     required this.onOpenArtwork,
     required this.onSeek,
     this.inSheet = false,
+    this.pages = const [],
+    this.page = 0,
     super.key,
   });
+
+  /// What each of several selected rows says, for the Details sheet to page
+  /// through, and which of them [details] is. Empty for one.
+  final List<Details> pages;
+  final int page;
 
   /// Whether this is the panel in the Details sheet of a phone, rather than
   /// the one under the library.
