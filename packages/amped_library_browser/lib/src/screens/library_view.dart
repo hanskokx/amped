@@ -506,16 +506,6 @@ class LibraryViewState extends State<LibraryView> {
         .where((s) => s.id == playlistsSectionId)
         .firstOrNull;
     if (section == null) return null;
-    // The tracks of the playlist picked, to play or enqueue from the list.
-    final paths = switch (_source?.playlistId) {
-      final id? => switch (widget.playlists?.byId(id)) {
-        final playlist? when playlist.items.isNotEmpty => [
-          for (final item in playlist.items) item.location,
-        ],
-        _ => null,
-      },
-      _ => null,
-    };
     return PlaylistsPanel(
       colors: widget.colors,
       localizations: widget.localizations,
@@ -526,8 +516,6 @@ class LibraryViewState extends State<LibraryView> {
         _browsePage.advance();
       },
       sourceMenu: _sourceMenu,
-      onPlay: paths == null ? null : () => widget.onPlay(paths),
-      onEnqueue: paths == null ? null : () => widget.onEnqueue(paths),
     );
   }
 

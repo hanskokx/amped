@@ -301,14 +301,19 @@ extension on LibraryViewState {
   /// Panels side by side with a bar between them, sharing the width as
   /// [flex] says.
   /// [pages] as swipeable pages under tabs, for a phone's width.
-  Widget _paged(PlEditConfig colors, List<Widget> pages, List<String> labels) =>
-      BrowsePages(
-        key: _browsePages,
-        pager: _browsePage,
-        colors: colors,
-        pages: pages,
-        labels: labels,
-      );
+  Widget _paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  }) => BrowsePages(
+    key: _browsePages,
+    pager: _browsePage,
+    colors: colors,
+    pages: pages,
+    labels: labels,
+    badges: badges,
+  );
 
   /// What the filter is on a page: what is picked, or [all].
   String _pickedOr(Set<String> picked, String all) =>

@@ -161,7 +161,12 @@ abstract interface class LayoutHost {
     required bool movies,
     required bool shows,
   });
-  Widget paged(PlEditConfig colors, List<Widget> pages, List<String> labels);
+  Widget paged(
+    PlEditConfig colors,
+    List<Widget> pages,
+    List<String> labels, {
+    List<String?>? badges,
+  });
 
   /// The heading of a panel that shows what is [picked], or [all].
   String pickedOr(Set<String> picked, String all);

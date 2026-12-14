@@ -162,6 +162,8 @@ class PlaylistBody extends StatelessWidget {
                     host.picks.selected.length,
                   ),
             canRemove: host.picks.selected.isNotEmpty,
+            onEnqueue: target.isEmpty ? null : () => view.onEnqueue(target),
+            onPlay: target.isEmpty ? null : () => view.onPlay(target),
             onAdd: () => unawaited(
               AddTracksSheet.show(
                 context,
@@ -221,10 +223,8 @@ class PlaylistBody extends StatelessWidget {
           ? host.paged(
               colors,
               [panel, content],
-              [
-                playlist.name,
-                view.localizations.mlTrackCount(tracks.length),
-              ],
+              [view.localizations.mlSectionPlaylists, playlist.name],
+              badges: [null, "${tracks.length}"],
             )
           // Wide: the playlists beside the tracks.
           : Row(
@@ -515,9 +515,9 @@ class StatsTouchRow extends StatelessWidget {
 }
 
 /// The bottom of a saved playlist's tracks on a phone or tablet: how many
-/// there are, and the buttons that add the player's playlist to it and take
-/// the selected tracks out. Playing and enqueueing the whole playlist are
-/// the buttons of its list.
+/// there are on a line of its own, and under it the buttons that enqueue or
+/// play the playlist (or the tracks selected), add the player's playlist or
+/// tracks of the library to it, and take the selected tracks out.
 class PlaylistTouchBar extends StatelessWidget {
   const PlaylistTouchBar({
     super.key,
@@ -527,6 +527,8 @@ class PlaylistTouchBar extends StatelessWidget {
     required this.canRemove,
     required this.onAdd,
     required this.onRemove,
+    required this.onEnqueue,
+    required this.onPlay,
   });
 
   final PlEditConfig colors;
@@ -536,14 +538,28 @@ class PlaylistTouchBar extends StatelessWidget {
   final VoidCallback onAdd;
   final VoidCallback onRemove;
 
+  /// Null with nothing to enqueue or play.
+  final VoidCallback? onEnqueue;
+  final VoidCallback? onPlay;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(3),
-    child: Row(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+  Widget build(BuildContext context) {
+    Widget button(String key, String label, VoidCallback? onTap) => TouchButton(
+      key: ValueKey(key),
+      padding: TouchStatusRow.statusButtonPadding,
+      colors: colors,
+      label: label,
+      enabled: onTap != null,
+      onTap: onTap ?? () {},
+    );
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
             child: Text(
               status,
               maxLines: 1,
@@ -552,24 +568,37 @@ class PlaylistTouchBar extends StatelessWidget {
               style: TextStyle(color: colors.normal),
             ),
           ),
-        ),
-        TouchButton(
-          key: const ValueKey("playlist-add"),
-          padding: TouchStatusRow.statusButtonPadding,
-          colors: colors,
-          label: localizations.mlPlaylistAddShort,
-          onTap: onAdd,
-        ),
-        const SizedBox(width: 3),
-        TouchButton(
-          key: const ValueKey("playlist-remove"),
-          padding: TouchStatusRow.statusButtonPadding,
-          colors: colors,
-          label: localizations.mlPlaylistRemoveShort,
-          enabled: canRemove,
-          onTap: onRemove,
-        ),
-      ],
-    ),
-  );
+          // Smaller in a box too narrow for them all.
+          Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 3,
+                children: [
+                  button(
+                    "playlists-enqueue",
+                    localizations.mlEnqueue,
+                    onEnqueue,
+                  ),
+                  button("playlists-play", localizations.play, onPlay),
+                  button(
+                    "playlist-add",
+                    localizations.mlPlaylistAddShort,
+                    onAdd,
+                  ),
+                  button(
+                    "playlist-remove",
+                    localizations.mlPlaylistRemoveShort,
+                    canRemove ? onRemove : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

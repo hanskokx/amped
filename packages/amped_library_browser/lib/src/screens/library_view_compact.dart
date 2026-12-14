@@ -1330,8 +1330,13 @@ class BrowsePages extends StatefulWidget {
     required this.colors,
     required this.pages,
     required this.labels,
+    this.badges,
     super.key,
   });
+
+  /// A small count in a rounded badge after a tab's text, by tab; null for
+  /// none.
+  final List<String?>? badges;
 
   final Pager pager;
   final PlEditConfig colors;
@@ -1410,6 +1415,7 @@ class BrowsePagesState extends State<BrowsePages>
                       ? "library-page-browse"
                       : "library-page-$i",
                   text: label,
+                  badge: widget.badges?.elementAtOrNull(i),
                   on: _shown == i,
                   index: i,
                 ),
@@ -1465,6 +1471,7 @@ class BrowsePagesState extends State<BrowsePages>
     required String text,
     required bool on,
     required int index,
+    String? badge,
   }) {
     final colors = widget.colors;
     return Expanded(
@@ -1489,15 +1496,51 @@ class BrowsePagesState extends State<BrowsePages>
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: on ? colors.normal : colors.normal.withAlpha(160),
-                      fontWeight: on ? FontWeight.bold : FontWeight.normal,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: on
+                                ? colors.normal
+                                : colors.normal.withAlpha(160),
+                            fontWeight: on
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (badge != null)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: colors.normal.withAlpha(on ? 200 : 110),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1,
+                            ),
+                            child: Text(
+                              badge,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: on
+                                    ? colors.normal
+                                    : colors.normal.withAlpha(160),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

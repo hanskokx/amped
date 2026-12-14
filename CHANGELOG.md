@@ -17,9 +17,10 @@ list each, such as `[macos] [linux]`.
 ## Unreleased
 
 - [mobile] The Playlists page of the Media Library keeps New, Save queue
-  and Import as icons in a header over the list, each with a tooltip, and
-  Enqueue and Play side by side under it, instead of five buttons stacked
-  one to a line.
+  and Import as labeled buttons under the list of playlists. Enqueue and
+  Play moved to the tracks of the picked playlist, in one row with Add
+  tracks and Remove, under a line of their own for the track count, so
+  picking a playlist no longer sends you back to the list to play it.
 - [all] A source that is being contacted says "Connecting..." in the Media
   Library instead of showing an empty list, and saving a source that had
   failed (a new password or address) reads it again at once. Before, it

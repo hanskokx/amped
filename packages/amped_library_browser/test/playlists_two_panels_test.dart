@@ -98,12 +98,18 @@ void main() {
     final tracks = find.byKey(const ValueKey("library-page-tracks"));
     expect(browse, findsOneWidget);
     expect(tracks, findsOneWidget);
+    // The first tab says what the page lists, the second the playlist
+    // picked and how many tracks it has, in a badge.
     expect(
-      find.descendant(of: browse, matching: find.text("Road trip")),
+      find.descendant(of: browse, matching: find.text(l.mlSectionPlaylists)),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: tracks, matching: find.text(l.mlTrackCount(2))),
+      find.descendant(of: tracks, matching: find.text("Road trip")),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tracks, matching: find.text("2")),
       findsOneWidget,
     );
     // The playlists are no line of chips above them.
@@ -125,38 +131,39 @@ void main() {
       tester.getTopLeft(find.text("Local two")).dx,
       greaterThan(first.dx + 150),
     );
-    // What the section does is icons over the list, each with its tooltip.
-    final tips = [
-      for (final e in find.byType(Tooltip).evaluate())
-        (e.widget as Tooltip).message,
-    ];
-    expect(tips, contains(l.mlNewPlaylistRow));
-    expect(tips, contains(l.mlImportPlaylistRow));
+    // What the section does is buttons under the list, with their names.
+    expect(
+      find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey("action:${l.mlImportPlaylistRow}")),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
-    "the playlists page has its actions as header icons, Enqueue and Play side by side",
-    (
-      tester,
-    ) async {
+    "the playlists page has its actions at the bottom, the tracks page Enqueue and Play",
+    (tester) async {
       await pump(tester, width: 400);
       await tester.tap(find.byKey(const ValueKey("library-page-browse")));
       await tester.pumpAndSettle();
       final newPlaylist = tester.getRect(
         find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
       );
-      final save = tester.getRect(
-        find.byKey(ValueKey("action:${l.mlSavePlaylistRow}")),
-      );
-      expect(save.top, newPlaylist.top);
-      expect(save.left, greaterThan(newPlaylist.right - 1));
+      final list = tester.getRect(find.text("Other"));
+      expect(newPlaylist.top, greaterThan(list.bottom));
+      await tester.tap(find.byKey(const ValueKey("library-page-tracks")));
+      await tester.pumpAndSettle();
+      final status = tester.getRect(find.text(l.mlTrackCount(2)));
       final play = tester.getRect(find.byKey(const ValueKey("playlists-play")));
       final enqueue = tester.getRect(
         find.byKey(const ValueKey("playlists-enqueue")),
       );
+      // The count has a line above the buttons, which share one.
+      expect(play.top, greaterThan(status.bottom - 1));
       expect(play.top, enqueue.top);
-      expect(play.left, greaterThan(enqueue.right));
-      expect(find.text(l.mlEnqueue), findsWidgets);
+      expect(play.left, greaterThan(enqueue.right - 1));
       await tester.tap(find.byKey(const ValueKey("playlists-play")));
       await tester.tap(find.byKey(const ValueKey("playlists-enqueue")));
       expect(played.single, [remote, "/music/two.mp3"]);

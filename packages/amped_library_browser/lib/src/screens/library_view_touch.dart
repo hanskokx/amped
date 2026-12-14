@@ -5,7 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons, Tooltip;
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
@@ -716,9 +716,8 @@ class SourceTabsState extends State<SourceTabs> {
 }
 
 /// The saved playlists listed down the left of the library, with what is done
-/// to them all (a new playlist, saving the one playing...) as icons in a header over them
-/// and Enqueue and Play for the one picked under them: its tracks are shown
-/// beside.
+/// to them all (a new playlist, saving the one playing...) as buttons under
+/// them. Enqueue and Play for the one picked are with its tracks.
 class PlaylistsPanel extends StatelessWidget {
   const PlaylistsPanel({
     super.key,
@@ -728,13 +727,7 @@ class PlaylistsPanel extends StatelessWidget {
     required this.onSource,
     required this.sourceMenu,
     required this.localizations,
-    this.onPlay,
-    this.onEnqueue,
   });
-
-  /// Plays or enqueues the playlist picked; null with none to play.
-  final VoidCallback? onPlay;
-  final VoidCallback? onEnqueue;
 
   final PlEditConfig colors;
   final LibrarySourceSection section;
@@ -802,11 +795,13 @@ class PlaylistsPanel extends StatelessWidget {
       );
     }
 
-    // An outlined button of a name; dimmed with no [onTap].
+    // An outlined button of an icon and a name; dimmed with no [onTap].
     Widget button({
       required Key key,
+      required IconData icon,
       required String label,
       required VoidCallback? onTap,
+      String? semantics,
     }) {
       final color = onTap == null
           ? colors.normal.withAlpha(110)
@@ -814,6 +809,7 @@ class PlaylistsPanel extends StatelessWidget {
       return Semantics(
         button: true,
         enabled: onTap != null,
+        label: semantics,
         child: GestureDetector(
           key: key,
           behavior: HitTestBehavior.opaque,
@@ -827,10 +823,12 @@ class PlaylistsPanel extends StatelessWidget {
             child: SizedBox(
               height: compact ? compactTarget - 8 : 34,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
+                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                    const SizedBox(width: 6),
                     Flexible(
                       child: ExcludeSemantics(
                         child: Text(
@@ -851,63 +849,11 @@ class PlaylistsPanel extends StatelessWidget {
       );
     }
 
-    // A bare icon of the header: what is done is its tooltip and its label.
-    Widget headerIcon({
-      required Key key,
-      required IconData icon,
-      required String label,
-      required VoidCallback? onTap,
-    }) {
-      final color = onTap == null
-          ? colors.normal.withAlpha(110)
-          : colors.normal;
-      return Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: Semantics(
-          button: true,
-          enabled: onTap != null,
-          label: label,
-          child: GestureDetector(
-            key: key,
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: SizedBox(
-              height: height,
-              child: Center(
-                child: ExcludeSemantics(
-                  child: Icon(icon, size: compact ? 22 : 20, color: color),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return ColoredBox(
       color: colors.normalBg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // What is done to the playlists as a whole (a new one, the queue
-          // saved, a file imported) is icons in the header of the list.
-          DecoratedBox(
-            decoration: BoxDecoration(border: Border(bottom: line)),
-            child: Row(
-              children: [
-                for (final action in section.actions)
-                  Expanded(
-                    child: headerIcon(
-                      key: ValueKey("action:${action.label}"),
-                      icon: action.icon ?? Icons.add,
-                      label: action.label,
-                      onTap: action.enabled ? action.onTap : null,
-                    ),
-                  ),
-              ],
-            ),
-          ),
           Expanded(
             child: section.sources.isEmpty
                 ? Padding(
@@ -932,29 +878,25 @@ class PlaylistsPanel extends StatelessWidget {
                     ],
                   ),
           ),
-          // What is done to the playlist picked: the two buttons share the
-          // width, with their names whole.
+          // What is done to the playlists as a whole: a new one, the queue
+          // saved, a file imported. A line is started where the next would
+          // not fit, so the names stay whole in a narrow pane.
           DecoratedBox(
             decoration: BoxDecoration(border: Border(top: line)),
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Row(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Expanded(
-                    child: button(
-                      key: const ValueKey("playlists-enqueue"),
-                      label: localizations.mlEnqueue,
-                      onTap: onEnqueue,
+                  for (final action in section.actions)
+                    button(
+                      key: ValueKey("action:${action.label}"),
+                      icon: action.icon ?? Icons.add,
+                      label: action.shortLabel ?? action.label,
+                      semantics: action.label,
+                      onTap: action.enabled ? action.onTap : null,
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: button(
-                      key: const ValueKey("playlists-play"),
-                      label: localizations.play,
-                      onTap: onPlay,
-                    ),
-                  ),
                 ],
               ),
             ),
