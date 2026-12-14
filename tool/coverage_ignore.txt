@@ -20,3 +20,12 @@ packages/amped_skin/lib/src/skin_format.dart
 packages/amped_library/lib/src/remote/smb_file_system.dart
 # Only re-exports other libraries: it has no executable lines of its own.
 packages/amped_vis/lib/amped_vis.dart
+# Only re-exports other libraries, or names an enum's cases: nothing in them
+# runs of its own.
+packages/amped_notifications/lib/amped_notifications.dart
+packages/amped_notifications/lib/src/enums/skin_notifier_mode.dart
+# Windows and Linux tray hosts: the first drives native tray icons through the
+# tray_manager plugin (its calls create real OS objects), the second asks the
+# desktop's session bus whether a tray exists. Neither runs on a test machine.
+packages/amped_system_tray/lib/src/hosts/tray_manager_host.dart
+packages/amped_system_tray/lib/src/hosts/linux_tray_host.dart
