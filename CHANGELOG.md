@@ -101,6 +101,8 @@ list each, such as `[macos] [linux]`.
 - [mobile] With several tracks selected, the Details sheet pages through them,
   one after another, and the selection bar counts the artists or albums
   picked on their pages, not only tracks.
+- [mobile] The Media Library's artist and album panes leave out their last
+  count (tracks) on a touch screen, which stopped the text from overflowing.
 - [mobile] Long-pressing an album shows its cover, title and artist at the top of
   the menu; the menus of the Media Library have icons.
 - [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.

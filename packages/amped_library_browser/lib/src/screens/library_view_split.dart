@@ -100,8 +100,15 @@ class SplitPanels extends StatelessWidget {
 
   /// The least width of [panel]: room for its counts and a little of the
   /// names.
-  static double leastWidthOf(PanelSpec panel) =>
-      leastNames + cellGap * 2 + panel.counts.length * countWidth;
+  static double leastWidthOf(PanelSpec panel, {bool touch = false}) =>
+      leastNames + cellGap * 2 + countsShown(panel, touch: touch) * countWidth;
+
+  /// How many of the counts of [panel] show: on a touch screen the last of
+  /// several (the tracks, the parts) is left out, there being little room.
+  static int countsShown(PanelSpec panel, {required bool touch}) =>
+      touch && panel.counts.length > 1
+      ? panel.counts.length - 1
+      : panel.counts.length;
   static const double leastNames = 40;
 
   /// The widths of panels that share [available] by [shares], each at least
@@ -236,7 +243,8 @@ class SplitPanels extends StatelessWidget {
                   );
                   final shares = sharesOf(weights, panels.length);
                   final leasts = [
-                    for (final panel in panels) leastWidthOf(panel),
+                    for (final panel in panels)
+                      leastWidthOf(panel, touch: Touch.of(context)),
                   ];
                   final widths = fit(shares, available, leasts);
                   return Row(
@@ -853,7 +861,9 @@ class SplitPane extends StatelessWidget {
           : SizedBox(width: width, child: tappable);
     }
 
-    final needed = SplitPanels.leastWidthOf(panel);
+    final touch = Touch.of(context);
+    final needed = SplitPanels.leastWidthOf(panel, touch: touch);
+    final shown = SplitPanels.countsShown(panel, touch: touch);
     final headerHeight = headerHeightOf(context);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -874,7 +884,7 @@ class SplitPane extends StatelessWidget {
                     : CrossAxisAlignment.center,
                 children: [
                   heading(0, panel.heading),
-                  for (final (i, count) in panel.counts.indexed)
+                  for (final (i, count) in panel.counts.take(shown).indexed)
                     heading(i + 1, count, width: countWidth),
                 ],
               ),
@@ -909,7 +919,7 @@ class SplitPane extends StatelessWidget {
                             style: style(color, bold: i == 0),
                           ),
                         ),
-                        for (final count in row.counts)
+                        for (final count in row.counts.take(shown))
                           SizedBox(
                             width: countWidth,
                             child: Text(
