@@ -1,5 +1,4 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show maxRating;
