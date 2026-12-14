@@ -46,6 +46,16 @@ list each, such as `[macos] [linux]`.
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the
   spinner at the end of the results or on an error.
+- [all] Generate playlist is in the Media Library menu of tracks, albums and
+  artists, on a long press, right click and with several selected. The result
+  can be played, enqueued or saved as a playlist, and generated playlists now
+  count featured artists, nearby years and your play history. On Plex, similar
+  playlists use the server's own sonic similarity when it has analyzed the
+  music.
+- [mobile] The Media Library's menus have icons, and its Playlists tab
+  works like the music: the playlists and the tracks of the one picked are two
+  tabs, or side by side where there is room. Playlist tracks show their album
+  cover and the logo of the server they are from.
 - [all] Artists whose names differ only by capitalization, such as The xx and
   The XX, are now one artist in the Media Library, shown with the spelling that
   has the most tracks.

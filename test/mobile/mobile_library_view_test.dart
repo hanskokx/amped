@@ -1055,8 +1055,8 @@ void main() {
       ]),
     );
     await pump(tester);
+    // The playlist is picked as its tab opens, on the page of its tracks.
     await tap(tester, key("section:$playlistsSectionId"));
-    await tap(tester, find.text("Mine"));
     await tester.longPress(find.text("One"));
     await wait(tester);
     await tester.tap(find.text(text.mobileRemoveFromPlaylist));

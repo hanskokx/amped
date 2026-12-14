@@ -70,6 +70,15 @@ abstract interface class StoresRatings {
   Future<void> setRating(String id, int stars, {String? ratingId});
 }
 
+/// A [RemoteLibrarySource] whose server can say which tracks sound like
+/// another.
+abstract interface class SuggestsSimilarTracks {
+  /// The ids of at most [limit] tracks like the item [id], the closest
+  /// first. [ratingId] is the item's [TrackTags.ratingId]. Throws when the
+  /// server can't say.
+  Future<List<String>> similarTo(String id, {String? ratingId, int limit});
+}
+
 /// A [RemoteLibrarySource] whose server has playlists of videos.
 abstract interface class HasVideoPlaylists {
   /// The playlists, each with the paths of its items, by name.

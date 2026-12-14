@@ -24,6 +24,9 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   SavedPlaylists get savedPlaylists => _shell.savedPlaylists;
 
   @override
+  int playsOf(String location) => _shell.playStats.playsOf(location);
+
+  @override
   Future<void> openPaths(List<String> paths, {required bool play}) =>
       _shell.files.openPaths(paths, play: play);
   @override

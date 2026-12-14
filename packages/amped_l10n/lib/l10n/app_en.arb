@@ -1202,6 +1202,18 @@
   "@mlSavePlaylistRow": {
     "description": "Row under the saved playlists in the Media Library's source tree; saves the player's playlist as a new saved playlist."
   },
+  "mlNewPlaylistShort": "New",
+  "@mlNewPlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist."
+  },
+  "mlSavePlaylistShort": "Save",
+  "@mlSavePlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist."
+  },
+  "mlImportPlaylistShort": "Import",
+  "@mlImportPlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that reads playlist files into new saved playlists."
+  },
   "mlImportPlaylistRow": "Import playlist...",
   "@mlImportPlaylistRow": {
     "description": "Row under the saved playlists in the Media Library's source tree; reads playlist files into new saved playlists."

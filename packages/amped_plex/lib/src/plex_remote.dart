@@ -6,7 +6,11 @@ import "plex_client.dart";
 /// `X-Plex-Token`; items are named by their part key (`/library/parts/...`),
 /// which is what [streamUrl] signs.
 class PlexRemote
-    implements RemoteLibrarySource, HasVideoPlaylists, StoresRatings {
+    implements
+        RemoteLibrarySource,
+        HasVideoPlaylists,
+        StoresRatings,
+        SuggestsSimilarTracks {
   PlexRemote(SourceConnection config, String token)
     : _client = PlexClient(server: config.server, token: token),
       _id = config.id;
@@ -48,6 +52,16 @@ class PlexRemote
       throw const PlexException.problem(SourceProblem.notInLibrary);
     }
     return _client.setRating(ratingId, stars);
+  }
+
+  @override
+  Future<List<String>> similarTo(
+    String id, {
+    String? ratingId,
+    int limit = 50,
+  }) async {
+    if (ratingId == null) return const [];
+    return _client.similarTracks(ratingId, limit: limit);
   }
 
   @override

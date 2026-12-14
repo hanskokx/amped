@@ -64,6 +64,23 @@ class _FakePlex {
               },
           ],
         };
+      } else if (request.uri.path == "/library/metadata/7/nearest") {
+        container = {
+          "Metadata": [
+            for (final i in [4, 5])
+              {
+                "ratingKey": "$i",
+                "title": "Near $i",
+                "Media": [
+                  {
+                    "Part": [
+                      {"key": "/library/parts/$i/1/file.mp3"},
+                    ],
+                  },
+                ],
+              },
+          ],
+        };
       } else {
         request.response
           ..statusCode = HttpStatus.notFound
@@ -342,5 +359,13 @@ void main() {
         ),
       ),
     );
+  });
+
+  test("similar tracks are the nearest ones' part keys", () async {
+    expect(await client().similarTracks("7", limit: 10), [
+      "/library/parts/4/1/file.mp3",
+      "/library/parts/5/1/file.mp3",
+    ]);
+    expect(server.requests.last.queryParameters["limit"], "10");
   });
 }

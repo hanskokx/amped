@@ -137,6 +137,20 @@ class PlexClient {
         "rating": "${stars <= 0 ? -1 : stars * 2}",
       });
 
+  /// The part keys of at most [limit] tracks that sound like the track
+  /// [ratingKey], the closest first. Needs the server's sonic analysis; an
+  /// unanalyzed library has none to give.
+  Future<List<String>> similarTracks(String ratingKey, {int limit = 50}) async {
+    final body = await _get("/library/metadata/$ratingKey/nearest", {
+      "limit": "$limit",
+      "maxDistance": "0.25",
+    });
+    return [
+      for (final item in _list(body["Metadata"]))
+        if (_track(item, (key) => key)?.path case final key?) key,
+    ];
+  }
+
   static List<Map<String, dynamic>> _list(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
       : const [];

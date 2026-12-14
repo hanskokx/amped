@@ -114,9 +114,17 @@ class LibrarySource {
 /// A row under a section's sources that does something when clicked, such
 /// as importing a playlist.
 class LibrarySectionAction {
-  const LibrarySectionAction(this.label, this.onTap, {this.icon});
+  const LibrarySectionAction(
+    this.label,
+    this.onTap, {
+    this.icon,
+    this.shortLabel,
+  });
 
   final String label;
+
+  /// What a narrow button says in place of [label], if it needs less.
+  final String? shortLabel;
   final VoidCallback onTap;
 
   final IconData? icon;
