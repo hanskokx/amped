@@ -1,5 +1,3 @@
-import "dart:ui";
-
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_registry.dart";
 import "package:amped/src/app/file_actions.dart";

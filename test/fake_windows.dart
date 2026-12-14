@@ -55,7 +55,7 @@ class FakeNativeWindow implements NativeWindow {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    calls.add(invocation.memberName.toString());
+    calls.add(RegExp(r'"(.*)"').firstMatch("${invocation.memberName}")![1]!);
     return null;
   }
 }
@@ -79,6 +79,14 @@ class FakeWindow extends ChangeNotifier implements AppWindowController {
 
   @override
   PlatformWindowHandle? get platformHandle => null;
+
+  @override
+  bool isActivated = false;
+  @override
+  bool isMinimized = false;
+
+  @override
+  void setMinimized(bool minimized) => isMinimized = minimized;
 
   @override
   void activate() => activations++;

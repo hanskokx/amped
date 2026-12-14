@@ -231,8 +231,14 @@ void main() {
     });
 
     test("an Album Art window keeps the size of its cover", () async {
-      await store.setDouble("amped.window_${SkinWindow.albumArt.key}_base_w", 301);
-      await store.setDouble("amped.window_${SkinWindow.albumArt.key}_base_h", 333);
+      await store.setDouble(
+        "amped.window_${SkinWindow.albumArt.key}_base_w",
+        301,
+      );
+      await store.setDouble(
+        "amped.window_${SkinWindow.albumArt.key}_base_h",
+        333,
+      );
       final saved = await WindowState.loadSaved(store);
       expect(saved.sizes[SkinWindow.albumArt], const Size(301, 333));
     });

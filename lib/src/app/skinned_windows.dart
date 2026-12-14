@@ -1,3 +1,5 @@
+import "dart:ui" show Size;
+
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:window_dock/window_dock.dart";
@@ -21,7 +23,15 @@ class SkinnedWindows {
     required this._isOpen,
     required this._closeRequested,
     required this._changed,
-  });
+    NativeWindow Function(AppWindowController)? nativeOf,
+    AppWindowController Function({
+      required Size size,
+      String? title,
+      AppWindowDelegate? delegate,
+    })?
+    createWindow,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of,
+       _createWindow = createWindow ?? AppWindowController.new;
 
   final PlayerState player;
   final WindowState windowState;
@@ -38,17 +48,27 @@ class SkinnedWindows {
   final void Function(SkinWindow window) _closeRequested;
   final void Function() _changed;
 
+  /// How native windows are made and reached: the real ones unless a test
+  /// gives its own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
+  final AppWindowController Function({
+    required Size size,
+    String? title,
+    AppWindowDelegate? delegate,
+  })
+  _createWindow;
+
   /// Makes the native window of [window], registers it with the dock, and
   /// applies its skin's flags and shape.
   void create(SkinWindow window) {
     final size = windowState.scaled(window);
-    final controller = AppWindowController(
+    final controller = _createWindow(
       size: size,
       title: _title(window),
       delegate: _SkinnedWindowDelegate(window, _closeRequested),
     );
     windowState.controllers[window] = controller;
-    final native = NativeWindow.of(controller)..configure(transparent: true);
+    final native = _nativeOf(controller)..configure(transparent: true);
     final notifier = window == SkinWindow.notifier;
     native.setAlwaysOnTop(notifier || staysOnTop(window));
     if (!notifier) {
