@@ -5,6 +5,8 @@ import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
@@ -33,13 +35,19 @@ class MobileHarness {
     await injector.reset();
     final store = MemoryKeyValueStore();
     injector.registerSingleton<KeyValueStore>(store);
-    final player = PlayerState(store: store, engine: QuietEngine());
+    final cache = await SqliteTagCache.open("${dir.path}/tags.sqlite");
+    final player = PlayerState(
+      store: store,
+      engine: QuietEngine(),
+      playlist: Playlist()..tagCache = cache,
+    );
     MobileServices.register(player: player);
     final shell = MobileShell(
       player: player,
       skins: await SkinManager.load(store: store, classicOnly: true),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
     );
+    await shell.savedPlaylists.open(cache);
     return MobileHarness._(shell, player, dir);
   }
 
