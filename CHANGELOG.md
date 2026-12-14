@@ -20,7 +20,9 @@ list each, such as `[macos] [linux]`.
   and have Add (the player's playlist) and Remove (the selected tracks)
   buttons in place of Enqueue All and Play All, which are on the list of
   playlists. Save is called Save queue, and says why when there is nothing to
-  save. A rating shows above the length of a track.
+  save. A rating shows above the length of a track. Add tracks opens a picker
+  of the library's tracks (with search and sources) to tick and add, or the
+  player's queue.
 - [all] Songs and podcast episodes from remote sources can be downloaded for
   offline listening, one at a time or several at once, from the Media Library
   menu (right-click or long press). Downloaded items show a mark and play from

@@ -176,7 +176,15 @@ void main() {
       ]),
     ))!;
     final added = <int>[];
+    final addedPaths = <List<String>>[];
     final removed = <List<int>>[];
+    final library = MediaLibrary();
+    await library.fill(
+      (add, _) async => add([
+        const TrackTags("/c.mp3", artist: "Cy", album: "Three", title: "Third"),
+        const TrackTags("/d.mp3", artist: "Di", album: "Four", title: "Fourth"),
+      ]),
+    );
     tester.view.physicalSize = const Size(1170, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -188,7 +196,7 @@ void main() {
           body: LibraryView(
             touch: true,
             sourcesOnTop: true,
-            library: MediaLibrary(),
+            library: library,
             colors: const PlEditConfig(),
             localizations: l,
             onPlay: (_) {},
@@ -197,6 +205,7 @@ void main() {
             onContextMenu: (_) {},
             playlists: saved,
             onAddToPlaylist: added.add,
+            onAddPathsToPlaylist: (id, paths) => addedPaths.add(paths),
             onRemoveFromPlaylist: (id, indices) => removed.add(indices),
           ),
         ),
@@ -208,7 +217,27 @@ void main() {
     // Told apart: the title on a line, the artist under it.
     expect(find.text("First"), findsOneWidget);
     expect(find.text(l.mlEnqueueAll), findsNothing);
+    // Add opens a picker of the library's tracks; nothing is added until the
+    // button at its bottom is tapped.
     await tester.tap(find.byKey(const ValueKey("playlist-add")));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.mlPlaylistPickTitle("Mix")), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey("pick:/d.mp3")));
+    await tester.tap(find.byKey(const ValueKey("pick:/c.mp3")));
+    await tester.pump();
+    expect(addedPaths, isEmpty);
+    await tester.tap(find.text(l.mlPlaylistPickAdd(2)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(addedPaths.single, ["/d.mp3", "/c.mp3"]);
+    // The player's queue is the other way to add.
+    await tester.tap(find.byKey(const ValueKey("playlist-add")));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("pick-queue")));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     expect(added, [made.id]);
     await tester.tap(find.text("Second"));
     await tester.pump();

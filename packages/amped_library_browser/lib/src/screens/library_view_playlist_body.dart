@@ -1,9 +1,13 @@
+import "dart:async";
+
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "library_view.dart";
+import "library_view_add_tracks.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
@@ -46,6 +50,30 @@ class PlaylistBody extends StatelessWidget {
       title: title.substring(split + 3),
       duration: item.duration,
     );
+  }
+
+  /// The sources of the library whose tracks can be added to a playlist.
+  static List<LibrarySource> _pickable(LibraryView view) {
+    final sections = view.sections;
+    if (sections == null) {
+      return [
+        LibrarySource(
+          id: "library",
+          label: view.localizations.mlSourceLocal,
+          library: view.library,
+        ),
+      ];
+    }
+    return [
+      for (final section in sections)
+        for (final source in section.sources)
+          if (source.library != null &&
+              !source.podcast &&
+              !source.audiobooks &&
+              !source.movies &&
+              !source.shows)
+            source,
+    ];
   }
 
   @override
@@ -134,7 +162,21 @@ class PlaylistBody extends StatelessWidget {
                     host.picks.selected.length,
                   ),
             canRemove: host.picks.selected.isNotEmpty,
-            onAdd: () => view.onAddToPlaylist?.call(playlist.id),
+            onAdd: () => unawaited(
+              AddTracksSheet.show(
+                context,
+                colors: colors,
+                localizations: view.localizations,
+                playlistName: playlist.name,
+                sources: _pickable(view),
+                inPlaylist: {for (final item in playlist.items) item.location},
+                onAdd: (paths) =>
+                    view.onAddPathsToPlaylist?.call(playlist.id, paths),
+                onAddQueue: view.onAddToPlaylist == null
+                    ? null
+                    : () => view.onAddToPlaylist!(playlist.id),
+              ),
+            ),
             onRemove: () {
               view.onRemoveFromPlaylist?.call(playlist.id, [
                 for (final (i, item) in playlist.items.indexed)

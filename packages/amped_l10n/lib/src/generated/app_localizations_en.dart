@@ -3070,7 +3070,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mlPlaylistAddShort => 'Add';
+  String get mlPlaylistAddShort => 'Add tracks';
 
   @override
   String get mlPlaylistRemoveShort => 'Remove';
@@ -3086,6 +3086,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobileAddQueueEmpty =>
       'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.';
+
+  @override
+  String mlPlaylistPickTitle(String name) {
+    return 'Add to $name';
+  }
+
+  @override
+  String mlPlaylistPickAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count tracks',
+      one: 'Add 1 track',
+      zero: 'Add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mlPlaylistPickQueue => 'From the player\'s queue';
+
+  @override
+  String get mlPlaylistPickInPlaylist => 'In playlist';
+
+  @override
+  String get mlPlaylistPickShown => 'Pick shown';
+
+  @override
+  String get mlPlaylistPickNone => 'No tracks to pick from.';
 
   @override
   String get mlTouchDone => 'Done';

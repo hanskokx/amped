@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5175,7 +5175,7 @@ abstract class AppLocalizations {
   /// Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it.
   ///
   /// In en, this message translates to:
-  /// **'Add'**
+  /// **'Add tracks'**
   String get mlPlaylistAddShort;
 
   /// Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it.
@@ -5201,6 +5201,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.'**
   String get mobileAddQueueEmpty;
+
+  /// Phone and tablet app: heading of the sheet that picks tracks to add to a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {name}'**
+  String mlPlaylistPickTitle(String name);
+
+  /// Phone and tablet app: button of the track picker that adds the tracks picked; with none picked it only says Add and does nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Add} =1{Add 1 track} other{Add {count} tracks}}'**
+  String mlPlaylistPickAdd(int count);
+
+  /// Phone and tablet app: button of the track picker that adds the player's playlist to the saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'From the player\'s queue'**
+  String get mlPlaylistPickQueue;
+
+  /// Phone and tablet app: marks a track in the picker that the saved playlist has already.
+  ///
+  /// In en, this message translates to:
+  /// **'In playlist'**
+  String get mlPlaylistPickInPlaylist;
+
+  /// Phone and tablet app: button of the track picker that picks every track the search shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick shown'**
+  String get mlPlaylistPickShown;
+
+  /// Phone and tablet app: what the track picker says when the library has no track that matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracks to pick from.'**
+  String get mlPlaylistPickNone;
 
   /// Phone app: Media Library button that ends selecting several rows.
   ///

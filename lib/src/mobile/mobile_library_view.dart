@@ -657,6 +657,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       canSavePlaylist: !shell.player.playlist.isEmpty,
       onNewPlaylist: () => unawaited(_actions.newPlaylist()),
       onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
+      onAddPathsToPlaylist: (id, paths) => unawaited(
+        shell.savedPlaylists.appendItems(id, _actions.itemsOf(paths)),
+      ),
       onImportPlaylists: () => unawaited(_actions.importPlaylist()),
       onRemoveFromPlaylist: (id, indices) =>
           unawaited(shell.savedPlaylists.removeAt(id, indices)),
