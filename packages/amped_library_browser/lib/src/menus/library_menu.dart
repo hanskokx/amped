@@ -138,6 +138,15 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
+      if (fromServer) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: paths.every(shell.sources.isPodcast) && !books
+              ? localizations.viewEpisodeInfo(count)
+              : localizations.viewItemInfo(count),
+          onSelected: () => shell.showFileInfo(paths),
+        ),
+      ],
       if (!fromServer) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(

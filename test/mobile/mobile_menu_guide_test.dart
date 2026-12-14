@@ -477,14 +477,14 @@ void main() {
     expect(find.text(text.mobileMenuGuideMove), findsNothing);
   });
 
-  testWidgets("it can be shown again from the About screen", (tester) async {
+  testWidgets("it can be shown again from the main menu", (tester) async {
     await seed({
       MobileMenuGuide.seenStepsKey: allSteps.toList(),
     });
     await launch(tester);
     expect(message, findsNothing);
 
-    shell.showAbout();
+    shell.showMainMenu();
     await tester.pumpAndSettle();
     expect(message, findsNothing);
     await tester.tap(find.text(text.mobileShowFeatureGuide));

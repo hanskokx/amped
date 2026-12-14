@@ -5004,6 +5004,12 @@ abstract class AppLocalizations {
   /// **'Select'**
   String get mlTouchSelect;
 
+  /// Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mlTouchNone;
+
   /// Phone and tablet app: Media Library button that selects every track listed.
   ///
   /// In en, this message translates to:
@@ -5771,6 +5777,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folders, servers and online accounts'**
   String get mobilePreferencesSourcesSummary;
+
+  /// Label of where an item comes from (a local file, a Plex server, an RSS feed, a stream) in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get fileInfoSource;
+
+  /// Title of the window or page that lists what is known of items that are not files on this device (tracks of a server, podcast episodes, streams).
+  ///
+  /// In en, this message translates to:
+  /// **'Item information'**
+  String get itemInfoTitle;
+
+  /// Source of an item that is a file on this device, in the File Info and Item Information windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get itemInfoSourceLocal;
+
+  /// Source of an item that is a web address added to the playlist rather than a file or a media source.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet stream'**
+  String get itemInfoSourceStream;
+
+  /// Source of a podcast episode that comes from an RSS feed.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS feed'**
+  String get itemInfoSourceRss;
+
+  /// Source of an item whose media source has since been removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown source'**
+  String get itemInfoSourceUnknown;
+
+  /// Source of an item that comes from a media source, as the kind of source and the name the user gave it, for example Plex: Living room. {type} is the kind of source, {name} its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{type}: {name}'**
+  String itemInfoSourceNamed(String type, String name);
+
+  /// Tooltip of the button in the item information screen that goes to the previous of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous item'**
+  String get itemInfoPrevious;
+
+  /// Tooltip of the button in the item information screen that goes to the next of several items.
+  ///
+  /// In en, this message translates to:
+  /// **'Next item'**
+  String get itemInfoNext;
+
+  /// Shown under the pages of the item information screen when it describes several items: which one is on view.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String itemInfoPosition(int position, int total);
+
+  /// Tooltip of the button beside a value in the item information screen that copies the value to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get itemInfoCopy;
+
+  /// Message shown after a value in the item information screen was copied to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} copied'**
+  String itemInfoCopied(String label);
+
+  /// Label of the address of the server or feed that an item comes from, in the Item Information window.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get itemInfoServer;
+
+  /// Context menu entry that opens the Item Information window for the selected items. {count} is how many items are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View item information...} other{View information for items...}}'**
+  String viewItemInfo(int count);
+
+  /// Context menu entry that opens the Item Information window for the selected podcast episodes. {count} is how many episodes are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View episode information...} other{View information for episodes...}}'**
+  String viewEpisodeInfo(int count);
 }
 
 class _AppLocalizationsDelegate

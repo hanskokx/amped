@@ -774,6 +774,18 @@ void main() {
     expect(queued(), ["d", "a", "b", "c"]);
   });
 
+  testWidgets("All becomes None once every track is selected", (tester) async {
+    await pump(tester);
+    await tap(tester, key("library-select"));
+    expect(find.text(text.mlTouchAll), findsOneWidget);
+    await tap(tester, key("library-select-all"));
+    expect(find.text(text.mlTouchNone), findsOneWidget);
+    expect(find.text(text.mlTouchAll), findsNothing);
+    await tap(tester, key("library-select-all"));
+    expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
+    expect(find.text(text.mlTouchAll), findsOneWidget);
+  });
+
   testWidgets("while selecting, a long press selects up to there", (
     tester,
   ) async {

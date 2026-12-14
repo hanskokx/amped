@@ -4,6 +4,20 @@ part of "library_view.dart";
 extension on LibraryViewState {
   void _selectAll() => _update(() => _picks.selected = _navPaths.toSet());
 
+  /// Whether every row listed is selected.
+  bool get _allSelected =>
+      _navPaths.isNotEmpty && _picks.selected.containsAll(_navPaths);
+
+  /// The touch All button: selects every row listed, or, when all are
+  /// selected already, none.
+  void _toggleSelectAll() {
+    if (_allSelected) {
+      _update(() => _picks.selected = {});
+    } else {
+      _selectAll();
+    }
+  }
+
   /// Makes the picks of the panels agree with the one item picked, so that a
   /// layout with other panels shows it: the artist (or author), series and
   /// album (book) of the one track selected, or of the one album picked.

@@ -16,6 +16,20 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] File Info shows where an item comes from: a local file, a media source
+  such as Plex, an RSS feed or an internet stream.
+- [all] Long-pressing or right-clicking podcast episodes, tracks of a media
+  source and playlist items offers *View episode information* or *View item
+  information*, which lists their details and source.
+- [mobile] *Show feature guide* moved from About to the main menu, above *About
+  Amped*.
+- [all] The item information screen is a card with the title, artist, album
+  and length up top, and the source, server and address below, each with a copy
+  button. Several items are pages to swipe through.
+- [mobile] In the Media Library, the *All* button becomes *None* once every
+  track listed is selected, and clears the selection.
+- [all] Email addresses in podcast descriptions are links that open your mail
+  app.
 - [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
   cursor as their icon in Finder.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
