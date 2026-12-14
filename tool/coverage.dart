@@ -13,58 +13,58 @@
 // a line counts as covered if any run hit it. Generated code and files listed
 // in tool/coverage_ignore.txt (one path prefix or `*suffix` per line) are left
 // out.
-import 'dart:io';
+import "dart:io";
 
 Future<void> main(List<String> args) async {
-  final check = args.contains('--check');
-  final runTests = !args.contains('--no-test');
-  final reportAt = args.indexOf('--report');
+  final check = args.contains("--check");
+  final runTests = !args.contains("--no-test");
+  final reportAt = args.indexOf("--report");
   final reportCount = reportAt >= 0 ? int.parse(args[reportAt + 1]) : 0;
 
   final root = Directory.current;
-  final targets = <Directory>[Directory('.')];
-  final packages = Directory('packages');
+  final targets = <Directory>[Directory(".")];
+  final packages = Directory("packages");
   if (packages.existsSync()) {
     final dirs = packages.listSync().whereType<Directory>().toList()
       ..sort((a, b) => a.path.compareTo(b.path));
-    targets.addAll(dirs.where((d) => Directory('${d.path}/test').existsSync()));
+    targets.addAll(dirs.where((d) => Directory("${d.path}/test").existsSync()));
   }
 
   // path -> line number -> hits
   final lines = <String, Map<int, int>>{};
 
   for (final dir in targets) {
-    final prefix = dir.path == '.' ? '' : '${dir.path}/';
-    final lcov = File('${dir.path}/coverage/lcov.info');
+    final prefix = dir.path == "." ? "" : "${dir.path}/";
+    final lcov = File("${dir.path}/coverage/lcov.info");
     if (runTests) {
       stdout.writeln('== testing ${prefix.isEmpty ? 'app' : prefix}');
       final result = await Process.start(
-        'flutter',
-        ['test', '--coverage'],
+        "flutter",
+        ["test", "--coverage"],
         workingDirectory: dir.path,
         mode: ProcessStartMode.inheritStdio,
       );
       if (await result.exitCode != 0) {
-        stderr.writeln('Tests failed in ${dir.path}');
+        stderr.writeln("Tests failed in ${dir.path}");
         exit(1);
       }
     }
     if (!lcov.existsSync()) continue;
     String? file;
     for (final line in lcov.readAsLinesSync()) {
-      if (line.startsWith('SF:')) {
+      if (line.startsWith("SF:")) {
         var path = line.substring(3);
         // Files outside the folder under test (other packages) are reported
         // relative to it, so make everything relative to the repository.
-        if (!path.startsWith('packages/') && !path.startsWith('lib/')) {
-          path = _normalize('${dir.path}/$path', root);
-        } else if (prefix.isNotEmpty && path.startsWith('lib/')) {
-          path = '$prefix$path';
+        if (!path.startsWith("packages/") && !path.startsWith("lib/")) {
+          path = _normalize("${dir.path}/$path", root);
+        } else if (prefix.isNotEmpty && path.startsWith("lib/")) {
+          path = "$prefix$path";
         }
         file = path;
         lines.putIfAbsent(file, () => {});
-      } else if (line.startsWith('DA:') && file != null) {
-        final parts = line.substring(3).split(',');
+      } else if (line.startsWith("DA:") && file != null) {
+        final parts = line.substring(3).split(",");
         final n = int.parse(parts[0]);
         final hits = int.parse(parts[1]);
         final map = lines[file]!;
@@ -75,25 +75,28 @@ Future<void> main(List<String> args) async {
 
   // Files no test loads are absent from lcov, so count their code as missed.
   // Executable lines are estimated: not blank, a comment, or a directive.
-  final libs = <Directory>[Directory('lib'), ...targets.skip(1).map((d) => Directory('${d.path}/lib'))];
+  final libs = <Directory>[
+    Directory("lib"),
+    ...targets.skip(1).map((d) => Directory("${d.path}/lib")),
+  ];
   for (final lib in libs.where((d) => d.existsSync())) {
     for (final f in lib.listSync(recursive: true).whereType<File>()) {
-      if (!f.path.endsWith('.dart')) continue;
-      final path = f.path.startsWith('./') ? f.path.substring(2) : f.path;
+      if (!f.path.endsWith(".dart")) continue;
+      final path = f.path.startsWith("./") ? f.path.substring(2) : f.path;
       if (lines.containsKey(path)) continue;
       final map = <int, int>{};
       final src = f.readAsLinesSync();
       for (var i = 0; i < src.length; i++) {
         final t = src[i].trim();
         if (t.isEmpty ||
-            t.startsWith('//') ||
-            t.startsWith('import ') ||
-            t.startsWith('export ') ||
-            t.startsWith('part ') ||
-            t.startsWith('library') ||
-            t == '}' ||
-            t == '});' ||
-            t == ');') {
+            t.startsWith("//") ||
+            t.startsWith("import ") ||
+            t.startsWith("export ") ||
+            t.startsWith("part ") ||
+            t.startsWith("library") ||
+            t == "}" ||
+            t == "});" ||
+            t == ");") {
           continue;
         }
         map[i + 1] = 0;
@@ -102,16 +105,18 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  final ignore = _readList('tool/coverage_ignore.txt');
+  final ignore = _readList("tool/coverage_ignore.txt");
   bool ignored(String path) {
-    if (path.endsWith('.g.dart') ||
-        path.endsWith('.mapper.dart') ||
-        path.endsWith('.freezed.dart') ||
-        path.contains('/generated/')) {
+    if (path.endsWith(".g.dart") ||
+        path.endsWith(".mapper.dart") ||
+        path.endsWith(".freezed.dart") ||
+        path.contains("/generated/")) {
       return true;
     }
     for (final rule in ignore) {
-      if (rule.startsWith('*') ? path.endsWith(rule.substring(1)) : path.startsWith(rule)) {
+      if (rule.startsWith("*")
+          ? path.endsWith(rule.substring(1))
+          : path.startsWith(rule)) {
         return true;
       }
     }
@@ -133,27 +138,31 @@ Future<void> main(List<String> args) async {
 
   final percent = total == 0 ? 0.0 : 100 * covered / total;
   stdout.writeln(
-    'Coverage: ${percent.toStringAsFixed(2)}% ($covered of $total lines)',
+    "Coverage: ${percent.toStringAsFixed(2)}% ($covered of $total lines)",
   );
 
   if (reportCount > 0) {
     final worst = missed.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     for (final e in worst.take(reportCount)) {
-      stdout.writeln('${e.value.toString().padLeft(6)} / ${all[e.key]}  ${e.key}');
+      stdout.writeln(
+        "${e.value.toString().padLeft(6)} / ${all[e.key]}  ${e.key}",
+      );
     }
   }
 
   if (check) {
-    final floor = double.parse(File('tool/coverage_threshold.txt').readAsStringSync().trim());
+    final floor = double.parse(
+      File("tool/coverage_threshold.txt").readAsStringSync().trim(),
+    );
     if (percent + 1e-9 < floor) {
       stderr.writeln(
-        'Coverage ${percent.toStringAsFixed(2)}% is below the required $floor%. '
-        'Add tests for the code you changed.',
+        "Coverage ${percent.toStringAsFixed(2)}% is below the required $floor%. "
+        "Add tests for the code you changed.",
       );
       exit(1);
     }
-    stdout.writeln('Coverage meets the required $floor%.');
+    stdout.writeln("Coverage meets the required $floor%.");
   }
 }
 
@@ -163,21 +172,21 @@ List<String> _readList(String path) {
   return f
       .readAsLinesSync()
       .map((l) => l.trim())
-      .where((l) => l.isNotEmpty && !l.startsWith('#'))
+      .where((l) => l.isNotEmpty && !l.startsWith("#"))
       .toList();
 }
 
 String _normalize(String path, Directory root) {
   final parts = <String>[];
-  for (final p in path.split('/')) {
-    if (p == '..') {
+  for (final p in path.split("/")) {
+    if (p == "..") {
       if (parts.isNotEmpty) parts.removeLast();
-    } else if (p != '.' && p.isNotEmpty) {
+    } else if (p != "." && p.isNotEmpty) {
       parts.add(p);
     }
   }
   final joined = '/${parts.join('/')}';
-  return joined.startsWith('${root.path}/')
+  return joined.startsWith("${root.path}/")
       ? joined.substring(root.path.length + 1)
       : joined;
 }
