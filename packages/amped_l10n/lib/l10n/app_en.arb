@@ -1364,6 +1364,10 @@
   "@mlSourceSignInAgain": {
     "description": "Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again."
   },
+  "mlSourceConnecting": "Connecting...",
+  "@mlSourceConnecting": {
+    "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
+  },
   "mlSourceUnavailable": "This source can't be browsed yet.",
   "@mlSourceUnavailable": {
     "description": "Message in the Media Library's track pane when the selected source has no tracks to list."

@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] A source that is being contacted says "Connecting..." in the Media
+  Library instead of showing an empty list, and saving a source that had
+  failed (a new password or address) reads it again at once. Before, it
+  stayed empty, with no status, until the library was left and opened again.
 - [mobile] The Media Library fits a small window: the artists and albums
   panes stay side by side over the tracks, each a few rows tall, and in a short window the status and its buttons share one
   line. With Show album artwork in lists on, the artists pane shows an image

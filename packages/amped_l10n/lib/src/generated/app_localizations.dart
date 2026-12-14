@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -2160,6 +2160,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again'**
   String get mlSourceSignInAgain;
+
+  /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get mlSourceConnecting;
 
   /// Message in the Media Library's track pane when the selected source has no tracks to list.
   ///

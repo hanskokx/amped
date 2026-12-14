@@ -263,10 +263,15 @@ class LibraryLoading extends StatelessWidget {
     super.key,
     required this.library,
     required this.colors,
+    this.message,
   });
 
   final MediaLibrary library;
   final PlEditConfig colors;
+
+  /// What to say under the spinner while there is nothing to list yet, such
+  /// as that a server is being contacted.
+  final String? message;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -279,9 +284,22 @@ class LibraryLoading extends StatelessWidget {
             children: [
               if (library.isEmpty)
                 Center(
-                  child: CircularProgressIndicator(
-                    key: const ValueKey("library-loading-spinner"),
-                    color: colors.current,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(
+                        key: const ValueKey("library-loading-spinner"),
+                        color: colors.current,
+                      ),
+                      if (message case final message?) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          message,
+                          key: const ValueKey("library-loading-message"),
+                          style: TextStyle(color: colors.normal),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               Positioned(

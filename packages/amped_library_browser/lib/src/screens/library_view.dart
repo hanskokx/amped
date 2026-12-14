@@ -934,7 +934,13 @@ class LibraryViewState extends State<LibraryView> {
                             ),
                           ),
                           if (!empty && browsed != null)
-                            LibraryLoading(library: browsed, colors: colors),
+                            LibraryLoading(
+                              library: browsed,
+                              colors: colors,
+                              message: source?.type == null
+                                  ? null
+                                  : widget.localizations.mlSourceConnecting,
+                            ),
                           if (_playlistsPanel(false) case final panel?
                               when empty)
                             Positioned.fill(child: panel)

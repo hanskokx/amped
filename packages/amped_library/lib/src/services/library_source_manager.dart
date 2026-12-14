@@ -792,7 +792,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       RemoteLogin(changed.user, newPassword),
     );
     final settingsChanged = changed.settings != remote.config.settings;
-    final hadLoginRefused = remote.needsLogin;
+    // A source that was read, or tried, is on screen: nothing else asks for
+    // it again once it is saved, so it is read again here.
+    final wasOpened = remote.loaded || remote.error != null;
     remote.config = changed;
     if (_refreshStarted && (settingsChanged || reconnect)) {
       // The next look is one interval from now.
@@ -818,8 +820,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     notifyListeners();
     await _save();
-    // A source that was refused is read again at once, as it is on screen.
-    if (reconnect && hadLoginRefused) await reload(id);
+    if (reconnect && wasOpened) await reload(id);
   }
 
   /// Takes the source away; the password is forgotten too.

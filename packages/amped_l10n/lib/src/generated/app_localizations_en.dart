@@ -1204,6 +1204,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlSourceSignInAgain => 'Sign in again';
 
   @override
+  String get mlSourceConnecting => 'Connecting...';
+
+  @override
   String get mlSourceUnavailable => 'This source can\'t be browsed yet.';
 
   @override
