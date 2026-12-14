@@ -15,3 +15,8 @@ packages/skin_preview/lib/src/bindings.dart
 # An interface and an enum: nothing in them runs.
 packages/amped_skin/lib/src/skin_storage.dart
 packages/amped_skin/lib/src/skin_format.dart
+# Speaks SMB to a live server through smb_connect: a share has to answer, and
+# there is no fake of one that a test could stand up in-process.
+packages/amped_library/lib/src/remote/smb_file_system.dart
+# Only re-exports other libraries: it has no executable lines of its own.
+packages/amped_vis/lib/amped_vis.dart
