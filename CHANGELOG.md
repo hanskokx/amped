@@ -16,6 +16,8 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
+  cursor as their icon in Finder.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the

@@ -27,8 +27,10 @@
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
+		347D7DF8416A4AF7E2763657 /* ThumbnailProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 4CC117A194DA4966E1DBE134 /* ThumbnailProvider.m */; };
 		35E3BBA4D7BDAA7AC45083D1 /* QuickLookUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B7CCAB93BBA02CB84B689AEF /* QuickLookUI.framework */; };
 		3A32E12C303228640089E6CC /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 3A32E12B303228640089E6CC /* AppIcon.icon */; };
+		5320E9EE17ECF973955ADC3C /* CursorThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A2814AF678EF895D5574CEB /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
 		5DA0C0DE0000000000000001 /* AmpedDocument.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000002 /* AmpedDocument.icns */; };
 		5DA0C0DE0000000000000111 /* AmpedPreset-ampvis.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */; };
@@ -42,7 +44,9 @@
 		90E1F332922556F6ECD65D06 /* PreviewProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 7967321C130615FFC6C88A27 /* PreviewProvider.m */; };
 		9B74D824366B4A3FAAD1BEF3 /* CursorPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 70B22D0F6B03744012CF6BF0 /* CursorPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1ADBA2334C91CADC1518CD8 /* AmpedSkinImage.m in Sources */ = {isa = PBXBuildFile; fileRef = D73991F6D3889FA909452CCD /* AmpedSkinImage.m */; };
+		A819972F038091C04B37F569 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
 		AC6C9E861B5D7CE022FE3069 /* SkinPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B64FF3DDB28089F723B60C82 /* SkinPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B22CF125B4B656689D7338A2 /* AmpedCursorImage.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */; };
 		D01C01DE8CD23CE2BB8B0841 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
 		EF5CE978BDAFB5D6E405343B /* AmpedCursorImage.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */; };
 		FBADD4BF0EF84F3F65F3F422 /* PreviewProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 110CCC99BA5CF9549433D07A /* PreviewProvider.m */; };
@@ -55,6 +59,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 33CC10EC2044A3C60003C045;
 			remoteInfo = Runner;
+		};
+		338BEE5F1C10DF394764DC0E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 30E775F7FC4442432C2947DD;
+			remoteInfo = CursorThumbnail;
 		};
 		33CC111F2044C79F0003C045 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -88,6 +99,7 @@
 			files = (
 				AC6C9E861B5D7CE022FE3069 /* SkinPreview.appex in Embed Foundation Extensions */,
 				9B74D824366B4A3FAAD1BEF3 /* CursorPreview.appex in Embed Foundation Extensions */,
+				5320E9EE17ECF973955ADC3C /* CursorThumbnail.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -106,6 +118,7 @@
 
 /* Begin PBXFileReference section */
 		110CCC99BA5CF9549433D07A /* PreviewProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PreviewProvider.m; sourceTree = "<group>"; };
+		19F1F713CF07C01112DF9A92 /* ThumbnailProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = ThumbnailProvider.h; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -122,6 +135,7 @@
 		33E51914231749380026EE4D /* Release.entitlements */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.entitlements; path = Release.entitlements; sourceTree = "<group>"; };
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
 		3A32E12B303228640089E6CC /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		4CC117A194DA4966E1DBE134 /* ThumbnailProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = ThumbnailProvider.m; sourceTree = "<group>"; };
 		5A3E016C5DB595F0BBD7E610 /* skin_preview.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = skin_preview.h; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000002 /* AmpedDocument.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedDocument.icns; path = Runner/AmpedDocument.icns; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-ampvis.icns"; path = "Runner/AmpedPreset-ampvis.icns"; sourceTree = "<group>"; };
@@ -130,6 +144,7 @@
 		5DA0C0DE0000000000000142 /* AmpedGuitar.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedGuitar.icns; path = Runner/AmpedGuitar.icns; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000152 /* AmpedSkull.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedSkull.icns; path = Runner/AmpedSkull.icns; sourceTree = "<group>"; };
 		6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AmpedCursorImage.m; sourceTree = "<group>"; };
+		6E9BCDC4B888148025F0B52A /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		70B22D0F6B03744012CF6BF0 /* CursorPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CursorPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		738B1F0F9D26162AEBD06C32 /* CursorPreview.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CursorPreview.entitlements; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
@@ -137,11 +152,13 @@
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		95B88292F65C02F87D1F618F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CursorThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F341430991425FA1AAB018C /* PreviewProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PreviewProvider.h; sourceTree = "<group>"; };
 		A0E7FD86D743A60A05239E4E /* SkinPreview.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SkinPreview.entitlements; sourceTree = "<group>"; };
 		B64FF3DDB28089F723B60C82 /* SkinPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SkinPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7CCAB93BBA02CB84B689AEF /* QuickLookUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLookUI.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.15.sdk/System/Library/Frameworks/QuickLookUI.framework; sourceTree = DEVELOPER_DIR; };
 		BA7E32A45E427E6767E169C9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D40E03A120C7A2CB3917B415 /* CursorThumbnail.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CursorThumbnail.entitlements; sourceTree = "<group>"; };
 		D73991F6D3889FA909452CCD /* AmpedSkinImage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AmpedSkinImage.m; sourceTree = "<group>"; };
 		DC8A45242F0A13E112F87EB5 /* PreviewProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PreviewProvider.h; sourceTree = "<group>"; };
 		E35B6B9664F74748E12D690C /* AmpedSkinImage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AmpedSkinImage.h; sourceTree = "<group>"; };
@@ -173,6 +190,14 @@
 				757740C118CB38895E81C62D /* Cocoa.framework in Frameworks */,
 				D01C01DE8CD23CE2BB8B0841 /* Cocoa.framework in Frameworks */,
 				35E3BBA4D7BDAA7AC45083D1 /* QuickLookUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC133EED66D3D0C77971448A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A819972F038091C04B37F569 /* Cocoa.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -216,6 +241,18 @@
 			path = SkinPreview;
 			sourceTree = "<group>";
 		};
+		1BA61DBCC4AB84B9DBADF121 /* CursorThumbnail */ = {
+			isa = PBXGroup;
+			children = (
+				19F1F713CF07C01112DF9A92 /* ThumbnailProvider.h */,
+				6E9BCDC4B888148025F0B52A /* Info.plist */,
+				D40E03A120C7A2CB3917B415 /* CursorThumbnail.entitlements */,
+				4CC117A194DA4966E1DBE134 /* ThumbnailProvider.m */,
+			);
+			name = CursorThumbnail;
+			path = CursorThumbnail;
+			sourceTree = "<group>";
+		};
 		331C80D6294CF71000263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -248,6 +285,7 @@
 				001AE226AE775662B4B89012 /* Frameworks */,
 				CFDF47BA56E05BF09254A184 /* CursorPreview */,
 				D8DA40B69C36FA876BBFC815 /* CursorPreviewShared */,
+				1BA61DBCC4AB84B9DBADF121 /* CursorThumbnail */,
 			);
 			sourceTree = "<group>";
 		};
@@ -258,6 +296,7 @@
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
 				B64FF3DDB28089F723B60C82 /* SkinPreview.appex */,
 				70B22D0F6B03744012CF6BF0 /* CursorPreview.appex */,
+				9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -348,6 +387,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		30E775F7FC4442432C2947DD /* CursorThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0DAF9B2107687FF1B0565D6 /* Build configuration list for PBXNativeTarget "CursorThumbnail" */;
+			buildPhases = (
+				9CA65D03E37A03FBCC5E54CE /* Sources */,
+				BC133EED66D3D0C77971448A /* Frameworks */,
+				9C141EE30375E1E618434CDD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CursorThumbnail;
+			productName = CursorThumbnail;
+			productReference = 9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C80D4294CF70F00263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C80DE294CF71000263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -384,6 +440,7 @@
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
 				0A2946D5CFA0D9A76E5D9A5B /* PBXTargetDependency */,
 				239704A7D53F157844886FB3 /* PBXTargetDependency */,
+				C39081CBD81CBDE691BE4877 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -479,6 +536,7 @@
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
 				7C79FAF5341D6E621EC6C401 /* SkinPreview */,
 				D3D7D7C532B14413CCB06222 /* CursorPreview */,
+				30E775F7FC4442432C2947DD /* CursorThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -508,6 +566,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		53C913C0C990AA724596E7F0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9C141EE30375E1E618434CDD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -621,6 +686,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9CA65D03E37A03FBCC5E54CE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				347D7DF8416A4AF7E2763657 /* ThumbnailProvider.m in Sources */,
+				B22CF125B4B656689D7338A2 /* AmpedCursorImage.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -645,6 +719,12 @@
 			isa = PBXTargetDependency;
 			target = 33CC111A2044C6BA0003C045 /* Flutter Assemble */;
 			targetProxy = 33CC111F2044C79F0003C045 /* PBXContainerItemProxy */;
+		};
+		C39081CBD81CBDE691BE4877 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CursorThumbnail;
+			target = 30E775F7FC4442432C2947DD /* CursorThumbnail */;
+			targetProxy = 338BEE5F1C10DF394764DC0E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1045,6 +1125,31 @@
 			};
 			name = Release;
 		};
+		98D2A114C8628E22958C5B42 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CursorThumbnail/CursorThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/CursorPreviewShared",
+				);
+				INFOPLIST_FILE = CursorThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.CursorThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Profile;
+		};
 		CA5F08EFDF2F2623BE8F8942 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1065,6 +1170,56 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.CursorPreview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		D1696EC34B9EED484928B7A3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CursorThumbnail/CursorThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/CursorPreviewShared",
+				);
+				INFOPLIST_FILE = CursorThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.CursorThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		E663906568527608983FFB41 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CursorThumbnail/CursorThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/CursorPreviewShared",
+				);
+				INFOPLIST_FILE = CursorThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.CursorThumbnail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 			};
@@ -1181,6 +1336,16 @@
 				951CBE004100F7D66C8B28F2 /* Release */,
 				CA5F08EFDF2F2623BE8F8942 /* Debug */,
 				924ED0FE0F6664019CF127DC /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0DAF9B2107687FF1B0565D6 /* Build configuration list for PBXNativeTarget "CursorThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1696EC34B9EED484928B7A3 /* Release */,
+				E663906568527608983FFB41 /* Debug */,
+				98D2A114C8628E22958C5B42 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
