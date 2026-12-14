@@ -70,6 +70,9 @@ list each, such as `[macos] [linux]`.
   app.
 - [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
   cursor as their icon in Finder.
+||||||| parent of 490f60d (Pick the sort direction with a segmented control)
+- [all] The Media Library's sort preferences pick ascending or descending with
+  a segmented control, in place of an "Ascending" checkbox.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
   and Xcursor files.
 - [all] The skin browser loads more skins as you scroll again, and stops the

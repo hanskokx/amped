@@ -673,6 +673,58 @@ void main() {
     );
   });
 
+  testWidgets("a segmented control sits in a row and picks a value", (
+    tester,
+  ) async {
+    bool? picked;
+    await tester.pumpWidget(
+      _app(
+        PreferencesGroupView(
+          group: PreferenceGroup(
+            id: "sorting",
+            title: "Sorting",
+            icon: Icons.sort,
+            items: [
+              PreferenceChoice<String?>(
+                id: "sort",
+                label: "Sort by",
+                value: null,
+                values: const <String?>[null, "artist"],
+                labelOf: (v) => v ?? "Default",
+                onChanged: (_) {},
+              ),
+              PreferenceSegmented<bool>(
+                id: "order",
+                label: "Order",
+                value: true,
+                values: const [true, false],
+                labelOf: (up) => up ? "Ascending" : "Descending",
+                onChanged: (v) => picked = v,
+              ),
+              PreferenceToggle(
+                id: "hide",
+                label: "Hide listened to",
+                value: false,
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // The label is at the start of the row, the control after it, and the
+    // only divider is after the control.
+    expect(
+      tester.getTopLeft(find.text("Order")).dx,
+      lessThan(tester.getTopLeft(find.text("Ascending")).dx),
+    );
+    expect(find.byType(Divider), findsOneWidget);
+    await tester.tap(find.text("Descending"));
+    await tester.pump();
+    expect(picked, isFalse);
+  });
+
   group("MobilePreferencesGroupView", () {
     testWidgets("shows a toggle as a switch in a card", (tester) async {
       bool? changed;

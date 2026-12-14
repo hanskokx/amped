@@ -43,6 +43,7 @@ class PreferencesGroupView extends StatelessWidget {
   static Widget _item(PreferenceItem item) => switch (item) {
     final PreferenceToggle item => _ToggleRow(item),
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
+    final PreferenceSegmented<Object?> item => _SegmentedRow(item),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : Icon(item.icon),
@@ -79,6 +80,51 @@ class _ToggleRow extends StatelessWidget {
           )
         : row;
   }
+}
+
+/// A [PreferenceSegmented] as a row: its label at the start and the segmented
+/// control at the end.
+class _SegmentedRow extends StatelessWidget {
+  const _SegmentedRow(this.item);
+
+  final PreferenceSegmented<Object?> item;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    dense: true,
+    leading: item.icon == null ? null : Icon(item.icon),
+    title: Text(item.label),
+    subtitle: item.subtitle == null ? null : Text(item.subtitle!),
+    trailing: PreferenceSegments(item),
+  );
+}
+
+/// The segmented control of a [PreferenceSegmented].
+class PreferenceSegments extends StatelessWidget {
+  const PreferenceSegments(this.item, {super.key});
+
+  final PreferenceSegmented<Object?> item;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<Object?>(
+    showSelectedIcon: false,
+    style: const ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    segments: [
+      for (final value in item.values)
+        ButtonSegment<Object?>(
+          value: value,
+          icon: item.iconFor(value) == null ? null : Icon(item.iconFor(value)),
+          label: Text(item.nameOf(value)),
+        ),
+    ],
+    selected: {item.value},
+    onSelectionChanged: item.canPick
+        ? (picked) => item.pick(picked.first)
+        : null,
+  );
 }
 
 /// A [PreferenceChoice] as the desktop shows it: its label over one radio row

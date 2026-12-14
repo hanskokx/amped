@@ -4,7 +4,7 @@ import "../contracts/preference_item.dart";
 ///
 /// A divider tells one thing from the next. Two toggles run on without one,
 /// and a toggle straight after a choice belongs to it (a sort order's
-/// "Ascending"), so none goes between them; the divider goes after that
+/// "Ascending", or a segmented control), so none goes between them; the divider goes after that
 /// toggle instead, where the choice and its toggle end. The phone's toggles are
 /// tall tiles, not compact rows, so there [togglesRunOn] is off.
 bool dividerBefore(
@@ -15,12 +15,14 @@ bool dividerBefore(
   if (index <= 0) return false;
   final previous = items[index - 1];
   final item = items[index];
+  bool followsChoice(PreferenceItem it) =>
+      it is PreferenceToggle || it is PreferenceSegmented<Object?>;
   final previousBelongsToChoice =
-      previous is PreferenceToggle &&
+      followsChoice(previous) &&
       index >= 2 &&
       items[index - 2] is PreferenceChoice<Object?>;
   if (previousBelongsToChoice) return true;
-  if (previous is PreferenceChoice<Object?> && item is PreferenceToggle) {
+  if (previous is PreferenceChoice<Object?> && followsChoice(item)) {
     return false;
   }
   return !(togglesRunOn &&

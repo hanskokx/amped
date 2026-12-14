@@ -147,11 +147,14 @@ void main() {
       await pick(tester, l.mediaLibraryPrefsAsLibrary);
       expect(settings.musicSortColumn, isNull);
       // The direction is kept apart from the column.
-      final ascending = find.text(l.mediaLibraryPrefsAscending).first;
-      await reveal(tester, ascending);
-      await tester.tap(ascending);
+      final descending = find.text(l.mediaLibraryPrefsDescending).first;
+      await reveal(tester, descending);
+      await tester.tap(descending);
       await tester.pump();
       expect(settings.musicSortAscending, isFalse);
+      await tester.tap(find.text(l.mediaLibraryPrefsAscending).first);
+      await tester.pump();
+      expect(settings.musicSortAscending, isTrue);
     });
 
     testWidgets("shows what the library was left with", (tester) async {
