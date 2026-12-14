@@ -16,6 +16,9 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
+  the song ticker and other text, in the skin's own text colors, instead of
+  blanks.
 - [all] Songs and podcast episodes from remote sources can be downloaded for
   offline listening, one at a time or several at once, from the Media Library
   menu (right-click or long press). Downloaded items show a mark and play from

@@ -41,6 +41,7 @@ ui.Image _blankText() {
 }
 
 void main() {
+  runicTickerTest();
   group("the glyph table", () {
     test("every glyph is six rows of five", () {
       for (final cell in extendedGlyphCells) {
@@ -129,6 +130,19 @@ void main() {
           (data[i] << 16) | (data[i + 1] << 8) | data[i + 2],
       };
       expect(colors, {0xFF8800, 0x001122});
+    });
+  });
+}
+
+void runicTickerTest() {
+  group("script no sheet covers", () {
+    test("draws in the system font, wide ones two cells", () {
+      expect(TextFont.usesSystemFont("ᚱ"), isTrue);
+      expect(TextFont.usesSystemFont("A"), isFalse);
+      expect(TextFont.usesSystemFont(" "), isFalse);
+      expect(TextFont.usesSystemFont("ñ"), isFalse);
+      expect(TextFont.cellsOf("ᚱ"), 1);
+      expect(TextFont.cellsOf("日"), 2);
     });
   });
 }
