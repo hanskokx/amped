@@ -55,6 +55,9 @@ class ShellHarness {
         cursor: host.pointer,
       ),
     );
+    // What the shell starts without waiting for (loading the visualizer)
+    // settles before a test can end and take the shell down.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     return ShellHarness._(shell, host, player, dir);
   }
 
