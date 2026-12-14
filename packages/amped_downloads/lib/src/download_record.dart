@@ -25,6 +25,7 @@ class DownloadRequest {
     this.groupName,
     this.extension,
     this.auto = false,
+    this.podcast = false,
   });
 
   /// The item's `amped-source://` location, which names the download.
@@ -43,6 +44,9 @@ class DownloadRequest {
   /// Whether the download was started by a podcast's automatic downloading,
   /// which may delete it again to keep only the newest episodes.
   final bool auto;
+
+  /// Whether the item is a podcast episode (not music), to list it apart.
+  final bool podcast;
 }
 
 /// One download and what is known of it. Saved with the queue.
@@ -57,6 +61,7 @@ class DownloadRecord {
     required this.added,
     this.groupName,
     this.auto = false,
+    this.podcast = false,
     this.bytes = 0,
     this.totalBytes,
     this.error,
@@ -74,6 +79,7 @@ class DownloadRecord {
     ),
     added: DateTime.fromMillisecondsSinceEpoch(json["added"] as int? ?? 0),
     auto: json["auto"] as bool? ?? false,
+    podcast: json["podcast"] as bool? ?? false,
     bytes: json["bytes"] as int? ?? 0,
     totalBytes: json["totalBytes"] as int?,
     error: json["error"] as String?,
@@ -89,6 +95,9 @@ class DownloadRecord {
   final DownloadStatus status;
   final DateTime added;
   final bool auto;
+
+  /// Whether the item is a podcast episode, not music.
+  final bool podcast;
 
   /// How much is on disk (all of it once [status] is done).
   final int bytes;
@@ -121,6 +130,7 @@ class DownloadRecord {
     status: status ?? this.status,
     added: added,
     auto: auto,
+    podcast: podcast,
     bytes: bytes ?? this.bytes,
     totalBytes: totalBytes ?? this.totalBytes,
     error: clearError ? null : error ?? this.error,
@@ -135,6 +145,7 @@ class DownloadRecord {
     "status": status.name,
     "added": added.millisecondsSinceEpoch,
     "auto": auto,
+    "podcast": podcast,
     "bytes": bytes,
     "totalBytes": totalBytes,
     "error": error,

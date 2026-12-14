@@ -723,7 +723,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   void showDownloads() => _push(
     (context) => Scaffold(
       appBar: AppBar(title: Text(localizations.downloadsTitle)),
-      body: DownloadsPage(downloads: downloads!),
+      body: DownloadsPage(
+        downloads: downloads!,
+        artwork: sources.artwork,
+        listened: (location) => sources.tagsOf(location)?.progress,
+      ),
     ),
   );
 

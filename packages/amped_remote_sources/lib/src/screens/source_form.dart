@@ -16,6 +16,7 @@ import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/remove_source_button.dart";
+import "../widgets/source_cover.dart";
 import "../widgets/source_panel.dart";
 
 /// The form that adds a remote source, or edits one. The server is contacted
@@ -287,7 +288,12 @@ class _SourceFormState extends State<SourceForm> {
                       widget.type.title(localizations),
                     )
                   : localizations.libraryEditSourceTitle(editing.name),
-              leading: SourceTypeIcon(widget.type),
+              leading: SourceCover(
+                type: widget.type,
+                cover: editing == null
+                    ? null
+                    : () => widget.sources.sourceCover(editing.id),
+              ),
               showBack: widget.showBack,
               onBack: _busy ? null : widget.onBack ?? widget.onDone,
             ),

@@ -30,21 +30,33 @@ class _FakeDownloads extends ChangeNotifier implements DownloadService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-DownloadRecord _record(String id, int bytes) => DownloadRecord(
-  location: "amped-source://s/$id",
-  title: "Episode $id",
-  group: "s",
-  groupName: "Show",
-  fileName: "$id.mp3",
-  status: DownloadStatus.done,
-  added: DateTime(2026),
-  bytes: bytes,
-);
+DownloadRecord _record(String id, int bytes, {bool podcast = true}) =>
+    DownloadRecord(
+      podcast: podcast,
+      location: "amped-source://s/$id",
+      title: "Episode $id",
+      group: "s",
+      groupName: "Show",
+      fileName: "$id.mp3",
+      status: DownloadStatus.done,
+      added: DateTime(2026),
+      bytes: bytes,
+    );
 
-Widget _app(DownloadService downloads) => MaterialApp(
+Widget _app(
+  DownloadService downloads, {
+  double? Function(String)? listened,
+  int? free = 3 * 1024 * 1024,
+}) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: DownloadsPage(downloads: downloads)),
+  home: Scaffold(
+    body: DownloadsPage(
+      downloads: downloads,
+      listened: listened,
+      freeBytes: () async => free,
+    ),
+  ),
 );
 
 void main() {
@@ -55,20 +67,115 @@ void main() {
     expect(formatBytes(3 * 1024 * 1024 * 1024), "3.0 GB");
   });
 
-  testWidgets("lists downloads with the total and deletes one", (tester) async {
+  testWidgets("shows the space used next to the space left, with a bar", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(_FakeDownloads([_record("a", 1024 * 1024)])),
+    );
+    await tester.pump();
+    expect(find.text("1.0 MB used · 3.0 MB free"), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator),
+          )
+          .value,
+      closeTo(0.25, 0.001),
+    );
+  });
+
+  testWidgets("music and podcasts are listed apart", (tester) async {
+    await tester.pumpWidget(
+      _app(
+        _FakeDownloads([
+          _record("a", 1024),
+          _record("b", 1024, podcast: false),
+        ]),
+      ),
+    );
+    await tester.pump();
+    expect(find.text("Podcasts"), findsOneWidget);
+    expect(find.text("Music"), findsOneWidget);
+  });
+
+  testWidgets("a long list is grouped by show", (tester) async {
+    await tester.pumpWidget(
+      _app(
+        _FakeDownloads([for (var i = 0; i < 9; i++) _record("$i", 1024)]),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(ExpansionTile), findsOneWidget);
+  });
+
+  testWidgets("an episode shows how much was listened to, green when done", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        _FakeDownloads([_record("a", 1024), _record("b", 1024)]),
+        listened: (location) => location.endsWith("/a") ? 0.4 : 1,
+      ),
+    );
+    await tester.pump();
+    expect(find.text("40% listened"), findsOneWidget);
+    expect(find.text("Listened"), findsOneWidget);
+  });
+
+  testWidgets("swiping an item away deletes it", (tester) async {
     final downloads = _FakeDownloads([
-      _record("a", 1024 * 1024),
-      _record("b", 2 * 1024 * 1024),
+      _record("a", 1024),
+      _record("b", 1024),
     ]);
     await tester.pumpWidget(_app(downloads));
-    expect(find.text("Using 3.0 MB"), findsOneWidget);
-    expect(find.text("Episode a"), findsOneWidget);
-    expect(find.text("Show · 2.0 MB"), findsOneWidget);
-
-    await tester.tap(find.byTooltip("Delete").first);
     await tester.pump();
-    expect(downloads.removed, hasLength(1));
-    expect(find.byType(ListTile), findsOneWidget);
+    await tester.drag(find.text("Episode a"), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(downloads.removed, ["amped-source://s/a"]);
+    expect(find.text("Episode a"), findsNothing);
+  });
+
+  testWidgets("long-pressing picks items; only then can they be deleted", (
+    tester,
+  ) async {
+    final downloads = _FakeDownloads([
+      _record("a", 1024),
+      _record("b", 1024),
+      _record("c", 1024),
+    ]);
+    await tester.pumpWidget(
+      _app(downloads, listened: (location) => location.endsWith("/b") ? 1 : 0),
+    );
+    await tester.pump();
+    expect(find.text("Delete selected"), findsNothing);
+
+    await tester.longPress(find.text("Episode a"));
+    await tester.pump();
+    expect(find.text("1 selected"), findsOneWidget);
+    expect(find.byType(Checkbox), findsNWidgets(3));
+
+    await tester.tap(find.text("Select listened"));
+    await tester.pump();
+    expect(find.text("1 selected"), findsOneWidget);
+    await tester.tap(find.text("Select all"));
+    await tester.pump();
+    expect(find.text("3 selected"), findsOneWidget);
+
+    await tester.tap(find.text("Episode c"));
+    await tester.pump();
+    expect(find.text("2 selected"), findsOneWidget);
+
+    await tester.tap(find.text("Delete selected"));
+    await tester.pumpAndSettle();
+    expect(
+      downloads.removed,
+      unorderedEquals([
+        "amped-source://s/a",
+        "amped-source://s/b",
+      ]),
+    );
+    expect(find.text("Delete selected"), findsNothing);
   });
 
   testWidgets("shows an empty message", (tester) async {

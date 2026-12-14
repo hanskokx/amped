@@ -146,6 +146,7 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
         status: DownloadStatus.queued,
         added: DateTime.now(),
         auto: request.auto,
+        podcast: request.podcast,
       );
     }
     await _save();

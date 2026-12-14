@@ -21,6 +21,17 @@ list each, such as `[macos] [linux]`.
   menu (right-click or long press). Downloaded items show a mark and play from
   the saved copy. Preferences > Media Library > Downloads lists them with the
   space they use and deletes them.
+- [all] The Downloads screen shows the space the downloads use next to the
+  space left, with a bar. Songs and episodes are listed apart, with cover art
+  and, for episodes, how much was listened to (green once finished); a long
+  list is grouped by podcast or album. Swipe an item away to delete it, or
+  long-press to pick several (all, or only the listened ones) and delete the
+  selection. On a phone, Preferences links to it with one row instead of two.
+- [all] The Download entry of the Media Library menu says how many items it
+  downloads and, when the source knows their sizes, how much space they take.
+  The downloaded mark in a phone's rows sits above the length.
+- [all] A podcast's own cover shows next to its name in its source settings and
+  in the list of sources.
 - [all] Podcasts can download new episodes automatically and keep only the
   newest ones you choose. The setting is in the podcast's source settings,
   including when you add the podcast. There you can also delete a podcast's

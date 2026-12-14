@@ -828,10 +828,6 @@ class CompactTrackRow extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            if (OfflineCopies.has(context, track.path)) ...[
-                              OfflineBadge(color: color),
-                              const SizedBox(width: 4),
-                            ],
                             Expanded(
                               child: Text(
                                 track.title ?? TrackItem.label(track),
@@ -846,6 +842,11 @@ class CompactTrackRow extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            // Right above the length on the line below.
+                            if (OfflineCopies.has(context, track.path)) ...[
+                              const SizedBox(width: 8),
+                              OfflineBadge(color: color),
+                            ],
                           ],
                         ),
                         if (subtitle.text.isNotEmpty ||

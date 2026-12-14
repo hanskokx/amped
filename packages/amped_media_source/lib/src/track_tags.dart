@@ -30,6 +30,7 @@ class TrackTags {
     this.lastWatched,
     this.rating,
     this.ratingId,
+    this.size,
   });
 
   final String path;
@@ -91,6 +92,10 @@ class TrackTags {
   /// not kept in the tag cache.
   final String? ratingId;
 
+  /// The size of the item's file in bytes, when its server or feed says; not
+  /// kept in the tag cache.
+  final int? size;
+
   /// These tags with [progress] shown as how much was played.
   TrackTags withProgress(double? progress) =>
       _with(progress: progress, rating: rating);
@@ -126,6 +131,7 @@ class TrackTags {
         lastWatched: lastWatched,
         rating: rating,
         ratingId: ratingId,
+        size: size,
       );
 
   @override
@@ -155,7 +161,8 @@ class TrackTags {
       other.added == added &&
       other.lastWatched == lastWatched &&
       other.rating == rating &&
-      other.ratingId == ratingId;
+      other.ratingId == ratingId &&
+      other.size == size;
 
   @override
   int get hashCode => Object.hashAll([
@@ -184,6 +191,7 @@ class TrackTags {
     lastWatched,
     rating,
     ratingId,
+    size,
   ]);
 }
 

@@ -12,7 +12,7 @@ String _feed(List<(String, String)> episodes) =>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
 <channel>
   <title>Show</title>
-  ${[for (final (name, date) in episodes) '<item><title>$name</title><pubDate>$date</pubDate><enclosure url="http://audio/$name.mp3" type="audio/mpeg"/></item>'].join("\n")}
+  ${[for (final (name, date) in episodes) '<item><title>$name</title><pubDate>$date</pubDate><enclosure url="http://audio/$name.mp3" type="audio/mpeg" length="2000"/></item>'].join("\n")}
 </channel>
 </rss>""";
 
@@ -163,6 +163,24 @@ void main() {
     await manager.remove(config.id);
     expect(downloads.records, isEmpty);
   });
+
+  test(
+    "the size of a download comes from the feed, until it is saved",
+    () async {
+      final config = await subscribe();
+      final location = SourceLocation.build(config.id, "http://audio/One.mp3");
+      expect(manager.tagsOf(location)?.size, 2000);
+      final two = SourceLocation.build(config.id, "http://audio/Two.mp3");
+      expect(manager.downloadSizeOf([location, two]), (
+        bytes: 2000,
+        unknown: 1,
+      ));
+      await manager.download([location]);
+      await settle();
+      expect(manager.downloadSizeOf([location]), (bytes: 0, unknown: 0));
+      expect(downloads.recordOf(location)?.podcast, isTrue);
+    },
+  );
 
   test("a source's downloads are counted and can be deleted alone", () async {
     final config = await subscribe();

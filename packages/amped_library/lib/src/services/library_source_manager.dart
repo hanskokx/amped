@@ -1070,10 +1070,36 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           groupName: nameOf(parsed.sourceId),
           extension: SourceLocation.extensionOfItem(parsed.itemId),
           auto: auto,
+          podcast:
+              _find(parsed.sourceId)?.config.type == RemoteSourceType.podcast,
         ),
       );
     }
     await service.enqueue(requests);
+  }
+
+  /// How much space downloading [locations] would take, in bytes, as far as
+  /// the sources say (a file's size, else its length at its bitrate), and
+  /// how many of them have no such figure. Items already downloaded count
+  /// for nothing.
+  ({int bytes, int unknown}) downloadSizeOf(Iterable<String> locations) {
+    var bytes = 0;
+    var unknown = 0;
+    for (final location in locations) {
+      if (isDownloaded(location)) continue;
+      final tags = tagsOf(location);
+      final size = tags?.size;
+      final duration = tags?.duration;
+      final bitrate = tags?.bitrate;
+      if (size != null) {
+        bytes += size;
+      } else if (duration != null && bitrate != null) {
+        bytes += duration.inSeconds * bitrate * 125;
+      } else {
+        unknown++;
+      }
+    }
+    return (bytes: bytes, unknown: unknown);
   }
 
   /// Deletes the offline copies of [locations].
@@ -1369,6 +1395,37 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       return null;
     }
   }
+
+  /// The picture of the show behind the podcast source [id], or null when it
+  /// has none yet (its episodes aren't loaded) or it can't be fetched.
+  Future<Uint8List?> sourceCover(String id) async {
+    final remote = _find(id);
+    if (remote == null || remote.config.type != RemoteSourceType.podcast) {
+      return null;
+    }
+    final cached = _sourceCovers[id];
+    if (cached != null) return cached;
+    final url = remote.library.tracks
+        .map((track) => track.imageUrl)
+        .whereType<String>()
+        .firstOrNull;
+    if (url == null) return null;
+    try {
+      final bytes = await artworkGet(Uri.parse(url));
+      if (bytes != null) _sourceCovers[id] = bytes;
+      return bytes;
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not get the show's cover",
+        metadata: {"source": id, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+      return null;
+    }
+  }
+
+  final Map<String, Uint8List> _sourceCovers = {};
 
   /// The covers fetched last, by location, so a track's cover isn't
   /// downloaded again for each window and notification that shows it.

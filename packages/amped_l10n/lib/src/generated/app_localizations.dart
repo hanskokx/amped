@@ -5766,11 +5766,17 @@ abstract class AppLocalizations {
   /// **'Keep all'**
   String get sourceKeepAllEpisodes;
 
-  /// Media Library context menu entry that saves the selected remote items for offline listening.
+  /// Media Library context menu entry that saves the selected remote items for offline listening. {count} is how many items will be downloaded.
   ///
   /// In en, this message translates to:
-  /// **'Download'**
-  String get mlMenuDownload;
+  /// **'{count, plural, =1{Download} other{Download {count} items}}'**
+  String mlMenuDownload(int count);
+
+  /// Media Library context menu entry that saves the selected remote items for offline listening, with the space they will take. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Download ({size})} other{Download {count} items ({size})}}'**
+  String mlMenuDownloadSized(int count, String size);
 
   /// Media Library context menu entry that deletes the offline copies of the selected items.
   ///
@@ -5795,12 +5801,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Using {size}'**
   String downloadsTotal(String size);
-
-  /// Downloads screen: button that deletes every download.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all'**
-  String get downloadsDeleteAll;
 
   /// Downloads screen: tooltip of the button that deletes one download.
   ///
@@ -5883,6 +5883,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.'**
   String sourceDeleteDownloadsConfirm(int count, String size);
+
+  /// Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used · {free} free'**
+  String downloadsStorage(String used, String free);
+
+  /// Downloads screen: header of the downloaded podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get downloadsSectionPodcasts;
+
+  /// Downloads screen: header of the downloaded songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get downloadsSectionMusic;
+
+  /// Downloads screen: how many downloads a section or a podcast holds and the space they use. {size} looks like 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}} · {size}'**
+  String downloadsSectionSummary(int count, String size);
+
+  /// Downloads screen: title while picking downloads to delete. {count} is how many are picked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String downloadsSelected(int count);
+
+  /// Downloads screen: picks every download.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get downloadsSelectAll;
+
+  /// Downloads screen: picks the downloaded episodes that were listened to.
+  ///
+  /// In en, this message translates to:
+  /// **'Select listened'**
+  String get downloadsSelectListened;
+
+  /// Downloads screen: button that deletes the picked downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get downloadsDeleteSelected;
+
+  /// Downloads screen: how much of a downloaded episode was played.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% listened'**
+  String downloadsListenedPercent(int percent);
+
+  /// Downloads screen: a downloaded episode that was played to the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened'**
+  String get downloadsListened;
+
+  /// Preferences > Downloads (phone): the row that opens the downloads, with how many there are and the space they use.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing saved yet} =1{1 item, {size}} other{{count} items, {size}}}'**
+  String downloadsManageSummary(int count, String size);
+
+  /// Preferences > Downloads (phone): header of the group that holds the link to the downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline'**
+  String get downloadsGroupTitle;
+
+  /// Preferences > Downloads (phone): the row that opens the list of downloaded songs and episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage downloads'**
+  String get downloadsManage;
 }
 
 class _AppLocalizationsDelegate

@@ -3440,7 +3440,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceKeepAllEpisodes => 'Keep all';
 
   @override
-  String get mlMenuDownload => 'Download';
+  String mlMenuDownload(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Download $count items',
+      one: 'Download',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mlMenuDownloadSized(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Download $count items ($size)',
+      one: 'Download ($size)',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mlMenuRemoveDownload => 'Remove download';
@@ -3455,9 +3474,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String downloadsTotal(String size) {
     return 'Using $size';
   }
-
-  @override
-  String get downloadsDeleteAll => 'Delete all';
 
   @override
   String get downloadsDelete => 'Delete';
@@ -3536,4 +3552,66 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Delete $_temp0 and free $size? The podcast stays subscribed.';
   }
+
+  @override
+  String downloadsStorage(String used, String free) {
+    return '$used used · $free free';
+  }
+
+  @override
+  String get downloadsSectionPodcasts => 'Podcasts';
+
+  @override
+  String get downloadsSectionMusic => 'Music';
+
+  @override
+  String downloadsSectionSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String downloadsSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get downloadsSelectAll => 'Select all';
+
+  @override
+  String get downloadsSelectListened => 'Select listened';
+
+  @override
+  String get downloadsDeleteSelected => 'Delete selected';
+
+  @override
+  String downloadsListenedPercent(int percent) {
+    return '$percent% listened';
+  }
+
+  @override
+  String get downloadsListened => 'Listened';
+
+  @override
+  String downloadsManageSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items, $size',
+      one: '1 item, $size',
+      zero: 'Nothing saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadsGroupTitle => 'Saved offline';
+
+  @override
+  String get downloadsManage => 'Manage downloads';
 }
