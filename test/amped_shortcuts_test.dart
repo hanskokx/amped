@@ -10,13 +10,12 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
 
 /// What the shell was asked to do, in order.
@@ -231,145 +230,145 @@ void main() {
 
   group("global keys", () {
     final cases = <String, _Case>{
-      "J searches the playlist": _Case(
+      "J searches the playlist": const _Case(
         LogicalKeyboardKey.keyJ,
         "search",
         control: false,
         alt: false,
       ),
-      "Alt+W toggles the main window": _Case(
+      "Alt+W toggles the main window": const _Case(
         LogicalKeyboardKey.keyW,
         "toggle main",
         control: false,
         alt: true,
       ),
-      "Alt+E toggles the playlist": _Case(
+      "Alt+E toggles the playlist": const _Case(
         LogicalKeyboardKey.keyE,
         "toggle pl",
         control: false,
         alt: true,
       ),
-      "Alt+G toggles the equalizer": _Case(
+      "Alt+G toggles the equalizer": const _Case(
         LogicalKeyboardKey.keyG,
         "toggle eq",
         control: false,
         alt: true,
       ),
-      "Alt+V toggles the video": _Case(
+      "Alt+V toggles the video": const _Case(
         LogicalKeyboardKey.keyV,
         "toggle video",
         control: false,
         alt: true,
       ),
-      "Alt+L toggles the library": _Case(
+      "Alt+L toggles the library": const _Case(
         LogicalKeyboardKey.keyL,
         "toggle library",
         control: false,
         alt: true,
       ),
-      "Alt+A toggles the album art": _Case(
+      "Alt+A toggles the album art": const _Case(
         LogicalKeyboardKey.keyA,
         "toggle albumArt",
         control: false,
         alt: true,
       ),
-      "Alt+M minimizes": _Case(
+      "Alt+M minimizes": const _Case(
         LogicalKeyboardKey.keyM,
         "minimize",
         control: false,
         alt: true,
       ),
-      "Alt+F opens the main menu": _Case(
+      "Alt+F opens the main menu": const _Case(
         LogicalKeyboardKey.keyF,
         "mainMenu",
         control: false,
         alt: true,
       ),
-      "Alt+S opens the skin browser": _Case(
+      "Alt+S opens the skin browser": const _Case(
         LogicalKeyboardKey.keyS,
         "skinBrowser",
         control: false,
         alt: true,
       ),
-      "Ctrl+P opens preferences": _Case(
+      "Ctrl+P opens preferences": const _Case(
         LogicalKeyboardKey.keyP,
         "open preferences",
         control: true,
         alt: false,
       ),
-      "Ctrl+F1 opens about": _Case(
+      "Ctrl+F1 opens about": const _Case(
         LogicalKeyboardKey.f1,
         "open about",
         control: true,
         alt: false,
       ),
-      "Alt+F4 quits": _Case(
+      "Alt+F4 quits": const _Case(
         LogicalKeyboardKey.f4,
         "quit",
         control: false,
         alt: true,
       ),
-      "Ctrl+Tab focuses the next window": _Case(
+      "Ctrl+Tab focuses the next window": const _Case(
         LogicalKeyboardKey.tab,
         "focusNext",
         control: true,
         alt: false,
       ),
-      "Ctrl+O opens a list": _Case(
+      "Ctrl+O opens a list": const _Case(
         LogicalKeyboardKey.keyO,
         "loadList",
         control: true,
         alt: false,
       ),
-      "Ctrl+S saves the list": _Case(
+      "Ctrl+S saves the list": const _Case(
         LogicalKeyboardKey.keyS,
         "saveList",
         control: true,
         alt: false,
       ),
-      "Ctrl+K picks a visualization": _Case(
+      "Ctrl+K picks a visualization": const _Case(
         LogicalKeyboardKey.keyK,
         "selectVis",
         control: true,
         alt: false,
       ),
-      "Alt+K picks a visualization too": _Case(
+      "Alt+K picks a visualization too": const _Case(
         LogicalKeyboardKey.keyK,
         "selectVis",
         control: false,
         alt: true,
       ),
-      "Alt+3 shows the current file's info": _Case(
+      "Alt+3 shows the current file's info": const _Case(
         LogicalKeyboardKey.digit3,
         "currentInfo",
         control: false,
         alt: true,
       ),
-      "L opens files": _Case(
+      "L opens files": const _Case(
         LogicalKeyboardKey.keyL,
         "openFiles",
         control: false,
         alt: false,
       ),
-      "Ctrl+L opens a URL": _Case(
+      "Ctrl+L opens a URL": const _Case(
         LogicalKeyboardKey.keyL,
         "openUrl",
         control: true,
         alt: false,
       ),
-      "Insert opens a folder": _Case(
+      "Insert opens a folder": const _Case(
         LogicalKeyboardKey.insert,
         "openFolder",
         control: false,
         alt: false,
       ),
-      "Numpad 0 opens files": _Case(
+      "Numpad 0 opens files": const _Case(
         LogicalKeyboardKey.numpad0,
         "openFiles",
         control: false,
         alt: false,
       ),
-      "Ctrl+Numpad 0 opens a URL": _Case(
+      "Ctrl+Numpad 0 opens a URL": const _Case(
         LogicalKeyboardKey.numpad0,
         "openUrl",
         control: true,

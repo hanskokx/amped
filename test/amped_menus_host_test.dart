@@ -1,3 +1,5 @@
+import "dart:typed_data";
+
 import "package:amped/src/app/amped_menus.dart";
 import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/cover_art.dart";
@@ -7,10 +9,10 @@ import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/tray_popup.dart";
 import "package:amped/src/app/video_window.dart";
 import "package:amped/src/app/window_openness.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/album_art.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
-import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -20,10 +22,7 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
-import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "dart:typed_data";
-
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";

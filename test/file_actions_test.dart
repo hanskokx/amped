@@ -157,7 +157,7 @@ void main() {
       reply = (_) => "  http://example.com/radio  ";
       expect(await files.promptUrl("Open"), "http://example.com/radio");
       expect(calls.single.method, "promptText");
-      expect(calls.single.arguments["value"], "http://");
+      expect((calls.single.arguments as Map)["value"], "http://");
     });
 
     test("something that is not a URL is rejected", () async {
@@ -242,7 +242,7 @@ void main() {
     test("Play > Folder asks for directories", () async {
       reply = (call) => <String>[];
       await files.openFolder();
-      expect(calls.single.arguments["directories"], isTrue);
+      expect((calls.single.arguments as Map)["directories"], isTrue);
       expect(player.playlist.isEmpty, isTrue);
     }, skip: macOnly);
 

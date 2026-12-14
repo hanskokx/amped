@@ -1,16 +1,12 @@
 import "package:amped/src/app/amped_menus.dart";
 import "package:amped/src/app/cast_playback.dart";
-import "package:amped/src/app/cover_art.dart";
-import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/library_actions.dart";
 import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/quit_sequence.dart";
-import "package:amped/src/app/video_window.dart";
 import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/main_window/presets_window.dart";
-import "package:amped/src/player/album_art.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";

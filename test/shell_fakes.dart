@@ -2,18 +2,17 @@ import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/modern_video.dart";
-import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/app/video_window.dart";
+import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
-import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -211,7 +210,9 @@ Widget localized(Widget child, {Size size = const Size(900, 600)}) =>
         ],
         child: MediaQuery(
           data: MediaQueryData(size: size),
-          child: Center(child: SizedBox.fromSize(size: size, child: child)),
+          child: Center(
+            child: SizedBox.fromSize(size: size, child: child),
+          ),
         ),
       ),
     );

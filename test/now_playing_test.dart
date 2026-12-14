@@ -1,12 +1,10 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:amped/src/app/media_session.dart";
 import "package:amped/src/app/now_playing.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 
