@@ -30,7 +30,20 @@ class DialogManager {
     required this._removed,
     required this._mayClose,
     required this._studioDropped,
-  });
+    NativeWindow Function(AppWindowController)? nativeOf,
+    AppWindowController Function({
+      required Size size,
+      BoxConstraints? constraints,
+      String? title,
+      AppWindowDelegate? delegate,
+    })?
+    createWindow,
+    List<Rect> Function()? workAreas,
+    Offset Function()? cursor,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of,
+       _createWindow = createWindow ?? AppWindowController.new,
+       _workAreas = workAreas ?? NativeScreen.workAreas,
+       _cursor = cursor ?? NativeScreen.cursorPosition;
 
   final PlayerState player;
   final AppLocalizations localizations;
@@ -55,6 +68,19 @@ class DialogManager {
   /// A preset file was dropped on the studio's window, which opens it
   /// rather than adding it to the presets.
   final void Function(String path) _studioDropped;
+
+  /// How the native windows are reached, made and measured: the real ones
+  /// unless a test gives its own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
+  final AppWindowController Function({
+    required Size size,
+    BoxConstraints? constraints,
+    String? title,
+    AppWindowDelegate? delegate,
+  })
+  _createWindow;
+  final List<Rect> Function() _workAreas;
+  final Offset Function() _cursor;
 
   /// The open dialog windows.
   final Map<AmpedDialog, AppWindowController> windows = {};
@@ -106,7 +132,7 @@ class DialogManager {
     final controller = windows[dialog];
     if (controller == null) return;
     if (dialog == AmpedDialog.video) return;
-    final frame = NativeWindow.of(controller).frame;
+    final frame = _nativeOf(controller).frame;
     if (frame.isEmpty) return;
     _frames[dialog] = frame;
     await _store.setStringList("amped.dialog_${dialog.name}", [
@@ -118,7 +144,7 @@ class DialogManager {
   }
 
   /// Whether enough of [rect] is on a screen to grab it.
-  static bool _onScreen(Rect rect) => NativeScreen.workAreas().any((area) {
+  bool _onScreen(Rect rect) => _workAreas().any((area) {
     final overlap = area.intersect(rect);
     return overlap.width >= 16 && overlap.height >= 8;
   });
@@ -177,7 +203,7 @@ class DialogManager {
     _skinnedSizes[dialog] = size;
     final controller = windows[dialog];
     if (controller != null) {
-      final native = NativeWindow.of(controller);
+      final native = _nativeOf(controller);
       native.setFrame(native.frame.topLeft & (size * player.uiScale));
     }
     _changed();
@@ -200,7 +226,7 @@ class DialogManager {
       return;
     }
     final delegate = _DialogDelegate(this, dialog);
-    final controller = AppWindowController(
+    final controller = _createWindow(
       // Skinned dialogs are drawn at the skin's pixel size, like the skinned
       // windows.
       size: spec.skinned ? sizeOf(dialog) * player.uiScale : spec.size,
@@ -217,7 +243,7 @@ class DialogManager {
     );
     delegate.controller = controller;
     windows[dialog] = controller;
-    final native = NativeWindow.of(controller);
+    final native = _nativeOf(controller);
     // A skinned dialog is drawn in the skin, frame and all.
     if (spec.skinned) {
       native.configure(transparent: true);
@@ -289,9 +315,7 @@ class DialogManager {
   void startDrag(AmpedDialog dialog) {
     final controller = windows[dialog];
     if (controller == null) return;
-    _dragGrab =
-        NativeScreen.cursorPosition() -
-        NativeWindow.of(controller).frame.topLeft;
+    _dragGrab = _cursor() - _nativeOf(controller).frame.topLeft;
   }
 
   /// The pointer moved in that drag: the window follows.
@@ -299,8 +323,8 @@ class DialogManager {
     final controller = windows[dialog];
     final grab = _dragGrab;
     if (controller == null || grab == null) return;
-    NativeWindow.of(controller).setPosition(
-      NativeScreen.cursorPosition() - grab,
+    _nativeOf(controller).setPosition(
+      _cursor() - grab,
     );
   }
 
@@ -309,9 +333,7 @@ class DialogManager {
   void startResize(AmpedDialog dialog) {
     final controller = windows[dialog];
     if (controller == null) return;
-    _resizeGrab =
-        NativeWindow.of(controller).frame.bottomRight -
-        NativeScreen.cursorPosition();
+    _resizeGrab = _nativeOf(controller).frame.bottomRight - _cursor();
   }
 
   /// The pointer moved in that drag: the window's corner follows, in whole
@@ -320,10 +342,10 @@ class DialogManager {
     final controller = windows[dialog];
     final grab = _resizeGrab;
     if (controller == null || grab == null) return;
-    final native = NativeWindow.of(controller);
+    final native = _nativeOf(controller);
     final frame = native.frame;
     final scale = player.uiScale;
-    final corner = NativeScreen.cursorPosition() + grab - frame.topLeft;
+    final corner = _cursor() + grab - frame.topLeft;
     final aspect = _aspects[dialog];
     final Size size;
     if (aspect == null) {
