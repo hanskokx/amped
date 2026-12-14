@@ -1,11 +1,10 @@
 import "dart:math";
 
 import "package:amped_library/amped_library.dart";
-import "package:flutter/material.dart" show Icons;
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "../widgets/cover_grid.dart";
-
 import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";

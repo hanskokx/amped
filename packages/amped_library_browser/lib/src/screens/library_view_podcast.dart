@@ -38,7 +38,6 @@ class PodcastBrowser extends StatelessWidget {
     required this.onGroupMenu,
     required this.audiobooks,
     required this.episodesOnly,
-    this.rowArtwork = false,
     required this.podcasts,
     required this.counts,
     required this.picked,
@@ -73,6 +72,7 @@ class PodcastBrowser extends StatelessWidget {
     required this.scanning,
     required this.empty,
     required this.emptyText,
+    this.rowArtwork = false,
   });
 
   final ClassicSkinData? skin;
