@@ -114,11 +114,10 @@ class RemoteSourceConfig {
 }
 
 /// Opens the connection to a remote source.
-typedef RemoteLibrarySourceFactory =
-    RemoteLibrarySource Function(
-      RemoteSourceConfig config,
-      String password,
-    );
+typedef RemoteLibrarySourceFactory = RemoteLibrarySource Function(
+  RemoteSourceConfig config,
+  String password,
+);
 
 /// The remote that [config]'s type stands for.
 RemoteLibrarySource createRemote(RemoteSourceConfig config, String password) {

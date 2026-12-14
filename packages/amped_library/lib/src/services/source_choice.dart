@@ -28,8 +28,9 @@ class ChosenSource {
 
 /// Asks the user which source to take [request]'s item from. Null cancels the
 /// whole action.
-typedef SourcePrompt =
-    Future<ChosenSource?> Function(SourcePromptRequest request);
+typedef SourcePrompt = Future<ChosenSource?> Function(
+  SourcePromptRequest request,
+);
 
 /// Settles which source each item of an action (play, enqueue, download) is
 /// taken from. It knows nothing of what the action does, so any of them can

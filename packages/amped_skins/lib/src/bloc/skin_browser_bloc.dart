@@ -13,12 +13,11 @@ part "skin_browser_event.dart";
 part "skin_browser_state.dart";
 
 /// Installs the downloaded skin archive and makes it the active skin.
-typedef SkinInstallFn =
-    Future<SkinInfo> Function(
-      Uint8List bytes, {
-      String? name,
-      String? fileName,
-    });
+typedef SkinInstallFn = Future<SkinInfo> Function(
+  Uint8List bytes, {
+  String? name,
+  String? fileName,
+});
 
 /// The online skin browser: pages of the Internet Archive's skins, searched,
 /// sorted and installed.
