@@ -828,23 +828,26 @@ class PlaylistsPanel extends StatelessWidget {
             ),
             child: SizedBox(
               height: compact ? compactTarget - 8 : 34,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: ExcludeSemantics(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: color, fontSize: size),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: color, fontSize: size),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -888,46 +891,31 @@ class PlaylistsPanel extends StatelessWidget {
             decoration: BoxDecoration(border: Border(top: line)),
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              // Each button is as wide as its name, and a line is started
+              // where the next would not fit: a narrow pane keeps whole names.
+              child: Wrap(
                 spacing: 6,
+                runSpacing: 6,
                 children: [
-                  if (section.actions.isNotEmpty)
-                    Row(
-                      spacing: 6,
-                      children: [
-                        for (final action in section.actions)
-                          Expanded(
-                            child: button(
-                              key: ValueKey("action:${action.label}"),
-                              icon: action.icon ?? Icons.add,
-                              label: action.shortLabel ?? action.label,
-                              semantics: action.label,
-                              onTap: action.enabled ? action.onTap : null,
-                            ),
-                          ),
-                      ],
+                  for (final action in section.actions)
+                    button(
+                      key: ValueKey("action:${action.label}"),
+                      icon: action.icon ?? Icons.add,
+                      label: action.shortLabel ?? action.label,
+                      semantics: action.label,
+                      onTap: action.enabled ? action.onTap : null,
                     ),
-                  Row(
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: button(
-                          key: const ValueKey("playlists-enqueue"),
-                          icon: Icons.playlist_add,
-                          label: localizations.mlEnqueue,
-                          onTap: onEnqueue,
-                        ),
-                      ),
-                      Expanded(
-                        child: button(
-                          key: const ValueKey("playlists-play"),
-                          icon: Icons.play_arrow,
-                          label: localizations.play,
-                          onTap: onPlay,
-                        ),
-                      ),
-                    ],
+                  button(
+                    key: const ValueKey("playlists-enqueue"),
+                    icon: Icons.playlist_add,
+                    label: localizations.mlEnqueue,
+                    onTap: onEnqueue,
+                  ),
+                  button(
+                    key: const ValueKey("playlists-play"),
+                    icon: Icons.play_arrow,
+                    label: localizations.play,
+                    onTap: onPlay,
                   ),
                 ],
               ),
