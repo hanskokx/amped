@@ -3623,9 +3623,13 @@
   "@mediaLibraryPrefsParseCollaborators": {
       "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
   },
+  "mediaLibraryPrefsNames": "Names",
+  "@mediaLibraryPrefsNames": {
+      "description": "Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed."
+  },
   "mediaLibraryPrefsIgnoreArticles": "Ignore leading articles when sorting",
   "@mediaLibraryPrefsIgnoreArticles": {
-      "description": "Switch: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X."
+      "description": "Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X."
   },
   "mediaLibraryPrefsIgnoreArticlesHint": "Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".",
   "@mediaLibraryPrefsIgnoreArticlesHint": {
@@ -3635,7 +3639,7 @@
   "@mediaLibraryPrefsArticlesAtEnd": {
       "description": "Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'."
   },
-  "mediaLibraryPrefsArticlesAtEndHint": "Lists \"The XX\" as \"XX, The\" in the artist and album lists.",
+  "mediaLibraryPrefsArticlesAtEndHint": "Lists \"The XX\" as \"XX, The\" wherever names are listed.",
   "@mediaLibraryPrefsArticlesAtEndHint": {
       "description": "Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language."
   },

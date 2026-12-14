@@ -3132,6 +3132,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
 
   @override
+  String get mediaLibraryPrefsNames => 'Names';
+
+  @override
   String get mediaLibraryPrefsIgnoreArticles =>
       'Ignore leading articles when sorting';
 
@@ -3144,7 +3147,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaLibraryPrefsArticlesAtEndHint =>
-      'Lists \"The XX\" as \"XX, The\" in the artist and album lists.';
+      'Lists \"The XX\" as \"XX, The\" wherever names are listed.';
 
   @override
   String get mediaLibrarySortArticles => 'the, a, an';

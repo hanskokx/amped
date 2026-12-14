@@ -68,6 +68,31 @@ List<PreferenceGroup> mediaLibraryPreferences({
   ];
 
   return [
+    PreferenceGroup(
+      id: "names",
+      title: l.mediaLibraryPrefsNames,
+      icon: Icons.label_outline,
+      items: [
+        PreferenceToggle(
+          id: "ignoreArticles",
+          label: l.mediaLibraryPrefsIgnoreArticles,
+          subtitle: l.mediaLibraryPrefsIgnoreArticlesHint,
+          icon: Icons.sort_by_alpha,
+          value: current.ignoreArticles,
+          onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
+        ),
+        if (current.ignoreArticles)
+          PreferenceToggle(
+            id: "articlesAtEnd",
+            label: l.mediaLibraryPrefsArticlesAtEnd,
+            subtitle: l.mediaLibraryPrefsArticlesAtEndHint,
+            icon: Icons.swap_horiz,
+            indented: true,
+            value: current.articlesAtEnd,
+            onChanged: (on) => change((s) => s.copyWith(articlesAtEnd: on)),
+          ),
+      ],
+    ),
     if (platform == PreferencePlatform.desktop)
       PreferenceGroup(
         id: "videos",
@@ -122,24 +147,6 @@ List<PreferenceGroup> mediaLibraryPreferences({
             indented: true,
             value: current.splitAmpersands,
             onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
-          ),
-        PreferenceToggle(
-          id: "ignoreArticles",
-          label: l.mediaLibraryPrefsIgnoreArticles,
-          subtitle: l.mediaLibraryPrefsIgnoreArticlesHint,
-          icon: Icons.sort_by_alpha,
-          value: current.ignoreArticles,
-          onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
-        ),
-        if (current.ignoreArticles)
-          PreferenceToggle(
-            id: "articlesAtEnd",
-            label: l.mediaLibraryPrefsArticlesAtEnd,
-            subtitle: l.mediaLibraryPrefsArticlesAtEndHint,
-            icon: Icons.swap_horiz,
-            indented: true,
-            value: current.articlesAtEnd,
-            onChanged: (on) => change((s) => s.copyWith(articlesAtEnd: on)),
           ),
         PreferenceChoice<LibraryColumn?>(
           id: "musicSort",

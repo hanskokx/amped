@@ -237,12 +237,12 @@ void main() {
 
       expect(
         build(PreferencePlatform.desktop).map((group) => group.id),
-        ["videos", "music", "audiobooksAndPodcasts"],
+        ["names", "videos", "music", "audiobooksAndPodcasts"],
       );
       // A phone has no video library to filter.
       expect(
         build(PreferencePlatform.mobile).map((group) => group.id),
-        ["music", "audiobooksAndPodcasts"],
+        ["names", "music", "audiobooksAndPodcasts"],
       );
     });
 

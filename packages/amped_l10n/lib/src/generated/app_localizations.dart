@@ -5286,7 +5286,13 @@ abstract class AppLocalizations {
   /// **'Parse collaborators'**
   String get mediaLibraryPrefsParseCollaborators;
 
-  /// Switch: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X.
+  /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Names'**
+  String get mediaLibraryPrefsNames;
+
+  /// Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X.
   ///
   /// In en, this message translates to:
   /// **'Ignore leading articles when sorting'**
@@ -5307,7 +5313,7 @@ abstract class AppLocalizations {
   /// Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language.
   ///
   /// In en, this message translates to:
-  /// **'Lists \"The XX\" as \"XX, The\" in the artist and album lists.'**
+  /// **'Lists \"The XX\" as \"XX, The\" wherever names are listed.'**
   String get mediaLibraryPrefsArticlesAtEndHint;
 
   /// Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German.
