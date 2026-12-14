@@ -104,6 +104,29 @@ String Function(String name) nameDisplay(
     ? (name) => MediaLibrary.displayName(name, articles)
     : (name) => name;
 
+/// How names are shown below it (see [nameDisplay]); names as they are
+/// where there is none.
+class NameDisplayScope extends InheritedWidget {
+  const NameDisplayScope({
+    super.key,
+    required this.display,
+    required super.child,
+  });
+
+  final String Function(String name) display;
+
+  /// [name] as it is shown here; an empty or missing one stays as it is.
+  static String of(BuildContext context, String? name) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<NameDisplayScope>();
+    if (name == null || name.isEmpty) return name ?? "";
+    return scope?.display(name) ?? name;
+  }
+
+  @override
+  bool updateShouldNotify(NameDisplayScope old) => display != old.display;
+}
+
 /// [items] ordered as [sort] says: by [name], or by one of the [numbers]
 /// (counts, a year) with the missing ones last either way, ties by name.
 List<T> sortedItems<T>(

@@ -26,8 +26,8 @@ list each, such as `[macos] [linux]`.
 - [all] New Media Library preference **Ignore leading articles when sorting**
   (off by default): "The", "A" and "An" are skipped when sorting artists, albums
   and titles, so The xx sorts under X. With **Show articles at the end** on,
-  the artist and album lists show it as "XX, The"; other places show names
-  unchanged.
+  artist, album and title names are listed as "XX, The" in the panels, track
+  lists and covers.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

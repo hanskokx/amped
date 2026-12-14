@@ -62,7 +62,9 @@ extension on LibraryViewState {
         for (final track in all)
           CoverItem(
             key: track.path,
-            title: track.title ?? TrackItem.label(track),
+            title: track.title == null
+                ? TrackItem.label(track)
+                : _nameDisplay(track.title!),
             subtitle: "${track.year ?? ""}",
             badge: (track.progress ?? 0) >= 1 ? "✓" : null,
             coverPath: track.path,
@@ -111,7 +113,7 @@ extension on LibraryViewState {
           } else if (books) {
             picked = _picks.albums.contains(first.album);
             tap = () => _picks.pickAlbumOnly(title, titles);
-            subtitle = first.artist ?? "";
+            subtitle = _nameDisplay(first.artist ?? "");
           } else if (podcasts) {
             picked = _picks.albums.contains(first.album);
             tap = () => _picks.pickAlbum(null, title, titles);
@@ -143,11 +145,11 @@ extension on LibraryViewState {
               first.album ?? "",
               titles,
             );
-            subtitle = first.artist ?? "";
+            subtitle = _nameDisplay(first.artist ?? "");
           }
           return CoverItem(
             key: entry.key,
-            title: title,
+            title: title.isEmpty ? title : _nameDisplay(title),
             subtitle: subtitle,
             coverPath: first.path,
             picked: picked,
@@ -203,7 +205,7 @@ extension on LibraryViewState {
           final picked = _picks.artists.contains(name);
           return CoverItem(
             key: "artist:$name",
-            title: name,
+            title: _nameDisplay(name),
             subtitle: shows ? l.mlSeasonCount(count) : l.mlAlbumCount(count),
             badge: watched ? "✓" : null,
             coverPath: first.path,
@@ -258,10 +260,10 @@ extension on LibraryViewState {
           final picked = _picks.albums.contains(title);
           return CoverItem(
             key: "album:${entry.key}",
-            title: title,
+            title: title.isEmpty ? title : _nameDisplay(title),
             subtitle: shows
                 ? "${l.mlColumnEpisodes}: ${group.length}"
-                : first.artist ?? "",
+                : _nameDisplay(first.artist ?? ""),
             badge: watched ? "✓" : null,
             coverPath: first.path,
             imageUrl: shows ? first.seasonImageUrl : null,
@@ -282,7 +284,9 @@ extension on LibraryViewState {
     for (final track in tracks)
       CoverItem(
         key: "episode:${track.path}",
-        title: track.title ?? TrackItem.label(track),
+        title: track.title == null
+            ? TrackItem.label(track)
+            : _nameDisplay(track.title!),
         subtitle: "S${track.discNumber ?? "?"}E${track.trackNumber ?? "?"}",
         badge: (track.progress ?? 0) >= 1 ? "✓" : null,
         coverPath: track.path,

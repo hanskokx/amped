@@ -437,4 +437,30 @@ void main() {
     expect(stats.artists.single.name, "The XX");
     expect(stats.artists.single.tracks, 5);
   });
+
+  testWidgets("NameDisplayScope shows names as the scope says", (tester) async {
+    String? shown;
+    String? plain;
+    await tester.pumpWidget(
+      NameDisplayScope(
+        display: nameDisplay(const ["the"], atEnd: true),
+        child: Builder(
+          builder: (context) {
+            shown = NameDisplayScope.of(context, "The XX");
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          plain = NameDisplayScope.of(context, "The XX");
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(shown, "XX, The");
+    expect(plain, "The XX");
+  });
 }
