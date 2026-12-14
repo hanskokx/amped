@@ -201,6 +201,7 @@ class DrillLayout extends StatelessWidget {
         host.view.settings.parseCollaborators;
     final splitAmpersands =
         parseCollaborators && host.view.settings.splitAmpersands;
+    final covers = kit.covers;
     return host.coverColumns(
       [
         drillPane("artists", [
@@ -222,6 +223,7 @@ class DrillLayout extends StatelessWidget {
                 host.picks.pickArtist(name, drillArtists);
                 host.nextBrowsePage();
               },
+              leading: covers?.artist(name),
               onSecondaryTap: () {
                 if (!host.picks.artists.contains(name)) {
                   host.picks.pickArtist(
@@ -265,6 +267,7 @@ class DrillLayout extends StatelessWidget {
                   );
                   host.nextBrowsePage();
                 },
+                leading: covers?.album(title),
                 onSecondaryTap: () {
                   if (!host.picks.albums.contains(
                     title,

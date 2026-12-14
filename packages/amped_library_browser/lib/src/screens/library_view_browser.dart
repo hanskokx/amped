@@ -255,9 +255,13 @@ class BrowserRow {
     this.icon,
     this.logo,
     this.inset,
+    this.leading,
   });
 
   final String text;
+
+  /// A picture before the text, such as a cover.
+  final Widget? leading;
 
   /// How far in the row starts, in place of [indent]'s.
   final double? inset;
@@ -358,6 +362,11 @@ class BrowserItem extends StatelessWidget {
                           },
                         ),
                       ),
+                    ),
+                  if (row.leading case final leading?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: leading,
                     ),
                   Expanded(
                     child: Text(

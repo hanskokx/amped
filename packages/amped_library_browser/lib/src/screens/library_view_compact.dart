@@ -35,6 +35,7 @@ import "library_view_tracks.dart";
 /// breakpoint changes layout with its state (source, search, sort, layout,
 /// selection) kept, the same view building both.
 const double compactTarget = 48;
+const double compactShortTarget = 40;
 
 /// The height of the search bar above a library (the playlist's), and of the
 /// buttons beside it, which are as tall, and as wide (a square) for those
@@ -672,12 +673,16 @@ class RowCover extends StatefulWidget {
     required this.colors,
     required this.icon,
     required this.load,
+    this.size = rowCoverSize,
     super.key,
   });
 
   final PlEditConfig colors;
   final IconData icon;
   final Future<ImageProvider?> Function()? load;
+
+  /// How wide and tall it is.
+  final double size;
 
   @override
   State<RowCover> createState() => RowCoverState();
@@ -704,13 +709,13 @@ class RowCoverState extends State<RowCover> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(rowCoverRadius),
         child: SizedBox.square(
-          dimension: rowCoverSize,
+          dimension: widget.size,
           child: image == null
               ? ColoredBox(
                   color: widget.colors.normal.withAlpha(30),
                   child: Icon(
                     widget.icon,
-                    size: 22,
+                    size: widget.size / 2,
                     color: widget.colors.normal.withAlpha(140),
                   ),
                 )
@@ -928,6 +933,9 @@ class CompactStatusRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = row.localizations;
     final colors = row.colors;
+    // In a short window the buttons are a little smaller, and share a line
+    // with the status.
+    final target = touch.short ? compactShortTarget : compactTarget;
     Widget button(
       Key key,
       String label,
@@ -957,9 +965,9 @@ class CompactStatusRow extends StatelessWidget {
                 ),
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: compactTarget,
-                  minHeight: compactTarget,
+                constraints: BoxConstraints(
+                  minWidth: target,
+                  minHeight: target,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -1032,42 +1040,55 @@ class CompactStatusRow extends StatelessWidget {
             ),
           )
         : row.status;
+    // Smaller in a box too narrow for them all.
+    final buttonRow = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, button) in buttons.indexed) ...[
+            if (i > 0) const SizedBox(width: 4),
+            button,
+          ],
+        ],
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: LayoutBuilder(
-          builder: (context, box) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The status has a line of its own: the buttons take most of
-              // the width of a narrow screen.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: status,
-              ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (i, button) in buttons.indexed) ...[
-                        if (i > 0) const SizedBox(width: 4),
-                        button,
-                      ],
-                    ],
+        child: touch.short
+            ? Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: status,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Flexible(flex: 3, child: buttonRow),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The status has a line of its own: the buttons take most
+                  // of the width of a narrow screen.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: status,
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: buttonRow,
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -38,7 +38,7 @@ const double touchDetailsBelow = 260;
 
 /// Shorter than this (a window among others), the search field and the
 /// buttons share a line, and rows and bars are tighter.
-const double touchShortBelow = 420;
+const double touchShortBelow = 480;
 const double shortRowHeight = 26;
 const double shortHeaderHeight = 24;
 const double shortTabHeight = 32;
@@ -250,37 +250,51 @@ class TouchStatusRow extends StatelessWidget {
         onTap: row.onPlay,
       ),
     ];
-    return Padding(
-      padding: const EdgeInsets.all(3),
-      child: LayoutBuilder(
-        // The status has a line of its own: the buttons take most of the
-        // width of a narrow screen.
-        builder: (context, box) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget buttonRow() => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, button) in buttons.indexed) ...[
+            if (i > 0) const SizedBox(width: 3),
+            button,
+          ],
+        ],
+      ),
+    );
+    // In a short window the status and the buttons share one line.
+    if (touch.short) {
+      return Padding(
+        padding: const EdgeInsets.all(2),
+        child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-              child: row.status,
-            ),
-            // Smaller in a box too narrow for them all.
-            Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (i, button) in buttons.indexed) ...[
-                      if (i > 0) const SizedBox(width: 3),
-                      button,
-                    ],
-                  ],
-                ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: row.status,
               ),
             ),
+            const SizedBox(width: 4),
+            Flexible(flex: 3, child: buttonRow()),
           ],
         ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: Column(
+        // The status has a line of its own: the buttons take most of the
+        // width of a narrow screen.
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            child: row.status,
+          ),
+          // Smaller in a box too narrow for them all.
+          Align(alignment: Alignment.centerRight, child: buttonRow()),
+        ],
       ),
     );
   }

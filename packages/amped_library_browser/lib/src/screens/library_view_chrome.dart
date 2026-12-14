@@ -22,9 +22,13 @@ class SkinList extends StatefulWidget {
     required this.itemBuilder,
     this.controller,
     this.showScrollbar = true,
+    this.itemHeight,
   });
 
   static const double rowHeight = 22;
+
+  /// How tall a row is by touch, when not as tall as the library's rows.
+  final double? itemHeight;
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
@@ -79,7 +83,7 @@ class SkinListState extends State<SkinList> {
           ),
           padding: EdgeInsets.zero,
           itemCount: widget.itemCount,
-          itemExtent: rowHeightOf(context),
+          itemExtent: widget.itemHeight ?? rowHeightOf(context),
           itemBuilder: widget.itemBuilder,
         ),
       );

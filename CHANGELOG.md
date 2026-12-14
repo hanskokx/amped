@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] The Media Library fits a small window: the artists and albums
+  panes stay side by side over the tracks, each a few rows tall, and in a short window the status and its buttons share one
+  line. With Show album artwork in lists on, the artists pane shows an image
+  before each artist and the albums pane a cover before each album.
 - [mobile] A saved playlist's tracks show the title with the artist under it,
   and have Add (the player's playlist) and Remove (the selected tracks)
   buttons in place of Enqueue All and Play All, which are on the list of
