@@ -29,3 +29,13 @@ packages/amped_notifications/lib/src/enums/skin_notifier_mode.dart
 # desktop's session bus whether a tray exists. Neither runs on a test machine.
 packages/amped_system_tray/lib/src/hosts/tray_manager_host.dart
 packages/amped_system_tray/lib/src/hosts/linux_tray_host.dart
+# An interface: nothing in it runs.
+packages/amped_visualization/lib/src/contracts/vis_source.dart
+# window_dock: raw FFI into the OS's window, menu and screen libraries (Cocoa,
+# Win32, GTK), Flutter's internal multi-window controllers, and the drag area
+# that reads the pointer from the native screen. None of it can run without a
+# real native window.
+packages/window_dock/lib/src/native_window.dart
+packages/window_dock/lib/src/flutter_windowing.dart
+packages/window_dock/lib/src/window_drag_area.dart
+packages/window_dock/lib/src/native/
