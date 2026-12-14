@@ -4,7 +4,6 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -80,20 +79,42 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets("the playlists are listed beside the tracks of the one picked", (
+  testWidgets("a narrow library has the playlists and their tracks as tabs", (
     tester,
   ) async {
     await pump(tester, width: 400);
-    // Both playlists are rows of the list, not chips above the tracks: one
-    // entry of each, stacked.
+    // The playlist picked and the tracks of it are the two tabs, as the
+    // artists and the tracks are of the music.
+    final browse = find.byKey(const ValueKey("library-page-browse"));
+    final tracks = find.byKey(const ValueKey("library-page-tracks"));
+    expect(browse, findsOneWidget);
+    expect(tracks, findsOneWidget);
+    expect(
+      find.descendant(of: browse, matching: find.text("Road trip")),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tracks, matching: find.text(l.mlTrackCount(2))),
+      findsOneWidget,
+    );
+    // The playlists are no line of chips above them.
+    expect(
+      find.byKey(const ValueKey("options:$playlistsSectionId")),
+      findsNothing,
+    );
+  });
+
+  testWidgets("a wide library lists the playlists beside the tracks", (
+    tester,
+  ) async {
+    await pump(tester, width: 800);
     final first = tester.getTopLeft(find.text("Road trip"));
     final other = tester.getTopLeft(find.text("Other"));
     expect(other.dx, first.dx);
     expect(other.dy, greaterThan(first.dy));
-    // The tracks of the one picked are to the right of the list.
     expect(
       tester.getTopLeft(find.text("Local two")).dx,
-      greaterThan(first.dx + 80),
+      greaterThan(first.dx + 150),
     );
     // What the section does is under the list, as icons.
     expect(find.bySemanticsLabel(l.mlNewPlaylistRow), findsOneWidget);
@@ -102,7 +123,7 @@ void main() {
   testWidgets("a track of a server has its logo over its picture", (
     tester,
   ) async {
-    await pump(tester, width: 400);
+    await pump(tester, width: 800);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(SourceTypeLogo), findsOneWidget);
     expect(find.byKey(ValueKey("playlist-cover:$remote")), findsOneWidget);

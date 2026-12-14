@@ -27,9 +27,9 @@ list each, such as `[macos] [linux]`.
   playlists use the server's own sonic similarity when it has analyzed the
   music.
 - [ios][android] The Media Library's menus have icons, and its Playlists tab
-  lists the playlists down the left with the tracks of the one picked beside
-  them. Playlist tracks show their album cover and the logo of the server they
-  are from.
+  works like the music: the playlists and the tracks of the one picked are two
+  tabs, or side by side where there is room. Playlist tracks show their album
+  cover and the logo of the server they are from.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

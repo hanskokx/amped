@@ -779,6 +779,7 @@ class PlaylistsPanel extends StatelessWidget {
                 ? Padding(
                     padding: const EdgeInsets.all(10),
                     child: Text(
+                      key: const ValueKey("library-empty-section"),
                       localizations.mlSectionNoSources,
                       style: TextStyle(color: colors.normal, fontSize: size),
                     ),

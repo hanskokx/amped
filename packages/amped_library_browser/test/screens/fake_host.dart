@@ -143,6 +143,9 @@ class FakeHost implements LayoutHost {
   List<PlayRow> statRows(PlayList list) => rows;
 
   @override
+  Widget? get playlistsPanel => null;
+
+  @override
   RemoteSourceType? sourceTypeOf(String location) => null;
 
   @override

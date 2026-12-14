@@ -477,6 +477,29 @@ class LibraryViewState extends State<LibraryView> {
 
   void _changed() => setState(() {});
 
+  /// The saved playlists as a list of their own, where the library has its
+  /// sources above it and the playlists are what is open (one picked, or
+  /// none yet): picking one turns to its tracks. Otherwise null.
+  Widget? _playlistsPanel(bool picked) {
+    if (!widget.sourcesOnTop) return null;
+    if (!picked && _emptySection != playlistsSectionId) return null;
+    final section = _sections
+        .where((s) => s.id == playlistsSectionId)
+        .firstOrNull;
+    if (section == null) return null;
+    return PlaylistsPanel(
+      colors: widget.colors,
+      localizations: widget.localizations,
+      section: section,
+      selectedId: _sourceId,
+      onSource: (id) {
+        _pickSource(id);
+        _browsePage.advance();
+      },
+      sourceMenu: _sourceMenu,
+    );
+  }
+
   /// The kind of server the track at [location] is of, if it is of one.
   RemoteSourceType? _sourceTypeOf(String location) {
     final id = SourceLocation.parse(location)?.sourceId;
@@ -491,12 +514,6 @@ class LibraryViewState extends State<LibraryView> {
 
   /// Runs [change] and draws again, for the parts that extend this state.
   void _update(VoidCallback change) => setState(change);
-
-  /// The width from which the playlists are listed beside their tracks, and
-  /// how wide that list is.
-  static const double _twoPanelsFrom = 260;
-  static const double _minPlaylistsWidth = 96;
-  static const double _maxPlaylistsWidth = 190;
 
   List<LibrarySourceSection> get _sections {
     final saved = widget.playlists;
@@ -864,7 +881,10 @@ class LibraryViewState extends State<LibraryView> {
                           ),
                           if (!empty && browsed != null)
                             LibraryLoading(library: browsed, colors: colors),
-                          if (empty)
+                          if (_playlistsPanel(false) case final panel?
+                              when empty)
+                            Positioned.fill(child: panel)
+                          else if (empty)
                             Positioned.fill(
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
@@ -888,20 +908,10 @@ class LibraryViewState extends State<LibraryView> {
                         children: [tree, treeDivider, body],
                       );
                     }
-                    // The playlists are listed down the left, the tracks of
-                    // the one picked beside them, where there is room.
-                    final listed = _sections
-                        .where((s) => s.id == playlistsSectionId)
-                        .firstOrNull;
-                    final listing =
-                        listed != null &&
-                        (playlist != null ||
-                            _emptySection == playlistsSectionId) &&
-                        outer.maxWidth >= _twoPanelsFrom;
-                    final panelWidth = min(
-                      _maxPlaylistsWidth,
-                      max(_minPlaylistsWidth, outer.maxWidth * 0.34),
-                    ).toDouble();
+                    // The playlists are a page (or a column) of their own,
+                    // with the tracks of the one picked, so the line of them
+                    // is left out of the tabs.
+                    final listing = _playlistsPanel(playlist != null);
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -914,34 +924,11 @@ class LibraryViewState extends State<LibraryView> {
                           sourceMenu: _sourceMenu,
                           onEmptySection: (id) =>
                               setState(() => _emptySection = id),
-                          listed: listing ? {playlistsSectionId} : const {},
+                          listed: listing == null
+                              ? const {}
+                              : {playlistsSectionId},
                         ),
-                        if (listing)
-                          Expanded(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SizedBox(
-                                  width: panelWidth,
-                                  child: PlaylistsPanel(
-                                    colors: colors,
-                                    localizations: widget.localizations,
-                                    section: listed,
-                                    selectedId: _sourceId,
-                                    onSource: _pickSource,
-                                    sourceMenu: _sourceMenu,
-                                  ),
-                                ),
-                                PaneDivider(
-                                  color: colors.normal.withAlpha(90),
-                                  onDrag: (_) {},
-                                ),
-                                body,
-                              ],
-                            ),
-                          )
-                        else
-                          body,
+                        body,
                       ],
                     );
                   }

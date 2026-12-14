@@ -51,6 +51,10 @@ abstract interface class LayoutHost {
   /// The rows of the play statistics list [list].
   List<PlayRow> statRows(PlayList list);
 
+  /// The list of saved playlists, where it is a page or column of the
+  /// playlists' own view (the library has its sources above it); else null.
+  Widget? get playlistsPanel;
+
   /// The kind of server the track at [location] is of, if it is of one.
   RemoteSourceType? sourceTypeOf(String location);
 

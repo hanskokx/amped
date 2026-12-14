@@ -54,7 +54,7 @@ class PlaylistBody extends StatelessWidget {
             for (final path in paths)
               if (host.picks.selected.contains(path)) path,
           ];
-    return Column(
+    final Widget content = Column(
       children: [
         Expanded(
           child: RowCovers(
@@ -132,6 +132,32 @@ class PlaylistBody extends StatelessWidget {
           onEnqueue: () => view.onEnqueue(target),
         ),
       ],
+    );
+    final panel = host.playlistsPanel;
+    if (panel == null) return content;
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < pagedBelow
+          // Narrow: the playlists and the tracks are two pages, with tabs.
+          ? host.paged(
+              colors,
+              [panel, content],
+              [
+                playlist.name,
+                view.localizations.mlTrackCount(tracks.length),
+              ],
+            )
+          // Wide: the playlists beside the tracks.
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 200, child: panel),
+                PaneDivider(
+                  color: colors.normal.withAlpha(90),
+                  onDrag: (_) {},
+                ),
+                Expanded(child: content),
+              ],
+            ),
     );
   }
 }
