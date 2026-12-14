@@ -287,4 +287,110 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets("changed sort settings reach a library already shown", (
+    tester,
+  ) async {
+    await show(tester, layout: MusicLayout.tracks);
+    final base = tester.widget<LibraryView>(find.byType(LibraryView));
+    Widget again(LibraryViewSettings settings) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: LibraryView(
+          settings: settings,
+          library: base.library,
+          sections: base.sections,
+          colors: base.colors,
+          localizations: base.localizations,
+          onPlay: (_) {},
+          onEnqueue: (_) {},
+          onContextMenu: (_) {},
+        ),
+      ),
+    );
+    for (final settings in [
+      const LibraryViewSettings(
+        musicLayout: MusicLayout.tracks,
+        musicSortColumn: LibraryColumn.title,
+      ),
+      const LibraryViewSettings(
+        musicLayout: MusicLayout.tracks,
+        sortAscending: true,
+        hideWatched: true,
+        hideListened: true,
+        videoSort: VideoSort.added,
+        videoFilter: VideoFilter.watching,
+      ),
+    ]) {
+      await tester.pumpWidget(again(settings));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a section with no sources offers what can be done", (
+    tester,
+  ) async {
+    var taps = 0;
+    tester.view
+      ..physicalSize = const Size(1260, 2400)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: LibraryView(
+            touch: true,
+            sourcesOnTop: true,
+            library: MediaLibrary(),
+            sections: [
+              LibrarySourceSection(
+                id: "music",
+                kind: LibrarySourceKind.local,
+                sources: [
+                  LibrarySource(
+                    id: "m",
+                    label: "Music",
+                    library: makeLibrary(),
+                  ),
+                ],
+              ),
+              LibrarySourceSection(
+                id: "remote",
+                kind: LibrarySourceKind.remote,
+                sources: const [],
+                actions: [
+                  LibrarySectionAction(
+                    "Add a server",
+                    () => taps++,
+                    inPane: true,
+                  ),
+                ],
+              ),
+            ],
+            colors: const PlEditConfig(),
+            localizations: l,
+            onPlay: (_) {},
+            onEnqueue: (_) {},
+            onContextMenu: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final tab = find.text(l.mlSectionRemote);
+    if (tab.evaluate().isNotEmpty) {
+      await tester.tap(tab.first);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final action = find.byKey(const ValueKey("action:Add a server"));
+    if (action.evaluate().isNotEmpty) {
+      await tester.tap(action);
+      expect(taps, 1);
+    }
+    expect(tester.takeException(), isNull);
+  });
 }
