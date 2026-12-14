@@ -1064,7 +1064,7 @@ class LibraryViewState extends State<LibraryView> {
         builder: (context, box) => Touch(
           short: _short = box.maxHeight < touchShortBelow,
           compact: widget.sourcesOnTop,
-          selectedCount: _picks.selected.length,
+          selectedCount: _pickedCount,
           allSelected: _allSelected,
           selecting: _picks.selecting,
           onSelecting: _picks.toggleSelecting,

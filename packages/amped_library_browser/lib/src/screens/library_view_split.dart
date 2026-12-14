@@ -168,11 +168,15 @@ class SplitPanels extends StatelessWidget {
   Widget build(BuildContext context) {
     final dividerWidth = dividerWidthOf(context);
     return LayoutBuilder(
-      builder: (context, box) => _build(box.maxHeight, dividerWidth),
+      builder: (context, box) => _build(
+        box.maxHeight,
+        dividerWidth,
+        stacked: box.maxWidth < narrowBelow && panels.length > 1,
+      ),
     );
   }
 
-  Widget _build(double height, double dividerWidth) {
+  Widget _build(double height, double dividerWidth, {required bool stacked}) {
     // Neither side keeps less than its least: in a window too small for
     // both, the tracks have a little more than half.
     final tracksLeast = min(leastTracks, height * 0.55);
@@ -181,7 +185,10 @@ class SplitPanels extends StatelessWidget {
       max(0.0, height - tracksLeast - dividerWidth),
     );
     final room = max(panelsLeast, height - dividerWidth - tracksLeast);
-    final top = (fraction * height).clamp(panelsLeast, room);
+    // Panels stacked one above the other need room for each: they take the
+    // share of all of them side by side, up to most of the window.
+    final share = stacked ? min(0.7, fraction * panels.length) : fraction;
+    final top = (share * height).clamp(panelsLeast, room);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

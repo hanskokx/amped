@@ -5,10 +5,7 @@ extension on LibraryViewState {
   /// The "All" of selecting by touch: every row of the list page shown (all
   /// the artists, or all the albums), else every track listed.
   void _selectAll() => _update(() {
-    final page = _browsePage.shown;
-    final pane = page == null || page >= _panels.names.length
-        ? "tracks"
-        : _panels.names[page];
+    final pane = _shownPane;
     final l = widget.localizations;
     final names = {
       for (final name in _panels.items[pane] ?? const <String>[])
@@ -41,6 +38,22 @@ extension on LibraryViewState {
       _selectAll();
     }
   }
+  /// The list page shown, by the name of its pane; "tracks" when it is the
+  /// tracks, or when the layout has no pages.
+  String get _shownPane {
+    final page = _browsePage.shown;
+    return page == null || page >= _panels.names.length
+        ? "tracks"
+        : _panels.names[page];
+  }
+
+  /// How many rows of the page shown are picked: artists on the page of
+  /// artists, albums on that of albums, else tracks.
+  int get _pickedCount => switch (_shownPane) {
+    "artists" || "artistCovers" => _picks.artists.length,
+    "albums" || "albumCovers" => _picks.albums.length,
+    _ => _picks.selected.length,
+  };
 
   /// Makes the picks of the panels agree with the one item picked, so that a
   /// layout with other panels shows it: the artist (or author), series and

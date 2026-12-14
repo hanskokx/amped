@@ -137,6 +137,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     // Both are picked, as the tab says.
     expect(find.text("Ann · Bob"), findsOneWidget);
+    // And counted as artists, not as the tracks, of which none are picked.
+    expect(find.text(l.mlTouchSelectedCount(2)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("library-enqueue")));
     await tester.pump();
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
