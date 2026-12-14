@@ -132,4 +132,16 @@ class FakeWindowHost {
   List<Rect> areas() => workAreas;
 
   Offset pointer() => cursor;
+
+  /// The menus shown, in order.
+  final List<List<NativeMenuItem>> menus = [];
+
+  bool showMenu(
+    List<NativeMenuItem> items,
+    Offset position, {
+    double opacity = 1,
+  }) {
+    menus.add(items);
+    return false;
+  }
 }

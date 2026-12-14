@@ -1445,7 +1445,7 @@ class AmpedShell extends ChangeNotifier
   @override
   void showMenu(List<NativeMenuItem> items, Offset? position) {
     Timer.run(
-      () => NativeMenu.show(
+      () => _platform.showMenu(
         items,
         position ?? _platform.cursor(),
         opacity: wasabiHost.popupMenuOpacity,

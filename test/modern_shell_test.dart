@@ -1,9 +1,8 @@
-import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/app/modern_host.dart";
+import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show ModernSkin, WasabiAction;
-import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 

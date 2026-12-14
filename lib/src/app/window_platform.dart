@@ -11,6 +11,7 @@ class WindowPlatform {
     this.createWindow = AppWindowController.new,
     this.workAreas = NativeScreen.workAreas,
     this.cursor = NativeScreen.cursorPosition,
+    this.showMenu = NativeMenu.show,
   });
 
   /// The native window behind a controller.
@@ -30,4 +31,12 @@ class WindowPlatform {
 
   /// Where the pointer is.
   final Offset Function() cursor;
+
+  /// Shows a popup menu at a position, and says whether an item was chosen.
+  final bool Function(
+    List<NativeMenuItem> items,
+    Offset position, {
+    double opacity,
+  })
+  showMenu;
 }

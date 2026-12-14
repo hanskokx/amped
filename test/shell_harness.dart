@@ -53,6 +53,7 @@ class ShellHarness {
         createWindow: host.create,
         workAreas: host.areas,
         cursor: host.pointer,
+        showMenu: host.showMenu,
       ),
     );
     // What the shell starts without waiting for (loading the visualizer)
