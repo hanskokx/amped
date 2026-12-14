@@ -132,9 +132,13 @@ typedef PlexSignInResult = ({
 /// Adding, changing and removing the user's remote sources, with every
 /// call's outcome as a `Result`. An error's message is what the form shows.
 class RemoteSourcesApi {
-  RemoteSourcesApi(this._sources);
+  RemoteSourcesApi(this._sources, {ItunesSearch Function()? search})
+    : _search = search ?? ItunesSearch.new;
 
   final LibrarySourceManager _sources;
+
+  /// Makes the client a podcast search uses.
+  final ItunesSearch Function() _search;
 
   /// Contacts the server, and saves the source when it answers.
   Future<Result<void, AppError>> save(SourceSave request) => guard(
@@ -221,7 +225,7 @@ class RemoteSourcesApi {
   Future<Result<List<PodcastSearchResult>, AppError>> searchPodcasts(
     String term,
   ) => guard(() async {
-    final search = ItunesSearch();
+    final search = _search();
     try {
       return await search.search(term);
     } finally {

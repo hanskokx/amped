@@ -44,6 +44,8 @@ dependencies:
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
+  amped_storage:
+    path: ../amped_storage
   build_runner: ^2.15.1
   dart_mappable_builder: ^4.8.0
   flutter_test:

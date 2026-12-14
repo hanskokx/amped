@@ -8,6 +8,7 @@ import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
+import "package:flutter/foundation.dart" show visibleForTesting;
 import "package:flutter/services.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -28,10 +29,14 @@ class SourceForm extends StatefulWidget {
     this.type = RemoteSourceType.navidrome,
     this.editing,
     this.showBack = true,
+    @visibleForTesting this.api,
     super.key,
   });
 
   final LibrarySourceManager sources;
+
+  /// What the form saves and searches with; the one for [sources] when null.
+  final RemoteSourcesApi? api;
 
   /// Whether the header draws a back arrow: not where the page has a back
   /// button of its own.
@@ -119,7 +124,7 @@ class _SourceFormState extends State<SourceForm> {
   /// What the last search found; null when there is none to show.
 
   late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(
-    RemoteSourcesApi(widget.sources),
+    widget.api ?? RemoteSourcesApi(widget.sources),
   );
 
   bool get _busy => _bloc.state.saving;
