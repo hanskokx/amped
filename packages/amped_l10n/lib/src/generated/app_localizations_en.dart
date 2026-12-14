@@ -3422,4 +3422,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobilePreferencesSourcesSummary =>
       'Folders, servers and online accounts';
+
+  @override
+  String get sourceDownloadSettingsTitle => 'Downloads';
+
+  @override
+  String get sourceAutoDownload => 'Automatically download new episodes';
+
+  @override
+  String get sourceAutoDownloadHint =>
+      'New episodes are saved on this device when the podcast is refreshed.';
+
+  @override
+  String get sourceKeepEpisodes => 'Episodes to keep';
+
+  @override
+  String get sourceKeepAllEpisodes => 'Keep all';
+
+  @override
+  String get mlMenuDownload => 'Download';
+
+  @override
+  String get mlMenuRemoveDownload => 'Remove download';
+
+  @override
+  String get downloadsTitle => 'Downloads';
+
+  @override
+  String get downloadsEmpty => 'Nothing is downloaded.';
+
+  @override
+  String downloadsTotal(String size) {
+    return 'Using $size';
+  }
+
+  @override
+  String get downloadsDeleteAll => 'Delete all';
+
+  @override
+  String get downloadsDelete => 'Delete';
+
+  @override
+  String get downloadsRetry => 'Retry';
+
+  @override
+  String get downloadsCancel => 'Cancel';
+
+  @override
+  String get downloadsFailed => 'Failed';
+
+  @override
+  String get downloadsQueued => 'Waiting';
+
+  @override
+  String get downloadedBadge => 'Available offline';
+
+  @override
+  String sourceKeepEpisodesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Newest $count episodes',
+      one: 'Newest episode',
+    );
+    return '$_temp0';
+  }
 }

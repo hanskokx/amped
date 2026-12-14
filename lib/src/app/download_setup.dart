@@ -1,0 +1,48 @@
+import "dart:async";
+import "dart:io";
+
+import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:path/path.dart" as p;
+import "package:path_provider/path_provider.dart";
+
+/// Makes the offline downloads, gives them to [sources] (which plays a copy
+/// before it streams, and downloads new episodes into them) and loads the
+/// saved queue.
+///
+/// The copies live in a `downloads` folder in the application support
+/// directory on every platform: it is private to the app, the system doesn't
+/// clear it as it may a cache, and on desktop it is the usual per-user data
+/// folder. Downloads run while the app runs; a queue cut short by quitting
+/// continues at the next start.
+DownloadManager setUpDownloads(
+  LibrarySourceManager sources,
+  KeyValueStore store,
+) {
+  if (injector.isRegistered<DownloadManager>()) {
+    injector.unregister<DownloadManager>();
+  }
+  final downloads = DownloadManager(
+    store: store,
+    directory: () async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, "downloads"),
+    ),
+    urlOf: sources.resolve,
+  );
+  injector.registerSingleton<DownloadManager>(downloads);
+  sources.downloads = downloads;
+  unawaited(
+    downloads.restore().catchError((Object error) {
+      Arcane.log(
+        "Could not restore the downloads",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "DownloadManager",
+      );
+    }),
+  );
+  return downloads;
+}

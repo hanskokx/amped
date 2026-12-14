@@ -15,6 +15,7 @@ import "package:material_ui/material_ui.dart"
         showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
+import "../widgets/offline_badge.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/description_text.dart";
 
@@ -825,17 +826,27 @@ class CompactTrackRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          track.title ?? TrackItem.label(track),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                          ),
+                        Row(
+                          children: [
+                            if (OfflineCopies.has(context, track.path)) ...[
+                              OfflineBadge(color: color),
+                              const SizedBox(width: 4),
+                            ],
+                            Expanded(
+                              child: Text(
+                                track.title ?? TrackItem.label(track),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         if (subtitle.text.isNotEmpty ||
                             subtitle.length.isNotEmpty)

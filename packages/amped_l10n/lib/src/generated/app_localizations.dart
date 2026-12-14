@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5735,6 +5735,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folders, servers and online accounts'**
   String get mobilePreferencesSourcesSummary;
+
+  /// Preferences > Remote sources > podcast: title of the group of offline download settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get sourceDownloadSettingsTitle;
+
+  /// Preferences > Remote sources > podcast: switch that downloads new episodes for offline listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically download new episodes'**
+  String get sourceAutoDownload;
+
+  /// Preferences > Remote sources > podcast: explains the automatic download switch.
+  ///
+  /// In en, this message translates to:
+  /// **'New episodes are saved on this device when the podcast is refreshed.'**
+  String get sourceAutoDownloadHint;
+
+  /// Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes to keep'**
+  String get sourceKeepEpisodes;
+
+  /// Preferences > Remote sources > podcast: choice that never deletes automatically downloaded episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep all'**
+  String get sourceKeepAllEpisodes;
+
+  /// Media Library context menu entry that saves the selected remote items for offline listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get mlMenuDownload;
+
+  /// Media Library context menu entry that deletes the offline copies of the selected items.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove download'**
+  String get mlMenuRemoveDownload;
+
+  /// Title of the screen that lists the items saved for offline listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// Shown on the downloads screen when no item is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is downloaded.'**
+  String get downloadsEmpty;
+
+  /// Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {size}'**
+  String downloadsTotal(String size);
+
+  /// Downloads screen: button that deletes every download.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get downloadsDeleteAll;
+
+  /// Downloads screen: tooltip of the button that deletes one download.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get downloadsDelete;
+
+  /// Downloads screen: tooltip of the button that tries a failed download again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get downloadsRetry;
+
+  /// Downloads screen: tooltip of the button that cancels a download in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get downloadsCancel;
+
+  /// Downloads screen: status of a download that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get downloadsFailed;
+
+  /// Downloads screen: status of a download that waits for its turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get downloadsQueued;
+
+  /// Tooltip of the badge on an item that has a copy on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Available offline'**
+  String get downloadedBadge;
+
+  /// Preferences > Remote sources > podcast: choice of how many episodes to keep.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Newest episode} other{Newest {count} episodes}}'**
+  String sourceKeepEpisodesCount(int count);
 }
 
 class _AppLocalizationsDelegate

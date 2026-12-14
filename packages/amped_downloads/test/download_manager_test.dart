@@ -50,7 +50,8 @@ void main() {
     maxConcurrent: concurrent,
   );
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 20));
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync("amped_downloads");
@@ -65,7 +66,10 @@ void main() {
     await manager.enqueue([_request("a")]);
     await settle();
     expect(manager.isDownloaded("amped-source://s/a"), isTrue);
-    expect(File(manager.localPathOf("amped-source://s/a")!).existsSync(), isTrue);
+    expect(
+      File(manager.localPathOf("amped-source://s/a")!).existsSync(),
+      isTrue,
+    );
     expect(manager.totalBytes, 10);
   });
 
@@ -91,29 +95,34 @@ void main() {
     await manager.restore();
     await manager.enqueue([_request("a")]);
     await settle();
-    expect(manager.recordOf("amped-source://s/a")!.status, DownloadStatus.failed);
+    expect(
+      manager.recordOf("amped-source://s/a")!.status,
+      DownloadStatus.failed,
+    );
     downloader.failing.clear();
     await manager.retry("amped-source://s/a");
     await settle();
     expect(manager.isDownloaded("amped-source://s/a"), isTrue);
   });
 
-  test("the queue survives a restart; a running download is queued again",
-      () async {
-    downloader.gates["https://x/a"] = Completer();
-    final first = make();
-    await first.restore();
-    await first.enqueue([_request("a"), _request("b")]);
-    await settle();
-    expect(first.isDownloaded("amped-source://s/b"), isTrue);
+  test(
+    "the queue survives a restart; a running download is queued again",
+    () async {
+      downloader.gates["https://x/a"] = Completer();
+      final first = make();
+      await first.restore();
+      await first.enqueue([_request("a"), _request("b")]);
+      await settle();
+      expect(first.isDownloaded("amped-source://s/b"), isTrue);
 
-    downloader = _FakeDownloader();
-    final second = make();
-    await second.restore();
-    await settle();
-    expect(second.isDownloaded("amped-source://s/a"), isTrue);
-    expect(second.isDownloaded("amped-source://s/b"), isTrue);
-  });
+      downloader = _FakeDownloader();
+      final second = make();
+      await second.restore();
+      await settle();
+      expect(second.isDownloaded("amped-source://s/a"), isTrue);
+      expect(second.isDownloaded("amped-source://s/b"), isTrue);
+    },
+  );
 
   test("a finished download whose file is gone is forgotten", () async {
     final first = make();

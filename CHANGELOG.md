@@ -16,6 +16,14 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Songs and podcast episodes from remote sources can be downloaded for
+  offline listening, one at a time or several at once, from the Media Library
+  menu (right-click or long press). Downloaded items show a mark and play from
+  the saved copy. Preferences > Media Library > Downloads lists them with the
+  space they use and deletes them.
+- [all] Podcasts can download new episodes automatically and keep only the
+  newest ones you choose. The setting is in the podcast's source settings,
+  including when you add the podcast.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

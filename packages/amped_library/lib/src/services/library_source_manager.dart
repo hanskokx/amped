@@ -3,6 +3,7 @@ import "dart:convert";
 
 import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_jellyfin/amped_jellyfin.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -234,6 +235,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// The browser sign-in at plex.tv.
   final PlexSignIn Function() plexSignIn;
+
+  /// The offline copies, when the app has them: [resolve] plays a copy
+  /// instead of streaming, and podcasts download their new episodes into it.
+  DownloadService? downloads;
 
   final List<_Remote> _remotes = [];
   bool _disposed = false;
@@ -700,6 +705,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     notifyListeners();
     await _save();
     await credentials.delete(_credentialKey(id));
+    final service = downloads;
+    if (service != null) {
+      await service.remove([
+        for (final record in service.records)
+          if (record.group == id) record.location,
+      ]);
+    }
   }
 
   /// [check], and the password to save: refreshed when the check refreshed
@@ -906,6 +918,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// saved login, fresh every time. Throws when the source was removed or
   /// has no saved login.
   Future<String> resolve(String location) async {
+    final offline = downloads?.localPathOf(location);
+    if (offline != null) return offline;
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     if (parsed == null || remote == null) {
@@ -1011,6 +1025,65 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     return remote?.tagsOf(location);
+  }
+
+  /// Whether [location] has an offline copy.
+  bool isDownloaded(String location) =>
+      downloads?.isDownloaded(location) ?? false;
+
+  /// Whether [location] can be downloaded: it is an item of a source.
+  bool canDownload(String location) =>
+      downloads != null && SourceLocation.isSource(location);
+
+  /// Queues the items at [locations] for download. [auto] marks the ones
+  /// that a podcast's automatic downloading may delete again.
+  Future<void> download(Iterable<String> locations, {bool auto = false}) async {
+    final service = downloads;
+    if (service == null) return;
+    final requests = <DownloadRequest>[];
+    for (final location in locations) {
+      final parsed = SourceLocation.parse(location);
+      if (parsed == null) continue;
+      final tags = tagsOf(location);
+      requests.add(
+        DownloadRequest(
+          location: location,
+          title: tags?.title ?? parsed.itemId,
+          group: parsed.sourceId,
+          groupName: nameOf(parsed.sourceId),
+          extension: SourceLocation.extensionOfItem(parsed.itemId),
+          auto: auto,
+        ),
+      );
+    }
+    await service.enqueue(requests);
+  }
+
+  /// Deletes the offline copies of [locations].
+  Future<void> removeDownloads(Iterable<String> locations) async =>
+      downloads?.remove(locations);
+
+  /// Downloads the episodes that [added] to a podcast whose settings ask for
+  /// it, and deletes the older automatic downloads beyond the number to keep.
+  Future<void> _autoDownload(
+    _Remote remote,
+    List<TrackTags> all,
+    List<TrackTags> added,
+  ) async {
+    final settings = remote.config.settings;
+    if (downloads == null || !settings.autoDownload) return;
+    await download([for (final track in added) track.path], auto: true);
+    final keep = settings.keepEpisodes;
+    if (keep == SourceSettings.keepAllEpisodes) return;
+    final newest = [...all]
+      ..sort(
+        (a, b) => (b.published ?? DateTime(0)).compareTo(
+          a.published ?? DateTime(0),
+        ),
+      );
+    await downloads!.keepNewest(remote.config.id, keep, [
+      for (final track in newest) track.path,
+    ]);
   }
 
   /// Whether [location] is an episode of a podcast source.
@@ -1461,6 +1534,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         if (changed) notifyListeners();
         if (added.isNotEmpty && _isPodcast(remote.config.type)) {
           onNewEpisodes?.call(remote.config.name, added);
+        }
+        if (_isPodcast(remote.config.type)) {
+          unawaited(_autoDownload(remote, fresh, added));
         }
         // The audiobooks, if they were looked at, are kept up to date too.
         if (remote.booksLoaded &&

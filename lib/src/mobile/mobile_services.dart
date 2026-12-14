@@ -3,6 +3,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 
+import "../app/download_setup.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 
@@ -33,6 +34,7 @@ abstract final class MobileServices {
           progressStore: player.tagCacheAs<ProgressStore>,
         );
     _replace<LibrarySourceManager>(manager);
+    if (sources == null) setUpDownloads(manager, injector<KeyValueStore>());
     _replace<PlayStats>(PlayStats(player.tagCacheAs<PlayStatsStore>));
     _replace<Ratings>(
       Ratings(player.tagCacheAs<RatingStore>, servers: manager),

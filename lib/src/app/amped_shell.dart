@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -453,6 +454,9 @@ class AmpedShell extends ChangeNotifier
   /// The remote sources (Navidrome...) in the Media Library's tree.
   @override
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
+
+  /// The offline copies of remote items.
+  final DownloadManager downloads = injector<DownloadManager>();
 
   /// How the Media Library was left (source, picks, sorting, column order),
   /// which a window opened later starts from.

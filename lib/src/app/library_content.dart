@@ -146,60 +146,66 @@ class LibraryContent extends StatelessWidget {
           shell.libraryPreferencesChanged,
           ?shell.skin.wasabi?.colorThemes,
         ]),
-        builder: (context, _) => OfflineFolders(
-          notifier: shell.watchFolders,
-          child: TrackDragOutScope(
-            dragOut: shell.trackDragOut,
-            child: LibraryView(
-              library: shell.library,
-              sections: shell.sources.sections(
-                localLabel: shell.localizations.mlSourceLocal,
-                allVideosLabel: shell.localizations.mlSourceAllVideos,
-                moviesLabel: shell.localizations.mlSourceMovies,
-                showsLabel: shell.localizations.mlSourceShows,
-              ),
-              colors: _colors(skin),
-              buttonBuilder: _buttonBuilder(),
-              // A modern skin has no scrollbar bitmaps: the list draws its own.
-              skin: shell.skin is! ModernSkin || classicFrame ? skin : null,
-              // Menus the desktop shows natively, outside the window.
-              onShowChoices: (items) => shell.showMenu(items, null),
-              localizations: shell.localizations,
-              onRefresh: _refresh,
-              onSignInAgain: _signInAgain,
-              onPlay: (paths) =>
-                  unawaited(shell.files.openPaths(paths, play: true)),
-              onEnqueue: (paths) =>
-                  unawaited(shell.files.openPaths(paths, play: false)),
-              onAddMedia: () => unawaited(shell.libraryActions.addToLibrary()),
-              onPlayAt: (path, at) => unawaited(shell.files.playAt(path, at)),
-              coverLoader: shell.covers.readCoverBytes,
-              onOpenArtwork: shell.requests.showArtwork,
-              settings: shell.libraryViewSettings,
-              onSettingsChanged: shell.saveLibraryViewSettings,
-              playlists: shell.savedPlaylists,
-              playStats: shell.playStats,
-              ratings: shell.ratings,
-              onSavePlaylist: () => unawaited(
-                shell.libraryActions.saveCurrentPlaylistToLibrary(),
-              ),
-              onNewPlaylist: () =>
-                  unawaited(shell.libraryActions.newSavedPlaylist()),
-              onRemoveFromPlaylist: (id, indices) =>
-                  unawaited(shell.savedPlaylists.removeAt(id, indices)),
-              onMoveInPlaylist: (id, indices, to) =>
-                  unawaited(shell.savedPlaylists.move(id, indices, to)),
-              onDropOnPlaylist: (id, paths) =>
-                  unawaited(shell.libraryActions.addToSavedPlaylist(id, paths)),
-              onImportPlaylists: () =>
-                  unawaited(shell.libraryActions.importPlaylists()),
-              onPlaylistMenu: (id) => shell.showMenu(
-                LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
-                null,
-              ),
-              onContextMenu: (paths) => shell.showMenu(
-                LibraryMenu.context(shell.libraryMenus, paths),
-                null,
+        builder: (context, _) => OfflineCopies(
+          notifier: shell.downloads,
+          isDownloaded: shell.sources.isDownloaded,
+          child: OfflineFolders(
+            notifier: shell.watchFolders,
+            child: TrackDragOutScope(
+              dragOut: shell.trackDragOut,
+              child: LibraryView(
+                library: shell.library,
+                sections: shell.sources.sections(
+                  localLabel: shell.localizations.mlSourceLocal,
+                  allVideosLabel: shell.localizations.mlSourceAllVideos,
+                  moviesLabel: shell.localizations.mlSourceMovies,
+                  showsLabel: shell.localizations.mlSourceShows,
+                ),
+                colors: _colors(skin),
+                buttonBuilder: _buttonBuilder(),
+                // A modern skin has no scrollbar bitmaps: the list draws its own.
+                skin: shell.skin is! ModernSkin || classicFrame ? skin : null,
+                // Menus the desktop shows natively, outside the window.
+                onShowChoices: (items) => shell.showMenu(items, null),
+                localizations: shell.localizations,
+                onRefresh: _refresh,
+                onSignInAgain: _signInAgain,
+                onPlay: (paths) =>
+                    unawaited(shell.files.openPaths(paths, play: true)),
+                onEnqueue: (paths) =>
+                    unawaited(shell.files.openPaths(paths, play: false)),
+                onAddMedia: () =>
+                    unawaited(shell.libraryActions.addToLibrary()),
+                onPlayAt: (path, at) => unawaited(shell.files.playAt(path, at)),
+                coverLoader: shell.covers.readCoverBytes,
+                onOpenArtwork: shell.requests.showArtwork,
+                settings: shell.libraryViewSettings,
+                onSettingsChanged: shell.saveLibraryViewSettings,
+                playlists: shell.savedPlaylists,
+                playStats: shell.playStats,
+                ratings: shell.ratings,
+                onSavePlaylist: () => unawaited(
+                  shell.libraryActions.saveCurrentPlaylistToLibrary(),
+                ),
+                onNewPlaylist: () =>
+                    unawaited(shell.libraryActions.newSavedPlaylist()),
+                onRemoveFromPlaylist: (id, indices) =>
+                    unawaited(shell.savedPlaylists.removeAt(id, indices)),
+                onMoveInPlaylist: (id, indices, to) =>
+                    unawaited(shell.savedPlaylists.move(id, indices, to)),
+                onDropOnPlaylist: (id, paths) => unawaited(
+                  shell.libraryActions.addToSavedPlaylist(id, paths),
+                ),
+                onImportPlaylists: () =>
+                    unawaited(shell.libraryActions.importPlaylists()),
+                onPlaylistMenu: (id) => shell.showMenu(
+                  LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
+                  null,
+                ),
+                onContextMenu: (paths) => shell.showMenu(
+                  LibraryMenu.context(shell.libraryMenus, paths),
+                  null,
+                ),
               ),
             ),
           ),

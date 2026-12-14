@@ -3965,5 +3965,79 @@
   "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
   "@mobilePreferencesSourcesSummary": {
     "description": "One line under Media Sources in the phone Preferences section menu."
+  },
+  "sourceDownloadSettingsTitle": "Downloads",
+  "@sourceDownloadSettingsTitle": {
+    "description": "Preferences > Remote sources > podcast: title of the group of offline download settings."
+  },
+  "sourceAutoDownload": "Automatically download new episodes",
+  "@sourceAutoDownload": {
+    "description": "Preferences > Remote sources > podcast: switch that downloads new episodes for offline listening."
+  },
+  "sourceAutoDownloadHint": "New episodes are saved on this device when the podcast is refreshed.",
+  "@sourceAutoDownloadHint": {
+    "description": "Preferences > Remote sources > podcast: explains the automatic download switch."
+  },
+  "sourceKeepEpisodes": "Episodes to keep",
+  "@sourceKeepEpisodes": {
+    "description": "Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk."
+  },
+  "sourceKeepAllEpisodes": "Keep all",
+  "@sourceKeepAllEpisodes": {
+    "description": "Preferences > Remote sources > podcast: choice that never deletes automatically downloaded episodes."
+  },
+  "mlMenuDownload": "Download",
+  "@mlMenuDownload": {
+    "description": "Media Library context menu entry that saves the selected remote items for offline listening."
+  },
+  "mlMenuRemoveDownload": "Remove download",
+  "@mlMenuRemoveDownload": {
+    "description": "Media Library context menu entry that deletes the offline copies of the selected items."
+  },
+  "downloadsTitle": "Downloads",
+  "@downloadsTitle": {
+    "description": "Title of the screen that lists the items saved for offline listening."
+  },
+  "downloadsEmpty": "Nothing is downloaded.",
+  "@downloadsEmpty": {
+    "description": "Shown on the downloads screen when no item is downloaded."
+  },
+  "downloadsTotal": "Using {size}",
+  "@downloadsTotal": {
+    "description": "Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.",
+    "placeholders": {"size": {"type": "String"}}
+  },
+  "downloadsDeleteAll": "Delete all",
+  "@downloadsDeleteAll": {
+    "description": "Downloads screen: button that deletes every download."
+  },
+  "downloadsDelete": "Delete",
+  "@downloadsDelete": {
+    "description": "Downloads screen: tooltip of the button that deletes one download."
+  },
+  "downloadsRetry": "Retry",
+  "@downloadsRetry": {
+    "description": "Downloads screen: tooltip of the button that tries a failed download again."
+  },
+  "downloadsCancel": "Cancel",
+  "@downloadsCancel": {
+    "description": "Downloads screen: tooltip of the button that cancels a download in progress."
+  },
+  "downloadsFailed": "Failed",
+  "@downloadsFailed": {
+    "description": "Downloads screen: status of a download that failed."
+  },
+  "downloadsQueued": "Waiting",
+  "@downloadsQueued": {
+    "description": "Downloads screen: status of a download that waits for its turn."
+  },
+  "downloadedBadge": "Available offline",
+  "@downloadedBadge": {
+    "description": "Tooltip of the badge on an item that has a copy on this device."
+  },
+  "sourceKeepEpisodesCount": "{count, plural, =1{Newest episode} other{Newest {count} episodes}}",
+  "@sourceKeepEpisodesCount": {
+    "description": "Preferences > Remote sources > podcast: choice of how many episodes to keep.",
+    "placeholders": {"count": {"type": "int"}}
   }
 }

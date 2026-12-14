@@ -105,6 +105,28 @@ abstract final class LibraryMenu {
             ),
         ],
       ),
+      if (fromServer && paths.every(shell.sources.canDownload)) ...[
+        const NativeMenuItem.separator(),
+        if (!paths.every(shell.sources.isDownloaded))
+          NativeMenuItem(
+            label: localizations.mlMenuDownload,
+            onSelected: () => unawaited(
+              shell.sources.download([
+                for (final path in paths)
+                  if (!shell.sources.isDownloaded(path)) path,
+              ]),
+            ),
+          ),
+        if (paths.any(shell.sources.isDownloaded))
+          NativeMenuItem(
+            label: localizations.mlMenuRemoveDownload,
+            onSelected: () => unawaited(
+              shell.sources.removeDownloads(
+                paths.where(shell.sources.isDownloaded),
+              ),
+            ),
+          ),
+      ],
       if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(

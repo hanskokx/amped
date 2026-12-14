@@ -18,4 +18,5 @@ export "src/screens/library_view.dart"
 export "src/screens/media_library_page.dart";
 export "src/widgets/cover_grid.dart";
 export "src/widgets/description_text.dart";
+export "src/widgets/offline_badge.dart";
 export "src/widgets/track_drag_out.dart";

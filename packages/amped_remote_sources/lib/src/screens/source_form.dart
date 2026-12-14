@@ -766,11 +766,34 @@ class _SourceFormState extends State<SourceForm> {
         ),
       ),
     );
+    Widget downloads() => SourcePanel(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.download_for_offline_outlined),
+                const SizedBox(width: 16),
+                Text(
+                  localizations.sourceDownloadSettingsTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            section(SourceSettingsPart.downloads),
+          ],
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         refresh(),
         if (episodes) ...[_gap, playback()],
+        if (_podcast) ...[_gap, downloads()],
       ],
     );
   }
@@ -857,6 +880,9 @@ enum SourceSettingsPart {
 
   /// When an episode counts as played.
   playback,
+
+  /// Whether new episodes are downloaded, and how many are kept.
+  downloads,
 }
 
 /// The settings of a source that are not about signing in: whether and how
@@ -1037,6 +1063,43 @@ class SourceSettingsSection extends StatelessWidget {
                     onChanged(settings.copyWith(refreshEvery: value)),
               ),
           ]),
+        ],
+      );
+    }
+    if (part == SourceSettingsPart.downloads) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.autoDownload,
+            title: Text(localizations.sourceAutoDownload),
+            subtitle: Text(localizations.sourceAutoDownloadHint),
+            onChanged: (value) =>
+                onChanged(settings.copyWith(autoDownload: value)),
+          ),
+          if (settings.autoDownload)
+            dropdown<int>(
+              label: localizations.sourceKeepEpisodes,
+              icon: Icons.auto_delete_outlined,
+              value: settings.keepEpisodes,
+              onPicked: (value) =>
+                  onChanged(settings.copyWith(keepEpisodes: value)),
+              items: [
+                for (final count in choices<int>(
+                  SourceSettings.keepChoices.where((c) => c != 0).toList(),
+                  settings.keepEpisodes,
+                ).where((c) => c != 0))
+                  DropdownMenuItem(
+                    value: count,
+                    child: Text(localizations.sourceKeepEpisodesCount(count)),
+                  ),
+                DropdownMenuItem(
+                  value: SourceSettings.keepAllEpisodes,
+                  child: Text(localizations.sourceKeepAllEpisodes),
+                ),
+              ],
+            ),
         ],
       );
     }

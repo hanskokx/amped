@@ -37,6 +37,10 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       under: mediaLibraryPage,
     )
     ..add(
+      DownloadsPage.spec(downloads: shell.downloads),
+      under: mediaLibraryPage,
+    )
+    ..add(
       NotificationPreferencesPage.spec(
         notifications: shell.notifications,
         sources: shell.sources,

@@ -124,6 +124,8 @@ class SourceSettings {
     this.refreshEvery = const Duration(minutes: 15),
     this.refreshFirst = const Duration(seconds: 30),
     this.completion = const PodcastCompletion(),
+    this.autoDownload = false,
+    this.keepEpisodes = defaultKeepEpisodes,
   });
 
   /// The usual settings for a source of its kind: podcasts are looked at
@@ -135,7 +137,9 @@ class SourceSettings {
       refreshInBackground = false,
       refreshEvery = const Duration(minutes: 15),
       refreshFirst = const Duration(seconds: 30),
-      completion = const PodcastCompletion();
+      completion = const PodcastCompletion(),
+      autoDownload = false,
+      keepEpisodes = defaultKeepEpisodes;
 
   /// The usual settings for a podcast source (which refreshes) or another
   /// kind of source.
@@ -166,6 +170,17 @@ class SourceSettings {
 
   /// When an episode counts as played (podcast sources).
   final PodcastCompletion completion;
+
+  /// Whether new episodes are downloaded for offline listening.
+  final bool autoDownload;
+
+  /// How many of the newest automatically downloaded episodes are kept on
+  /// disk; older ones are deleted. [keepAllEpisodes] keeps them all.
+  final int keepEpisodes;
+
+  static const defaultKeepEpisodes = 5;
+  static const keepAllEpisodes = 0;
+  static const keepChoices = [1, 3, 5, 10, 25, keepAllEpisodes];
 
   /// The intervals offered.
   static const intervals = [
@@ -199,6 +214,8 @@ class SourceSettings {
     Duration? refreshEvery,
     Duration? refreshFirst,
     PodcastCompletion? completion,
+    bool? autoDownload,
+    int? keepEpisodes,
   }) => SourceSettings(
     refreshAtStartup: refreshAtStartup ?? this.refreshAtStartup,
     refreshWhileRunning: refreshWhileRunning ?? this.refreshWhileRunning,
@@ -206,6 +223,8 @@ class SourceSettings {
     refreshEvery: refreshEvery ?? this.refreshEvery,
     refreshFirst: refreshFirst ?? this.refreshFirst,
     completion: completion ?? this.completion,
+    autoDownload: autoDownload ?? this.autoDownload,
+    keepEpisodes: keepEpisodes ?? this.keepEpisodes,
   );
 
   Map<String, dynamic> toJson() => {
@@ -215,6 +234,8 @@ class SourceSettings {
     "refreshMinutes": refreshEvery.inMinutes,
     "refreshFirstSeconds": refreshFirst.inSeconds,
     "completion": completion.toJson(),
+    "autoDownload": autoDownload,
+    "keepEpisodes": keepEpisodes,
   };
 
   /// The saved settings; [usual] stands for what is missing or unusable.
@@ -248,6 +269,10 @@ class SourceSettings {
       completion: PodcastCompletion.fromJson(
         json["completion"] as Map<String, dynamic>?,
       ),
+      autoDownload: json["autoDownload"] as bool? ?? usual.autoDownload,
+      keepEpisodes: json["keepEpisodes"] is int && json["keepEpisodes"] >= 0
+          ? json["keepEpisodes"] as int
+          : usual.keepEpisodes,
     );
   }
 
@@ -259,7 +284,9 @@ class SourceSettings {
       other.refreshInBackground == refreshInBackground &&
       other.refreshEvery == refreshEvery &&
       other.refreshFirst == refreshFirst &&
-      other.completion == completion;
+      other.completion == completion &&
+      other.autoDownload == autoDownload &&
+      other.keepEpisodes == keepEpisodes;
 
   @override
   int get hashCode => Object.hash(
@@ -269,5 +296,7 @@ class SourceSettings {
     refreshEvery,
     refreshFirst,
     completion,
+    autoDownload,
+    keepEpisodes,
   );
 }
