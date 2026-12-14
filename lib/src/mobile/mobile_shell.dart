@@ -52,6 +52,7 @@ import "mobile_sources_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 import "mobile_window_state.dart";
+import "source_choice_dialog.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -323,7 +324,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Replaces the playlist with [locations], plays the one at [start] and
   /// goes back to the player.
+  /// Asks which source to take each item from when several have it; null
+  /// when the user cancelled.
+  Future<List<String>?> _chooseSources(List<String> locations) {
+    final context = navigatorKey.currentContext;
+    if (context == null) return Future.value(locations);
+    return sources
+        .sourceChooser((request) => showSourceChoice(context, request))
+        .resolve(locations);
+  }
+
   Future<void> playTracks(List<String> locations, {int start = 0}) async {
+    final chosen = await _chooseSources(locations);
+    if (chosen == null) return;
+    if (chosen.length != locations.length) start = 0;
+    locations = chosen;
     navigatorKey.currentState?.popUntil((route) => route.isFirst);
     player.stop();
     player.playlist.clear();
@@ -332,6 +347,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   }
 
   Future<void> addToPlaylist(List<String> locations) async {
+    final chosen = await _chooseSources(locations);
+    if (chosen == null) return;
+    locations = chosen;
     await player.playlist.add(locations);
     showMessage(localizations.mobileAddedToPlaylist(locations.length));
   }

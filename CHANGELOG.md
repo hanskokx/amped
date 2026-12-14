@@ -16,6 +16,16 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] A Plex source that presents as a Home user shows their name on its
+  card in Media sources.
+- [all] You can change the Plex Home user of a saved source from its edit
+  screen, without removing the source and adding it again.
+- [all] With more than one source, the Media Library has an "All" source for
+  music, podcasts and audiobooks that lists items several sources have once.
+- [mobile] Playing or adding an item that more than one source has asks which
+  source to use. A sheet lists each copy with its source's logo, its bitrate,
+  sample rate and channels, and marks the best quality; it can keep your choice
+  for the rest of that action.
 - [all] File Info shows where an item comes from: a local file, a media source
   such as Plex, an RSS feed or an internet stream.
 - [all] Long-pressing or right-clicking podcast episodes, tracks of a media

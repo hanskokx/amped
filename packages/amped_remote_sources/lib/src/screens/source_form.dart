@@ -83,6 +83,17 @@ class _SourceFormState extends State<SourceForm> {
       );
 
   @override
+  void initState() {
+    super.initState();
+    // A saved Plex source asks its account for its Home users at once, so the
+    // picker is there only when there is someone to change to.
+    if (widget.editing case final editing? when _plex) {
+      _plexQuiet = true;
+      _bloc.add(RemoteSourceFormPlexUsersRequested(editing.id, silent: true));
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _server.dispose();
@@ -124,6 +135,13 @@ class _SourceFormState extends State<SourceForm> {
   /// The users of the signed-in Plex Home, and the one to present as.
   List<PlexUser> _plexUsers = const [];
   PlexUser? _plexUser;
+
+  /// Whether the next Home users found were looked up on opening, with the
+  /// token saved, and so are not a sign-in.
+  bool _plexQuiet = false;
+
+  /// The token the Home users were found with, when [_password] is empty.
+  String? _plexToken;
   final TextEditingController _plexPin = TextEditingController();
 
   /// Opens plex.tv in the browser and waits for the user to approve; the
@@ -133,6 +151,12 @@ class _SourceFormState extends State<SourceForm> {
 
   /// Fills the form with what signing in to Plex found.
   void _applyPlexSignIn(PlexSignInResult result) {
+    if (_plexQuiet) {
+      _plexQuiet = false;
+      _plexToken = result.token;
+      _plexUsers = result.users;
+      return;
+    }
     _password.text = result.token;
     _plexSignedIn = true;
     _plexUsers = result.users;
@@ -153,10 +177,16 @@ class _SourceFormState extends State<SourceForm> {
     final editing = widget.editing;
     if (_busy || !_complete) return;
     final user = _plexUser;
+    String? account;
     if (_plex && user != null) {
+      account = user.name;
       final before = _bloc.state.switches;
       _bloc.add(
-        RemoteSourceFormPlexUserSwitched(_password.text, user, _plexPin.text),
+        RemoteSourceFormPlexUserSwitched(
+          _password.text.isEmpty ? _plexToken ?? "" : _password.text,
+          user,
+          _plexPin.text,
+        ),
       );
       final after = await _bloc.stream.firstWhere(
         (state) => state.switches > before || state.error != null,
@@ -182,6 +212,7 @@ class _SourceFormState extends State<SourceForm> {
                     : _tokenOnly
                     ? LibrarySourceManager.plexUser
                     : _user.text,
+                account: account,
                 password: _password.text.isEmpty ? null : _password.text,
                 settings: settings,
                 browserSignIn: _soundCloud && _browserSignIn,
@@ -200,6 +231,7 @@ class _SourceFormState extends State<SourceForm> {
                 name: name,
                 server: _server.text,
                 token: _password.text,
+                account: account,
                 settings: settings,
               )
             : _jellyfin
