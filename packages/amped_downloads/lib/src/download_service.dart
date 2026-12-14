@@ -30,12 +30,9 @@ abstract interface class DownloadService implements Listenable {
   /// Tries a failed download again.
   Future<void> retry(String location);
 
-  /// Deletes the downloads and their files.
+  /// Forgets the downloads at once. Their files are deleted when nothing
+  /// plays them: until then they wait in a queue, which survives a restart.
   Future<void> remove(Iterable<String> locations);
-
-  /// Forgets the downloads at once but deletes their files only when nothing
-  /// plays them any more: they wait in a queue, which survives a restart.
-  Future<void> removeWhenFree(Iterable<String> locations);
 
   /// Tells whether [location] is being played, so that its file is kept.
   set inUse(bool Function(String location)? value);

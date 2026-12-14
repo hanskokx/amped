@@ -121,23 +121,6 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
     unawaited(deletePending());
   }
 
-  @override
-  Future<void> removeWhenFree(Iterable<String> locations) async {
-    for (final location in locations.toList()) {
-      final record = _records[location];
-      if (record == null) continue;
-      if (!record.isDone) {
-        await remove([location]);
-        continue;
-      }
-      _records.remove(location);
-      _pending[location] = record.fileName;
-    }
-    await _save();
-    if (!_disposed) notifyListeners();
-    unawaited(deletePending());
-  }
-
   /// Deletes the queued files that nothing plays, one at a time so that the
   /// app stays responsive, and tries again later for those that are in use
   /// or locked.
@@ -307,11 +290,13 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
       if (_active.contains(location)) {
         _cancelled.add(location);
       } else if (_folder != null) {
-        await _delete(File(p.join(_folder!.path, record.fileName)));
+        // The file goes into the queue, and is deleted when nothing plays it.
+        _pending[location] = record.fileName;
       }
     }
     await _save();
     if (!_disposed) notifyListeners();
+    await deletePending();
   }
 
   @override

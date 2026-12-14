@@ -39,8 +39,9 @@ list each, such as `[macos] [linux]`.
   removing a podcast says what goes with it. It no longer talks about a saved
   sign-in, which podcasts don't have.
 - [all] Podcasts added by RSS or iTunes can delete an episode's download once
-  it counts as listened to, once it has stopped playing: the file waits in a
-  queue that also runs at the next start. It is off unless you turn it on in the podcast's
+  it counts as listened to, once it has stopped playing: every deleted download
+  waits in a queue if its file is playing, and the queue also runs at the next
+  start. It is off unless you turn it on in the podcast's
   source settings. The source settings fade at the top and bottom instead of
   cutting off against the header.
 - [all] File Info shows where an item comes from: a local file, a media source

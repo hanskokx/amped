@@ -195,7 +195,7 @@ void main() {
 
       var playing = true;
       manager.inUse = (which) => playing && which == location;
-      await manager.removeWhenFree([location]);
+      await manager.remove([location]);
       await settle();
       // Forgotten at once, but the file stays for the player.
       expect(manager.recordOf(location), isNull);
@@ -213,7 +213,7 @@ void main() {
       await settle();
       final path = first.localPathOf(location)!;
       first.inUse = (_) => true;
-      await first.removeWhenFree([location]);
+      await first.remove([location]);
       await settle();
       expect(File(path).existsSync(), isTrue);
       first.dispose();
