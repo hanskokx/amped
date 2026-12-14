@@ -39,3 +39,5 @@ packages/window_dock/lib/src/native_window.dart
 packages/window_dock/lib/src/flutter_windowing.dart
 packages/window_dock/lib/src/window_drag_area.dart
 packages/window_dock/lib/src/native/
+# Only a list of font family names: nothing in it runs.
+packages/amped_fallback_fonts/lib/amped_fallback_fonts.dart

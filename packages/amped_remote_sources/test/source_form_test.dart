@@ -353,16 +353,20 @@ void main() {
     testWidgets("removing it asks first", (tester) async {
       final config = await added(RemoteSourceType.navidrome);
       await showForm(tester, RemoteSourceType.navidrome, editing: config);
-      await tester.ensureVisible(find.text(l.libraryRemoveSource));
-      await tester.tap(find.text(l.libraryRemoveSource));
-      await tester.pump();
-      expect(find.text(l.libraryRemoveConfirm("Home")), findsOneWidget);
-      await tester.tap(find.text(l.cancel).first);
-      await tester.pump();
-      expect(find.text(l.libraryRemoveConfirm("Home")), findsNothing);
-      await tester.tap(find.text(l.libraryRemoveSource));
-      await tester.pump();
-      await tester.tap(find.text(l.libraryRemoveSource));
+      await tester.tap(find.widgetWithText(TextButton, l.libraryRemoveSource));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(l.cancel),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(manager.remotes, hasLength(1));
+      await tester.tap(find.widgetWithText(TextButton, l.libraryRemoveSource));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key("source-remove-confirm")));
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(const Duration(milliseconds: 50));
       expect(manager.remotes, isEmpty);
