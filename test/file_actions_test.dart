@@ -74,6 +74,7 @@ void main() {
       installSkin: (path) async => skins.add(path),
       addPreset: (path) async => presets.add(path),
       appLink: (link) async => links.add(link),
+      viaChannel: true,
     );
   });
 
@@ -227,7 +228,6 @@ void main() {
 
   // The native panels are the runner's on macOS; elsewhere they are the
   // system's own dialogs, which a test cannot answer.
-  final macOnly = Platform.isMacOS ? null : "the panels are native";
 
   group("the open and save panels", () {
     test("Play > File replaces the playlist with the picked files", () async {
@@ -237,14 +237,14 @@ void main() {
       expect(calls.single.method, "openPanel");
       expect(player.playlist.entries.single.location, a);
       expect(engine.played, [a]);
-    }, skip: macOnly);
+    });
 
     test("Play > Folder asks for directories", () async {
       reply = (call) => <String>[];
       await files.openFolder();
       expect((calls.single.arguments as Map)["directories"], isTrue);
       expect(player.playlist.isEmpty, isTrue);
-    }, skip: macOnly);
+    });
 
     test("Add file(s) and Add folder add to the playlist", () async {
       final a = touch("f.mp3");
@@ -252,7 +252,7 @@ void main() {
       await files.addFiles();
       await files.addFolder();
       expect(player.playlist.entries.map((e) => e.location), contains(a));
-    }, skip: macOnly);
+    });
 
     test("Load list makes the first entry current", () async {
       final a = touch("g.mp3");
@@ -261,13 +261,13 @@ void main() {
       await files.loadList();
       expect(player.playlist.entries.single.location, a);
       expect(player.playlist.current, 0);
-    }, skip: macOnly);
+    });
 
     test("Load list does nothing when cancelled", () async {
       reply = (call) => <String>[];
       await files.loadList();
       expect(player.playlist.isEmpty, isTrue);
-    }, skip: macOnly);
+    });
 
     test("Save list writes the playlist and remembers the type", () async {
       await player.playlist.add([touch("h.mp3")]);
@@ -276,13 +276,13 @@ void main() {
       await files.saveList();
       expect(File(target).existsSync(), isTrue);
       expect(store.getInt("amped.pl_save_format"), 0);
-    }, skip: macOnly);
+    });
 
     test("Save list does nothing when cancelled", () async {
       reply = (call) => null;
       await files.saveList();
       expect(store.getInt("amped.pl_save_format"), isNull);
-    }, skip: macOnly);
+    });
 
     test("EQF files round-trip through Save and Load", () async {
       player.applyEq(40, List.filled(10, 20));
@@ -297,20 +297,20 @@ void main() {
       expect(player.preamp, 40);
       expect(player.eqBands, everyElement(20));
       expect(Eqf.read(File(target).readAsBytesSync()), isNotNull);
-    }, skip: macOnly);
+    });
 
     test("a broken EQF is logged, not applied", () async {
       final bad = touch("bad.eqf", [1, 2, 3]);
       reply = (call) => [bad];
       await files.loadEqf();
       expect(player.preamp, 31);
-    }, skip: macOnly);
+    });
 
     test("a missing EQF is logged, not applied", () async {
       reply = (call) => ["${dir.path}/missing.eqf"];
       await files.loadEqf();
       expect(player.preamp, 31);
-    }, skip: macOnly);
+    });
   });
 
   group("revealing files", () {
@@ -327,12 +327,12 @@ void main() {
       await pumpEventQueue();
       expect(calls.single.method, "revealInFinder");
       expect(calls.single.arguments, [a]);
-    }, skip: macOnly);
+    });
 
     test("a failure to reveal is logged", () async {
       reply = (_) => throw PlatformException(code: "x");
       files.revealPaths(["/a"]);
       await pumpEventQueue();
-    }, skip: macOnly);
+    });
   });
 }

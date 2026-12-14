@@ -22,7 +22,6 @@ void main() {
   late SavedPlaylists saved;
   late LibraryActions actions;
   Object? Function(MethodCall call) reply = (_) => null;
-  final macOnly = Platform.isMacOS ? null : "the panels are native";
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync("library_actions");
@@ -47,6 +46,7 @@ void main() {
       owner: () => null,
       installSkin: (path) async {},
       addPreset: (path) async {},
+      viaChannel: true,
     );
     final library = MediaLibrary();
     actions = LibraryActions(
@@ -150,14 +150,14 @@ void main() {
     await actions.exportSavedPlaylist(9999);
     reply = (_) => null;
     await actions.exportSavedPlaylist(made.id);
-  }, skip: macOnly);
+  });
 
   test("playlist files are imported", () async {
     final list = File("${dir.path}/Mine.m3u")..writeAsStringSync("/a.mp3\n");
     reply = (_) => [list.path];
     await actions.importPlaylists();
     expect(saved.playlists, hasLength(1));
-  }, skip: macOnly);
+  });
 
   test("a folder is picked to watch, or to add to the library", () async {
     final folder = Directory("${dir.path}/music")..createSync();
@@ -166,5 +166,5 @@ void main() {
     await actions.addToLibrary();
     reply = (_) => <String>[];
     await actions.addToLibrary();
-  }, skip: macOnly);
+  });
 }

@@ -33,6 +33,7 @@ void main() {
       channel: channel,
       refreshArt: () => refreshed++,
       saveTags: (path, changes, {pictures}) async {},
+      viaChannel: true,
     );
   });
 
@@ -90,5 +91,5 @@ void main() {
     covers.openAlbumArtFolder();
     await pumpEventQueue();
     expect(calls.single.method, "revealInFinder");
-  }, skip: !Platform.isMacOS);
+  });
 }

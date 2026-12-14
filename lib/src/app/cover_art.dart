@@ -19,7 +19,11 @@ class CoverArt {
     required this._channel,
     required this._refreshArt,
     required this._saveTags,
+    this._viaChannel = false,
   });
+
+  /// Whether the runner does the native work over the channel, as on macOS.
+  final bool _viaChannel;
 
   final PlayerState player;
   final MethodChannel _channel;
@@ -145,7 +149,7 @@ class CoverArt {
     if (entry == null || entry.isUrl) return;
     final path = entry.location;
     Future<void> open() async {
-      if (Platform.isMacOS) {
+      if (_viaChannel || Platform.isMacOS) {
         await _channel.invokeMethod<void>("revealInFinder", [path]);
       } else if (Platform.isWindows) {
         await Process.start("explorer.exe", ["/select,", path]);
