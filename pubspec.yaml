@@ -1,11 +1,11 @@
 name: amped
 description: "Crank it up."
 publish_to: "none"
-version: 0.4.1+1
+version: 0.5.0+1
 
 environment:
-  sdk: ^3.14.0
-  flutter: ^3.50.0
+  sdk: ^3.14.3
+  flutter: ^3.50.3
 
 workspace:
   - packages/amped_audacious_skin

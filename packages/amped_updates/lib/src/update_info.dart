@@ -127,12 +127,14 @@ class UpdateInfo {
   static List<UpdateAsset> _assets(Object? assets) => [
     if (assets is List)
       for (final asset in assets)
-        if (asset case {
-          "name": final String name,
-          "url": final String url,
-          "size": final int size,
-          "sha256": final String sha256,
-        } when !name.contains("/") && !name.contains(r"\") && size > 0)
+        if (asset
+            case {
+              "name": final String name,
+              "url": final String url,
+              "size": final int size,
+              "sha256": final String sha256,
+            }
+            when !name.contains("/") && !name.contains(r"\") && size > 0)
           if (Uri.tryParse(url) case final address?
               when address.isScheme("https") &&
                   _digest.hasMatch(sha256.toLowerCase()))
