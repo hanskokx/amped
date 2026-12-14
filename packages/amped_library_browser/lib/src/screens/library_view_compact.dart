@@ -9,6 +9,8 @@ import "package:material_ui/material_ui.dart"
     show
         IconButton,
         Icons,
+        ListTile,
+        ListTileTheme,
         Material,
         MaterialLocalizations,
         Switch,
@@ -91,91 +93,112 @@ class ViewSpec {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: colors.normalBg,
-      shape: Border(top: BorderSide(color: colors.normal, width: 2)),
       builder: (sheet) {
         void close() => Navigator.of(sheet).pop();
         Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
-            text.toUpperCase(),
+            text,
             style: TextStyle(
-              color: colors.normal.withAlpha(170),
-              fontSize: 11,
+              color: colors.normal,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
             ),
           ),
         );
-        final content = Material(
-          color: colors.normalBg,
-          textStyle: TextStyle(color: colors.normal, fontFamily: font),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                    child: Text(
-                      l.mlTouchView,
-                      style: TextStyle(
-                        color: colors.current,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  if (layouts case final layouts?) ...[
-                    heading(l.mlTouchViewLayout),
-                    layouts.forSheet(close),
-                  ],
-                  if (sortChoices.isNotEmpty) ...[
-                    SortHeading(
-                      colors: colors,
-                      text: l.mlTouchViewSort,
-                      ascending: sortAscending,
-                      onFlip: onFlipSort,
-                      ascendingLabel: l.mlTouchSortAscending,
-                      descendingLabel: l.mlTouchSortDescending,
-                    ),
-                    for (final choice in sortChoices)
-                      SheetRow(
-                        key: ValueKey("view-sort:${choice.label}"),
-                        colors: colors,
-                        label: choice.label,
-                        on: choice.checked,
-                        onTap: () {
-                          close();
-                          choice.onSelected?.call();
-                        },
-                      ),
-                  ],
-                  if (filters != null || toggles.isNotEmpty)
-                    heading(l.mlTouchViewFilters),
-                  for (final toggle in toggles)
-                    SheetSwitch(
-                      key: ValueKey("view-toggle:${toggle.label}"),
-                      colors: colors,
-                      toggle: toggle,
-                    ),
-                  if (filters case final filters?)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      // A filter was chosen: the sheet has done its part.
-                      child: Listener(
-                        onPointerUp: (_) => scheduleMicrotask(close),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: filters,
+        // Looks as the app's other sheets do: the rounded sheet, the handle
+        // that closes it, a bold title, and rows as a menu's.
+        final content = ListTileTheme.merge(
+          textColor: colors.normal,
+          iconColor: colors.normal,
+          child: Material(
+            color: colors.normalBg,
+            textStyle: TextStyle(color: colors.normal, fontFamily: font),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GestureDetector(
+                      key: const ValueKey("view-drag-handle"),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: close,
+                      child: SizedBox(
+                        height: 32,
+                        child: Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.normal.withAlpha(128),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: const SizedBox(width: 36, height: 4),
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Text(
+                        l.mlTouchView,
+                        style: TextStyle(
+                          color: colors.normal,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (layouts case final layouts?) ...[
+                      heading(l.mlTouchViewLayout),
+                      layouts.forSheet(close),
+                    ],
+                    if (sortChoices.isNotEmpty) ...[
+                      SortHeading(
+                        colors: colors,
+                        text: l.mlTouchViewSort,
+                        ascending: sortAscending,
+                        onFlip: onFlipSort,
+                        ascendingLabel: l.mlTouchSortAscending,
+                        descendingLabel: l.mlTouchSortDescending,
+                      ),
+                      for (final choice in sortChoices)
+                        SheetRow(
+                          key: ValueKey("view-sort:${choice.label}"),
+                          colors: colors,
+                          label: choice.label,
+                          on: choice.checked,
+                          onTap: () {
+                            close();
+                            choice.onSelected?.call();
+                          },
+                        ),
+                    ],
+                    if (filters != null || toggles.isNotEmpty)
+                      heading(l.mlTouchViewFilters),
+                    for (final toggle in toggles)
+                      SheetSwitch(
+                        key: ValueKey("view-toggle:${toggle.label}"),
+                        colors: colors,
+                        toggle: toggle,
+                      ),
+                    if (filters case final filters?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        // A filter was chosen: the sheet has done its part.
+                        child: Listener(
+                          onPointerUp: (_) => scheduleMicrotask(close),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: filters,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
               ),
             ),
           ),
@@ -243,17 +266,16 @@ class SortHeadingState extends State<SortHeading> {
     final colors = widget.colors;
     final ascending = _ascending;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              widget.text.toUpperCase(),
+              widget.text,
               style: TextStyle(
-                color: colors.normal.withAlpha(170),
-                fontSize: 11,
+                color: colors.normal,
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
               ),
             ),
           ),
@@ -311,38 +333,21 @@ class SheetSwitchState extends State<SheetSwitch> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     return MergeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _set(!_value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: compactTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.toggle.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.normal, fontSize: 16),
-                  ),
-                ),
-                Switch(
-                  value: _value,
-                  onChanged: _set,
-                  activeThumbColor: colors.current,
-                  activeTrackColor: colors.selectedBg,
-                  inactiveThumbColor: colors.normal,
-                  inactiveTrackColor: colors.normalBg,
-                  trackOutlineColor: WidgetStatePropertyAll(
-                    colors.normal.withAlpha(140),
-                  ),
-                ),
-              ],
-            ),
+      child: ListTile(
+        dense: true,
+        title: Text(widget.toggle.label, maxLines: 2),
+        trailing: Switch(
+          value: _value,
+          onChanged: _set,
+          activeThumbColor: colors.current,
+          activeTrackColor: colors.selectedBg,
+          inactiveThumbColor: colors.normal,
+          inactiveTrackColor: colors.normalBg,
+          trackOutlineColor: WidgetStatePropertyAll(
+            colors.normal.withAlpha(140),
           ),
         ),
+        onTap: () => _set(!_value),
       ),
     );
   }
@@ -367,50 +372,22 @@ class SheetRow extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    final color = on ? colors.current : colors.normal;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ColoredBox(
-          color: on ? colors.selectedBg : colors.normalBg,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: compactTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  if (icon != null) ...[
-                    ExcludeSemantics(child: Icon(icon, size: 20, color: color)),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 16,
-                        fontWeight: on ? FontWeight.bold : null,
-                      ),
-                    ),
-                  ),
-                  if (on)
-                    ExcludeSemantics(
-                      child: Icon(Icons.check, size: 20, color: color),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: ListTile(
+      dense: true,
+      leading: icon != null
+          ? Icon(icon)
+          : on
+          ? const Icon(Icons.check)
+          : const SizedBox(width: 24),
+      title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+      // As in the menus: with an icon in front, the tick is at the end.
+      trailing: on && icon != null ? const Icon(Icons.check) : null,
+      onTap: onTap,
+    ),
+  );
 }
 
 /// The layouts as rows with their names, for the View sheet.

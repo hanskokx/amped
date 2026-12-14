@@ -296,10 +296,10 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, key("library-view"));
-    expect(find.text(text.mlTouchViewLayout.toUpperCase()), findsOneWidget);
+    expect(find.text(text.mlTouchViewLayout), findsOneWidget);
     expect(find.text(text.mlLayoutTracks), findsOneWidget);
     expect(find.text(text.mlLayoutBrowser), findsOneWidget);
-    expect(find.text(text.mlTouchViewSort.toUpperCase()), findsOneWidget);
+    expect(find.text(text.mlTouchViewSort), findsOneWidget);
     expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
     expect(key("view-refresh"), findsNothing);
     expect(key("view-sort-direction"), findsOneWidget);
