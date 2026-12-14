@@ -21,6 +21,10 @@ list each, such as `[macos] [linux]`.
   Play moved to the tracks of the picked playlist, in one row with Add
   tracks and Remove, under a line of their own for the track count, so
   picking a playlist no longer sends you back to the list to play it.
+- [mobile] The buttons under the Media Library's lists (Select, Enqueue All,
+  Play All, and a playlist's Add tracks and Remove) are outlined with an icon
+  and a name, as the playlist actions are, and sit to the left on one line
+  that scrolls sideways when they do not fit, instead of being squeezed.
 - [all] A source that is being contacted says "Connecting..." in the Media
   Library instead of showing an empty list, and saving a source that had
   failed (a new password or address) reads it again at once. Before, it

@@ -214,54 +214,7 @@ class TouchStatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (touch.compact) return compactStatusRow(row, touch);
-    final l = row.localizations;
-    final buttons = [
-      TouchButton(
-        key: const ValueKey("library-select"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: l.mlTouchSelect,
-        active: touch.selecting,
-        onTap: touch.onSelecting,
-      ),
-      if (touch.selecting)
-        TouchButton(
-          key: const ValueKey("library-select-all"),
-          padding: statusButtonPadding,
-          colors: row.colors,
-          label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
-          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
-          onTap: touch.onSelectAll,
-        ),
-      TouchButton(
-        key: const ValueKey("library-enqueue"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: row.enqueueText,
-        enabled: row.enabled,
-        onTap: row.onEnqueue,
-      ),
-      TouchButton(
-        key: const ValueKey("library-play"),
-        padding: statusButtonPadding,
-        colors: row.colors,
-        label: row.playText,
-        enabled: row.enabled,
-        onTap: row.onPlay,
-      ),
-    ];
-    Widget buttonRow() => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, button) in buttons.indexed) ...[
-            if (i > 0) const SizedBox(width: 3),
-            button,
-          ],
-        ],
-      ),
-    );
+    final buttons = statusButtons(row, touch);
     // In a short window the status and the buttons share one line.
     if (touch.short) {
       return Padding(
@@ -275,30 +228,113 @@ class TouchStatusRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            Flexible(flex: 3, child: buttonRow()),
+            Flexible(flex: 3, child: statusButtonRow(buttons)),
           ],
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(6),
       child: Column(
         // The status has a line of its own: the buttons take most of the
         // width of a narrow screen.
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             child: row.status,
           ),
-          // Smaller in a box too narrow for them all.
-          Align(alignment: Alignment.centerRight, child: buttonRow()),
+          ButtonStrip(spacing: 6, children: buttons),
         ],
       ),
     );
   }
 }
+
+/// The buttons of the bottom row by touch, outlined with an icon and a name,
+/// as the library's other actions are: select (or done, and all or none while
+/// selecting), then enqueue and play. [height] is theirs when not the usual.
+List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
+  final l = row.localizations;
+  final colors = row.colors;
+  return [
+    if (touch.selecting) ...[
+      OutlinedIconButton(
+        key: const ValueKey("library-select-all"),
+        colors: colors,
+        height: height,
+        icon: touch.allSelected ? Icons.deselect : Icons.select_all,
+        label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
+        semantics: touch.allSelected ? l.selectNone : l.selectAll,
+        onTap: touch.onSelectAll,
+      ),
+      OutlinedIconButton(
+        key: const ValueKey("library-select"),
+        colors: colors,
+        height: height,
+        icon: Icons.check,
+        label: l.mlTouchDone,
+        onTap: touch.onSelecting,
+      ),
+    ] else
+      OutlinedIconButton(
+        key: const ValueKey("library-select"),
+        colors: colors,
+        height: height,
+        icon: Icons.checklist,
+        label: l.mlTouchSelect,
+        onTap: touch.onSelecting,
+      ),
+    OutlinedIconButton(
+      key: const ValueKey("library-enqueue"),
+      colors: colors,
+      height: height,
+      icon: Icons.playlist_add,
+      label: row.enqueueText,
+      onTap: row.enabled ? row.onEnqueue : null,
+    ),
+    OutlinedIconButton(
+      key: const ValueKey("library-play"),
+      colors: colors,
+      height: height,
+      active: true,
+      icon: Icons.play_arrow,
+      label: row.playText,
+      onTap: row.enabled ? row.onPlay : null,
+    ),
+  ];
+}
+
+/// Buttons on one line, which scrolls sideways where they are too many for the
+/// width.
+class ButtonStrip extends StatelessWidget {
+  const ButtonStrip({required this.children, this.spacing = 6, super.key});
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: spacing,
+      children: children,
+    ),
+  );
+}
+
+/// [buttons] on one line, smaller in a box too narrow for them all.
+Widget statusButtonRow(List<Widget> buttons) => FittedBox(
+  fit: BoxFit.scaleDown,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 4,
+    children: buttons,
+  ),
+);
 
 /// The icon of a section's tab.
 IconData sectionIcon(LibrarySourceKind kind) => switch (kind) {
@@ -846,9 +882,7 @@ class PlaylistsPanel extends StatelessWidget {
             decoration: BoxDecoration(border: Border(top: line)),
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
+              child: ButtonStrip(
                 children: [
                   for (final action in section.actions)
                     button(
@@ -877,6 +911,8 @@ class OutlinedIconButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.semantics,
+    this.active = false,
+    this.height,
     super.key,
   });
 
@@ -885,6 +921,12 @@ class OutlinedIconButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
+  /// The button is on or is the main one: its colors are the picked row's.
+  final bool active;
+
+  /// Taller or shorter than usual by touch.
+  final double? height;
+
   /// What a screen reader says, where the label is short.
   final String? semantics;
 
@@ -892,10 +934,12 @@ class OutlinedIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = Touch.maybeOf(context)?.compact ?? false;
     final size = compact ? 14.0 : 12.0;
-    final color = onTap == null ? colors.normal.withAlpha(110) : colors.normal;
+    final base = active ? colors.current : colors.normal;
+    final color = onTap == null ? base.withAlpha(110) : base;
     return Semantics(
       button: true,
       enabled: onTap != null,
+      selected: active,
       label: semantics,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -903,11 +947,13 @@ class OutlinedIconButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: barRadius,
-            color: colors.normalBg,
-            border: Border.all(color: colors.normal.withAlpha(90)),
+            color: active ? colors.selectedBg : colors.normalBg,
+            border: Border.all(
+              color: colors.normal.withAlpha(active ? 200 : 90),
+            ),
           ),
           child: SizedBox(
-            height: compact ? compactTarget - 8 : 34,
+            height: height ?? (compact ? compactTarget - 8 : 34),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
@@ -922,7 +968,11 @@ class OutlinedIconButton extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: color, fontSize: size),
+                        style: TextStyle(
+                          color: color,
+                          fontSize: size,
+                          fontWeight: active ? FontWeight.bold : null,
+                        ),
                       ),
                     ),
                   ),

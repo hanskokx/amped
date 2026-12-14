@@ -574,9 +574,7 @@ class PlaylistTouchBar extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: colors.normal),
           ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          ButtonStrip(
             children: [
               button(
                 "playlists-enqueue",

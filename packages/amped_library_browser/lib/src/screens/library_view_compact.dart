@@ -877,96 +877,7 @@ class CompactStatusRow extends StatelessWidget {
     // In a short window the buttons are a little smaller, and share a line
     // with the status.
     final target = touch.short ? compactShortTarget : compactTarget;
-    Widget button(
-      Key key,
-      String label,
-      VoidCallback onTap, {
-      bool enabled = true,
-      bool primary = false,
-      String? semanticLabel,
-    }) {
-      final color = primary ? colors.current : colors.normal;
-      return Semantics(
-        button: true,
-        enabled: enabled,
-        label: semanticLabel,
-        excludeSemantics: semanticLabel != null,
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? onTap : null,
-          child: Opacity(
-            opacity: enabled ? 1 : 0.4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: barRadius,
-                color: primary ? colors.selectedBg : colors.normalBg,
-                border: Border.all(
-                  color: colors.normal.withAlpha(primary ? 200 : 90),
-                ),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: target,
-                  minHeight: target,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TouchStatusRow.statusButtonPadding,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final buttons = [
-      if (touch.selecting) ...[
-        button(
-          const ValueKey("library-select-all"),
-          touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
-          touch.onSelectAll,
-          semanticLabel: touch.allSelected ? l.selectNone : l.selectAll,
-        ),
-        button(
-          const ValueKey("library-select"),
-          l.mlTouchDone,
-          touch.onSelecting,
-        ),
-      ] else
-        button(
-          const ValueKey("library-select"),
-          l.mlTouchSelect,
-          touch.onSelecting,
-        ),
-      button(
-        const ValueKey("library-enqueue"),
-        row.enqueueText,
-        row.onEnqueue,
-        enabled: row.enabled,
-      ),
-      button(
-        const ValueKey("library-play"),
-        row.playText,
-        row.onPlay,
-        enabled: row.enabled,
-        primary: true,
-      ),
-    ];
+    final buttons = statusButtons(row, touch, height: target);
     final status = touch.selecting
         ? DefaultTextStyle.merge(
             style: TextStyle(
@@ -981,19 +892,6 @@ class CompactStatusRow extends StatelessWidget {
             ),
           )
         : row.status;
-    // Smaller in a box too narrow for them all.
-    final buttonRow = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, button) in buttons.indexed) ...[
-            if (i > 0) const SizedBox(width: 4),
-            button,
-          ],
-        ],
-      ),
-    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
@@ -1010,7 +908,7 @@ class CompactStatusRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Flexible(flex: 3, child: buttonRow),
+                  Flexible(flex: 3, child: statusButtonRow(buttons)),
                 ],
               )
             : Column(
@@ -1024,10 +922,7 @@ class CompactStatusRow extends StatelessWidget {
                     child: status,
                   ),
                   const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: buttonRow,
-                  ),
+                  ButtonStrip(spacing: 4, children: buttons),
                 ],
               ),
       ),

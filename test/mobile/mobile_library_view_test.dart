@@ -234,6 +234,9 @@ void main() {
   /// Taps a button that adds to the playlist, which reads tags off the
   /// test's clock.
   Future<void> enqueue(WidgetTester tester) async {
+    // A row of buttons scrolls sideways where they do not fit.
+    await tester.ensureVisible(key("library-enqueue"));
+    await tester.pump();
     await tester.tap(key("library-enqueue"));
     await tester.runAsync(pumpEventQueue);
     await wait(tester);

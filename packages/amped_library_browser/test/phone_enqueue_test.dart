@@ -219,6 +219,7 @@ void main() {
     expect(find.text(l.mlEnqueueAll), findsNothing);
     // Add opens a picker of the library's tracks; nothing is added until the
     // button at its bottom is tapped.
+    await tester.ensureVisible(find.byKey(const ValueKey("playlist-add")));
     await tester.tap(find.byKey(const ValueKey("playlist-add")));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -232,6 +233,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(addedPaths.single, ["/d.mp3", "/c.mp3"]);
     // The player's queue is the other way to add.
+    await tester.ensureVisible(find.byKey(const ValueKey("playlist-add")));
     await tester.tap(find.byKey(const ValueKey("playlist-add")));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -241,6 +243,7 @@ void main() {
     expect(added, [made.id]);
     await tester.tap(find.text("Second"));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey("playlist-remove")));
     await tester.tap(find.byKey(const ValueKey("playlist-remove")));
     expect(removed.single, [1]);
   });
