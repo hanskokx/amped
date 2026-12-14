@@ -299,20 +299,24 @@ class _SourceFormState extends State<SourceForm> {
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: ContentWidth(
-                maxWidth: _width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_soundCloud) ..._soundCloudIntro(context),
-                    if (_plex) ..._plexSignInSection(context),
-                    if (_podcast && editing == null) ..._podcastSearch(context),
-                    ..._fields(context),
-                    _gap,
-                    _options(context),
-                  ],
+            child: _faded(
+              context,
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: ContentWidth(
+                  maxWidth: _width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_soundCloud) ..._soundCloudIntro(context),
+                      if (_plex) ..._plexSignInSection(context),
+                      if (_podcast && editing == null)
+                        ..._podcastSearch(context),
+                      ..._fields(context),
+                      _gap,
+                      _options(context),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -781,6 +785,7 @@ class _SourceFormState extends State<SourceForm> {
       settings: _settings,
       part: part,
       episodes: episodes,
+      rss: _podcast,
       onChanged: (settings) => setState(() => _settings = settings),
     );
     // Closed until asked for: it rarely needs changing.
@@ -855,6 +860,31 @@ class _SourceFormState extends State<SourceForm> {
   }
 
   /// Cancel and save, always in view, with why saving failed.
+  /// [scroll] with its top and bottom edges fading into the background, not
+  /// cut off hard under the header and above the buttons.
+  Widget _faded(BuildContext context, Widget scroll) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    Widget edge({required bool top}) => Positioned(
+      left: 0,
+      right: 0,
+      top: top ? 0 : null,
+      bottom: top ? null : 0,
+      height: 16,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+              end: top ? Alignment.bottomCenter : Alignment.topCenter,
+              colors: [background, background.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(children: [scroll, edge(top: true), edge(top: false)]);
+  }
+
   /// Asks before removing [editing], and removes it once confirmed.
   Future<void> _remove(RemoteSourceConfig editing) async {
     final localizations = AppLocalizations.of(context);
@@ -989,11 +1019,15 @@ class SourceSettingsSection extends StatelessWidget {
     required this.part,
     required this.onChanged,
     this.episodes = false,
+    this.rss = false,
     super.key,
   });
 
   /// Whether the source has episodes, whose new ones are announced.
   final bool episodes;
+
+  /// Whether the source is a podcast of an RSS feed (or found on iTunes).
+  final bool rss;
 
   final SourceSettings settings;
 
@@ -1194,6 +1228,15 @@ class SourceSettingsSection extends StatelessWidget {
                   child: Text(localizations.sourceKeepAllEpisodes),
                 ),
               ],
+            ),
+          if (rss)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: settings.deleteListened,
+              title: Text(localizations.sourceDeleteListened),
+              subtitle: Text(localizations.sourceDeleteListenedHint),
+              onChanged: (value) =>
+                  onChanged(settings.copyWith(deleteListened: value)),
             ),
         ],
       );

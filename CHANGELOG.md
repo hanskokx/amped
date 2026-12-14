@@ -38,6 +38,10 @@ list each, such as `[macos] [linux]`.
   downloaded episodes, with how many there are and the space they use, and
   removing a podcast says what goes with it. It no longer talks about a saved
   sign-in, which podcasts don't have.
+- [all] Podcasts added by RSS or iTunes can delete an episode's download once
+  it counts as listened to. It is off unless you turn it on in the podcast's
+  source settings. The source settings fade at the top and bottom instead of
+  cutting off against the header.
 - [macos] Remote media sources no longer forget saved logins after you quit and
   reopen the app.
 - [all] The Media Library can split featured collaborators in artist tags into

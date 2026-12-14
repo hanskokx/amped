@@ -3434,6 +3434,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'New episodes are saved on this device when the podcast is refreshed.';
 
   @override
+  String get sourceDeleteListened => 'Delete episodes once listened to';
+
+  @override
+  String get sourceDeleteListenedHint =>
+      'Saves space. Episodes count as listened as set under Playback; they can be downloaded again.';
+
+  @override
   String get sourceKeepEpisodes => 'Episodes to keep';
 
   @override

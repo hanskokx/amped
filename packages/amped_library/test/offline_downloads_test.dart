@@ -221,4 +221,58 @@ void main() {
     expect(plain.autoDownload, isFalse);
     expect(plain.keepEpisodes, SourceSettings.defaultKeepEpisodes);
   });
+
+  test("a listened episode is deleted only when asked for", () async {
+    Future<void> listen(RemoteSourceConfig config) async {
+      final location = SourceLocation.build(config.id, "http://audio/One.mp3");
+      await manager.download([location]);
+      await settle();
+      expect(manager.isDownloaded(location), isTrue);
+      // Halfway: not listened yet.
+      await manager.saveProgress(
+        location,
+        const Duration(minutes: 5),
+        const Duration(minutes: 10),
+      );
+      expect(manager.isDownloaded(location), isTrue);
+      await manager.saveProgress(
+        location,
+        const Duration(minutes: 9, seconds: 30),
+        const Duration(minutes: 10),
+      );
+    }
+
+    final kept = await subscribe();
+    await listen(kept);
+    expect(
+      manager.isDownloaded(
+        SourceLocation.build(kept.id, "http://audio/One.mp3"),
+      ),
+      isTrue,
+    );
+    await manager.remove(kept.id);
+
+    final deleting = await subscribe(
+      settings: SourceSettings.usualFor(
+        podcast: true,
+      ).copyWith(deleteListened: true),
+    );
+    await listen(deleting);
+    expect(
+      manager.isDownloaded(
+        SourceLocation.build(deleting.id, "http://audio/One.mp3"),
+      ),
+      isFalse,
+    );
+    expect(SourceSettings.usualFor(podcast: true).deleteListened, isFalse);
+    expect(
+      SourceSettings.fromJson(
+        SourceSettings.usualFor(
+          podcast: true,
+        ).copyWith(deleteListened: true).toJson(),
+        SourceSettings.usualFor(podcast: true),
+      ).deleteListened,
+      isTrue,
+    );
+  });
 }

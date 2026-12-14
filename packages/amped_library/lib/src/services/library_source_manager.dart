@@ -1009,6 +1009,17 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote.tagsOf(location) case final tags?) {
       remote.update(tags.withProgress(progress.fraction));
     }
+    final settings = remote.config.settings;
+    if (settings.deleteListened &&
+        _isPodcast(remote.config.type) &&
+        (done ||
+            settings.completion.isCompleted(
+              position: position,
+              duration: duration,
+            )) &&
+        downloads?.recordOf(location) != null) {
+      await downloads!.remove([location]);
+    }
     try {
       final login = await credentials.read(_credentialKey(parsed.sourceId));
       if (login == null) return;

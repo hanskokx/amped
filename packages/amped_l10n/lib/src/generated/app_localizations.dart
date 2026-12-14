@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -5753,6 +5753,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New episodes are saved on this device when the podcast is refreshed.'**
   String get sourceAutoDownloadHint;
+
+  /// Preferences > Remote sources > podcast: switch that deletes a downloaded episode from the device once it counts as played.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete episodes once listened to'**
+  String get sourceDeleteListened;
+
+  /// Preferences > Remote sources > podcast: explains the switch that deletes listened episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves space. Episodes count as listened as set under Playback; they can be downloaded again.'**
+  String get sourceDeleteListenedHint;
 
   /// Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk.
   ///

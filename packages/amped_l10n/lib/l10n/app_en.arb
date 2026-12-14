@@ -3978,6 +3978,14 @@
   "@sourceAutoDownloadHint": {
     "description": "Preferences > Remote sources > podcast: explains the automatic download switch."
   },
+  "sourceDeleteListened": "Delete episodes once listened to",
+  "@sourceDeleteListened": {
+    "description": "Preferences > Remote sources > podcast: switch that deletes a downloaded episode from the device once it counts as played."
+  },
+  "sourceDeleteListenedHint": "Saves space. Episodes count as listened as set under Playback; they can be downloaded again.",
+  "@sourceDeleteListenedHint": {
+    "description": "Preferences > Remote sources > podcast: explains the switch that deletes listened episodes."
+  },
   "sourceKeepEpisodes": "Episodes to keep",
   "@sourceKeepEpisodes": {
     "description": "Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk."

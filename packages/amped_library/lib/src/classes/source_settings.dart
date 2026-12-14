@@ -126,6 +126,7 @@ class SourceSettings {
     this.completion = const PodcastCompletion(),
     this.autoDownload = false,
     this.keepEpisodes = defaultKeepEpisodes,
+    this.deleteListened = false,
   });
 
   /// The usual settings for a source of its kind: podcasts are looked at
@@ -139,7 +140,8 @@ class SourceSettings {
       refreshFirst = const Duration(seconds: 30),
       completion = const PodcastCompletion(),
       autoDownload = false,
-      keepEpisodes = defaultKeepEpisodes;
+      keepEpisodes = defaultKeepEpisodes,
+      deleteListened = false;
 
   /// The usual settings for a podcast source (which refreshes) or another
   /// kind of source.
@@ -177,6 +179,10 @@ class SourceSettings {
   /// How many of the newest automatically downloaded episodes are kept on
   /// disk; older ones are deleted. [keepAllEpisodes] keeps them all.
   final int keepEpisodes;
+
+  /// Whether a downloaded episode is deleted from this device once it counts
+  /// as played (see [completion]). Off unless asked for.
+  final bool deleteListened;
 
   static const defaultKeepEpisodes = 5;
   static const keepAllEpisodes = 0;
@@ -216,6 +222,7 @@ class SourceSettings {
     PodcastCompletion? completion,
     bool? autoDownload,
     int? keepEpisodes,
+    bool? deleteListened,
   }) => SourceSettings(
     refreshAtStartup: refreshAtStartup ?? this.refreshAtStartup,
     refreshWhileRunning: refreshWhileRunning ?? this.refreshWhileRunning,
@@ -225,6 +232,7 @@ class SourceSettings {
     completion: completion ?? this.completion,
     autoDownload: autoDownload ?? this.autoDownload,
     keepEpisodes: keepEpisodes ?? this.keepEpisodes,
+    deleteListened: deleteListened ?? this.deleteListened,
   );
 
   Map<String, dynamic> toJson() => {
@@ -236,6 +244,7 @@ class SourceSettings {
     "completion": completion.toJson(),
     "autoDownload": autoDownload,
     "keepEpisodes": keepEpisodes,
+    "deleteListened": deleteListened,
   };
 
   /// The saved settings; [usual] stands for what is missing or unusable.
@@ -273,6 +282,7 @@ class SourceSettings {
       keepEpisodes: json["keepEpisodes"] is int && json["keepEpisodes"] >= 0
           ? json["keepEpisodes"] as int
           : usual.keepEpisodes,
+      deleteListened: json["deleteListened"] as bool? ?? usual.deleteListened,
     );
   }
 
@@ -286,7 +296,8 @@ class SourceSettings {
       other.refreshFirst == refreshFirst &&
       other.completion == completion &&
       other.autoDownload == autoDownload &&
-      other.keepEpisodes == keepEpisodes;
+      other.keepEpisodes == keepEpisodes &&
+      other.deleteListened == deleteListened;
 
   @override
   int get hashCode => Object.hash(
@@ -298,5 +309,6 @@ class SourceSettings {
     completion,
     autoDownload,
     keepEpisodes,
+    deleteListened,
   );
 }
