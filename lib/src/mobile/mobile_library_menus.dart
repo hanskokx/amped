@@ -4,6 +4,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart";
+import "package:material_ui/material_ui.dart" show IconData, Icons;
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "mobile_playlists_page.dart" show anyPlaylistFile;
@@ -91,6 +92,40 @@ class MobileLibraryActions {
         play ? shell.playTracks(generated) : shell.addToPlaylist(generated),
     save: newPlaylist,
   );
+
+  /// The icons of the library's menus, by label. The labels that differ for
+  /// one track and several have both.
+  Map<String, IconData> get menuIcons {
+    final text = shell.localizations;
+    return {
+      for (final count in [1, 2]) ...{
+        text.mlMenuPlay(count): Icons.play_arrow,
+        text.mlMenuEnqueue(count): Icons.playlist_play,
+        text.mlMenuRate(count): Icons.star_outline,
+        text.mlMenuMarkPlayed(count): Icons.check_circle_outline,
+        text.mlMenuMarkUnplayed(count): Icons.radio_button_unchecked,
+        text.mlMenuMarkBookPlayed(count): Icons.check_circle_outline,
+        text.mlMenuMarkBookUnplayed(count): Icons.radio_button_unchecked,
+      },
+      text.mlMenuGenerate: Icons.auto_awesome,
+      text.mlGenerateSimilar: Icons.hub_outlined,
+      text.mlGenerateSameArtist: Icons.person_outline,
+      text.mlGenerateSameAlbum: Icons.album_outlined,
+      text.mlGenerateSameGenre: Icons.category_outlined,
+      text.mlMenuAddToPlaylist: Icons.playlist_add,
+      text.mlMenuNewPlaylist: Icons.add,
+      text.mlMenuRefreshBooks: Icons.refresh,
+      text.mlMenuRefreshPodcast: Icons.refresh,
+      text.mobileMoveUp: Icons.arrow_upward,
+      text.mobileMoveDown: Icons.arrow_downward,
+      text.mobileRemoveFromPlaylist: Icons.remove_circle_outline,
+      text.mlMenuRenamePlaylist: Icons.edit_outlined,
+      text.mlMenuDuplicatePlaylist: Icons.copy,
+      text.mlMenuDeletePlaylist: Icons.delete_outline,
+      text.libraryEditSource: Icons.edit_outlined,
+      text.libraryRemoveSource: Icons.delete_outline,
+    };
+  }
 
   Future<void> _play(List<String> paths) => shell.playTracks(paths);
 

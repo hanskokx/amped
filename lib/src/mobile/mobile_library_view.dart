@@ -232,6 +232,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     unawaited(
       shell.showItems(
         items,
+        icons: _actions.menuIcons,
         colors: (background: colors.normalBg, text: colors.normal),
         title: title,
       ),
