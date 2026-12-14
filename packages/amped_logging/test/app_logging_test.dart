@@ -54,7 +54,7 @@ void main() {
     debugPrint = original;
     expect(
       ConsoleInterface.format("m", {"module": "X", "k": 1}),
-      allOf(contains("[X] m"), contains('"k": "1"')),
+      allOf(contains("[X] m"), contains('"k": 1')),
     );
   });
 }

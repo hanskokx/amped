@@ -43,6 +43,9 @@ class _Actions implements LibraryMenuActions {
   final List<String> calls = [];
 
   @override
+  int playsOf(String location) => 0;
+
+  @override
   final LibrarySourceManager sources;
   @override
   final MediaLibrary library;
