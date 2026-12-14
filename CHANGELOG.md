@@ -23,8 +23,8 @@ list each, such as `[macos] [linux]`.
 - [all] Artists whose names differ only by capitalization, such as The xx and
   The XX, are now one artist in the Media Library, shown with the spelling that
   has the most tracks.
-- [all] New Media Library preference **Ignore leading articles when sorting**,
-  on by default: "The", "A" and "An" are skipped when sorting artists, albums
+- [all] New Media Library preference **Ignore leading articles when sorting**
+  (off by default): "The", "A" and "An" are skipped when sorting artists, albums
   and titles, so The xx sorts under X. With **Show articles at the end** on,
   the artist and album lists show it as "XX, The"; other places show names
   unchanged.

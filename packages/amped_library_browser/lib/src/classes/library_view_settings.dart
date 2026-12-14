@@ -29,7 +29,7 @@ class LibraryViewSettings {
     this.musicSortAscending = true,
     this.parseCollaborators = false,
     this.splitAmpersands = false,
-    this.ignoreArticles = true,
+    this.ignoreArticles = false,
     this.articlesAtEnd = false,
     this.musicLayout = MusicLayout.drill,
     this.bookLayout = MusicLayout.split,
@@ -247,7 +247,7 @@ class LibraryViewSettings {
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
-        ignoreArticles: json["ignoreArticles"] as bool? ?? true,
+        ignoreArticles: json["ignoreArticles"] as bool? ?? false,
         articlesAtEnd: json["articlesAtEnd"] as bool? ?? false,
         musicLayout: MusicLayout.values.firstWhere(
           (layout) => layout.name == json["musicLayout"],

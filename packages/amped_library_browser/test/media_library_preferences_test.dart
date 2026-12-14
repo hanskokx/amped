@@ -405,17 +405,17 @@ void main() {
   });
 
   test(
-    "ignoreArticles is on by default, articlesAtEnd off, both saved",
+    "ignoreArticles and articlesAtEnd are off by default and saved",
     () async {
       final store = MemoryKeyValueStore();
       final loaded = LibraryViewSettings.load(store);
-      expect(loaded.ignoreArticles, isTrue);
+      expect(loaded.ignoreArticles, isFalse);
       expect(loaded.articlesAtEnd, isFalse);
       await const LibraryViewSettings()
-          .copyWith(ignoreArticles: false, articlesAtEnd: true)
+          .copyWith(ignoreArticles: true, articlesAtEnd: true)
           .save(store);
       final saved = LibraryViewSettings.load(store);
-      expect(saved.ignoreArticles, isFalse);
+      expect(saved.ignoreArticles, isTrue);
       expect(saved.articlesAtEnd, isTrue);
     },
   );
