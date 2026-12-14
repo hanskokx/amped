@@ -8,7 +8,6 @@ import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
-import "package:flutter/foundation.dart" show visibleForTesting;
 import "package:flutter/services.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
