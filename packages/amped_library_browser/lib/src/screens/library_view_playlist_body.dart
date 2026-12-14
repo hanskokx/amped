@@ -544,66 +544,48 @@ class PlaylistTouchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The buttons are keyed by the gesture they hold, so a tap on the key
-    // reaches them; they are those of the playlists list, outlined.
     Widget button(
       String key,
       IconData icon,
       String label,
       VoidCallback? onTap,
-    ) => KeyedSubtree(
+    ) => OutlinedIconButton(
       key: ValueKey(key),
-      child: OutlinedIconButton(
-        colors: colors,
-        icon: icon,
-        label: label,
-        onTap: onTap,
-      ),
+      colors: colors,
+      icon: icon,
+      label: label,
+      onTap: onTap,
     );
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [
-          Text(
-            status,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.normal),
-          ),
-          ButtonStrip(
-            children: [
-              button(
-                "playlists-enqueue",
-                Icons.playlist_add,
-                localizations.mlEnqueue,
-                onEnqueue,
-              ),
-              button(
-                "playlists-play",
-                Icons.play_arrow,
-                localizations.play,
-                onPlay,
-              ),
-              button(
-                "playlist-add",
-                Icons.add,
-                localizations.mlPlaylistAddShort,
-                onAdd,
-              ),
-              button(
-                "playlist-remove",
-                Icons.remove_circle_outline,
-                localizations.mlPlaylistRemoveShort,
-                canRemove ? onRemove : null,
-              ),
-            ],
-          ),
-        ],
+    return ActionBar(
+      colors: colors,
+      status: Text(
+        status,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: colors.normal),
       ),
+      buttons: [
+        button(
+          "playlists-enqueue",
+          Icons.playlist_add,
+          localizations.mlEnqueue,
+          onEnqueue,
+        ),
+        button("playlists-play", Icons.play_arrow, localizations.play, onPlay),
+        button(
+          "playlist-add",
+          Icons.add,
+          localizations.mlPlaylistAddShort,
+          onAdd,
+        ),
+        button(
+          "playlist-remove",
+          Icons.remove_circle_outline,
+          localizations.mlPlaylistRemoveShort,
+          canRemove ? onRemove : null,
+        ),
+      ],
     );
   }
 }

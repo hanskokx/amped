@@ -214,41 +214,11 @@ class TouchStatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (touch.compact) return compactStatusRow(row, touch);
-    final buttons = statusButtons(row, touch);
-    // In a short window the status and the buttons share one line.
-    if (touch.short) {
-      return Padding(
-        padding: const EdgeInsets.all(2),
-        child: Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: row.status,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Flexible(flex: 3, child: statusButtonRow(buttons)),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        // The status has a line of its own: the buttons take most of the
-        // width of a narrow screen.
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: row.status,
-          ),
-          ButtonStrip(spacing: 6, children: buttons),
-        ],
-      ),
+    return ActionBar(
+      colors: row.colors,
+      status: row.status,
+      short: touch.short,
+      buttons: statusButtons(row, touch),
     );
   }
 }
@@ -256,7 +226,7 @@ class TouchStatusRow extends StatelessWidget {
 /// The buttons of the bottom row by touch, outlined with an icon and a name,
 /// as the library's other actions are: select (or done, and all or none while
 /// selecting), then enqueue and play. [height] is theirs when not the usual.
-List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
+List<Widget> statusButtons(StatusRow row, Touch touch) {
   final l = row.localizations;
   final colors = row.colors;
   return [
@@ -264,7 +234,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
       OutlinedIconButton(
         key: const ValueKey("library-select-all"),
         colors: colors,
-        height: height,
         icon: touch.allSelected ? Icons.deselect : Icons.select_all,
         label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
         semantics: touch.allSelected ? l.selectNone : l.selectAll,
@@ -273,7 +242,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
       OutlinedIconButton(
         key: const ValueKey("library-select"),
         colors: colors,
-        height: height,
         icon: Icons.check,
         label: l.mlTouchDone,
         onTap: touch.onSelecting,
@@ -282,7 +250,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
       OutlinedIconButton(
         key: const ValueKey("library-select"),
         colors: colors,
-        height: height,
         icon: Icons.checklist,
         label: l.mlTouchSelect,
         onTap: touch.onSelecting,
@@ -290,7 +257,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
     OutlinedIconButton(
       key: const ValueKey("library-enqueue"),
       colors: colors,
-      height: height,
       icon: Icons.playlist_add,
       label: row.enqueueText,
       onTap: row.enabled ? row.onEnqueue : null,
@@ -298,7 +264,6 @@ List<Widget> statusButtons(StatusRow row, Touch touch, {double? height}) {
     OutlinedIconButton(
       key: const ValueKey("library-play"),
       colors: colors,
-      height: height,
       active: true,
       icon: Icons.play_arrow,
       label: row.playText,
@@ -326,15 +291,60 @@ class ButtonStrip extends StatelessWidget {
   );
 }
 
-/// [buttons] on one line, smaller in a box too narrow for them all.
-Widget statusButtonRow(List<Widget> buttons) => FittedBox(
-  fit: BoxFit.scaleDown,
-  child: Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 4,
-    children: buttons,
-  ),
-);
+/// The bar under a list by touch, the same on every tab: an optional status
+/// on a line of its own, and under it the [buttons] on one line, left-aligned,
+/// which scrolls sideways where they do not fit. In a [short] window the
+/// status and the buttons share the line.
+class ActionBar extends StatelessWidget {
+  const ActionBar({
+    required this.colors,
+    required this.buttons,
+    this.status,
+    this.short = false,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final Widget? status;
+  final List<Widget> buttons;
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final strip = ButtonStrip(children: buttons);
+    final status = this.status == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: this.status,
+          );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: short && status != null
+            ? Row(
+                spacing: 6,
+                children: [
+                  Expanded(child: status),
+                  Flexible(flex: 3, child: strip),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  ?status,
+                  Align(alignment: Alignment.centerLeft, child: strip),
+                ],
+              ),
+      ),
+    );
+  }
+}
 
 /// The icon of a section's tab.
 IconData sectionIcon(LibrarySourceKind kind) => switch (kind) {
@@ -779,7 +789,6 @@ class PlaylistsPanel extends StatelessWidget {
     final compact = Touch.maybeOf(context)?.compact ?? false;
     final size = compact ? 14.0 : 12.0;
     final height = compact ? compactTarget : 38.0;
-    final line = BorderSide(color: colors.normal.withAlpha(90));
 
     Widget row({
       required Key key,
@@ -876,25 +885,19 @@ class PlaylistsPanel extends StatelessWidget {
                   ),
           ),
           // What is done to the playlists as a whole: a new one, the queue
-          // saved, a file imported. A line is started where the next would
-          // not fit, so the names stay whole in a narrow pane.
-          DecoratedBox(
-            decoration: BoxDecoration(border: Border(top: line)),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: ButtonStrip(
-                children: [
-                  for (final action in section.actions)
-                    button(
-                      key: ValueKey("action:${action.label}"),
-                      icon: action.icon ?? Icons.add,
-                      label: action.shortLabel ?? action.label,
-                      semantics: action.label,
-                      onTap: action.enabled ? action.onTap : null,
-                    ),
-                ],
-              ),
-            ),
+          // saved, a file imported.
+          ActionBar(
+            colors: colors,
+            buttons: [
+              for (final action in section.actions)
+                button(
+                  key: ValueKey("action:${action.label}"),
+                  icon: action.icon ?? Icons.add,
+                  label: action.shortLabel ?? action.label,
+                  semantics: action.label,
+                  onTap: action.enabled ? action.onTap : null,
+                ),
+            ],
           ),
         ],
       ),

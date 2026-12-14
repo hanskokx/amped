@@ -874,10 +874,6 @@ class CompactStatusRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = row.localizations;
     final colors = row.colors;
-    // In a short window the buttons are a little smaller, and share a line
-    // with the status.
-    final target = touch.short ? compactShortTarget : compactTarget;
-    final buttons = statusButtons(row, touch, height: target);
     final status = touch.selecting
         ? DefaultTextStyle.merge(
             style: TextStyle(
@@ -892,40 +888,11 @@ class CompactStatusRow extends StatelessWidget {
             ),
           )
         : row.status;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: touch.short
-            ? Row(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: status,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(flex: 3, child: statusButtonRow(buttons)),
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The status has a line of its own: the buttons take most
-                  // of the width of a narrow screen.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: status,
-                  ),
-                  const SizedBox(height: 4),
-                  ButtonStrip(spacing: 4, children: buttons),
-                ],
-              ),
-      ),
+    return ActionBar(
+      colors: colors,
+      status: status,
+      short: touch.short,
+      buttons: statusButtons(row, touch),
     );
   }
 }
