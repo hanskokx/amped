@@ -125,6 +125,7 @@ fenced
         null,
       ),
     );
+    // ignore: deprecated_member_use
     area.copySelection(SelectionChangedCause.toolbar);
     await tester.pumpAndSettle();
     expect(text, allOf(contains("First"), contains("\n")));
