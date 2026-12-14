@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [mobile] A saved playlist's tracks show the title with the artist under it,
+  and have Add (the player's playlist) and Remove (the selected tracks)
+  buttons in place of Enqueue All and Play All, which are on the list of
+  playlists. Save is called Save queue, and says why when there is nothing to
+  save. A rating shows above the length of a track.
 - [all] Songs and podcast episodes from remote sources can be downloaded for
   offline listening, one at a time or several at once, from the Media Library
   menu (right-click or long press). Downloaded items show a mark and play from

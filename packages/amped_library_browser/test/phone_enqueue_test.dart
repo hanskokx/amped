@@ -164,6 +164,58 @@ void main() {
     expect(find.text(l.mlDetailsPage(1, 2)), findsOneWidget);
   });
 
+  testWidgets("a saved playlist on a phone has Add and Remove buttons", (
+    tester,
+  ) async {
+    final saved = SavedPlaylists();
+    addTearDown(saved.dispose);
+    final made = (await tester.runAsync(
+      () => saved.create("Mix", const [
+        SavedPlaylistItem("/a.mp3", title: "Ann - First"),
+        SavedPlaylistItem("/b.mp3", title: "Bob - Second"),
+      ]),
+    ))!;
+    final added = <int>[];
+    final removed = <List<int>>[];
+    tester.view.physicalSize = const Size(1170, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: LibraryView(
+            touch: true,
+            sourcesOnTop: true,
+            library: MediaLibrary(),
+            colors: const PlEditConfig(),
+            localizations: l,
+            onPlay: (_) {},
+            onEnqueue: (_) {},
+            onAddMedia: () {},
+            onContextMenu: (_) {},
+            playlists: saved,
+            onAddToPlaylist: added.add,
+            onRemoveFromPlaylist: (id, indices) => removed.add(indices),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text(l.mlSectionPlaylists).first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    // Told apart: the title on a line, the artist under it.
+    expect(find.text("First"), findsOneWidget);
+    expect(find.text(l.mlEnqueueAll), findsNothing);
+    await tester.tap(find.byKey(const ValueKey("playlist-add")));
+    expect(added, [made.id]);
+    await tester.tap(find.text("Second"));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey("playlist-remove")));
+    expect(removed.single, [1]);
+  });
+
   test("the artwork settings are kept and off by default", () async {
     expect(const LibraryViewSettings().albumArtwork, isFalse);
     expect(const LibraryViewSettings().bookArtwork, isFalse);

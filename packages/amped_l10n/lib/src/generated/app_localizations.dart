@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -1918,7 +1918,7 @@ abstract class AppLocalizations {
   /// Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
+  /// **'Save queue'**
   String get mlSavePlaylistShort;
 
   /// Short label of the button under the saved playlists on a phone or tablet that reads playlist files into new saved playlists.
@@ -5171,6 +5171,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{index} of {count}'**
   String mlDetailsPage(int index, int count);
+
+  /// Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get mlPlaylistAddShort;
+
+  /// Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mlPlaylistRemoveShort;
+
+  /// Phone and tablet app: what a saved playlist without tracks says in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.'**
+  String get mlPlaylistEmptyHint;
+
+  /// Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to save: the player\'s playlist is empty. Enqueue some tracks first.'**
+  String get mobileSaveQueueEmpty;
+
+  /// Phone and tablet app: message when adding the player's playlist to a saved playlist and it has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.'**
+  String get mobileAddQueueEmpty;
 
   /// Phone app: Media Library button that ends selecting several rows.
   ///

@@ -1,4 +1,5 @@
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -26,18 +27,34 @@ class PlaylistBody extends StatelessWidget {
     Duration(seconds: 15),
   ];
 
+  /// What is known of a track of a playlist that the library has no tags of:
+  /// a title of the form "Artist - Title" is told apart in the artist and the
+  /// title, to be shown on two lines.
+  static TrackTags _tagsOf(SavedPlaylistItem item) {
+    final title = item.title;
+    final split = title?.indexOf(" - ") ?? -1;
+    if (title == null || split <= 0) {
+      return TrackTags(
+        item.location,
+        title: title,
+        duration: item.duration,
+      );
+    }
+    return TrackTags(
+      item.location,
+      artist: title.substring(0, split),
+      title: title.substring(split + 3),
+      duration: item.duration,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final view = host.view;
     final colors = view.colors;
     final tracks = [
       for (final item in playlist.items)
-        view.library.tagsOf(item.location) ??
-            TrackTags(
-              item.location,
-              title: item.title,
-              duration: item.duration,
-            ),
+        view.library.tagsOf(item.location) ?? _tagsOf(item),
     ];
     final paths = [
       for (final item in playlist.items) item.location,
@@ -107,31 +124,51 @@ class PlaylistBody extends StatelessWidget {
             ),
           ),
         ),
-        StatusRow(
-          localizations: view.localizations,
-          buttonBuilder: view.buttonBuilder,
-          colors: colors,
-          status: Text(
-            host.picks.selected.isEmpty
-                ? view.localizations.mlTrackCount(
-                    tracks.length,
-                  )
+        if (Touch.maybeOf(context) != null)
+          PlaylistTouchBar(
+            colors: colors,
+            localizations: view.localizations,
+            status: host.picks.selected.isEmpty
+                ? view.localizations.mlTrackCount(tracks.length)
                 : view.localizations.mlSelectedTrackCount(
                     host.picks.selected.length,
                   ),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
+            canRemove: host.picks.selected.isNotEmpty,
+            onAdd: () => view.onAddToPlaylist?.call(playlist.id),
+            onRemove: () {
+              view.onRemoveFromPlaylist?.call(playlist.id, [
+                for (final (i, item) in playlist.items.indexed)
+                  if (host.picks.selected.contains(item.location)) i,
+              ]);
+              host.update(() => host.picks.selected = {});
+            },
+          )
+        else
+          StatusRow(
+            localizations: view.localizations,
+            buttonBuilder: view.buttonBuilder,
+            colors: colors,
+            status: Text(
+              host.picks.selected.isEmpty
+                  ? view.localizations.mlTrackCount(
+                      tracks.length,
+                    )
+                  : view.localizations.mlSelectedTrackCount(
+                      host.picks.selected.length,
+                    ),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+            playLabel: view.localizations.play,
+            addLabel: view.localizations.mlSavePlaylistButton,
+            onAdd: view.onSavePlaylist ?? () {},
+            enqueueLabel: view.localizations.mlEnqueue,
+            enabled: target.isNotEmpty,
+            selected: host.picks.selected.length,
+            onPlay: () => view.onPlay(target),
+            onEnqueue: () => view.onEnqueue(target),
           ),
-          playLabel: view.localizations.play,
-          addLabel: view.localizations.mlSavePlaylistButton,
-          onAdd: view.onSavePlaylist ?? () {},
-          enqueueLabel: view.localizations.mlEnqueue,
-          enabled: target.isNotEmpty,
-          selected: host.picks.selected.length,
-          onPlay: () => view.onPlay(target),
-          onEnqueue: () => view.onEnqueue(target),
-        ),
       ],
     );
     final panel = host.playlistsPanel;
@@ -433,4 +470,64 @@ class StatsTouchRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The bottom of a saved playlist's tracks on a phone or tablet: how many
+/// there are, and the buttons that add the player's playlist to it and take
+/// the selected tracks out. Playing and enqueueing the whole playlist are
+/// the buttons of its list.
+class PlaylistTouchBar extends StatelessWidget {
+  const PlaylistTouchBar({
+    super.key,
+    required this.colors,
+    required this.localizations,
+    required this.status,
+    required this.canRemove,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+  final String status;
+  final bool canRemove;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Text(
+              status,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.normal),
+            ),
+          ),
+        ),
+        TouchButton(
+          key: const ValueKey("playlist-add"),
+          padding: TouchStatusRow.statusButtonPadding,
+          colors: colors,
+          label: localizations.mlPlaylistAddShort,
+          onTap: onAdd,
+        ),
+        const SizedBox(width: 3),
+        TouchButton(
+          key: const ValueKey("playlist-remove"),
+          padding: TouchStatusRow.statusButtonPadding,
+          colors: colors,
+          label: localizations.mlPlaylistRemoveShort,
+          enabled: canRemove,
+          onTap: onRemove,
+        ),
+      ],
+    ),
+  );
 }

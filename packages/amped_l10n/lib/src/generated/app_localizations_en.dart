@@ -1046,7 +1046,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlNewPlaylistShort => 'New';
 
   @override
-  String get mlSavePlaylistShort => 'Save';
+  String get mlSavePlaylistShort => 'Save queue';
 
   @override
   String get mlImportPlaylistShort => 'Import';
@@ -3068,6 +3068,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String mlDetailsPage(int index, int count) {
     return '$index of $count';
   }
+
+  @override
+  String get mlPlaylistAddShort => 'Add';
+
+  @override
+  String get mlPlaylistRemoveShort => 'Remove';
+
+  @override
+  String get mlPlaylistEmptyHint =>
+      'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.';
+
+  @override
+  String get mobileSaveQueueEmpty =>
+      'Nothing to save: the player\'s playlist is empty. Enqueue some tracks first.';
+
+  @override
+  String get mobileAddQueueEmpty =>
+      'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.';
 
   @override
   String get mlTouchDone => 'Done';

@@ -654,6 +654,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ratings: shell.ratings,
       onSavePlaylist: () => unawaited(shell.saveList()),
       onNewPlaylist: () => unawaited(_actions.newPlaylist()),
+      onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
       onImportPlaylists: () => unawaited(_actions.importPlaylist()),
       onRemoveFromPlaylist: (id, indices) =>
           unawaited(shell.savedPlaylists.removeAt(id, indices)),

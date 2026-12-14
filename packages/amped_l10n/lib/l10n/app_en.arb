@@ -1206,7 +1206,7 @@
   "@mlNewPlaylistShort": {
     "description": "Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist."
   },
-  "mlSavePlaylistShort": "Save",
+  "mlSavePlaylistShort": "Save queue",
   "@mlSavePlaylistShort": {
     "description": "Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist."
   },
@@ -3593,6 +3593,16 @@
   "@mlTouchSelectedCount": {"description": "Phone app: Media Library bar that says how many rows are selected while selecting.", "placeholders": {"count": {"type": "int"}}},
   "mlDetailsPage": "{index} of {count}",
   "@mlDetailsPage": {"description": "Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.", "placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
+  "mlPlaylistAddShort": "Add",
+  "@mlPlaylistAddShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it."},
+  "mlPlaylistRemoveShort": "Remove",
+  "@mlPlaylistRemoveShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it."},
+  "mlPlaylistEmptyHint": "Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.",
+  "@mlPlaylistEmptyHint": {"description": "Phone and tablet app: what a saved playlist without tracks says in the Media Library."},
+  "mobileSaveQueueEmpty": "Nothing to save: the player's playlist is empty. Enqueue some tracks first.",
+  "@mobileSaveQueueEmpty": {"description": "Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks."},
+  "mobileAddQueueEmpty": "Nothing to add: the player's playlist is empty. Enqueue some tracks first.",
+  "@mobileAddQueueEmpty": {"description": "Phone and tablet app: message when adding the player's playlist to a saved playlist and it has no tracks."},
   "mlTouchDone": "Done",
   "@mlTouchDone": {"description": "Phone app: Media Library button that ends selecting several rows."},
   "mobileRemoveFromPlaylist": "Remove from playlist",

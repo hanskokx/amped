@@ -67,6 +67,7 @@ class LibraryView extends StatefulWidget {
     this.onSavePlaylist,
     this.onNewPlaylist,
     this.onRemoveFromPlaylist,
+    this.onAddToPlaylist,
     this.onMoveInPlaylist,
     this.onDropOnPlaylist,
     this.onImportPlaylists,
@@ -161,6 +162,9 @@ class LibraryView extends StatefulWidget {
   /// Removes the entries at these indices from the saved playlist with this
   /// id (Delete, in its track list).
   final void Function(int id, List<int> indices)? onRemoveFromPlaylist;
+
+  /// Called with a saved playlist's id to add the player's playlist to it.
+  final ValueChanged<int>? onAddToPlaylist;
 
   /// Moves the entries at these indices of the saved playlist with this id
   /// so that they land before the entry at the last index (the end for the

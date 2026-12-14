@@ -588,11 +588,11 @@ String deviceDate(
 }
 
 /// What a row says under its title on a phone: the artist, the album, the
-/// date and the rating of a track or episode, as the columns shown order them,
+/// and the date of a track or episode, as the columns shown order them,
 /// without those a row has no room for (the number). The length is apart, for
 /// the right edge, and the progress too is left out when [filled]: the row
-/// shows it by its background.
-({String text, String length}) _compactSubtitle(
+/// shows it by its background. The rating too is apart, above the length.
+({String text, String length, String rating}) _compactSubtitle(
   BuildContext context,
   TrackTags track,
   List<LibraryColumn>? columns, {
@@ -600,6 +600,7 @@ String deviceDate(
 }) {
   final parts = <String>[];
   var length = "";
+  var rating = "";
   void add(String? text) {
     if (text != null && text.trim().isNotEmpty) parts.add(text);
   }
@@ -638,10 +639,10 @@ String deviceDate(
       case LibraryColumn.rating:
         final stars =
             RatingScope.of(context)?.ratingOf(track.path) ?? track.rating ?? 0;
-        if (stars > 0) add("★" * stars);
+        if (stars > 0) rating = "★" * stars;
     }
   }
-  return (text: parts.join(" · "), length: length);
+  return (text: parts.join(" · "), length: length, rating: rating);
 }
 
 /// A track or episode on a phone: its title, and under it what the columns
@@ -850,6 +851,19 @@ class CompactTrackRow extends StatelessWidget {
                             if (OfflineCopies.has(context, track.path)) ...[
                               const SizedBox(width: 8),
                               OfflineBadge(color: color),
+                            ],
+                            if (subtitle.rating.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                subtitle.rating,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                ),
+                              ),
                             ],
                           ],
                         ),
