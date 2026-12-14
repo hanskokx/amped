@@ -3250,6 +3250,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsAscending => 'Ascending';
 
   @override
+  String get mediaLibraryPrefsDescending => 'Descending';
+
+  @override
+  String get mediaLibraryPrefsSortOrder => 'Order';
+
+  @override
   String get mediaLibraryPrefsAsLibrary =>
       'Use the Media Library\'s sort order';
 

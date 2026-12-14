@@ -5472,11 +5472,23 @@ abstract class AppLocalizations {
   /// **'Show'**
   String get mediaLibraryPrefsShow;
 
-  /// Switch: whether a list is sorted from first to last.
+  /// Segment of the sort order control: sorts a list from first to last.
   ///
   /// In en, this message translates to:
   /// **'Ascending'**
   String get mediaLibraryPrefsAscending;
+
+  /// Segment of the sort order control: sorts a list from last to first.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get mediaLibraryPrefsDescending;
+
+  /// Label of the control that picks whether a list is sorted ascending or descending.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get mediaLibraryPrefsSortOrder;
 
   /// Choice of sorting music: in the order the library has it.
   ///

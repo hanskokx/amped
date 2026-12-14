@@ -162,11 +162,15 @@ List<PreferenceGroup> mediaLibraryPreferences({
                 : s.copyWith(musicSortColumn: column),
           ),
         ),
-        PreferenceToggle(
+        PreferenceSegmented<bool>(
           id: "musicSortAscending",
-          label: l.mediaLibraryPrefsAscending,
-          icon: Icons.arrow_upward,
+          label: l.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
           value: current.musicSortAscending,
+          values: const [true, false],
+          labelOf: (up) =>
+              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(musicSortAscending: on)),
         ),
       ],
@@ -186,11 +190,15 @@ List<PreferenceGroup> mediaLibraryPreferences({
           labelOf: (column) => libraryColumnLabel(l, column),
           onChanged: (column) => change((s) => s.copyWith(sortColumn: column)),
         ),
-        PreferenceToggle(
+        PreferenceSegmented<bool>(
           id: "episodeSortAscending",
-          label: l.mediaLibraryPrefsAscending,
-          icon: Icons.arrow_upward,
+          label: l.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
           value: current.sortAscending,
+          values: const [true, false],
+          labelOf: (up) =>
+              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(sortAscending: on)),
         ),
         PreferenceChoice<LibraryColumn?>(
@@ -209,11 +217,15 @@ List<PreferenceGroup> mediaLibraryPreferences({
                 : s.copyWith(bookSortColumn: column),
           ),
         ),
-        PreferenceToggle(
+        PreferenceSegmented<bool>(
           id: "bookSortAscending",
-          label: l.mediaLibraryPrefsAscending,
-          icon: Icons.arrow_upward,
+          label: l.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
           value: current.bookSortAscending,
+          values: const [true, false],
+          labelOf: (up) =>
+              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(bookSortAscending: on)),
         ),
         PreferenceToggle(

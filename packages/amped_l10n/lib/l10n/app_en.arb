@@ -3747,7 +3747,15 @@
   },
   "mediaLibraryPrefsAscending": "Ascending",
   "@mediaLibraryPrefsAscending": {
-      "description": "Switch: whether a list is sorted from first to last."
+      "description": "Segment of the sort order control: sorts a list from first to last."
+  },
+  "mediaLibraryPrefsDescending": "Descending",
+  "@mediaLibraryPrefsDescending": {
+      "description": "Segment of the sort order control: sorts a list from last to first."
+  },
+  "mediaLibraryPrefsSortOrder": "Order",
+  "@mediaLibraryPrefsSortOrder": {
+      "description": "Label of the control that picks whether a list is sorted ascending or descending."
   },
   "mediaLibraryPrefsAsLibrary": "Use the Media Library's sort order",
   "@mediaLibraryPrefsAsLibrary": {

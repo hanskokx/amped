@@ -1,7 +1,7 @@
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:material_ui/material_ui.dart" show IconData, ValueChanged;
 
-/// One setting a preference shows: a switch, a choice among values, or an
+/// One setting a preference shows: a switch, a choice among values (radios or segments), or an
 /// action to take. An item carries what it shows — an id, a label, an
 /// optional subtitle and icon — resolved for the language it is built in,
 /// and how to change it. A feature builds its items from the settings it
@@ -108,6 +108,48 @@ final class PreferenceChoice<T> extends PreferenceItem {
   /// Whether the values are shown with pictures: only when each has its own.
   bool get hasOptionIcons =>
       _iconOf != null && values.every((value) => iconFor(value) != null);
+
+  /// Picks [value], which must be one of [values]; does nothing when
+  /// read-only here.
+  void pick(Object? value) => _onChanged?.call(value as T);
+}
+
+/// A setting picked from a few short [values] (two or three), shown as a
+/// segmented control at the end of a row that carries the [label]: a sort
+/// order's "Ascending" and "Descending", say. Like [PreferenceChoice] it is
+/// held erased, so the renderers read it through [nameOf], [iconFor] and
+/// [pick]. A null onChanged makes it read-only here.
+final class PreferenceSegmented<T> extends PreferenceItem {
+  const PreferenceSegmented({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.values,
+    required this._labelOf,
+    required this._onChanged,
+    this._iconOf,
+    super.subtitle,
+    super.icon,
+  });
+
+  /// The value picked now.
+  final T value;
+
+  /// The values that can be picked, in the order they are shown.
+  final List<T> values;
+
+  final String Function(T value) _labelOf;
+  final IconData? Function(T value)? _iconOf;
+  final ValueChanged<T>? _onChanged;
+
+  /// Whether a value can be picked here; false when read-only.
+  bool get canPick => _onChanged != null;
+
+  /// The name of [value], as shown in its segment.
+  String nameOf(Object? value) => _labelOf(value as T);
+
+  /// The picture in [value]'s segment, if it has one.
+  IconData? iconFor(Object? value) => _iconOf?.call(value as T);
 
   /// Picks [value], which must be one of [values]; does nothing when
   /// read-only here.
