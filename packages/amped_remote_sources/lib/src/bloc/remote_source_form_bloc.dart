@@ -71,11 +71,14 @@ class RemoteSourceFormBloc
     RemoteSourceFormPlexUsersRequested event,
     Emitter<RemoteSourceFormState> emit,
   ) async {
-    emit(state.copyWith(signingIn: true, error: null));
+    if (!event.silent) emit(state.copyWith(signingIn: true, error: null));
     final result = await _api.plexHomeUsers(event.id);
     emit(
       result.isFailure
-          ? state.copyWith(signingIn: false, error: _failure(result.error))
+          ? state.copyWith(
+              signingIn: false,
+              error: event.silent ? state.error : _failure(result.error),
+            )
           : state.copyWith(
               signingIn: false,
               plexSignIn: result.value,

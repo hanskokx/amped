@@ -38,9 +38,12 @@ class RemoteSourceFormPlexSignInRequested extends RemoteSourceFormEvent
 )
 class RemoteSourceFormPlexUsersRequested extends RemoteSourceFormEvent
     with RemoteSourceFormPlexUsersRequestedMappable {
-  const RemoteSourceFormPlexUsersRequested(this.id);
+  const RemoteSourceFormPlexUsersRequested(this.id, {this.silent = false});
 
   final String id;
+
+  /// Whether a lookup that fails says nothing: it was not asked for.
+  final bool silent;
 }
 
 /// The user presented as [user] of the Plex Home, with the [pin] it asks for.

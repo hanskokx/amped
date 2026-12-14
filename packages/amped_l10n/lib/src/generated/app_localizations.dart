@@ -4686,18 +4686,6 @@ abstract class AppLocalizations {
   /// **'Present as'**
   String get librarySourcePlexUser;
 
-  /// Note on a Plex source's edit screen after Change Plex user found that the account has no other Plex Home users.
-  ///
-  /// In en, this message translates to:
-  /// **'This Plex account has no Home users to change to.'**
-  String get librarySourcePlexNoHomeUsers;
-
-  /// Preferences > Library > Plex: button, shown when editing a saved Plex source, that loads the Plex Home users so the source can present as another one without signing in again.
-  ///
-  /// In en, this message translates to:
-  /// **'Change Plex user'**
-  String get librarySourcePlexChangeUser;
-
   /// Preferences > Library > Plex: label of the field for the PIN of the chosen Plex Home user.
   ///
   /// In en, this message translates to:

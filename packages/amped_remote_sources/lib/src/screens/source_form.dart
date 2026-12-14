@@ -83,6 +83,17 @@ class _SourceFormState extends State<SourceForm> {
       );
 
   @override
+  void initState() {
+    super.initState();
+    // A saved Plex source asks its account for its Home users at once, so the
+    // picker is there only when there is someone to change to.
+    if (widget.editing case final editing? when _plex) {
+      _plexQuiet = true;
+      _bloc.add(RemoteSourceFormPlexUsersRequested(editing.id, silent: true));
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _server.dispose();
@@ -125,9 +136,12 @@ class _SourceFormState extends State<SourceForm> {
   List<PlexUser> _plexUsers = const [];
   PlexUser? _plexUser;
 
-  /// Whether the account was asked for its Home users and has none to
-  /// change to, so the way to change user is not offered.
-  bool _plexNoHome = false;
+  /// Whether the next Home users found were looked up on opening, with the
+  /// token saved, and so are not a sign-in.
+  bool _plexQuiet = false;
+
+  /// The token the Home users were found with, when [_password] is empty.
+  String? _plexToken;
   final TextEditingController _plexPin = TextEditingController();
 
   /// Opens plex.tv in the browser and waits for the user to approve; the
@@ -137,10 +151,15 @@ class _SourceFormState extends State<SourceForm> {
 
   /// Fills the form with what signing in to Plex found.
   void _applyPlexSignIn(PlexSignInResult result) {
+    if (_plexQuiet) {
+      _plexQuiet = false;
+      _plexToken = result.token;
+      _plexUsers = result.users;
+      return;
+    }
     _password.text = result.token;
     _plexSignedIn = true;
     _plexUsers = result.users;
-    _plexNoHome = result.users.length < 2;
     _plexUser = null;
     _plexPin.clear();
     if (_server.text.trim().isEmpty && result.server != null) {
@@ -163,7 +182,11 @@ class _SourceFormState extends State<SourceForm> {
       account = user.name;
       final before = _bloc.state.switches;
       _bloc.add(
-        RemoteSourceFormPlexUserSwitched(_password.text, user, _plexPin.text),
+        RemoteSourceFormPlexUserSwitched(
+          _password.text.isEmpty ? _plexToken ?? "" : _password.text,
+          user,
+          _plexPin.text,
+        ),
       );
       final after = await _bloc.stream.firstWhere(
         (state) => state.switches > before || state.error != null,
@@ -445,29 +468,6 @@ class _SourceFormState extends State<SourceForm> {
               localizations.libraryPlexOrToken,
             ),
       _gap,
-      if (widget.editing != null && _plexNoHome && _plexSignedIn) ...[
-        _note(
-          context,
-          Icons.info_outline,
-          localizations.librarySourcePlexNoHomeUsers,
-        ),
-        _gap,
-      ],
-      if (widget.editing case final editing?
-          when _plexUsers.isEmpty && !_plexNoHome) ...[
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _signingIn || _busy
-                ? null
-                : () =>
-                      _bloc.add(RemoteSourceFormPlexUsersRequested(editing.id)),
-            icon: const Icon(Icons.account_circle_outlined),
-            label: Text(localizations.librarySourcePlexChangeUser),
-          ),
-        ),
-        _gap,
-      ],
       if (_plexUsers.length > 1) ...[
         DropdownButtonFormField<PlexUser>(
           initialValue: _plexUser,
