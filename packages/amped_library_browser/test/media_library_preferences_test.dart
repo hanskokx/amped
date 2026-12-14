@@ -407,7 +407,7 @@ void main() {
   test("ignoreArticles is off by default and is saved", () async {
     final store = MemoryKeyValueStore();
     expect(LibraryViewSettings.load(store).ignoreArticles, isFalse);
-    await LibraryViewSettings().copyWith(ignoreArticles: true).save(store);
+    await const LibraryViewSettings().copyWith(ignoreArticles: true).save(store);
     expect(LibraryViewSettings.load(store).ignoreArticles, isTrue);
   });
 
