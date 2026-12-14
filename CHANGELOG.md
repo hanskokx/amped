@@ -26,7 +26,6 @@ list each, such as `[macos] [linux]`.
   source to use. A sheet lists each copy with its source's logo, its bitrate,
   sample rate and channels, and marks the best quality; it can keep your choice
   for the rest of that action.
-||||||| 2211586
 - [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
   cursor as their icon in Finder.
 - [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
