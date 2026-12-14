@@ -544,58 +544,65 @@ class PlaylistTouchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget button(String key, String label, VoidCallback? onTap) => TouchButton(
+    // The buttons are keyed by the gesture they hold, so a tap on the key
+    // reaches them; they are those of the playlists list, outlined.
+    Widget button(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback? onTap,
+    ) => KeyedSubtree(
       key: ValueKey(key),
-      padding: TouchStatusRow.statusButtonPadding,
-      colors: colors,
-      label: label,
-      enabled: onTap != null,
-      onTap: onTap ?? () {},
+      child: OutlinedIconButton(
+        colors: colors,
+        icon: icon,
+        label: label,
+        onTap: onTap,
+      ),
     );
     return Padding(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            child: Text(
-              status,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.normal),
-            ),
+          Text(
+            status,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.normal),
           ),
-          // Smaller in a box too narrow for them all.
-          Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 3,
-                children: [
-                  button(
-                    "playlists-enqueue",
-                    localizations.mlEnqueue,
-                    onEnqueue,
-                  ),
-                  button("playlists-play", localizations.play, onPlay),
-                  button(
-                    "playlist-add",
-                    localizations.mlPlaylistAddShort,
-                    onAdd,
-                  ),
-                  button(
-                    "playlist-remove",
-                    localizations.mlPlaylistRemoveShort,
-                    canRemove ? onRemove : null,
-                  ),
-                ],
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              button(
+                "playlists-enqueue",
+                Icons.playlist_add,
+                localizations.mlEnqueue,
+                onEnqueue,
               ),
-            ),
+              button(
+                "playlists-play",
+                Icons.play_arrow,
+                localizations.play,
+                onPlay,
+              ),
+              button(
+                "playlist-add",
+                Icons.add,
+                localizations.mlPlaylistAddShort,
+                onAdd,
+              ),
+              button(
+                "playlist-remove",
+                Icons.remove_circle_outline,
+                localizations.mlPlaylistRemoveShort,
+                canRemove ? onRemove : null,
+              ),
+            ],
           ),
         ],
       ),

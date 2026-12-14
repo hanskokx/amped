@@ -795,59 +795,20 @@ class PlaylistsPanel extends StatelessWidget {
       );
     }
 
-    // An outlined button of an icon and a name; dimmed with no [onTap].
     Widget button({
       required Key key,
       required IconData icon,
       required String label,
       required VoidCallback? onTap,
       String? semantics,
-    }) {
-      final color = onTap == null
-          ? colors.normal.withAlpha(110)
-          : colors.normal;
-      return Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: semantics,
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: barRadius,
-              color: colors.normalBg,
-              border: Border.all(color: colors.normal.withAlpha(90)),
-            ),
-            child: SizedBox(
-              height: compact ? compactTarget - 8 : 34,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: ExcludeSemantics(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: color, fontSize: size),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    }) => OutlinedIconButton(
+      key: key,
+      colors: colors,
+      icon: icon,
+      label: label,
+      onTap: onTap,
+      semantics: semantics,
+    );
 
     return ColoredBox(
       color: colors.normalBg,
@@ -902,6 +863,74 @@ class PlaylistsPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An outlined button of an icon and a name, as the library's list actions
+/// are; dimmed with no [onTap].
+class OutlinedIconButton extends StatelessWidget {
+  const OutlinedIconButton({
+    required this.colors,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.semantics,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  /// What a screen reader says, where the label is short.
+  final String? semantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = Touch.maybeOf(context)?.compact ?? false;
+    final size = compact ? 14.0 : 12.0;
+    final color = onTap == null ? colors.normal.withAlpha(110) : colors.normal;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: semantics,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: barRadius,
+            color: colors.normalBg,
+            border: Border.all(color: colors.normal.withAlpha(90)),
+          ),
+          child: SizedBox(
+            height: compact ? compactTarget - 8 : 34,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: color, fontSize: size),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
