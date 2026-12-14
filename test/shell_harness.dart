@@ -1,0 +1,66 @@
+import "dart:io";
+
+import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/desktop_services.dart";
+import "package:amped/src/app/window_platform.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:amped/src/player/player_state.dart";
+
+import "fake_windows.dart";
+import "shell_fakes.dart";
+
+/// A real [AmpedShell] with its windows faked: made from the real services,
+/// settings kept in memory and files in a scratch folder.
+class ShellHarness {
+  ShellHarness._(this.shell, this.host, this.player, this.dir);
+
+  final AmpedShell shell;
+  final FakeWindowHost host;
+  final PlayerState player;
+  final Directory dir;
+
+  static Future<ShellHarness> start({FakeVideoEngine? video}) async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final dir = Directory.systemTemp.createTempSync("shell_harness");
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel("plugins.flutter.io/path_provider"),
+          (call) async => dir.path,
+        );
+    await injector.reset();
+    final store = MemoryKeyValueStore();
+    injector.registerSingleton<KeyValueStore>(store);
+    final host = FakeWindowHost();
+    final player = PlayerState(
+      store: store,
+      engine: QuietEngine(),
+      video: video,
+    );
+    final skins = await SkinManager.load(store: store);
+    DesktopServices.register(player: player, skins: skins);
+    final shell = await AmpedShell.load(
+      player: player,
+      skins: skins,
+      localizations: lookupAppLocalizations(const Locale("en")),
+      platform: WindowPlatform(
+        nativeOf: host.nativeOf,
+        createWindow: host.create,
+        workAreas: host.areas,
+        cursor: host.pointer,
+      ),
+    );
+    return ShellHarness._(shell, host, player, dir);
+  }
+
+  Future<void> stop() async {
+    shell.dispose();
+    await injector.reset();
+    dir.deleteSync(recursive: true);
+  }
+}
