@@ -95,6 +95,23 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets("a modern skin's notifier is placed and its shape applied", (
+    tester,
+  ) async {
+    await startModern(tester);
+    h.shell.skinnedWindows.create(SkinWindow.notifier);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      h.shell.windowState.controllers.containsKey(SkinWindow.notifier),
+      isTrue,
+    );
+    h.shell.geometry
+      ..placeNotifier()
+      ..applyShapes();
+    expect(h.shell.geometry.notifierFade, inInclusiveRange(0, 1));
+    h.shell.geometry.fitLayoutsToDisplay(h.shell.skin.modern!);
+  });
+
   group("the host skins talk to", () {
     late ShellWasabiHost host;
 
