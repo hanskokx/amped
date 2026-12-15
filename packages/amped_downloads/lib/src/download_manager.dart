@@ -48,6 +48,7 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   final Map<String, DownloadRecord> _records = {};
   final Set<String> _active = {};
   final Set<String> _cancelled = {};
+  final Set<String> _pausing = {};
   Directory? _folder;
 
   /// Files to delete once nothing plays them: location to file name.
@@ -234,7 +235,10 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
             save: false,
           );
         },
-        isCancelled: () => _cancelled.contains(location) || _disposed,
+        isCancelled: () =>
+            _cancelled.contains(location) ||
+            _pausing.contains(location) ||
+            _disposed,
       );
       final current = _records[location];
       if (current != null && !_cancelled.contains(location)) {
@@ -248,7 +252,18 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
         );
       }
     } on DownloadCancelled {
-      // Removed or cancelled meanwhile; the file goes with the record.
+      // Removed or cancelled meanwhile; the file goes with the record. A
+      // paused one keeps its file, to continue from.
+      final current = _records[location];
+      if (current != null && !_cancelled.contains(location)) {
+        _update(
+          current.copyWith(
+            status: _pausing.contains(location)
+                ? DownloadStatus.paused
+                : DownloadStatus.queued,
+          ),
+        );
+      }
     } on Object catch (error) {
       final current = _records[location];
       if (current != null && !_cancelled.contains(location)) {
@@ -258,6 +273,7 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
       }
     } finally {
       _active.remove(location);
+      _pausing.remove(location);
       if (_cancelled.remove(location)) await _delete(target);
       _pump();
     }
@@ -273,6 +289,32 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
 
   @override
   Future<void> cancel(String location) => remove([location]);
+
+  @override
+  Future<void> pause(String location) async {
+    final record = _records[location];
+    if (record == null) return;
+    if (_active.contains(location)) {
+      // Stops at the next chunk, and is marked paused then.
+      _pausing.add(location);
+      _update(record.copyWith(status: DownloadStatus.paused), save: false);
+    } else if (record.status == DownloadStatus.queued) {
+      _update(record.copyWith(status: DownloadStatus.paused));
+    }
+  }
+
+  @override
+  Future<void> resume(String location) async {
+    final record = _records[location];
+    if (record == null || record.status != DownloadStatus.paused) return;
+    if (_pausing.remove(location)) {
+      // Not yet stopped: it just goes on.
+      _update(record.copyWith(status: DownloadStatus.downloading));
+      return;
+    }
+    _update(record.copyWith(status: DownloadStatus.queued));
+    _pump();
+  }
 
   @override
   Future<void> retry(String location) async {

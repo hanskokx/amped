@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the checks that take under a second, when Dart files are staged.
+# Turn on with: git config core.hooksPath .githooks
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.dart$'; then
+  dart tool/check_widget_methods.dart || exit 1
+fi

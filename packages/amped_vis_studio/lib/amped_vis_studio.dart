@@ -4,6 +4,7 @@
 library;
 
 export "package:amped_theme/amped_theme.dart" show AmpedColors, AmpedText;
+
 export "src/audio/audio.dart";
 export "src/editor/code_controller.dart" show PresetCodeController;
 export "src/model/backend.dart";

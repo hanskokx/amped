@@ -87,7 +87,11 @@ class SkinListState extends State<SkinList> {
           itemBuilder: widget.itemBuilder,
         ),
       );
-      return _beside(swiped);
+      return _BesideScrollbar(
+        owner: widget,
+        controller: _controller,
+        rows: swiped,
+      );
     }
     final rows = SkinWheelScroll(
       rowsPerNotch: 1,
@@ -107,12 +111,25 @@ class SkinListState extends State<SkinList> {
         ),
       ),
     );
-    return _beside(rows);
+    return _BesideScrollbar(owner: widget, controller: _controller, rows: rows);
   }
+}
 
-  /// [rows] with their scrollbar, when it is shown.
-  Widget _beside(Widget rows) {
-    if (!widget.showScrollbar) return rows;
+/// [rows] with their scrollbar, when it is shown.
+class _BesideScrollbar extends StatelessWidget {
+  const _BesideScrollbar({
+    required this.owner,
+    required this.controller,
+    required this.rows,
+  });
+
+  final SkinList owner;
+  final ScrollController controller;
+  final Widget rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!owner.showScrollbar) return rows;
     // No bar in a list too narrow to hold it (a pane dragged nearly shut).
     // The list stays at one place in the tree either way: two lists on the
     // one controller, even for a frame, is an error.
@@ -125,9 +142,9 @@ class SkinListState extends State<SkinList> {
             SizedBox(
               width: SkinScrollbar.width,
               child: ListScrollbar(
-                skin: widget.skin,
-                colors: widget.colors,
-                controller: _controller,
+                skin: owner.skin,
+                colors: owner.colors,
+                controller: controller,
               ),
             ),
         ],

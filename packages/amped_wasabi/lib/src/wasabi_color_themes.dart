@@ -195,7 +195,93 @@ class _WasabiColorThemesViewState extends State<WasabiColorThemesView> {
   Widget build(BuildContext context) => ListenableBuilder(
     // The list shows the theme that is on, in that theme's colors.
     listenable: _themes,
-    builder: (context, _) => _buildList(context),
+    builder: (context, _) {
+      final skin = widget.skin;
+      final themes = _themes;
+      final names = themes.names;
+      final current = themes.current?.name;
+      final selected = wasabiSelectedColorTheme(skin, widget.object);
+      final up = skin.bitmap("wasabi.scrollbar.vertical.left");
+      final down = skin.bitmap("wasabi.scrollbar.vertical.right");
+      final thumb = skin.bitmap("wasabi.scrollbar.vertical.button");
+      final track = skin.bitmap("wasabi.scrollbar.vertical.background.middle");
+      final barWidth = up?.width ?? thumb?.width ?? _plainBarWidth;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final viewHeight = constraints.maxHeight;
+          final max = _maxScroll(viewHeight);
+          // A theme turned on elsewhere (Next, Previous) scrolls into view,
+          // as does the current one when the list first shows.
+          if (current != _shown) {
+            _shown = current;
+            final row = current == null ? -1 : names.indexOf(current);
+            if (row >= 0) {
+              final top = row * _rowHeight;
+              if (top < _scroll) _scroll = top;
+              if (top + _rowHeight > _scroll + viewHeight) {
+                _scroll = top + _rowHeight - viewHeight;
+              }
+            }
+          }
+          _scroll = _scroll.clamp(0.0, max);
+          final bar = _BarGeometry(
+            viewHeight: viewHeight,
+            upHeight: up?.height ?? 0,
+            downHeight: down?.height ?? 0,
+            thumbHeight: thumb?.height ?? 16,
+            fraction: max <= 0 ? 0 : _scroll / max,
+          );
+          final colors = _listColors();
+          final listWidth = constraints.maxWidth - barWidth;
+          return Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerSignal: (event) {
+              if (event is PointerScrollEvent) {
+                _scrollTo(_scroll + event.scrollDelta.dy, viewHeight);
+              }
+            },
+            // macOS trackpads scroll with pan gestures, not scroll signals.
+            onPointerPanZoomUpdate: (event) =>
+                _scrollTo(_scroll - event.localPanDelta.dy, viewHeight),
+            onPointerDown: (event) {
+              if (event.buttons != kPrimaryButton) return;
+              WasabiPointerClaim.claim?.call(event);
+              final at = event.localPosition;
+              if (at.dx < listWidth) {
+                _tapRow(at.dy);
+              } else {
+                _pressBar(at.dy, bar, viewHeight);
+              }
+            },
+            onPointerMove: (event) =>
+                _dragBar(event.localPosition.dy, bar, viewHeight),
+            onPointerUp: (_) => _grab = null,
+            onPointerCancel: (_) => _grab = null,
+            child: ClipRect(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _ThemesPainter(
+                  names: names,
+                  current: current,
+                  selected: selected,
+                  scroll: _scroll,
+                  rowHeight: _rowHeight,
+                  fontSize: _fontSize,
+                  fontFamily: skin.fontFamily(widget.object["font"]),
+                  background: colors.background,
+                  text: colors.text,
+                  selectedText: colors.selectedText,
+                  selectedBackground: colors.selected,
+                  barWidth: barWidth,
+                  bar: bar,
+                  bitmaps: [track, up, down, thumb],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
   );
 
   Color _color(List<String> ids, ui.Color fallback) {
@@ -246,94 +332,6 @@ class _WasabiColorThemesViewState extends State<WasabiColorThemesView> {
         ], const ui.Color(0xFF00FF00)),
         selected,
       ),
-    );
-  }
-
-  Widget _buildList(BuildContext context) {
-    final skin = widget.skin;
-    final themes = _themes;
-    final names = themes.names;
-    final current = themes.current?.name;
-    final selected = wasabiSelectedColorTheme(skin, widget.object);
-    final up = skin.bitmap("wasabi.scrollbar.vertical.left");
-    final down = skin.bitmap("wasabi.scrollbar.vertical.right");
-    final thumb = skin.bitmap("wasabi.scrollbar.vertical.button");
-    final track = skin.bitmap("wasabi.scrollbar.vertical.background.middle");
-    final barWidth = up?.width ?? thumb?.width ?? _plainBarWidth;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final viewHeight = constraints.maxHeight;
-        final max = _maxScroll(viewHeight);
-        // A theme turned on elsewhere (Next, Previous) scrolls into view,
-        // as does the current one when the list first shows.
-        if (current != _shown) {
-          _shown = current;
-          final row = current == null ? -1 : names.indexOf(current);
-          if (row >= 0) {
-            final top = row * _rowHeight;
-            if (top < _scroll) _scroll = top;
-            if (top + _rowHeight > _scroll + viewHeight) {
-              _scroll = top + _rowHeight - viewHeight;
-            }
-          }
-        }
-        _scroll = _scroll.clamp(0.0, max);
-        final bar = _BarGeometry(
-          viewHeight: viewHeight,
-          upHeight: up?.height ?? 0,
-          downHeight: down?.height ?? 0,
-          thumbHeight: thumb?.height ?? 16,
-          fraction: max <= 0 ? 0 : _scroll / max,
-        );
-        final colors = _listColors();
-        final listWidth = constraints.maxWidth - barWidth;
-        return Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerSignal: (event) {
-            if (event is PointerScrollEvent) {
-              _scrollTo(_scroll + event.scrollDelta.dy, viewHeight);
-            }
-          },
-          // macOS trackpads scroll with pan gestures, not scroll signals.
-          onPointerPanZoomUpdate: (event) =>
-              _scrollTo(_scroll - event.localPanDelta.dy, viewHeight),
-          onPointerDown: (event) {
-            if (event.buttons != kPrimaryButton) return;
-            WasabiPointerClaim.claim?.call(event);
-            final at = event.localPosition;
-            if (at.dx < listWidth) {
-              _tapRow(at.dy);
-            } else {
-              _pressBar(at.dy, bar, viewHeight);
-            }
-          },
-          onPointerMove: (event) =>
-              _dragBar(event.localPosition.dy, bar, viewHeight),
-          onPointerUp: (_) => _grab = null,
-          onPointerCancel: (_) => _grab = null,
-          child: ClipRect(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _ThemesPainter(
-                names: names,
-                current: current,
-                selected: selected,
-                scroll: _scroll,
-                rowHeight: _rowHeight,
-                fontSize: _fontSize,
-                fontFamily: skin.fontFamily(widget.object["font"]),
-                background: colors.background,
-                text: colors.text,
-                selectedText: colors.selectedText,
-                selectedBackground: colors.selected,
-                barWidth: barWidth,
-                bar: bar,
-                bitmaps: [track, up, down, thumb],
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

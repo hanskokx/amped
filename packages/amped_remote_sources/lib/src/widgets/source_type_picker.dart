@@ -44,7 +44,7 @@ class SourceTypePicker extends StatelessWidget {
         final columns = constraints.maxWidth >= _twoColumns ? 2 : 1;
         // With choices of its own, the two kinds are told apart by a heading
         // each, as the sources are in the list.
-        if (first.isEmpty) return _grid(remote, columns);
+        if (first.isEmpty) return _ChoiceGrid(remote, columns);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -56,7 +56,7 @@ class SourceTypePicker extends StatelessWidget {
               spaceAbove: false,
             ),
             const SizedBox(height: 8),
-            _grid(first, columns),
+            _ChoiceGrid(first, columns),
             PrefsHeading(
               icon: Icons.cloud_outlined,
               text: localizations.libraryRemoteSources,
@@ -64,26 +64,36 @@ class SourceTypePicker extends StatelessWidget {
               section: true,
             ),
             const SizedBox(height: 8),
-            _grid(remote, columns),
+            _ChoiceGrid(remote, columns),
           ],
         );
       },
     );
   }
+}
 
-  /// [choices] in rows of [columns], each row as tall as its tallest choice.
-  static Widget _grid(List<Widget> choices, int columns) => Column(
+/// [choices] in rows of [columns], each row as tall as its tallest choice.
+class _ChoiceGrid extends StatelessWidget {
+  const _ChoiceGrid(this.choices, this.columns);
+
+  final List<Widget> choices;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (var start = 0; start < choices.length; start += columns)
         Padding(
-          padding: EdgeInsets.only(top: start == 0 ? 0 : _gap),
+          padding: EdgeInsets.only(
+            top: start == 0 ? 0 : SourceTypePicker._gap,
+          ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < columns; i++) ...[
-                  if (i > 0) const SizedBox(width: _gap),
+                  if (i > 0) const SizedBox(width: SourceTypePicker._gap),
                   Expanded(
                     child: start + i < choices.length
                         ? choices[start + i]

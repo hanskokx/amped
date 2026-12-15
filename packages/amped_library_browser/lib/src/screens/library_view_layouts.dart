@@ -23,6 +23,7 @@ import "library_view_view_settings.dart";
 /// Library window besides what they are given: how it is set up, what is
 /// picked, and the covers and panels it draws for them.
 abstract interface class LayoutHost {
+  // widget-method: allowed (the window's own configuration, handed to the layouts as it is; nothing is built)
   LibraryView get view;
   PlEditConfig get colors;
   ClassicSkinData? get skin;
@@ -53,6 +54,7 @@ abstract interface class LayoutHost {
 
   /// The list of saved playlists, where it is a page or column of the
   /// playlists' own view (the library has its sources above it); else null.
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget? get playlistsPanel;
 
   /// The kind of server the track at [location] is of, if it is of one.
@@ -93,6 +95,7 @@ abstract interface class LayoutHost {
   });
 
   /// By touch: the button that opens [sortChoices].
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget sortButton(
     List<LibraryColumn> columns,
     LibraryColumn? sorted,
@@ -103,6 +106,7 @@ abstract interface class LayoutHost {
   });
 
   /// By touch: the buttons beside the layout buttons of the source shown.
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   List<Widget> tools(Widget sort);
 
   /// Set for a moment after the first Escape of a scan.
@@ -132,18 +136,21 @@ abstract interface class LayoutHost {
 
   /// The size of the covers of [kind], or [fallback] when never changed.
   double coverSize(String kind, double fallback);
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget coverGrid(
     List<CoverItem> items,
     PlEditConfig colors, {
     String id,
     double tileWidth,
   });
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget coverColumns(
     List<Widget?> all,
     PlEditConfig colors, {
     List<int>? flex,
     List<String>? labels,
   });
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget? albumGrid(
     PlEditConfig colors, {
     required List<TrackTags> all,
@@ -161,6 +168,7 @@ abstract interface class LayoutHost {
     required bool movies,
     required bool shows,
   });
+  // widget-method: allowed (the layouts draw these through the host, which tests replace; see test/screens/fake_host.dart)
   Widget paged(
     PlEditConfig colors,
     List<Widget> pages,
@@ -228,7 +236,7 @@ class DrillLayout extends StatelessWidget {
                 host.picks.pickArtist(name, drillArtists);
                 host.nextBrowsePage();
               },
-              leading: covers?.artist(name),
+              leading: covers == null ? null : PaneCover.artist(covers, name),
               onSecondaryTap: () {
                 if (!host.picks.artists.contains(name)) {
                   host.picks.pickArtist(
@@ -272,7 +280,7 @@ class DrillLayout extends StatelessWidget {
                   );
                   host.nextBrowsePage();
                 },
-                leading: covers?.album(title),
+                leading: covers == null ? null : PaneCover.album(covers, title),
                 onSecondaryTap: () {
                   if (!host.picks.albums.contains(
                     title,

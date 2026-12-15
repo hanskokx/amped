@@ -62,25 +62,43 @@ class SourceTypeLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (type) {
-    RemoteSourceType.navidrome => _logo("navidrome"),
-    RemoteSourceType.soundcloud => _logo("soundcloud"),
+    RemoteSourceType.navidrome => _Logo("navidrome", width: width),
+    RemoteSourceType.soundcloud => _Logo("soundcloud", width: width),
     // Its lettering is the color of the text around it.
-    RemoteSourceType.plex => _logo("plex", currentColor: textColor),
-    RemoteSourceType.jellyfin => _logo("jellyfin"),
+    RemoteSourceType.plex => _Logo(
+      "plex",
+      width: width,
+      currentColor: textColor,
+    ),
+    RemoteSourceType.jellyfin => _Logo("jellyfin", width: width),
     // Podcasts are no one product, so they have no logo.
     RemoteSourceType.podcast => Icon(
       Icons.podcasts,
       size: width,
       color: iconColor,
     ),
-    RemoteSourceType.audiobookshelf => _logo("audiobookshelf"),
+    RemoteSourceType.audiobookshelf => _Logo("audiobookshelf", width: width),
   };
+}
 
-  /// [currentColor] fills what the logo leaves to the app to color.
-  Widget _logo(String name, {Color? currentColor}) => SvgPicture.asset(
+/// A source's logo, from the package's assets.
+class _Logo extends StatelessWidget {
+  const _Logo(this.name, {required this.width, this.currentColor});
+
+  final String name;
+  final double width;
+
+  /// Fills what the logo leaves to the app to color.
+  final Color? currentColor;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
     "assets/images/logos/$name.svg",
     package: "amped_library",
     width: width,
-    theme: currentColor == null ? null : SvgTheme(currentColor: currentColor),
+    theme: switch (currentColor) {
+      final color? => SvgTheme(currentColor: color),
+      null => null,
+    },
   );
 }
