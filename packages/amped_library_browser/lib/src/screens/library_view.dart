@@ -522,41 +522,10 @@ class LibraryViewState extends State<LibraryView> {
   /// The saved playlists as a list of their own, where the library has its
   /// sources above it and the playlists are what is open (one picked, or
   /// none yet): picking one turns to its tracks. Otherwise null.
-  Widget? _playlistsPanel(bool picked) {
+  LibrarySourceSection? _playlistsSection(bool picked) {
     if (!widget.sourcesOnTop) return null;
     if (!picked && _emptySection != playlistsSectionId) return null;
-    final section = _sections
-        .where((s) => s.id == playlistsSectionId)
-        .firstOrNull;
-    if (section == null) return null;
-    return PlaylistsPanel(
-      colors: widget.colors,
-      localizations: widget.localizations,
-      section: section,
-      selectedId: _sourceId,
-      onSource: (id) {
-        _pickSource(id);
-        _browsePage.advance();
-      },
-      sourceMenu: _sourceMenu,
-      naming: _namingPlaylist && widget.onCreatePlaylist != null,
-      // Not the name of a playlist there already: the two would look alike.
-      defaultName: _unusedName(
-        widget.localizations.mlPlaylistDefaultName,
-        {for (final source in section.sources) source.label},
-      ),
-      onNamed: (name) {
-        setState(() => _namingPlaylist = false);
-        unawaited(widget.onCreatePlaylist?.call(name) ?? Future.value());
-      },
-      onNamingCancelled: () => setState(() => _namingPlaylist = false),
-      renamingId: _renamingPlaylist,
-      onRenamed: (id, name) {
-        setState(() => _renamingPlaylist = null);
-        unawaited(widget.onRenamePlaylist?.call(id, name) ?? Future.value());
-      },
-      onRenameCancelled: () => setState(() => _renamingPlaylist = null),
-    );
+    return _sections.where((s) => s.id == playlistsSectionId).firstOrNull;
   }
 
   /// [name], or with the first number after it that none of [taken] has.
@@ -870,15 +839,6 @@ class LibraryViewState extends State<LibraryView> {
     ]);
   }
 
-  @override
-  Widget build(BuildContext context) => RatingScope(
-    notifier: widget.ratings,
-    child: NameDisplayScope(
-      display: _nameDisplay,
-      child: _view(context),
-    ),
-  );
-
   /// How artist, album and title names are listed (see
   /// `Show articles at the end`).
   String Function(String name) get _nameDisplay => nameDisplay(
@@ -889,7 +849,8 @@ class LibraryViewState extends State<LibraryView> {
     atEnd: widget.settings.articlesAtEnd,
   );
 
-  Widget _view(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final colors = widget.colors;
     final style = TextStyle(
       color: colors.normal,
@@ -964,185 +925,182 @@ class LibraryViewState extends State<LibraryView> {
                             _remember();
                           }),
                         );
-                  Widget frame(Widget content) {
-                    // A tab with nothing to pick shows nothing of the source
-                    // of the tab before (which is kept, out of sight).
-                    final empty = widget.sourcesOnTop && _emptySection != null;
-                    // By touch, pulling a list down reads the source anew
-                    // (not a playlist, which has nothing to read).
-                    final onRefresh = widget.touch ? widget.onRefresh : null;
-                    final refresh = playlist == null ? onRefresh : null;
-                    final body = Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Offstage(
-                            offstage: empty,
-                            child: KeyedSubtree(
-                              key: _contentKey,
-                              child: onRefresh == null
-                                  ? content
-                                  : RefreshIndicator(
-                                      color: colors.current,
-                                      backgroundColor: colors.normalBg,
-                                      notificationPredicate: (note) =>
-                                          refresh != null &&
-                                          note.metrics.axis == Axis.vertical,
-                                      onRefresh: () =>
-                                          refresh?.call(_sourceId) ??
-                                          Future.value(),
-                                      child: content,
-                                    ),
+
+                  final Widget content;
+                  if (playlist != null) {
+                    content = PlaylistBody(host: _host, playlist: playlist);
+                  } else if (source?.playList case final list?) {
+                    content = StatsBody(host: _host, list: list);
+                  } else if (browsed == null) {
+                    content = Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              source?.error?.describe(widget.localizations) ??
+                                  widget.localizations.mlSourceUnavailable,
+                              textAlign: TextAlign.center,
                             ),
-                          ),
-                          if (!empty && browsed != null)
-                            LibraryLoading(
-                              library: browsed,
-                              colors: colors,
-                              message: source?.type == null
-                                  ? null
-                                  : widget.localizations.mlSourceConnecting,
-                            ),
-                          if (_playlistsPanel(false) case final panel?
-                              when empty)
-                            Positioned.fill(child: panel)
-                          else if (empty)
-                            Positioned.fill(
-                              child: EmptyNote(
-                                key: const ValueKey("library-empty-section"),
-                                widget.localizations.mlSectionNoSources,
-                                // Where the tab would list its sources: what
-                                // can be done to have some.
-                                actions: [
-                                  for (final action
-                                      in _sections
-                                              .where(
-                                                (s) => s.id == _emptySection,
-                                              )
-                                              .firstOrNull
-                                              ?.actions ??
-                                          const <LibrarySectionAction>[])
-                                    if (action.inPane)
-                                      OutlinedIconButton(
-                                        key: ValueKey("action:${action.label}"),
-                                        wrap: true,
-                                        colors: colors,
-                                        icon: action.icon ?? Icons.add,
-                                        label: action.label,
-                                        onTap: action.enabled
-                                            ? action.onTap
-                                            : null,
-                                      ),
-                                ],
-                              ),
-                            ),
-                        ],
+                            if (source?.error != null)
+                              if (widget.onFixSource ?? widget.onRefresh
+                                  case final again?) ...[
+                                const SizedBox(height: 8),
+                                OutlinedIconButton(
+                                  colors: colors,
+                                  icon: widget.onFixSource == null
+                                      ? Icons.refresh
+                                      : source!.needsLogin
+                                      ? Icons.login
+                                      : Icons.build_outlined,
+                                  label: widget.onFixSource == null
+                                      ? widget.localizations.skinBrowserRetry
+                                      : source!.needsLogin
+                                      ? widget.localizations.mlSourceSignInAgain
+                                      : widget.localizations.mlSourceFix,
+                                  onTap: () => again(_sourceId),
+                                ),
+                              ],
+                          ],
+                        ),
                       ),
                     );
-                    if (!widget.sourcesOnTop) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [tree, treeDivider, body],
-                      );
-                    }
-                    // The playlists are a page (or a column) of their own,
-                    // with the tracks of the one picked, so the line of them
-                    // is left out of the tabs.
-                    final listing = _playlistsPanel(playlist != null);
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SourceTabs(
-                          colors: colors,
-                          localizations: widget.localizations,
-                          sections: _sections,
-                          selectedId: _sourceId,
-                          onSource: _pickSource,
-                          sourceMenu: _sourceMenu,
-                          onEmptySection: (id) =>
-                              setState(() => _emptySection = id),
-                          listed: listing == null
-                              ? const {}
-                              : {playlistsSectionId},
-                        ),
-                        body,
-                      ],
-                    );
+                  } else {
+                    final Widget body = (source?.podcast ?? false)
+                        ? PodcastBody(
+                            host: _host,
+                            source: source,
+                            browsed: browsed,
+                            outer: outer,
+                          )
+                        : MusicBody(
+                            host: _host,
+                            source: source,
+                            browsed: browsed,
+                            outer: outer,
+                            compact: compact,
+                          );
+                    // A server's source with nothing to list yet shows its
+                    // status over the whole pane, not over empty panes.
+                    content = source?.type == null
+                        ? body
+                        : ListenableBuilder(
+                            listenable: browsed,
+                            builder: (context, _) =>
+                                browsed.isEmpty && browsed.scanning
+                                ? const SizedBox.expand()
+                                : body,
+                          );
                   }
 
-                  if (playlist != null) {
-                    return frame(
-                      PlaylistBody(host: _host, playlist: playlist),
-                    );
-                  }
-                  if (source?.playList case final list?) {
-                    return frame(StatsBody(host: _host, list: list));
-                  }
-                  if (browsed == null) {
-                    return frame(
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                source?.error?.describe(widget.localizations) ??
-                                    widget.localizations.mlSourceUnavailable,
-                                textAlign: TextAlign.center,
-                              ),
-                              if (source?.error != null)
-                                if (widget.onFixSource ?? widget.onRefresh
-                                    case final again?) ...[
-                                  const SizedBox(height: 8),
-                                  OutlinedIconButton(
-                                    colors: colors,
-                                    icon: widget.onFixSource == null
-                                        ? Icons.refresh
-                                        : source!.needsLogin
-                                        ? Icons.login
-                                        : Icons.build_outlined,
-                                    label: widget.onFixSource == null
-                                        ? widget.localizations.skinBrowserRetry
-                                        : source!.needsLogin
-                                        ? widget
-                                              .localizations
-                                              .mlSourceSignInAgain
-                                        : widget.localizations.mlSourceFix,
-                                    onTap: () => again(_sourceId),
+                  // A tab with nothing to pick shows nothing of the source
+                  // of the tab before (which is kept, out of sight).
+                  final empty = widget.sourcesOnTop && _emptySection != null;
+                  // By touch, pulling a list down reads the source anew
+                  // (not a playlist, which has nothing to read).
+                  final onRefresh = widget.touch ? widget.onRefresh : null;
+                  final refresh = playlist == null ? onRefresh : null;
+                  final body = Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Offstage(
+                          offstage: empty,
+                          child: KeyedSubtree(
+                            key: _contentKey,
+                            child: onRefresh == null
+                                ? content
+                                : RefreshIndicator(
+                                    color: colors.current,
+                                    backgroundColor: colors.normalBg,
+                                    notificationPredicate: (note) =>
+                                        refresh != null &&
+                                        note.metrics.axis == Axis.vertical,
+                                    onRefresh: () =>
+                                        refresh?.call(_sourceId) ??
+                                        Future.value(),
+                                    child: content,
                                   ),
-                                ],
-                            ],
                           ),
                         ),
-                      ),
+                        if (!empty && browsed != null)
+                          LibraryLoading(
+                            library: browsed,
+                            colors: colors,
+                            message: source?.type == null
+                                ? null
+                                : widget.localizations.mlSourceConnecting,
+                          ),
+                        if (_playlistsSection(false) case final section?
+                            when empty)
+                          Positioned.fill(
+                            child: LibraryPlaylistsPane(
+                              state: this,
+                              section: section,
+                            ),
+                          )
+                        else if (empty)
+                          Positioned.fill(
+                            child: EmptyNote(
+                              key: const ValueKey("library-empty-section"),
+                              widget.localizations.mlSectionNoSources,
+                              // Where the tab would list its sources: what
+                              // can be done to have some.
+                              actions: [
+                                for (final action
+                                    in _sections
+                                            .where(
+                                              (s) => s.id == _emptySection,
+                                            )
+                                            .firstOrNull
+                                            ?.actions ??
+                                        const <LibrarySectionAction>[])
+                                  if (action.inPane)
+                                    OutlinedIconButton(
+                                      key: ValueKey("action:${action.label}"),
+                                      wrap: true,
+                                      colors: colors,
+                                      icon: action.icon ?? Icons.add,
+                                      label: action.label,
+                                      onTap: action.enabled
+                                          ? action.onTap
+                                          : null,
+                                    ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                  if (!widget.sourcesOnTop) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [tree, treeDivider, body],
                     );
                   }
-                  final Widget body = (source?.podcast ?? false)
-                      ? PodcastBody(
-                          host: _host,
-                          source: source,
-                          browsed: browsed,
-                          outer: outer,
-                        )
-                      : MusicBody(
-                          host: _host,
-                          source: source,
-                          browsed: browsed,
-                          outer: outer,
-                          compact: compact,
-                        );
-                  if (source?.type == null) return frame(body);
-                  // A server's source with nothing to list yet shows its
-                  // status over the whole pane, not over empty panes.
-                  return frame(
-                    ListenableBuilder(
-                      listenable: browsed,
-                      builder: (context, _) =>
-                          browsed.isEmpty && browsed.scanning
-                          ? const SizedBox.expand()
-                          : body,
-                    ),
+                  // The playlists are a page (or a column) of their own,
+                  // with the tracks of the one picked, so the line of them
+                  // is left out of the tabs.
+                  final listing = _playlistsSection(playlist != null);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SourceTabs(
+                        colors: colors,
+                        localizations: widget.localizations,
+                        sections: _sections,
+                        selectedId: _sourceId,
+                        onSource: _pickSource,
+                        sourceMenu: _sourceMenu,
+                        onEmptySection: (id) =>
+                            setState(() => _emptySection = id),
+                        listed: listing == null
+                            ? const {}
+                            : {playlistsSectionId},
+                      ),
+                      body,
+                    ],
                   );
                 },
               ),
@@ -1163,28 +1121,83 @@ class LibraryViewState extends State<LibraryView> {
       show: widget.onShowChoices,
       child: inner,
     );
-    if (!widget.touch) return view;
-    final media = MediaQuery.of(context);
-    final system = (media.textScaler.scale(11) / 11).clamp(
-      1.0,
-      touchMaxSystemScale,
-    );
-    return MediaQuery(
-      data: media.copyWith(
-        textScaler: TextScaler.linear(touchTextScale * system),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => Touch(
-          short: _short = box.maxHeight < touchShortBelow,
-          compact: widget.sourcesOnTop,
-          selectedCount: _pickedCount,
-          allSelected: _allSelected,
-          selecting: _picks.selecting,
-          onSelecting: _picks.toggleSelecting,
-          onSelectAll: _toggleSelectAll,
-          child: view,
+    final Widget scoped;
+    if (!widget.touch) {
+      scoped = view;
+    } else {
+      final media = MediaQuery.of(context);
+      final system = (media.textScaler.scale(11) / 11).clamp(
+        1.0,
+        touchMaxSystemScale,
+      );
+      scoped = MediaQuery(
+        data: media.copyWith(
+          textScaler: TextScaler.linear(touchTextScale * system),
         ),
+        child: LayoutBuilder(
+          builder: (context, box) => Touch(
+            short: _short = box.maxHeight < touchShortBelow,
+            compact: widget.sourcesOnTop,
+            selectedCount: _pickedCount,
+            allSelected: _allSelected,
+            selecting: _picks.selecting,
+            onSelecting: _picks.toggleSelecting,
+            onSelectAll: _toggleSelectAll,
+            child: view,
+          ),
+        ),
+      );
+    }
+    return RatingScope(
+      notifier: widget.ratings,
+      child: NameDisplayScope(display: _nameDisplay, child: scoped),
+    );
+  }
+}
+
+/// The saved playlists as a list of their own, over [section].
+class LibraryPlaylistsPane extends StatelessWidget {
+  const LibraryPlaylistsPane({
+    super.key,
+    required this.state,
+    required this.section,
+  });
+
+  final LibraryViewState state;
+  final LibrarySourceSection section;
+
+  @override
+  Widget build(BuildContext context) {
+    final widget = state.widget;
+    return PlaylistsPanel(
+      colors: widget.colors,
+      localizations: widget.localizations,
+      section: section,
+      selectedId: state._sourceId,
+      onSource: (id) {
+        state._pickSource(id);
+        state._browsePage.advance();
+      },
+      sourceMenu: state._sourceMenu,
+      naming: state._namingPlaylist && widget.onCreatePlaylist != null,
+      // Not the name of a playlist there already: the two would look alike.
+      defaultName: LibraryViewState._unusedName(
+        widget.localizations.mlPlaylistDefaultName,
+        {for (final source in section.sources) source.label},
       ),
+      onNamed: (name) {
+        state._update(() => state._namingPlaylist = false);
+        unawaited(widget.onCreatePlaylist?.call(name) ?? Future.value());
+      },
+      onNamingCancelled: () =>
+          state._update(() => state._namingPlaylist = false),
+      renamingId: state._renamingPlaylist,
+      onRenamed: (id, name) {
+        state._update(() => state._renamingPlaylist = null);
+        unawaited(widget.onRenamePlaylist?.call(id, name) ?? Future.value());
+      },
+      onRenameCancelled: () =>
+          state._update(() => state._renamingPlaylist = null),
     );
   }
 }

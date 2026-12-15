@@ -4216,6 +4216,34 @@
   "@downloadsQueued": {
     "description": "Downloads screen: status of a download that waits for its turn."
   },
+  "downloadsPaused": "Paused",
+  "@downloadsPaused": {
+    "description": "Downloads screen: status of a download the user paused."
+  },
+  "downloadsPause": "Pause download",
+  "@downloadsPause": {
+    "description": "Tooltip of the button that pauses a download in progress."
+  },
+  "downloadsResume": "Resume download",
+  "@downloadsResume": {
+    "description": "Tooltip of the button that continues a paused download."
+  },
+  "downloadsRemove": "Remove",
+  "@downloadsRemove": {
+    "description": "Button that removes a failed download from the queue."
+  },
+  "downloadsFailedTitle": "Download failed",
+  "@downloadsFailedTitle": {
+    "description": "Title of the dialog that tells a download failed."
+  },
+  "downloadsFailedBody": "{title} could not be downloaded.\n\n{error}\n\nTry again?",
+  "@downloadsFailedBody": {
+    "description": "Body of the dialog that tells a download failed and asks to retry it.",
+    "placeholders": {
+      "title": {"type": "String"},
+      "error": {"type": "String"}
+    }
+  },
   "downloadedBadge": "Available offline",
   "@downloadedBadge": {
     "description": "Tooltip of the badge on an item that has a copy on this device."

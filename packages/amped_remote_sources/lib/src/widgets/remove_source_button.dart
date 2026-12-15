@@ -24,19 +24,12 @@ class _RemoveSourceButtonState extends State<RemoveSourceButton> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    FilledButton remove(VoidCallback onPressed) => FilledButton(
-      style: FilledButton.styleFrom(
-        backgroundColor: scheme.error,
-        foregroundColor: scheme.onError,
-      ),
-      onPressed: onPressed,
-      child: Text(localizations.libraryRemoveSource),
-    );
     if (!_confirming) {
       return Align(
         alignment: Alignment.centerLeft,
-        child: remove(() => setState(() => _confirming = true)),
+        child: _RemoveButton(
+          onPressed: () => setState(() => _confirming = true),
+        ),
       );
     }
     return Row(
@@ -48,8 +41,27 @@ class _RemoveSourceButtonState extends State<RemoveSourceButton> {
           child: Text(localizations.cancel),
         ),
         const SizedBox(width: 4),
-        remove(widget.onRemove),
+        _RemoveButton(onPressed: widget.onRemove),
       ],
+    );
+  }
+}
+
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.error,
+        foregroundColor: scheme.onError,
+      ),
+      onPressed: onPressed,
+      child: Text(AppLocalizations.of(context).libraryRemoveSource),
     );
   }
 }

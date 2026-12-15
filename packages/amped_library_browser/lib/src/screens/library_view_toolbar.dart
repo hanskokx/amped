@@ -403,20 +403,6 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
     final on = widget.on;
     final touch = Touch.of(context);
     const height = barButtonHeight;
-    Widget part(Widget child, VoidCallback onTap, String tip, double width) =>
-        HoverTip(
-          message: tip,
-          colors: colors,
-          child: Tap(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: Center(child: child),
-            ),
-          ),
-        );
     final tint = on ? colors.current : colors.normal;
     return CompositedTransformTarget(
       link: _link,
@@ -467,16 +453,17 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                part(
-                  Icon(
+                _BarPart(
+                  colors: colors,
+                  onTap: widget.onSelect,
+                  tip: widget.label,
+                  width: barButtonWidth,
+                  child: Icon(
                     layoutIcons[MusicLayout.covers],
                     key: const ValueKey("layout-button:covers"),
                     size: barIconSize,
                     color: tint,
                   ),
-                  widget.onSelect,
-                  widget.label,
-                  barButtonWidth,
                 ),
                 SizedBox(
                   height: height,
@@ -485,16 +472,17 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
                     child: const SizedBox(width: 1),
                   ),
                 ),
-                part(
-                  Icon(
+                _BarPart(
+                  colors: colors,
+                  onTap: _toggle,
+                  tip: widget.sizeLabel,
+                  width: barButtonWidth * 0.7,
+                  child: Icon(
                     Icons.arrow_drop_down,
                     key: const ValueKey("cover-size-toggle"),
                     size: barIconSize,
                     color: tint,
                   ),
-                  _toggle,
-                  widget.sizeLabel,
-                  barButtonWidth * 0.7,
                 ),
               ],
             ),
@@ -581,6 +569,21 @@ class LayoutButtons extends StatelessWidget {
     this.onPicked,
   });
 
+  /// These buttons for the View sheet: one labeled row for each layout, and
+  /// [onPicked] called after one was picked.
+  LayoutButtons.forSheet(
+    LayoutButtons buttons,
+    VoidCallback this.onPicked, {
+    super.key,
+  }) : colors = buttons.colors,
+       localizations = buttons.localizations,
+       layout = buttons.layout,
+       onLayout = buttons.onLayout,
+       layouts = buttons.layouts,
+       kind = buttons.kind,
+       coverSize = buttons.coverSize,
+       onCoverSize = buttons.onCoverSize;
+
   final PlEditConfig colors;
   final AppLocalizations localizations;
   final MusicLayout layout;
@@ -599,20 +602,6 @@ class LayoutButtons extends StatelessWidget {
   final double? coverSize;
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
-
-  /// These buttons for the View sheet: one labeled row for each layout, and
-  /// [onPicked] called after one was picked.
-  LayoutButtons forSheet(VoidCallback onPicked) => LayoutButtons(
-    colors: colors,
-    localizations: localizations,
-    layout: layout,
-    onLayout: onLayout,
-    layouts: layouts,
-    kind: kind,
-    coverSize: coverSize,
-    onCoverSize: onCoverSize,
-    onPicked: onPicked,
-  );
 
   /// What a layout is called.
   String labelOf(MusicLayout own) => switch (own) {
@@ -646,44 +635,7 @@ class LayoutButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onPicked != null) return layoutSheetRows(this);
-    Widget button(MusicLayout own, String label) {
-      final on = layout == own;
-      return Semantics(
-        button: true,
-        label: label,
-        child: HoverTip(
-          message: label,
-          colors: colors,
-          child: Tap(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onLayout(own),
-            child: DecoratedBox(
-              key: ValueKey("layout-button:${own.name}"),
-              decoration: BoxDecoration(
-                borderRadius: barRadius,
-                color: on ? colors.selectedBg : colors.normalBg,
-                border: Border.all(
-                  color: colors.normal.withAlpha(on ? 200 : 90),
-                ),
-              ),
-              child: SizedBox(
-                width: barButtonWidth,
-                height: barButtonHeight,
-                child: Center(
-                  child: Icon(
-                    layoutIcons[own],
-                    size: barIconSize,
-                    color: on ? colors.current : colors.normal,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
+    if (onPicked != null) return SheetLayouts(this);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -698,64 +650,112 @@ class LayoutButtons extends StatelessWidget {
             if (layouts.contains(candidate)) candidate,
         ].indexed) ...[
           if (i > 0) const SizedBox(width: 2),
-          switch (own) {
-            MusicLayout.tracks => button(
-              own,
-              switch (kind) {
-                LayoutKind.movies => localizations.mlLayoutMovies,
-                LayoutKind.shows ||
-                LayoutKind.podcasts => localizations.mlLayoutEpisodes,
-                LayoutKind.books => localizations.mlLayoutParts,
-                _ => localizations.mlLayoutTracks,
-              },
-            ),
-            MusicLayout.drill => button(own, localizations.mlLayoutDrill),
-            MusicLayout.browser => button(
-              own,
-              switch (kind) {
-                LayoutKind.books => localizations.mlLayoutBooksList,
-                LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
-                LayoutKind.shows => localizations.mlLayoutShowsList,
-                _ => localizations.mlLayoutBrowser,
-              },
-            ),
-            MusicLayout.split => button(
-              own,
-              switch (kind) {
-                LayoutKind.books => localizations.mlLayoutBooksSplit,
-                LayoutKind.shows => localizations.mlLayoutShowsSplit,
-                LayoutKind.movies => localizations.mlLayoutMovieCategories,
-                _ => localizations.mlLayoutSplit,
-              },
-            ),
-            MusicLayout.covers when onCoverSize != null => CoverSplitButton(
+          if (own == MusicLayout.covers && onCoverSize != null)
+            CoverSplitButton(
               colors: colors,
-              label: switch (kind) {
-                LayoutKind.books => localizations.mlLayoutBookCovers,
-                LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-                LayoutKind.movies => localizations.mlLayoutMovieCovers,
-                LayoutKind.shows => localizations.mlLayoutShowCovers,
-                LayoutKind.music => localizations.mlLayoutCovers,
-              },
+              label: labelOf(own),
               sizeLabel: localizations.mlCoverSize,
               on: layout == own,
               size: coverSize ?? CoverGrid.defaultTileWidth,
               onSelect: () => onLayout(own),
               onSize: onCoverSize!,
+            )
+          else
+            _LayoutButton(
+              colors: colors,
+              own: own,
+              label: labelOf(own),
+              on: layout == own,
+              onTap: () => onLayout(own),
             ),
-            MusicLayout.covers => button(
-              own,
-              switch (kind) {
-                LayoutKind.books => localizations.mlLayoutBookCovers,
-                LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-                LayoutKind.movies => localizations.mlLayoutMovieCovers,
-                LayoutKind.shows => localizations.mlLayoutShowCovers,
-                LayoutKind.music => localizations.mlLayoutCovers,
-              },
-            ),
-          },
         ],
       ],
     );
   }
+}
+
+/// One of the layout buttons.
+class _LayoutButton extends StatelessWidget {
+  const _LayoutButton({
+    required this.colors,
+    required this.own,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+
+  final PlEditConfig colors;
+  final MusicLayout own;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: HoverTip(
+        message: label,
+        colors: colors,
+        child: Tap(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: DecoratedBox(
+            key: ValueKey("layout-button:${own.name}"),
+            decoration: BoxDecoration(
+              borderRadius: barRadius,
+              color: on ? colors.selectedBg : colors.normalBg,
+              border: Border.all(
+                color: colors.normal.withAlpha(on ? 200 : 90),
+              ),
+            ),
+            child: SizedBox(
+              width: barButtonWidth,
+              height: barButtonHeight,
+              child: Center(
+                child: Icon(
+                  layoutIcons[own],
+                  size: barIconSize,
+                  color: on ? colors.current : colors.normal,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A half of the covers button: its icon, and the tip that says what it does.
+class _BarPart extends StatelessWidget {
+  const _BarPart({
+    required this.colors,
+    required this.onTap,
+    required this.tip,
+    required this.width,
+    required this.child,
+  });
+
+  final PlEditConfig colors;
+  final VoidCallback onTap;
+  final String tip;
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => HoverTip(
+    message: tip,
+    colors: colors,
+    child: Tap(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: width,
+        height: barButtonHeight,
+        child: Center(child: child),
+      ),
+    ),
+  );
 }

@@ -46,31 +46,40 @@ class StudioBox extends StatelessWidget {
     );
     return Opacity(
       opacity: state.enabled ? 1 : 0.45,
-      child: state.focused ? _ring(box, radius) : box,
+      child: state.focused ? _FocusRing(radius: radius, child: box) : box,
     );
   }
 }
 
-Widget _ring(Widget child, double radius) => Stack(
-  clipBehavior: Clip.none,
-  children: [
-    child,
-    Positioned(
-      left: -4,
-      top: -4,
-      right: -4,
-      bottom: -4,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: AmpedColors.hot, width: 2),
-            borderRadius: BorderRadius.circular(radius + 4),
+/// [child] with the ring that shows it has the focus.
+class _FocusRing extends StatelessWidget {
+  const _FocusRing({required this.child, required this.radius});
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      child,
+      Positioned(
+        left: -4,
+        top: -4,
+        right: -4,
+        bottom: -4,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: AmpedColors.hot, width: 2),
+              borderRadius: BorderRadius.circular(radius + 4),
+            ),
           ),
         ),
       ),
-    ),
-  ],
-);
+    ],
+  );
+}
 
 /// A button: an icon, then a label.
 class StudioButton extends StatelessWidget {

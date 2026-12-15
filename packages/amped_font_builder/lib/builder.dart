@@ -8,17 +8,21 @@ import "src/manifest.dart";
 export "src/fetch.dart";
 export "src/manifest.dart";
 
-Builder fallbackFonts(BuilderOptions options) => const _FallbackFonts();
+/// The builder; [cache] is where downloads are kept (a test's own folder).
+Builder fallbackFonts(BuilderOptions options, {Directory? cache}) =>
+    _FallbackFonts(cache ?? _defaultCache);
 
 /// Where downloads are kept between builds, so a clean checkout downloads once
 /// and a font is never downloaded twice for the same pin.
-Directory get _cache => Directory(".dart_tool/amped_fallback_fonts");
+Directory get _defaultCache => Directory(".dart_tool/amped_fallback_fonts");
 
 /// Writes `lib/fonts/*` of the fallback fonts package from its manifest,
 /// `lib/fonts.json`: each file as the manifest pins it, checked against its
 /// SHA-256. The files are not committed.
 class _FallbackFonts implements Builder {
-  const _FallbackFonts();
+  const _FallbackFonts(this._cache);
+
+  final Directory _cache;
 
   @override
   Map<String, List<String>> get buildExtensions => {

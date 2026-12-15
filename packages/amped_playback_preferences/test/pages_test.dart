@@ -211,4 +211,34 @@ void main() {
       );
     });
   }
+
+  testWidgets("each page lists itself for the Preferences dialog", (
+    tester,
+  ) async {
+    final settings = _Settings();
+    final audio = AudioPage.spec(settings: settings);
+    final video = VideoPage.spec(settings: settings);
+    expect(audio.page, audioPage);
+    expect(video.page, videoPage);
+    expect(audio.title(l), l.audio);
+    expect(video.title(l), l.video);
+
+    late Widget audioBuilt;
+    late Widget videoBuilt;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) {
+            audioBuilt = audio.builder(context, active: true);
+            videoBuilt = video.builder(context, active: true);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(audioBuilt, isA<AudioPage>());
+    expect(videoBuilt, isA<VideoPage>());
+  });
 }

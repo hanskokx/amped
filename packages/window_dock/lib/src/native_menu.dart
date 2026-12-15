@@ -179,7 +179,7 @@ abstract final class NativeMenu {
   }) {
     final callbacks = <int, VoidCallback>{};
     _lastId = 0;
-    final spec = _encode(items, callbacks);
+    final spec = encode(items, callbacks);
     final int chosen;
     if (Platform.isMacOS) {
       chosen = using((arena) {
@@ -213,7 +213,10 @@ abstract final class NativeMenu {
 
   static int _lastId = 0;
 
-  static List<Map<String, Object?>> _encode(
+  /// The menu as the native side takes it, with the choices' callbacks in
+  /// [callbacks] by the ids it names them with.
+  @visibleForTesting
+  static List<Map<String, Object?>> encode(
     List<NativeMenuItem> items,
     Map<int, VoidCallback> callbacks,
   ) {
@@ -231,7 +234,7 @@ abstract final class NativeMenu {
                 (item.onSelected != null || item.children.isNotEmpty),
             if (item.shortcut != null) "shortcut": item.shortcut,
             if (item.children.isNotEmpty)
-              "items": _encode(item.children, callbacks)
+              "items": encode(item.children, callbacks)
             else
               "id": () {
                 final id = ++_lastId;

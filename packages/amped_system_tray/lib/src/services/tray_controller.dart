@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_tray/amped_tray.dart" show TrayHost;
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:window_dock/window_dock.dart";
@@ -48,11 +49,13 @@ class TrayController extends ChangeNotifier {
     required this.bloc,
     required this._host,
     required this._channel,
+    @visibleForTesting this._trayHost,
   });
 
   final SystemTrayBloc bloc;
   final TrayControllerHost _host;
   final MethodChannel _channel;
+  final TrayHost? _trayHost;
 
   SystemTrayMenu? _menu;
   bool _starting = false;
@@ -90,14 +93,18 @@ class TrayController extends ChangeNotifier {
     try {
       // A Linux desktop may have no tray at all (GNOME without its
       // extension): an icon made there is never seen.
-      final isMissing = Platform.isLinux && !await linuxTrayHostAvailable();
+      // A tray host given by a test stands in for the desktop's.
+      final isMissing =
+          Platform.isLinux &&
+          _trayHost == null &&
+          !await linuxTrayHostAvailable();
       if (isMissing != bloc.state.missing) {
         bloc.add(SystemTrayMissingChanged(missing: isMissing));
         notifyListeners();
       }
       // The mode may have changed while the bus was asked.
       if (isMissing || !mode.usesTray || _menu != null) return;
-      final menu = _menu = SystemTrayMenu();
+      final menu = _menu = SystemTrayMenu(host: _trayHost);
       await menu.initialize(_host.buildMenu(), onActivate: _host.openPopup);
       // The mode may have been turned off while the icon was being made.
       if (!mode.usesTray) {

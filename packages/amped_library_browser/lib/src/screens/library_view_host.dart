@@ -37,7 +37,10 @@ class StateHost implements LayoutHost {
   @override
   List<PlayRow> statRows(PlayList list) => _state._statRows(list);
   @override
-  Widget? get playlistsPanel => _state._playlistsPanel(true);
+  Widget? get playlistsPanel => switch (_state._playlistsSection(true)) {
+    final section? => LibraryPlaylistsPane(state: _state, section: section),
+    null => null,
+  };
   @override
   RemoteSourceType? sourceTypeOf(String location) =>
       _state._sourceTypeOf(location);
@@ -85,16 +88,25 @@ class StateHost implements LayoutHost {
     ValueChanged<LibraryColumn> onSort, {
     bool music = false,
     bool audiobooks = false,
-  }) => _state._sortButton(
-    columns,
-    sorted,
-    ascending,
-    onSort,
-    music: music,
-    audiobooks: audiobooks,
+  }) => TouchButton(
+    key: const ValueKey("library-sort"),
+    colors: _state.widget.colors,
+    label: _state.widget.localizations.sort,
+    onTap: () => _state.widget.onShowChoices?.call(
+      sortChoices(
+        columns,
+        sorted,
+        ascending,
+        onSort,
+        music: music,
+        audiobooks: audiobooks,
+      ),
+    ),
   );
   @override
-  List<Widget> tools(Widget sort) => _state._tools(sort);
+  List<Widget> tools(Widget sort) => [
+    if (_state.widget.onShowChoices != null) sort,
+  ];
 
   @override
   Timer? get cancelPrompt => _state._cancelPrompt;
@@ -126,14 +138,28 @@ class StateHost implements LayoutHost {
     PlEditConfig colors, {
     String id = "covers",
     double tileWidth = CoverGrid.defaultTileWidth,
-  }) => _state._coverGrid(items, colors, id: id, tileWidth: tileWidth);
+  }) => CoverGridPane(
+    host: this,
+    items: items,
+    colors: colors,
+    id: id,
+    tileWidth: tileWidth,
+  );
   @override
   Widget coverColumns(
     List<Widget?> all,
     PlEditConfig colors, {
     List<int>? flex,
     List<String>? labels,
-  }) => _state._coverColumns(all, colors, flex: flex, labels: labels);
+  }) => CoverColumns(
+    all: all,
+    colors: colors,
+    touch: _state.widget.touch,
+    pagesKey: _state._browsePages,
+    pager: _state._browsePage,
+    flex: flex,
+    labels: labels,
+  );
   @override
   Widget? albumGrid(
     PlEditConfig colors, {
@@ -141,7 +167,12 @@ class StateHost implements LayoutHost {
     required bool shows,
     required String id,
     required double size,
-  }) => _state._albumGrid(colors, all: all, shows: shows, id: id, size: size);
+  }) {
+    final tiles = _state._albumTiles(all, shows: shows);
+    if (tiles.length <= 1) return null;
+    return coverGrid(tiles, colors, id: id, tileWidth: size);
+  }
+
   @override
   List<CoverItem> artistTiles(List<TrackTags> all, {required bool shows}) =>
       _state._artistTiles(all, shows: shows);
@@ -170,7 +201,14 @@ class StateHost implements LayoutHost {
     List<Widget> pages,
     List<String> labels, {
     List<String?>? badges,
-  }) => _state._paged(colors, pages, labels, badges: badges);
+  }) => BrowsePages(
+    key: _state._browsePages,
+    pager: _state._browsePage,
+    colors: colors,
+    pages: pages,
+    labels: labels,
+    badges: badges,
+  );
 
   @override
   String pickedOr(Set<String> picked, String all) =>

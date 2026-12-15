@@ -98,13 +98,6 @@ class ViewSpec {
       useSafeArea: true,
       builder: (sheet) {
         void close() => Navigator.of(sheet).pop();
-        Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
-        );
         // Looks as the app's other sheets do: the rounded sheet, the handle
         // that closes it, a bold title, and rows as a menu's.
         final content = Theme(
@@ -146,8 +139,8 @@ class ViewSpec {
                       ),
                     ),
                     if (layouts case final layouts?) ...[
-                      heading(l.mlTouchViewLayout),
-                      layouts.forSheet(close),
+                      _SheetHeading(l.mlTouchViewLayout),
+                      LayoutButtons.forSheet(layouts, close),
                     ],
                     if (sortChoices.isNotEmpty) ...[
                       SortRows(
@@ -160,7 +153,7 @@ class ViewSpec {
                       ),
                     ],
                     if (filters != null || toggles.isNotEmpty)
-                      heading(l.mlTouchViewFilters),
+                      _SheetHeading(l.mlTouchViewFilters),
                     for (final toggle in toggles)
                       SheetSwitch(
                         key: ValueKey("view-toggle:${toggle.label}"),
@@ -355,8 +348,6 @@ class SheetRow extends StatelessWidget {
 }
 
 /// The layouts as rows with their names, for the View sheet.
-Widget layoutSheetRows(LayoutButtons buttons) => SheetLayouts(buttons);
-
 class SheetLayouts extends StatefulWidget {
   const SheetLayouts(this.buttons, {super.key});
 
@@ -443,12 +434,21 @@ const layoutIcons = {
 };
 
 /// The arrow of a column sorted ascending or descending.
-Widget sortArrow(bool ascending, Color color, {double size = 11}) => Icon(
-  ascending ? Icons.arrow_upward : Icons.arrow_downward,
-  key: ValueKey(ascending ? "sort-arrow:up" : "sort-arrow:down"),
-  size: size,
-  color: color,
-);
+class SortArrow extends StatelessWidget {
+  const SortArrow(this.ascending, this.color, {super.key, this.size = 11});
+
+  final bool ascending;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    ascending ? Icons.arrow_upward : Icons.arrow_downward,
+    key: ValueKey(ascending ? "sort-arrow:up" : "sort-arrow:down"),
+    size: size,
+    color: color,
+  );
+}
 
 /// The View button, beside the search field.
 class ViewButton extends StatelessWidget {
@@ -794,9 +794,9 @@ class CompactTrackRow extends StatelessWidget {
                               ),
                             ),
                             // Right above the length on the line below.
-                            if (OfflineCopies.has(context, track.path)) ...[
+                            if (OfflineBadge.shownFor(context, track.path)) ...[
                               const SizedBox(width: 8),
-                              OfflineBadge(color: color),
+                              OfflineBadge(location: track.path, color: color),
                             ],
                             if (subtitle.rating.isNotEmpty) ...[
                               const SizedBox(width: 8),
@@ -861,9 +861,6 @@ class CompactTrackRow extends StatelessWidget {
 /// The strip under the library on a phone: how many are listed or selected,
 /// and 48 point buttons. While selecting, the first button is Done and there
 /// is one that selects all.
-Widget compactStatusRow(StatusRow row, Touch touch) =>
-    CompactStatusRow(row: row, touch: touch);
-
 class CompactStatusRow extends StatelessWidget {
   const CompactStatusRow({super.key, required this.row, required this.touch});
 
@@ -892,7 +889,7 @@ class CompactStatusRow extends StatelessWidget {
       colors: colors,
       status: status,
       short: touch.short,
-      buttons: statusButtons(row, touch),
+      strip: StatusButtons(row: row, touch: touch),
     );
   }
 }
@@ -967,48 +964,87 @@ class DetailsBar extends StatelessWidget {
 
   Future<void> _show(BuildContext context) {
     final touch = Touch.maybeOf(context);
-    final colors = panel.colors;
-    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+    // The app's own look, as its other sheets have: the library's skin colors
+    // theme only the library, not what opens above it.
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final appTheme = Theme.of(root);
+    final scheme = appTheme.colorScheme;
+    final colors = panel.colors.copyWith(
+      normal: scheme.onSurface,
+      current: scheme.onSurface,
+      normalBg: scheme.surfaceContainerLow,
+      selectedBg: scheme.primary,
+      fontName: "",
+    );
     return showModalBottomSheet<void>(
-      context: context,
+      context: root,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: colors.normalBg,
-      shape: Border(top: BorderSide(color: colors.normal, width: 2)),
       builder: (sheet) {
         // As tall as what it shows, up to most of the screen.
         final height = MediaQuery.sizeOf(sheet).height * 0.8;
-        Widget panelOf(Details details) => DetailsPanel(
-          key: ValueKey(details.cover?.key),
-          inSheet: true,
-          details: details,
-          colors: colors,
-          label: panel.label,
-          maxHeight: min(160, height / 3),
-          totalMax: height,
-          collapsed: false,
-          onToggle: () => Navigator.of(sheet).pop(),
-          extra: max(0, height - min(160, height / 3) - 56),
-          onGrow: (_, _) {},
-          onOpenArtwork: panel.onOpenArtwork,
-          onSeek: panel.onSeek,
-        );
         final pages = panel.pages;
-        final body = pages.length < 2
-            ? panelOf(panel.details)
+        final single = pages.length < 2;
+        final panels = [
+          for (final details in single ? [panel.details] : pages)
+            DetailsPanel(
+              key: ValueKey(details.cover?.key),
+              inSheet: true,
+              details: details,
+              colors: colors,
+              label: panel.label,
+              maxHeight: min(160, height / 3),
+              totalMax: height,
+              collapsed: false,
+              onToggle: () => Navigator.of(sheet).pop(),
+              extra: max(0, height - min(160, height / 3) - 56),
+              onGrow: (_, _) {},
+              onOpenArtwork: panel.onOpenArtwork,
+              onSeek: panel.onSeek,
+            ),
+        ];
+        final body = single
+            ? panels.first
             : _DetailsPages(
                 colors: colors,
                 initial: panel.page.clamp(0, pages.length - 1),
-                pages: [for (final details in pages) panelOf(details)],
-                height: height,
+                pages: panels,
+                height: height - 32,
               );
-        final content = Material(
-          color: colors.normalBg,
-          textStyle: TextStyle(color: colors.normal, fontFamily: font),
-          child: SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: height),
-              child: body,
+        final content = Theme(
+          data: appTheme,
+          child: Material(
+            type: MaterialType.transparency,
+            textStyle: appTheme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+            ),
+            child: SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      key: const ValueKey("details-drag-handle"),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(sheet).pop(),
+                      child: SizedBox(
+                        height: 32,
+                        child: Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.onSurfaceVariant.withAlpha(128),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: const SizedBox(width: 36, height: 4),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(child: body),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -1029,11 +1065,31 @@ class DetailsBar extends StatelessWidget {
 }
 
 /// The body of the Details sheet.
-extension DetailsSheetBody on DetailsPanelState {
-  Widget sheetBody() {
-    final colors = widget.colors;
-    final details = widget.details;
-    final image = coverImage;
+class DetailsSheetBody extends StatelessWidget {
+  const DetailsSheetBody({
+    super.key,
+    required this.panel,
+    required this.image,
+    required this.coverFailed,
+    required this.onCoverFailed,
+  });
+
+  /// The panel the sheet shows.
+  final DetailsPanel panel;
+
+  /// The cover, once loaded.
+  final ImageProvider? image;
+
+  /// Whether the cover failed to draw.
+  final bool coverFailed;
+
+  final VoidCallback onCoverFailed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = panel.colors;
+    final details = panel.details;
+    final image = this.image;
     final cover = image != null && !coverFailed;
     TextStyle style({bool bold = false, double size = 14}) => TextStyle(
       color: colors.normal,
@@ -1057,7 +1113,7 @@ extension DetailsSheetBody on DetailsPanelState {
         final movement = event.position - start;
         if (movement.dy > 24 && movement.dy > movement.dx.abs()) {
           dismissed = true;
-          widget.onToggle();
+          panel.onToggle();
         }
       },
       onPointerUp: (_) {
@@ -1071,10 +1127,10 @@ extension DetailsSheetBody on DetailsPanelState {
       child: GestureDetector(
         key: const ValueKey("library-details-heading"),
         behavior: HitTestBehavior.opaque,
-        onTap: widget.onToggle,
+        onTap: panel.onToggle,
         child: Semantics(
           button: true,
-          label: widget.label,
+          label: panel.label,
           child: SizedBox(
             height: compactTarget,
             child: Row(
@@ -1128,15 +1184,15 @@ extension DetailsSheetBody on DetailsPanelState {
                 ),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: widget.onOpenArtwork == null
+                  onTap: panel.onOpenArtwork == null
                       ? null
-                      : () => widget.onOpenArtwork!(image),
+                      : () => panel.onOpenArtwork!(image),
                   child: Image(
                     image: image,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) {
                       WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => markCoverFailed(),
+                        (_) => onCoverFailed(),
                       );
                       return const SizedBox.shrink();
                     },
@@ -1153,7 +1209,7 @@ extension DetailsSheetBody on DetailsPanelState {
               linkColor: libraryLinkColor(colors),
               selectionColor: colors.selectedBg.withAlpha(160),
               length: details.length,
-              onSeek: widget.onSeek,
+              onSeek: panel.onSeek,
             ),
           ],
         ],
@@ -1270,8 +1326,10 @@ class BrowsePagesState extends State<BrowsePages>
           builder: (context, _) => Row(
             children: [
               for (final (i, label) in widget.labels.indexed)
-                _tab(
-                  key: i == widget.pages.length - 1
+                _PageTab(
+                  colors: widget.colors,
+                  onTap: () => _settle(i),
+                  tabKey: i == widget.pages.length - 1
                       ? "library-page-tracks"
                       : i == 0
                       ? "library-page-browse"
@@ -1279,7 +1337,6 @@ class BrowsePagesState extends State<BrowsePages>
                   text: label,
                   badge: widget.badges?.elementAtOrNull(i),
                   on: _shown == i,
-                  index: i,
                 ),
             ],
           ),
@@ -1325,91 +1382,6 @@ class BrowsePagesState extends State<BrowsePages>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _tab({
-    required String key,
-    required String text,
-    required bool on,
-    required int index,
-    String? badge,
-  }) {
-    final colors = widget.colors;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: on,
-        child: GestureDetector(
-          key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _settle(index),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: on ? colors.normal : colors.normal.withAlpha(60),
-                  width: on ? 2 : 1,
-                ),
-              ),
-            ),
-            child: SizedBox(
-              height: compactTarget,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          text,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: on
-                                ? colors.normal
-                                : colors.normal.withAlpha(160),
-                            fontWeight: on
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                      if (badge != null)
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: colors.normal.withAlpha(on ? 200 : 110),
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 1,
-                            ),
-                            child: Text(
-                              badge,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: on
-                                    ? colors.normal
-                                    : colors.normal.withAlpha(160),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1494,6 +1466,121 @@ class _DetailsPagesState extends State<_DetailsPages> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A heading in the View sheet.
+class _SheetHeading extends StatelessWidget {
+  const _SheetHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+    ),
+  );
+}
+
+/// A tab over the pages of the Details sheet.
+class _PageTab extends StatelessWidget {
+  const _PageTab({
+    required this.colors,
+    required this.tabKey,
+    required this.text,
+    required this.on,
+    required this.onTap,
+    this.badge,
+  });
+
+  final PlEditConfig colors;
+  final String tabKey;
+  final String text;
+  final bool on;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = this.badge;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          key: ValueKey(tabKey),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: on ? colors.normal : colors.normal.withAlpha(60),
+                  width: on ? 2 : 1,
+                ),
+              ),
+            ),
+            child: SizedBox(
+              height: compactTarget,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: on
+                                ? colors.normal
+                                : colors.normal.withAlpha(160),
+                            fontWeight: on
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (badge != null)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: colors.normal.withAlpha(on ? 200 : 110),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1,
+                            ),
+                            child: Text(
+                              badge,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: on
+                                    ? colors.normal
+                                    : colors.normal.withAlpha(160),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

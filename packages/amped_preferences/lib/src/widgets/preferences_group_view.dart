@@ -32,15 +32,23 @@ class PreferencesGroupView extends StatelessWidget {
           children: [
             for (var i = 0; i < items.length; i++) ...[
               if (dividerBefore(items, i)) const Divider(height: 1),
-              _item(items[i]),
+              _ItemRow(items[i]),
             ],
           ],
         ),
       ),
     );
   }
+}
 
-  static Widget _item(PreferenceItem item) => switch (item) {
+/// One [PreferenceItem], as the row its kind has.
+class _ItemRow extends StatelessWidget {
+  const _ItemRow(this.item);
+
+  final PreferenceItem item;
+
+  @override
+  Widget build(BuildContext context) => switch (item) {
     final PreferenceToggle item => _ToggleRow(item),
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),

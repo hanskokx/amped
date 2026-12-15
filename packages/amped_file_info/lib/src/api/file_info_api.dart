@@ -9,13 +9,12 @@ typedef TagReader = Future<FileTags> Function(String path);
 
 /// Saves the changed fields of a file and, when given, replaces its
 /// embedded pictures.
-typedef FileInfoSaver =
-    Future<void> Function(
-      String path,
-      Map<TagField, String> changes, {
-      List<EmbeddedPicture>? pictures,
-      Id3Edit? id3,
-    });
+typedef FileInfoSaver = Future<void> Function(
+  String path,
+  Map<TagField, String> changes, {
+  List<EmbeddedPicture>? pictures,
+  Id3Edit? id3,
+});
 
 /// Reads the pictures embedded in a file.
 typedef PictureReader = Future<FilePictures> Function(String path);
@@ -27,11 +26,10 @@ typedef ImageOpener = Future<Uint8List?> Function();
 typedef ImageExporter = Future<void> Function(EmbeddedPicture picture);
 
 /// Finds the cover of an album online.
-typedef CoverDownloader =
-    Future<Uint8List?> Function({
-      required String artist,
-      required String album,
-    });
+typedef CoverDownloader = Future<Uint8List?> Function({
+  required String artist,
+  required String album,
+});
 
 /// What File Info asks of the world: the files, the web and the user's
 /// pickers. Every call returns a `Result`, so the screen never catches an

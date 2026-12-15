@@ -16,6 +16,8 @@ dependencies:
     path: ../amped_classic_skin
   amped_core:
     path: ../amped_core
+  amped_downloads:
+    path: ../amped_downloads
   amped_l10n:
     path: ../amped_l10n
   amped_library:

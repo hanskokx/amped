@@ -3678,6 +3678,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadsQueued => 'Waiting';
 
   @override
+  String get downloadsPaused => 'Paused';
+
+  @override
+  String get downloadsPause => 'Pause download';
+
+  @override
+  String get downloadsResume => 'Resume download';
+
+  @override
+  String get downloadsRemove => 'Remove';
+
+  @override
+  String get downloadsFailedTitle => 'Download failed';
+
+  @override
+  String downloadsFailedBody(String title, String error) {
+    return '$title could not be downloaded.\n\n$error\n\nTry again?';
+  }
+
+  @override
   String get downloadedBadge => 'Available offline';
 
   @override
