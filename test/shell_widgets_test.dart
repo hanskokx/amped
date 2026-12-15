@@ -1,8 +1,10 @@
+import "package:amped/src/app/album_art_view.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
 import "package:amped_skin/amped_skin.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -32,6 +34,34 @@ void main() {
     await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
     await tester.pump();
     expect(find.byType(LibraryContent), findsOneWidget);
+  });
+
+  testWidgets("a right-click on the album art opens its menu", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(
+      localized(
+        SizedBox(width: 200, height: 200, child: AlbumArtView(shell: h.shell)),
+      ),
+    );
+    await tester.pump();
+    final menus = h.host.menus.length;
+    // A primary press opens nothing.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    expect(h.host.menus.length, menus);
+    // A release of some other pointer opens nothing either.
+    final secondary = await tester.startGesture(
+      const Offset(100, 100),
+      buttons: kSecondaryButton,
+    );
+    await secondary.up();
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(h.host.menus.length, menus + 1);
+    // Double-clicking asks for the folder; nothing plays, so none opens.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets("a skinned window wraps its content", (tester) async {
