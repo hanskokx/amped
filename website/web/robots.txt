@@ -1,0 +1,8 @@
+# Crawlers are welcome on the public pages: the home page, the legal pages
+# and the visualizer studio. release.json is a data file the Amped app polls
+# for updates rather than a page, so keep it out of the index.
+
+User-agent: *
+Disallow: /release.json
+
+Sitemap: https://www.amped-player.com/sitemap.xml
