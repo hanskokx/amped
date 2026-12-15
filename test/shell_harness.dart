@@ -70,6 +70,14 @@ class ShellHarness {
   Future<void> stop() async {
     shell.dispose();
     await injector.reset();
-    dir.deleteSync(recursive: true);
+    // A background write (tags, covers) can land while it is deleted.
+    for (var attempt = 0; attempt < 5; attempt++) {
+      try {
+        dir.deleteSync(recursive: true);
+        break;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   }
 }
