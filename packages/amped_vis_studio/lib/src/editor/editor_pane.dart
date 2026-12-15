@@ -189,7 +189,11 @@ class _FileBarState extends State<_FileBar> {
                                     constraints: const BoxConstraints(
                                       minWidth: 60,
                                     ),
-                                    child: _nameField(),
+                                    child: _NameField(
+                                      controller: _field,
+                                      focusNode: _focus,
+                                      onSubmitted: () => _finish(keep: true),
+                                    ),
                                   ),
                                 )
                               : Pressable(
@@ -281,8 +285,22 @@ class _FileBarState extends State<_FileBar> {
       ),
     );
   }
+}
 
-  Widget _nameField() {
+/// The field the file's name is typed in.
+class _NameField extends StatelessWidget {
+  const _NameField({
+    required this.controller,
+    required this.focusNode,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -291,8 +309,8 @@ class _FileBarState extends State<_FileBar> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: EditableText(
-        controller: _field,
-        focusNode: _focus,
+        controller: controller,
+        focusNode: focusNode,
         style: AmpedText.rem(0.95),
         cursorColor: AmpedColors.text,
         backgroundCursorColor: AmpedColors.muted,
@@ -301,7 +319,7 @@ class _FileBarState extends State<_FileBar> {
         inputFormatters: [LengthLimitingTextInputFormatter(60)],
         autocorrect: false,
         enableSuggestions: false,
-        onSubmitted: (_) => _finish(keep: true),
+        onSubmitted: (_) => onSubmitted(),
       ),
     );
   }

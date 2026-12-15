@@ -103,6 +103,14 @@ class _DownloadsPageState extends State<DownloadsPage> {
     });
   }
 
+  void _longPress(String location) {
+    if (_picked == null) {
+      setState(() => _picked = {location});
+    } else {
+      _toggle(location);
+    }
+  }
+
   Future<void> _deletePicked() async {
     final picked = _picked;
     if (picked == null) return;
@@ -166,16 +174,26 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     padding: const EdgeInsets.only(bottom: 88),
                     children: [
                       if (podcasts.isNotEmpty)
-                        ..._section(
-                          localizations.downloadsSectionPodcasts,
-                          podcasts,
-                          localizations,
+                        _DownloadSection(
+                          title: localizations.downloadsSectionPodcasts,
+                          records: podcasts,
+                          downloads: widget.downloads,
+                          artwork: widget.artwork,
+                          listened: widget.listened,
+                          picked: picked,
+                          onToggle: _toggle,
+                          onLongPress: _longPress,
                         ),
                       if (music.isNotEmpty)
-                        ..._section(
-                          localizations.downloadsSectionMusic,
-                          music,
-                          localizations,
+                        _DownloadSection(
+                          title: localizations.downloadsSectionMusic,
+                          records: music,
+                          downloads: widget.downloads,
+                          artwork: widget.artwork,
+                          listened: widget.listened,
+                          picked: picked,
+                          onToggle: _toggle,
+                          onLongPress: _longPress,
                         ),
                     ],
                   ),
@@ -205,12 +223,34 @@ class _DownloadsPageState extends State<DownloadsPage> {
       },
     );
   }
+}
 
-  List<Widget> _section(
-    String title,
-    List<DownloadRecord> records,
-    AppLocalizations localizations,
-  ) {
+/// A section of the list: its heading, then its downloads, in groups when
+/// there are many.
+class _DownloadSection extends StatelessWidget {
+  const _DownloadSection({
+    required this.title,
+    required this.records,
+    required this.downloads,
+    required this.artwork,
+    required this.listened,
+    required this.picked,
+    required this.onToggle,
+    required this.onLongPress,
+  });
+
+  final String title;
+  final List<DownloadRecord> records;
+  final DownloadService downloads;
+  final Future<Uint8List?> Function(String location)? artwork;
+  final double? Function(String location)? listened;
+  final Set<String>? picked;
+  final ValueChanged<String> onToggle;
+  final ValueChanged<String> onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final bytes = records.fold<int>(0, (sum, record) => sum + record.bytes);
     final grouped = records.length > groupingThreshold;
@@ -220,57 +260,53 @@ class _DownloadsPageState extends State<DownloadsPage> {
         (groups[record.groupName ?? record.group] ??= []).add(record);
       }
     }
-    return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
-            Text(
-              localizations.downloadsSectionSummary(
-                records.length,
-                formatBytes(bytes),
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
+    final tiles = {
+      for (final record in records)
+        record: _DownloadTile(
+          key: ValueKey(record.location),
+          record: record,
+          downloads: downloads,
+          artwork: artwork,
+          listened: listened?.call(record.location),
+          selecting: picked != null,
+          selected: picked?.contains(record.location) ?? false,
+          onTap: () => onToggle(record.location),
+          onLongPress: () => onLongPress(record.location),
         ),
-      ),
-      if (!grouped)
-        for (final record in records) _tile(record)
-      else
-        for (final entry in groups.entries)
-          _Group(
-            name: entry.key,
-            summary: localizations.downloadsSectionSummary(
-              entry.value.length,
-              formatBytes(
-                entry.value.fold<int>(0, (sum, record) => sum + record.bytes),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+              Text(
+                localizations.downloadsSectionSummary(
+                  records.length,
+                  formatBytes(bytes),
+                ),
+                style: theme.textTheme.bodySmall,
               ),
-            ),
-            children: [for (final record in entry.value) _tile(record)],
+            ],
           ),
-    ];
-  }
-
-  Widget _tile(DownloadRecord record) {
-    final picked = _picked;
-    return _DownloadTile(
-      key: ValueKey(record.location),
-      record: record,
-      downloads: widget.downloads,
-      artwork: widget.artwork,
-      listened: widget.listened?.call(record.location),
-      selecting: picked != null,
-      selected: picked?.contains(record.location) ?? false,
-      onTap: () => _toggle(record.location),
-      onLongPress: () {
-        if (_picked == null) {
-          setState(() => _picked = {record.location});
-        } else {
-          _toggle(record.location);
-        }
-      },
+        ),
+        if (!grouped)
+          ...tiles.values
+        else
+          for (final entry in groups.entries)
+            _Group(
+              name: entry.key,
+              summary: localizations.downloadsSectionSummary(
+                entry.value.length,
+                formatBytes(
+                  entry.value.fold<int>(0, (sum, record) => sum + record.bytes),
+                ),
+              ),
+              children: [for (final record in entry.value) tiles[record]!],
+            ),
+      ],
     );
   }
 }
@@ -523,6 +559,22 @@ class _DownloadTile extends StatelessWidget {
   }
 }
 
+/// The icon of a download's state.
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon(this.record);
+
+  final DownloadRecord record;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    record.status == DownloadStatus.failed
+        ? Icons.error_outline
+        : record.isDone
+        ? (record.podcast ? Icons.podcasts : Icons.music_note)
+        : Icons.downloading,
+  );
+}
+
 /// The cover of a download, or an icon for its state while there is none.
 class _Cover extends StatelessWidget {
   const _Cover({required this.record, required this.artwork});
@@ -533,13 +585,6 @@ class _Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget icon() => Icon(
-      record.status == DownloadStatus.failed
-          ? Icons.error_outline
-          : record.isDone
-          ? (record.podcast ? Icons.podcasts : Icons.music_note)
-          : Icons.downloading,
-    );
     final cover = artwork;
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
@@ -548,18 +593,18 @@ class _Cover extends StatelessWidget {
         child: ColoredBox(
           color: scheme.surfaceContainerHighest,
           child: cover == null
-              ? icon()
+              ? _StatusIcon(record)
               : FutureBuilder<Uint8List?>(
                   future: cover(record.location),
                   builder: (context, snapshot) {
                     final bytes = snapshot.data;
                     return bytes == null
-                        ? icon()
+                        ? _StatusIcon(record)
                         : Image.memory(
                             bytes,
                             fit: BoxFit.cover,
                             gaplessPlayback: true,
-                            errorBuilder: (_, _, _) => icon(),
+                            errorBuilder: (_, _, _) => _StatusIcon(record),
                           );
                   },
                 ),

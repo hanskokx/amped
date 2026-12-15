@@ -36,11 +36,11 @@ class DialogWindowContent extends StatelessWidget {
         shell,
         ?shell.skin.wasabi?.colorThemes,
       ]),
-      builder: (context, _) => _app(
-        localizations,
-        skinThemeOf(shell),
-        body,
+      builder: (context, _) => _DialogApp(
+        localizations: localizations,
+        theme: skinThemeOf(shell),
         skinned: spec.skinned,
+        body: body,
       ),
     );
   }
@@ -62,25 +62,35 @@ class DialogWindowContent extends StatelessWidget {
           : null,
     );
   }
+}
 
-  Widget _app(
-    AppLocalizations localizations,
-    ThemeData theme,
-    Widget body, {
-    required bool skinned,
-  }) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      locale: Locale(localizations.localeName),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: theme,
-      home: Scaffold(
-        backgroundColor: skinned ? const Color(0x00000000) : null,
-        body: body,
-      ),
-    );
-  }
+/// A dialog's [body] as an app of its own: the dialog window has no app above
+/// it.
+class _DialogApp extends StatelessWidget {
+  const _DialogApp({
+    required this.localizations,
+    required this.theme,
+    required this.skinned,
+    required this.body,
+  });
+
+  final AppLocalizations localizations;
+  final ThemeData theme;
+  final bool skinned;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: Locale(localizations.localeName),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    theme: theme,
+    home: Scaffold(
+      backgroundColor: skinned ? const Color(0x00000000) : null,
+      body: body,
+    ),
+  );
 }
 
 /// The title of a skinned dialog, given the width of its frame.
@@ -128,56 +138,79 @@ class SkinnedDialog extends StatelessWidget {
 }
 
 /// The Presets window, or the one that picks the preset to load at start.
-Widget presetsDialog(AmpedShell shell, AmpedDialog dialog) => SkinnedDialog(
-  shell: shell,
-  dialog: dialog,
-  title: (shell, text, _) => shell.presetsAutoLoad
-      ? text.ampedAutoLoadPresetsTitle
-      : text.ampedPresetsTitle,
-  child: (shell, skin, close) => PresetsWindow(
-    key: ValueKey(shell.presetsAutoLoad),
-    mode: shell.presetsMode,
-    skin: skin,
-    autoLoad: shell.presetsAutoLoad,
-    player: shell.player,
-    onClose: close,
-  ),
-);
+class PresetsDialog extends StatelessWidget {
+  const PresetsDialog(this.shell, this.dialog, {super.key});
+
+  final AmpedShell shell;
+  final AmpedDialog dialog;
+
+  @override
+  Widget build(BuildContext context) => SkinnedDialog(
+    shell: shell,
+    dialog: dialog,
+    title: (shell, text, _) => shell.presetsAutoLoad
+        ? text.ampedAutoLoadPresetsTitle
+        : text.ampedPresetsTitle,
+    child: (shell, skin, close) => PresetsWindow(
+      key: ValueKey(shell.presetsAutoLoad),
+      mode: shell.presetsMode,
+      skin: skin,
+      autoLoad: shell.presetsAutoLoad,
+      player: shell.player,
+      onClose: close,
+    ),
+  );
+}
 
 /// Jump to file (J): searches the playlist.
-Widget searchPlaylistDialog(AmpedShell shell, AmpedDialog dialog) =>
-    SkinnedDialog(
-      shell: shell,
-      dialog: dialog,
-      title: (_, text, _) => text.jumpToFileTitle,
-      child: (shell, skin, close) => PlaylistSearchPage(
-        playlist: shell.player.playlist,
-        skin: skin,
-        onPlay: (index) => unawaited(shell.player.playIndex(index)),
-        onClose: close,
-      ),
-    );
+class SearchPlaylistDialog extends StatelessWidget {
+  const SearchPlaylistDialog(this.shell, this.dialog, {super.key});
+
+  final AmpedShell shell;
+  final AmpedDialog dialog;
+
+  @override
+  Widget build(BuildContext context) => SkinnedDialog(
+    shell: shell,
+    dialog: dialog,
+    title: (_, text, _) => text.jumpToFileTitle,
+    child: (shell, skin, close) => PlaylistSearchPage(
+      playlist: shell.player.playlist,
+      skin: skin,
+      onPlay: (index) => unawaited(shell.player.playIndex(index)),
+      onClose: close,
+    ),
+  );
+}
 
 /// A picture from the Media Library.
-Widget artworkDialog(AmpedShell shell, AmpedDialog dialog) => SkinnedDialog(
-  shell: shell,
-  dialog: dialog,
-  title: (shell, text, width) => DialogManager.fitTitle(
-    shell.requests.artwork?.title ?? text.artworkTitle,
-    width,
-  ),
-  // Pressing the picture drags the window, as in the Album Art window.
-  child: (shell, skin, close) => SkinDragTarget(
-    cursor: skin.cursor(SkinCursor.titleBar),
-    onStart: (_) => shell.dialogManager.startDrag(dialog),
-    onUpdate: (_) => shell.dialogManager.updateDrag(dialog),
-    child: ArtworkPage(
-      image: shell.requests.artwork?.image,
-      // WADLG_ITEMBG, like the Album Art window.
-      background: skin.pledit.normalBg,
+class ArtworkDialog extends StatelessWidget {
+  const ArtworkDialog(this.shell, this.dialog, {super.key});
+
+  final AmpedShell shell;
+  final AmpedDialog dialog;
+
+  @override
+  Widget build(BuildContext context) => SkinnedDialog(
+    shell: shell,
+    dialog: dialog,
+    title: (shell, text, width) => DialogManager.fitTitle(
+      shell.requests.artwork?.title ?? text.artworkTitle,
+      width,
     ),
-  ),
-);
+    // Pressing the picture drags the window, as in the Album Art window.
+    child: (shell, skin, close) => SkinDragTarget(
+      cursor: skin.cursor(SkinCursor.titleBar),
+      onStart: (_) => shell.dialogManager.startDrag(dialog),
+      onUpdate: (_) => shell.dialogManager.updateDrag(dialog),
+      child: ArtworkPage(
+        image: shell.requests.artwork?.image,
+        // WADLG_ITEMBG, like the Album Art window.
+        background: skin.pledit.normalBg,
+      ),
+    ),
+  );
+}
 
 class _SkinnedDialogFrame extends StatelessWidget {
   const _SkinnedDialogFrame({

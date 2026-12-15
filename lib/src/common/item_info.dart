@@ -101,16 +101,6 @@ class _ItemInfoListState extends State<ItemInfoList> {
     super.dispose();
   }
 
-  Widget _card(ItemInfo item) => SingleChildScrollView(
-    padding: const EdgeInsets.all(16),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: _ItemInfoCard(item: item),
-      ),
-    ),
-  );
-
   void _go(int page) => unawaited(
     _pages.animateToPage(
       page,
@@ -122,7 +112,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
   @override
   Widget build(BuildContext context) {
     final items = widget.items;
-    if (items.length == 1) return _card(items.single);
+    if (items.length == 1) return _ItemCard(items.single);
     final text = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
@@ -132,7 +122,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
             key: const ValueKey("item-info-pages"),
             controller: _pages,
             onPageChanged: (page) => setState(() => _page = page),
-            children: [for (final item in items) _card(item)],
+            children: [for (final item in items) _ItemCard(item)],
           ),
         ),
         Padding(
@@ -301,4 +291,22 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One item's info card, scrolling and centered.
+class _ItemCard extends StatelessWidget {
+  const _ItemCard(this.item);
+
+  final ItemInfo item;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: _ItemInfoCard(item: item),
+      ),
+    ),
+  );
 }

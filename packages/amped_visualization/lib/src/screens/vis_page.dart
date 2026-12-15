@@ -163,6 +163,14 @@ class _VisPageState extends State<VisPage> {
     if (mounted && copy != null) setState(() => _picked = copy.id);
   }
 
+  void _pick(PresetVisPlugin plugin) => setState(() {
+    // Picking the one that is shown goes back to following it.
+    final unchanged = _configOf(_draftOf(plugin)) == _configOf(plugin);
+    _picked = identical(plugin, widget.vis.plugin) && unchanged
+        ? null
+        : plugin.id;
+  });
+
   Future<void> _import() async {
     await widget.onImport();
     // What was added is the one shown now.
@@ -181,6 +189,7 @@ class _VisPageState extends State<VisPage> {
         final selected =
             vis.plugins.where((p) => p.id == _picked).firstOrNull ?? active;
         final draft = selected == null ? null : _draftOf(selected);
+        _reveal(selected);
         // Whether Apply would change anything.
         final pending =
             selected != null &&
@@ -213,13 +222,44 @@ class _VisPageState extends State<VisPage> {
                     children: [
                       SizedBox(
                         width: 250,
-                        child: _list(context, selected, active),
+                        child: _PresetList(
+                          plugins: vis.listedPlugins,
+                          selected: selected,
+                          active: active,
+                          collapsed: _collapsed,
+                          tileKeys: _tileKeys,
+                          onToggle: (own) => setState(() {
+                            if (!_collapsed.remove(own)) _collapsed.add(own);
+                          }),
+                          onPick: _pick,
+                          onEdit: widget.onOpenStudio,
+                          onRemove: (plugin) =>
+                              unawaited(_confirmRemoval(context, plugin)),
+                        ),
                       ),
                       const VerticalDivider(width: 1),
                       Expanded(
                         child: selected == null
                             ? const SizedBox.shrink()
-                            : _details(context, selected, draft!),
+                            : _PresetDetails(
+                                plugin: selected,
+                                draft: draft!,
+                                preview: _preview,
+                                active: widget.active,
+                                onCopy: _copy,
+                                onExport: widget.onExport,
+                                onRemove: (plugin) => unawaited(
+                                  _confirmRemoval(context, plugin),
+                                ),
+                                onChanged: _changed,
+                                onReset: (plugin) {
+                                  // With nothing to load, settings are at
+                                  // defaults.
+                                  draft.loadConfig(const <String, Object?>{});
+                                  _changed(plugin);
+                                  setState(() {});
+                                },
+                              ),
                       ),
                     ],
                   ),
@@ -260,110 +300,6 @@ class _VisPageState extends State<VisPage> {
     );
   }
 
-  /// The presets that come with the app, then the user's, each group by name.
-  /// Once the user has any, each group has a heading.
-  Widget _list(
-    BuildContext context,
-    PresetVisPlugin? selected,
-    PresetVisPlugin? active,
-  ) {
-    final localizations = AppLocalizations.of(context);
-    final builtIn = <PresetVisPlugin>[], custom = <PresetVisPlugin>[];
-    for (final plugin in widget.vis.listedPlugins) {
-      (PresetStore.isUserPreset(plugin) ? custom : builtIn).add(plugin);
-    }
-    // With nothing of the user's, there is nothing to tell apart.
-    final headed = custom.isNotEmpty;
-    _reveal(selected);
-    return InkClip(
-      // Not a lazy list: the selected tile must be there to scroll to.
-      child: SingleChildScrollView(
-        // Room beside the rows, as the other pages' options have.
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (own, heading, presets) in [
-              (false, localizations.visBuiltInHeading, builtIn),
-              (true, localizations.visCustomHeading, custom),
-            ]) ...[
-              if (headed)
-                _ListHeading(
-                  heading,
-                  expanded: !_collapsed.contains(own),
-                  onTap: () => setState(() {
-                    if (!_collapsed.remove(own)) _collapsed.add(own);
-                  }),
-                ),
-              // Without its heading, a group can't be opened again.
-              if (!headed || !_collapsed.contains(own))
-                for (final plugin in presets)
-                  _tile(
-                    plugin,
-                    selected: identical(plugin, selected),
-                    active: identical(plugin, active),
-                    indented: headed,
-                  ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _tile(
-    PresetVisPlugin plugin, {
-    required bool selected,
-    required bool active,
-    required bool indented,
-  }) {
-    return KeyedSubtree(
-      key: _tileKeys.putIfAbsent(plugin.id, GlobalKey.new),
-      child: ListTile(
-        dense: true,
-        selected: selected,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        // Set in under a heading, to tell the two apart.
-        contentPadding: EdgeInsets.only(left: indented ? 32 : 16, right: 16),
-        title: Text(
-          plugin.description,
-          style: const TextStyle(fontWeight: FontWeight.normal),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (active)
-              Icon(
-                Icons.check,
-                size: 18,
-                semanticLabel: AppLocalizations.of(context).visActive,
-              ),
-            IconButton(
-              onPressed: () => widget.onOpenStudio(plugin),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              tooltip: AppLocalizations.of(context).editVisPreset,
-              visualDensity: VisualDensity.compact,
-            ),
-            if (PresetStore.isUserPreset(plugin))
-              IconButton(
-                onPressed: () => _confirmRemoval(context, plugin),
-                icon: const Icon(Icons.delete_outline, size: 18),
-                tooltip: AppLocalizations.of(context).removeVisPreset,
-                visualDensity: VisualDensity.compact,
-              ),
-          ],
-        ),
-        onTap: () => setState(() {
-          // Picking the one that is shown goes back to following it.
-          final unchanged = _configOf(_draftOf(plugin)) == _configOf(plugin);
-          _picked = identical(plugin, widget.vis.plugin) && unchanged
-              ? null
-              : plugin.id;
-        }),
-      ),
-    );
-  }
-
   /// Scrolls the list to [selected] when it becomes the selected one, such as
   /// a new copy, which may be out of sight. A group the user closed is opened
   /// for a preset picked here or the first shown, not for each that Random
@@ -386,102 +322,6 @@ class _VisPageState extends State<VisPage> {
         unawaited(Scrollable.ensureVisible(tile, alignmentPolicy: policy));
       }
     });
-  }
-
-  Widget _details(
-    BuildContext context,
-    PresetVisPlugin plugin,
-    PresetVisPlugin draft,
-  ) {
-    final localizations = AppLocalizations.of(context);
-    final own = PresetStore.isUserPreset(plugin);
-    final module = draft.modules.single;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 190),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: VisPreview(
-                  host: _preview,
-                  plugin: draft,
-                  active: widget.active,
-                ),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            key: ValueKey("details ${plugin.id}"),
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            children: [
-              VisAbout(preset: plugin.preset),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!own)
-                    OutlinedButton.icon(
-                      onPressed: () => unawaited(_copy(plugin)),
-                      icon: const Icon(Icons.copy, size: 18),
-                      label: Text(localizations.copyVisPreset),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: () => widget.onExport(plugin),
-                    icon: const Icon(Icons.file_upload_outlined, size: 18),
-                    label: Text(localizations.exportVisPreset),
-                  ),
-                  if (own)
-                    OutlinedButton.icon(
-                      onPressed: () => _confirmRemoval(context, plugin),
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: Text(localizations.removeVisPreset),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              PreferencesGroup(
-                icon: Icons.tune,
-                title: localizations.visSettingsFor(plugin.description),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      VisSettings(
-                        key: ObjectKey(module),
-                        module: module,
-                        onChanged: () => _changed(plugin),
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            // With nothing to load, settings are at defaults.
-                            draft.loadConfig(const <String, Object?>{});
-                            _changed(plugin);
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.restart_alt, size: 18),
-                          label: Text(localizations.visResetSettings),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   /// Asks before deleting [preset]'s file.
@@ -513,6 +353,261 @@ class _VisPageState extends State<VisPage> {
       ),
     );
     if (remove ?? false) await widget.onRemove(preset);
+  }
+}
+
+/// The presets that come with the app, then the user's, each group by name.
+/// Once the user has any, each group has a heading.
+class _PresetList extends StatelessWidget {
+  const _PresetList({
+    required this.plugins,
+    required this.selected,
+    required this.active,
+    required this.collapsed,
+    required this.tileKeys,
+    required this.onToggle,
+    required this.onPick,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final List<PresetVisPlugin> plugins;
+  final PresetVisPlugin? selected;
+  final PresetVisPlugin? active;
+
+  /// The groups the user closed: true for the user's own.
+  final Set<bool> collapsed;
+
+  /// The key of each tile by preset, which the page scrolls to.
+  final Map<String, GlobalKey> tileKeys;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<PresetVisPlugin> onPick;
+  final ValueChanged<PresetVisPlugin> onEdit;
+  final ValueChanged<PresetVisPlugin> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final builtIn = <PresetVisPlugin>[], custom = <PresetVisPlugin>[];
+    for (final plugin in plugins) {
+      (PresetStore.isUserPreset(plugin) ? custom : builtIn).add(plugin);
+    }
+    // With nothing of the user's, there is nothing to tell apart.
+    final headed = custom.isNotEmpty;
+    return InkClip(
+      // Not a lazy list: the selected tile must be there to scroll to.
+      child: SingleChildScrollView(
+        // Room beside the rows, as the other pages' options have.
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (own, heading, presets) in [
+              (false, localizations.visBuiltInHeading, builtIn),
+              (true, localizations.visCustomHeading, custom),
+            ]) ...[
+              if (headed)
+                _ListHeading(
+                  heading,
+                  expanded: !collapsed.contains(own),
+                  onTap: () => onToggle(own),
+                ),
+              // Without its heading, a group can't be opened again.
+              if (!headed || !collapsed.contains(own))
+                for (final plugin in presets)
+                  _PresetTile(
+                    plugin,
+                    key: tileKeys.putIfAbsent(plugin.id, GlobalKey.new),
+                    selected: identical(plugin, selected),
+                    active: identical(plugin, active),
+                    indented: headed,
+                    onPick: onPick,
+                    onEdit: onEdit,
+                    onRemove: onRemove,
+                  ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetTile extends StatelessWidget {
+  const _PresetTile(
+    this.plugin, {
+    required this.selected,
+    required this.active,
+    required this.indented,
+    required this.onPick,
+    required this.onEdit,
+    required this.onRemove,
+    super.key,
+  });
+
+  final PresetVisPlugin plugin;
+  final bool selected;
+  final bool active;
+  final bool indented;
+  final ValueChanged<PresetVisPlugin> onPick;
+  final ValueChanged<PresetVisPlugin> onEdit;
+  final ValueChanged<PresetVisPlugin> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return ListTile(
+      dense: true,
+      selected: selected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      // Set in under a heading, to tell the two apart.
+      contentPadding: EdgeInsets.only(left: indented ? 32 : 16, right: 16),
+      title: Text(
+        plugin.description,
+        style: const TextStyle(fontWeight: FontWeight.normal),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (active)
+            Icon(
+              Icons.check,
+              size: 18,
+              semanticLabel: localizations.visActive,
+            ),
+          IconButton(
+            onPressed: () => onEdit(plugin),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            tooltip: localizations.editVisPreset,
+            visualDensity: VisualDensity.compact,
+          ),
+          if (PresetStore.isUserPreset(plugin))
+            IconButton(
+              onPressed: () => onRemove(plugin),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              tooltip: localizations.removeVisPreset,
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+      onTap: () => onPick(plugin),
+    );
+  }
+}
+
+/// A preset's preview and settings.
+class _PresetDetails extends StatelessWidget {
+  const _PresetDetails({
+    required this.plugin,
+    required this.draft,
+    required this.preview,
+    required this.active,
+    required this.onCopy,
+    required this.onExport,
+    required this.onRemove,
+    required this.onChanged,
+    required this.onReset,
+  });
+
+  final PresetVisPlugin plugin;
+  final PresetVisPlugin draft;
+  final VisPreviewHost preview;
+  final bool active;
+  final Future<void> Function(PresetVisPlugin plugin) onCopy;
+  final ValueChanged<PresetVisPlugin> onExport;
+  final ValueChanged<PresetVisPlugin> onRemove;
+  final ValueChanged<PresetVisPlugin> onChanged;
+  final ValueChanged<PresetVisPlugin> onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final own = PresetStore.isUserPreset(plugin);
+    final module = draft.modules.single;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 190),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: VisPreview(
+                  host: preview,
+                  plugin: draft,
+                  active: active,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            key: ValueKey("details ${plugin.id}"),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
+              VisAbout(preset: plugin.preset),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!own)
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(onCopy(plugin)),
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: Text(localizations.copyVisPreset),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () => onExport(plugin),
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: Text(localizations.exportVisPreset),
+                  ),
+                  if (own)
+                    OutlinedButton.icon(
+                      onPressed: () => onRemove(plugin),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(localizations.removeVisPreset),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              PreferencesGroup(
+                icon: Icons.tune,
+                title: localizations.visSettingsFor(plugin.description),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VisSettings(
+                        key: ObjectKey(module),
+                        module: module,
+                        onChanged: () => onChanged(plugin),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            // With nothing to load, settings are at defaults.
+                            onReset(plugin);
+                          },
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: Text(localizations.visResetSettings),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

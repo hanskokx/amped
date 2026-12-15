@@ -127,11 +127,11 @@ class _Expanded extends StatelessWidget {
             children: [
               SizedBox(
                 width: editor,
-                child: _editor(context, session),
+                child: _EditorBox(session),
               ),
               _Splitter(controller: controller, width: room),
               Expanded(
-                child: _preview(context, session, fill: true),
+                child: _PreviewBox(session, fill: true),
               ),
             ],
           );
@@ -184,7 +184,7 @@ class _SideBySideState extends State<_SideBySide> {
             child: _Anchored(
               height: editorHeight,
               offset: _offset(editorHeight),
-              child: _editor(context, session),
+              child: _EditorBox(session),
             ),
           ),
         ),
@@ -194,7 +194,7 @@ class _SideBySideState extends State<_SideBySide> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _preview(context, session, fill: false),
+              _PreviewBox(session, fill: false),
               _PanelsRow(session: session),
             ],
           ),
@@ -240,17 +240,17 @@ class _Stacked extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _preview(context, session, fill: false),
+        _PreviewBox(session, fill: false),
         SizedBox(
           height: max(360.0, height * 0.7),
-          child: _editor(context, session),
+          child: _EditorBox(session),
         ),
         const SizedBox(height: 16),
         if (StudioScope.of(context).features.soundPanel) ...[
-          soundOf(context, session),
+          SoundBox(session),
           const SizedBox(height: 12),
         ],
-        settingsOf(context, session),
+        SettingsBox(session),
       ],
     );
   }
@@ -266,13 +266,13 @@ class _PanelsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final settings = settingsOf(context, session);
+        final settings = SettingsBox(session);
         if (!StudioScope.of(context).features.soundPanel) return settings;
         if (box.maxWidth < 2 * 260 + 12) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              soundOf(context, session),
+              SoundBox(session),
               const SizedBox(height: 12),
               settings,
             ],
@@ -281,7 +281,7 @@ class _PanelsRow extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: soundOf(context, session)),
+            Expanded(child: SoundBox(session)),
             const SizedBox(width: 12),
             Expanded(child: settings),
           ],
@@ -391,34 +391,63 @@ class ExpandedDrawer extends StatelessWidget {
   Widget build(BuildContext context) => const PanelsDrawer();
 }
 
-Widget _editor(BuildContext context, StudioSession session) => MorphBox(
-  key: MorphBox.keyFor(StudioScope.read(context), session, "editor"),
-  id: "editor",
-  child: EditorPane(key: ObjectKey(session), session: session),
-);
+/// The editor, in the box that morphs between layouts.
+class _EditorBox extends StatelessWidget {
+  const _EditorBox(this.session);
 
-Widget _preview(
-  BuildContext context,
-  StudioSession session, {
-  required bool fill,
-}) => MorphBox(
-  key: MorphBox.keyFor(StudioScope.read(context), session, "preview"),
-  id: "preview",
-  child: PreviewPane(key: ObjectKey(session), session: session, fill: fill),
-);
+  final StudioSession session;
+
+  @override
+  Widget build(BuildContext context) => MorphBox(
+    key: MorphBox.keyFor(StudioScope.read(context), session, "editor"),
+    id: "editor",
+    child: EditorPane(key: ObjectKey(session), session: session),
+  );
+}
+
+/// The preview, in the box that morphs between layouts.
+class _PreviewBox extends StatelessWidget {
+  const _PreviewBox(this.session, {required this.fill});
+
+  final StudioSession session;
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) => MorphBox(
+    key: MorphBox.keyFor(StudioScope.read(context), session, "preview"),
+    id: "preview",
+    child: PreviewPane(key: ObjectKey(session), session: session, fill: fill),
+  );
+}
 
 /// The sound panel, the same part wherever it is put.
-Widget soundOf(BuildContext context, StudioSession? session) => session == null
-    ? const SoundPanel()
-    : MorphBox(
-        key: MorphBox.keyFor(StudioScope.read(context), session, "sound"),
-        id: "sound",
-        child: const SoundPanel(),
-      );
+class SoundBox extends StatelessWidget {
+  const SoundBox(this.session, {super.key});
+
+  final StudioSession? session;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = this.session;
+    if (session == null) return const SoundPanel();
+    return MorphBox(
+      key: MorphBox.keyFor(StudioScope.read(context), session, "sound"),
+      id: "sound",
+      child: const SoundPanel(),
+    );
+  }
+}
 
 /// The settings panel, the same part wherever it is put.
-Widget settingsOf(BuildContext context, StudioSession session) => MorphBox(
-  key: MorphBox.keyFor(StudioScope.read(context), session, "settings"),
-  id: "settings",
-  child: SettingsPanel(key: ObjectKey(session), session: session),
-);
+class SettingsBox extends StatelessWidget {
+  const SettingsBox(this.session, {super.key});
+
+  final StudioSession session;
+
+  @override
+  Widget build(BuildContext context) => MorphBox(
+    key: MorphBox.keyFor(StudioScope.read(context), session, "settings"),
+    id: "settings",
+    child: SettingsPanel(key: ObjectKey(session), session: session),
+  );
+}

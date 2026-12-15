@@ -216,142 +216,132 @@ class SplitPanels extends StatelessWidget {
                   rowHeight *
                       (box.maxHeight < 600 ? touchRowsShort : touchRowsTall)
             : null;
-        return _build(
-          box.maxHeight,
-          dividerWidth,
-          stacked: stackedAt(box.maxWidth, panels.length, touch: touch),
-          touch: touch,
-          fixed: fixed,
-          rowHeight: rowHeight,
+        final height = box.maxHeight;
+        final stacked = stackedAt(box.maxWidth, panels.length, touch: touch);
+        // Neither side keeps less than its least: in a window too small for
+        // both, the tracks have a little more than half.
+        final tracksLeast = min(leastTracks, height * 0.55);
+        final panelsLeast = min(
+          leastPanels,
+          max(0.0, height - tracksLeast - dividerWidth),
+        );
+        final room = max(panelsLeast, height - dividerWidth - tracksLeast);
+        // Panels stacked one above the other need room for each: they take the
+        // share of all of them side by side, up to most of the window.
+        final share = stacked ? min(0.7, fraction * panels.length) : fraction;
+        final double top =
+            (fixed == null
+                    ? share * height
+                    : (stacked ? fixed * panels.length : fixed))
+                .clamp(
+                  panelsLeast,
+                  fixed == null
+                      ? room
+                      : max(panelsLeast, min(room, height * 0.6)),
+                )
+                .toDouble();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: top,
+              child:
+                  cover ??
+                  LayoutBuilder(
+                    builder: (context, row) {
+                      // Too narrow for panels side by side: one above the other.
+                      if (stackedAt(
+                        row.maxWidth,
+                        panels.length,
+                        touch: touch,
+                      )) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (i, panel) in panels.indexed) ...[
+                              if (i > 0)
+                                SizedBox(
+                                  height: 1,
+                                  child: ColoredBox(
+                                    color: colors.normal.withAlpha(90),
+                                  ),
+                                ),
+                              Expanded(
+                                child: PaneFocus(
+                                  key: keyOf(panel.id),
+                                  id: panel.id,
+                                  focus: focus,
+                                  onFocus: onFocus,
+                                  colors: colors,
+                                  child: SplitPane(
+                                    skin: skin,
+                                    colors: colors,
+                                    panel: panel,
+                                    controller: scrollOf(panel.id),
+                                    rowHeight: rowHeight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      }
+                      final available = max(
+                        0.0,
+                        row.maxWidth - dividerWidth * (panels.length - 1),
+                      );
+                      final shares = sharesOf(weights, panels.length);
+                      final leasts = [
+                        for (final panel in panels)
+                          leastWidthOf(panel, touch: Touch.of(context)),
+                      ];
+                      final widths = fit(shares, available, leasts);
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, panel) in panels.indexed) ...[
+                            if (i > 0)
+                              PaneDivider(
+                                color: colors.normal.withAlpha(90),
+                                // By how far it moved, not to where it is now:
+                                // several moves can arrive before the next build.
+                                onDrag: (dx) =>
+                                    onWeights(i - 1, dx, available, leasts),
+                              ),
+                            SizedBox(
+                              width: widths[i],
+                              child: PaneFocus(
+                                key: keyOf(panel.id),
+                                id: panel.id,
+                                focus: focus,
+                                onFocus: onFocus,
+                                colors: colors,
+                                child: SplitPane(
+                                  skin: skin,
+                                  colors: colors,
+                                  panel: panel,
+                                  controller: scrollOf(panel.id),
+                                  rowHeight: rowHeight,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+            ),
+            HorizontalDivider(
+              color: colors.normal.withAlpha(90),
+              // A height of a few rows is not dragged.
+              onDrag: (dy) {
+                if (fixed == null) onMoved(dy / height);
+              },
+            ),
+            Expanded(child: bottom),
+          ],
         );
       },
-    );
-  }
-
-  Widget _build(
-    double height,
-    double dividerWidth, {
-    required bool stacked,
-    required bool touch,
-    double? fixed,
-    double? rowHeight,
-  }) {
-    // Neither side keeps less than its least: in a window too small for
-    // both, the tracks have a little more than half.
-    final tracksLeast = min(leastTracks, height * 0.55);
-    final panelsLeast = min(
-      leastPanels,
-      max(0.0, height - tracksLeast - dividerWidth),
-    );
-    final room = max(panelsLeast, height - dividerWidth - tracksLeast);
-    // Panels stacked one above the other need room for each: they take the
-    // share of all of them side by side, up to most of the window.
-    final share = stacked ? min(0.7, fraction * panels.length) : fraction;
-    final double top =
-        (fixed == null
-                ? share * height
-                : (stacked ? fixed * panels.length : fixed))
-            .clamp(
-              panelsLeast,
-              fixed == null ? room : max(panelsLeast, min(room, height * 0.6)),
-            )
-            .toDouble();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: top,
-          child:
-              cover ??
-              LayoutBuilder(
-                builder: (context, row) {
-                  // Too narrow for panels side by side: one above the other.
-                  if (stackedAt(row.maxWidth, panels.length, touch: touch)) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (i, panel) in panels.indexed) ...[
-                          if (i > 0)
-                            SizedBox(
-                              height: 1,
-                              child: ColoredBox(
-                                color: colors.normal.withAlpha(90),
-                              ),
-                            ),
-                          Expanded(
-                            child: PaneFocus(
-                              key: keyOf(panel.id),
-                              id: panel.id,
-                              focus: focus,
-                              onFocus: onFocus,
-                              colors: colors,
-                              child: SplitPane(
-                                skin: skin,
-                                colors: colors,
-                                panel: panel,
-                                controller: scrollOf(panel.id),
-                                rowHeight: rowHeight,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    );
-                  }
-                  final available = max(
-                    0.0,
-                    row.maxWidth - dividerWidth * (panels.length - 1),
-                  );
-                  final shares = sharesOf(weights, panels.length);
-                  final leasts = [
-                    for (final panel in panels)
-                      leastWidthOf(panel, touch: Touch.of(context)),
-                  ];
-                  final widths = fit(shares, available, leasts);
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, panel) in panels.indexed) ...[
-                        if (i > 0)
-                          PaneDivider(
-                            color: colors.normal.withAlpha(90),
-                            // By how far it moved, not to where it is now:
-                            // several moves can arrive before the next build.
-                            onDrag: (dx) =>
-                                onWeights(i - 1, dx, available, leasts),
-                          ),
-                        SizedBox(
-                          width: widths[i],
-                          child: PaneFocus(
-                            key: keyOf(panel.id),
-                            id: panel.id,
-                            focus: focus,
-                            onFocus: onFocus,
-                            colors: colors,
-                            child: SplitPane(
-                              skin: skin,
-                              colors: colors,
-                              panel: panel,
-                              controller: scrollOf(panel.id),
-                              rowHeight: rowHeight,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-        ),
-        HorizontalDivider(
-          color: colors.normal.withAlpha(90),
-          // A height of a few rows is not dragged.
-          onDrag: (dy) {
-            if (fixed == null) onMoved(dy / height);
-          },
-        ),
-        Expanded(child: bottom),
-      ],
     );
   }
 }
@@ -894,50 +884,6 @@ class SplitPane extends StatelessWidget {
       fontSize: 11,
       fontWeight: bold ? FontWeight.bold : null,
     );
-    Widget heading(int column, String label, {double? width}) {
-      final sorted = panel.sort.column == column;
-      final name = Text(
-        label,
-        textAlign: column == 0 ? TextAlign.start : TextAlign.right,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: style(colors.normal),
-      );
-      final text = !sorted
-          ? name
-          : Row(
-              mainAxisAlignment: column == 0
-                  ? MainAxisAlignment.start
-                  : MainAxisAlignment.end,
-              children: [
-                Flexible(child: name),
-                const SizedBox(width: 2),
-                sortArrow(panel.sort.ascending, colors.normal),
-              ],
-            );
-      final tappable = Tap(
-        key: !sorted
-            ? null
-            : ValueKey(
-                "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
-              ),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => panel.onSort(column),
-        child: Touch.of(context)
-            ? Align(
-                alignment: column == 0
-                    ? Alignment.centerLeft
-                    : Alignment.centerRight,
-                child: text,
-              )
-            : text,
-      );
-      return width == null
-          ? Expanded(child: tappable)
-          : SizedBox(width: width, child: tappable);
-    }
-
     final touch = Touch.of(context);
     final needed = SplitPanels.leastWidthOf(panel, touch: touch);
     final shown = SplitPanels.countsShown(panel, touch: touch);
@@ -960,9 +906,20 @@ class SplitPane extends StatelessWidget {
                     ? CrossAxisAlignment.stretch
                     : CrossAxisAlignment.center,
                 children: [
-                  heading(0, panel.heading),
+                  _PanelHeading(
+                    panel: panel,
+                    colors: colors,
+                    column: 0,
+                    label: panel.heading,
+                  ),
                   for (final (i, count) in panel.counts.take(shown).indexed)
-                    heading(i + 1, count, width: countWidth),
+                    _PanelHeading(
+                      panel: panel,
+                      colors: colors,
+                      column: i + 1,
+                      label: count,
+                      width: countWidth,
+                    ),
                 ],
               ),
             ),
@@ -1086,5 +1043,72 @@ class HorizontalDivider extends StatelessWidget {
         child: bar,
       ),
     );
+  }
+}
+
+/// The heading of a column of a panel: tap it to sort by it.
+class _PanelHeading extends StatelessWidget {
+  const _PanelHeading({
+    required this.panel,
+    required this.colors,
+    required this.column,
+    required this.label,
+    this.width,
+  });
+
+  final PanelSpec panel;
+  final PlEditConfig colors;
+  final int column;
+  final String label;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    TextStyle style(Color color, {bool bold = false}) => TextStyle(
+      color: color,
+      fontSize: 11,
+      fontWeight: bold ? FontWeight.bold : null,
+    );
+    final sorted = panel.sort.column == column;
+    final name = Text(
+      label,
+      textAlign: column == 0 ? TextAlign.start : TextAlign.right,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: style(colors.normal),
+    );
+    final text = !sorted
+        ? name
+        : Row(
+            mainAxisAlignment: column == 0
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.end,
+            children: [
+              Flexible(child: name),
+              const SizedBox(width: 2),
+              SortArrow(panel.sort.ascending, colors.normal),
+            ],
+          );
+    final tappable = Tap(
+      key: !sorted
+          ? null
+          : ValueKey(
+              "sorted:$label:${panel.sort.ascending ? "up" : "down"}",
+            ),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => panel.onSort(column),
+      child: Touch.of(context)
+          ? Align(
+              alignment: column == 0
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              child: text,
+            )
+          : text,
+    );
+    return width == null
+        ? Expanded(child: tappable)
+        : SizedBox(width: width, child: tappable);
   }
 }

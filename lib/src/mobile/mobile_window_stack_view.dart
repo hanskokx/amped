@@ -8,6 +8,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "mobile_library_frame.dart";
+import "mobile_library_view.dart";
 import "mobile_library_window.dart";
 import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
@@ -539,9 +540,28 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
                 clipBehavior: Clip.none,
                 children: [
                   for (final window in order)
-                    _positioned(shown.places[window]!, origin),
+                    _WindowSlot(
+                      key: ValueKey("window-${window.name}"),
+                      placed: shown.places[window]!,
+                      origin: origin,
+                      scale: _layout.scale,
+                      at: _positionOf(shown.places[window]!),
+                      lifted: gesture is _Move && gesture.window == window,
+                      resizing: gesture is _Resize && gesture.window == window,
+                      springs:
+                          !(gesture is _Move && gesture.window == window) &&
+                          (gesture is _Move || _settling),
+                      shell: _shell,
+                      onBegin: _begin,
+                      onUpdate: _update,
+                      onEnd: _end,
+                    ),
                   if (gesture is _Move)
-                    _dropLine(shown, gesture.window, origin),
+                    _DropLine(
+                      rect: shown.places[gesture.window]!.rect,
+                      scale: _layout.scale,
+                      origin: origin,
+                    ),
                 ],
               ),
             ),
@@ -549,6 +569,18 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
         );
       },
     );
+  }
+
+  /// Where [placed] is drawn, in skin pixels: where its finger takes it when
+  /// it is held.
+  Offset _positionOf(PlacedWindow placed) {
+    final gesture = _gesture;
+    if (gesture is _Move && gesture.window == placed.window) {
+      return gesture.rect.topLeft +
+          _local(gesture.pointer, gesture.origin) -
+          gesture.start;
+    }
+    return placed.rect.topLeft;
   }
 
   /// Tells the windows that fill their places how big they are.
@@ -572,46 +604,105 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
       }
     }
   }
+}
 
-  Widget _positioned(PlacedWindow placed, Offset origin) {
+/// [child] with [anchor] on it, where the first-run guide has one.
+class _Guided extends StatelessWidget {
+  const _Guided(this.anchor, this.child);
+
+  final GlobalKey? anchor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      anchor == null ? child : KeyedSubtree(key: anchor, child: child);
+}
+
+/// One window of the stack, at its place, or where a finger has taken it.
+class _WindowSlot extends StatelessWidget {
+  const _WindowSlot({
+    super.key,
+    required this.placed,
+    required this.origin,
+    required this.scale,
+    required this.at,
+    required this.lifted,
+    required this.resizing,
+    required this.springs,
+    required this.shell,
+    required this.onBegin,
+    required this.onUpdate,
+    required this.onEnd,
+  });
+
+  final PlacedWindow placed;
+  final Offset origin;
+  final double scale;
+
+  /// Its top left, in skin pixels.
+  final Offset at;
+
+  /// Whether a finger holds it.
+  final bool lifted;
+
+  /// Whether a finger is resizing it.
+  final bool resizing;
+
+  /// Whether it springs to where it goes, not jumps.
+  final bool springs;
+  final MobileShell shell;
+  final void Function(SkinWindow window, Offset at, {required bool resize})
+  onBegin;
+  final void Function(SkinWindow window, Offset at) onUpdate;
+  final void Function(SkinWindow window, {bool cancelled}) onEnd;
+
+  @override
+  Widget build(BuildContext context) {
     final window = placed.window;
-    final scale = _layout.scale;
-    final gesture = _gesture;
-    final move = gesture is _Move && gesture.window == window ? gesture : null;
-    var at = placed.rect.topLeft;
-    if (move != null) {
-      // It goes where the finger takes it.
-      at = move.rect.topLeft + _local(move.pointer, move.origin) - move.start;
-    }
-    final springs = move == null && (gesture is _Move || _settling);
     return AnimatedPositioned(
-      key: ValueKey("window-${window.name}"),
       duration: springs ? MobileWindowStackView.spring : Duration.zero,
       curve: const ElasticOutCurve(0.9),
       left: origin.dx + at.dx * scale,
       top: origin.dy + at.dy * scale,
       child: _LiftedWindow(
-        lifted: move != null,
+        lifted: lifted,
         child: DecoratedBox(
-          key: gesture is _Resize && gesture.window == window
-              ? ValueKey("resizing-${window.name}")
-              : null,
+          key: resizing ? ValueKey("resizing-${window.name}") : null,
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            border: gesture is _Resize && gesture.window == window
+            border: resizing
                 ? Border.all(color: const Color(0xFFFFFFFF), width: 2)
                 : null,
           ),
-          child: _window(window, placed.rect.size),
+          child: _StackedWindow(
+            window: window,
+            size: placed.rect.size,
+            scale: scale,
+            shell: shell,
+            onBegin: onBegin,
+            onUpdate: onUpdate,
+            onEnd: onEnd,
+          ),
         ),
       ),
     );
   }
+}
 
-  /// A thin line under the window the held one would be dropped below.
-  Widget _dropLine(StackArrangement shown, SkinWindow held, Offset origin) {
-    final rect = shown.places[held]!.rect;
-    final scale = _layout.scale;
+/// A thin line under the window the held one would be dropped below.
+class _DropLine extends StatelessWidget {
+  const _DropLine({
+    required this.rect,
+    required this.scale,
+    required this.origin,
+  });
+
+  final Rect rect;
+  final double scale;
+  final Offset origin;
+
+  @override
+  Widget build(BuildContext context) {
     const thickness = 3.0;
     return AnimatedPositioned(
       key: const ValueKey("drop-line"),
@@ -632,10 +723,33 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
       ),
     );
   }
+}
 
-  Widget _window(SkinWindow window, Size size) {
-    final scale = _layout.scale;
-    final shaded = window == SkinWindow.pl && _shell.player.plShade;
+/// A window of the stack, in its skin, with its title bar, close and resize
+/// handles.
+class _StackedWindow extends StatelessWidget {
+  const _StackedWindow({
+    required this.window,
+    required this.size,
+    required this.scale,
+    required this.shell,
+    required this.onBegin,
+    required this.onUpdate,
+    required this.onEnd,
+  });
+
+  final SkinWindow window;
+  final Size size;
+  final double scale;
+  final MobileShell shell;
+  final void Function(SkinWindow window, Offset at, {required bool resize})
+  onBegin;
+  final void Function(SkinWindow window, Offset at) onUpdate;
+  final void Function(SkinWindow window, {bool cancelled}) onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final shaded = window == SkinWindow.pl && shell.player.plShade;
     final library = window == SkinWindow.library;
     // Their bottom edges have nothing else, so all of one takes a drag.
     final wholeEdge = library || window == SkinWindow.vis;
@@ -643,38 +757,17 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     // The Media Library draws its own frame, which stops growing before the
     // player's windows do.
     final libraryScale = MobileLibraryFrame.scaleFor(size.width * scale);
-    void pickUp(Offset at) => _begin(window, at, resize: false);
-    void move(Offset at) => _update(window, at);
-    void drop() => _end(window);
-    void cancel() => _end(window, cancelled: true);
-
-    Widget scaled() => ScaledSkinWindow(
-      size: size,
-      scale: scale,
-      shape: _shell.windowShape(window),
-      child: _TitleBar(
-        shell: _shell,
-        window: window,
-        onPickUp: pickUp,
-        onMove: move,
-        onDrop: drop,
-        onCancel: cancel,
-        child: switch (window) {
-          SkinWindow.main => MainWindowView(host: _shell),
-          SkinWindow.eq => EqWindow(host: _shell),
-          SkinWindow.pl => PlWindow(host: _shell),
-          SkinWindow.vis => MobileVisWindow(shell: _shell),
-          _ => mobileAlbumArtFrame(_shell),
-        },
-      ),
-    );
+    void pickUp(Offset at) => onBegin(window, at, resize: false);
+    void move(Offset at) => onUpdate(window, at);
+    void drop() => onEnd(window);
+    void cancel() => onEnd(window, cancelled: true);
 
     return SizedBox.fromSize(
       size: size * scale,
       child: Stack(
         children: [
           if (library) ...[
-            Positioned.fill(child: mobileLibraryWindow(_shell)),
+            Positioned.fill(child: MobileLibraryView(shell: shell)),
             Positioned(
               key: const ValueKey("title-library"),
               left: 4 * libraryScale,
@@ -689,7 +782,26 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               ),
             ),
           ] else
-            scaled(),
+            ScaledSkinWindow(
+              size: size,
+              scale: scale,
+              shape: shell.windowShape(window),
+              child: _TitleBar(
+                shell: shell,
+                window: window,
+                onPickUp: pickUp,
+                onMove: move,
+                onDrop: drop,
+                onCancel: cancel,
+                child: switch (window) {
+                  SkinWindow.main => MainWindowView(host: shell),
+                  SkinWindow.eq => EqWindow(host: shell),
+                  SkinWindow.pl => PlWindow(host: shell),
+                  SkinWindow.vis => MobileVisWindow(shell: shell),
+                  _ => MobileAlbumArtFrame(shell),
+                },
+              ),
+            ),
           // Over the frame and not scaled with it, so it stays sharp.
           if (window == SkinWindow.albumArt)
             Positioned(
@@ -697,7 +809,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               top: embedWindowInsets.top * scale,
               right: embedWindowInsets.right * scale,
               bottom: embedWindowInsets.bottom * scale,
-              child: ClipRect(child: MobileAlbumArtContent(shell: _shell)),
+              child: ClipRect(child: MobileAlbumArtContent(shell: shell)),
             ),
           // The skin's close button is nine pixels: all of the corner it is
           // in closes. The library's frame has its own.
@@ -720,11 +832,11 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               ),
               child: Semantics(
                 button: true,
-                label: _shell.localizations.mlTouchClose,
+                label: shell.localizations.mlTouchClose,
                 child: GestureDetector(
                   key: ValueKey("close-${window.name}"),
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => _shell.setOpen(window, false),
+                  onTap: () => shell.setOpen(window, false),
                 ),
               ),
             ),
@@ -735,7 +847,7 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               bottom: 0,
               width: 22 * scale,
               height: embedWindowInsets.bottom * scale,
-              child: _guided(
+              child: _Guided(
                 MobileGuideAnchors.maybeOf(context)?.visCorner,
                 const SizedBox.expand(),
               ),
@@ -750,13 +862,13 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               height: wholeEdge
                   ? embedWindowInsets.bottom * (library ? libraryScale : scale)
                   : 24 * scale,
-              child: _guided(
+              child: _Guided(
                 window == SkinWindow.pl
                     ? MobileGuideAnchors.maybeOf(context)?.playlistCorner
                     : null,
                 _ResizeHandle(
                   key: ValueKey("resize-${window.name}"),
-                  onStart: (at) => _begin(window, at, resize: true),
+                  onStart: (at) => onBegin(window, at, resize: true),
                   onUpdate: move,
                   onEnd: drop,
                 ),
@@ -767,10 +879,6 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     );
   }
 }
-
-/// [child] with [anchor] on it, where the first-run guide has one.
-Widget _guided(GlobalKey? anchor, Widget child) =>
-    anchor == null ? child : KeyedSubtree(key: anchor, child: child);
 
 /// A window picked up stands out from the others.
 class _LiftedWindow extends StatelessWidget {
@@ -850,7 +958,7 @@ class _TitleBar extends StatelessWidget {
           top: 0,
           width: right - left,
           height: height,
-          child: _guided(
+          child: _Guided(
             switch (window) {
               SkinWindow.main => anchors?.mainTitle,
               SkinWindow.pl => anchors?.playlistTitle,

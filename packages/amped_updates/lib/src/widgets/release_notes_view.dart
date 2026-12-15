@@ -122,7 +122,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                 "del" => const TextStyle(
                   decoration: TextDecoration.lineThrough,
                 ),
-                "code" => _code,
+                "code" => _codeStyle(Theme.of(context)),
                 _ => null,
               },
               children: _spans(children, link),
@@ -133,48 +133,95 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
     return spans;
   }
 
-  TextStyle get _code => TextStyle(
-    fontFamily: "monospace",
-    fontFamilyFallback: const ["Menlo", "Consolas", "Courier New"],
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-  );
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final several = widget.releases.length > 1;
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 24,
+        children: [
+          for (final (i, release) in widget.releases.indexed)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                if (several)
+                  _NoteText(
+                    spans: [TextSpan(text: "Amped ${release.version}")],
+                    style: theme.textTheme.titleMedium,
+                  ),
+                _NoteBlocks(nodes: _documents[i], spans: _spans),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-  static const _blockTags = {
-    "p",
-    "ul",
-    "ol",
-    "li",
-    "pre",
-    "blockquote",
-    "hr",
-    "table",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-  };
+const _blockTags = {
+  "p",
+  "ul",
+  "ol",
+  "li",
+  "pre",
+  "blockquote",
+  "hr",
+  "table",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+};
 
-  static bool _isBlock(md.Node node) =>
-      node is md.Element && _blockTags.contains(node.tag);
+bool _isBlock(md.Node node) =>
+    node is md.Element && _blockTags.contains(node.tag);
 
-  /// [nodes] as blocks, one below the other, [gap] apart. Text and inline
-  /// elements next to each other, as a tight list item has them, make one
-  /// paragraph.
-  Widget _blocks(List<md.Node> nodes, {double gap = 8}) {
+TextStyle _codeStyle(ThemeData theme) => TextStyle(
+  fontFamily: "monospace",
+  fontFamilyFallback: const ["Menlo", "Consolas", "Courier New"],
+  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+);
+
+List<md.Element> _elements(md.Element element) => [
+  ...?element.children?.whereType<md.Element>(),
+];
+
+/// Turns nodes into the spans of a line, given the recognizer of the link
+/// they are in.
+typedef _SpanBuilder = List<InlineSpan> Function(
+  List<md.Node> nodes, [
+  TapGestureRecognizer? link,
+]);
+
+/// [nodes] as blocks, one below the other, [gap] apart. Text and inline
+/// elements next to each other, as a tight list item has them, make one
+/// paragraph.
+class _NoteBlocks extends StatelessWidget {
+  const _NoteBlocks({required this.nodes, required this.spans, this.gap = 8});
+
+  final List<md.Node> nodes;
+  final _SpanBuilder spans;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
     final blocks = <Widget>[];
     final inline = <md.Node>[];
     void endParagraph() {
       if (inline.isEmpty) return;
-      blocks.add(_text(_spans(inline)));
+      blocks.add(_NoteText(spans: spans(inline)));
       inline.clear();
     }
 
     for (final node in nodes) {
       if (_isBlock(node)) {
         endParagraph();
-        blocks.add(_block(node as md.Element));
+        blocks.add(_NoteBlock(element: node as md.Element, spans: spans));
       } else {
         inline.add(node);
       }
@@ -186,8 +233,16 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
       children: blocks,
     );
   }
+}
 
-  Widget _block(md.Element element) {
+class _NoteBlock extends StatelessWidget {
+  const _NoteBlock({required this.element, required this.spans});
+
+  final md.Element element;
+  final _SpanBuilder spans;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final children = element.children ?? const <md.Node>[];
     switch (element.tag) {
@@ -215,8 +270,11 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                     ),
                   ),
                   Expanded(
-                    child: _blocks(
-                      item is md.Element ? item.children ?? const [] : [item],
+                    child: _NoteBlocks(
+                      nodes: item is md.Element
+                          ? item.children ?? const []
+                          : [item],
+                      spans: spans,
                       gap: 4,
                     ),
                   ),
@@ -232,29 +290,41 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
               left: BorderSide(color: theme.dividerColor, width: 3),
             ),
           ),
-          child: _blocks(children),
+          child: _NoteBlocks(nodes: children, spans: spans),
         );
       case "pre":
-        return _text([
-          TextSpan(text: element.textContent.trimRight(), style: _code),
-        ]);
+        return _NoteText(
+          spans: [
+            TextSpan(
+              text: element.textContent.trimRight(),
+              style: _codeStyle(theme),
+            ),
+          ],
+        );
       case "hr":
         return const Divider();
       case "table":
-        return _table(element);
+        return _NoteTable(table: element, spans: spans);
       case "h1" || "h2" || "h3" || "h4" || "h5" || "h6":
-        return _text(_spans(children), style: theme.textTheme.titleSmall);
+        return _NoteText(
+          spans: spans(children),
+          style: theme.textTheme.titleSmall,
+        );
       default:
-        return _blocks(children);
+        return _NoteBlocks(nodes: children, spans: spans);
     }
   }
+}
 
-  static List<md.Element> _elements(md.Element element) => [
-    ...?element.children?.whereType<md.Element>(),
-  ];
+/// A table: its head in bold over its rows.
+class _NoteTable extends StatelessWidget {
+  const _NoteTable({required this.table, required this.spans});
 
-  /// A table: its head in bold over its rows.
-  Widget _table(md.Element table) {
+  final md.Element table;
+  final _SpanBuilder spans;
+
+  @override
+  Widget build(BuildContext context) {
     final rows = [
       for (final part in _elements(table))
         for (final row in _elements(part)) _elements(row),
@@ -276,7 +346,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                             style: row[i].tag == "th"
                                 ? const TextStyle(fontWeight: FontWeight.bold)
                                 : null,
-                            children: _spans(row[i].children ?? const []),
+                            children: spans(row[i].children ?? const []),
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -286,37 +356,19 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
       ],
     );
   }
+}
 
-  /// A block of text. What is copied from it ends its line.
-  Widget _text(List<InlineSpan> spans, {TextStyle? style}) => _CopiedLine(
-    child: Text.rich(TextSpan(children: spans), style: style),
-  );
+/// A block of text. What is copied from it ends its line.
+class _NoteText extends StatelessWidget {
+  const _NoteText({required this.spans, this.style});
+
+  final List<InlineSpan> spans;
+  final TextStyle? style;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final several = widget.releases.length > 1;
-    return SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 24,
-        children: [
-          for (final (i, release) in widget.releases.indexed)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                if (several)
-                  _text([
-                    TextSpan(text: "Amped ${release.version}"),
-                  ], style: theme.textTheme.titleMedium),
-                _blocks(_documents[i]),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _CopiedLine(
+    child: Text.rich(TextSpan(children: spans), style: style),
+  );
 }
 
 /// Ends what is copied from [child] with a line break, which a selection over

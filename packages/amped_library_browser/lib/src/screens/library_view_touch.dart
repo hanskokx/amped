@@ -216,62 +216,72 @@ class TouchStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (touch.compact) return compactStatusRow(row, touch);
+    if (touch.compact) return CompactStatusRow(row: row, touch: touch);
     return ActionBar(
       colors: row.colors,
       status: row.status,
       short: touch.short,
-      buttons: statusButtons(row, touch),
+      strip: StatusButtons(row: row, touch: touch),
     );
   }
 }
 
 /// The buttons of the bottom row by touch, outlined with an icon and a name,
 /// as the library's other actions are: select (or done, and all or none while
-/// selecting), then enqueue and play. [height] is theirs when not the usual.
-List<Widget> statusButtons(StatusRow row, Touch touch) {
-  final l = row.localizations;
-  final colors = row.colors;
-  return [
-    if (touch.selecting) ...[
-      OutlinedIconButton(
-        key: const ValueKey("library-select-all"),
-        colors: colors,
-        icon: touch.allSelected ? Icons.deselect : Icons.select_all,
-        label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
-        semantics: touch.allSelected ? l.selectNone : l.selectAll,
-        onTap: touch.onSelectAll,
-      ),
-      OutlinedIconButton(
-        key: const ValueKey("library-select"),
-        colors: colors,
-        icon: Icons.check,
-        label: l.mlTouchDone,
-        onTap: touch.onSelecting,
-      ),
-    ] else
-      OutlinedIconButton(
-        key: const ValueKey("library-select"),
-        colors: colors,
-        icon: Icons.checklist,
-        label: l.mlTouchSelect,
-        onTap: touch.onSelecting,
-      ),
-    OutlinedIconButton(
-      key: const ValueKey("library-enqueue"),
-      colors: colors,
-      icon: Icons.playlist_add,
-      label: row.enqueueText,
-      onTap: row.enabled ? row.onEnqueue : null,
-    ),
-    OutlinedIconButton(
-      key: const ValueKey("library-play"),
-      colors: colors,
-      icon: Icons.play_arrow,
-      label: row.playText,
-      onTap: row.enabled ? row.onPlay : null,
-    ),
-  ];
+/// selecting), then enqueue and play.
+class StatusButtons extends StatelessWidget {
+  const StatusButtons({super.key, required this.row, required this.touch});
+
+  final StatusRow row;
+  final Touch touch;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = row.localizations;
+    final colors = row.colors;
+    return ButtonStrip(
+      children: [
+        if (touch.selecting) ...[
+          OutlinedIconButton(
+            key: const ValueKey("library-select-all"),
+            colors: colors,
+            icon: touch.allSelected ? Icons.deselect : Icons.select_all,
+            label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
+            semantics: touch.allSelected ? l.selectNone : l.selectAll,
+            onTap: touch.onSelectAll,
+          ),
+          OutlinedIconButton(
+            key: const ValueKey("library-select"),
+            colors: colors,
+            icon: Icons.check,
+            label: l.mlTouchDone,
+            onTap: touch.onSelecting,
+          ),
+        ] else
+          OutlinedIconButton(
+            key: const ValueKey("library-select"),
+            colors: colors,
+            icon: Icons.checklist,
+            label: l.mlTouchSelect,
+            onTap: touch.onSelecting,
+          ),
+        OutlinedIconButton(
+          key: const ValueKey("library-enqueue"),
+          colors: colors,
+          icon: Icons.playlist_add,
+          label: row.enqueueText,
+          onTap: row.enabled ? row.onEnqueue : null,
+        ),
+        OutlinedIconButton(
+          key: const ValueKey("library-play"),
+          colors: colors,
+          icon: Icons.play_arrow,
+          label: row.playText,
+          onTap: row.enabled ? row.onPlay : null,
+        ),
+      ],
+    );
+  }
 }
 
 /// Buttons on one line, which scrolls sideways where they are too many for the
@@ -294,13 +304,13 @@ class ButtonStrip extends StatelessWidget {
 }
 
 /// The bar under a list by touch, the same on every tab: an optional status
-/// on a line of its own, and under it the [buttons] on one line, left-aligned,
+/// on a line of its own, and under it the [strip] of buttons on one line, left-aligned,
 /// which scrolls sideways where they do not fit. In a [short] window the
 /// status and the buttons share the line.
 class ActionBar extends StatelessWidget {
   const ActionBar({
     required this.colors,
-    required this.buttons,
+    required this.strip,
     this.status,
     this.short = false,
     super.key,
@@ -308,12 +318,11 @@ class ActionBar extends StatelessWidget {
 
   final PlEditConfig colors;
   final Widget? status;
-  final List<Widget> buttons;
+  final Widget strip;
   final bool short;
 
   @override
   Widget build(BuildContext context) {
-    final strip = ButtonStrip(children: buttons);
     final status = this.status == null
         ? null
         : Padding(
@@ -513,172 +522,29 @@ class SourceTabsState extends State<SourceTabs> {
     );
     final line = BorderSide(color: colors.normal.withAlpha(90));
 
-    Widget scrolling(ScrollController controller, Widget child, {Key? key}) =>
-        ScrollConfiguration(
-          behavior: ScrollConfiguration.of(
-            context,
-          ).copyWith(scrollbars: false, overscroll: false),
-          child: SingleChildScrollView(
-            key: key,
-            controller: controller,
-            scrollDirection: Axis.horizontal,
-            child: child,
-          ),
-        );
-
-    Widget tab(LibrarySourceSection section, double width) {
-      final active = section.id == open.id;
-      final color = active ? colors.current : colors.normal;
-      return Semantics(
-        key: active ? _openTab : null,
-        button: true,
-        selected: active,
-        child: GestureDetector(
-          key: ValueKey("section:${section.id}"),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _openSection(section),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: active ? panel : null,
-              border: Border(bottom: active ? BorderSide.none : line),
-            ),
-            // The line that marks the open tab.
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: Border(
-                  top: active
-                      ? BorderSide(color: color, width: 2)
-                      : BorderSide.none,
-                ),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: width),
-                child: IntrinsicWidth(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          sectionIcon(section.kind),
-                          size: short ? 14 : (compact ? 20 : 17),
-                          color: color,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          sectionHeading(widget.localizations, section),
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: short ? 9 : (compact ? 12 : 10),
-                            height: 1.1,
-                            fontWeight: active ? FontWeight.bold : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    Widget chip(
-      Key key,
-      String label,
-      Widget Function(Color color) leading,
-      VoidCallback onTap, {
-      bool picked = false,
-      VoidCallback? onLongPress,
-      Widget? trailing,
-    }) {
-      final color = picked ? colors.current : colors.normal;
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-        child: Semantics(
-          button: true,
-          selected: picked,
-          child: GestureDetector(
-            key: key,
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            onLongPress: onLongPress,
-            onSecondaryTap: onLongPress,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: barRadius,
-                color: picked ? colors.selectedBg : colors.normalBg,
-                border: Border.all(
-                  color: colors.normal.withAlpha(picked ? 200 : 90),
-                ),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: compact ? 48 : 40,
-                  // The line is swiped through: a name is read in full.
-                  maxWidth: compact ? double.infinity : 200,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ExcludeSemantics(
-                        child: SizedBox(
-                          width: SourceTabs.logoWidth,
-                          height: SourceTabs.logoWidth,
-                          child: Center(child: leading(color)),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: compact ? 14 : 11,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    Widget icon(IconData data, Color color) =>
-        Icon(data, size: SourceTabs.logoWidth - 2, color: color);
-
     final options = [
       for (final source in open.sources)
         KeyedSubtree(
           key: source.id == widget.selectedId ? _selected : null,
-          child: chip(
-            ValueKey("source:${source.id}"),
-            source.label,
-            (color) => switch (source.type) {
+          child: _SourceChip(
+            tapKey: ValueKey("source:${source.id}"),
+            colors: colors,
+            compact: compact,
+            label: source.label,
+            leading: (color) => switch (source.type) {
               final type? => SourceTypeLogo(
                 type,
                 width: SourceTabs.logoWidth,
                 textColor: color,
                 iconColor: color,
               ),
-              null => icon(sourceIcon(source, open.kind), color),
+              null => Icon(
+                sourceIcon(source, open.kind),
+                size: SourceTabs.logoWidth - 2,
+                color: color,
+              ),
             },
-            () => widget.onSource(source.id),
+            onTap: () => widget.onSource(source.id),
             picked: source.id == widget.selectedId,
             onLongPress: widget.sourceMenu(source),
           ),
@@ -686,11 +552,17 @@ class SourceTabsState extends State<SourceTabs> {
       for (final action in open.actions)
         // Under the empty message, in a section with no sources.
         if (!(action.inPane && open.sources.isEmpty))
-          chip(
-            ValueKey("action:${action.label}"),
-            action.label,
-            (color) => icon(action.icon ?? Icons.add, color),
-            action.onTap,
+          _SourceChip(
+            tapKey: ValueKey("action:${action.label}"),
+            colors: colors,
+            compact: compact,
+            label: action.label,
+            leading: (color) => Icon(
+              action.icon ?? Icons.add,
+              size: SourceTabs.logoWidth - 2,
+              color: color,
+            ),
+            onTap: action.onTap,
           ),
     ];
 
@@ -711,12 +583,25 @@ class SourceTabsState extends State<SourceTabs> {
                 SourceTabs.minTabWidth,
                 box.maxWidth / widget.sections.length,
               );
-              return scrolling(
-                _tabScroll,
-                Row(
+              return _SideScroll(
+                controller: _tabScroll,
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final section in widget.sections) tab(section, width),
+                    for (final section in widget.sections)
+                      _SectionTab(
+                        section: section,
+                        width: width,
+                        active: section.id == open.id,
+                        colors: colors,
+                        localizations: widget.localizations,
+                        panel: panel,
+                        line: line,
+                        short: short,
+                        compact: compact,
+                        tabKey: _openTab,
+                        onTap: () => _openSection(section),
+                      ),
                   ],
                 ),
               );
@@ -741,11 +626,11 @@ class SourceTabsState extends State<SourceTabs> {
               height: short
                   ? shortOptionsHeight
                   : (compact ? compactTarget + 8 : SourceTabs.optionsHeight),
-              child: scrolling(
+              child: _SideScroll(
                 // Each section starts at its own start.
                 key: ValueKey("options:${open.id}"),
-                _optionScroll,
-                Row(
+                controller: _optionScroll,
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(width: 2),
@@ -765,6 +650,210 @@ class SourceTabsState extends State<SourceTabs> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A line of the source tabs that scrolls sideways, with no scrollbar.
+class _SideScroll extends StatelessWidget {
+  const _SideScroll({required this.controller, required this.child, super.key});
+
+  final ScrollController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(
+      context,
+    ).copyWith(scrollbars: false, overscroll: false),
+    child: SingleChildScrollView(
+      controller: controller,
+      scrollDirection: Axis.horizontal,
+      child: child,
+    ),
+  );
+}
+
+/// The tab of a section over its sources.
+class _SectionTab extends StatelessWidget {
+  const _SectionTab({
+    required this.section,
+    required this.width,
+    required this.active,
+    required this.colors,
+    required this.localizations,
+    required this.panel,
+    required this.line,
+    required this.short,
+    required this.compact,
+    required this.tabKey,
+    required this.onTap,
+  });
+
+  final LibrarySourceSection section;
+  final double width;
+  final bool active;
+  final PlEditConfig colors;
+  final AppLocalizations localizations;
+
+  /// The fill of the open tab, which its line of sources shares.
+  final Color panel;
+  final BorderSide line;
+  final bool short;
+  final bool compact;
+
+  /// The key the open tab has, to scroll it into view.
+  final GlobalKey tabKey;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? colors.current : colors.normal;
+
+    return Semantics(
+      key: active ? tabKey : null,
+      button: true,
+      selected: active,
+      child: GestureDetector(
+        key: ValueKey("section:${section.id}"),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: active ? panel : null,
+            border: Border(bottom: active ? BorderSide.none : line),
+          ),
+          // The line that marks the open tab.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(
+                top: active
+                    ? BorderSide(color: color, width: 2)
+                    : BorderSide.none,
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: width),
+              child: IntrinsicWidth(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        sectionIcon(section.kind),
+                        size: short ? 14 : (compact ? 20 : 17),
+                        color: color,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        sectionHeading(localizations, section),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: short ? 9 : (compact ? 12 : 10),
+                          height: 1.1,
+                          fontWeight: active ? FontWeight.bold : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The button of a source, or of an action, in the line under the tabs.
+class _SourceChip extends StatelessWidget {
+  const _SourceChip({
+    required this.tapKey,
+    required this.label,
+    required this.leading,
+    required this.onTap,
+    required this.colors,
+    required this.compact,
+    this.picked = false,
+    this.onLongPress,
+  });
+
+  /// The key of what is tapped, inside the space around the button.
+  final Key tapKey;
+  final String label;
+  final Widget Function(Color color) leading;
+  final VoidCallback onTap;
+  final PlEditConfig colors;
+  final bool compact;
+  final bool picked;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = picked ? colors.current : colors.normal;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      child: Semantics(
+        button: true,
+        selected: picked,
+        child: GestureDetector(
+          key: tapKey,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onLongPress,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: barRadius,
+              color: picked ? colors.selectedBg : colors.normalBg,
+              border: Border.all(
+                color: colors.normal.withAlpha(picked ? 200 : 90),
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: compact ? 48 : 40,
+                // The line is swiped through: a name is read in full.
+                maxWidth: compact ? double.infinity : 200,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        width: SourceTabs.logoWidth,
+                        height: SourceTabs.logoWidth,
+                        child: Center(child: leading(color)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: compact ? 14 : 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -820,88 +909,7 @@ class PlaylistsPanel extends StatelessWidget {
     final size = compact ? 14.0 : 12.0;
     final height = compact ? compactTarget : 38.0;
 
-    Widget row({
-      required Key key,
-      required IconData icon,
-      required String label,
-      required VoidCallback onTap,
-      bool picked = false,
-      VoidCallback? onLongPress,
-      Widget? trailing,
-    }) {
-      final color = picked ? colors.current : colors.normal;
-      return Semantics(
-        button: true,
-        selected: picked,
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          onSecondaryTap: onLongPress,
-          child: ColoredBox(
-            color: picked ? colors.selectedBg : const Color(0x00000000),
-            child: SizedBox(
-              height: height,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  children: [
-                    ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: size,
-                          fontWeight: picked ? FontWeight.bold : null,
-                        ),
-                      ),
-                    ),
-                    ?trailing,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     final ratings = RatingScope.of(context);
-    Widget? starsOf(LibrarySource source, {required bool picked}) {
-      final id = source.playlistId;
-      if (id == null || ratings == null) return null;
-      final key = SavedPlaylist.ratingKeyOf(id);
-      return PlaylistStars(
-        key: ValueKey("stars:${source.id}"),
-        stars: ratings.ratingOf(key),
-        color: picked ? colors.current : colors.normal,
-        size: size,
-        semanticLabel: source.label,
-        onRate: (stars) => unawaited(ratings.rate([key], stars)),
-      );
-    }
-
-    Widget button({
-      required Key key,
-      required IconData icon,
-      required String label,
-      required VoidCallback? onTap,
-      String? semantics,
-    }) => OutlinedIconButton(
-      key: key,
-      colors: colors,
-      icon: icon,
-      label: label,
-      onTap: onTap,
-      semantics: semantics,
-    );
-
     return ColoredBox(
       color: colors.normalBg,
       child: Column(
@@ -943,17 +951,39 @@ class PlaylistsPanel extends StatelessWidget {
                             onCancelled: () => onRenameCancelled?.call(),
                           )
                         else
-                          row(
+                          _PlaylistRow(
                             key: ValueKey("source:${source.id}"),
+                            colors: colors,
+                            height: height,
+                            size: size,
                             icon: Icons.queue_music,
                             label: source.label,
                             onTap: () => onSource(source.id),
                             picked: !naming && source.id == selectedId,
                             onLongPress: sourceMenu(source),
-                            trailing: starsOf(
-                              source,
-                              picked: !naming && source.id == selectedId,
-                            ),
+                            trailing:
+                                source.playlistId == null || ratings == null
+                                ? null
+                                : PlaylistStars(
+                                    key: ValueKey("stars:${source.id}"),
+                                    stars: ratings.ratingOf(
+                                      SavedPlaylist.ratingKeyOf(
+                                        source.playlistId!,
+                                      ),
+                                    ),
+                                    color: !naming && source.id == selectedId
+                                        ? colors.current
+                                        : colors.normal,
+                                    size: size,
+                                    semanticLabel: source.label,
+                                    onRate: (stars) => unawaited(
+                                      ratings.rate([
+                                        SavedPlaylist.ratingKeyOf(
+                                          source.playlistId!,
+                                        ),
+                                      ], stars),
+                                    ),
+                                  ),
                           ),
                     ],
                   ),
@@ -962,18 +992,91 @@ class PlaylistsPanel extends StatelessWidget {
           // saved, a file imported.
           ActionBar(
             colors: colors,
-            buttons: [
-              for (final action in section.actions)
-                button(
-                  key: ValueKey("action:${action.label}"),
-                  icon: action.icon ?? Icons.add,
-                  label: action.shortLabel ?? action.label,
-                  semantics: action.label,
-                  onTap: action.enabled ? action.onTap : null,
-                ),
-            ],
+            strip: ButtonStrip(
+              children: [
+                for (final action in section.actions)
+                  OutlinedIconButton(
+                    key: ValueKey("action:${action.label}"),
+                    colors: colors,
+                    icon: action.icon ?? Icons.add,
+                    label: action.shortLabel ?? action.label,
+                    semantics: action.label,
+                    onTap: action.enabled ? action.onTap : null,
+                  ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A playlist in the panel of playlists, with its stars after the name.
+class _PlaylistRow extends StatelessWidget {
+  const _PlaylistRow({
+    required this.colors,
+    required this.height,
+    required this.size,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.picked = false,
+    this.onLongPress,
+    this.trailing,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final double height;
+  final double size;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool picked;
+  final VoidCallback? onLongPress;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = picked ? colors.current : colors.normal;
+    return Semantics(
+      button: true,
+      selected: picked,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        onSecondaryTap: onLongPress,
+        child: ColoredBox(
+          color: picked ? colors.selectedBg : const Color(0x00000000),
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: size,
+                        fontWeight: picked ? FontWeight.bold : null,
+                      ),
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1157,19 +1260,6 @@ class _NewPlaylistRowState extends State<NewPlaylistRow> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final style = TextStyle(color: colors.normal, fontSize: widget.size);
-    Widget icon(IconData data, String label, VoidCallback onTap) => Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: widget.height - 4,
-          height: widget.height - 4,
-          child: Icon(data, size: 18, color: colors.current),
-        ),
-      ),
-    );
     // Drawn as a text field, not as a row of the list: outlined on the
     // list's own background, so it is not taken for the picked playlist.
     return Padding(
@@ -1209,12 +1299,20 @@ class _NewPlaylistRowState extends State<NewPlaylistRow> {
                     onSubmitted: (_) => _finish(),
                   ),
                 ),
-                icon(
-                  Icons.close,
-                  widget.cancelLabel,
-                  () => _finish(keep: false),
+                _RowIconButton(
+                  icon: Icons.close,
+                  label: widget.cancelLabel,
+                  size: widget.height - 4,
+                  color: colors.current,
+                  onTap: () => _finish(keep: false),
                 ),
-                icon(Icons.check, widget.confirmLabel, _finish),
+                _RowIconButton(
+                  icon: Icons.check,
+                  label: widget.confirmLabel,
+                  size: widget.height - 4,
+                  color: colors.current,
+                  onTap: _finish,
+                ),
               ],
             ),
           ),
@@ -1321,4 +1419,36 @@ class _PlaylistStarsState extends State<PlaylistStars> {
       ),
     );
   }
+}
+
+/// A small icon button at the end of the row that names a playlist.
+class _RowIconButton extends StatelessWidget {
+  const _RowIconButton({
+    required this.icon,
+    required this.label,
+    required this.size,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final double size;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Icon(icon, size: 18, color: color),
+      ),
+    ),
+  );
 }

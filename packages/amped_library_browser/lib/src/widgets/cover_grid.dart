@@ -215,7 +215,7 @@ class _Tile extends StatelessWidget {
                     future: picture,
                     builder: (context, snapshot) {
                       final image = snapshot.data;
-                      Widget placeholder() => ColoredBox(
+                      final placeholder = ColoredBox(
                         color: colors.normal.withAlpha(30),
                         child: Center(
                           child: Text(
@@ -228,12 +228,12 @@ class _Tile extends StatelessWidget {
                           ),
                         ),
                       );
-                      if (image == null) return placeholder();
+                      if (image == null) return placeholder;
                       return Image(
                         image: image,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.medium,
-                        errorBuilder: (context, error, stack) => placeholder(),
+                        errorBuilder: (context, error, stack) => placeholder,
                       );
                     },
                   ),
