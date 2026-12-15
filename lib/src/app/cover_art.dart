@@ -20,7 +20,15 @@ class CoverArt {
     required this._refreshArt,
     required this._saveTags,
     this._viaChannel = false,
+    this._fetch = fetchAlbumArt,
   });
+
+  /// Looks an album's cover up online.
+  final Future<Uint8List?> Function({
+    required String artist,
+    required String album,
+  })
+  _fetch;
 
   /// Whether the runner does the native work over the channel, as on macOS.
   final bool _viaChannel;
@@ -102,7 +110,7 @@ class CoverArt {
     if (!canGetAlbumArt || entry == null) return;
     final path = entry.location;
     try {
-      final bytes = await fetchAlbumArt(
+      final bytes = await _fetch(
         artist: entry.artist!,
         album: entry.album!,
       );
