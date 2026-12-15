@@ -3888,4 +3888,30 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get viewPodcastInfo => 'View podcast information...';
+
+  @override
+  String get viewBookInfo => 'View audiobook information...';
+
+  @override
+  String viewMovieInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View information for movies...',
+      one: 'View movie information...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get viewShowInfo => 'View show information...';
+
+  @override
+  String get itemInfoEpisodes => 'Episodes';
+
+  @override
+  String get itemInfoDescription => 'Description';
 }

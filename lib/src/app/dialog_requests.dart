@@ -47,9 +47,25 @@ class DialogRequests {
     if (items.isNotEmpty) showItemInfo(items);
   }
 
+  /// The podcast, audiobook or show the Item Information dialog is about,
+  /// when it is not about [itemInfoLocations].
+  SourceCollection? itemInfoCollection;
+
+  /// Opens the Item Information dialog on [collection].
+  void showCollectionInfo(SourceCollection collection) {
+    itemInfoCollection = collection;
+    itemInfoLocations = const [];
+    _reopenItemInfo();
+  }
+
   /// Opens the Item Information dialog on [locations].
   void showItemInfo(List<String> locations) {
+    itemInfoCollection = null;
     itemInfoLocations = locations;
+    _reopenItemInfo();
+  }
+
+  void _reopenItemInfo() {
     if (_dialogs.windows.containsKey(AmpedDialog.itemInfo)) {
       _dialogs.close(AmpedDialog.itemInfo);
     }

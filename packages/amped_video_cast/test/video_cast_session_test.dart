@@ -1,4 +1,3 @@
-
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_video_cast/amped_video_cast.dart";

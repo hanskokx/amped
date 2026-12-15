@@ -18,7 +18,34 @@ class ItemInfo {
     this.artist,
     this.album,
     this.length,
+    this.episodes,
+    this.description,
+    this.collection,
   });
+
+  /// Describes a whole podcast, audiobook or TV show: its name and author,
+  /// where it comes from, its length, how many episodes it has and what it
+  /// says of itself.
+  factory ItemInfo.collection(
+    SourceCollection collection, {
+    required AppLocalizations text,
+    required LibrarySourceManager? sources,
+  }) {
+    final first = collection.tracks.first.path;
+    return ItemInfo(
+      location: first,
+      source: sourceLabel(first, text, sources),
+      server: serverOf(first, sources),
+      title: collection.title,
+      artist: collection.author,
+      length: collection.length,
+      episodes: collection.kind == SourceCollectionKind.book
+          ? null
+          : collection.tracks.length,
+      description: collection.description,
+      collection: collection,
+    );
+  }
 
   /// Describes the item at [location]. [entry] is its playlist entry, when
   /// it is on the playlist, and has the freshest title.
@@ -28,7 +55,7 @@ class ItemInfo {
     required LibrarySourceManager? sources,
     PlaylistEntry? entry,
   }) {
-    final tags = sources?.tagsOf(location);
+    final tags = sources?.itemOf(location);
     final title = entry?.trackTitle ?? tags?.title;
     return ItemInfo(
       location: location,
@@ -52,6 +79,25 @@ class ItemInfo {
   final String? artist;
   final String? album;
   final Duration? length;
+
+  /// How many episodes a podcast or TV show has.
+  final int? episodes;
+  final String? description;
+
+  /// The podcast, audiobook or show this describes, rather than one item.
+  final SourceCollection? collection;
+
+  /// Reads the cover of this item: a whole podcast's, book's or show's own,
+  /// or the one an item has. [read] gets the cover of a location.
+  static Future<Uint8List?> Function(ItemInfo item) coverReader(
+    LibrarySourceManager? sources,
+    Future<Uint8List?> Function(String location) read,
+  ) => (item) {
+    final collection = item.collection;
+    return collection == null
+        ? read(item.location)
+        : sources?.collectionCover(collection) ?? Future.value();
+  };
 
   /// Where the item at [location] comes from, in words.
   static String sourceLabel(
@@ -83,9 +129,17 @@ class ItemInfo {
 /// A list of [items], each a card: what the item is at the top, then where
 /// it comes from. Values can be selected, and copied with a button.
 class ItemInfoList extends StatefulWidget {
-  const ItemInfoList({required this.items, super.key});
+  const ItemInfoList({
+    required this.items,
+    this.readCover,
+    super.key,
+  });
 
   final List<ItemInfo> items;
+
+  /// Reads the cover of a location, shown in place of an icon when there is
+  /// one.
+  final Future<Uint8List?> Function(ItemInfo item)? readCover;
 
   @override
   State<ItemInfoList> createState() => _ItemInfoListState();
@@ -112,7 +166,9 @@ class _ItemInfoListState extends State<ItemInfoList> {
   @override
   Widget build(BuildContext context) {
     final items = widget.items;
-    if (items.length == 1) return _ItemCard(items.single);
+    if (items.length == 1) {
+      return _ItemCard(items.single, readCover: widget.readCover);
+    }
     final text = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
@@ -122,7 +178,10 @@ class _ItemInfoListState extends State<ItemInfoList> {
             key: const ValueKey("item-info-pages"),
             controller: _pages,
             onPageChanged: (page) => setState(() => _page = page),
-            children: [for (final item in items) _ItemCard(item)],
+            children: [
+              for (final item in items)
+                _ItemCard(item, readCover: widget.readCover),
+            ],
           ),
         ),
         Padding(
@@ -155,11 +214,22 @@ class _ItemInfoListState extends State<ItemInfoList> {
 }
 
 class _ItemInfoCard extends StatelessWidget {
-  const _ItemInfoCard({required this.item});
+  const _ItemInfoCard({required this.item, this.readCover});
 
   final ItemInfo item;
+  final Future<Uint8List?> Function(ItemInfo item)? readCover;
 
   IconData get _icon {
+    switch (item.collection?.kind) {
+      case SourceCollectionKind.podcast:
+        return Icons.podcasts;
+      case SourceCollectionKind.book:
+        return Icons.menu_book_outlined;
+      case SourceCollectionKind.show:
+        return Icons.tv;
+      case null:
+        break;
+    }
     if (SourceLocation.isSource(item.location)) return Icons.cloud_outlined;
     if (item.location.contains("://")) return Icons.podcasts;
     return Icons.audio_file_outlined;
@@ -177,10 +247,14 @@ class _ItemInfoCard extends StatelessWidget {
     ].whereType<String>().where((part) => part.isNotEmpty).join(" · ");
     final title = item.title;
     final rows = [
+      if (item.episodes case final episodes?)
+        (Icons.format_list_numbered, text.itemInfoEpisodes, "$episodes"),
       if (length != null) (Icons.schedule, text.mlColumnLength, _clock(length)),
       (Icons.input, text.fileInfoSource, item.source),
       if (item.server != null)
         (Icons.dns_outlined, text.itemInfoServer, item.server!),
+      if (item.description case final description? when description.isNotEmpty)
+        (Icons.notes, text.itemInfoDescription, description),
       // A source's own address says nothing to a person.
       if (!SourceLocation.isSource(item.location))
         (Icons.link, text.fileInfoAddress, item.location),
@@ -196,11 +270,11 @@ class _ItemInfoCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  child: Icon(_icon, size: 28),
+                _Cover(
+                  key: ValueKey(item.location),
+                  item: item,
+                  read: readCover,
+                  fallback: _icon,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -295,9 +369,10 @@ class _InfoRow extends StatelessWidget {
 
 /// One item's info card, scrolling and centered.
 class _ItemCard extends StatelessWidget {
-  const _ItemCard(this.item);
+  const _ItemCard(this.item, {this.readCover});
 
   final ItemInfo item;
+  final Future<Uint8List?> Function(ItemInfo item)? readCover;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -305,8 +380,77 @@ class _ItemCard extends StatelessWidget {
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: _ItemInfoCard(item: item),
+        child: _ItemInfoCard(item: item, readCover: readCover),
       ),
     ),
   );
+}
+
+/// The artwork of an item, or an icon while it loads or when it has none.
+class _Cover extends StatefulWidget {
+  const _Cover({
+    required this.item,
+    required this.read,
+    required this.fallback,
+    super.key,
+  });
+
+  final ItemInfo item;
+  final Future<Uint8List?> Function(ItemInfo item)? read;
+  final IconData fallback;
+
+  @override
+  State<_Cover> createState() => _CoverState();
+}
+
+class _CoverState extends State<_Cover> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final bytes = await widget.read?.call(widget.item);
+    if (mounted && bytes != null) setState(() => _bytes = bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes;
+    if (bytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.memory(
+          bytes,
+          key: const ValueKey("item-info-cover"),
+          width: 96,
+          height: 96,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _CoverIcon(widget.fallback),
+        ),
+      );
+    }
+    return _CoverIcon(widget.fallback);
+  }
+}
+
+/// The round icon that stands in for artwork.
+class _CoverIcon extends StatelessWidget {
+  const _CoverIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: 28,
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+      child: Icon(icon, size: 28),
+    );
+  }
 }

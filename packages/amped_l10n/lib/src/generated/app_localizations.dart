@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -6381,6 +6381,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{View episode information...} other{View information for episodes...}}'**
   String viewEpisodeInfo(int count);
+
+  /// Context menu entry that opens the information window for the podcast that was right-clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'View podcast information...'**
+  String get viewPodcastInfo;
+
+  /// Context menu entry that opens the information window for the audiobook that was right-clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'View audiobook information...'**
+  String get viewBookInfo;
+
+  /// Context menu entry that opens the Item Information window for the selected movies. {count} is how many movies are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View movie information...} other{View information for movies...}}'**
+  String viewMovieInfo(int count);
+
+  /// Context menu entry that opens the information window for the TV show that was right-clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'View show information...'**
+  String get viewShowInfo;
+
+  /// Label of how many episodes a podcast or TV show has, in the Item Information window.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get itemInfoEpisodes;
+
+  /// Label of the description of a podcast, audiobook or TV show, in the Item Information window.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get itemInfoDescription;
 }
 
 class _AppLocalizationsDelegate

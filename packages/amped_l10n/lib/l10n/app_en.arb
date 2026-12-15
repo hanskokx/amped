@@ -4376,5 +4376,20 @@
   "@viewEpisodeInfo": {
     "description": "Context menu entry that opens the Item Information window for the selected podcast episodes. {count} is how many episodes are selected.",
     "placeholders": {"count": {"type": "int"}}
-  }
+  },
+  "viewPodcastInfo": "View podcast information...",
+  "@viewPodcastInfo": {"description": "Context menu entry that opens the information window for the podcast that was right-clicked."},
+  "viewBookInfo": "View audiobook information...",
+  "@viewBookInfo": {"description": "Context menu entry that opens the information window for the audiobook that was right-clicked."},
+  "viewMovieInfo": "{count, plural, =1{View movie information...} other{View information for movies...}}",
+  "@viewMovieInfo": {
+    "description": "Context menu entry that opens the Item Information window for the selected movies. {count} is how many movies are selected.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "viewShowInfo": "View show information...",
+  "@viewShowInfo": {"description": "Context menu entry that opens the information window for the TV show that was right-clicked."},
+  "itemInfoEpisodes": "Episodes",
+  "@itemInfoEpisodes": {"description": "Label of how many episodes a podcast or TV show has, in the Item Information window."},
+  "itemInfoDescription": "Description",
+  "@itemInfoDescription": {"description": "Label of the description of a podcast, audiobook or TV show, in the Item Information window."}
 }

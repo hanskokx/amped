@@ -122,6 +122,33 @@ class MobileSheets {
                     entry: entries[location],
                   ),
               ],
+              readCover: ItemInfo.coverReader(sources, _readCover),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What is known of a whole podcast, audiobook or TV show, on one page.
+  Future<void> showCollectionInfo(SourceCollection collection) async {
+    final navigator = _navigator();
+    if (navigator == null) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(localizations.itemInfoTitle)),
+          body: SafeArea(
+            top: false,
+            child: ItemInfoList(
+              items: [
+                ItemInfo.collection(
+                  collection,
+                  text: localizations,
+                  sources: sources,
+                ),
+              ],
+              readCover: ItemInfo.coverReader(sources, _readCover),
             ),
           ),
         ),

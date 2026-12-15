@@ -183,6 +183,34 @@ void main() {
     expect(section.sources.single.library!.tracks, hasLength(2));
   });
 
+  test("a whole podcast is told from some of its episodes", () async {
+    final manager = LibrarySourceManager(
+      store: settings,
+      local: MediaLibrary(readTags: (files) async => const []),
+      credentials: _MemoryStore(),
+    );
+    addTearDown(manager.dispose);
+    final config = await manager.addPodcast(
+      name: "",
+      feed: "${address()}/feed.xml",
+    );
+    await manager.open(config.id);
+    final tracks = manager
+        .sections(localLabel: "Local")
+        .last
+        .sources
+        .single
+        .library!
+        .tracks;
+    final paths = [for (final track in tracks) track.path];
+    final whole = manager.collectionOf(paths);
+    expect(whole?.kind, SourceCollectionKind.podcast);
+    expect(whole?.tracks, hasLength(2));
+    expect(manager.collectionOf([paths.first]), isNull);
+    expect(manager.collectionOf(const []), isNull);
+    expect(manager.collectionOf(["/music/a.mp3"]), isNull);
+  });
+
   test("the manager subscribes, lists and plays a podcast", () async {
     final manager = LibrarySourceManager(
       store: settings,
