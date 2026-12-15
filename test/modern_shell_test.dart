@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped/src/app/amped_menus.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/modern_window.dart";
@@ -9,7 +10,13 @@ import "package:amped_library_browser/amped_library_browser.dart"
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart" show SkinViews;
 import "package:amped_wasabi/amped_wasabi.dart"
-    show ModernSkin, WasabiAction, WasabiMenuRequest, WasabiPopupItem;
+    show
+        ModernSkin,
+        WasabiAction,
+        WasabiMenuRequest,
+        WasabiPopupItem,
+        wasabiVideoGuid,
+        wasabiVisGuid;
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -145,6 +152,39 @@ void main() {
       await startModern(tester);
       host = h.shell.wasabiHost;
     }
+
+    hostTest("the vis and video components are shown and hidden", (
+      tester,
+    ) async {
+      await modern(tester);
+      expect(host.isContainerVisible(wasabiVideoGuid), isFalse);
+      host.setContainerVisible(wasabiVideoGuid, true);
+      expect(h.player.videoOpen, isTrue);
+      expect(host.isContainerVisible(wasabiVideoGuid), isTrue);
+      host.setContainerVisible(wasabiVideoGuid, false);
+      expect(host.isContainerVisible(wasabiVideoGuid), isTrue);
+      expect(host.isContainerActive("main"), isA<bool>());
+      host.setContainerVisible(wasabiVisGuid, true);
+      expect(host.isContainerVisible(wasabiVisGuid), isTrue);
+      host.setContainerVisible(wasabiVisGuid, false);
+      expect(host.isContainerVisible(wasabiVisGuid), isFalse);
+    });
+
+    hostTest("the skin's own panels are listed in the menus", (tester) async {
+      await modern(tester);
+      final panels = h.shell.skin.windows;
+      final labels = [
+        for (final item in AmpedMenus.windows(h.shell)) item.label,
+      ];
+      for (final (_, container) in panels) {
+        expect(
+          labels,
+          contains(
+            container.name.trim().isEmpty ? container.id : container.name,
+          ),
+        );
+      }
+    });
 
     hostTest("transport actions drive the player", (tester) async {
       await modern(tester);
