@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## 0.5.1
 
+- [all] When a refresh finds new podcast episodes but no notification is shown,
+  the log now says why (notifications off, a skin notifier set to never show, or
+  the source set not to notify). Added tests for refreshing Audiobookshelf
+  podcasts in the background.
 - [desktop] The artist and album panes of the Media Library show a small picture
   before each name when "Show music artwork in lists" is on, as the phone does.
   They showed none before.
