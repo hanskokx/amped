@@ -19,7 +19,19 @@ class CoverArt {
     required this._channel,
     required this._refreshArt,
     required this._saveTags,
+    this._viaChannel = false,
+    this._fetch = fetchAlbumArt,
   });
+
+  /// Looks an album's cover up online.
+  final Future<Uint8List?> Function({
+    required String artist,
+    required String album,
+  })
+  _fetch;
+
+  /// Whether the runner does the native work over the channel, as on macOS.
+  final bool _viaChannel;
 
   final PlayerState player;
   final MethodChannel _channel;
@@ -98,7 +110,7 @@ class CoverArt {
     if (!canGetAlbumArt || entry == null) return;
     final path = entry.location;
     try {
-      final bytes = await fetchAlbumArt(
+      final bytes = await _fetch(
         artist: entry.artist!,
         album: entry.album!,
       );
@@ -145,7 +157,7 @@ class CoverArt {
     if (entry == null || entry.isUrl) return;
     final path = entry.location;
     Future<void> open() async {
-      if (Platform.isMacOS) {
+      if (_viaChannel || Platform.isMacOS) {
         await _channel.invokeMethod<void>("revealInFinder", [path]);
       } else if (Platform.isWindows) {
         await Process.start("explorer.exe", ["/select,", path]);

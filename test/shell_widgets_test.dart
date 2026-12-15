@@ -1,0 +1,120 @@
+import "package:amped/src/app/album_art_view.dart";
+import "package:amped/src/app/library_content.dart";
+import "package:amped/src/app/notification_view.dart";
+import "package:amped/src/app/skinned_window.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
+import "package:amped_skin/amped_skin.dart";
+import "package:flutter/gestures.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:window_dock/window_dock.dart";
+
+import "shell_fakes.dart";
+import "shell_harness.dart";
+
+void main() {
+  late ShellHarness h;
+
+  setUpAll(enableFlutterWindowing);
+
+  Future<void> start(WidgetTester tester) async {
+    h = (await tester.runAsync(ShellHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+  }
+
+  testWidgets("the notification shows the playing track", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(localized(NotificationView(shell: h.shell)));
+    await tester.pump();
+    expect(find.byType(NotificationDetails), findsOneWidget);
+  });
+
+  testWidgets("the library content draws in the skin", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    expect(find.byType(LibraryContent), findsOneWidget);
+  });
+
+  testWidgets("a right-click on the album art opens its menu", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(
+      localized(
+        SizedBox(width: 200, height: 200, child: AlbumArtView(shell: h.shell)),
+      ),
+    );
+    await tester.pump();
+    final menus = h.host.menus.length;
+    // A primary press opens nothing.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    expect(h.host.menus.length, menus);
+    // A release of some other pointer opens nothing either.
+    final secondary = await tester.startGesture(
+      const Offset(100, 100),
+      buttons: kSecondaryButton,
+    );
+    await secondary.up();
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(h.host.menus.length, menus + 1);
+    // Double-clicking asks for the folder; nothing plays, so none opens.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("a skinned window wraps its content", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(
+      localized(
+        SkinnedWindow(
+          shell: h.shell,
+          window: SkinWindow.main,
+          cursor: SkinCursor.titleBar,
+          child: const SizedBox(width: 275, height: 116),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SkinnedWindow), findsOneWidget);
+  });
+
+  testWidgets("a double-click on the title bar shades the window", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.pumpWidget(
+      localized(
+        SkinnedWindow(
+          shell: h.shell,
+          window: SkinWindow.main,
+          cursor: SkinCursor.titleBar,
+          child: const SizedBox(width: 275, height: 116),
+        ),
+      ),
+    );
+    await tester.pump();
+    final top =
+        tester.getTopLeft(find.byType(SkinnedWindow)) + const Offset(40, 4);
+    await tester.tapAt(top);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(top);
+    await tester.pump(const Duration(milliseconds: 500));
+    // The drag area reads the pointer natively, which a headless Linux run
+    // cannot; the double-click is handled before that read.
+    tester.takeException();
+    expect(h.player.windowShade, isTrue);
+  });
+
+  testWidgets("a click on the notification brings the player forward", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.pumpWidget(localized(NotificationView(shell: h.shell)));
+    await tester.pump();
+    expect(find.byType(NotificationDetails), findsOneWidget);
+    await tester.tap(find.byType(NotificationView));
+    await tester.pump();
+  });
+}

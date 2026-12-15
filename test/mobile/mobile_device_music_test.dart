@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/mobile_device_music.dart";
 import "package:amped/src/player/audio_engine.dart";
@@ -65,4 +67,36 @@ void main() {
     expect(await device.recoverAccess(entry, 0), isFalse);
     expect(bridge.asked, 0);
   });
+
+  test("a file that is readable is not an access problem", () async {
+    final dir = Directory.systemTemp.createTempSync("device_music");
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File("${dir.path}/a.mp3")..writeAsBytesSync([0]);
+    expect(await device.recoverAccess(PlaylistEntry(file.path), 0), isFalse);
+    expect(needed, 0);
+  });
+
+  test("a file refused to Amped says access is needed, once asked", () async {
+    final dir = Directory.systemTemp.createTempSync("device_music");
+    final file = File("${dir.path}/a.mp3")..writeAsBytesSync([0]);
+    Process.runSync("chmod", ["000", file.path]);
+    addTearDown(() {
+      Process.runSync("chmod", ["644", file.path]);
+      dir.deleteSync(recursive: true);
+    });
+    // A superuser reads it all the same.
+    if (await file.open().then(
+      (f) => f.close().then((_) => true),
+      onError: (_) => false,
+    )) {
+      return;
+    }
+    expect(await device.recoverAccess(PlaylistEntry(file.path), 0), isTrue);
+    expect(bridge.asked, 1);
+    expect(needed, 1);
+    // Asked before: no second question, only the notice.
+    expect(await device.recoverAccess(PlaylistEntry(file.path), 0), isTrue);
+    expect(bridge.asked, 1);
+    expect(needed, 2);
+  }, skip: Platform.isWindows ? "no file modes" : false);
 }

@@ -31,7 +31,12 @@ class WindowSync {
     required this._trayHidden,
     required this._ownNotifier,
     required this._skipTaskbar,
-  });
+    NativeWindow Function(AppWindowController)? nativeOf,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of;
+
+  /// How a native window is reached: the real one unless a test gives its
+  /// own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
 
   final PlayerState player;
   final WindowState windowState;
@@ -107,7 +112,7 @@ class WindowSync {
       skinnedWindows.applyLayoutFlags(window);
     }
     for (final dialog in dialogs.windows.values) {
-      NativeWindow.of(dialog)
+      _nativeOf(dialog)
         ..setAlwaysOnTop(player.alwaysOnTop)
         ..setSkipTaskbar(_skipTaskbar());
     }

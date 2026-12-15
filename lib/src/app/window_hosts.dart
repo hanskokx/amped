@@ -16,6 +16,7 @@ import "now_playing.dart";
 import "shell_classic_host.dart";
 import "skinned_windows.dart";
 import "vis_controller.dart";
+import "window_platform.dart";
 import "window_state.dart";
 
 /// What the tray asks of the app, on top of the menus it shows.
@@ -38,6 +39,9 @@ abstract interface class MenuBarShell implements AppSkinMenus, LibraryMenus {
 /// What the classic skin windows ask of the app, on top of the menus they
 /// open.
 abstract interface class ClassicShell implements MenuHost, Listenable {
+  /// How the native windows and screens are reached.
+  WindowPlatform get platform;
+
   DockManager<SkinWindow> get dock;
   WindowState get windowState;
   ValueNotifier<String?> get songTitleOverride;
@@ -57,6 +61,9 @@ abstract interface class ClassicShell implements MenuHost, Listenable {
 /// What the modern skin windows ask of the app, on top of the menus they
 /// open.
 abstract interface class ModernShell implements MenuHost, Listenable {
+  /// How the native windows and screens are reached.
+  WindowPlatform get platform;
+
   ShellClassicHost get classic;
   DockManager<SkinWindow> get dock;
   WindowState get windowState;

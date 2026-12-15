@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped/src/mobile/mobile_audio_focus.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:audio_session/audio_session.dart";
@@ -29,7 +31,46 @@ class _Player extends ChangeNotifier implements PlayerState {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Session extends Fake implements AudioSession {}
+class _Session extends Fake implements AudioSession {
+  final List<AudioSessionConfiguration> configured = [];
+  final StreamController<AudioInterruptionEvent> interruptions =
+      StreamController.broadcast(sync: true);
+  final StreamController<void> noisy = StreamController.broadcast(sync: true);
+  bool grants = true;
+  bool fails = false;
+  int activated = 0;
+
+  Future<void> close() async {
+    await interruptions.close();
+    await noisy.close();
+  }
+
+  @override
+  Future<void> configure(AudioSessionConfiguration configuration) async =>
+      configured.add(configuration);
+
+  @override
+  Stream<AudioInterruptionEvent> get interruptionEventStream =>
+      interruptions.stream;
+
+  @override
+  Stream<void> get becomingNoisyEventStream => noisy.stream;
+
+  @override
+  Future<bool> setActive(
+    bool active, {
+    AVAudioSessionSetActiveOptions? avAudioSessionSetActiveOptions,
+    AndroidAudioFocusGainType? androidAudioFocusGainType,
+    AndroidAudioAttributes? androidAudioAttributes,
+    bool? androidWillPauseWhenDucked,
+    AudioSessionConfiguration fallbackConfiguration =
+        const AudioSessionConfiguration.music(),
+  }) async {
+    activated++;
+    if (fails) throw Exception("no session");
+    return grants;
+  }
+}
 
 void main() {
   late _Player player;
@@ -71,5 +112,73 @@ void main() {
   test("pulling out headphones pauses", () {
     focus.unplugged();
     expect(player.paused, isTrue);
+  });
+
+  group("started", () {
+    late _Session session;
+
+    setUp(() async {
+      session = _Session();
+      player = _Player();
+      focus = MobileAudioFocus(player, session);
+      await focus.start();
+    });
+
+    tearDown(() async {
+      await focus.dispose();
+      await session.close();
+    });
+
+    test("it is set up for music", () {
+      expect(session.configured, hasLength(1));
+    });
+
+    test("the audio is taken when the music starts", () async {
+      player
+        ..playing = true
+        ..notifyListeners();
+      await pumpEventQueue();
+      expect(session.activated, 1);
+      expect(player.playing, isTrue);
+      // A change that is not a start takes nothing again.
+      player.notifyListeners();
+      await pumpEventQueue();
+      expect(session.activated, 1);
+    });
+
+    test("music that is refused the audio is paused", () async {
+      session.grants = false;
+      player
+        ..playing = true
+        ..notifyListeners();
+      await pumpEventQueue();
+      expect(player.paused, isTrue);
+    });
+
+    test("a session that fails leaves the music be", () async {
+      session.fails = true;
+      player
+        ..playing = true
+        ..notifyListeners();
+      await pumpEventQueue();
+      expect(player.playing, isTrue);
+    });
+
+    test("the system's events reach it", () async {
+      player
+        ..playing = true
+        ..notifyListeners();
+      await pumpEventQueue();
+      session.interruptions.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.pause),
+      );
+      expect(player.paused, isTrue);
+      session.interruptions.add(
+        AudioInterruptionEvent(false, AudioInterruptionType.pause),
+      );
+      expect(player.playing, isTrue);
+      session.noisy.add(null);
+      expect(player.paused, isTrue);
+    });
   });
 }

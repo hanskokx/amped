@@ -14,6 +14,33 @@ import "dialog_windows.dart";
 /// the track, its progress and the transport buttons. It closes when it
 /// loses focus, like a menu.
 class TrayPopup extends ChangeNotifier {
+  TrayPopup({
+    NativeWindow Function(AppWindowController)? nativeOf,
+    AppWindowController Function({
+      required Size size,
+      String? title,
+      AppWindowDelegate? delegate,
+    })?
+    createWindow,
+    List<Rect> Function()? workAreas,
+    Offset Function()? cursor,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of,
+       _createWindow = createWindow ?? AppWindowController.new,
+       _workAreas = workAreas ?? NativeScreen.workAreas,
+       _cursor = cursor ?? NativeScreen.cursorPosition;
+
+  /// How native windows are made, reached and measured: the real ones
+  /// unless a test gives its own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
+  final AppWindowController Function({
+    required Size size,
+    String? title,
+    AppWindowDelegate? delegate,
+  })
+  _createWindow;
+  final List<Rect> Function() _workAreas;
+  final Offset Function() _cursor;
+
   /// The window, while it is open.
   AppWindowController? get controller => _controller;
   AppWindowController? _controller;
@@ -57,14 +84,14 @@ class TrayPopup extends ChangeNotifier {
     // before it.
     final script = _onWayland && _isKde ? await _KWinPlacer.load() : null;
     if (_controller != null) return;
-    final controller = AppWindowController(
+    final controller = _createWindow(
       size: Size(width, height),
       title: _title,
       delegate: _Delegate(this),
     );
     _controller = controller;
     _activated = false;
-    final native = NativeWindow.of(controller)
+    final native = _nativeOf(controller)
       ..configure(transparent: true)
       ..setAlwaysOnTop(true);
     native.setFrame(_frameNearPointer(Size(width, height)));
@@ -131,8 +158,8 @@ class TrayPopup extends ChangeNotifier {
   /// Where [size] goes: on the side of the pointer away from the screen edge
   /// the task bar or panel is on, kept inside the work area.
   Rect _frameNearPointer(Size size) {
-    final pointer = NativeScreen.cursorPosition();
-    final areas = NativeScreen.workAreas();
+    final pointer = _cursor();
+    final areas = _workAreas();
     final area = areas.firstWhere(
       (area) => area.inflate(80).contains(pointer),
       orElse: () => areas.isEmpty

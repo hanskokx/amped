@@ -1,13 +1,31 @@
-import "dart:ui" show Locale;
+import "dart:async";
 
 import "package:amped/src/mobile/mobile_playback_sources.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+/// An engine that plays everything, for a while.
+class _PlayingEngine extends AudioEngine {
+  @override
+  Future<Duration?> play(
+    String location, {
+    required double volume,
+    required double speed,
+    required VoidCallback onFinished,
+    Duration? crossfade,
+  }) async => const Duration(minutes: 3);
+
+  @override
+  Future<void> stop() async {}
+}
 
 class _Sources implements LibrarySourceManager {
   final Set<String> books = {};
@@ -22,6 +40,23 @@ class _Sources implements LibrarySourceManager {
 
   @override
   Future<Duration?> resumePosition(String location) async => resume[location];
+
+  final List<String> loaded = [];
+  final List<(String, Duration, Duration, bool)> progress = [];
+
+  @override
+  Future<void> loadRating(String location) async => loaded.add(location);
+
+  @override
+  DownloadService? downloads;
+
+  @override
+  Future<void> saveProgress(
+    String location,
+    Duration position,
+    Duration length, {
+    bool finished = false,
+  }) async => progress.add((location, position, length, finished));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -166,5 +201,145 @@ void main() {
       await playback.offerResume(PlaylistEntry("episode")),
       const Duration(minutes: 5),
     );
+  });
+
+  test("the rating choices rate what they are for", () async {
+    final items = playback.ratingItems(["a", "b"]);
+    expect(items, isNotEmpty);
+    final three = items.firstWhere((i) => i.label.trim() == "★★★");
+    three.onSelected!();
+    await pumpEventQueue();
+    expect(ratings.ratingOf("a"), 3);
+    expect(ratings.ratingOf("b"), 3);
+  });
+
+  test("ratings are loaded from the sources of what is asked for", () async {
+    await playback.loadRatings(["a", "b"]);
+    expect(sources.loaded, ["a", "b"]);
+  });
+
+  test("the playing item's rating is loaded once", () async {
+    playback.loadPlayingRating();
+    expect(sources.loaded, isEmpty);
+    final playing = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: _PlayingEngine(),
+    );
+    final other = MobilePlaybackSources(
+      player: playing,
+      sources: sources,
+      ratings: ratings,
+      playStats: stats,
+      localizations: text,
+      showMessage: messages.add,
+      context: () => null,
+      resolveLocation: (location) async => location,
+      artworkOf: (_) async => null,
+      isDeviceSong: deviceSongs.contains,
+    );
+    await playing.playlist.add(["/x/one.mp3"]);
+    await playing.playIndex(0);
+    other
+      ..loadPlayingRating()
+      ..loadPlayingRating();
+    await pumpEventQueue();
+    expect(sources.loaded, ["/x/one.mp3"]);
+  });
+
+  test("attached, the player plays what the sources hold", () async {
+    final resolver = SourceLocation.resolver;
+    final artwork = SourceLocation.artworkResolver;
+    addTearDown(() {
+      SourceLocation.resolver = resolver;
+      SourceLocation.artworkResolver = artwork;
+    });
+    playback.attach();
+    expect(await SourceLocation.resolver!("x"), "x");
+    expect(await SourceLocation.artworkResolver!("x"), isNull);
+    expect(player.resumeOffer, isNotNull);
+    expect(player.playCounter, isNotNull);
+    player.progressReporter!(
+      PlaylistEntry("episode"),
+      const Duration(seconds: 30),
+      const Duration(minutes: 10),
+      finished: false,
+    );
+    deviceSongs.add("song");
+    player.progressReporter!(
+      PlaylistEntry("song"),
+      const Duration(seconds: 30),
+      const Duration(minutes: 10),
+      finished: true,
+    );
+    await pumpEventQueue();
+    expect(sources.progress.map((p) => p.$1), ["episode"]);
+  });
+
+  group("the offer to go on", () {
+    BuildContext? context;
+
+    setUp(() {
+      context = null;
+      playback = MobilePlaybackSources(
+        player: player,
+        sources: sources,
+        ratings: ratings,
+        playStats: stats,
+        localizations: text,
+        showMessage: messages.add,
+        context: () => context,
+        resolveLocation: (location) async => location,
+        artworkOf: (_) async => null,
+        isDeviceSong: deviceSongs.contains,
+      );
+      sources.resume["episode"] = const Duration(minutes: 5);
+      player.autoResume = false;
+    });
+
+    Future<void> show(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+    }
+
+    testWidgets("is made, and Continue takes the place", (tester) async {
+      await show(tester);
+      Duration? answer;
+      unawaited(
+        playback
+            .offerResume(PlaylistEntry("episode"))
+            .then((value) => answer = value),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.resumeContinue));
+      await tester.pumpAndSettle();
+      expect(answer, const Duration(minutes: 5));
+    });
+
+    testWidgets("and Start over takes none", (tester) async {
+      await show(tester);
+      var answered = false;
+      Duration? answer = const Duration(days: 1);
+      unawaited(
+        playback.offerResume(PlaylistEntry("episode")).then((value) {
+          answered = true;
+          answer = value;
+        }),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text.resumeStartOver));
+      await tester.pumpAndSettle();
+      expect(answered, isTrue);
+      expect(answer, isNull);
+    });
   });
 }

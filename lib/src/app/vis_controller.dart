@@ -22,7 +22,12 @@ class VisController {
     required this._reattach,
     required this._idleVideoSlot,
     required this._showOverVideo,
-  });
+    NativeWindow Function(AppWindowController)? nativeOf,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of;
+
+  /// How a native window is reached: the real one unless a test gives its
+  /// own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
 
   final VisHost vis;
   final DialogManager dialogs;
@@ -88,14 +93,14 @@ class VisController {
       dialogs.open(AmpedDialog.vis);
       final controller = dialogs.windows[AmpedDialog.vis];
       if (controller == null) return;
-      final native = NativeWindow.of(controller)
+      final native = _nativeOf(controller)
         ..configure()
         ..setFullscreen(true);
       vis.topInset = native.safeAreaTop;
       native.focus();
     } else if (!wantFullscreen && open) {
       final controller = dialogs.windows[AmpedDialog.vis];
-      if (controller != null) NativeWindow.of(controller).setFullscreen(false);
+      if (controller != null) _nativeOf(controller).setFullscreen(false);
       dialogs.close(AmpedDialog.vis);
       if (vis.isRunning) dock.nativeWindowOf(SkinWindow.vis)?.focus();
     }

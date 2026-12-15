@@ -39,4 +39,102 @@ void main() {
     });
     expect(calls[2].arguments, {"stagedPath": staged.path});
   });
+
+  group("the phone's own system", () {
+    late List<MethodCall> calls;
+    Object? Function(MethodCall call) reply = (_) => null;
+    late DeviceBridge bridge;
+
+    setUp(() {
+      calls = [];
+      reply = (_) => null;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return reply(call);
+      });
+      bridge = DeviceBridge(channel);
+    });
+
+    test("tells when the Music library or opened files change", () async {
+      var music = 0;
+      var files = 0;
+      bridge.onMusicChanged = () {
+        music++;
+      };
+      bridge.onFilesOpened = () {
+        files++;
+      };
+      bridge.listen();
+      for (final method in ["musicChanged", "filesOpened", "other"]) {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(MethodCall(method)),
+          (_) {},
+        );
+      }
+      expect((music, files), (1, 1));
+    });
+
+    test("hands over the files other apps asked it to open", () async {
+      expect(await bridge.takeOpenedFiles(), isEmpty);
+      reply = (_) => ["/a.mp3", "/b.mp3"];
+      expect(await bridge.takeOpenedFiles(), ["/a.mp3", "/b.mp3"]);
+    });
+
+    test("shares a file and opens its settings", () async {
+      await bridge.shareFile("/a.mp3");
+      await bridge.openSettings();
+      expect(calls.map((c) => c.method), ["shareFile", "openSettings"]);
+      expect(calls.first.arguments, {"path": "/a.mp3"});
+    });
+
+    test("asks for access to audio files and the Music library", () async {
+      expect(await bridge.audioAccess(), isFalse);
+      expect(await bridge.musicAccess(), isFalse);
+      reply = (_) => true;
+      expect(await bridge.audioAccess(), isTrue);
+      expect(await bridge.musicAccess(), isTrue);
+    });
+
+    test("lists the Music library's songs, and exports one", () async {
+      expect(await bridge.musicSongs(), isEmpty);
+      reply = (call) => call.method == "musicSongs"
+          ? [
+              {"id": "1", "title": "One"},
+            ]
+          : "/folder/1.m4a";
+      expect(await bridge.musicSongs(), [
+        {"id": "1", "title": "One"},
+      ]);
+      expect(await bridge.musicExport("1", "/folder"), "/folder/1.m4a");
+    });
+
+    test("reads a song's artwork", () async {
+      reply = (_) => Uint8List.fromList([1, 2]);
+      expect(await bridge.musicArtwork("1"), Uint8List.fromList([1, 2]));
+    });
+
+    test("a tag write answered wrongly is refused", () async {
+      reply = (_) => {"path": 1};
+      await expectLater(
+        bridge.prepareTagWrite("/a.flac"),
+        throwsFormatException,
+      );
+    });
+
+    test("copies a folder picked in Files", () async {
+      expect(await bridge.pickFolder("/dest", ["mp3"]), isNull);
+      reply = (_) => {
+        "paths": ["/dest/a.mp3"],
+        "failed": 2,
+      };
+      final picked = await bridge.pickFolder("/dest", ["mp3", "m4a"]);
+      expect(picked!.paths, ["/dest/a.mp3"]);
+      expect(picked.failed, 2);
+      expect(calls.last.arguments, {
+        "destination": "/dest",
+        "extensions": ["mp3", "m4a"],
+      });
+    });
+  });
 }

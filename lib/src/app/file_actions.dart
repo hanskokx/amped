@@ -31,8 +31,13 @@ class FileActions {
     required this._installSkin,
     required this._addPreset,
     this._appLink,
+    bool viaChannel = false,
   }) : _channel = channel,
-       dialogs = FileDialogs(channel);
+       _viaChannel = viaChannel,
+       dialogs = FileDialogs(channel, viaChannel: viaChannel);
+
+  /// Whether the runner does the native work over the channel, as on macOS.
+  final bool _viaChannel;
 
   final PlayerState player;
   final KeyValueStore _store;
@@ -229,7 +234,7 @@ class FileActions {
   void revealPaths(List<String> paths) {
     if (paths.isEmpty) return;
     Future<void> reveal() async {
-      if (Platform.isMacOS) {
+      if (_viaChannel || Platform.isMacOS) {
         await _channel.invokeMethod<void>("revealInFinder", paths);
       } else if (Platform.isWindows) {
         for (final path in paths) {

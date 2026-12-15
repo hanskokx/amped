@@ -174,7 +174,7 @@ class _MainScaleGripState extends State<_MainScaleGrip> {
   Offset? _pointer() {
     final rect = widget.shell.dock.rectOf(SkinWindow.main);
     if (rect == null) return null;
-    return NativeScreen.cursorPosition() - rect.topLeft;
+    return widget.shell.platform.cursor() - rect.topLeft;
   }
 
   @override

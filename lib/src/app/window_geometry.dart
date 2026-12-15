@@ -22,7 +22,8 @@ class WindowGeometry {
     required this._position,
     required this._ownNotifier,
     required this._changed,
-  });
+    List<Rect> Function()? workAreas,
+  }) : _workAreas = workAreas ?? NativeScreen.workAreas;
 
   final DockManager<SkinWindow> dock;
   final WindowState windowState;
@@ -32,10 +33,13 @@ class WindowGeometry {
   final bool Function() _ownNotifier;
   final void Function() _changed;
 
+  /// The screens' usable areas.
+  final List<Rect> Function() _workAreas;
+
   /// Where on the main window's screen the own notification appears: the
   /// chosen position, inside the work area.
   Offset ownNotifierOrigin(Size size) {
-    final areas = NativeScreen.workAreas();
+    final areas = _workAreas();
     final mainRect = dock.rectOf(SkinWindow.main);
     final area =
         (mainRect == null ? null : DockGeometry.workAreaFor(mainRect, areas)) ??
@@ -90,7 +94,7 @@ class WindowGeometry {
   /// The work area of the main window's screen: what a skin's notifier
   /// script reads as the viewport.
   Rect _notifierArea() {
-    final areas = NativeScreen.workAreas();
+    final areas = _workAreas();
     final mainRect = dock.rectOf(SkinWindow.main);
     return (mainRect == null
             ? null
@@ -179,7 +183,7 @@ class WindowGeometry {
   /// saved before the display changed, must not leave a window larger than
   /// the screen after double size.
   void fitLayoutsToDisplay(ModernSkin modern) {
-    final areas = NativeScreen.workAreas();
+    final areas = _workAreas();
     if (areas.isEmpty) return;
     for (final window in SkinWindow.values) {
       final container = modern.container(window);

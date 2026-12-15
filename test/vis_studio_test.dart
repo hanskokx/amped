@@ -1,96 +1,134 @@
-import "dart:ui" show Locale;
+import "dart:convert";
+import "dart:io";
 
-import "package:amped/src/app/dialog_manager.dart";
-import "package:amped/src/app/dialog_requests.dart";
-import "package:amped/src/app/file_actions.dart";
-import "package:amped/src/app/vis_studio.dart";
-import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
-import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_storage/amped_storage.dart";
-import "package:amped_visualization/amped_visualization.dart";
+import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:window_dock/window_dock.dart";
 
-class _Vis implements VisHost {
-  final List<String> added = [];
-  bool accept = true;
+import "shell_harness.dart";
 
-  @override
-  Future<bool> addPreset(String path) async {
-    added.add(path);
-    return accept;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Files implements FileActions {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Requests implements DialogRequests {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Dialogs implements DialogManager {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+const _source = "amped-preset 1\nname: Mine\n[shape s]\npoints: 2\nx = i\n";
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  late ShellHarness h;
 
-  late _Vis vis;
-  late int shown;
-  late VisStudio studio;
+  setUpAll(enableFlutterWindowing);
+  setUp(() async => h = await ShellHarness.start());
+  tearDown(() => h.stop());
 
-  setUp(() {
-    vis = _Vis();
-    shown = 0;
-    studio = VisStudio(
-      vis: vis,
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
-      files: _Files(),
-      requests: _Requests(),
-      dialogs: _Dialogs(),
-      localizations: () => lookupAppLocalizations(const Locale("en")),
-      showVisualizers: () => shown++,
-      changed: () {},
+  File preset(String name, String text) =>
+      File("${h.dir.path}/$name")..writeAsStringSync(text);
+
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 200));
+
+  test(
+    "the studio opens once, and again brings the same one forward",
+    () async {
+      expect(h.shell.studio, isNull);
+      h.shell.openVisStudio();
+      final first = h.shell.studio;
+      expect(first, isNotNull);
+      expect(
+        h.shell.dialogManager.windows.containsKey(AmpedDialog.visStudio),
+        isTrue,
+      );
+      await settle();
+      h.shell.openVisStudio();
+      expect(h.shell.studio, same(first));
+    },
+  );
+
+  test("a blank studio does not open the selected visualization", () async {
+    h.shell.openVisStudio(null, true);
+    await settle();
+    expect(h.shell.studio?.sessions, isEmpty);
+  });
+
+  test("a preset added shows up, a broken one is reported", () async {
+    final good = preset("mine.ampvis", _source);
+    await h.shell.visStudio.addPreset(good.path);
+    expect(
+      h.shell.vis.plugins.whereType<PresetVisPlugin>().last.preset.name,
+      "Mine",
     );
+    final bad = preset("broken.ampvis", "not a preset");
+    await h.shell.visStudio.addPreset(bad.path);
+    expect(h.shell.vis.presetProblem, isNotNull);
   });
 
-  test("with no studio open its window may close and nothing is held", () {
-    expect(studio.controller, isNull);
-    expect(studio.mayClose(), isTrue);
-
-    studio.end();
-    studio.dropped("a.preset");
-
-    expect(studio.controller, isNull);
+  test("a preset removed is gone, with its tab", () async {
+    await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    h.shell.openVisStudio(added);
+    await settle();
+    await h.shell.removeVisPreset(added);
+    expect(h.shell.vis.plugins, isNot(contains(added)));
   });
 
-  test("a link that is not for the studio opens nothing", () async {
-    await studio.openLink(Uri.parse("amped://settings"));
-
-    expect(studio.controller, isNull);
+  test("a studio link opens it, with the preset it carries", () async {
+    await h.shell.openAppLink(Uri.parse("amped://other"));
+    expect(h.shell.studio, isNull);
+    await h.shell.openAppLink(Uri.parse("amped://studio"));
+    expect(h.shell.studio, isNotNull);
+    final source = base64Url.encode(utf8.encode(_source));
+    await h.shell.openAppLink(
+      Uri.parse("amped://studio?name=Linked&source=$source"),
+    );
+    await settle();
+    expect(h.shell.studio?.sessions, isNotEmpty);
   });
 
-  test("an added preset with errors shows the Visualizers page", () async {
-    vis.accept = false;
+  test(
+    "a link with a preset that cannot be read opens a blank studio",
+    () async {
+      await h.shell.openAppLink(Uri.parse("amped://studio?z=%%%"));
+      expect(h.shell.studio, isNotNull);
+    },
+  );
 
-    await studio.addPreset("bad.preset");
-
-    expect(vis.added, ["bad.preset"]);
-    expect(shown, 1);
+  test("a preset dropped on the studio opens in a tab", () async {
+    h.shell.visStudio.dropped(preset("nothing.ampvis", _source).path);
+    h.shell.openVisStudio(null, true);
+    await settle();
+    h.shell.visStudio.dropped(preset("dropped.ampvis", _source).path);
+    await settle();
+    expect(h.shell.studio?.sessions, isNotEmpty);
   });
 
-  test("an added preset that loads leaves the page alone", () async {
-    await studio.addPreset("good.preset");
+  test(
+    "the studio may close when nothing is unsaved, and goes with its window",
+    () async {
+      expect(h.shell.visStudio.mayClose(), isTrue);
+      h.shell.openVisStudio(null, true);
+      await settle();
+      expect(h.shell.visStudio.mayClose(), isTrue);
+      h.shell.visStudio.end();
+      expect(h.shell.studio, isNull);
+      h.shell.visStudio.end();
+      await settle();
+    },
+  );
 
-    expect(vis.added, ["good.preset"]);
-    expect(shown, 0);
+  test("with no file picked, nothing is imported or exported", () async {
+    final before = h.shell.vis.plugins.length;
+    await h.shell.visStudio.importPresets();
+    expect(h.shell.vis.plugins.length, before);
+    await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    await h.shell.visStudio.exportPreset(added);
+  });
+
+  test("a studio with unsaved changes asks before it closes", () async {
+    await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    h.shell.openVisStudio(added);
+    await settle();
+    final session = h.shell.studio!.sessions.first;
+    session.document.code.text = "${session.document.text}\n# edited";
+    await settle();
+    expect(h.shell.studio!.hasUnsaved, isTrue);
+    expect(h.shell.visStudio.mayClose(), isFalse);
   });
 }

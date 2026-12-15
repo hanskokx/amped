@@ -16,9 +16,13 @@ typedef FileType = (String label, List<String> extensions);
 /// The native open and save dialogs: the runner's panels on macOS (over
 /// [channel]), the common dialogs on Windows, GTK's file chooser on Linux.
 class FileDialogs {
-  const FileDialogs(this.channel);
+  const FileDialogs(this.channel, {this.viaChannel = false});
 
   final MethodChannel channel;
+
+  /// Whether the runner's panels over [channel] are used whatever the
+  /// system is (what macOS does anyway), so that they can be tested.
+  final bool viaChannel;
 
   /// Lets the user pick files of [types] (several with [multiple]) or, with
   /// [folders], folders. Returns the picked paths; none when cancelled.
@@ -33,7 +37,7 @@ class FileDialogs {
     AppWindowController? owner,
   }) async {
     try {
-      if (Platform.isWindows) {
+      if (!viaChannel && Platform.isWindows) {
         final hwnd = _win32Handle(owner);
         if (folders) {
           final folder = win32PickFolder(owner: hwnd, title: title);
@@ -50,7 +54,7 @@ class FileDialogs {
           multiple: multiple,
         );
       }
-      if (Platform.isLinux) {
+      if (!viaChannel && Platform.isLinux) {
         return gtkOpen(
           parent: _gtkHandle(owner),
           title: title,
@@ -98,7 +102,7 @@ class FileDialogs {
   }) async {
     try {
       (String, int)? result;
-      if (Platform.isWindows) {
+      if (!viaChannel && Platform.isWindows) {
         result = win32SaveFile(
           owner: _win32Handle(owner),
           title: title,
@@ -106,7 +110,7 @@ class FileDialogs {
           types: types,
           typeIndex: typeIndex,
         );
-      } else if (Platform.isLinux) {
+      } else if (!viaChannel && Platform.isLinux) {
         result = gtkSave(
           parent: _gtkHandle(owner),
           title: title,

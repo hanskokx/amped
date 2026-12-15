@@ -75,6 +75,7 @@ import "vis_studio.dart";
 import "window_geometry.dart";
 import "window_hosts.dart";
 import "window_openness.dart";
+import "window_platform.dart";
 import "window_state.dart";
 import "window_sync.dart";
 
@@ -99,6 +100,7 @@ class AmpedShell extends ChangeNotifier
     this._instance,
     this._thingerOpen,
     this._albumArtLockAspect = true,
+    this._platform = const WindowPlatform(),
     double? mainScale,
   }) {
     windowState = WindowState(
@@ -113,8 +115,16 @@ class AmpedShell extends ChangeNotifier
       sizes: savedSizes,
       scale: player.uiScale,
       mainScale: mainScale ?? player.uiScale,
+      workAreas: _platform.workAreas,
     );
   }
+
+  /// How the native windows and screens are reached.
+  final WindowPlatform _platform;
+
+  /// How the native windows and screens are reached.
+  @override
+  WindowPlatform get platform => _platform;
 
   /// The windows' sizes, scales and where they were left.
   @override
@@ -129,6 +139,7 @@ class AmpedShell extends ChangeNotifier
     position: () => notifications.state.position,
     ownNotifier: () => _ownNotifier,
     changed: notifyListeners,
+    workAreas: _platform.workAreas,
   );
 
   /// How much of the skin's notifier is on the screen, 1 to 0.
@@ -144,6 +155,7 @@ class AmpedShell extends ChangeNotifier
     required AppLocalizations localizations,
     LaunchRequest? launch,
     SingleInstance? instance,
+    WindowPlatform platform = const WindowPlatform(),
   }) async {
     final KeyValueStore store = injector<KeyValueStore>();
     final saved = await WindowState.loadSaved(store);
@@ -162,6 +174,7 @@ class AmpedShell extends ChangeNotifier
       thingerOpen: store.getBool(WindowOpenness.thingerOpenKey),
       albumArtLockAspect: store.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
+      platform: platform,
     );
     shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore();
@@ -202,6 +215,7 @@ class AmpedShell extends ChangeNotifier
   late final DockManager<SkinWindow> dock =
       DockManager(
           primary: SkinWindow.main,
+          workAreas: _platform.workAreas,
         )
         ..addListener(_scheduleSave)
         ..addListener(_announceMoves);
@@ -268,6 +282,7 @@ class AmpedShell extends ChangeNotifier
     dock: dock,
     geometry: geometry,
     skinnedWindows: skinnedWindows,
+    workAreas: _platform.workAreas,
     skin: () => skin,
     scripts: () => _scripts,
     fitToAlbumArt: _fitToAlbumArt,
@@ -295,6 +310,7 @@ class AmpedShell extends ChangeNotifier
     trayHidden: () => tray.hidden,
     ownNotifier: () => _ownNotifier,
     skipTaskbar: () => _skipTaskbar,
+    nativeOf: _platform.nativeOf,
   );
 
   /// Which of the player's windows are open, and how each is opened.
@@ -401,6 +417,7 @@ class AmpedShell extends ChangeNotifier
     idleVideoSlot: () => modernVideo.inSlot && !player.videoPlaying,
     showOverVideo: () =>
         _scripts?.cancelsComponent(wasabiVisGuid, goingVisible: true),
+    nativeOf: _platform.nativeOf,
   );
 
   /// Where the video is shown when a modern skin takes it from its window.
@@ -645,6 +662,10 @@ class AmpedShell extends ChangeNotifier
     removed: _onDialogRemoved,
     mayClose: _mayCloseDialog,
     studioDropped: (path) => visStudio.dropped(path),
+    nativeOf: _platform.nativeOf,
+    createWindow: _platform.createWindow,
+    workAreas: _platform.workAreas,
+    cursor: _platform.cursor,
   );
 
   /// How the app moves to its preferences and its about page.
@@ -715,6 +736,7 @@ class AmpedShell extends ChangeNotifier
     create: skinnedWindows.create,
     resize: resize,
     resizeModern: modernLayouts.resize,
+    nativeOf: _platform.nativeOf,
   );
 
   /// The mode the presets dialog was last opened in.
@@ -858,7 +880,12 @@ class AmpedShell extends ChangeNotifier
   /// The mini-player window that opens from the tray icon on Windows and
   /// Linux.
   @override
-  final TrayPopup trayPopup = TrayPopup();
+  late final TrayPopup trayPopup = TrayPopup(
+    nativeOf: _platform.nativeOf,
+    createWindow: _platform.createWindow,
+    workAreas: _platform.workAreas,
+    cursor: _platform.cursor,
+  );
 
   /// Whether the desktop has no tray for the icon, though the user wants one.
   bool get trayMissing => tray.missing;
@@ -939,7 +966,7 @@ class AmpedShell extends ChangeNotifier
   /// or to the main window (where a modern skin may have its playlist).
   late final TrackDragOut trackDragOut = TrackDragOut(
     windowAt: () {
-      final pointer = NativeScreen.cursorPosition();
+      final pointer = _platform.cursor();
       for (final window in [SkinWindow.pl, SkinWindow.main]) {
         if (dock.isVisible(window) &&
             (dock.rectOf(window)?.contains(pointer) ?? false)) {
@@ -1117,6 +1144,8 @@ class AmpedShell extends ChangeNotifier
     isOpen: windowOpenness.hasOpenWindow,
     closeRequested: _onWindowClosed,
     changed: notifyListeners,
+    nativeOf: _platform.nativeOf,
+    createWindow: _platform.createWindow,
   );
 
   String _windowTitle(SkinWindow window) {
@@ -1421,9 +1450,9 @@ class AmpedShell extends ChangeNotifier
   @override
   void showMenu(List<NativeMenuItem> items, Offset? position) {
     Timer.run(
-      () => NativeMenu.show(
+      () => _platform.showMenu(
         items,
-        position ?? NativeScreen.cursorPosition(),
+        position ?? _platform.cursor(),
         opacity: wasabiHost.popupMenuOpacity,
       ),
     );

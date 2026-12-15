@@ -29,7 +29,12 @@ class VideoWindow {
     required this._create,
     required this._resize,
     required this._resizeModern,
-  });
+    NativeWindow Function(AppWindowController)? nativeOf,
+  }) : _nativeOf = nativeOf ?? NativeWindow.of;
+
+  /// How a native window is reached: the real one unless a test gives its
+  /// own.
+  final NativeWindow Function(AppWindowController) _nativeOf;
 
   final PlayerState player;
   final DialogManager dialogs;
@@ -104,7 +109,7 @@ class VideoWindow {
   void toggleFullscreen() {
     final controller = dialogs.windows[AmpedDialog.video];
     if (controller != null) {
-      NativeWindow.of(controller).setFullscreen(false);
+      _nativeOf(controller).setFullscreen(false);
       dialogs.close(AmpedDialog.video);
       sync();
       return;
@@ -113,7 +118,7 @@ class VideoWindow {
     dialogs.open(AmpedDialog.video);
     final opened = dialogs.windows[AmpedDialog.video];
     if (opened == null) return;
-    NativeWindow.of(opened)
+    _nativeOf(opened)
       ..configure()
       ..setFullscreen(true)
       ..focus();

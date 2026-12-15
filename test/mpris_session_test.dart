@@ -109,4 +109,168 @@ void main() {
     final signal = await seeked.timeout(const Duration(seconds: 2));
     expect(signal.values.single.asInt64(), inInclusiveRange(4000000, 5000000));
   });
+
+  const root = "org.mpris.MediaPlayer2";
+  const iface = "org.mpris.MediaPlayer2.Player";
+
+  test(
+    "the root interface describes the player and does nothing else",
+    () async {
+      expect(
+        await player.getProperty(root, "Identity"),
+        const DBusString("amped"),
+      );
+      expect(
+        await player.getProperty(root, "CanQuit"),
+        const DBusBoolean(false),
+      );
+      final all = await player.getAllProperties(root);
+      expect(all.keys, contains("SupportedUriSchemes"));
+      await player.callMethod(root, "Raise", []);
+      await player.callMethod(root, "Quit", []);
+      await expectLater(
+        player.callMethod(root, "Nonsense", []),
+        throwsA(isA<DBusMethodResponseException>()),
+      );
+    },
+  );
+
+  test("the player's properties are all readable, and none writable", () async {
+    final all = await player.getAllProperties(iface);
+    expect(all["PlaybackStatus"], const DBusString("Playing"));
+    expect(all["CanSeek"], const DBusBoolean(true));
+    expect(all["CanControl"], const DBusBoolean(true));
+    expect(all["Volume"], const DBusDouble(1));
+    await expectLater(
+      player.getProperty(iface, "Missing"),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+    await expectLater(
+      player.getProperty("org.example.Other", "Anything"),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+    expect(await player.getAllProperties("org.example.Other"), isEmpty);
+    await expectLater(
+      player.setProperty(iface, "Volume", const DBusDouble(0.5)),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+  });
+
+  test("the remaining transport methods carry their commands", () async {
+    await player.callMethod(iface, "Play", []);
+    await player.callMethod(iface, "Pause", []);
+    await player.callMethod(iface, "Previous", []);
+    await player.callMethod(iface, "Seek", [const DBusInt64(2000000)]);
+    expect(commands.map((c) => c.$1), [
+      "play",
+      "pause",
+      "previous",
+      "seek",
+    ]);
+    expect(commands.last.$2, inInclusiveRange(2.0, 4.0));
+  });
+
+  test(
+    "a position for another track, or before the start, is ignored",
+    () async {
+      await player.callMethod(iface, "SetPosition", [
+        DBusObjectPath("/org/amped/track/999"),
+        const DBusInt64(1000000),
+      ]);
+      final id = (await property("Metadata"))
+          .asStringVariantDict()["mpris:trackid"]!;
+      await player.callMethod(iface, "SetPosition", [id, const DBusInt64(-5)]);
+      expect(commands, isEmpty);
+      // Seeking back past the start goes to zero.
+      await player.callMethod(iface, "Seek", [const DBusInt64(-60000000)]);
+      expect(commands.single, ("seek", 0.0));
+    },
+  );
+
+  test("bad arguments and unknown methods are errors", () async {
+    await expectLater(
+      player.callMethod(iface, "OpenUri", [const DBusString("file:///x")]),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+    await expectLater(
+      player.callMethod(iface, "Seek", [const DBusString("later")]),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+    await expectLater(
+      player.callMethod(iface, "Dance", []),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+    await expectLater(
+      player.callMethod("org.example.Other", "Anything", []),
+      throwsA(isA<DBusMethodResponseException>()),
+    );
+  });
+
+  test("the object introspects its interfaces", () async {
+    final xml = await player.introspect();
+    expect(
+      xml.interfaces.map((i) => i.name),
+      containsAll([root, iface]),
+    );
+  });
+
+  test(
+    "with nothing playing it has no track and cannot play or seek",
+    () async {
+      await session.setNowPlaying({"state": "stopped"});
+      expect(await property("PlaybackStatus"), const DBusString("Stopped"));
+      expect(await property("CanPlay"), const DBusBoolean(false));
+      expect(await property("CanSeek"), const DBusBoolean(false));
+      final metadata = (await property("Metadata")).asStringVariantDict();
+      expect(metadata["xesam:title"], isNull);
+      expect(
+        metadata["mpris:trackid"],
+        DBusObjectPath("/org/mpris/MediaPlayer2/TrackList/NoTrack"),
+      );
+      // Nothing to seek in: the request is dropped.
+      await player.callMethod(iface, "Seek", [const DBusInt64(1000000)]);
+      expect(commands, isEmpty);
+    },
+  );
+
+  test("a paused track keeps its position", () async {
+    await session.setNowPlaying({
+      "state": "paused",
+      "title": "Llama Whippin' Intro",
+      "artist": "DJ Mike Llama",
+      "album": "Amped",
+      "duration": 5,
+      "elapsed": 2,
+    });
+    expect(await property("PlaybackStatus"), const DBusString("Paused"));
+    final first = (await property("Position")).asInt64();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await property("Position")).asInt64(), first);
+  });
+
+  test("a second player takes a name of its own", () async {
+    final address = await server.listenAddress(
+      DBusAddress.unix(dir: Directory.systemTemp),
+    );
+    final second = MprisSession((_, {position}) {}, client: connect(address));
+    await second.setNowPlaying({"state": "stopped"});
+    final names = await shell.listNames();
+    expect(
+      names.where((n) => n.startsWith("org.mpris.MediaPlayer2.amped")),
+      hasLength(2),
+    );
+    await second.dispose();
+  });
+
+  test("without a bus it stays quiet", () async {
+    final lonely = MprisSession(
+      (_, {position}) {},
+      client: DBusClient(
+        DBusAddress.unix(path: "${Directory.systemTemp.path}/no-such-bus"),
+      ),
+    );
+    await lonely.setNowPlaying({"state": "playing", "title": "A"});
+    await lonely.setArtwork(Uint8List.fromList([1]));
+    await lonely.dispose();
+  });
 }

@@ -11,6 +11,26 @@ RemoteSourceConfig _source(SourceSettings settings) => RemoteSourceConfig(
   settings: settings,
 );
 
+class _Manager implements LibrarySourceManager {
+  _Manager({this.failure});
+
+  final Exception? failure;
+  final List<String> calls = [];
+
+  @override
+  Future<void> restore() async => calls.add("restore");
+
+  @override
+  Future<int> refreshDue({DateTime? now}) async {
+    calls.add("refreshDue");
+    if (failure case final Exception error) throw error;
+    return 0;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   group("BackgroundRefresh.frequencyFor", () {
     test("is the usual 15 minutes by default", () {
@@ -80,5 +100,24 @@ void main() {
     expect(off.refreshWhileRunning, isFalse);
     const saved = SourceSettings(refreshWhileRunning: false);
     expect(SourceSettings.fromJson(saved.toJson(), usual), saved);
+  });
+
+  group("a wake-up", () {
+    test("restores the sources and refreshes those that are due", () async {
+      final manager = _Manager();
+      expect(await BackgroundRefresh.run(manager: manager), isTrue);
+      expect(manager.calls, ["restore", "refreshDue"]);
+    });
+
+    test("that fails asks the system to try again later", () async {
+      final manager = _Manager(failure: Exception("offline"));
+      expect(await BackgroundRefresh.run(manager: manager), isFalse);
+    });
+  });
+
+  test("a desktop is never woken up", () async {
+    expect(BackgroundRefresh.supported, isFalse);
+    await BackgroundRefresh.initialize();
+    await BackgroundRefresh.schedule([_source(const SourceSettings())]);
   });
 }

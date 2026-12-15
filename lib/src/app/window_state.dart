@@ -26,7 +26,8 @@ class WindowState {
     required this.sizes,
     required this.scale,
     required this.mainScale,
-  });
+    List<Rect> Function()? workAreas,
+  }) : _workAreas = workAreas ?? NativeScreen.workAreas;
 
   final DockManager<SkinWindow> dock;
   final KeyValueStore _store;
@@ -39,6 +40,9 @@ class WindowState {
   /// Where the app's own popup goes on the screen, given its [size].
   final Offset Function(Size size) _ownNotifierOrigin;
   final void Function() _changed;
+
+  /// The screens' usable areas.
+  final List<Rect> Function() _workAreas;
 
   static const String mainScaleKey = "amped.main_scale";
 
@@ -162,7 +166,7 @@ class WindowState {
       final size = _skin().modern?.layout(window)?.windowSize;
       return size == null ? Offset.zero : _ownNotifierOrigin(size);
     }
-    final areas = NativeScreen.workAreas();
+    final areas = _workAreas();
     final saved = savedPositions[window];
     if (saved != null && areas.isNotEmpty) {
       // Off the screens (a monitor that is gone), or partly: moved the

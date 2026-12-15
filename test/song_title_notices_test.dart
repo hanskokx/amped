@@ -1,3 +1,4 @@
+import "dart:io";
 import "dart:ui" show Locale;
 
 import "package:amped/src/app/song_title_notices.dart";
@@ -101,4 +102,43 @@ void main() {
       expect(title.value, isNull);
     },
   );
+
+  group("a file on disk", () {
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync("title_notices"));
+
+    tearDown(() {
+      for (final file in dir.listSync()) {
+        Process.runSync("chmod", ["644", file.path]);
+      }
+      dir.deleteSync(recursive: true);
+    });
+
+    test("that can be opened is no folder macOS refused", () async {
+      final file = File("${dir.path}/ok.mp3")..writeAsBytesSync([0]);
+      expect(
+        await notices.explainRefusedFolder(PlaylistEntry(file.path), 0),
+        isFalse,
+      );
+      expect(title.value, isNull);
+    });
+
+    test("that is refused says where to allow it, for a while", () async {
+      final file = File("${dir.path}/denied.mp3")..writeAsBytesSync([0]);
+      Process.runSync("chmod", ["000", file.path]);
+      // A superuser reads it all the same.
+      if (await file.open().then(
+        (f) => f.close().then((_) => true),
+        onError: (_) => false,
+      )) {
+        return;
+      }
+      final entry = PlaylistEntry(file.path);
+      expect(await notices.explainRefusedFolder(entry, 0), isTrue);
+      expect(title.value, isNotNull);
+      // A notice that is showing keeps the title as it is.
+      expect(await notices.explainRefusedFolder(entry, 0), isTrue);
+    });
+  }, skip: Platform.isWindows ? "no file modes" : false);
 }

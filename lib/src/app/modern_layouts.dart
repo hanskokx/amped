@@ -34,7 +34,8 @@ class ModernLayouts {
     required this._playerChanged,
     required this._scheduleSave,
     required this._changed,
-  });
+    List<Rect> Function()? workAreas,
+  }) : _workAreas = workAreas ?? NativeScreen.workAreas;
 
   final PlayerState player;
   final WindowState windowState;
@@ -42,6 +43,7 @@ class ModernLayouts {
   final WindowGeometry geometry;
   final SkinnedWindows skinnedWindows;
 
+  final List<Rect> Function() _workAreas;
   final Skin Function() _skin;
   final WasabiScriptRuntime? Function() _scripts;
 
@@ -114,7 +116,7 @@ class ModernLayouts {
       final rect = dock.rectOf(window);
       final shown = rect == null
           ? null
-          : DockGeometry.workAreaFor(rect, NativeScreen.workAreas());
+          : DockGeometry.workAreaFor(rect, _workAreas());
       if (shown != null) {
         final scale = windowState.scaleOf(window);
         snapped = Size(
@@ -216,7 +218,7 @@ class ModernLayouts {
     final full =
         _current.modern?.layout(SkinWindow.main)?.size ??
         windowState.fullSize(SkinWindow.main);
-    final area = DockGeometry.workAreaFor(rect, NativeScreen.workAreas());
+    final area = DockGeometry.workAreaFor(rect, _workAreas());
     final limit = MainWindowScale.limitFor(full, area);
     setMainScale(
       MainWindowScale.fromCorner(

@@ -149,7 +149,7 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   ui.Rect get viewport {
-    final areas = NativeScreen.workAreas();
+    final areas = shell.platform.workAreas();
     final main = shell.dock.rectOf(SkinWindow.main);
     final area = main == null ? null : DockGeometry.workAreaFor(main, areas);
     return area ??
@@ -474,7 +474,7 @@ class ShellWasabiHost implements WasabiHost {
     // open, so it must not open inside the pointer event.
     Timer.run(() {
       try {
-        NativeMenu.show(
+        shell.platform.showMenu(
           items,
           shell.toGlobal(window, request.anchor.bottomLeft),
         );
@@ -556,7 +556,7 @@ class ShellWasabiHost implements WasabiHost {
   ui.Image? get albumArt => playbackStatus == 0 ? null : shell.albumArt.image;
 
   @override
-  ui.Offset get cursorPosition => NativeScreen.cursorPosition();
+  ui.Offset get cursorPosition => shell.platform.cursor();
 
   @override
   ui.Offset? windowOrigin(String id) {

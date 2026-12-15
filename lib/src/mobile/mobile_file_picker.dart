@@ -25,7 +25,11 @@ class MobileFilePicker {
     required this._accessNeeded,
     required this._context,
     required this._play,
-  });
+    bool? ios,
+  }) : _ios = ios ?? Platform.isIOS;
+
+  /// Whether this is iOS, which only lends a folder for a moment.
+  final bool _ios;
 
   final PlayerState player;
   final DeviceBridge bridge;
@@ -70,7 +74,7 @@ class MobileFilePicker {
   Future<List<String>> pickFolderTracks() async {
     try {
       final List<String> found;
-      if (Platform.isIOS) {
+      if (_ios) {
         final picked = await bridge.pickFolder(
           "${await _supportFolder()}/amped/Music",
           handheldExtensions,

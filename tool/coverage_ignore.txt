@@ -1,6 +1,24 @@
 # Paths (prefix) or `*suffix` rules left out of the coverage total. Keep this
 # short and justify every entry: code that cannot run in a test, not code that
 # is merely hard to test.
+
+# Registers file types with the OS through the Windows registry (dart:ffi into
+# advapi32/shell32) and the Linux desktop database (xdg tools); needs those
+# systems.
+lib/src/platform/file_types.dart
+
+# The Windows common dialogs and GTK's file chooser, called through dart:ffi.
+lib/src/platform/win32_file_dialogs.dart
+lib/src/platform/gtk_file_dialogs.dart
+
+# Bootstraps the native windows, the audio device and the single-instance
+# lock before the first frame.
+lib/main.dart
+
+# Drive SoLoud (audio device) and media_kit (libmpv); both need their native
+# libraries and an audio or video device, and a test run has neither.
+lib/src/player/audio_engine.dart
+lib/src/player/video_engine.dart
 # Constants and interfaces only: no executable lines, so lcov never lists them.
 packages/amped_theme/lib/src/colors.dart
 packages/amped_core/lib/src/app_navigator.dart
