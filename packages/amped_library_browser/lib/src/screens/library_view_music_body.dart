@@ -234,12 +234,11 @@ class PaneCovers {
   final Map<String, TrackTags> _artists;
   final Map<String, TrackTags> _albums;
 
-  /// The pictures for [rows], or null where they are not shown: on a desktop,
-  /// for videos, and when the settings leave artwork out of the lists.
+  /// The pictures for [rows], or null where they are not shown: for videos,
+  /// and when the settings leave artwork out of the lists.
   static PaneCovers? of(LayoutHost host, MusicRows rows) {
     final view = host.view;
-    if (!view.touch ||
-        !view.settings.albumArtwork ||
+    if (!view.settings.albumArtwork ||
         rows.video ||
         rows.isMovies) {
       return null;
@@ -363,7 +362,7 @@ class PaneCover extends StatelessWidget {
     colors: colors,
     icon: icon,
     load: load,
-    size: rowHeightOf(context) - 8,
+    size: rowHeightOf(context) - (Touch.of(context) ? 8 : 4),
   );
 }
 

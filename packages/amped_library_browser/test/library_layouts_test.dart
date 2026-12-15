@@ -195,6 +195,30 @@ void main() {
     );
   }
 
+  for (final layout in [MusicLayout.split, MusicLayout.drill]) {
+    for (final on in [true, false]) {
+      testWidgets(
+        "on a desktop ${layout.name}: the artist and album panes "
+        "${on ? "start with a picture" : "have none"}",
+        (tester) async {
+          await show(tester, layout: layout, artwork: on);
+          await tester.pump(const Duration(seconds: 1));
+          expect(
+            find.byKey(const ValueKey("pane-cover:artist:Artist 0")),
+            on ? findsOneWidget : findsNothing,
+          );
+          if (layout == MusicLayout.split) {
+            expect(
+              find.byKey(const ValueKey("pane-cover:album:Album 0")),
+              on ? findsOneWidget : findsNothing,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   testWidgets("the Play and Enqueue buttons hand over the whole list", (
     tester,
   ) async {
