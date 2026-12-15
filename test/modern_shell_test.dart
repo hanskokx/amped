@@ -2,7 +2,9 @@ import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_wasabi/amped_wasabi.dart" show ModernSkin, WasabiAction;
+import "package:amped_wasabi/amped_wasabi.dart"
+    show ModernSkin, WasabiAction, WasabiPopupItem;
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -206,6 +208,83 @@ void main() {
       host.openExternal("http://amped.invalid/x");
       host.refreshAlbumArt();
       expect(host.albumArtLoading, isA<bool>());
+    });
+
+    hostTest("the playlist is read and edited through it", (tester) async {
+      await modern(tester);
+      await tester.runAsync(
+        () => h.player.playlist.add(["http://a/1", "http://a/2", "http://a/3"]),
+      );
+      expect(host.playlistLength, 3);
+      expect(host.playlistTitle(0), isNotEmpty);
+      expect(host.playlistLocation(1), "http://a/2");
+      expect(host.playlistItemLengthMs(0), -1);
+      expect(host.playlistMetadata(0, "title"), isA<String>());
+      expect(host.playlistItemRating(0), 0);
+      host.ratePlaylistItem(0, 3);
+      expect(host.currentTrackRating, isA<int>());
+      host.rateCurrentTrack(2);
+      host.selectPlaylistItem(0, extend: false, toggle: false);
+      host.selectPlaylistItem(2, extend: true, toggle: false);
+      expect(h.player.playlist.selected, {0, 1, 2});
+      host.selectPlaylistItem(1, extend: false, toggle: true);
+      expect(host.isPlaylistSelected(1), isFalse);
+      expect(host.searchPlaylist("a"), isA<List<int>>());
+      host.pressPlaylistMenu(2, const PointerDownEvent(pointer: 1));
+      host.pressPlaylistMenu(null, const PointerDownEvent(pointer: 1));
+      host.pressPlaylistMenu(0, const PointerDownEvent(pointer: 1));
+      host.pressPlaylistMenu(0, const PointerDownEvent(pointer: 1));
+      host.movePlaylistItem(0, 2);
+      host.removePlaylistItem(0);
+      expect(host.playlistLength, 2);
+      host.playPlaylistItem(0);
+      host.showPlaylistMenu();
+      host.clearPlaylist();
+      expect(host.playlistLength, 0);
+    });
+
+    hostTest("containers are shown, hidden and focused", (tester) async {
+      await modern(tester);
+      expect(host.isContainerVisible("main"), isTrue);
+      expect(host.isContainerVisible("nonexistent"), isFalse);
+      expect(host.isContainerActive("main"), isFalse);
+      expect(host.currentLayout("main"), isNotNull);
+      expect(host.currentLayout("nonexistent"), isNull);
+      host.setContainerVisible("pl", true);
+      host.setContainerVisible("pl", false);
+      host.setContainerVisible("nonexistent", true);
+      host.centerWindow("main");
+      host.centerWindow("nonexistent");
+      host.focusWindow("main");
+      host.focusWindow("nonexistent");
+      expect(host.appRect, isNotNull);
+      host.switchSkin("amped classic");
+      host.switchSkin("missing");
+    });
+
+    hostTest("popups and the visualizer", (tester) async {
+      await modern(tester);
+      var chosen = -1;
+      host.showPopup(const [
+        WasabiPopupItem(label: "One", id: 1),
+        WasabiPopupItem.separator(),
+        WasabiPopupItem(
+          label: "More",
+          children: [WasabiPopupItem(label: "Inner", id: 2)],
+        ),
+      ], (id) => chosen = id);
+      await tester.pump(const Duration(milliseconds: 10));
+      final menu = h.host.menus.last;
+      expect(menu, hasLength(3));
+      menu.first.onSelected?.call();
+      expect(chosen, 1);
+      expect(host.visRunning, isFalse);
+      host.startVisualization();
+      host.stopVisualization();
+      expect(host.visSamples, isNull);
+      expect(host.visOptions, isNotNull);
+      host.clickVis();
+      host.openFolder(h.dir.path);
     });
   });
 }
