@@ -1,4 +1,3 @@
-import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_preset/amped_preset.dart";
@@ -6,7 +5,6 @@ import "package:amped_vis_studio/amped_vis_studio.dart";
 import "package:amped_vis_studio/src/model/session.dart";
 import "package:amped_vis_studio/src/panels/color_picker.dart";
 import "package:amped_vis_studio/src/ui/fields.dart";
-import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";

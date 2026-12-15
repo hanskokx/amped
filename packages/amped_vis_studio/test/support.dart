@@ -1,9 +1,7 @@
 import "dart:async";
-import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart";
-import "package:amped_vis_studio/src/audio/audio.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";

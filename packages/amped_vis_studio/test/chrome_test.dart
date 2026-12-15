@@ -1,10 +1,9 @@
 import "package:amped_vis_studio/amped_vis_studio.dart";
+import "package:amped_vis_studio/src/ui/pressable.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
-
-import "package:amped_vis_studio/src/ui/pressable.dart";
 
 import "support.dart";
 

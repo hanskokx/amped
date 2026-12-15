@@ -149,7 +149,7 @@ void main() {
     testWidgets("lays the code out and says so", (tester) async {
       final s = await open(
         source:
-            "amped-preset 1\nname:   A\n\nslider   wide  \"Ring   size\"   1 .. 9=4\n"
+            'amped-preset 1\nname:   A\n\nslider   wide  "Ring   size"   1 .. 9=4\n'
             "[shape s]\npoints:   4\n",
       );
       s.document.code.selection = const TextSelection.collapsed(offset: 5);
