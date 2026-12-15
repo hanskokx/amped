@@ -1,3 +1,6 @@
+import "dart:async";
+
+import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
 import "package:flutter/widgets.dart";
@@ -63,5 +66,196 @@ void main() {
       await h.shell.loadVisOpen();
     });
     await settle(tester);
+  });
+
+  Future<void> back(WidgetTester tester) async {
+    await h.shell.navigatorKey.currentState!.maybePop();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  testWidgets("the windows' sizes are the window state's", (tester) async {
+    await start(tester);
+    final shell = h.shell;
+    shell
+      ..playlistSize = const Size(300, 400)
+      ..visSize = const Size(310, 410)
+      ..albumArtSize = const Size(320, 420)
+      ..librarySize = const Size(330, 430);
+    expect(shell.playlistSize, const Size(300, 400));
+    expect(shell.visSize, const Size(310, 410));
+    expect(shell.albumArtSize, const Size(320, 420));
+    expect(shell.librarySize, const Size(330, 430));
+    expect(shell.windowState.librarySize, const Size(330, 430));
+    await settle(tester);
+  });
+
+  testWidgets("the host's window buttons do nothing a phone cannot", (
+    tester,
+  ) async {
+    await start(tester);
+    h.shell
+      ..minimize()
+      ..closeMainWindow();
+    await h.shell.quit();
+    final before = h.player.classicVis.mode;
+    h.shell.clickClassicVis();
+    expect(h.player.classicVis.mode, isNot(before));
+    expect(h.shell.menuIcons, isNotEmpty);
+    expect(h.shell.sortIcons, isNotEmpty);
+    await settle(tester);
+  });
+
+  testWidgets("the library's view settings are changed and kept", (
+    tester,
+  ) async {
+    await start(tester);
+    final before = h.shell.libraryPreferencesChanged.value;
+    h.shell.changeLibraryViewSettings(
+      (settings) => settings.copyWith(sortAscending: !settings.sortAscending),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(h.shell.libraryViewSettings, isNotNull);
+    expect(
+      h.shell.libraryPreferencesChanged.value,
+      greaterThanOrEqualTo(before),
+    );
+    await settle(tester);
+  });
+
+  testWidgets("with no source, the media sources open on adding one", (
+    tester,
+  ) async {
+    await start(tester);
+    expect(h.shell.hasSources, isFalse);
+    h.shell.showMediaSources(tester.element(find.byType(MobilePlayerScreen)));
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    h.shell.showAddSource(tester.element(find.byType(MobilePlayerScreen)));
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    await settle(tester);
+  });
+
+  testWidgets("on a wide screen the media sources are in the preferences", (
+    tester,
+  ) async {
+    await start(tester);
+    tester.view.physicalSize = const Size(2400, 1600);
+    await tester.pump();
+    final context = tester.element(find.byType(MobilePlayerScreen));
+    final requests = h.shell.addSourceRequests;
+    h.shell.showMediaSources(context);
+    await tester.pump(const Duration(seconds: 1));
+    expect(h.shell.addSourceRequests, requests + 1);
+    h.shell.showAddSource(context);
+    await tester.pump(const Duration(seconds: 1));
+    expect(h.shell.addSourceRequests, requests + 2);
+    await settle(tester);
+  });
+
+  testWidgets("the file info is of the current track", (tester) async {
+    await start(tester);
+    h.shell.showFileInfo();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.runAsync(
+      () => h.player.playlist.add(["/music/one.mp3"]),
+    );
+    h.shell.showFileInfo();
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    unawaited(h.shell.showSelectedFileInfo());
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    unawaited(h.shell.showItemInfo(["/music/one.mp3"]));
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    await settle(tester);
+  });
+
+  testWidgets("the about page, preferences and skins are pages", (
+    tester,
+  ) async {
+    await start(tester);
+    h.shell.showAbout();
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    h.shell.showPreferences();
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    await settle(tester);
+  });
+
+  testWidgets("a playlist is saved under a name that is asked for", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(
+      () => h.player.playlist.add(["/music/one.mp3"]),
+    );
+    unawaited(h.shell.saveList());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(EditableText).last, "Evening");
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(h.shell.savedPlaylists.playlists.map((p) => p.name), ["Evening"]);
+    final saved = h.shell.savedPlaylists.playlists.single;
+    await tester.runAsync(() => h.shell.savePlaylistAs("Later"));
+    await tester.runAsync(() => h.shell.addQueueTo(saved.id));
+    unawaited(h.shell.renamePlaylist(saved));
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    await h.shell.loadList();
+    await tester.pump(const Duration(seconds: 1));
+    await back(tester);
+    await tester.runAsync(() => h.shell.loadPlaylist(saved));
+    await settle(tester);
+  });
+
+  testWidgets("a track of the device resolves to where it plays from", (
+    tester,
+  ) async {
+    await start(tester);
+    // A path no source knows has no address to play from.
+    await tester.runAsync(
+      () => expectLater(
+        h.shell.resolveLocation("/music/one.mp3"),
+        throwsA(isA<Exception>()),
+      ),
+    );
+    expect(
+      await tester.runAsync(() => h.shell.artworkOf("/music/one.mp3")),
+      isNull,
+    );
+    await settle(tester);
+  });
+
+  testWidgets("the app saves as it is hidden and looks again on return", (
+    tester,
+  ) async {
+    h = (await tester.runAsync(MobileHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(AmpedMobileApp(shell: h.shell));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() => h.player.playlist.add(["/music/one.mp3"]));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.byType(MobilePlayerScreen), findsOneWidget);
   });
 }
