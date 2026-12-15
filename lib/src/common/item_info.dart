@@ -419,7 +419,6 @@ class _CoverState extends State<_Cover> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final bytes = _bytes;
     if (bytes != null) {
       return ClipRRect(
@@ -430,17 +429,28 @@ class _CoverState extends State<_Cover> {
           width: 96,
           height: 96,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _icon(colors),
+          errorBuilder: (_, _, _) => _CoverIcon(widget.fallback),
         ),
       );
     }
-    return _icon(colors);
+    return _CoverIcon(widget.fallback);
   }
+}
 
-  Widget _icon(ColorScheme colors) => CircleAvatar(
-    radius: 28,
-    backgroundColor: colors.primary,
-    foregroundColor: colors.onPrimary,
-    child: Icon(widget.fallback, size: 28),
-  );
+/// The round icon that stands in for artwork.
+class _CoverIcon extends StatelessWidget {
+  const _CoverIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      radius: 28,
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+      child: Icon(icon, size: 28),
+    );
+  }
 }
