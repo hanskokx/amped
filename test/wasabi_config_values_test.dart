@@ -71,4 +71,22 @@ void main() {
     expect(changes, 1);
     expect(player.shuffle || player.repeat || player.crossfade, isFalse);
   });
+
+  test("Always on top is the player's", () {
+    const onTop = WasabiCfgAttrib(WasabiCfgAttrib.player, "Always on top");
+    expect(config.value(onTop), 0);
+    config.setValue(onTop, 1);
+    expect(player.alwaysOnTop, isTrue);
+    expect(config.value(onTop), 1);
+    expect(stored, isEmpty);
+  });
+
+  test("tooltips are on until a skin's option turns them off", () {
+    const tips = WasabiCfgAttrib(WasabiCfgAttrib.uiOptions, "Enable tooltips");
+    expect(config.value(tips), 1);
+    config.setValue(tips, 0);
+    expect(config.value(tips), 0);
+    expect(changes, 1);
+    expect(stored[tips.key], "0");
+  });
 }
