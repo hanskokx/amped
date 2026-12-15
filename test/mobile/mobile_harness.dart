@@ -1,5 +1,7 @@
 import "dart:io";
 
+import "package:amped/src/mobile/device_bridge.dart";
+import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/player_state.dart";
@@ -24,7 +26,10 @@ class MobileHarness {
   final PlayerState player;
   final Directory dir;
 
-  static Future<MobileHarness> start() async {
+  static Future<MobileHarness> start({
+    DeviceBridge? bridge,
+    DeviceMusic? music,
+  }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("mobile_harness");
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -46,6 +51,8 @@ class MobileHarness {
       player: player,
       skins: await SkinManager.load(store: store, classicOnly: true),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      bridge: bridge,
+      music: music,
     );
     await shell.savedPlaylists.open(cache);
     return MobileHarness._(shell, player, dir);
