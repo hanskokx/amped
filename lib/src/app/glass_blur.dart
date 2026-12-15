@@ -9,13 +9,24 @@ import "package:flutter/widgets.dart";
 
 import "amped_shell.dart";
 
+/// Blurs what is behind the translucent glass of a modern skin's window, the
+/// way the window manager's backdrop would.
+///
+/// Where the glass is comes from what the window draws: the pixels that are
+/// neither opaque nor clear. A window is looked at again every so often while
+/// it has glass (and now and then while it has not), since scripts can fade
+/// and move its parts.
 class GlassBlur extends StatefulWidget {
   const GlassBlur({
     required this.shell,
     required this.window,
     required this.child,
+    this.enabled,
     super.key,
   });
+
+  /// Whether to blur: by default whether the platform [supported] it.
+  final bool? enabled;
 
   final AmpedShell shell;
   final SkinWindow window;
@@ -126,7 +137,9 @@ class _GlassBlurState extends State<GlassBlur> {
   @override
   void initState() {
     super.initState();
-    if (GlassBlur.supported) _next(const Duration(seconds: 1));
+    if (widget.enabled ?? GlassBlur.supported) {
+      _next(const Duration(seconds: 1));
+    }
   }
 
   @override
@@ -134,7 +147,8 @@ class _GlassBlurState extends State<GlassBlur> {
     super.didUpdateWidget(oldWidget);
     // Not on every rebuild (a skin's windows rebuild all the time): only for
     // another window.
-    if (GlassBlur.supported && oldWidget.window != widget.window) {
+    if ((widget.enabled ?? GlassBlur.supported) &&
+        oldWidget.window != widget.window) {
       _looks = 0;
       _next(const Duration(seconds: 1));
     }
@@ -205,21 +219,6 @@ class _GlassBlurState extends State<GlassBlur> {
     return true;
   }
 
-  /// Blurs what is behind the translucent glass of a modern skin's window, the
-  /// way the window manager's backdrop would.
-  ///
-  /// Where the glass is comes from what the window draws: the pixels that are
-  /// neither opaque nor clear. A window is looked at again every so often
-  /// while it has glass (and now and then while it has not), since scripts
-  /// can fade and move its parts.
-  Uint8List? _maskOf((Uint8List, int, int, int, int) args) => GlassBlur.maskOf(
-    args.$1,
-    args.$2,
-    args.$3,
-    args.$4,
-    args.$5,
-  );
-
   @override
   void dispose() {
     _timer?.cancel();
@@ -235,3 +234,13 @@ class _GlassBlurState extends State<GlassBlur> {
     child: widget.child,
   );
 }
+
+/// [GlassBlur.maskOf] of a message's parts, for [compute]: a function of its
+/// own, so that nothing of the widget is sent to the isolate with it.
+Uint8List? _maskOf((Uint8List, int, int, int, int) args) => GlassBlur.maskOf(
+  args.$1,
+  args.$2,
+  args.$3,
+  args.$4,
+  args.$5,
+);
