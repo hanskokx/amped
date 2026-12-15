@@ -89,7 +89,11 @@ class UpdateScreen extends StatelessWidget {
                       onPressed: () => _website(context),
                       child: Text(localizations.updateWebsite),
                     ),
-                  _primary(context, updates, download),
+                  _PrimaryButton(
+                    updates: updates,
+                    download: download,
+                    onWebsite: () => _website(context),
+                  ),
                 ],
               ),
             ],
@@ -104,16 +108,36 @@ class UpdateScreen extends StatelessWidget {
     onClose();
   }
 
-  Widget _primary(
-    BuildContext context,
-    UpdatesState updates,
-    UpdateDownload? download,
-  ) {
+  /// Where the download is, and how to finish installing it.
+  String _whatNow(AppLocalizations localizations, UpdatesState updates) {
+    final name = updates.file?.uri.pathSegments.last ?? "";
+    return switch (updates.target?.kind) {
+      InstallKind.macDiskImage => localizations.updateReadyMac(name),
+      InstallKind.appImage => localizations.updateReadyAppImage(name),
+      _ => localizations.updateReady(name),
+    };
+  }
+}
+
+/// The button that takes the next step: download, install, retry or open.
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({
+    required this.updates,
+    required this.download,
+    required this.onWebsite,
+  });
+
+  final UpdatesState updates;
+  final UpdateDownload? download;
+  final VoidCallback onWebsite;
+
+  @override
+  Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final bloc = context.read<UpdatesBloc>();
     void install() => bloc.add(const UpdatesInstallRequested());
     final (label, action) = switch (download) {
-      null => (localizations.updateDownload, () => _website(context)),
+      null => (localizations.updateDownload, onWebsite),
       UpdateDownload.none => (localizations.updateInstall, install),
       UpdateDownload.running => (localizations.updateInstall, null),
       UpdateDownload.failed => (localizations.updateRetry, install),
@@ -129,15 +153,5 @@ class UpdateScreen extends StatelessWidget {
       onPressed: action,
       child: Text(label),
     );
-  }
-
-  /// Where the download is, and how to finish installing it.
-  String _whatNow(AppLocalizations localizations, UpdatesState updates) {
-    final name = updates.file?.uri.pathSegments.last ?? "";
-    return switch (updates.target?.kind) {
-      InstallKind.macDiskImage => localizations.updateReadyMac(name),
-      InstallKind.appImage => localizations.updateReadyAppImage(name),
-      _ => localizations.updateReady(name),
-    };
   }
 }

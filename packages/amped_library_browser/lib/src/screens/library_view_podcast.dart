@@ -561,7 +561,14 @@ class DetailsPanelState extends State<DetailsPanel> {
     if (!widget.inSheet && (Touch.maybeOf(context)?.compact ?? false)) {
       return DetailsBar(panel: widget);
     }
-    if (widget.inSheet) return sheetBody();
+    if (widget.inSheet) {
+      return DetailsSheetBody(
+        panel: widget,
+        image: coverImage,
+        coverFailed: coverFailed,
+        onCoverFailed: markCoverFailed,
+      );
+    }
     final colors = widget.colors;
     final details = widget.details;
     final image = coverImage;

@@ -174,7 +174,11 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
               // A sideways swipe moves between the tabs, as a tap does.
               child: TabBarView(
                 children: [
-                  _installed(),
+                  _InstalledSkins(
+                    shell: widget.shell,
+                    busy: _busy,
+                    run: _run,
+                  ),
                   // Wider than a list: it is a grid of previews.
                   Center(
                     child: ConstrainedBox(
@@ -194,16 +198,33 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
       ),
     );
   }
+}
 
-  Widget _installed() {
-    final text = widget.shell.localizations;
+/// The skins that are installed, to apply or delete.
+class _InstalledSkins extends StatelessWidget {
+  const _InstalledSkins({
+    required this.shell,
+    required this.busy,
+    required this.run,
+  });
+
+  final MobileShell shell;
+  final bool busy;
+
+  /// Runs [action] with the page marked busy.
+  final Future<void> Function(Future<void> Function() action) run;
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = shell.skins;
+    final text = shell.localizations;
     return ListenableBuilder(
-      listenable: _skins,
+      listenable: manager,
       builder: (context, _) {
-        final skins = _skins.sortedSkins;
+        final skins = manager.sortedSkins;
         return Column(
           children: [
-            if (_busy) const LinearProgressIndicator(),
+            if (busy) const LinearProgressIndicator(),
             Expanded(
               child: ContentWidthList(
                 padding: const EdgeInsets.only(top: 12, bottom: 88),
@@ -215,20 +236,20 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                   itemCount: skins.length,
                   itemBuilder: (context, index) {
                     final info = skins[index];
-                    final active = info.name == _skins.active.name;
+                    final active = info.name == manager.active.name;
                     return ListTile(
                       key: ValueKey(info.name),
-                      leading: _SkinThumbnail(info: info, skins: _skins),
+                      leading: _SkinThumbnail(info: info, skins: manager),
                       title: Text(info.name),
                       selected: active,
-                      onTap: () => unawaited(_run(() => _skins.apply(info))),
+                      onTap: () => unawaited(run(() => manager.apply(info))),
                       trailing: info.isBundled
                           ? (active ? const Icon(Icons.check) : null)
                           : IconButton(
                               tooltip: text.delete,
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () => unawaited(
-                                _run(() => _skins.remove(info)),
+                                run(() => manager.remove(info)),
                               ),
                             ),
                     );

@@ -259,33 +259,70 @@ class PaneCovers {
     return PaneCovers._(host, artists, albums);
   }
 
-  /// The image of the artist [name].
-  Widget? artist(String name) {
+  /// How the image of the artist [name] is loaded, or null with none.
+  Future<ImageProvider?> Function()? _artistLoader(String name) {
     final url = _artists[name]?.artistImageUrl;
     final view = _host.view;
-    return PaneCover(
-      key: ValueKey("pane-cover:artist:$name"),
-      colors: view.colors,
-      icon: Icons.person,
-      load: url == null ? null : () async => view.coverProvider(url),
-    );
+    return url == null ? null : () async => view.coverProvider(url);
   }
 
-  /// The cover of the album [title].
-  Widget? album(String title) {
+  /// How the cover of the album [title] is loaded, or null with none.
+  Future<ImageProvider?> Function()? _albumLoader(String title) {
     final track = _albums[title];
-    final view = _host.view;
-    final loader = view.coverLoader;
-    return PaneCover(
-      key: ValueKey("pane-cover:album:$title"),
-      colors: view.colors,
-      icon: Icons.album,
-      load: track == null || loader == null
-          ? null
-          : () async {
-              final bytes = await loader(track.path);
-              return bytes == null ? null : MemoryImage(bytes);
-            },
+    final loader = _host.view.coverLoader;
+    return track == null || loader == null
+        ? null
+        : () async {
+            final bytes = await loader(track.path);
+            return bytes == null ? null : MemoryImage(bytes);
+          };
+  }
+}
+
+/// A list of a drill-down or browser layout, with its rows registered for
+/// the arrow keys.
+class DrillPane extends StatelessWidget {
+  const DrillPane({
+    super.key,
+    required this.host,
+    required this.id,
+    required this.rows,
+    required this.skin,
+    required this.colors,
+  });
+
+  final LayoutHost host;
+  final String id;
+  final List<BrowserRow> rows;
+  final ClassicSkinData? skin;
+  final PlEditConfig colors;
+
+  @override
+  Widget build(BuildContext context) {
+    host.panels.items[id] = [for (final row in rows) row.text];
+    host.panels.rows[id] = [
+      for (final row in rows)
+        (
+          selected: row.selected,
+          pick: row.onTap,
+        ),
+    ];
+    return PaneFocus(
+      key: host.panels.keyOf(id),
+      id: id,
+      focus: host.panels.focus,
+      onFocus: host.panels.focusOn,
+      colors: colors,
+      child: SkinList(
+        skin: skin,
+        colors: colors,
+        controller: host.panels.scrollOf(id),
+        itemCount: rows.length,
+        itemBuilder: (context, i) => BrowserItem(
+          row: rows[i],
+          colors: colors,
+        ),
+      ),
     );
   }
 }
@@ -298,6 +335,24 @@ class PaneCover extends StatelessWidget {
     required this.load,
     super.key,
   });
+
+  /// The image of the artist [name].
+  PaneCover.artist(PaneCovers covers, String name)
+    : this(
+        key: ValueKey("pane-cover:artist:$name"),
+        colors: covers._host.view.colors,
+        icon: Icons.person,
+        load: covers._artistLoader(name),
+      );
+
+  /// The cover of the album [title].
+  PaneCover.album(PaneCovers covers, String title)
+    : this(
+        key: ValueKey("pane-cover:album:$title"),
+        colors: covers._host.view.colors,
+        icon: Icons.album,
+        load: covers._albumLoader(title),
+      );
 
   final PlEditConfig colors;
   final IconData icon;
@@ -641,34 +696,12 @@ class MusicTrackTable extends StatelessWidget {
     final colors = view.colors;
     final video = rows.video;
     final loader = view.coverLoader;
-    final table = _table(context);
-    // A picture before each row, where the settings ask for one.
-    return view.settings.albumArtwork && loader != null && !video
-        ? RowCovers(
-            cover: (track) => RowCover(
-              key: ValueKey("row-cover:${track.path}"),
-              colors: colors,
-              icon: Icons.album,
-              load: () async {
-                final bytes = await loader(track.path);
-                return bytes == null ? null : MemoryImage(bytes);
-              },
-            ),
-            child: table,
-          )
-        : table;
-  }
-
-  Widget _table(BuildContext context) {
-    final view = host.view;
-    final colors = view.colors;
     final library = rows.library;
     final source = rows.source;
     final isMovies = rows.isMovies;
-    final video = rows.video;
     final tracks = rows.tracks;
     final paths = rows.paths;
-    return library.isEmpty
+    final table = library.isEmpty
         // The progress is in the status row.
         ? EmptyNote(
             library.scanning
@@ -715,6 +748,21 @@ class MusicTrackTable extends StatelessWidget {
             onResizeColumn: host.viewSettings.resizeColumn,
             onResetColumn: host.viewSettings.resetColumn,
           );
+    // A picture before each row, where the settings ask for one.
+    return view.settings.albumArtwork && loader != null && !video
+        ? RowCovers(
+            cover: (track) => RowCover(
+              key: ValueKey("row-cover:${track.path}"),
+              colors: colors,
+              icon: Icons.album,
+              load: () async {
+                final bytes = await loader(track.path);
+                return bytes == null ? null : MemoryImage(bytes);
+              },
+            ),
+            child: table,
+          )
+        : table;
   }
 }
 
@@ -1003,37 +1051,6 @@ class MusicPanes extends StatelessWidget {
                   ),
             ),
           );
-          Widget drillPane(
-            String id,
-            List<BrowserRow> rows,
-          ) {
-            host.panels.items[id] = [for (final row in rows) row.text];
-            host.panels.rows[id] = [
-              for (final row in rows)
-                (
-                  selected: row.selected,
-                  pick: row.onTap,
-                ),
-            ];
-            return PaneFocus(
-              key: host.panels.keyOf(id),
-              id: id,
-              focus: host.panels.focus,
-              onFocus: host.panels.focusOn,
-              colors: colors,
-              child: SkinList(
-                skin: view.skin,
-                colors: colors,
-                controller: host.panels.scrollOf(id),
-                itemCount: rows.length,
-                itemBuilder: (context, i) => BrowserItem(
-                  row: rows[i],
-                  colors: colors,
-                ),
-              ),
-            );
-          }
-
           final kit = PaneKit(
             rows: rows,
             constraints: constraints,
@@ -1043,7 +1060,13 @@ class MusicPanes extends StatelessWidget {
             splitPanels: splitPanels,
             pagedLabels: pagedLabels,
             browserPane: browserPane,
-            drillPane: drillPane,
+            drillPane: (id, rows) => DrillPane(
+              host: host,
+              id: id,
+              rows: rows,
+              skin: view.skin,
+              colors: colors,
+            ),
             drillArtists: drillArtists,
             drillAlbums: drillAlbums,
             drillHasAlbums: drillHasAlbums,
@@ -1064,7 +1087,44 @@ class MusicPanes extends StatelessWidget {
             MusicLayout.browser => BrowserLayout(host: host, kit: kit),
             MusicLayout.split => SplitLayout(host: host, kit: kit),
           };
-          return _withDetails(rows, constraints, row);
+          // [row] with the panel of details under it, when there is room.
+          final details =
+              library.isEmpty ||
+                  (view.touch && constraints.maxHeight < touchDetailsBelow)
+              ? null
+              : _musicDetails(rows.tracks);
+          if (details == null) return row;
+          final pages = _selectedDetails(rows.tracks);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: row),
+              DetailsPanel(
+                key: ValueKey(details.cover?.key),
+                details: details,
+                pages: pages,
+                page: pages.length - 1,
+                onSeek: null,
+                colors: colors,
+                label: view.localizations.mlDetails,
+                maxHeight: constraints.maxHeight / 2,
+                totalMax: max(
+                  0,
+                  constraints.maxHeight * 0.6 - 21,
+                ),
+                collapsed: host.viewSettings.coverCollapsed,
+                extra: host.viewSettings.detailsExtra,
+                onGrow: host.viewSettings.growDetails,
+                onOpenArtwork: view.onOpenArtwork == null
+                    ? null
+                    : (image) => view.onOpenArtwork!(
+                        details.title,
+                        image,
+                      ),
+                onToggle: host.viewSettings.toggleCover,
+              ),
+            ],
+          );
         },
       ),
     );
@@ -1158,59 +1218,14 @@ class MusicPanes extends StatelessWidget {
             showDates: video && host.viewSettings.videoSort != VideoSort.name
                 ? dates
                 : null,
-            artistCover: covers?.artist,
-            albumCover: covers?.album,
+            artistCover: covers == null
+                ? null
+                : (name) => PaneCover.artist(covers, name),
+            albumCover: covers == null
+                ? null
+                : (title) => PaneCover.album(covers, title),
           )
         : null;
-  }
-
-  /// [row] with the panel of details under it, when there is room.
-  Widget _withDetails(
-    MusicRows rows,
-    BoxConstraints constraints,
-    Widget row,
-  ) {
-    final view = host.view;
-    final colors = view.colors;
-    final library = rows.library;
-    final tracks = rows.tracks;
-    final details =
-        library.isEmpty ||
-            (view.touch && constraints.maxHeight < touchDetailsBelow)
-        ? null
-        : _musicDetails(tracks);
-    if (details == null) return row;
-    final pages = _selectedDetails(tracks);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: row),
-        DetailsPanel(
-          key: ValueKey(details.cover?.key),
-          details: details,
-          pages: pages,
-          page: pages.length - 1,
-          onSeek: null,
-          colors: colors,
-          label: view.localizations.mlDetails,
-          maxHeight: constraints.maxHeight / 2,
-          totalMax: max(
-            0,
-            constraints.maxHeight * 0.6 - 21,
-          ),
-          collapsed: host.viewSettings.coverCollapsed,
-          extra: host.viewSettings.detailsExtra,
-          onGrow: host.viewSettings.growDetails,
-          onOpenArtwork: view.onOpenArtwork == null
-              ? null
-              : (image) => view.onOpenArtwork!(
-                  details.title,
-                  image,
-                ),
-          onToggle: host.viewSettings.toggleCover,
-        ),
-      ],
-    );
   }
 
   /// The genre and quality of [track], or null when none is known.

@@ -47,9 +47,17 @@ from the repository root; CI runs the same.
 flutter pub get
 dart run build_runner build --workspace  # the generated code; see below
 dart run tool/check_dependencies.dart  # the layer rules
+dart tool/check_widget_methods.dart  # no method returns a widget; under a second
 flutter analyze
 flutter test
 ```
+
+A widget comes from a widget class, never from a method: a `Widget _header()`
+helper rebuilds with its caller every time, where a class is skipped when its
+inputs haven't changed. `check_widget_methods.dart` fails on any method, getter
+or function that returns one (`build` and `@override`s aside). To run it before
+each commit, use the hook in `.githooks` with
+`git config core.hooksPath .githooks`.
 
 Each package has its own analysis and tests too:
 

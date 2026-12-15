@@ -32,12 +32,12 @@ class CodeBox extends StatefulWidget {
   State<CodeBox> createState() => _CodeBoxState();
 }
 
+const double _padTop = 10;
+const double _padBottom = 40;
+const double _padSide = 12;
+
 class _CodeBoxState extends State<CodeBox>
     implements EditorHandle, TextSelectionGestureDetectorBuilderDelegate {
-  static const double _padTop = 10;
-  static const double _padBottom = 40;
-  static const double _padSide = 12;
-
   final ScrollController _vertical = ScrollController();
   final ScrollController _horizontal = ScrollController();
   final FocusNode _focus = FocusNode(debugLabel: "Preset code");
@@ -233,11 +233,27 @@ class _CodeBoxState extends State<CodeBox>
                   lineHeight: metrics.line,
                   width: widget.wrap ? room : null,
                 );
-                final editor = _editor(
-                  style,
-                  metrics.line,
-                  contentWidth,
-                  constraints.hasBoundedHeight ? constraints.maxHeight : 0,
+                final editor = _EditorBody(
+                  layout: _layout!,
+                  errorLine: _code.errorLine,
+                  gestures: _gestures,
+                  editableTextKey: editableTextKey,
+                  // The menu of a right click. The clipboard is looked at as it opens,
+                  // and the menu follows.
+                  contextMenuBuilder: (context, state) =>
+                      ValueListenableBuilder<ClipboardStatus>(
+                        valueListenable: state.clipboardStatus,
+                        builder: (context, _, _) =>
+                            _CodeContextMenu(state: state, focus: _focus),
+                      ),
+                  controller: _code,
+                  focusNode: _focus,
+                  undoController: widget.session.history,
+                  style: style,
+                  lineHeight: metrics.line,
+                  room: constraints.hasBoundedHeight
+                      ? constraints.maxHeight
+                      : 0,
                 );
                 final vertical = RawScrollbar(
                   controller: _vertical,
@@ -277,23 +293,61 @@ class _CodeBoxState extends State<CodeBox>
     );
   }
 
-  Widget _editor(
-    TextStyle style,
-    double lineHeight,
-    double width,
-    double room,
-  ) {
-    final layout = _layout!;
+  static final Map<TextStyle, double> _charWidths = {};
+
+  static double _charWidth(TextStyle style) =>
+      _charWidths.putIfAbsent(style, () {
+        final painter = TextPainter(
+          text: TextSpan(text: "M" * 20, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final width = painter.width / 20;
+        painter.dispose();
+        return width;
+      });
+}
+
+/// The text and the line with the error, in a box at least as tall as the
+/// pane.
+class _EditorBody extends StatelessWidget {
+  const _EditorBody({
+    required this.layout,
+    required this.errorLine,
+    required this.gestures,
+    required this.editableTextKey,
+    required this.contextMenuBuilder,
+    required this.controller,
+    required this.focusNode,
+    required this.undoController,
+    required this.style,
+    required this.lineHeight,
+    required this.room,
+  });
+
+  final _Layout layout;
+  final int? errorLine;
+  final TextSelectionGestureDetectorBuilder gestures;
+  final GlobalKey<EditableTextState> editableTextKey;
+  final EditableTextContextMenuBuilder contextMenuBuilder;
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final UndoHistoryController undoController;
+  final TextStyle style;
+  final double lineHeight;
+  final double room;
+
+  @override
+  Widget build(BuildContext context) {
     // At least the pane, so that a click anywhere in it is the editor's.
     final height = max(room, _padTop + layout.height + _padBottom);
-    return _gestures.buildGestureDetector(
+    return gestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: Stack(
           children: [
             // The line with the error, across the whole box.
-            if (_code.errorLine case final line?)
+            if (errorLine case final line?)
               if (line >= 1 && line <= layout.rows.length)
                 Positioned(
                   left: 0,
@@ -312,10 +366,10 @@ class _CodeBoxState extends State<CodeBox>
               child: EditableText(
                 key: editableTextKey,
                 rendererIgnoresPointer: true,
-                contextMenuBuilder: _contextMenu,
-                controller: _code,
-                focusNode: _focus,
-                undoController: widget.session.history,
+                contextMenuBuilder: contextMenuBuilder,
+                controller: controller,
+                focusNode: focusNode,
+                undoController: undoController,
                 style: style.copyWith(color: AmpedColors.text),
                 strutStyle: StrutStyle(
                   fontFamily: style.fontFamily,
@@ -343,18 +397,18 @@ class _CodeBoxState extends State<CodeBox>
       ),
     );
   }
+}
 
-  /// The menu of a right click: cut, copy, paste and select all, where they
-  /// apply.
-  Widget _contextMenu(BuildContext context, EditableTextState state) {
-    // The clipboard is looked at as the menu opens, and the menu follows.
-    return ValueListenableBuilder<ClipboardStatus>(
-      valueListenable: state.clipboardStatus,
-      builder: (context, _, _) => _contextMenuOf(context, state),
-    );
-  }
+/// The menu of a right click: cut, copy, paste and select all, where they
+/// apply.
+class _CodeContextMenu extends StatelessWidget {
+  const _CodeContextMenu({required this.state, required this.focus});
 
-  Widget _contextMenuOf(BuildContext context, EditableTextState state) {
+  final EditableTextState state;
+  final FocusNode focus;
+
+  @override
+  Widget build(BuildContext context) {
     const labels = {
       ContextMenuButtonType.cut: "Cut",
       ContextMenuButtonType.copy: "Copy",
@@ -417,12 +471,12 @@ class _CodeBoxState extends State<CodeBox>
                   entries: entries,
                   onClose: () {
                     state.hideToolbar();
-                    _focus.requestFocus();
+                    focus.requestFocus();
                   },
                   onSelected: (item) {
                     item.onPressed?.call();
                     state.hideToolbar();
-                    _focus.requestFocus();
+                    focus.requestFocus();
                   },
                 ),
               ),
@@ -432,19 +486,6 @@ class _CodeBoxState extends State<CodeBox>
       ],
     );
   }
-
-  static final Map<TextStyle, double> _charWidths = {};
-
-  static double _charWidth(TextStyle style) =>
-      _charWidths.putIfAbsent(style, () {
-        final painter = TextPainter(
-          text: TextSpan(text: "M" * 20, style: style),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final width = painter.width / 20;
-        painter.dispose();
-        return width;
-      });
 }
 
 /// How many rows each line of the code takes, and so where each starts.

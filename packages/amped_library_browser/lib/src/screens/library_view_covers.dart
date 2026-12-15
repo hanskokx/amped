@@ -295,125 +295,153 @@ extension on LibraryViewState {
       ),
   ];
 
-  /// Panels side by side with a bar between them, sharing the width as
-  /// [flex] says.
-  /// [pages] as swipeable pages under tabs, for a phone's width.
-  Widget _paged(
-    PlEditConfig colors,
-    List<Widget> pages,
-    List<String> labels, {
-    List<String?>? badges,
-  }) => BrowsePages(
-    key: _browsePages,
-    pager: _browsePage,
-    colors: colors,
-    pages: pages,
-    labels: labels,
-    badges: badges,
-  );
-
   /// What the filter is on a page: what is picked, or [all].
   String _pickedOr(Set<String> picked, String all) =>
       picked.isEmpty ? all : picked.join(" · ");
+}
 
-  /// The grid of albums or seasons, or none when there is one or no album to
-  /// pick from: the column would only be empty.
-  Widget? _albumGrid(
-    PlEditConfig colors, {
-    required List<TrackTags> all,
-    required bool shows,
-    required String id,
-    required double size,
-  }) {
-    final tiles = _albumTiles(all, shows: shows);
-    if (tiles.length <= 1) return null;
-    return _coverGrid(tiles, colors, id: id, tileWidth: size);
-  }
+/// The grid of covers for [items], with the scroll and keys of its panel.
+class CoverGridPane extends StatelessWidget {
+  const CoverGridPane({
+    super.key,
+    required this.host,
+    required this.items,
+    required this.colors,
+    this.id = "covers",
+    this.tileWidth = CoverGrid.defaultTileWidth,
+  });
 
-  Widget _coverColumns(
-    List<Widget?> all,
-    PlEditConfig colors, {
-    List<int>? flex,
-    List<String>? labels,
-  }) {
-    // Without a pane (no albums), its flex and label go too.
-    final panes = [for (final pane in all) ?pane];
-    final kept = [
-      for (final (i, pane) in all.indexed)
-        if (pane != null) i,
-    ];
-    if (labels != null) {
-      return _paged(colors, panes, [for (final i in kept) labels[i]]);
-    }
-    return _rowOf(colors, panes, [for (final i in kept) flex?[i] ?? 1]);
-  }
+  final LayoutHost host;
+  final List<CoverItem> items;
+  final PlEditConfig colors;
+  final String id;
+  final double tileWidth;
 
-  Widget _rowOf(PlEditConfig colors, List<Widget> panes, List<int> flex) =>
-      LayoutBuilder(
-        builder: (context, box) {
-          // Too narrow for panes side by side: one above the other.
-          final stacked = box.maxWidth < LibraryViewState.stackBelow;
-          final thickness = widget.touch
-              ? touchDividerWidth
-              : PaneDivider.width;
-          final line = ColoredBox(color: colors.normal.withAlpha(215));
-          return Flex(
-            direction: stacked ? Axis.vertical : Axis.horizontal,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, pane) in panes.indexed) ...[
-                if (i > 0)
-                  stacked
-                      ? SizedBox(
-                          height: thickness,
-                          child: Center(
-                            child: SizedBox(height: dividerLine, child: line),
-                          ),
-                        )
-                      : SizedBox(
-                          width: thickness,
-                          child: Center(
-                            child: SizedBox(width: dividerLine, child: line),
-                          ),
-                        ),
-                Expanded(flex: flex[i], child: pane),
-              ],
-            ],
-          );
-        },
-      );
-
-  /// The grid of covers for [items], with the scroll and keys of its panel.
-  Widget _coverGrid(
-    List<CoverItem> items,
-    PlEditConfig colors, {
-    String id = "covers",
-    double tileWidth = CoverGrid.defaultTileWidth,
-  }) {
-    _panels.items[id] = [for (final item in items) item.title];
-    _panels.rows[id] = [
+  @override
+  Widget build(BuildContext context) {
+    final view = host.view;
+    final panels = host.panels;
+    panels.items[id] = [for (final item in items) item.title];
+    panels.rows[id] = [
       for (final item in items) (selected: item.picked, pick: item.onTap),
     ];
     return PaneFocus(
-      key: _panels.keyOf(id),
+      key: panels.keyOf(id),
       id: id,
-      focus: _panels.focus,
-      onFocus: _panels.focusOn,
+      focus: panels.focus,
+      onFocus: panels.focusOn,
       colors: colors,
       child: CoverGrid(
-        longPressMenu: widget.touch,
+        longPressMenu: view.touch,
         items: items,
         colors: colors,
-        controller: _panels.scrollOf(id),
-        loader: widget.coverLoader,
-        provider: widget.coverProvider,
+        controller: panels.scrollOf(id),
+        loader: view.coverLoader,
+        provider: view.coverProvider,
         tileWidth: tileWidth,
         scrollbar: (controller) => ListScrollbar(
-          skin: widget.skin,
+          skin: view.skin,
           colors: colors,
           controller: controller,
         ),
       ),
     );
   }
+}
+
+/// Panes side by side, or as pages on a phone's width where [labels] are
+/// given. A pane that is null (no albums) leaves out its flex and label.
+class CoverColumns extends StatelessWidget {
+  const CoverColumns({
+    super.key,
+    required this.all,
+    required this.colors,
+    required this.touch,
+    required this.pagesKey,
+    required this.pager,
+    this.flex,
+    this.labels,
+  });
+
+  final List<Widget?> all;
+  final PlEditConfig colors;
+  final bool touch;
+  final GlobalKey pagesKey;
+  final Pager pager;
+  final List<int>? flex;
+  final List<String>? labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final panes = [for (final pane in all) ?pane];
+    final kept = [
+      for (final (i, pane) in all.indexed)
+        if (pane != null) i,
+    ];
+    final labels = this.labels;
+    if (labels != null) {
+      return BrowsePages(
+        key: pagesKey,
+        pager: pager,
+        colors: colors,
+        pages: panes,
+        labels: [for (final i in kept) labels[i]],
+      );
+    }
+    return PanesRow(
+      colors: colors,
+      panes: panes,
+      flex: [for (final i in kept) flex?[i] ?? 1],
+      touch: touch,
+    );
+  }
+}
+
+/// Panels side by side with a bar between them, sharing the width as [flex]
+/// says; one above the other where the room is too narrow.
+class PanesRow extends StatelessWidget {
+  const PanesRow({
+    super.key,
+    required this.colors,
+    required this.panes,
+    required this.flex,
+    required this.touch,
+  });
+
+  final PlEditConfig colors;
+  final List<Widget> panes;
+  final List<int> flex;
+  final bool touch;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final stacked = box.maxWidth < LibraryViewState.stackBelow;
+      final thickness = touch ? touchDividerWidth : PaneDivider.width;
+      final line = ColoredBox(color: colors.normal.withAlpha(215));
+      return Flex(
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, pane) in panes.indexed) ...[
+            if (i > 0)
+              stacked
+                  ? SizedBox(
+                      height: thickness,
+                      child: Center(
+                        child: SizedBox(height: dividerLine, child: line),
+                      ),
+                    )
+                  : SizedBox(
+                      width: thickness,
+                      child: Center(
+                        child: SizedBox(width: dividerLine, child: line),
+                      ),
+                    ),
+            Expanded(flex: flex[i], child: pane),
+          ],
+        ],
+      );
+    },
+  );
 }

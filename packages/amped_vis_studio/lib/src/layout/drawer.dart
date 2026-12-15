@@ -5,7 +5,7 @@ import "../theme/colors.dart";
 import "../theme/icons.dart";
 import "../ui/pressable.dart";
 import "../ui/scope.dart";
-import "studio_layout.dart" show settingsOf, soundOf;
+import "studio_layout.dart" show SettingsBox, SoundBox;
 
 /// The sound and the settings as a drawer, slid in from the left edge by a
 /// tab, where the studio fills the window.
@@ -76,10 +76,10 @@ class _PanelsDrawerState extends State<PanelsDrawer> {
                       // gone back to the page.
                       if (session != null && controller.expanded) ...[
                         if (controller.features.soundPanel) ...[
-                          soundOf(context, session),
+                          SoundBox(session),
                           const SizedBox(height: 12),
                         ],
-                        settingsOf(context, session),
+                        SettingsBox(session),
                       ],
                     ],
                   ),
