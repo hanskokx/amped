@@ -58,6 +58,8 @@ inputs haven't changed. `check_widget_methods.dart` fails on any method, getter
 or function that returns one (`build` and `@override`s aside). To run it before
 each commit, use the hook in `.githooks` with
 `git config core.hooksPath .githooks`.
+The `commit-msg` and `pre-push` hooks there hand over to the ones in your global
+hooks directory, when you have any, so turning this on doesn't switch those off.
 
 Each package has its own analysis and tests too:
 

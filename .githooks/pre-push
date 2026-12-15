@@ -1,0 +1,9 @@
+#!/bin/sh
+# Hands over to the hook of the same name in the user's global hooks
+# directory, if they have one: pointing core.hooksPath here would otherwise
+# switch their global hooks off for this repository.
+global=$(git config --global core.hooksPath 2>/dev/null)
+case $global in "~"*) global=$HOME${global#"~"} ;; esac
+if [ -n "$global" ] && [ -x "$global/$(basename "$0")" ]; then
+  exec "$global/$(basename "$0")" "$@"
+fi
