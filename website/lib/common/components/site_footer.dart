@@ -14,6 +14,9 @@ class SiteFooter extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
+    const int initialYear = 2026;
+    final int currentYear = DateTime.now().year;
+
     return footer(
       styles: Styles(
         padding: Padding.only(top: 32.px, bottom: 48.px),
@@ -24,10 +27,21 @@ class SiteFooter extends StatelessComponent {
         textAlign: TextAlign.center,
       ),
       [
-        Component.text("©${DateTime.now().year} Amped."),
+        p([
+          Component.text("© "),
+          if (initialYear != currentYear) Component.text("$initialYear-"),
+          Component.text("$currentYear "),
+          a(href: Links.vilyaSoftworks, target: Target.blank, [
+            Component.text("Vilya Softworks"),
+          ]),
+        ]),
         if (trademarks)
           const small([
-            p([Component.text("Google Play and the Google Play logo are trademarks of Google LLC.")]),
+            p([
+              Component.text(
+                "Google Play and the Google Play logo are trademarks of Google LLC.",
+              ),
+            ]),
           ]),
         ul(
           styles: Styles(
@@ -41,10 +55,14 @@ class SiteFooter extends StatelessComponent {
           ),
           const [
             li([
-              a(href: Links.repository, target: Target.blank, [Component.text("Source")]),
+              a(href: Links.repository, target: Target.blank, [
+                Component.text("Source"),
+              ]),
             ]),
             li([
-              a(href: "${Links.repository}/issues", target: Target.blank, [Component.text("Report a bug")]),
+              a(href: "${Links.repository}/issues", target: Target.blank, [
+                Component.text("Report a bug"),
+              ]),
             ]),
             li([
               a(href: "/privacy", [Component.text("Privacy")]),
