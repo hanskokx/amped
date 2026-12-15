@@ -1,8 +1,6 @@
-import "package:flutter/gestures.dart";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";

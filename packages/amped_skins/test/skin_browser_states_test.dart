@@ -1,5 +1,3 @@
-import "dart:typed_data";
-
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/services.dart";
@@ -27,7 +25,7 @@ class _Library extends ArchiveSkinLibrary {
     queries.add(query);
     sorts.add(sort);
     final error = failure;
-    if (error != null) throw error;
+    if (error != null) throw Exception("$error");
     final list = query.isEmpty || query == "none" ? skins : <ArchiveSkin>[];
     final shown = query == "none" ? <ArchiveSkin>[] : list;
     return ArchiveSkinPage(shown, shown.length);

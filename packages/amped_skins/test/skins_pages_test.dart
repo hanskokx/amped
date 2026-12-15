@@ -423,9 +423,9 @@ void main() {
 
   testWidgets("comments fold away under the heading", (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: const Scaffold(body: SkinComments(comment: " Made with care ")),
+        home: Scaffold(body: SkinComments(comment: " Made with care ")),
       ),
     );
     expect(find.text("Made with care"), findsOneWidget);
@@ -439,9 +439,9 @@ void main() {
 
   testWidgets("no comments show nothing", (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: const Scaffold(body: SkinComments(comment: "  ")),
+        home: Scaffold(body: SkinComments(comment: "  ")),
       ),
     );
     expect(find.text(l.skinComments), findsNothing);
