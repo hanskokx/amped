@@ -14,6 +14,18 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [all] A download that is running shows a ring with its progress beside the
+  item in the Media Library, and tapping it pauses the download or continues
+  it. Paused downloads are kept, and continue after a restart.
+- [all] A download that failed shows a warning icon. Tapping it says why and
+  asks whether to try again; saying no removes it from the downloads.
+- [mobile] The information sheet of a podcast or item looks like the app's other
+  sheets, in its theme, instead of the skin's colors.
+- [mobile] The menu of a podcast episode has icons for Download and View episode
+  information.
+
 ## 0.5.0
 
 - [all] A Plex source that presents as a Home user shows their name on its card

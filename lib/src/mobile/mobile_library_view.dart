@@ -664,7 +664,13 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
               shell.sources,
               ?shell.sources.downloads,
             ]),
-            isDownloaded: shell.sources.isDownloaded,
+            stateOf: offlineStateOf(shell.sources),
+            onToggle: (location) =>
+                unawaited(shell.sources.toggleDownload(location)),
+            onRetry: (location) =>
+                unawaited(shell.sources.retryDownload(location)),
+            onRemove: (location) =>
+                unawaited(shell.sources.removeDownload(location)),
             child: music is FolderMusic
                 ? OfflineFolders(
                     notifier: music.watched,

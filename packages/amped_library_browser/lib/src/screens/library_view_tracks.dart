@@ -876,8 +876,8 @@ class TrackItem extends StatelessWidget {
         ),
         LibraryColumn.title => Row(
           children: [
-            if (OfflineCopies.has(context, track.path)) ...[
-              OfflineBadge(color: color),
+            if (OfflineBadge.shownFor(context, track.path)) ...[
+              OfflineBadge(location: track.path, color: color),
               const SizedBox(width: 4),
             ],
             Expanded(

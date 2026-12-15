@@ -422,11 +422,15 @@ class _DownloadTile extends StatelessWidget {
         "${formatBytes(record.bytes)}"
             "${record.totalBytes == null ? "" : " / ${formatBytes(record.totalBytes!)}"}",
       DownloadStatus.queued => localizations.downloadsQueued,
+      DownloadStatus.paused =>
+        "${localizations.downloadsPaused} · ${formatBytes(record.bytes)}"
+            "${record.totalBytes == null ? "" : " / ${formatBytes(record.totalBytes!)}"}",
       DownloadStatus.failed => localizations.downloadsFailed,
     };
     final working =
         record.status == DownloadStatus.downloading ||
-        record.status == DownloadStatus.queued;
+        record.status == DownloadStatus.queued ||
+        record.status == DownloadStatus.paused;
     final heard = listened;
     final done = heard != null && heard >= listenedFraction;
     final tile = ListTile(
@@ -445,7 +449,8 @@ class _DownloadTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          if (record.status == DownloadStatus.downloading)
+          if (record.status == DownloadStatus.downloading ||
+              record.status == DownloadStatus.paused)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: LinearProgressIndicator(value: record.progress),
@@ -497,6 +502,19 @@ class _DownloadTile extends StatelessWidget {
                     tooltip: localizations.downloadsRetry,
                     icon: const Icon(Icons.refresh),
                     onPressed: () => downloads.retry(record.location),
+                  ),
+                if (record.status == DownloadStatus.paused)
+                  IconButton(
+                    tooltip: localizations.downloadsResume,
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => downloads.resume(record.location),
+                  )
+                else if (record.status == DownloadStatus.downloading ||
+                    record.status == DownloadStatus.queued)
+                  IconButton(
+                    tooltip: localizations.downloadsPause,
+                    icon: const Icon(Icons.pause),
+                    onPressed: () => downloads.pause(record.location),
                   ),
                 if (working)
                   IconButton(
