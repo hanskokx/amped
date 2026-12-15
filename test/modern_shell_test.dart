@@ -1,3 +1,5 @@
+import "dart:ui" show Size;
+
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
@@ -285,6 +287,34 @@ void main() {
       expect(host.visOptions, isNotNull);
       host.clickVis();
       host.openFolder(h.dir.path);
+    });
+
+    hostTest("a layout is resized by its handle, within the screen", (
+      tester,
+    ) async {
+      await modern(tester);
+      final skin = h.shell.skin as ModernSkin;
+      for (final window in [SkinWindow.main, SkinWindow.pl, SkinWindow.eq]) {
+        final layout = skin.layout(window);
+        if (layout == null) continue;
+        final container = skin.data.containers
+            .where((c) => skin.windowForContainer(c.id) == window)
+            .firstOrNull;
+        if (container == null) continue;
+        host.resizeLayout(
+          container.id,
+          layout,
+          Size(layout.size.width + 60, layout.size.height + 40),
+        );
+        // Past the screen, it is held to the screen.
+        host.resizeLayout(container.id, layout, const Size(90000, 90000));
+        host.resizeLayout(container.id, layout, layout.size);
+      }
+      host.resizeLayout(
+        "nonexistent",
+        skin.layout(SkinWindow.main)!,
+        const Size(300, 300),
+      );
     });
   });
 }
