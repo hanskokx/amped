@@ -1,5 +1,4 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
@@ -27,6 +26,9 @@ class _Skins extends ChangeNotifier implements SkinManager {
 
   final List<String> calls = [];
 
+  /// What an import throws, if anything.
+  Exception? failure;
+
   @override
   SkinInfo active;
 
@@ -50,6 +52,7 @@ class _Skins extends ChangeNotifier implements SkinManager {
     String? fileName,
   }) async {
     calls.add("import $fileName");
+    if (failure case final Exception error) throw error;
     return _mine;
   }
 
@@ -131,5 +134,85 @@ void main() {
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     expect(skins.calls, ["remove My Skin"]);
+  });
+
+  group("importing a skin file", () {
+    const channel = MethodChannel("plugins.flutter.io/file_selector");
+    Object? picked;
+
+    setUp(() {
+      picked = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (picked is Exception) throw picked! as Exception;
+            return picked is List ? [(picked! as List).first] : picked;
+          });
+    });
+
+    Future<void> import(WidgetTester tester) async {
+      await pump(tester);
+      await tester.tap(find.text(shell.localizations.mobileImportSkin));
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets("installs the file picked, by its own name", (tester) async {
+      final file = File("${root.path}/Fancy.bin")
+        ..writeAsBytesSync([0x50, 0x4B, 3, 4]);
+      picked = [file.path];
+      await import(tester);
+      expect(skins.calls, ["import Fancy.wsz"]);
+    });
+
+    testWidgets("does nothing when none is picked", (tester) async {
+      await import(tester);
+      expect(skins.calls, isEmpty);
+    });
+
+    testWidgets("says a file that is no skin is none", (tester) async {
+      picked = [
+        (File("${root.path}/x.wsz")..writeAsBytesSync([1])).path,
+      ];
+      skins.failure = const FormatException();
+      await import(tester);
+      expect(find.text(shell.localizations.mobileNotASkin), findsOneWidget);
+    });
+
+    testWidgets("explains that a skin is for the desktop", (tester) async {
+      picked = [
+        (File("${root.path}/x.wal")..writeAsBytesSync([1])).path,
+      ];
+      skins.failure = const DesktopOnlySkinException();
+      await import(tester);
+      expect(
+        find.text(shell.localizations.mobileSkinNeedsDesktopTitle),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(shell.localizations.ok));
+      await tester.pump(const Duration(milliseconds: 500));
+    });
+
+    testWidgets("says when it could not be read", (tester) async {
+      picked = [
+        (File("${root.path}/x.wsz")..writeAsBytesSync([1])).path,
+      ];
+      skins.failure = Exception("broken");
+      await import(tester);
+      expect(find.text(shell.localizations.mobileImportFailed), findsOneWidget);
+    });
+  });
+
+  testWidgets("the online tab hides the import button", (tester) async {
+    await pump(tester);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    await tester.tap(find.text(shell.localizations.skinsOnline));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
   });
 }
