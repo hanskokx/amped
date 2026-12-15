@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/dialogs/edit_metadata_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -170,6 +171,74 @@ void main() {
       await tester.pump();
       expect(field(tester, TagField.artist).controller!.text, "Band");
       expect(saved, isEmpty);
+    });
+
+    Future<List<bool>> pumpWith(
+      WidgetTester tester, {
+      required Future<List<FileTags>> Function(List<String>) read,
+      Future<void> Function(String, Map<TagField, String>)? save,
+    }) async {
+      final closed = <bool>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: EditMetadataPage(
+              paths: const ["/m/0.mp3", "/m/1.mp3"],
+              read: read,
+              save: save ?? (_, _) async {},
+              onClose: () => closed.add(true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return closed;
+    }
+
+    testWidgets("files that cannot be read are said to be skipped", (
+      tester,
+    ) async {
+      await pumpWith(tester, read: (_) async => throw Exception("gone"));
+      expect(
+        find.text(
+          lookupAppLocalizations(const Locale("en")).filesUnreadableSkipped(2),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("files that fail to save are listed, then closed", (
+      tester,
+    ) async {
+      final closed = await pumpWith(
+        tester,
+        read: (_) async => files,
+        save: (path, _) async {
+          if (path.endsWith("1.mp3")) throw Exception("disk full");
+        },
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey(TagField.genre)),
+        "Rock",
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, "Update"));
+      await tester.pumpAndSettle();
+      expect(find.text("/m/1.mp3"), findsOneWidget);
+      expect(find.textContaining("disk full"), findsOneWidget);
+      expect(closed, isEmpty);
+      await tester.tap(find.widgetWithText(FilledButton, "Close"));
+      expect(closed, [true]);
+    });
+
+    testWidgets("escape closes it", (tester) async {
+      final closed = await pumpWith(tester, read: (_) async => files);
+      await tester.tap(find.byKey(const ValueKey(TagField.genre)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      expect(closed, [true]);
     });
 
     testWidgets("fields no file can store are disabled", (tester) async {
