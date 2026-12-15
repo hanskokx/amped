@@ -52,21 +52,29 @@ void main() {
     expect(changes, 1);
   });
 
-  test("windows resize to the skin's grid, shaded ones only in width", () {
-    const playlist = SkinWindow.pl;
-    h.shell.resize(SkinWindow.main, const Size(500, 500));
-    h.shell.resize(playlist, const Size(500, 300));
-    final size = h.shell.windowState.sizes[playlist] ?? playlist.defaultSize;
-    expect(size.width, greaterThanOrEqualTo(275));
-    h.shell.resize(playlist, const Size(500, 300));
-    h.player.plShade = true;
-    expect(h.shell.isShaded(playlist), isTrue);
-    h.shell.resize(playlist, const Size(600, 300));
-    expect(
-      h.shell.windowState.sizes[playlist]?.height ?? size.height,
-      size.height,
-    );
-  });
+  test(
+    "windows resize to the skin's grid, shaded ones only in width",
+    () async {
+      // A classic skin: modern ones lay their windows out themselves.
+      await h.stop();
+      h = await ShellHarness.start(skin: "Amped Classic");
+      const playlist = SkinWindow.pl;
+      final sizes = h.shell.windowState.sizes;
+      // Not shaded: both dimensions follow the request, snapped to the grid.
+      h.shell.resize(playlist, const Size(500, 300));
+      final open = sizes[playlist]!;
+      expect(open.width, greaterThanOrEqualTo(275));
+      expect(open.height, greaterThanOrEqualTo(116));
+      // Shaded: the width follows, the height stays as it was just before.
+      h.player.plShade = true;
+      expect(h.shell.isShaded(playlist), isTrue);
+      final before = sizes[playlist]!;
+      h.shell.resize(playlist, Size(before.width + 100, 600));
+      final after = sizes[playlist]!;
+      expect(after.height, before.height);
+      expect(after.width, greaterThan(before.width));
+    },
+  );
 
   test("shading is read from the player", () {
     h.player.windowShade = true;

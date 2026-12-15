@@ -4,7 +4,6 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:flutter/widgets.dart";
-import "package:window_dock/window_dock.dart";
 
 import "../player/player_state.dart";
 import "amped_menus.dart";
@@ -65,7 +64,7 @@ class ShellClassicHost implements ClassicHost {
       shell.dock.rectOf(window)?.topLeft ?? Offset.zero;
 
   @override
-  Offset get cursorPosition => NativeScreen.cursorPosition();
+  Offset get cursorPosition => shell.platform.cursor();
 
   @override
   Offset toGlobal(SkinWindow window, Offset skinPoint) =>

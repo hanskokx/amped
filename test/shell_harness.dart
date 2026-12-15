@@ -25,7 +25,10 @@ class ShellHarness {
   final PlayerState player;
   final Directory dir;
 
-  static Future<ShellHarness> start({FakeVideoEngine? video}) async {
+  static Future<ShellHarness> start({
+    FakeVideoEngine? video,
+    String? skin,
+  }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("shell_harness");
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -36,6 +39,8 @@ class ShellHarness {
     await injector.reset();
     final store = MemoryKeyValueStore();
     injector.registerSingleton<KeyValueStore>(store);
+    // Which skin the shell starts with, otherwise the built-in default.
+    if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
     final host = FakeWindowHost();
     final player = PlayerState(
       store: store,

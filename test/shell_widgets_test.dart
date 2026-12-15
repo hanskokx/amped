@@ -71,6 +71,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tapAt(top);
     await tester.pump(const Duration(milliseconds: 500));
+    // The drag area reads the pointer natively, which a headless Linux run
+    // cannot; the double-click is handled before that read.
+    tester.takeException();
     expect(h.player.windowShade, isTrue);
   });
 

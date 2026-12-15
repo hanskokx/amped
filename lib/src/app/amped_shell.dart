@@ -122,6 +122,10 @@ class AmpedShell extends ChangeNotifier
   /// How the native windows and screens are reached.
   final WindowPlatform _platform;
 
+  /// How the native windows and screens are reached.
+  @override
+  WindowPlatform get platform => _platform;
+
   /// The windows' sizes, scales and where they were left.
   @override
   late final WindowState windowState;
@@ -278,6 +282,7 @@ class AmpedShell extends ChangeNotifier
     dock: dock,
     geometry: geometry,
     skinnedWindows: skinnedWindows,
+    workAreas: _platform.workAreas,
     skin: () => skin,
     scripts: () => _scripts,
     fitToAlbumArt: _fitToAlbumArt,
