@@ -346,4 +346,50 @@ void main() {
       );
     });
   }
+
+  testWidgets("All and None toggle every row of the page of albums", (
+    tester,
+  ) async {
+    final enqueued = await pump(tester);
+    await tester.tap(find.text("Select"));
+    await tester.pump();
+    // The page of albums, one swipe back from the tracks.
+    await tester.drag(find.text("A1"), const Offset(400, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("One"));
+    await tester.pump(const Duration(seconds: 1));
+    // One of two albums is picked: the button says All, and picks the rest.
+    expect(find.text(l.mlTouchAll), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.byKey(const ValueKey("library-enqueue")));
+    await tester.tap(find.byKey(const ValueKey("library-enqueue")));
+    await tester.pump();
+    expect(enqueued.last, unorderedEquals(["a1", "a2", "a3", "b1"]));
+    // All are picked now: the button reads None, and empties the picks.
+    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    await tester.pump(const Duration(seconds: 1));
+    // Nothing is picked now: the tracks (all of them) are what is enqueued.
+    final before = enqueued.length;
+    await tester.ensureVisible(find.byKey(const ValueKey("library-enqueue")));
+    await tester.tap(find.byKey(const ValueKey("library-enqueue")));
+    await tester.pump();
+    expect(enqueued.length, before + 1);
+    expect(enqueued.last, isNot(unorderedEquals(["a3"])));
+  });
+
+  testWidgets("All on the tracks selects them all, and None clears", (
+    tester,
+  ) async {
+    final enqueued = await pump(tester);
+    await tester.tap(find.text("Select"));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.mlTouchSelectedCount(4)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.mlTouchSelectedCount(4)), findsNothing);
+    expect(enqueued, isEmpty);
+  });
 }
