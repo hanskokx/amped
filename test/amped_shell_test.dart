@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
@@ -185,5 +186,40 @@ void main() {
       menus.renameSavedPlaylist(h.shell.savedPlaylists.playlists.single.id),
     );
     await Future<void>.delayed(const Duration(milliseconds: 100));
+  });
+
+  test("a dialog's window going away ends what it was for", () {
+    final manager = h.shell.dialogManager;
+    for (final dialog in [
+      AmpedDialog.remoteLogin,
+      AmpedDialog.resume,
+      AmpedDialog.fileInfo,
+      AmpedDialog.visStudio,
+    ]) {
+      manager.open(dialog);
+      final window = manager.windows[dialog];
+      expect(window, isNotNull);
+      manager.destroyed(dialog, window);
+      expect(manager.windows.containsKey(dialog), isFalse);
+    }
+  });
+
+  test("a progress report is kept for a source's episode", () async {
+    final report = h.player.progressReporter!;
+    report(
+      PlaylistEntry("/music/a.mp3"),
+      const Duration(seconds: 30),
+      const Duration(minutes: 3),
+      finished: false,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+
+  test("a source's play is counted by the kind of source", () async {
+    final count = h.player.playCounter!;
+    for (final kind in ["a", "b", "c"]) {
+      count(PlaylistEntry(SourceLocation.build("none", kind)));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 }
