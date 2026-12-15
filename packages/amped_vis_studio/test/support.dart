@@ -272,7 +272,7 @@ const String controlsPreset =
 Future<void> pumpStudio(
   WidgetTester tester,
   StudioController controller, {
-  Size size = const Size(1300, 900),
+  Size size = const Size(1300, 2000),
 }) async {
   tester.view
     ..physicalSize = size
@@ -299,7 +299,11 @@ Future<void> pumpStudio(
 
 /// Taps the control with [label].
 Future<void> tapLabel(WidgetTester tester, String label) async {
-  final finder = find.bySemanticsLabel(label);
+  var finder = find.bySemanticsLabel(label);
+  // A control may say its label twice, once for itself and once inside.
+  if (finder.evaluate().isEmpty) {
+    finder = find.bySemanticsLabel(RegExp("^${RegExp.escape(label)}"));
+  }
   expect(finder, findsWidgets, reason: label);
   await tester.tap(finder.first);
   await tester.pump(const Duration(milliseconds: 50));
@@ -315,4 +319,14 @@ void studioTest(String name, Future<void> Function(WidgetTester) body) {
       handle.dispose();
     }
   });
+}
+
+/// Lets [duration] pass in frames, as a user would see it.
+Future<void> settle(
+  WidgetTester tester, [
+  Duration duration = const Duration(seconds: 1),
+]) async {
+  for (var left = duration.inMilliseconds; left > 0; left -= 50) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
