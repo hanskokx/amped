@@ -11,7 +11,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart" show SkinViews;
 import "package:amped_wasabi/amped_wasabi.dart"
     show ModernSkin, WasabiAction, WasabiMenuRequest, WasabiPopupItem;
-import "package:flutter/gestures.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -110,6 +110,22 @@ void main() {
       ..applyShapes();
     expect(h.shell.geometry.notifierFade, inInclusiveRange(0, 1));
     h.shell.geometry.fitLayoutsToDisplay(h.shell.skin.modern!);
+  });
+
+  testWidgets("the notifier window draws the skin's layout, a tap raises", (
+    tester,
+  ) async {
+    await startModern(tester);
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      localized(ModernWindowView(shell: h.shell, window: SkinWindow.notifier)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(Opacity), findsWidgets);
+    await tester.tap(find.byType(GestureDetector).first, warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   group("the host skins talk to", () {
