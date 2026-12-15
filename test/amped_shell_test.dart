@@ -1,4 +1,6 @@
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
@@ -96,5 +98,53 @@ void main() {
       rect.topLeft +
           const Offset(10, 10) * h.shell.windowState.scaleOf(SkinWindow.main),
     );
+  });
+
+  test("library view settings are changed and kept", () async {
+    final before = h.shell.libraryPreferencesChanged.value;
+    h.shell.changeLibraryViewSettings(
+      (settings) => settings.copyWith(sortAscending: true),
+    );
+    expect(h.shell.libraryPreferencesChanged.value, before + 1);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(h.shell.libraryViewSettings.sortAscending, isTrue);
+    h.shell.saveLibraryViewSettings(
+      h.shell.libraryViewSettings.copyWith(sortAscending: false),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(h.shell.libraryViewSettings.sortAscending, isFalse);
+  });
+
+  test("a play is counted in the statistics by what it is", () async {
+    final count = h.player.playCounter!;
+    count(PlaylistEntry("/music/a.mp3"));
+    count(PlaylistEntry("/movies/b.mp4"));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(h.shell.playStats.playsOf("/music/a.mp3"), 1);
+    expect(h.shell.playStats.playsOf("/movies/b.mp4"), 1);
+  });
+
+  test("an episode's resume is offered only when it is worth it", () async {
+    final offer = h.player.resumeOffer!;
+    expect(await offer(PlaylistEntry("/music/a.mp3")), isNull);
+  });
+
+  test("new episodes are announced", () async {
+    final announce = h.shell.sources.onNewEpisodes!;
+    announce("Podcast", [
+      const TrackTags("x://1", title: "One"),
+      const TrackTags("x://2", title: "Two"),
+      const TrackTags("x://3", title: "Three"),
+      const TrackTags("x://4", title: "Four"),
+    ]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(h.shell.notifications.state, isNotNull);
+  });
+
+  test("the app's windows are listed", () {
+    expect(h.shell.windows, contains(SkinWindow.main));
+    expect(h.shell.videoFullscreen, isFalse);
+    expect(h.shell.skinShowsEq, isA<bool>());
+    expect(h.shell.skinEmbeds(SkinWindow.eq), isA<bool>());
   });
 }
