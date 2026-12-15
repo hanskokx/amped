@@ -93,7 +93,11 @@ class TrayController extends ChangeNotifier {
     try {
       // A Linux desktop may have no tray at all (GNOME without its
       // extension): an icon made there is never seen.
-      final isMissing = Platform.isLinux && !await linuxTrayHostAvailable();
+      // A tray host given by a test stands in for the desktop's.
+      final isMissing =
+          Platform.isLinux &&
+          _trayHost == null &&
+          !await linuxTrayHostAvailable();
       if (isMissing != bloc.state.missing) {
         bloc.add(SystemTrayMissingChanged(missing: isMissing));
         notifyListeners();
