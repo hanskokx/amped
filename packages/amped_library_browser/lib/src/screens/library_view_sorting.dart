@@ -29,34 +29,6 @@ extension on LibraryViewState {
       ),
   ];
 
-  Widget _sortButton(
-    List<LibraryColumn> columns,
-    LibraryColumn? sorted,
-    bool ascending,
-    ValueChanged<LibraryColumn> onSort, {
-    bool music = false,
-    bool audiobooks = false,
-  }) => TouchButton(
-    key: const ValueKey("library-sort"),
-    colors: widget.colors,
-    label: widget.localizations.sort,
-    onTap: () => widget.onShowChoices?.call(
-      _sortChoices(
-        columns,
-        sorted,
-        ascending,
-        onSort,
-        music: music,
-        audiobooks: audiobooks,
-      ),
-    ),
-  );
-
-  /// By touch: the buttons beside the layout buttons of the source shown.
-  List<Widget> _tools(Widget sort) => [
-    if (widget.onShowChoices != null) sort,
-  ];
-
   int _ratingOf(TrackTags track) =>
       widget.ratings?.ratingOf(track.path) ?? track.rating ?? 0;
 

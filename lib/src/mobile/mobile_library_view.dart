@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
@@ -266,7 +267,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
 
   /// The heading of the menu of the tracks at [paths] when they are one album:
   /// its cover, with the album and its artist. Null for other tracks.
-  Widget? _albumHeader(List<String> paths) {
+  (String, Set<String>)? _albumOf(List<String> paths) {
     if (paths.length < 2) return null;
     final tags = [for (final path in paths) _tagsOf(path)];
     final first = tags.first;
@@ -281,57 +282,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       for (final t in tags)
         if (t?.artist case final artist? when artist.isNotEmpty) artist,
     };
-    return Builder(
-      builder: (context) {
-        final theme = Theme.of(context);
-        final color = theme.colorScheme.onSurface;
-        return Row(
-          children: [
-            SizedBox.square(
-              dimension: 56,
-              child: FutureBuilder(
-                future: shell.readCover(paths.first),
-                builder: (context, snapshot) => switch (snapshot.data) {
-                  final bytes? => ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: Image.memory(bytes, fit: BoxFit.cover),
-                  ),
-                  null => Icon(Icons.album, size: 40, color: color),
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    album,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  if (artists.isNotEmpty)
-                    Text(
-                      artists.join(", "),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color.withAlpha(180),
-                        fontSize: 14,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
+    return (album, artists);
   }
 
   /// What a menu of the tracks at [paths] says it is of: the track, or how
@@ -416,79 +367,34 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         : source.id;
     final server = shell.sources.remotes.where((r) => r.id == id).firstOrNull;
     if (server == null) return;
-    _menu([
-      NativeMenuItem(
-        label: text.libraryEditSource,
-        onSelected: () =>
-            _openSources(MobileSourcesPage(shell: shell, editing: server)),
-      ),
-      NativeMenuItem(
-        label: text.libraryRemoveSource,
-        onSelected: () => unawaited(
-          _confirmRemove(
-            removeConfirmation(text, shell.sources, server),
-            () => shell.sources.remove(server.id),
+    _menu(
+      [
+        NativeMenuItem(
+          label: text.libraryEditSource,
+          onSelected: () =>
+              _openSources(MobileSourcesPage(shell: shell, editing: server)),
+        ),
+        NativeMenuItem(
+          label: text.libraryRemoveSource,
+          onSelected: () => unawaited(
+            _confirmRemove(
+              removeConfirmation(text, shell.sources, server),
+              () => shell.sources.remove(server.id),
+            ),
           ),
         ),
+      ],
+      header: _SourceHeader(
+        source: source,
+        server: server,
+        text: shell.localizations,
       ),
-    ], header: _sourceHeader(source, server));
+    );
   }
 
   /// The heading of a server source's menu: its logo and name, the kind of
   /// server, where it is and who it is signed in as, and why it failed when
   /// it has.
-  Widget _sourceHeader(LibrarySource source, RemoteSourceConfig server) {
-    final text = shell.localizations;
-    return Builder(
-      builder: (context) {
-        final scheme = Theme.of(context).colorScheme;
-        final lines = [
-          server.type.title(text),
-          server.server,
-          if (server.user.isNotEmpty) server.user,
-        ];
-        final error = source.error?.describe(text);
-        return Row(
-          spacing: 12,
-          children: [
-            SourceTypeIcon(server.type),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    server.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    lines.join(" · "),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                  if (error != null)
-                    Text(
-                      error,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: scheme.error, fontSize: 13),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   /// Asks [question], and calls [remove] once it is confirmed.
   Future<void> _confirmRemove(
@@ -588,7 +494,159 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           child: !shell.libraryViewSettingsRead
               ? const SizedBox.expand()
               : LayoutBuilder(
-                  builder: (context, box) => _library(box, colors),
+                  builder: (context, box) {
+                    final text = shell.localizations;
+                    final settings = _settings ??=
+                        shell.libraryViewSettings ?? phoneLibrarySettings;
+                    final sections = mobileSections(
+                      shell,
+                      onAddSource: _addSource,
+                      onAddFolder: () => unawaited(shell.addMusicFolder()),
+                    );
+                    final music = shell.music;
+                    final denied =
+                        music is MusicAppLibrary && music.allowed == false;
+                    // One line: the library may have little height.
+                    final allow = InkWell(
+                      onTap: () => unawaited(shell.bridge.openSettings()),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.lock_open, size: 16),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                text.mobileAllowMusic,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, size: 16),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (sections.every((section) => section.sources.isEmpty) &&
+                        shell.savedPlaylists.playlists.isEmpty) {
+                      return Column(
+                        children: [
+                          if (denied) allow,
+                          Expanded(
+                            child: Center(
+                              child: FilledButton.icon(
+                                onPressed: _manage,
+                                icon: const Icon(Icons.add),
+                                label: Text(text.mobileAddMediaSource),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    final view = LibraryView(
+                      searchController: _search,
+                      touch: true,
+                      sourcesOnTop: true,
+                      // Where a phone has no local library of its own, the view
+                      // never shows this one: it lists the sources of [sections].
+                      library: shell.sources.local,
+                      sections: sections,
+                      colors: colors,
+                      skin: shell.skin,
+                      localizations: text,
+                      settings: shell.libraryViewSettings ?? settings,
+                      onSettingsChanged: shell.saveLibraryViewSettings,
+                      coverLoader: shell.readCover,
+                      onOpenArtwork: _showArtwork,
+                      onPlayAt: (path, at) => unawaited(_playAt(path, at)),
+                      onPlay: (paths) => unawaited(shell.playTracks(paths)),
+                      onEnqueue: (paths) =>
+                          unawaited(shell.addToPlaylist(paths)),
+                      onSourceMenu: _sourceMenu,
+                      onContextMenu: (paths) {
+                        final album = _albumOf(paths);
+                        _menu(
+                          _actions.trackMenu(paths),
+                          title: album == null ? _tracksTitle(paths) : null,
+                          header: album == null
+                              ? null
+                              : _AlbumHeader(
+                                  shell: shell,
+                                  coverOf: paths.first,
+                                  album: album.$1,
+                                  artists: album.$2,
+                                ),
+                        );
+                      },
+                      onShowChoices: _menu,
+                      onRefresh: _refresh,
+                      onFixSource: _editSource,
+                      playlists: shell.savedPlaylists,
+                      playStats: shell.playStats,
+                      ratings: shell.ratings,
+                      onSavePlaylist: () => unawaited(shell.saveList()),
+                      canSavePlaylist: !shell.player.playlist.isEmpty,
+                      onNewPlaylist: () => unawaited(_actions.newPlaylist()),
+                      // Named in the list itself, not in a dialog.
+                      onCreatePlaylist: (name) async {
+                        await shell.savedPlaylists.create(name, const []);
+                      },
+                      onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
+                      onAddPathsToPlaylist: (id, paths) => unawaited(
+                        shell.savedPlaylists.appendItems(
+                          id,
+                          _actions.itemsOf(paths),
+                        ),
+                      ),
+                      onImportPlaylists: () =>
+                          unawaited(_actions.importPlaylist()),
+                      onRemoveFromPlaylist: (id, indices) =>
+                          unawaited(shell.savedPlaylists.removeAt(id, indices)),
+                      onMoveInPlaylist: (id, indices, to) =>
+                          unawaited(shell.savedPlaylists.move(id, indices, to)),
+                      controller: _controller,
+                      onRenamePlaylist: (id, name) =>
+                          shell.savedPlaylists.rename(id, name),
+                      onPlaylistMenu: (id) => _menu(
+                        _actions.playlistMenu(
+                          id,
+                          rename: _controller.renamePlaylist,
+                        ),
+                        title: shell.savedPlaylists.byId(id)?.name,
+                      ),
+                      onPlaylistTrackMenu: (id, indices, paths) => _menu(
+                        _actions.playlistTrackMenu(id, indices, paths),
+                        title: _tracksTitle(paths),
+                      ),
+                    );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (music is MusicAppLibrary && music.reading)
+                          const LinearProgressIndicator(minHeight: 2),
+                        Expanded(
+                          // Android's folders say which of them can't be reached now.
+                          child: OfflineCopies(
+                            notifier: Listenable.merge([
+                              shell.sources,
+                              ?shell.sources.downloads,
+                            ]),
+                            isDownloaded: shell.sources.isDownloaded,
+                            child: music is FolderMusic
+                                ? OfflineFolders(
+                                    notifier: music.watched,
+                                    child: view,
+                                  )
+                                : view,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
         ),
       );
@@ -602,146 +660,137 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       );
     },
   );
+}
 
-  Widget _library(BoxConstraints box, PlEditConfig colors) {
-    final text = shell.localizations;
-    final settings = _settings ??=
-        shell.libraryViewSettings ?? phoneLibrarySettings;
-    final sections = mobileSections(
-      shell,
-      onAddSource: _addSource,
-      onAddFolder: () => unawaited(shell.addMusicFolder()),
-    );
-    final music = shell.music;
-    final denied = music is MusicAppLibrary && music.allowed == false;
-    // One line: the library may have little height.
-    final allow = InkWell(
-      onTap: () => unawaited(shell.bridge.openSettings()),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          children: [
-            const Icon(Icons.lock_open, size: 16),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text.mobileAllowMusic,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 16),
-          ],
-        ),
-      ),
-    );
-    if (sections.every((section) => section.sources.isEmpty) &&
-        shell.savedPlaylists.playlists.isEmpty) {
-      return Column(
-        children: [
-          if (denied) allow,
-          Expanded(
-            child: Center(
-              child: FilledButton.icon(
-                onPressed: _manage,
-                icon: const Icon(Icons.add),
-                label: Text(text.mobileAddMediaSource),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+/// The heading of the menu of tracks that are one album: its cover, with the
+/// album and its artist.
+class _AlbumHeader extends StatelessWidget {
+  const _AlbumHeader({
+    required this.shell,
+    required this.coverOf,
+    required this.album,
+    required this.artists,
+  });
+
+  final MobileShell shell;
+
+  /// The track whose cover is shown.
+  final String coverOf;
+  final String album;
+  final Set<String> artists;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurface;
+    return Row(
       children: [
-        if (music is MusicAppLibrary && music.reading)
-          const LinearProgressIndicator(minHeight: 2),
+        SizedBox.square(
+          dimension: 56,
+          child: FutureBuilder(
+            future: shell.readCover(coverOf),
+            builder: (context, snapshot) => switch (snapshot.data) {
+              final bytes? => ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.memory(bytes, fit: BoxFit.cover),
+              ),
+              null => Icon(Icons.album, size: 40, color: color),
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
         Expanded(
-          // Android's folders say which of them can't be reached now.
-          child: OfflineCopies(
-            notifier: Listenable.merge([
-              shell.sources,
-              ?shell.sources.downloads,
-            ]),
-            isDownloaded: shell.sources.isDownloaded,
-            child: music is FolderMusic
-                ? OfflineFolders(
-                    notifier: music.watched,
-                    child: _view(settings, sections, colors),
-                  )
-                : _view(settings, sections, colors),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                album,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              if (artists.isNotEmpty)
+                Text(
+                  artists.join(", "),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color.withAlpha(180),
+                    fontSize: 14,
+                  ),
+                ),
+            ],
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _view(
-    LibraryViewSettings settings,
-    List<LibrarySourceSection> sections,
-    PlEditConfig colors,
-  ) {
-    final text = shell.localizations;
-    return LibraryView(
-      searchController: _search,
-      touch: true,
-      sourcesOnTop: true,
-      // Where a phone has no local library of its own, the view
-      // never shows this one: it lists the sources of [sections].
-      library: shell.sources.local,
-      sections: sections,
-      colors: colors,
-      skin: shell.skin,
-      localizations: text,
-      settings: shell.libraryViewSettings ?? settings,
-      onSettingsChanged: shell.saveLibraryViewSettings,
-      coverLoader: shell.readCover,
-      onOpenArtwork: _showArtwork,
-      onPlayAt: (path, at) => unawaited(_playAt(path, at)),
-      onPlay: (paths) => unawaited(shell.playTracks(paths)),
-      onEnqueue: (paths) => unawaited(shell.addToPlaylist(paths)),
-      onSourceMenu: _sourceMenu,
-      onContextMenu: (paths) {
-        final header = _albumHeader(paths);
-        _menu(
-          _actions.trackMenu(paths),
-          title: header == null ? _tracksTitle(paths) : null,
-          header: header,
-        );
-      },
-      onShowChoices: _menu,
-      onRefresh: _refresh,
-      onFixSource: _editSource,
-      playlists: shell.savedPlaylists,
-      playStats: shell.playStats,
-      ratings: shell.ratings,
-      onSavePlaylist: () => unawaited(shell.saveList()),
-      canSavePlaylist: !shell.player.playlist.isEmpty,
-      onNewPlaylist: () => unawaited(_actions.newPlaylist()),
-      // Named in the list itself, not in a dialog.
-      onCreatePlaylist: (name) async {
-        await shell.savedPlaylists.create(name, const []);
-      },
-      onAddToPlaylist: (id) => unawaited(shell.addQueueTo(id)),
-      onAddPathsToPlaylist: (id, paths) => unawaited(
-        shell.savedPlaylists.appendItems(id, _actions.itemsOf(paths)),
-      ),
-      onImportPlaylists: () => unawaited(_actions.importPlaylist()),
-      onRemoveFromPlaylist: (id, indices) =>
-          unawaited(shell.savedPlaylists.removeAt(id, indices)),
-      onMoveInPlaylist: (id, indices, to) =>
-          unawaited(shell.savedPlaylists.move(id, indices, to)),
-      controller: _controller,
-      onRenamePlaylist: (id, name) => shell.savedPlaylists.rename(id, name),
-      onPlaylistMenu: (id) => _menu(
-        _actions.playlistMenu(id, rename: _controller.renamePlaylist),
-        title: shell.savedPlaylists.byId(id)?.name,
-      ),
-      onPlaylistTrackMenu: (id, indices, paths) => _menu(
-        _actions.playlistTrackMenu(id, indices, paths),
-        title: _tracksTitle(paths),
-      ),
+/// The heading of a server source's menu: its logo and name, the kind of
+/// server, where it is and who it is signed in as, and why it failed when it
+/// has.
+class _SourceHeader extends StatelessWidget {
+  const _SourceHeader({
+    required this.source,
+    required this.server,
+    required this.text,
+  });
+
+  final LibrarySource source;
+  final RemoteSourceConfig server;
+  final AppLocalizations text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final lines = [
+      server.type.title(text),
+      server.server,
+      if (server.user.isNotEmpty) server.user,
+    ];
+    final error = source.error?.describe(text);
+    return Row(
+      spacing: 12,
+      children: [
+        SourceTypeIcon(server.type),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                server.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              Text(
+                lines.join(" · "),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
+              ),
+              if (error != null)
+                Text(
+                  error,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.error, fontSize: 13),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

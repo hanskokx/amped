@@ -69,7 +69,7 @@ class MobilePlaylistsPage extends StatelessWidget {
                 padding: padding,
                 itemCount: playlists.length,
                 itemBuilder: (context, index) =>
-                    _row(context, playlists[index]),
+                    _PlaylistRow(shell, playlists[index]),
               ),
             );
           },
@@ -77,8 +77,17 @@ class MobilePlaylistsPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _row(BuildContext context, SavedPlaylist playlist) {
+/// A saved playlist, with the menu that adds, renames and deletes it.
+class _PlaylistRow extends StatelessWidget {
+  const _PlaylistRow(this.shell, this.playlist);
+
+  final MobileShell shell;
+  final SavedPlaylist playlist;
+
+  @override
+  Widget build(BuildContext context) {
     final text = shell.localizations;
     return ListTile(
       key: ValueKey(playlist.id),

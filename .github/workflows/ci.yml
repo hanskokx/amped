@@ -65,6 +65,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      # First, before anything is installed or built: it reads the source and
+      # takes under a second.
+      - name: No widgets from methods
+        run: dart tool/check_widget_methods.dart
       - name: Linux build packages
         run: |
           sudo apt-get update

@@ -352,9 +352,17 @@ const double handheldMenuEdge = 22;
 @visibleForTesting
 const double handheldMenuTop = 24;
 
-Widget _clipUnlessShaded(bool shade, Widget button) => shade
-    ? button
-    : ClipPath(clipper: const _HandheldMenuClip(), child: button);
+class _ClipUnlessShaded extends StatelessWidget {
+  const _ClipUnlessShaded({required this.shade, required this.child});
+
+  final bool shade;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => shade
+      ? child
+      : ClipPath(clipper: const _HandheldMenuClip(), child: child);
+}
 
 /// [handheldMenuArea] without the corner the display's controls are in.
 class _HandheldMenuClip extends CustomClipper<Path> {
@@ -489,9 +497,9 @@ class _TitleButtons extends StatelessWidget {
               button: menu != null,
               label: menu?.label,
               onTap: menu == null ? null : openMenu,
-              child: _clipUnlessShaded(
-                shade,
-                SkinButton(
+              child: _ClipUnlessShaded(
+                shade: shade,
+                child: SkinButton(
                   key: const ValueKey("main-menu"),
                   // The windowshade strip is only so tall.
                   size: shade

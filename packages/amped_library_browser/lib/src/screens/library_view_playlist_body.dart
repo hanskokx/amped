@@ -542,18 +542,6 @@ class PlaylistTouchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget button(
-      String key,
-      IconData icon,
-      String label,
-      VoidCallback? onTap,
-    ) => OutlinedIconButton(
-      key: ValueKey(key),
-      colors: colors,
-      icon: icon,
-      label: label,
-      onTap: onTap,
-    );
     return ActionBar(
       colors: colors,
       status: Text(
@@ -563,27 +551,38 @@ class PlaylistTouchBar extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(color: colors.normal),
       ),
-      buttons: [
-        button(
-          "playlists-enqueue",
-          Icons.playlist_add,
-          localizations.mlEnqueue,
-          onEnqueue,
-        ),
-        button("playlists-play", Icons.play_arrow, localizations.play, onPlay),
-        button(
-          "playlist-add",
-          Icons.add,
-          localizations.mlPlaylistAddShort,
-          onAdd,
-        ),
-        button(
-          "playlist-remove",
-          Icons.remove_circle_outline,
-          localizations.mlPlaylistRemoveShort,
-          canRemove ? onRemove : null,
-        ),
-      ],
+      strip: ButtonStrip(
+        children: [
+          OutlinedIconButton(
+            key: const ValueKey("playlists-enqueue"),
+            colors: colors,
+            icon: Icons.playlist_add,
+            label: localizations.mlEnqueue,
+            onTap: onEnqueue,
+          ),
+          OutlinedIconButton(
+            key: const ValueKey("playlists-play"),
+            colors: colors,
+            icon: Icons.play_arrow,
+            label: localizations.play,
+            onTap: onPlay,
+          ),
+          OutlinedIconButton(
+            key: const ValueKey("playlist-add"),
+            colors: colors,
+            icon: Icons.add,
+            label: localizations.mlPlaylistAddShort,
+            onTap: onAdd,
+          ),
+          OutlinedIconButton(
+            key: const ValueKey("playlist-remove"),
+            colors: colors,
+            icon: Icons.remove_circle_outline,
+            label: localizations.mlPlaylistRemoveShort,
+            onTap: canRemove ? onRemove : null,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -236,214 +236,221 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
         listener: (context, state) => widget.onClose(ok: true),
       ),
     ],
-    child: BlocBuilder<FileInfoBloc, FileInfoState>(builder: _form),
-  );
-
-  Widget _form(BuildContext context, FileInfoState state) {
-    final bloc = context.read<FileInfoBloc>();
-    final localizations = AppLocalizations.of(context);
-    final tags = state.tags;
-    final saveError = state.saveError;
-    final lookup = widget.canEdit ? widget.lookup : null;
-    final id3Tabs =
-        tags != null && tags.error == null && tags.format == TagFormat.mp3;
-    final canLookUp =
-        lookup != null && tags != null && tags.error == null && !state.saving;
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            widget.onClose(ok: false),
-      },
-      child: DefaultTabController(
-        length: id3Tabs ? 5 : 3,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.source case final source?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: SelectableText(
-                    "${AppLocalizations.of(context).fileInfoSource}: $source",
+    child: BlocBuilder<FileInfoBloc, FileInfoState>(
+      builder: (context, state) {
+        final bloc = context.read<FileInfoBloc>();
+        final localizations = AppLocalizations.of(context);
+        final tags = state.tags;
+        final saveError = state.saveError;
+        final lookup = widget.canEdit ? widget.lookup : null;
+        final id3Tabs =
+            tags != null && tags.error == null && tags.format == TagFormat.mp3;
+        final canLookUp =
+            lookup != null &&
+            tags != null &&
+            tags.error == null &&
+            !state.saving;
+        return CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                widget.onClose(ok: false),
+          },
+          child: DefaultTabController(
+            length: id3Tabs ? 5 : 3,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.source case final source?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: SelectableText(
+                        "${AppLocalizations.of(context).fileInfoSource}: $source",
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  TextField(
+                    controller: _path,
+                    readOnly: true,
                     style: const TextStyle(fontSize: 12),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-              TextField(
-                controller: _path,
-                readOnly: true,
-                style: const TextStyle(fontSize: 12),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  Tab(text: localizations.basicInfo, height: 32),
-                  Tab(text: localizations.advancedTab, height: 32),
-                  Tab(text: localizations.artworkTab, height: 32),
-                  if (id3Tabs) ...[
-                    Tab(text: localizations.id3v1Tab, height: 32),
-                    Tab(text: localizations.id3v2Tab, height: 32),
-                  ],
+                  TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [
+                      Tab(text: localizations.basicInfo, height: 32),
+                      Tab(text: localizations.advancedTab, height: 32),
+                      Tab(text: localizations.artworkTab, height: 32),
+                      if (id3Tabs) ...[
+                        Tab(text: localizations.id3v1Tab, height: 32),
+                        Tab(text: localizations.id3v2Tab, height: 32),
+                      ],
+                    ],
+                  ),
+                  Expanded(
+                    child: tags == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : TabBarView(
+                            children: [
+                              for (final tab in [
+                                _BasicInfoTab(
+                                  tags: tags,
+                                  controllers: _controllers,
+                                  canEdit: widget.canEdit,
+                                ),
+                                _AdvancedTab(tags: tags),
+                                _ArtworkTab(
+                                  file: state.filePictures,
+                                  pictures: state.pictures,
+                                  selected: state.selectedPicture,
+                                  newType: state.newPictureType,
+                                  notAnImage: state.notAnImage,
+                                  onSelect: (index) =>
+                                      bloc.add(FileInfoPictureSelected(index)),
+                                  onNewType: (type) => bloc.add(
+                                    FileInfoPictureTypeChanged(type),
+                                  ),
+                                  onLoad: () => bloc.add(
+                                    const FileInfoPictureLoadRequested(
+                                      replaceSelected: false,
+                                    ),
+                                  ),
+                                  onDownload: _download,
+                                  downloading: state.downloading,
+                                  noDownload: state.noDownload,
+                                  canStore:
+                                      widget.canEdit && bloc.api.canStoreImage,
+                                  storedInDatabase: state.storedInDatabase,
+                                  onChange: () => bloc.add(
+                                    const FileInfoPictureLoadRequested(
+                                      replaceSelected: true,
+                                    ),
+                                  ),
+                                  onSaveAs: !bloc.api.canExportImage
+                                      ? null
+                                      : () => bloc.add(
+                                          const FileInfoPictureExported(),
+                                        ),
+                                  onDelete: () =>
+                                      bloc.add(const FileInfoPictureDeleted()),
+                                  canEdit: widget.canEdit,
+                                ),
+                                if (id3Tabs) ...[
+                                  _Id3Tab(
+                                    version: 1,
+                                    tags: tags,
+                                    controllers: _v1Controllers,
+                                    include: _includeV1,
+                                    canEdit: widget.canEdit,
+                                    onInclude: (value) =>
+                                        setState(() => _includeV1 = value),
+                                    onCopy: () => _copyId3(toV2: true),
+                                  ),
+                                  _Id3Tab(
+                                    version: 2,
+                                    tags: tags,
+                                    controllers: _v2Controllers,
+                                    include: _includeV2,
+                                    canEdit: widget.canEdit,
+                                    onInclude: (value) =>
+                                        setState(() => _includeV2 = value),
+                                    onCopy: () => _copyId3(toV2: false),
+                                  ),
+                                ],
+                              ])
+                                // Room for the group boxes' labels, which stick
+                                // out above them and the tab view would clip.
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 14),
+                                  child: tab,
+                                ),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final lookUp = lookup == null
+                          ? null
+                          : Tooltip(
+                              message: localizations.lookUpTagsTooltip,
+                              child: OutlinedButton(
+                                onPressed: canLookUp
+                                    ? () => unawaited(_lookUp(lookup))
+                                    : null,
+                                child: Text(localizations.lookUpTagsEllipsis),
+                              ),
+                            );
+                      final status = saveError != null
+                          ? Text(
+                              localizations.fileInfoWriteError(
+                                saveError.describe(localizations),
+                              ),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontSize: 12,
+                              ),
+                            )
+                          : state.lookupApplied
+                          ? Text(
+                              localizations.tagLookupApplied,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            )
+                          : null;
+                      final ok = FilledButton(
+                        onPressed: tags == null || state.saving ? null : _ok,
+                        child: Text(localizations.ok),
+                      );
+                      final cancel = OutlinedButton(
+                        onPressed: state.saving
+                            ? null
+                            : () => widget.onClose(ok: false),
+                        child: Text(localizations.cancel),
+                      );
+                      // On a phone the message has a line of its own, and the
+                      // buttons wrap.
+                      if (constraints.maxWidth < _narrowWidth) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ?status,
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              children: [?lookUp, ok, cancel],
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          if (lookUp != null) ...[
+                            lookUp,
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(child: status ?? const SizedBox()),
+                          ok,
+                          const SizedBox(width: 8),
+                          cancel,
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
-              Expanded(
-                child: tags == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : TabBarView(
-                        children: [
-                          for (final tab in [
-                            _BasicInfoTab(
-                              tags: tags,
-                              controllers: _controllers,
-                              canEdit: widget.canEdit,
-                            ),
-                            _AdvancedTab(tags: tags),
-                            _ArtworkTab(
-                              file: state.filePictures,
-                              pictures: state.pictures,
-                              selected: state.selectedPicture,
-                              newType: state.newPictureType,
-                              notAnImage: state.notAnImage,
-                              onSelect: (index) =>
-                                  bloc.add(FileInfoPictureSelected(index)),
-                              onNewType: (type) =>
-                                  bloc.add(FileInfoPictureTypeChanged(type)),
-                              onLoad: () => bloc.add(
-                                const FileInfoPictureLoadRequested(
-                                  replaceSelected: false,
-                                ),
-                              ),
-                              onDownload: _download,
-                              downloading: state.downloading,
-                              noDownload: state.noDownload,
-                              canStore:
-                                  widget.canEdit && bloc.api.canStoreImage,
-                              storedInDatabase: state.storedInDatabase,
-                              onChange: () => bloc.add(
-                                const FileInfoPictureLoadRequested(
-                                  replaceSelected: true,
-                                ),
-                              ),
-                              onSaveAs: !bloc.api.canExportImage
-                                  ? null
-                                  : () => bloc.add(
-                                      const FileInfoPictureExported(),
-                                    ),
-                              onDelete: () =>
-                                  bloc.add(const FileInfoPictureDeleted()),
-                              canEdit: widget.canEdit,
-                            ),
-                            if (id3Tabs) ...[
-                              _Id3Tab(
-                                version: 1,
-                                tags: tags,
-                                controllers: _v1Controllers,
-                                include: _includeV1,
-                                canEdit: widget.canEdit,
-                                onInclude: (value) =>
-                                    setState(() => _includeV1 = value),
-                                onCopy: () => _copyId3(toV2: true),
-                              ),
-                              _Id3Tab(
-                                version: 2,
-                                tags: tags,
-                                controllers: _v2Controllers,
-                                include: _includeV2,
-                                canEdit: widget.canEdit,
-                                onInclude: (value) =>
-                                    setState(() => _includeV2 = value),
-                                onCopy: () => _copyId3(toV2: false),
-                              ),
-                            ],
-                          ])
-                            // Room for the group boxes' labels, which stick
-                            // out above them and the tab view would clip.
-                            Padding(
-                              padding: const EdgeInsets.only(top: 14),
-                              child: tab,
-                            ),
-                        ],
-                      ),
-              ),
-              const SizedBox(height: 8),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final lookUp = lookup == null
-                      ? null
-                      : Tooltip(
-                          message: localizations.lookUpTagsTooltip,
-                          child: OutlinedButton(
-                            onPressed: canLookUp
-                                ? () => unawaited(_lookUp(lookup))
-                                : null,
-                            child: Text(localizations.lookUpTagsEllipsis),
-                          ),
-                        );
-                  final status = saveError != null
-                      ? Text(
-                          localizations.fileInfoWriteError(
-                            saveError.describe(localizations),
-                          ),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                            fontSize: 12,
-                          ),
-                        )
-                      : state.lookupApplied
-                      ? Text(
-                          localizations.tagLookupApplied,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        )
-                      : null;
-                  final ok = FilledButton(
-                    onPressed: tags == null || state.saving ? null : _ok,
-                    child: Text(localizations.ok),
-                  );
-                  final cancel = OutlinedButton(
-                    onPressed: state.saving
-                        ? null
-                        : () => widget.onClose(ok: false),
-                    child: Text(localizations.cancel),
-                  );
-                  // On a phone the message has a line of its own, and the
-                  // buttons wrap.
-                  if (constraints.maxWidth < _narrowWidth) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ?status,
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          children: [?lookUp, ok, cancel],
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      if (lookUp != null) ...[lookUp, const SizedBox(width: 8)],
-                      Expanded(child: status ?? const SizedBox()),
-                      ok,
-                      const SizedBox(width: 8),
-                      cancel,
-                    ],
-                  );
-                },
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
 }
 
 /// Narrower than this, boxes that stand side by side are stacked.
@@ -575,23 +582,6 @@ class _Id3Tab extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final v1 = version == 1;
-    Widget field(TagField field, {int lines = 1}) => TextField(
-      key: ValueKey("id3v$version.${field.name}"),
-      controller: controllers[field],
-      enabled: include && canEdit,
-      minLines: lines,
-      maxLines: lines,
-      style: const TextStyle(fontSize: 12),
-      decoration: const InputDecoration(
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        border: OutlineInputBorder(),
-      ),
-    );
-    Widget row(String label, TagField f, {int lines = 1}) => _FieldRow(
-      label: label,
-      child: field(f, lines: lines),
-    );
     return Align(
       alignment: Alignment.topLeft,
       child: SizedBox(
@@ -621,24 +611,28 @@ class _Id3Tab extends StatelessWidget {
                 Row(
                   children: [
                     _Label(localizations.tagTrack),
-                    SizedBox(width: 64, child: field(TagField.track)),
+                    SizedBox(width: 64, child: _Id3Field(this, TagField.track)),
                     if (!v1) ...[
                       _Label(localizations.tagDisc, width: 52),
-                      Expanded(child: field(TagField.disc)),
+                      Expanded(child: _Id3Field(this, TagField.disc)),
                       _Label(localizations.tagBpm, width: 40),
-                      Expanded(child: field(TagField.bpm)),
+                      Expanded(child: _Id3Field(this, TagField.bpm)),
                     ],
                   ],
                 ),
-                row(localizations.tagTitle, TagField.title),
-                row(localizations.tagArtist, TagField.artist),
-                row(localizations.tagAlbum, TagField.album),
+                _Id3Row(this, localizations.tagTitle, TagField.title),
+                _Id3Row(this, localizations.tagArtist, TagField.artist),
+                _Id3Row(this, localizations.tagAlbum, TagField.album),
                 if (!v1)
-                  row(localizations.tagAlbumArtist, TagField.albumArtist),
+                  _Id3Row(
+                    this,
+                    localizations.tagAlbumArtist,
+                    TagField.albumArtist,
+                  ),
                 Row(
                   children: [
                     _Label(localizations.tagYear),
-                    SizedBox(width: 64, child: field(TagField.year)),
+                    SizedBox(width: 64, child: _Id3Field(this, TagField.year)),
                     _Label(localizations.tagGenre, width: 52),
                     Expanded(
                       child: _GenreField(
@@ -649,14 +643,15 @@ class _Id3Tab extends StatelessWidget {
                     ),
                   ],
                 ),
-                row(
+                _Id3Row(
+                  this,
                   localizations.tagComment,
                   TagField.comment,
                   lines: v1 ? 1 : 3,
                 ),
                 if (!v1) ...[
-                  row(localizations.tagComposer, TagField.composer),
-                  row(localizations.tagPublisher, TagField.publisher),
+                  _Id3Row(this, localizations.tagComposer, TagField.composer),
+                  _Id3Row(this, localizations.tagPublisher, TagField.publisher),
                 ],
                 Align(
                   alignment: Alignment.centerRight,
@@ -680,6 +675,46 @@ class _Id3Tab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One text box of an [_Id3Tab].
+class _Id3Field extends StatelessWidget {
+  const _Id3Field(this.tab, this.field, {this.lines = 1});
+
+  final _Id3Tab tab;
+  final TagField field;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: ValueKey("id3v${tab.version}.${field.name}"),
+    controller: tab.controllers[field],
+    enabled: tab.include && tab.canEdit,
+    minLines: lines,
+    maxLines: lines,
+    style: const TextStyle(fontSize: 12),
+    decoration: const InputDecoration(
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      border: OutlineInputBorder(),
+    ),
+  );
+}
+
+/// A labeled text box of an [_Id3Tab].
+class _Id3Row extends StatelessWidget {
+  const _Id3Row(this.tab, this.label, this.field, {this.lines = 1});
+
+  final _Id3Tab tab;
+  final String label;
+  final TagField field;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) => _FieldRow(
+    label: label,
+    child: _Id3Field(tab, field, lines: lines),
+  );
 }
 
 /// The Format Info box's text.
@@ -1120,7 +1155,6 @@ class _ArtworkTab extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     final file = this.file;
     if (file == null) return const Center(child: CircularProgressIndicator());
-    final error = file.error;
     final editable = canEdit && file.editable;
     final index = selected;
     final picture = index == null ? null : pictures[index];
@@ -1130,11 +1164,146 @@ class _ArtworkTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       visualDensity: VisualDensity.compact,
     );
-    Widget chooser({required bool narrow}) => Column(
+    final shown = _GroupBox(
+      label: picture == null
+          ? localizations.noImage
+          : _ArtworkDetails.describe(picture, localizations),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: picture == null
+                ? const SizedBox()
+                : Image.memory(
+                    picture.data,
+                    key: ObjectKey(picture),
+                    fit: BoxFit.contain,
+                    alignment: Alignment.topCenter,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Text(localizations.noImage, style: style),
+                  ),
+          ),
+          const SizedBox(width: 8),
+          IntrinsicWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton(
+                  style: button,
+                  onPressed: picture != null && editable ? onChange : null,
+                  child: Text(
+                    localizations.changeArtwork,
+                    maxLines: 1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                OutlinedButton(
+                  style: button,
+                  onPressed: picture != null ? onSaveAs : null,
+                  child: Text(
+                    localizations.saveArtworkAs,
+                    maxLines: 1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                OutlinedButton(
+                  style: button,
+                  onPressed: picture != null && editable ? onDelete : null,
+                  child: Text(
+                    localizations.deleteArtwork,
+                    maxLines: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => _GroupBox(
+        label: localizations.artworkEditorGroup,
+        child: constraints.maxWidth < _narrowWidth
+            // The picture under the list, all of it scrolling.
+            ? SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ArtworkChooser(this, narrow: true),
+                    const SizedBox(height: 16),
+                    SizedBox(height: 240, child: shown),
+                  ],
+                ),
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 170,
+                    child: _ArtworkChooser(this, narrow: false),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: shown),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// [child] in the height left over, or [height] when there is no limit.
+class _Fill extends StatelessWidget {
+  const _Fill({required this.fixed, required this.height, required this.child});
+
+  final bool fixed;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      fixed ? SizedBox(height: height, child: child) : Expanded(child: child);
+}
+
+/// The list of pictures, the kind of a new one, and the buttons that load and
+/// download.
+class _ArtworkChooser extends StatelessWidget {
+  const _ArtworkChooser(this.tab, {required this.narrow});
+
+  final _ArtworkTab tab;
+  final bool narrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final _ArtworkTab(
+      :pictures,
+      :newType,
+      :onSelect,
+      :onNewType,
+      :onLoad,
+      :onDownload,
+      :downloading,
+      :noDownload,
+      :canStore,
+      :storedInDatabase,
+      :notAnImage,
+    ) = tab;
+    final localizations = AppLocalizations.of(context);
+    final file = tab.file!;
+    final error = file.error;
+    final editable = tab.canEdit && file.editable;
+    final index = tab.selected;
+    const style = TextStyle(fontSize: 12);
+    final button = OutlinedButton.styleFrom(
+      textStyle: const TextStyle(fontSize: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      visualDensity: VisualDensity.compact,
+    );
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _fill(
-          narrow,
+        _Fill(
+          fixed: narrow,
           height: 96,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -1224,96 +1393,7 @@ class _ArtworkTab extends StatelessWidget {
           ),
       ],
     );
-    final shown = _GroupBox(
-      label: picture == null
-          ? localizations.noImage
-          : _ArtworkDetails.describe(picture, localizations),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: picture == null
-                ? const SizedBox()
-                : Image.memory(
-                    picture.data,
-                    key: ObjectKey(picture),
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topCenter,
-                    gaplessPlayback: true,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Text(localizations.noImage, style: style),
-                  ),
-          ),
-          const SizedBox(width: 8),
-          IntrinsicWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OutlinedButton(
-                  style: button,
-                  onPressed: picture != null && editable ? onChange : null,
-                  child: Text(
-                    localizations.changeArtwork,
-                    maxLines: 1,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                OutlinedButton(
-                  style: button,
-                  onPressed: picture != null ? onSaveAs : null,
-                  child: Text(
-                    localizations.saveArtworkAs,
-                    maxLines: 1,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                OutlinedButton(
-                  style: button,
-                  onPressed: picture != null && editable ? onDelete : null,
-                  child: Text(
-                    localizations.deleteArtwork,
-                    maxLines: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) => _GroupBox(
-        label: localizations.artworkEditorGroup,
-        child: constraints.maxWidth < _narrowWidth
-            // The picture under the list, all of it scrolling.
-            ? SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    chooser(narrow: true),
-                    const SizedBox(height: 16),
-                    SizedBox(height: 240, child: shown),
-                  ],
-                ),
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: 170, child: chooser(narrow: false)),
-                  const SizedBox(width: 8),
-                  Expanded(child: shown),
-                ],
-              ),
-      ),
-    );
   }
-
-  /// [child] in the height left over, or [height] when there is no limit.
-  static Widget _fill(
-    bool fixed, {
-    required double height,
-    required Widget child,
-  }) => fixed ? SizedBox(height: height, child: child) : Expanded(child: child);
 }
 
 /// The picture frame's caption (`IDS_ARTWORK_DETAILS`).

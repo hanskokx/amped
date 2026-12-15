@@ -230,133 +230,132 @@ class _WasabiPlaylistViewState extends State<WasabiPlaylistView> {
       ]),
       builder: (context, _) {
         _visibleRows();
-        return _buildList(context);
-      },
-    );
-  }
-
-  Widget _buildList(BuildContext context) {
-    final host = widget.host;
-    final family = widget.skin.fontFamily(widget.object["font"]);
-    final background = _color([
-      "wasabi.list.background",
-      "pledit.background",
-      "studio.list.background",
-      // A Wasabi 3 palette without a list background: the LCD's, which its
-      // list text colour is made for.
-      if (widget.skin.color("studio.list.text") != null)
-        "studio.textBar.background",
-    ], const Color(0xFF000000));
-    final selected = _color([
-      "wasabi.list.text.selected.background",
-      "pledit.text.selected.background",
-      "studio.list.item.selected",
-    ], const Color(0xFF0000C6));
-    // The skin's own colours can be too close to read in a list this size.
-    final colors = _PlaylistColors(
-      background: background,
-      text: wasabiLegible(
-        _color([
-          "wasabi.list.text",
-          "pledit.text",
-          "studio.list.text",
-        ], const Color(0xFF00FF00)),
-        background,
-      ),
-      current: wasabiLegible(
-        _color([
-          "wasabi.list.text.current",
-          "pledit.text.current",
-        ], const Color(0xFFFFFFFF)),
-        background,
-      ),
-      selected: selected,
-      selectedText: wasabiLegible(
-        _color([
-          "wasabi.list.text.selected",
-          "studio.list.item.selected.fg",
-          "wasabi.list.text",
-        ], const Color(0xFF00FF00)),
-        selected,
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final viewHeight = constraints.maxHeight;
-        final max = _maxScroll(viewHeight);
-        // The list can shrink or the window grow under the current scroll;
-        // keep the field in range too, so clicks hit the rows shown.
-        _scroll = math.min(_scroll, max);
-        _revealPlaying(viewHeight);
-        final scroll = _scroll;
-        // No bar in a list too narrow to hold it (a component window that is
-        // still collapsed to a pixel).
-        final showBar = max > 0 && constraints.maxWidth > _barWidth;
-        return Listener(
-          onPointerSignal: (event) {
-            if (event is PointerScrollEvent) {
-              _scrollBy(event.scrollDelta.dy, viewHeight);
-            }
-          },
-          // macOS trackpads scroll with pan gestures, not scroll signals;
-          // fingers moving up reveal later rows.
-          onPointerPanZoomUpdate: (event) =>
-              _scrollBy(-event.localPanDelta.dy, viewHeight),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Listener(
-                  onPointerDown: (event) {
-                    if (event.buttons == kPrimaryButton) {
-                      // The list and its scrollbar keep their presses: a
-                      // drag on them does not move the window.
-                      WasabiPointerClaim.claim?.call(event);
-                      _tap(event.localPosition);
-                    } else if (event.buttons == kSecondaryButton) {
-                      _rightPress(event);
-                    }
-                  },
-                  onPointerUp: (event) {
-                    if (event.pointer != _menuPointer) return;
-                    _menuPointer = null;
-                    host.showPlaylistMenu();
-                  },
-                  onPointerCancel: (event) {
-                    if (event.pointer == _menuPointer) _menuPointer = null;
-                  },
-                  child: ClipRect(
-                    child: CustomPaint(
-                      size: Size.infinite,
-                      painter: _PlaylistPainter(
-                        host: host,
-                        colors: colors,
-                        fontFamily: family,
-                        fontSize: _fontSize,
-                        rowHeight: _rowHeight,
-                        scroll: scroll,
-                        padding: _padding,
-                        rows: _rows,
+        {
+          final host = widget.host;
+          final family = widget.skin.fontFamily(widget.object["font"]);
+          final background = _color([
+            "wasabi.list.background",
+            "pledit.background",
+            "studio.list.background",
+            // A Wasabi 3 palette without a list background: the LCD's, which its
+            // list text colour is made for.
+            if (widget.skin.color("studio.list.text") != null)
+              "studio.textBar.background",
+          ], const Color(0xFF000000));
+          final selected = _color([
+            "wasabi.list.text.selected.background",
+            "pledit.text.selected.background",
+            "studio.list.item.selected",
+          ], const Color(0xFF0000C6));
+          // The skin's own colours can be too close to read in a list this size.
+          final colors = _PlaylistColors(
+            background: background,
+            text: wasabiLegible(
+              _color([
+                "wasabi.list.text",
+                "pledit.text",
+                "studio.list.text",
+              ], const Color(0xFF00FF00)),
+              background,
+            ),
+            current: wasabiLegible(
+              _color([
+                "wasabi.list.text.current",
+                "pledit.text.current",
+              ], const Color(0xFFFFFFFF)),
+              background,
+            ),
+            selected: selected,
+            selectedText: wasabiLegible(
+              _color([
+                "wasabi.list.text.selected",
+                "studio.list.item.selected.fg",
+                "wasabi.list.text",
+              ], const Color(0xFF00FF00)),
+              selected,
+            ),
+          );
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final viewHeight = constraints.maxHeight;
+              final max = _maxScroll(viewHeight);
+              // The list can shrink or the window grow under the current scroll;
+              // keep the field in range too, so clicks hit the rows shown.
+              _scroll = math.min(_scroll, max);
+              _revealPlaying(viewHeight);
+              final scroll = _scroll;
+              // No bar in a list too narrow to hold it (a component window that is
+              // still collapsed to a pixel).
+              final showBar = max > 0 && constraints.maxWidth > _barWidth;
+              return Listener(
+                onPointerSignal: (event) {
+                  if (event is PointerScrollEvent) {
+                    _scrollBy(event.scrollDelta.dy, viewHeight);
+                  }
+                },
+                // macOS trackpads scroll with pan gestures, not scroll signals;
+                // fingers moving up reveal later rows.
+                onPointerPanZoomUpdate: (event) =>
+                    _scrollBy(-event.localPanDelta.dy, viewHeight),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Listener(
+                        onPointerDown: (event) {
+                          if (event.buttons == kPrimaryButton) {
+                            // The list and its scrollbar keep their presses: a
+                            // drag on them does not move the window.
+                            WasabiPointerClaim.claim?.call(event);
+                            _tap(event.localPosition);
+                          } else if (event.buttons == kSecondaryButton) {
+                            _rightPress(event);
+                          }
+                        },
+                        onPointerUp: (event) {
+                          if (event.pointer != _menuPointer) return;
+                          _menuPointer = null;
+                          host.showPlaylistMenu();
+                        },
+                        onPointerCancel: (event) {
+                          if (event.pointer == _menuPointer)
+                            _menuPointer = null;
+                        },
+                        child: ClipRect(
+                          child: CustomPaint(
+                            size: Size.infinite,
+                            painter: _PlaylistPainter(
+                              host: host,
+                              colors: colors,
+                              fontFamily: family,
+                              fontSize: _fontSize,
+                              rowHeight: _rowHeight,
+                              scroll: scroll,
+                              padding: _padding,
+                              rows: _rows,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (showBar)
+                      SizedBox(
+                        width: _barWidth,
+                        child: _PlaylistScrollbar(
+                          key: const ValueKey("wasabi.playlist.scrollbar"),
+                          scroll: scroll,
+                          maxScroll: max,
+                          viewHeight: viewHeight,
+                          colors: colors,
+                          onScrollTo: (value) => _scrollTo(value, viewHeight),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              if (showBar)
-                SizedBox(
-                  width: _barWidth,
-                  child: _PlaylistScrollbar(
-                    key: const ValueKey("wasabi.playlist.scrollbar"),
-                    scroll: scroll,
-                    maxScroll: max,
-                    viewHeight: viewHeight,
-                    colors: colors,
-                    onScrollTo: (value) => _scrollTo(value, viewHeight),
-                  ),
-                ),
-            ],
-          ),
-        );
+              );
+            },
+          );
+        }
       },
     );
   }
