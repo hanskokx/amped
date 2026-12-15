@@ -7,6 +7,7 @@ import "package:flutter_test/flutter_test.dart";
 class _RefusedException implements Exception {}
 
 void main() {
+  errorTypes();
   test("guard returns the value of a call that works", () async {
     final result = await guard(() async => 3);
 
@@ -51,5 +52,21 @@ void main() {
       guard<int>(() async => throw StateError("bug")),
       throwsStateError,
     );
+  });
+}
+
+void errorTypes() {
+  test("each error keeps its message and cause", () {
+    final cause = Exception("x");
+    final errors = <AppError>[
+      NetworkError("a", cause: cause),
+      AuthError("b", cause: cause),
+      NotFoundError("c", cause: cause),
+      CancelledError("d", cause: cause),
+      UnexpectedError("e", cause: cause),
+    ];
+    expect(errors.map((e) => e.message), ["a", "b", "c", "d", "e"]);
+    expect(errors.every((e) => e.cause == cause), isTrue);
+    expect(const AuthError("n").cause, isNull);
   });
 }

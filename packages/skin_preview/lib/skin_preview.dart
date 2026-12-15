@@ -44,10 +44,18 @@ Future<SkinPicture?> renderSkinPicture(
   SkinPictureLayout layout = SkinPictureLayout.stack,
   Map<String, Uint8List> extraFiles = const {},
 }) => Isolate.run(
-  () => _render(directory?.path, title, size, layout.index, extraFiles),
+  () => renderSkinPictureHere(
+    directory?.path,
+    title,
+    size,
+    layout.index,
+    extraFiles,
+  ),
 );
 
-SkinPicture? _render(
+/// [renderSkinPicture] on this isolate, for the isolate it starts (and for
+/// tests, which measure only the code that runs on their own isolate).
+SkinPicture? renderSkinPictureHere(
   String? directory,
   String title,
   int size,

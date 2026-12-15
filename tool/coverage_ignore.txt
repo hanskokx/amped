@@ -1,3 +1,45 @@
 # Paths (prefix) or `*suffix` rules left out of the coverage total. Keep this
 # short and justify every entry: code that cannot run in a test, not code that
 # is merely hard to test.
+# Constants and interfaces only: no executable lines, so lcov never lists them.
+packages/amped_theme/lib/src/colors.dart
+packages/amped_core/lib/src/app_navigator.dart
+packages/amped_playback_preferences/lib/src/contracts/
+# Raw FFI to OS libraries (AppKit status item, Win32 and GTK drag and drop) and
+# the generated-style native bindings: they need a live window or a system
+# library, so no unit test can reach them.
+packages/amped_tray/lib/src/mac_tray_host.dart
+packages/amped_tray/lib/src/macos_bindings.dart
+packages/file_drop/lib/
+packages/skin_preview/lib/src/bindings.dart
+# An interface and an enum: nothing in them runs.
+packages/amped_skin/lib/src/skin_storage.dart
+packages/amped_skin/lib/src/skin_format.dart
+# Speaks SMB to a live server through smb_connect: a share has to answer, and
+# there is no fake of one that a test could stand up in-process.
+packages/amped_library/lib/src/remote/smb_file_system.dart
+# Only re-exports other libraries: it has no executable lines of its own.
+packages/amped_vis/lib/amped_vis.dart
+# Only re-exports other libraries, or names an enum's cases: nothing in them
+# runs of its own.
+packages/amped_notifications/lib/amped_notifications.dart
+packages/amped_notifications/lib/src/enums/skin_notifier_mode.dart
+# Windows and Linux tray hosts: the first drives native tray icons through the
+# tray_manager plugin (its calls create real OS objects), the second asks the
+# desktop's session bus whether a tray exists. Neither runs on a test machine.
+packages/amped_system_tray/lib/src/hosts/tray_manager_host.dart
+packages/amped_system_tray/lib/src/hosts/linux_tray_host.dart
+# An interface: nothing in it runs.
+packages/amped_visualization/lib/src/contracts/vis_source.dart
+# window_dock: raw FFI into the OS's window, menu and screen libraries (Cocoa,
+# Win32, GTK), Flutter's internal multi-window controllers, and the drag area
+# that reads the pointer from the native screen. None of it can run without a
+# real native window.
+packages/window_dock/lib/src/native_window.dart
+packages/window_dock/lib/src/flutter_windowing.dart
+packages/window_dock/lib/src/window_drag_area.dart
+packages/window_dock/lib/src/native/
+# Only a list of font family names: nothing in it runs.
+packages/amped_fallback_fonts/lib/amped_fallback_fonts.dart
+# An interface: nothing in it runs.
+packages/amped_downloads/lib/src/download_service.dart

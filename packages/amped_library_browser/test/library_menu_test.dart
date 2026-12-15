@@ -1,0 +1,241 @@
+import "dart:ui" show Locale;
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:window_dock/window_dock.dart";
+
+class _Remote extends RemoteLibrarySource {
+  @override
+  Future<void> check() async {}
+
+  @override
+  Future<void> load(
+    void Function(List<TrackTags> tracks) add,
+    bool Function() isCancelled,
+  ) async {}
+
+  @override
+  String streamUrl(String id) => "http://x/$id";
+
+  @override
+  void close() {}
+}
+
+class _Credentials implements RemoteCredentialStore {
+  @override
+  Future<RemoteLogin?> read(String server) async =>
+      const RemoteLogin("token", "t");
+
+  @override
+  Future<void> write(String server, RemoteLogin login) async {}
+
+  @override
+  Future<void> delete(String server) async {}
+}
+
+class _Actions implements LibraryMenuActions {
+  _Actions(this.sources, this.library, this.ratings, this.savedPlaylists);
+
+  final List<String> calls = [];
+
+  @override
+  int playsOf(String location) => 0;
+
+  @override
+  final LibrarySourceManager sources;
+  @override
+  final MediaLibrary library;
+  @override
+  final Ratings ratings;
+  @override
+  final SavedPlaylists savedPlaylists;
+
+  @override
+  AppLocalizations get localizations =>
+      lookupAppLocalizations(const Locale("en"));
+
+  @override
+  Future<void> openPaths(List<String> paths, {required bool play}) async =>
+      calls.add("open $play ${paths.length}");
+
+  @override
+  void revealPaths(List<String> paths) => calls.add("reveal");
+
+  @override
+  void showEditMetadata(List<String> paths) => calls.add("edit");
+
+  @override
+  void showFileInfo(List<String> paths) => calls.add("info");
+
+  @override
+  Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>
+      calls.add("add $id");
+
+  @override
+  Future<void> openSavedPlaylist(int id, {required bool play}) async =>
+      calls.add("openSaved $id $play");
+
+  @override
+  Future<void> renameSavedPlaylist(int id) async => calls.add("rename");
+
+  @override
+  Future<void> duplicateSavedPlaylist(int id) async => calls.add("duplicate");
+
+  @override
+  Future<void> exportSavedPlaylist(int id) async => calls.add("export");
+
+  @override
+  Future<void> deleteSavedPlaylist(int id) async => calls.add("delete");
+}
+
+/// Every item with an action, depth first.
+Iterable<NativeMenuItem> _leaves(List<NativeMenuItem> items) sync* {
+  for (final item in items) {
+    if (item.children.isNotEmpty) {
+      yield* _leaves(item.children);
+    } else if (item.onSelected != null) {
+      yield item;
+    }
+  }
+}
+
+void main() {
+  late LibrarySourceManager sources;
+  late MediaLibrary library;
+  late SavedPlaylists playlists;
+  late MemoryTagCache cache;
+  late _Actions shell;
+
+  setUp(() async {
+    cache = MemoryTagCache();
+    library = MediaLibrary(readTags: (files) async => const []);
+    sources = LibrarySourceManager(
+      store: MemoryKeyValueStore(),
+      local: library,
+      credentials: _Credentials(),
+      remoteFactory: (config, password) => _Remote(),
+    );
+    playlists = SavedPlaylists();
+    await playlists.open(cache);
+    await playlists.create("Mix", const []);
+    shell = _Actions(sources, library, Ratings(() => cache), playlists);
+  });
+
+  tearDown(() {
+    sources.dispose();
+    playlists.dispose();
+  });
+
+  test("a local track's menu offers everything and runs it", () {
+    final items = LibraryMenu.context(shell, ["/a.mp3"]);
+    for (final item in _leaves(items)) {
+      item.onSelected!();
+    }
+    expect(
+      shell.calls,
+      containsAll([
+        "open true 1",
+        "open false 1",
+        "add null",
+        "add 1",
+        "edit",
+        "info",
+        "reveal",
+      ]),
+    );
+    expect(items.any((i) => i.label.startsWith("Remove")), isTrue);
+  });
+
+  test("a server's tracks have no files to remove, tag or reveal", () {
+    final location = SourceLocation.build("navidrome-1", "s1");
+    final items = LibraryMenu.context(shell, [location]);
+    final labels = items.map((i) => i.label);
+    expect(labels.any((l) => l.startsWith("Remove")), isFalse);
+    for (final item in _leaves(items)) {
+      item.onSelected!();
+    }
+    expect(shell.calls, isNot(contains("reveal")));
+  });
+
+  test("podcast episodes can be marked played and refreshed", () async {
+    final config = await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf",
+      token: "t",
+    );
+    final location = SourceLocation.build(config.id, "ep1");
+    final items = LibraryMenu.context(shell, [location]);
+    final before = items.length;
+    for (final item in _leaves(items)) {
+      item.onSelected!();
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(before, greaterThan(5));
+    expect(
+      items.any((i) => i.label.toLowerCase().contains("played")),
+      isTrue,
+    );
+  });
+
+  test("the generate and rate menus run, and an empty selection is inert", () {
+    final one = LibraryMenu.context(shell, ["/a.mp3"]);
+    final rate = one.firstWhere((i) => i.label.startsWith("Rate"));
+    expect(rate.children, hasLength(maxRating + 1));
+    final none = LibraryMenu.ratingItems(
+      shell.ratings,
+      shell.localizations,
+      const [],
+    );
+    expect(none.every((i) => i.onSelected == null), isTrue);
+
+    final rated = <(List<String>, int)>[];
+    final custom = LibraryMenu.ratingItems(
+      shell.ratings,
+      shell.localizations,
+      ["/a", "/b"],
+      starsLabel: (stars) => "$stars!",
+      onRate: (locations, stars) async => rated.add((locations, stars)),
+    );
+    expect(custom.first.label, "$maxRating!");
+    custom.first.onSelected!();
+    expect(rated.single.$2, maxRating);
+  });
+
+  test("ratings are checked when shared and marked when they differ", () async {
+    await shell.ratings.rate(["/a", "/b"], 3);
+    final shared = LibraryMenu.ratingItems(
+      shell.ratings,
+      shell.localizations,
+      ["/a", "/b"],
+    );
+    expect(shared.where((i) => i.checked).single.label, "***");
+    await shell.ratings.rate(["/b"], 5);
+    final mixed = LibraryMenu.ratingItems(
+      shell.ratings,
+      shell.localizations,
+      ["/a", "/b"],
+    );
+    expect(mixed.where((i) => i.mixed), hasLength(2));
+  });
+
+  test("a saved playlist's menu runs its actions", () {
+    for (final item in LibraryMenu.savedPlaylistContext(shell, 7)) {
+      item.onSelected?.call();
+    }
+    expect(
+      shell.calls,
+      containsAll([
+        "openSaved 7 true",
+        "openSaved 7 false",
+        "rename",
+        "duplicate",
+        "export",
+        "delete",
+      ]),
+    );
+  });
+}

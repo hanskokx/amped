@@ -54,6 +54,8 @@ dev_dependencies:
   dart_mappable_builder: ^4.8.0
   flutter_test:
     sdk: flutter
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8
 
 flutter:
   assets:
