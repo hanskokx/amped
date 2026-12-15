@@ -179,7 +179,8 @@ class FakeBackend extends StudioBackend {
       events.add("download ${document.label}");
 
   @override
-  void closed(StudioDocument document) => events.add("closed ${document.label}");
+  void closed(StudioDocument document) =>
+      events.add("closed ${document.label}");
 
   @override
   void expandedChanged({required bool expanded}) =>

@@ -55,9 +55,11 @@ void main() {
       expect(find.text("Oops"), findsOneWidget);
       expect(find.text("Careful"), findsOneWidget);
       await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is Pressable && w.semanticLabel == "Close",
-        ).first,
+        find
+            .byWidgetPredicate(
+              (w) => w is Pressable && w.semanticLabel == "Close",
+            )
+            .first,
       );
       await settle(tester);
       expect(find.text("Oops"), findsNothing);
@@ -76,20 +78,23 @@ void main() {
       expect(find.text("Held"), findsOneWidget);
     });
 
-    studioTest("a toast dragged far enough away goes, a short drag comes back", (
-      tester,
-    ) async {
-      await start(tester);
-      controller.toast(ToastKind.success, "Swipe", "Away.");
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.drag(find.text("Swipe"), const Offset(30, 0));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text("Swipe"), findsOneWidget);
-      await tester.drag(find.text("Swipe"), const Offset(200, 0));
-      await settle(tester);
-      expect(find.text("Swipe"), findsNothing);
-      expect(controller.toasts, isEmpty);
-    });
+    studioTest(
+      "a toast dragged far enough away goes, a short drag comes back",
+      (
+        tester,
+      ) async {
+        await start(tester);
+        controller.toast(ToastKind.success, "Swipe", "Away.");
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.drag(find.text("Swipe"), const Offset(30, 0));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text("Swipe"), findsOneWidget);
+        await tester.drag(find.text("Swipe"), const Offset(200, 0));
+        await settle(tester);
+        expect(find.text("Swipe"), findsNothing);
+        expect(controller.toasts, isEmpty);
+      },
+    );
   });
 
   group("questions and notes", () {
@@ -275,7 +280,9 @@ void main() {
 
     studioTest("tabs are switched by tapping them", (tester) async {
       await start(tester);
-      await controller.openPreset(const StudioPresetItem(id: "b", name: "Beta"));
+      await controller.openPreset(
+        const StudioPresetItem(id: "b", name: "Beta"),
+      );
       await tester.pump(const Duration(milliseconds: 100));
       expect(controller.activeIndex, 1);
       await tester.tap(find.text("Alpha").first);

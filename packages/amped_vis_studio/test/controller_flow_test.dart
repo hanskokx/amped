@@ -148,11 +148,14 @@ void main() {
       expect(audio.fileName, "beat");
     });
 
-    test("a dropped sound is turned away where there are no sound files", () async {
-      start(features: const StudioFeatures(soundFiles: false));
-      await controller.dropped(soundFile("beat.mp3"));
-      expect(controller.toasts.single.message, contains("neither a preset"));
-    });
+    test(
+      "a dropped sound is turned away where there are no sound files",
+      () async {
+        start(features: const StudioFeatures(soundFiles: false));
+        await controller.dropped(soundFile("beat.mp3"));
+        expect(controller.toasts.single.message, contains("neither a preset"));
+      },
+    );
   });
 
   group("one document at a time", () {
@@ -287,7 +290,10 @@ void main() {
 
     test("where sound can't be heard it says only that it is silent", () {
       start(with_: FakeBackend(audio: FakeAudio(hear: false)));
-      expect(controller.soundStatus, "The preview reacts to this sound silently.");
+      expect(
+        controller.soundStatus,
+        "The preview reacts to this sound silently.",
+      );
     });
   });
 

@@ -111,18 +111,21 @@ void main() {
       expect(audio.hasFile, isFalse);
     });
 
-    test("the microphone and the app's sound have no pictures of their own", () async {
-      final audio = FakeAudio();
-      await audio.useMicrophone();
-      expect(audio.micOpen, isTrue);
-      expect(audio.positionSeconds, 0);
-      expect(audio.lengthSeconds, 0);
-      expect(audio.latest().$1.every((v) => v == 0), isTrue);
-      audio.use(SoundSource.live);
-      expect(audio.micOpen, isFalse);
-      expect(audio.positionSeconds, 0);
-      expect(audio.latest().$2, hasLength(audioWindow));
-    });
+    test(
+      "the microphone and the app's sound have no pictures of their own",
+      () async {
+        final audio = FakeAudio();
+        await audio.useMicrophone();
+        expect(audio.micOpen, isTrue);
+        expect(audio.positionSeconds, 0);
+        expect(audio.lengthSeconds, 0);
+        expect(audio.latest().$1.every((v) => v == 0), isTrue);
+        audio.use(SoundSource.live);
+        expect(audio.micOpen, isFalse);
+        expect(audio.positionSeconds, 0);
+        expect(audio.latest().$2, hasLength(audioWindow));
+      },
+    );
   });
 
   group("the inline renderer", () {
@@ -143,7 +146,10 @@ void main() {
 
     test("a frame before a load, or after abandoning, fails", () async {
       final renderer = InlinePreviewRenderer();
-      await expectLater(renderer.frame(_request()), throwsA(isA<RenderFailure>()));
+      await expectLater(
+        renderer.frame(_request()),
+        throwsA(isA<RenderFailure>()),
+      );
       await renderer.load(_source, {});
       renderer.abandon();
       await expectLater(
@@ -203,16 +209,19 @@ void main() {
       );
     });
 
-    test("abandoning answers what was waiting, and it can start again", () async {
-      final renderer = IsolatePreviewRenderer();
-      addTearDown(renderer.dispose);
-      await renderer.load(_source, {});
-      final waiting = renderer.frame(_request());
-      renderer.abandon();
-      await expectLater(waiting, throwsA(isA<RenderFailure>()));
-      await renderer.load(_source, {});
-      expect((await renderer.frame(_request())).width, 32);
-    });
+    test(
+      "abandoning answers what was waiting, and it can start again",
+      () async {
+        final renderer = IsolatePreviewRenderer();
+        addTearDown(renderer.dispose);
+        await renderer.load(_source, {});
+        final waiting = renderer.frame(_request());
+        renderer.abandon();
+        await expectLater(waiting, throwsA(isA<RenderFailure>()));
+        await renderer.load(_source, {});
+        expect((await renderer.frame(_request())).width, 32);
+      },
+    );
 
     test("PreviewRenderer.create picks one for the platform", () {
       final renderer = PreviewRenderer.create();
