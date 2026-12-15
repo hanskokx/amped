@@ -18,8 +18,11 @@ import "skin_preview_renderer.dart";
 /// A picture is named by the SHA-256 of the skin's archive, which the
 /// previewer computes from the file it is asked about.
 class SkinPreviewStore {
-  SkinPreviewStore(this.directory, {this.whenIdle})
-    : _index = SkinPreviewIndex(File("${directory.path}/index.json"));
+  SkinPreviewStore(
+    this.directory, {
+    this.whenIdle,
+    this.delay = startDelay,
+  }) : _index = SkinPreviewIndex(File("${directory.path}/index.json"));
 
   final Directory directory;
 
@@ -27,6 +30,9 @@ class SkinPreviewStore {
   /// scripts on the UI thread, so it waits for the person to stop using the
   /// app, before each skin and before each step of drawing one.
   final Future<void> Function()? whenIdle;
+
+  /// How long to wait before the first picture; [startDelay] but for tests.
+  final Duration delay;
 
   final SkinPreviewIndex _index;
   Future<void>? _indexLoaded;
@@ -78,7 +84,7 @@ class SkinPreviewStore {
   }
 
   Future<void> _makeAll(Directory folder) async {
-    await Future<void>.delayed(startDelay);
+    await Future<void>.delayed(delay);
     final List<File> skins;
     try {
       skins = skinsIn(folder);

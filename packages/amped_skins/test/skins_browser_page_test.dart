@@ -1,4 +1,3 @@
-import "dart:async";
 import "dart:io";
 import "dart:typed_data";
 
@@ -53,6 +52,20 @@ class _Host extends ChangeNotifier implements SkinsPreferencesHost {
 
   @override
   WasabiScriptRuntime? get scripts => null;
+
+  @override
+  Skin get skin => skins.current;
+
+  final Set<SkinWindow> open = {};
+
+  @override
+  bool isOpen(SkinWindow window) => open.contains(window);
+
+  @override
+  void setOpen(SkinWindow window, bool value) {
+    value ? open.add(window) : open.remove(window);
+    notifyListeners();
+  }
 
   @override
   void close() => closed++;
@@ -228,15 +241,6 @@ void main() {
     expect(find.byType(ModernSettingsTab), findsNothing);
   });
 
-  Future<void> settle(WidgetTester tester, [int rounds = 4]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 250)),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-  }
-
   testWidgets("a modern skin has options and color themes to set up", (
     tester,
   ) async {
@@ -321,5 +325,68 @@ void main() {
     });
     expect(host.closed, 1);
     expect(manager.active.name, modern.name);
+  });
+
+  testWidgets("the overview of a modern skin sets it up in place", (
+    tester,
+  ) async {
+    final registry = await tester.runAsync(() => SkinRegistry.load(temp));
+    final manager = (await tester.runAsync(
+      () => SkinManager.load(store: MemoryKeyValueStore()),
+    ))!;
+    addTearDown(manager.dispose);
+    final host = _Host(
+      manager,
+      SkinPreviewer(registry!, SkinManager.defaultFormats),
+    );
+    tester.view
+      ..physicalSize = const Size(900, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    expect(manager.active.modern, isTrue);
+    await tester.runAsync(() async {
+      Future<void> tick([int n = 3]) async {
+        for (var i = 0; i < n; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: SkinsOverviewPage(host: host)),
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tick(1);
+        if (find.text(l.modernSettingsColorThemes).evaluate().isNotEmpty) break;
+      }
+      expect(find.text(l.modernSettings), findsWidgets);
+      final apply = find.widgetWithText(FilledButton, l.applyAction);
+      expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+      final options = find.byType(CheckboxListTile);
+      if (options.evaluate().isNotEmpty) {
+        await tester.tap(options.first);
+        await tick();
+        expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+        await tester.tap(apply);
+        await tick(5);
+      }
+      await tester.tap(find.text(l.modernSettingsColorThemes));
+      await tick(5);
+      expect(find.byType(ColorThemeTile), findsWidgets);
+      final windows = find.text(l.modernSettingsWindows);
+      if (windows.evaluate().isNotEmpty) {
+        await tester.tap(windows);
+        await tick(5);
+        final switches = find.byType(SwitchListTile);
+        if (switches.evaluate().isNotEmpty) {
+          await tester.tap(switches.first);
+          await tick();
+          expect(host.open, isNotEmpty);
+        }
+      }
+    });
   });
 }
