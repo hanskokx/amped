@@ -95,6 +95,10 @@ class MobileLibraryActions {
     save: newPlaylist,
   );
 
+  /// The labels of the download entries the menus built last, which name a
+  /// size and so can't be listed ahead.
+  static final Set<String> _downloadLabels = {};
+
   /// The icons of the library's menus, by label. The labels that differ for
   /// one track and several have both.
   Map<String, IconData> get menuIcons {
@@ -109,6 +113,13 @@ class MobileLibraryActions {
         text.mlMenuMarkBookPlayed(count): Icons.check_circle_outline,
         text.mlMenuMarkBookUnplayed(count): Icons.radio_button_unchecked,
       },
+      for (final count in [1, 2]) ...{
+        text.mlMenuDownload(count): Icons.download_outlined,
+        text.viewEpisodeInfo(count): Icons.info_outline,
+        text.viewItemInfo(count): Icons.info_outline,
+      },
+      text.mlMenuRemoveDownload: Icons.delete_outline,
+      for (final label in _downloadLabels) label: Icons.download_outlined,
       text.mlMenuGenerate: Icons.auto_awesome,
       text.mlGenerateSimilar: Icons.hub_outlined,
       text.mlGenerateSameArtist: Icons.person_outline,
@@ -138,6 +149,14 @@ class MobileLibraryActions {
     final count = paths.length;
     final podcasts = paths.isNotEmpty && paths.every(shell.sources.isPodcast);
     final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
+    final downloads = LibraryMenu.downloadItems(shell.sources, text, paths);
+    _downloadLabels
+      ..clear()
+      ..addAll([
+        for (final item in downloads)
+          if (!item.separator && item.label != text.mlMenuRemoveDownload)
+            item.label,
+      ]);
     return [
       NativeMenuItem(
         label: text.mlMenuPlay(count),
@@ -166,7 +185,7 @@ class MobileLibraryActions {
             ),
         ],
       ),
-      ...LibraryMenu.downloadItems(shell.sources, text, paths),
+      ...downloads,
       if (podcasts) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(

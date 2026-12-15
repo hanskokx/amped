@@ -1208,6 +1208,33 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   bool isDownloaded(String location) =>
       downloads?.isDownloaded(location) ?? false;
 
+  /// The download of [location] that is not finished, or null: queued,
+  /// running, paused or failed.
+  DownloadRecord? downloadingOf(String location) {
+    final record = downloads?.recordOf(location);
+    return record == null || record.isDone ? null : record;
+  }
+
+  /// Tries the failed download of [location] again.
+  Future<void> retryDownload(String location) async =>
+      downloads?.retry(location);
+
+  /// Drops the download of [location] from the queue.
+  Future<void> removeDownload(String location) async =>
+      downloads?.remove([location]);
+
+  /// Pauses the download of [location] if it runs, or continues it if paused.
+  Future<void> toggleDownload(String location) async {
+    final service = downloads;
+    final record = service?.recordOf(location);
+    if (service == null || record == null) return;
+    if (record.status == DownloadStatus.paused) {
+      await service.resume(location);
+    } else if (!record.isDone && record.status != DownloadStatus.failed) {
+      await service.pause(location);
+    }
+  }
+
   /// Whether [location] can be downloaded: it is an item of a source.
   bool canDownload(String location) =>
       downloads != null && SourceLocation.isSource(location);

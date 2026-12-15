@@ -794,9 +794,9 @@ class CompactTrackRow extends StatelessWidget {
                               ),
                             ),
                             // Right above the length on the line below.
-                            if (OfflineCopies.has(context, track.path)) ...[
+                            if (OfflineBadge.shownFor(context, track.path)) ...[
                               const SizedBox(width: 8),
-                              OfflineBadge(color: color),
+                              OfflineBadge(location: track.path, color: color),
                             ],
                             if (subtitle.rating.isNotEmpty) ...[
                               const SizedBox(width: 8),
@@ -964,14 +964,22 @@ class DetailsBar extends StatelessWidget {
 
   Future<void> _show(BuildContext context) {
     final touch = Touch.maybeOf(context);
-    final colors = panel.colors;
-    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+    // The app's own look, as its other sheets have: the library's skin colors
+    // theme only the library, not what opens above it.
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final appTheme = Theme.of(root);
+    final scheme = appTheme.colorScheme;
+    final colors = panel.colors.copyWith(
+      normal: scheme.onSurface,
+      current: scheme.onSurface,
+      normalBg: scheme.surfaceContainerLow,
+      selectedBg: scheme.primary,
+      fontName: "",
+    );
     return showModalBottomSheet<void>(
-      context: context,
+      context: root,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: colors.normalBg,
-      shape: Border(top: BorderSide(color: colors.normal, width: 2)),
       builder: (sheet) {
         // As tall as what it shows, up to most of the screen.
         final height = MediaQuery.sizeOf(sheet).height * 0.8;
@@ -1001,15 +1009,42 @@ class DetailsBar extends StatelessWidget {
                 colors: colors,
                 initial: panel.page.clamp(0, pages.length - 1),
                 pages: panels,
-                height: height,
+                height: height - 32,
               );
-        final content = Material(
-          color: colors.normalBg,
-          textStyle: TextStyle(color: colors.normal, fontFamily: font),
-          child: SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: height),
-              child: body,
+        final content = Theme(
+          data: appTheme,
+          child: Material(
+            type: MaterialType.transparency,
+            textStyle: appTheme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+            ),
+            child: SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      key: const ValueKey("details-drag-handle"),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(sheet).pop(),
+                      child: SizedBox(
+                        height: 32,
+                        child: Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.onSurfaceVariant.withAlpha(128),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: const SizedBox(width: 36, height: 4),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(child: body),
+                  ],
+                ),
+              ),
             ),
           ),
         );

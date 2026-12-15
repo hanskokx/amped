@@ -6126,6 +6126,42 @@ abstract class AppLocalizations {
   /// **'Waiting'**
   String get downloadsQueued;
 
+  /// Downloads screen: status of a download the user paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get downloadsPaused;
+
+  /// Tooltip of the button that pauses a download in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get downloadsPause;
+
+  /// Tooltip of the button that continues a paused download.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume download'**
+  String get downloadsResume;
+
+  /// Button that removes a failed download from the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get downloadsRemove;
+
+  /// Title of the dialog that tells a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get downloadsFailedTitle;
+
+  /// Body of the dialog that tells a download failed and asks to retry it.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} could not be downloaded.\n\n{error}\n\nTry again?'**
+  String downloadsFailedBody(String title, String error);
+
   /// Tooltip of the badge on an item that has a copy on this device.
   ///
   /// In en, this message translates to:
