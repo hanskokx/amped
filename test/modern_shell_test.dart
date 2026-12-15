@@ -1,10 +1,14 @@
 import "dart:io";
 import "dart:ui" show Rect, Size;
 
+import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_library_browser/amped_library_browser.dart"
+    show LibraryView;
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart" show SkinViews;
 import "package:amped_wasabi/amped_wasabi.dart"
     show ModernSkin, WasabiAction, WasabiMenuRequest, WasabiPopupItem;
 import "package:flutter/gestures.dart";
@@ -41,6 +45,54 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(ModernWindowView), findsOneWidget);
+  });
+
+  testWidgets("the library is drawn in the modern skin's colors", (
+    tester,
+  ) async {
+    await startModern(tester);
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump(const Duration(milliseconds: 300));
+    final view = tester.widget<LibraryView>(find.byType(LibraryView));
+    expect(view.buttonBuilder != null || view.skin == null, isTrue);
+    final classic = LibraryContent.colorsFor(
+      h.shell,
+      h.shell.skins.current.classicData,
+      classicFrame: true,
+    );
+    expect(view.colors, isNot(classic));
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets("what the library asks of the app is done by the shell", (
+    tester,
+  ) async {
+    h = (await tester.runAsync(ShellHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump(const Duration(milliseconds: 300));
+    final view = tester.widget<LibraryView>(find.byType(LibraryView));
+    final menus = h.host.menus.length;
+    view.onContextMenu.call(["/x/one.mp3"]);
+    view.onPlaylistMenu?.call(1);
+    view.onShowChoices?.call(const []);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(h.host.menus.length, greaterThan(menus));
+    await view.onRefresh?.call("unknown-source");
+    view.onFixSource?.call("unknown-source");
+    view.onPlay([]);
+    view.onEnqueue([]);
+    view.onRemoveFromPlaylist?.call(1, [0]);
+    view.onMoveInPlaylist?.call(1, [0], 1);
+    view.onDropOnPlaylist?.call(1, []);
+    view.onSettingsChanged?.call(h.shell.libraryViewSettings);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   group("the host skins talk to", () {
