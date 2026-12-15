@@ -490,6 +490,7 @@ class LibraryViewState extends State<LibraryView> {
       splitAmpersands: widget.settings.splitAmpersands,
       albumArtwork: widget.settings.albumArtwork,
       bookArtwork: widget.settings.bookArtwork,
+      podcastArtwork: widget.settings.podcastArtwork,
     ),
   );
 

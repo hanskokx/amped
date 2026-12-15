@@ -3261,18 +3261,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
 
   @override
-  String get mediaLibraryPrefsAlbumArtwork => 'Show album artwork in lists';
+  String get mediaLibraryPrefsAlbumArtwork => 'Show music artwork in lists';
 
   @override
   String get mediaLibraryPrefsAlbumArtworkHint =>
-      'A small picture before each track';
+      'A small picture before each item';
 
   @override
-  String get mediaLibraryPrefsBookArtwork => 'Show book artwork in lists';
+  String get mediaLibraryPrefsPodcastArtwork => 'Show podcast artwork in lists';
+
+  @override
+  String get mediaLibraryPrefsPodcastArtworkHint =>
+      'A small picture before each item';
+
+  @override
+  String get mediaLibraryPrefsBookArtwork => 'Show audiobook artwork in lists';
 
   @override
   String get mediaLibraryPrefsBookArtworkHint =>
-      'A small picture before each part of a book';
+      'A small picture before each item';
 
   @override
   String get mediaLibraryPrefsNames => 'Names';

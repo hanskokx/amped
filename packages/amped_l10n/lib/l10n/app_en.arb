@@ -3732,19 +3732,27 @@
   "@mediaLibraryPrefsParseCollaborators": {
       "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
   },
-  "mediaLibraryPrefsAlbumArtwork": "Show album artwork in lists",
+  "mediaLibraryPrefsAlbumArtwork": "Show music artwork in lists",
   "@mediaLibraryPrefsAlbumArtwork": {
       "description": "Switch: show each track's album artwork before its row in the music lists of the Media Library."
   },
-  "mediaLibraryPrefsAlbumArtworkHint": "A small picture before each track",
+  "mediaLibraryPrefsAlbumArtworkHint": "A small picture before each item",
   "@mediaLibraryPrefsAlbumArtworkHint": {
       "description": "Subtitle of the switch that shows album artwork in the Media Library's music lists."
   },
-  "mediaLibraryPrefsBookArtwork": "Show book artwork in lists",
+  "mediaLibraryPrefsPodcastArtwork": "Show podcast artwork in lists",
+  "@mediaLibraryPrefsPodcastArtwork": {
+      "description": "Switch: show the podcast's artwork before each episode's row in the podcast lists of the Media Library."
+  },
+  "mediaLibraryPrefsPodcastArtworkHint": "A small picture before each item",
+  "@mediaLibraryPrefsPodcastArtworkHint": {
+      "description": "Subtitle of the switch that shows podcast artwork in the Media Library's podcast lists."
+  },
+  "mediaLibraryPrefsBookArtwork": "Show audiobook artwork in lists",
   "@mediaLibraryPrefsBookArtwork": {
       "description": "Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library."
   },
-  "mediaLibraryPrefsBookArtworkHint": "A small picture before each part of a book",
+  "mediaLibraryPrefsBookArtworkHint": "A small picture before each item",
   "@mediaLibraryPrefsBookArtworkHint": {
       "description": "Subtitle of the switch that shows book artwork in the Media Library's audiobook lists."
   },

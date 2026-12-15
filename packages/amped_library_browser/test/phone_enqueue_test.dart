@@ -297,14 +297,17 @@ void main() {
   test("the artwork settings are kept and off by default", () async {
     expect(const LibraryViewSettings().albumArtwork, isFalse);
     expect(const LibraryViewSettings().bookArtwork, isFalse);
+    expect(const LibraryViewSettings().podcastArtwork, isFalse);
     final store = MemoryKeyValueStore();
     await const LibraryViewSettings(
       albumArtwork: true,
       bookArtwork: true,
+      podcastArtwork: true,
     ).save(store);
     final saved = LibraryViewSettings.load(store);
     expect(saved.albumArtwork, isTrue);
     expect(saved.bookArtwork, isTrue);
+    expect(saved.podcastArtwork, isTrue);
   });
 
   testWidgets("the artwork options survive what the view remembers", (
