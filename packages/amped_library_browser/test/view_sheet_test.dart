@@ -2,29 +2,12 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
-import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
   late List<LibraryViewSettings> saved;
-
-  final movies = [
-    TrackTags(
-      "/v/old",
-      title: "Seen Long Ago",
-      progress: 1,
-      lastWatched: DateTime.utc(2020),
-    ),
-    TrackTags(
-      "/v/new",
-      title: "Seen Lately",
-      progress: 0.4,
-      lastWatched: DateTime.utc(2025),
-    ),
-    const TrackTags("/v/never", title: "Never Seen"),
-  ];
 
   Future<void> show(
     WidgetTester tester,
@@ -74,9 +57,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey("library-view")));
     await tester.pumpAndSettle();
   }
-
-  double y(WidgetTester tester, String text) =>
-      tester.getTopLeft(find.text(text).first).dy;
 
   final songs = [
     for (final (i, n) in ["Cee", "Aye", "Bee"].indexed)

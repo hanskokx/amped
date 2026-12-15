@@ -39,12 +39,13 @@ void main() {
     LibrarySource Function(MediaLibrary library) source,
     LibrarySourceKind kind, {
     MusicLayout layout = MusicLayout.tracks,
+    Size window = const Size(1100, 700),
   }) async {
     final played = <List<String>>[];
     menus.clear();
     final library = MediaLibrary();
     await library.fill((add, _) async => add(tracks));
-    tester.view.physicalSize = const Size(1100, 700);
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -210,5 +211,27 @@ void main() {
     expect(menus.last, ["/b2"]);
     await rightClick(tester, find.text("Guide").first);
     expect(menus.last, ["/b2"]);
+  });
+
+  testWidgets("a narrow split library stacks its panels one above the other", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      music,
+      (lib) => LibrarySource(id: "m", label: "Src", library: lib),
+      LibrarySourceKind.local,
+      layout: MusicLayout.split,
+      window: const Size(420, 900),
+    );
+    expect(tester.takeException(), isNull);
+    final artists = tester.getTopLeft(find.text("Ann").first);
+    final albums = tester.getTopLeft(find.text("One").first);
+    // Stacked: the albums are lower than the artists, not beside them.
+    expect(albums.dy, greaterThan(artists.dy));
+    await tester.tap(find.text("Two").first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text("Third"), findsWidgets);
+    expect(find.text("First"), findsNothing);
   });
 }
