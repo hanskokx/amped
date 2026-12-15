@@ -474,7 +474,7 @@ class ShellWasabiHost implements WasabiHost {
     // open, so it must not open inside the pointer event.
     Timer.run(() {
       try {
-        NativeMenu.show(
+        shell.platform.showMenu(
           items,
           shell.toGlobal(window, request.anchor.bottomLeft),
         );

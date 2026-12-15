@@ -1,11 +1,12 @@
-import "dart:ui" show Size;
+import "dart:io";
+import "dart:ui" show Rect, Size;
 
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/modern_window.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
-    show ModernSkin, WasabiAction, WasabiPopupItem;
+    show ModernSkin, WasabiAction, WasabiMenuRequest, WasabiPopupItem;
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -315,6 +316,130 @@ void main() {
         skin.layout(SkinWindow.main)!,
         const Size(300, 300),
       );
+    });
+
+    hostTest("the menus a skin asks for open where it points", (tester) async {
+      await modern(tester);
+      final before = h.host.menus.length;
+      final done = host.openMenu(
+        const WasabiMenuRequest(
+          menu: "WA5:File",
+          container: "main",
+          anchor: Rect.fromLTWH(10, 10, 40, 20),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+      await done;
+      expect(h.host.menus.length, before + 1);
+      // One that is not known, or of no window, is only noted.
+      await host.openMenu(
+        const WasabiMenuRequest(
+          menu: "WA5:Nonsense",
+          container: "main",
+          anchor: Rect.zero,
+        ),
+      );
+      await host.openMenu(
+        const WasabiMenuRequest(
+          menu: "WA5:File",
+          container: "nonexistent",
+          anchor: Rect.zero,
+        ),
+      );
+      expect(h.host.menus.length, before + 1);
+      for (final action in [
+        "CONTROLMENU",
+        "SYSMENU",
+        "TRACKMENU",
+        "PE_ADD",
+        "PE_REM",
+        "PE_SEL",
+        "PE_MISC",
+        "PE_LIST",
+        "VIS_MENU",
+        "VID_MISC",
+      ]) {
+        host.runAction(act(action));
+      }
+      host.runAction(act("MENU", "presets"));
+      host.runAction(act("MENU", "other"));
+      host.runAction(act("VID_TV"));
+      host.runAction(act("NOTHING_KNOWN"));
+      await tester.pump(const Duration(milliseconds: 100));
+      host
+        ..showAlbumArtMenu()
+        ..pressAlbumArtMenu(const PointerDownEvent(pointer: 2))
+        ..pressSecondaryAction(act("NEXT"), const PointerDownEvent(pointer: 3));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.host.menus.length, greaterThan(before + 1));
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    hostTest("sliders read and set the player", (tester) async {
+      await modern(tester);
+      final player = h.player;
+      host.setSliderValue("VOLUME", null, 0.5, done: true);
+      expect(host.sliderValue("VOLUME", null), closeTo(0.5, 0.01));
+      host.setSliderValue("PAN", null, 0, done: true);
+      expect(host.sliderValue("PAN", null), 0);
+      host.setSliderValue("EQ_PREAMP", null, 0.25, done: true);
+      expect(host.sliderValue("EQ_PREAMP", null), closeTo(0.25, 0.02));
+      host.setSliderValue("EQ_BAND", "preamp", 0.75, done: true);
+      expect(host.sliderValue("EQ_BAND", "PREAMP"), closeTo(0.75, 0.02));
+      host.setSliderValue("EQ_BAND", "3", 0.5, done: true);
+      expect(host.sliderValue("EQ_BAND", "3"), closeTo(0.5, 0.02));
+      expect(host.sliderValue("EQ_BAND", "99"), isNull);
+      expect(host.sliderValue("SEEK", null), isNull);
+      expect(host.sliderValue("OTHER", null), isNull);
+      host.setSliderValue("SEEK", null, 0.5, done: false);
+      host.setSliderValue("OTHER", null, 0.5, done: true);
+      expect(player.eqBands[2], closeTo(31, 1));
+    });
+
+    hostTest("what is playing is described by the track's tags", (
+      tester,
+    ) async {
+      await modern(tester);
+      final song = File("${h.dir.path}/song.mp3")..writeAsBytesSync([1, 2, 3]);
+      await tester.runAsync(() => h.player.playlist.add([song.path]));
+      expect(host.playItemMetadata("title"), "");
+      h.player.playlist.setCurrent(0);
+      for (final name in [
+        "title",
+        "artist",
+        "album",
+        "track",
+        "length",
+        "streamname",
+        "streamtype",
+        "streamtitle",
+        "filename",
+        "filesize",
+        "genre",
+        "year",
+        "disc",
+        "bitrate",
+        "srate",
+        "stereo",
+        "unknown",
+      ]) {
+        host.playlistMetadata(0, name);
+        host.playItemMetadata(name);
+      }
+      expect(host.playlistMetadata(0, "filename"), song.path);
+      expect(host.playlistMetadata(0, "filesize"), "3");
+      await tester.runAsync(() => h.player.playlist.add(["http://a/live"]));
+      expect(host.playlistMetadata(1, "streamtype"), "2");
+      expect(host.playlistMetadata(1, "filesize"), "");
+      expect(host.videoInfoText, "");
+      expect(host.albumArt, isNull);
+      expect(host.onlineAlbumArt, isNull);
+      expect(host.albumArtLoading, isA<bool>());
+      host.refreshAlbumArt();
+      expect(host.windowOrigin("main"), isNotNull);
+      expect(host.windowOrigin("nonexistent"), isNull);
+      host.openPath(song.path, play: false);
+      await tester.pump(const Duration(milliseconds: 100));
     });
   });
 }
