@@ -31,6 +31,7 @@ class LibraryViewSettings {
     this.splitAmpersands = false,
     this.albumArtwork = false,
     this.bookArtwork = false,
+    this.podcastArtwork = false,
     this.ignoreArticles = false,
     this.articlesAtEnd = false,
     this.musicLayout = MusicLayout.drill,
@@ -90,6 +91,9 @@ class LibraryViewSettings {
 
   /// Whether the rows of an audiobook's parts show its artwork before them.
   final bool bookArtwork;
+
+  /// Whether the rows of a podcast's episodes show its artwork before them.
+  final bool podcastArtwork;
 
   /// Whether sorting skips a leading article (The, A, An) in names.
   final bool ignoreArticles;
@@ -166,6 +170,7 @@ class LibraryViewSettings {
     bool? splitAmpersands,
     bool? albumArtwork,
     bool? bookArtwork,
+    bool? podcastArtwork,
     bool? ignoreArticles,
     bool? articlesAtEnd,
   }) => LibraryViewSettings(
@@ -191,6 +196,7 @@ class LibraryViewSettings {
     splitAmpersands: splitAmpersands ?? this.splitAmpersands,
     albumArtwork: albumArtwork ?? this.albumArtwork,
     bookArtwork: bookArtwork ?? this.bookArtwork,
+    podcastArtwork: podcastArtwork ?? this.podcastArtwork,
     ignoreArticles: ignoreArticles ?? this.ignoreArticles,
     articlesAtEnd: articlesAtEnd ?? this.articlesAtEnd,
     musicLayout: musicLayout,
@@ -261,6 +267,7 @@ class LibraryViewSettings {
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
         albumArtwork: json["albumArtwork"] as bool? ?? false,
         bookArtwork: json["bookArtwork"] as bool? ?? false,
+        podcastArtwork: json["podcastArtwork"] as bool? ?? false,
         ignoreArticles: json["ignoreArticles"] as bool? ?? false,
         articlesAtEnd: json["articlesAtEnd"] as bool? ?? false,
         musicLayout: MusicLayout.values.firstWhere(
@@ -378,6 +385,7 @@ class LibraryViewSettings {
       "splitAmpersands": splitAmpersands,
       "albumArtwork": albumArtwork,
       "bookArtwork": bookArtwork,
+      "podcastArtwork": podcastArtwork,
       "ignoreArticles": ignoreArticles,
       "articlesAtEnd": articlesAtEnd,
       "musicLayout": musicLayout.name,

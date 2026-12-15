@@ -401,7 +401,9 @@ class PodcastBody extends StatelessWidget {
                         ? host.viewSettings.bookLayout
                         : host.viewSettings.podcastLayout) ==
                     MusicLayout.tracks,
-                rowArtwork: books && host.view.settings.bookArtwork,
+                rowArtwork: books
+                    ? host.view.settings.bookArtwork
+                    : host.view.settings.podcastArtwork,
                 podcasts: titles,
                 counts: episodeCountsOf(
                   browsed.tracks,

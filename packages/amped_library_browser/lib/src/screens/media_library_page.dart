@@ -188,6 +188,22 @@ List<PreferenceGroup> mediaLibraryPreferences({
       title: l.audiobooksAndPodcasts,
       icon: Icons.headphones_outlined,
       items: [
+        PreferenceToggle(
+          id: "podcastArtwork",
+          label: l.mediaLibraryPrefsPodcastArtwork,
+          subtitle: l.mediaLibraryPrefsPodcastArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.podcastArtwork,
+          onChanged: (on) => change((s) => s.copyWith(podcastArtwork: on)),
+        ),
+        PreferenceToggle(
+          id: "bookArtwork",
+          label: l.mediaLibraryPrefsBookArtwork,
+          subtitle: l.mediaLibraryPrefsBookArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.bookArtwork,
+          onChanged: (on) => change((s) => s.copyWith(bookArtwork: on)),
+        ),
         PreferenceChoice<LibraryColumn>(
           id: "episodeSort",
           label: l.mediaLibraryPrefsSortPodcasts,
@@ -235,14 +251,6 @@ List<PreferenceGroup> mediaLibraryPreferences({
               up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
           iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(bookSortAscending: on)),
-        ),
-        PreferenceToggle(
-          id: "bookArtwork",
-          label: l.mediaLibraryPrefsBookArtwork,
-          subtitle: l.mediaLibraryPrefsBookArtworkHint,
-          icon: Icons.image_outlined,
-          value: current.bookArtwork,
-          onChanged: (on) => change((s) => s.copyWith(bookArtwork: on)),
         ),
         PreferenceToggle(
           id: "hideListened",

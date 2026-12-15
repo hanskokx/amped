@@ -5481,25 +5481,37 @@ abstract class AppLocalizations {
   /// Switch: show each track's album artwork before its row in the music lists of the Media Library.
   ///
   /// In en, this message translates to:
-  /// **'Show album artwork in lists'**
+  /// **'Show music artwork in lists'**
   String get mediaLibraryPrefsAlbumArtwork;
 
   /// Subtitle of the switch that shows album artwork in the Media Library's music lists.
   ///
   /// In en, this message translates to:
-  /// **'A small picture before each track'**
+  /// **'A small picture before each item'**
   String get mediaLibraryPrefsAlbumArtworkHint;
+
+  /// Switch: show the podcast's artwork before each episode's row in the podcast lists of the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Show podcast artwork in lists'**
+  String get mediaLibraryPrefsPodcastArtwork;
+
+  /// Subtitle of the switch that shows podcast artwork in the Media Library's podcast lists.
+  ///
+  /// In en, this message translates to:
+  /// **'A small picture before each item'**
+  String get mediaLibraryPrefsPodcastArtworkHint;
 
   /// Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library.
   ///
   /// In en, this message translates to:
-  /// **'Show book artwork in lists'**
+  /// **'Show audiobook artwork in lists'**
   String get mediaLibraryPrefsBookArtwork;
 
   /// Subtitle of the switch that shows book artwork in the Media Library's audiobook lists.
   ///
   /// In en, this message translates to:
-  /// **'A small picture before each part of a book'**
+  /// **'A small picture before each item'**
   String get mediaLibraryPrefsBookArtworkHint;
 
   /// Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed.

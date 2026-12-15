@@ -165,7 +165,11 @@ class TrackTableState extends State<TrackTable> {
             for (final column in widget.columns)
               if (!(menu?.hidden.contains(column) ?? false)) column,
           ];
-          final minWidth = episodesMinWidth(columns, widget.widths);
+          final minWidth =
+              episodesMinWidth(columns, widget.widths) +
+              (RowCovers.maybeOf(context) == null
+                  ? 0
+                  : TrackRowCover.widthOf(context));
           final viewport = constraints.maxWidth - SkinScrollbar.width;
           final scrolls = viewport < minWidth;
           final bar = scrolls ? SkinScrollbar.width : 0.0;
@@ -394,6 +398,9 @@ class EpisodeHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
           child: Row(
             children: [
+              // Room for the pictures the rows start with.
+              if (RowCovers.maybeOf(context) != null)
+                SizedBox(width: TrackRowCover.widthOf(context)),
               for (final own in columns)
                 _HeaderCell(
                   header: this,
@@ -866,15 +873,19 @@ class TrackItem extends StatelessWidget {
         onContextMenu: onContextMenu,
       );
     }
+    // A small picture first, where the settings ask for one.
+    final cover = RowCovers.maybeOf(context)?.call(track);
     final row = order != null
         ? Row(
             children: [
+              if (cover != null) TrackRowCover(child: cover),
               for (final column in order)
                 _TrackCell(row: this, column: column, color: color),
             ],
           )
         : Row(
             children: [
+              if (cover != null) TrackRowCover(child: cover),
               Expanded(
                 child: Text(
                   label(track),
@@ -967,6 +978,28 @@ class TrackItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The picture a row of the table starts with, scaled to fit the row.
+class TrackRowCover extends StatelessWidget {
+  const TrackRowCover({super.key, required this.child});
+
+  final Widget child;
+
+  /// How wide and tall the picture is: the row less its padding.
+  static double sizeOf(BuildContext context) => rowHeightOf(context) - 4;
+
+  /// How much room it takes in a row, with the gap after it.
+  static double widthOf(BuildContext context) => sizeOf(context) + 4;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 4),
+    child: SizedBox.square(
+      dimension: sizeOf(context),
+      child: FittedBox(fit: BoxFit.contain, child: child),
+    ),
+  );
 }
 
 /// A cell of a track's row: what the column shows of it.

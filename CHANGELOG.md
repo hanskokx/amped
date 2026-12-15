@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The Media Library shows the small picture before each row when "Show
+  music artwork in lists", "Show audiobook artwork in lists" or "Show podcast
+  artwork in lists" is on, as the phone does. It did not show any before.
+- [all] Podcasts have their own "Show podcast artwork in lists" option in
+  Preferences > Media Library, next to the one for audiobooks and the one for
+  music, and all three are listed before the sort options. Episodes and parts
+  no longer show a picture on a phone unless their option is on.
 - [all] Right-clicking a podcast, an audiobook or a TV show offers "View
   podcast information", "View audiobook information" or "View show
   information", and shows the whole podcast, book or show instead of one

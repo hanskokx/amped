@@ -208,7 +208,7 @@ class PodcastBrowser extends StatelessWidget {
       focus: focus,
       onFocus: onFocus,
       colors: colors,
-      child: episodesOnly || rowArtwork
+      child: rowArtwork
           ? RowCovers(
               cover: (track) => RowCover(
                 key: ValueKey("row-cover:${pictureOf(track)}"),

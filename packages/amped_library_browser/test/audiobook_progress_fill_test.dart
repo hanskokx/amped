@@ -131,6 +131,8 @@ void main() {
           settings: const LibraryViewSettings(
             podcastLayout: MusicLayout.tracks,
             bookLayout: MusicLayout.tracks,
+            podcastArtwork: true,
+            bookArtwork: true,
           ),
         );
         // No list of books or podcasts, no panels: the rows, with a picture.

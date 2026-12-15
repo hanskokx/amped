@@ -179,6 +179,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final on in [true, false]) {
+    testWidgets(
+      "on a desktop the track rows ${on ? "start with a" : "have no"} "
+      "a cover",
+      (tester) async {
+        await show(tester, layout: MusicLayout.tracks, artwork: on);
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          find.byKey(const ValueKey("row-cover:t0")),
+          on ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets("the Play and Enqueue buttons hand over the whole list", (
     tester,
   ) async {
