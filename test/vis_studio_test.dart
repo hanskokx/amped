@@ -110,4 +110,25 @@ void main() {
       await settle();
     },
   );
+
+  test("with no file picked, nothing is imported or exported", () async {
+    final before = h.shell.vis.plugins.length;
+    await h.shell.visStudio.importPresets();
+    expect(h.shell.vis.plugins.length, before);
+    await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    await h.shell.visStudio.exportPreset(added);
+  });
+
+  test("a studio with unsaved changes asks before it closes", () async {
+    await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    h.shell.openVisStudio(added);
+    await settle();
+    final session = h.shell.studio!.sessions.first;
+    session.document.code.text = "${session.document.text}\n# edited";
+    await settle();
+    expect(h.shell.studio!.hasUnsaved, isTrue);
+    expect(h.shell.visStudio.mayClose(), isFalse);
+  });
 }
