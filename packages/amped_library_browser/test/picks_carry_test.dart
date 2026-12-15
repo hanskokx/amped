@@ -2,11 +2,14 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+
+  final menus = <List<String>>[];
 
   const music = [
     TrackTags("/1", artist: "Ann", album: "One", title: "First"),
@@ -38,6 +41,7 @@ void main() {
     MusicLayout layout = MusicLayout.tracks,
   }) async {
     final played = <List<String>>[];
+    menus.clear();
     final library = MediaLibrary();
     await library.fill((add, _) async => add(tracks));
     tester.view.physicalSize = const Size(1100, 700);
@@ -68,7 +72,7 @@ void main() {
             onPlay: played.add,
             onEnqueue: (_) {},
             onAddMedia: () {},
-            onContextMenu: (_) {},
+            onContextMenu: menus.add,
           ),
         ),
       ),
@@ -165,5 +169,46 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("Ep two"), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  Future<void> rightClick(WidgetTester tester, Finder row) async {
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets("the context menu of a panel row is for the tracks of it", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      music,
+      (lib) => LibrarySource(id: "m", label: "Src", library: lib),
+      LibrarySourceKind.local,
+      layout: MusicLayout.split,
+    );
+    await rightClick(tester, find.text("Two").first);
+    expect(menus.last, ["/3"]);
+    await rightClick(tester, find.text("Bob").first);
+    expect(menus.last, ["/3"]);
+    // A row with others picked before it: the tracks of that one only.
+    await rightClick(tester, find.text("All (2 artists)").first);
+    expect(menus.last, ["/1", "/2", "/3"]);
+  });
+
+  testWidgets("a book's panels open the menu for its author and series", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      books,
+      (lib) =>
+          LibrarySource(id: "b", label: "Src", library: lib, audiobooks: true),
+      LibrarySourceKind.audiobooks,
+      layout: MusicLayout.split,
+    );
+    await rightClick(tester, find.text("Adams").first);
+    expect(menus.last, ["/b2"]);
+    await rightClick(tester, find.text("Guide").first);
+    expect(menus.last, ["/b2"]);
   });
 }
