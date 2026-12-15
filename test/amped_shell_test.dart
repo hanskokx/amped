@@ -1,7 +1,7 @@
 import "package:amped/src/common/amped_dialog.dart";
-import "package:amped_playlist/amped_playlist.dart";
-import "package:amped_library/amped_library.dart";
 import "package:amped/src/main_window/presets_window.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
