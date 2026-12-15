@@ -30,7 +30,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(275, 190),
         skinned: true,
         title: (text) => text.ampedPresetsTitle,
-        body: presetsDialog,
+        body: PresetsDialog.new,
       ),
     )
     ..register(
@@ -39,7 +39,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(275, 190),
         skinned: true,
         title: (text) => text.jumpToFileTitle,
-        body: searchPlaylistDialog,
+        body: SearchPlaylistDialog.new,
       ),
     )
     ..register(
@@ -48,7 +48,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(300, 320),
         skinned: true,
         title: (text) => text.artworkTitle,
-        body: artworkDialog,
+        body: ArtworkDialog.new,
       ),
     )
     ..register(

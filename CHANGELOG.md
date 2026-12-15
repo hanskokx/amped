@@ -16,197 +16,208 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
-- [mobile] New playlist is named in a row at the top of the list instead of in
-  a dialog: type over the usual name, press Done, or tap the cross to drop it.
-- [mobile] Renaming a playlist happens in its own row too, not in a dialog.
-- [mobile] Playlists can be rated: each row ends in five stars. Tap one to
-  choose it (tap the rating again to clear it) or drag across them. Rate
-  playlist is also in the long-press menu.
-- [ios] "Allow access to your music" sits under the empty Library message
-  instead of among the tabs. On Android, Add folder stays among the tabs.
-- [all] Each podcast has a switch for notifying about its new episodes.
-- [mobile] Saving a source that fails shows the reason in a message that can
-  be dismissed, and the Save button is no longer pushed away from the edge.
+- [all] A download that is running shows a ring with its progress beside the
+  item in the Media Library, and tapping it pauses the download or continues
+  it. Paused downloads are kept, and continue after a restart.
+- [all] A download that failed shows a warning icon. Tapping it says why and
+  asks whether to try again; saying no removes it from the downloads.
+- [mobile] The information sheet of a podcast or item looks like the app's other
+  sheets, in its theme, instead of the skin's colors.
+- [mobile] The menu of a podcast episode has icons for Download and View episode
+  information.
+
+## 0.5.0
+
+- [all] A Plex source that presents as a Home user shows their name on its card
+  in Media sources.
 - [all] A podcast feed with no saved login loads instead of asking to sign in
   again: feeds have no sign-in.
-- [all] The empty panes of the Media Library (no sources, nothing in a source,
-  nothing played) say so centered in the pane, in the panes' own text.
+- [all] A podcast's own cover shows next to its name in its source settings and
+  in the list of sources.
 - [all] A source that failed to load offers "Fix...", which opens its settings,
   instead of a Retry that changed nothing visible when the server was still
   unreachable.
-- [mobile] The menu of a source in the Media Library is drawn like the main
-  menu, and its heading shows the server's logo, name, kind, address, user and
-  the reason it failed.
-- [all] Skins show text in more scripts and black-and-white emoji, from bundled
-  Noto fonts, when neither the skin nor the system has the character.
+- [all] A source that is being contacted says "Connecting..." in the Media
+  Library instead of showing an empty list, and saving a source that had failed
+  (a new password or address) reads it again at once. Before, it stayed empty,
+  with no status, until the library was left and opened again. The status and
+  any error are centered in the whole pane, and a source that failed for any
+  reason but a refused login is tried again every 15 seconds.
+- [all] Artists whose names differ only by capitalization, such as The xx and
+  The XX, are now one artist in the Media Library, shown with the spelling that
+  has the most tracks.
 - [all] Classic skins show runic, CJK, Arabic, Hebrew, Thai and Indic text in
   the song ticker and other text, in the skin's own text colors, instead of
   blanks.
-- [mobile] The Playlists page of the Media Library keeps New, Save queue
-  and Import as labeled buttons under the list of playlists. Enqueue and
-  Play moved to the tracks of the picked playlist, in one row with Add
-  tracks and Remove, under a line of their own for the track count, so
-  picking a playlist no longer sends you back to the list to play it.
-- [mobile] The buttons under the Media Library's lists (Select, Enqueue All,
-  Play All, and a playlist's Add tracks and Remove) are outlined with an icon
-  and a name, as the playlist actions are, and sit to the left on one line
-  that scrolls sideways when they do not fit, instead of being squeezed.
-- [desktop] The star ratings in the Media Library's track list shrink to fit
-  their column instead of being cut off at the right at a large text size.
-- [all] A source that is being contacted says "Connecting..." in the Media
-  Library instead of showing an empty list, and saving a source that had
-  failed (a new password or address) reads it again at once. Before, it
-  stayed empty, with no status, until the library was left and opened again.
-  The status and any error are centered in the whole pane, and a source that
-  failed for any reason but a refused login is tried again every 15 seconds.
-- [mobile] The Media Library fits a small window: the artists and albums
-  panes stay side by side over the tracks, each a few rows tall, and in a short window the status and its buttons share one
-  line. With Show album artwork in lists on, the artists pane shows an image
-  before each artist and the albums pane a cover before each album.
-- [mobile] A saved playlist's tracks show the title with the artist under it,
-  and have Add (the player's playlist) and Remove (the selected tracks)
-  buttons in place of Enqueue All and Play All, which are on the list of
-  playlists. Save is called Save queue, and says why when there is nothing to
-  save. A rating shows above the length of a track. Add tracks opens a picker
-  of the library's tracks (with search and sources) to tick and add, or the
-  player's queue.
-- [all] Songs and podcast episodes from remote sources can be downloaded for
-  offline listening, one at a time or several at once, from the Media Library
-  menu (right-click or long press). Downloaded items show a mark and play from
-  the saved copy. Preferences > Media Library > Downloads lists them with the
-  space they use and deletes them.
-- [all] The Downloads screen shows the space the downloads use next to the
-  space left, with a bar. Songs and episodes are listed apart, with cover art
-  and, for episodes, how much was listened to (green once finished); a long
-  list is grouped by podcast or album. Swipe an item away to delete it, or
-  long-press to pick several (all, or only the listened ones) and delete the
-  selection. On a phone, Preferences links to it with one row instead of two.
-- [all] The Download entry of the Media Library menu says how many items it
-  downloads and, when the source knows their sizes, how much space they take.
-  The downloaded mark in a phone's rows sits above the length.
-- [all] A podcast's own cover shows next to its name in its source settings and
-  in the list of sources.
-- [all] Podcasts can download new episodes automatically and keep only the
-  newest ones you choose. The setting is in the podcast's source settings,
-  including when you add the podcast. There you can also delete a podcast's
-  downloaded episodes, with how many there are and the space they use, and
-  removing a podcast says what goes with it. It no longer talks about a saved
-  sign-in, which podcasts don't have.
-- [all] Podcasts added by RSS or iTunes can delete an episode's download once
-  it counts as listened to, once it has stopped playing: every deleted download
-  waits in a queue if its file is playing, and the queue also runs at the next
-  start. It is off unless you turn it on in the podcast's
-  source settings. The source settings fade at the top and bottom instead of
-  cutting off against the header.
-- [all] A Plex source that presents as a Home user shows their name on its
-  card in Media sources.
-- [all] You can change the Plex Home user of a saved source from its edit
-  screen, without removing the source and adding it again.
-- [all] With more than one source, the Media Library has an "All" source for
-  music, podcasts and audiobooks that lists items several sources have once.
-- [mobile] Playing or adding an item that more than one source has asks which
-  source to use. A sheet lists each copy with its source's logo, its bitrate,
-  sample rate and channels, and marks the best quality; it can keep your choice
-  for the rest of that action.
-- [all] File Info shows where an item comes from: a local file, a media source
-  such as Plex, an RSS feed or an internet stream.
-- [all] Long-pressing or right-clicking podcast episodes, tracks of a media
-  source and playlist items offers *View episode information* or *View item
-  information*, which lists their details and source.
-- [mobile] *Show feature guide* moved from About to the main menu, above *About
-  Amped*.
-- [all] The item information screen is a card with the title, artist, album
-  and length up top, and the source, server and address below, each with a copy
-  button. Several items are pages to swipe through.
-- [mobile] In the Media Library, the *All* button becomes *None* once every
-  track listed is selected, and clears the selection.
+- [all] Each podcast has a switch for notifying about its new episodes.
 - [all] Email addresses in podcast descriptions are links that open your mail
   app.
-- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
-  cursor as their icon in Finder.
-||||||| parent of 490f60d (Pick the sort direction with a segmented control)
-- [all] The Media Library's sort preferences pick ascending or descending with
-  a segmented control, in place of an "Ascending" checkbox.
-- [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files
-  and Xcursor files.
-- [all] The skin browser loads more skins as you scroll again, and stops the
-  spinner at the end of the results or on an error.
+- [all] File Info shows where an item comes from: a local file, a media source
+  such as Plex, an RSS feed or an internet stream.
 - [all] Generate playlist is in the Media Library menu of tracks, albums and
   artists, on a long press, right click and with several selected. The result
   can be played, enqueued or saved as a playlist, and generated playlists now
   count featured artists, nearby years and your play history. On Plex, similar
   playlists use the server's own sonic similarity when it has analyzed the
   music.
-- [mobile] The Media Library's menus have icons, and its Playlists tab
-  works like the music: the playlists and the tracks of the one picked are two
-  tabs, or side by side where there is room. Playlist tracks show their album
-  cover and the logo of the server they are from.
-- [all] Artists whose names differ only by capitalization, such as The xx and
-  The XX, are now one artist in the Media Library, shown with the spelling that
-  has the most tracks.
+- [all] In the Media Library, panes that sit side by side (artists and albums,
+  authors and series) are stacked on a narrow screen.
+- [all] Long-pressing or right-clicking podcast episodes, tracks of a media
+  source and playlist items offers *View episode information* or *View item
+  information*, which lists their details and source.
 - [all] New Media Library preference **Ignore leading articles when sorting**
   (off by default): "The", "A" and "An" are skipped when sorting artists, albums
   and titles, so The xx sorts under X. With **Show articles at the end** on,
   artist, album and title names are listed as "XX, The" in the panels, track
   lists and covers.
-- [mobile] The Media Library's status text has a line of its own above the
-  buttons, which no longer crowd it out on a narrow screen.
-- [all] In the Media Library, panes that sit side by side (artists and albums,
-  authors and series) are stacked on a narrow screen.
-- [mobile] **All**, while selecting on the page of artists or albums, selects
-  every artist or album.
-- [mobile] With several tracks selected, the Details sheet pages through them,
-  one after another, and the selection bar counts the artists or albums
-  picked on their pages, not only tracks.
-- [mobile] The Media Library's artist and album panes leave out their last
-  count (tracks) on a touch screen, which stopped the text from overflowing.
-- [mobile] Long-pressing an album shows its cover, title and artist at the top of
-  the menu; the menus of the Media Library have icons.
-- [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.
-- [mobile] The Media Library's lists can show album and audiobook artwork before
-  each row; turn it on in the Media Library preferences.
-- [mobile] The most played lists show the artwork, with the track and artist on
-  separate lines.
-- [macos] Remote media sources no longer forget saved logins after you quit and
-  reopen the app.
+- [all] Podcasts added by RSS or iTunes can delete an episode's download once it
+  counts as listened to, once it has stopped playing: every deleted download
+  waits in a queue if its file is playing, and the queue also runs at the next
+  start. It is off unless you turn it on in the podcast's source settings. The
+  source settings fade at the top and bottom instead of cutting off against the
+  header.
+- [all] Podcasts can download new episodes automatically and keep only the
+  newest ones you choose. The setting is in the podcast's source settings,
+  including when you add the podcast. There you can also delete a podcast's
+  downloaded episodes, with how many there are and the space they use, and
+  removing a podcast says what goes with it. It no longer talks about a saved
+  sign-in, which podcasts don't have.
+- [all] Skins show text in more scripts and black-and-white emoji, from bundled
+  Noto fonts, when neither the skin nor the system has the character.
+- [all] Songs and podcast episodes from remote sources can be downloaded for
+  offline listening, one at a time or several at once, from the Media Library
+  menu (right-click or long press). Downloaded items show a mark and play from
+  the saved copy. Preferences > Media Library > Downloads lists them with the
+  space they use and deletes them.
+- [all] The Download entry of the Media Library menu says how many items it
+  downloads and, when the source knows their sizes, how much space they take.
+  The downloaded mark in a phone's rows sits above the length.
+- [all] The Downloads screen shows the space the downloads use next to the space
+  left, with a bar. Songs and episodes are listed apart, with cover art and, for
+  episodes, how much was listened to (green once finished); a long list is
+  grouped by podcast or album. Swipe an item away to delete it, or long-press to
+  pick several (all, or only the listened ones) and delete the selection. On a
+  phone, Preferences links to it with one row instead of two.
+- [all] The empty panes of the Media Library (no sources, nothing in a source,
+  nothing played) say so centered in the pane, in the panes' own text.
+- [all] The item information screen is a card with the title, artist, album and
+  length up top, and the source, server and address below, each with a copy
+  button. Several items are pages to swipe through.
 - [all] The Media Library can split featured collaborators in artist tags into
   their own artist entries.
+- [all] The Media Library's sort preferences pick ascending or descending with a
+  segmented control, in place of an "Ascending" checkbox.
+- [all] The skin browser loads more skins as you scroll again, and stops the
+  spinner at the end of the results or on an error.
+- [all] With more than one source, the Media Library has an "All" source for
+  music, podcasts and audiobooks that lists items several sources have once.
+- [all] You can change the Plex Home user of a saved source from its edit
+  screen, without removing the source and adding it again.
 - [android] File Info can save tags and artwork in shared storage. The first
   save asks you to choose the folder containing the audio file.
-- [ios] File Info is read-only: tags and embedded artwork can be viewed but not
-  changed.
 - [desktop] Improves the preferences screen by adding clearer grouping. Every
   page now has the same header and the same layout as System Tray: options in
   one card, each with a short explanation, and dependent options set in.
+- [desktop] Preferences pages are no wider than a readable column in a big
+  window.
+- [desktop] The **Skins** preferences page now shows the skin that is on, with a
+  preview, its author, version and comments, and, for a modern skin, its options
+  and color themes. Pick another skin under Installed.
 - [desktop] The Playback preferences page is now **Audio**. It groups resuming
   podcasts and audiobooks (**Audiobooks and Podcasts**) with crossfade and the
   time display (**Playback**). Podcast and audiobook sorting stays in Media
   Library.
-- [desktop] Videos have their own **Resume videos automatically** setting, on
-  by default. Before, videos followed the podcast and audiobook setting, so if
-  you had turned that off, videos will now continue where you left off without
+- [desktop] The star ratings in the Media Library's track list shrink to fit
+  their column instead of being cut off at the right at a large text size.
+- [desktop] Videos have their own **Resume videos automatically** setting, on by
+  default. Before, videos followed the podcast and audiobook setting, so if you
+  had turned that off, videos will now continue where you left off without
   asking until you turn the new setting off.
-- [desktop] The **Skins** preferences page now shows the skin that is on, with a
-  preview, its author, version and comments, and, for a modern skin, its
-  options and color themes. Pick another skin under Installed.
-- [desktop] Preferences pages are no wider than a readable column in a big
-  window.
-- [mobile] Preferences is one scrolling list of **Audio**, **Media Sources**
-  and **Media Library**. A header at the top names the section you are in and
-  hands over to the next as you scroll; tapping it lists the other sections to
-  jump to. The longer groups (Music, Audiobooks and Podcasts) fold up, and
-  content stays inside the safe area on folding phones.
-- [mobile] On a wide screen, such as an unfolded foldable, Preferences shows the
-  same sidebar as the desktop. Media Sources then holds the sources
-  themselves, and **Add source** picks the kind in a sheet. Folding the device
-  swaps that sheet for the add-source page, and unfolding swaps it back.
+- [ios] "Allow access to your music" sits under the empty Library message
+  instead of among the tabs. On Android, Add folder stays among the tabs.
+- [ios] File Info is read-only: tags and embedded artwork can be viewed but not
+  changed.
+- [macos] Mouse cursor files (`.cur`, `.ani` and Xcursor) show a picture of the
+  cursor as their icon in Finder.
+- [macos] Quick Look previews mouse cursors: Windows `.cur` and `.ani` files and
+  Xcursor files.
+- [macos] Remote media sources no longer forget saved logins after you quit and
+  reopen the app.
+- [mobile] **All**, while selecting on the page of artists or albums, selects
+  every artist or album.
+- [mobile] *Show feature guide* moved from About to the main menu, above *About
+  Amped*.
+- [mobile] A saved playlist's tracks show the title with the artist under it,
+  and have Add (the player's playlist) and Remove (the selected tracks) buttons
+  in place of Enqueue All and Play All, which are on the list of playlists. Save
+  is called Save queue, and says why when there is nothing to save. A rating
+  shows above the length of a track. Add tracks opens a picker of the library's
+  tracks (with search and sources) to tick and add, or the player's queue.
+- [mobile] In the Media Library, the *All* button becomes *None* once every
+  track listed is selected, and clears the selection.
+- [mobile] Long-pressing an album shows its cover, title and artist at the top
+  of the menu; the menus of the Media Library have icons.
 - [mobile] Media Sources lists local and remote sources under their own
   headings, with **Add source** as a button floating at the bottom. The kinds to
   add are grouped the same way. Removing a folder asks first, and **Manage
   sources** opens straight on adding when there are no sources yet.
+- [mobile] New playlist is named in a row at the top of the list instead of in a
+  dialog: type over the usual name, press Done, or tap the cross to drop it.
+- [mobile] On a wide screen, such as an unfolded foldable, Preferences shows the
+  same sidebar as the desktop. Media Sources then holds the sources themselves,
+  and **Add source** picks the kind in a sheet. Folding the device swaps that
+  sheet for the add-source page, and unfolding swaps it back.
+- [mobile] Playing or adding an item that more than one source has asks which
+  source to use. A sheet lists each copy with its source's logo, its bitrate,
+  sample rate and channels, and marks the best quality; it can keep your choice
+  for the rest of that action.
+- [mobile] Playlists can be rated: each row ends in five stars. Tap one to
+  choose it (tap the rating again to clear it) or drag across them. Rate
+  playlist is also in the long-press menu.
+- [mobile] Preferences is one scrolling list of **Audio**, **Media Sources** and
+  **Media Library**. A header at the top names the section you are in and hands
+  over to the next as you scroll; tapping it lists the other sections to jump
+  to. The longer groups (Music, Audiobooks and Podcasts) fold up, and content
+  stays inside the safe area on folding phones.
+- [mobile] Removing an RSS feed no longer says its saved sign-in is forgotten.
+- [mobile] Renaming a playlist happens in its own row too, not in a dialog.
+- [mobile] Saving a source that fails shows the reason in a message that can be
+  dismissed, and the Save button is no longer pushed away from the edge.
+- [mobile] The buttons under the Media Library's lists (Select, Enqueue All,
+  Play All, and a playlist's Add tracks and Remove) are outlined with an icon
+  and a name, as the playlist actions are, and sit to the left on one line that
+  scrolls sideways when they do not fit, instead of being squeezed.
+- [mobile] The Media Library fits a small window: the artists and albums panes
+  stay side by side over the tracks, each a few rows tall, and in a short window
+  the status and its buttons share one line. With Show album artwork in lists
+  on, the artists pane shows an image before each artist and the albums pane a
+  cover before each album.
 - [mobile] The Media Library preferences explain Parse collaborators and Split
   on &, and the sort option that follows the Media Library's own order is now
   worded that way.
+- [mobile] The Media Library's artist and album panes leave out their last count
+  (tracks) on a touch screen, which stopped the text from overflowing.
+- [mobile] The Media Library's lists can show album and audiobook artwork before
+  each row; turn it on in the Media Library preferences.
+- [mobile] The Media Library's menus have icons, and its Playlists tab works
+  like the music: the playlists and the tracks of the one picked are two tabs,
+  or side by side where there is room. Playlist tracks show their album cover
+  and the logo of the server they are from.
+- [mobile] The Media Library's status text has a line of its own above the
+  buttons, which no longer crowd it out on a narrow screen.
+- [mobile] The menu of a source in the Media Library is drawn like the main
+  menu, and its heading shows the server's logo, name, kind, address, user and
+  the reason it failed.
+- [mobile] The most played lists show the artwork, with the track and artist on
+  separate lines.
+- [mobile] The Playlists page of the Media Library keeps New, Save queue and
+  Import as labeled buttons under the list of playlists. Enqueue and Play moved
+  to the tracks of the picked playlist, in one row with Add tracks and Remove,
+  under a line of their own for the track count, so picking a playlist no longer
+  sends you back to the list to play it.
+- [mobile] With several tracks selected, the Details sheet pages through them,
+  one after another, and the selection bar counts the artists or albums picked
+  on their pages, not only tracks.
 
 ## 0.4.1
 

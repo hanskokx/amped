@@ -308,8 +308,11 @@ class _Card extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _time(card.hasTracks ? _clock(card.elapsedSec) : ""),
-              _time(known ? _clock(duration) : ""),
+              _Time(
+                muted: muted,
+                card.hasTracks ? _clock(card.elapsedSec) : "",
+              ),
+              _Time(muted: muted, known ? _clock(duration) : ""),
             ],
           ),
         ],
@@ -361,8 +364,16 @@ class _Card extends StatelessWidget {
       ],
     );
   }
+}
 
-  Widget _time(String value) => Text(
+class _Time extends StatelessWidget {
+  const _Time(this.value, {required this.muted});
+
+  final String value;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) => Text(
     value,
     style: TextStyle(
       color: muted,

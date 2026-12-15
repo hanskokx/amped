@@ -148,7 +148,13 @@ class LibraryContent extends StatelessWidget {
         ]),
         builder: (context, _) => OfflineCopies(
           notifier: shell.downloads,
-          isDownloaded: shell.sources.isDownloaded,
+          stateOf: offlineStateOf(shell.sources),
+          onToggle: (location) =>
+              unawaited(shell.sources.toggleDownload(location)),
+          onRetry: (location) =>
+              unawaited(shell.sources.retryDownload(location)),
+          onRemove: (location) =>
+              unawaited(shell.sources.removeDownload(location)),
           child: OfflineFolders(
             notifier: shell.watchFolders,
             child: TrackDragOutScope(

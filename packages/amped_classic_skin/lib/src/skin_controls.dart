@@ -326,7 +326,7 @@ class SkinDragTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final target = _target(context);
+    final target = _DragTargetBody(this);
     if (!ClassicHandheld.of(context)) return target;
     // The finger is the control's alone: dragging a slider must not scroll
     // the windows too.
@@ -341,8 +341,16 @@ class SkinDragTarget extends StatelessWidget {
       child: target,
     );
   }
+}
 
-  Widget _target(BuildContext context) {
+class _DragTargetBody extends StatelessWidget {
+  const _DragTargetBody(this.owner);
+
+  final SkinDragTarget owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final SkinDragTarget(:cursor, :onStart, :onUpdate, :onEnd, :child) = owner;
     return MouseRegion(
       cursor: cursor,
       child: Listener(

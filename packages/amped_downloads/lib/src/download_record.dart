@@ -8,6 +8,9 @@ enum DownloadStatus {
   /// Being fetched.
   downloading,
 
+  /// Stopped by the user, with what was fetched kept to continue from.
+  paused,
+
   /// Saved on disk; playable offline.
   done,
 

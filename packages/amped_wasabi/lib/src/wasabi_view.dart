@@ -5080,55 +5080,6 @@ class _WasabiGridButtonState extends State<WasabiGridButton> {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, height: 1, color: color),
     );
-    Widget pieces(BoxConstraints box) {
-      final width = box.maxWidth;
-      final height = widget.height;
-      final children = <Widget>[];
-      void put(WasabiBitmap? b, double x, double y, double w, double h) {
-        if (b == null || w <= 0 || h <= 0) return;
-        children.add(
-          Positioned(
-            left: x,
-            top: y,
-            width: w,
-            height: h,
-            child: _BitmapPaint(bitmap: b),
-          ),
-        );
-      }
-
-      if (three) {
-        final left = _piece(state, "left");
-        final right = _piece(state, "right");
-        final lw = left?.width ?? 0.0;
-        final rw = right?.width ?? 0.0;
-        put(left, 0, 0, lw, height);
-        put(_piece(state, "middle"), lw, 0, width - lw - rw, height);
-        put(right, width - rw, 0, rw, height);
-      } else {
-        final tl = _piece(state, "top.left");
-        final tr = _piece(state, "top.right");
-        final bl = _piece(state, "bottom.left");
-        final br = _piece(state, "bottom.right");
-        final l = tl?.width ?? 0.0;
-        final r = tr?.width ?? 0.0;
-        final t = tl?.height ?? 0.0;
-        final b = bl?.height ?? 0.0;
-        final mw = width - l - r;
-        final mh = height - t - b;
-        put(tl, 0, 0, l, t);
-        put(_piece(state, "top"), l, 0, mw, t);
-        put(tr, width - r, 0, r, t);
-        put(_piece(state, "left"), 0, t, l, mh);
-        put(_piece(state, "center"), l, t, mw, mh);
-        put(_piece(state, "right"), width - r, t, r, mh);
-        put(bl, 0, height - b, l, b);
-        put(_piece(state, "bottom"), l, height - b, mw, b);
-        put(br, width - r, height - b, r, b);
-      }
-      return Stack(fit: StackFit.expand, children: children);
-    }
-
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() {
@@ -5147,7 +5098,68 @@ class _WasabiGridButtonState extends State<WasabiGridButton> {
             alignment: Alignment.center,
             children: [
               Positioned.fill(
-                child: LayoutBuilder(builder: (context, box) => pieces(box)),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final width = box.maxWidth;
+                    final height = widget.height;
+                    final children = <Widget>[];
+                    void put(
+                      WasabiBitmap? b,
+                      double x,
+                      double y,
+                      double w,
+                      double h,
+                    ) {
+                      if (b == null || w <= 0 || h <= 0) return;
+                      children.add(
+                        Positioned(
+                          left: x,
+                          top: y,
+                          width: w,
+                          height: h,
+                          child: _BitmapPaint(bitmap: b),
+                        ),
+                      );
+                    }
+
+                    if (three) {
+                      final left = _piece(state, "left");
+                      final right = _piece(state, "right");
+                      final lw = left?.width ?? 0.0;
+                      final rw = right?.width ?? 0.0;
+                      put(left, 0, 0, lw, height);
+                      put(
+                        _piece(state, "middle"),
+                        lw,
+                        0,
+                        width - lw - rw,
+                        height,
+                      );
+                      put(right, width - rw, 0, rw, height);
+                    } else {
+                      final tl = _piece(state, "top.left");
+                      final tr = _piece(state, "top.right");
+                      final bl = _piece(state, "bottom.left");
+                      final br = _piece(state, "bottom.right");
+                      final l = tl?.width ?? 0.0;
+                      final r = tr?.width ?? 0.0;
+                      final t = tl?.height ?? 0.0;
+                      final b = bl?.height ?? 0.0;
+                      final mw = width - l - r;
+                      final mh = height - t - b;
+                      put(tl, 0, 0, l, t);
+                      put(_piece(state, "top"), l, 0, mw, t);
+                      put(tr, width - r, 0, r, t);
+                      put(_piece(state, "left"), 0, t, l, mh);
+                      put(_piece(state, "center"), l, t, mw, mh);
+                      put(_piece(state, "right"), width - r, t, r, mh);
+                      put(bl, 0, height - b, l, b);
+                      put(_piece(state, "bottom"), l, height - b, mw, b);
+                      put(br, width - r, height - b, r, b);
+                    }
+                    return Stack(fit: StackFit.expand, children: children);
+                  },
+                ),
               ),
               SizedBox(
                 height: widget.height,
@@ -5534,11 +5546,71 @@ class _TabSheetViewState extends State<_TabSheetView> {
     height: 1,
   );
 
-  Widget _header(List<WasabiObject> pages, int selected) {
-    if (_dropdown) {
+  @override
+  Widget build(BuildContext context) {
+    _WasabiScope.of(context);
+    final pages = widget.object.children;
+    if (pages.isEmpty) return const SizedBox.shrink();
+    final selected = _selected.clamp(0, pages.length - 1);
+    final size = widget.size;
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          top: _strip,
+          width: size.width,
+          height: (size.height - _strip).clamp(0, double.infinity),
+          child: _ObjectView(
+            object: pages[selected],
+            size: Size(size.width, (size.height - _strip).clamp(0, 99999)),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          width: size.width,
+          height: _strip,
+          child: _PageTabs(
+            pages: pages,
+            selected: selected,
+            dropdown: _dropdown,
+            strip: _strip,
+            label: _label,
+            onOpenList: _openList,
+            onSelect: _select,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The row of tabs of a page group, or the box that opens the list of them.
+class _PageTabs extends StatelessWidget {
+  const _PageTabs({
+    required this.pages,
+    required this.selected,
+    required this.dropdown,
+    required this.strip,
+    required this.label,
+    required this.onOpenList,
+    required this.onSelect,
+  });
+
+  final List<WasabiObject> pages;
+  final int selected;
+  final bool dropdown;
+  final double strip;
+  final TextStyle label;
+  final VoidCallback onOpenList;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    if (dropdown) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _openList,
+        onTap: onOpenList,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0x33FFFFFF),
@@ -5553,13 +5625,13 @@ class _TabSheetViewState extends State<_TabSheetView> {
                     pages[selected]["name"] ?? "",
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _label,
+                    style: label,
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: Text("\u25BE", style: _label),
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text("\u25BE", style: label),
               ),
             ],
           ),
@@ -5574,9 +5646,9 @@ class _TabSheetViewState extends State<_TabSheetView> {
         for (var i = 0; i < pages.length; i++)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _select(i),
+            onTap: () => onSelect(i),
             child: Container(
-              height: i == selected ? _strip : _strip - 4,
+              height: i == selected ? strip : strip - 4,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -5605,40 +5677,10 @@ class _TabSheetViewState extends State<_TabSheetView> {
               child: Text(
                 pages[i]["name"] ?? "",
                 maxLines: 1,
-                style: _label,
+                style: label,
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _WasabiScope.of(context);
-    final pages = widget.object.children;
-    if (pages.isEmpty) return const SizedBox.shrink();
-    final selected = _selected.clamp(0, pages.length - 1);
-    final size = widget.size;
-    return Stack(
-      children: [
-        Positioned(
-          left: 0,
-          top: _strip,
-          width: size.width,
-          height: (size.height - _strip).clamp(0, double.infinity),
-          child: _ObjectView(
-            object: pages[selected],
-            size: Size(size.width, (size.height - _strip).clamp(0, 99999)),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          top: 0,
-          width: size.width,
-          height: _strip,
-          child: _header(pages, selected),
-        ),
       ],
     );
   }

@@ -27,6 +27,12 @@ abstract interface class DownloadService implements Listenable {
   /// Stops and forgets a download that isn't finished.
   Future<void> cancel(String location);
 
+  /// Stops a download that is queued or running, keeping what was fetched.
+  Future<void> pause(String location);
+
+  /// Continues a paused download from where it stopped.
+  Future<void> resume(String location);
+
   /// Tries a failed download again.
   Future<void> retry(String location);
 

@@ -89,7 +89,8 @@ class OnAir extends StatelessComponent {
       height: 42.px,
       backgroundColor: Color.currentColor,
       raw: {
-        "mask": 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'black\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'12\' cy=\'9\' r=\'2\' fill=\'black\'/%3E%3Cpath d=\'M8.5 12.5a5 5 0 0 1 0-7M15.5 5.5a5 5 0 0 1 0 7M5.7 15.3a9 9 0 0 1 0-12.6M18.3 2.7a9 9 0 0 1 0 12.6M12 11l-4 11M12 11l4 11M9.5 18h5\'/%3E%3C/svg%3E") center / contain no-repeat',
+        "mask":
+            'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'black\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'12\' cy=\'9\' r=\'2\' fill=\'black\'/%3E%3Cpath d=\'M8.5 12.5a5 5 0 0 1 0-7M15.5 5.5a5 5 0 0 1 0 7M5.7 15.3a9 9 0 0 1 0-12.6M18.3 2.7a9 9 0 0 1 0 12.6M12 11l-4 11M12 11l4 11M9.5 18h5\'/%3E%3C/svg%3E") center / contain no-repeat',
       },
     ),
   ];

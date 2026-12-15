@@ -265,686 +265,147 @@ class _SourceFormState extends State<SourceForm> {
     );
   }
 
-  static InputDecoration _decoration(
-    String label, {
-    String? hint,
-    String? helper,
-    Widget? suffix,
-    IconData? icon,
-  }) => InputDecoration(
-    labelText: label,
-    prefixIcon: icon == null ? null : Icon(icon),
-    hintText: hint,
-    helperText: helper,
-    suffixIcon: suffix,
-    border: const OutlineInputBorder(),
-    isDense: true,
-  );
-
-  static const _gap = SizedBox(height: 12);
-
   @override
-  Widget build(BuildContext context) =>
-      BlocListener<RemoteSourceFormBloc, RemoteSourceFormState>(
-        bloc: _bloc,
-        listenWhen: (previous, current) =>
-            previous.plexSignIns != current.plexSignIns ||
-            previous.saved != current.saved ||
-            previous.error != current.error,
-        listener: (context, state) {
-          if (state.saved) {
-            ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-            widget.onDone();
-          } else if (state.error case final error?) {
-            _showError(context, error);
-          } else if (state.plexSignIn case final result?) {
-            setState(() => _applyPlexSignIn(result));
-          }
-        },
-        child: BlocBuilder<RemoteSourceFormBloc, RemoteSourceFormState>(
-          bloc: _bloc,
-          builder: (context, _) => _buildForm(context),
-        ),
-      );
-
-  Widget _buildForm(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final editing = widget.editing;
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (!_busy) widget.onDone();
-        },
-      },
-      child: Column(
-        children: [
-          ContentWidth(
-            maxWidth: _width,
-            child: PreferencesSubpageHeader(
-              title: editing == null
-                  ? localizations.libraryAddSourceTitle(
-                      widget.type.title(localizations),
-                    )
-                  : localizations.libraryEditSourceTitle(editing.name),
-              leading: SourceCover(
-                type: widget.type,
-                cover: editing == null
-                    ? null
-                    : () => widget.sources.sourceCover(editing.id),
+  Widget build(
+    BuildContext context,
+  ) => BlocListener<RemoteSourceFormBloc, RemoteSourceFormState>(
+    bloc: _bloc,
+    listenWhen: (previous, current) =>
+        previous.plexSignIns != current.plexSignIns ||
+        previous.saved != current.saved ||
+        previous.error != current.error,
+    listener: (context, state) {
+      if (state.saved) {
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        widget.onDone();
+      } else if (state.error case final error?) {
+        _showError(context, error);
+      } else if (state.plexSignIn case final result?) {
+        setState(() => _applyPlexSignIn(result));
+      }
+    },
+    child: BlocBuilder<RemoteSourceFormBloc, RemoteSourceFormState>(
+      bloc: _bloc,
+      builder: (context, _) {
+        final localizations = AppLocalizations.of(context);
+        final editing = widget.editing;
+        return CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () {
+              if (!_busy) widget.onDone();
+            },
+          },
+          child: Column(
+            children: [
+              ContentWidth(
+                maxWidth: _width,
+                child: PreferencesSubpageHeader(
+                  title: editing == null
+                      ? localizations.libraryAddSourceTitle(
+                          widget.type.title(localizations),
+                        )
+                      : localizations.libraryEditSourceTitle(editing.name),
+                  leading: SourceCover(
+                    type: widget.type,
+                    cover: editing == null
+                        ? null
+                        : () => widget.sources.sourceCover(editing.id),
+                  ),
+                  showBack: widget.showBack,
+                  onBack: _busy ? null : widget.onBack ?? widget.onDone,
+                ),
               ),
-              showBack: widget.showBack,
-              onBack: _busy ? null : widget.onBack ?? widget.onDone,
-            ),
-          ),
-          Expanded(
-            child: _faded(
-              context,
-              SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: ContentWidth(
-                  maxWidth: _width,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_soundCloud) ..._soundCloudIntro(context),
-                      if (_plex) ..._plexSignInSection(context),
-                      if (_podcast && editing == null)
-                        ..._podcastSearch(context),
-                      ..._fields(context),
-                      _gap,
-                      _options(context),
-                    ],
+              Expanded(
+                child: _FadedEdges(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: ContentWidth(
+                      maxWidth: _width,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_soundCloud) const _SoundCloudIntro(),
+                          if (_plex)
+                            _PlexSignIn(
+                              signingIn: _signingIn,
+                              busy: _busy,
+                              signedIn: _plexSignedIn,
+                              users: _plexUsers,
+                              user: _plexUser,
+                              pin: _plexPin,
+                              onSignIn: _signInWithPlex,
+                              onUser: (user) => setState(() {
+                                _plexUser = user;
+                                _plexPin.clear();
+                              }),
+                            ),
+                          if (_podcast && editing == null)
+                            _PodcastSearch(
+                              term: _term,
+                              searching: _searching,
+                              results: _results,
+                              onSearch: _search,
+                              onPick: (result) => setState(() {
+                                _server.text = result.feed;
+                                _name.text = result.name;
+                                _bloc.add(
+                                  const RemoteSourceFormPodcastResultsCleared(),
+                                );
+                              }),
+                            ),
+                          _SourceFields(
+                            type: widget.type,
+                            editing: editing != null,
+                            name: _name,
+                            server: _server,
+                            user: _user,
+                            password: _password,
+                            busy: _busy,
+                            browserSignIn: _browserSignIn,
+                            showPassword: _showPassword,
+                            onBrowserSignIn: (value) =>
+                                setState(() => _browserSignIn = value),
+                            onShowPassword: () => setState(
+                              () => _showPassword = !_showPassword,
+                            ),
+                            onSubmit: () => unawaited(_save()),
+                          ),
+                          _gap,
+                          _SourceOptions(
+                            settings: _settings,
+                            type: widget.type,
+                            sources: widget.sources,
+                            editingId: editing?.id,
+                            onChanged: (settings) =>
+                                setState(() => _settings = settings),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          const Divider(height: 1),
-          ContentWidth(maxWidth: _width, child: _footer(context)),
-        ],
-      ),
-    );
-  }
-
-  /// What is downloaded for the podcast [id], with a way to delete it.
-  Widget _downloadedEpisodes(BuildContext context, String id) {
-    final localizations = AppLocalizations.of(context);
-    final service = widget.sources.downloads;
-    if (service == null) return const SizedBox.shrink();
-    return ListenableBuilder(
-      listenable: service,
-      builder: (context, _) {
-        final used = widget.sources.downloadsOf(id);
-        if (used.count == 0) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizations.sourceDownloadsUsage(
-                  used.count,
-                  formatBytes(used.bytes),
+              const Divider(height: 1),
+              ContentWidth(
+                maxWidth: _width,
+                child: _SourceFooter(
+                  editing: editing,
+                  busy: _busy,
+                  type: widget.type,
+                  browserSignIn: _browserSignIn,
+                  listenable: Listenable.merge([_server, _user, _password]),
+                  complete: () => _complete,
+                  onDone: widget.onDone,
+                  onRemove: _remove,
+                  onSave: () => unawaited(_save()),
                 ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.delete_outline),
-                label: Text(localizations.sourceDeleteDownloads),
-                onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      content: Text(
-                        localizations.sourceDeleteDownloadsConfirm(
-                          used.count,
-                          formatBytes(used.bytes),
-                        ),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: Text(localizations.cancel),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: Text(localizations.sourceDeleteDownloads),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed ?? false) {
-                    await widget.sources.removeSourceDownloads(id);
-                  }
-                },
               ),
             ],
           ),
         );
       },
-    );
-  }
-
-  /// A line of explanation with a small icon in front.
-  Widget _note(
-    BuildContext context,
-    IconData icon,
-    String text, {
-    Color? color,
-  }) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: color ?? theme.colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
-      ],
-    );
-  }
-
-  List<Widget> _soundCloudIntro(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return [
-      // The steps are long, so they open on demand.
-      SourcePanel(
-        child: ExpansionTile(
-          shape: const Border(),
-          collapsedShape: const Border(),
-          leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
-          title: Text(
-            localizations.librarySoundCloudProOnly,
-            style: theme.textTheme.titleSmall,
-          ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SelectableText(
-              localizations.librarySoundCloudInstructions,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-      _gap,
-    ];
-  }
-
-  static const _plexYellow = Color(0xFFE5A00D);
-
-  List<Widget> _plexSignInSection(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return [
-      Center(
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _plexYellow,
-            backgroundColor: const Color(0xFF1F2326),
-            side: const BorderSide(color: _plexYellow, width: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-            textStyle: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          onPressed: _signingIn || _busy ? null : () => _signInWithPlex(),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_signingIn)
-                const _Spinner()
-              else
-                const SourceTypeLogo(
-                  RemoteSourceType.plex,
-                  width: 44,
-                  textColor: Colors.white,
-                  iconColor: Colors.white,
-                ),
-              const SizedBox(width: 12),
-              Text(
-                _signingIn
-                    ? localizations.librarySourcePlexWaiting
-                    : localizations.librarySourcePlexSignIn,
-              ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      _plexSignedIn
-          ? _note(
-              context,
-              Icons.check_circle,
-              localizations.libraryPlexSignedIn,
-              color: theme.colorScheme.primary,
-            )
-          : _note(
-              context,
-              Icons.vpn_key_outlined,
-              localizations.libraryPlexOrToken,
-            ),
-      _gap,
-      if (_plexUsers.length > 1) ...[
-        DropdownButtonFormField<PlexUser>(
-          initialValue: _plexUser,
-          decoration: _decoration(
-            localizations.librarySourcePlexUser,
-            icon: Icons.account_circle_outlined,
-          ),
-          items: [
-            for (final user in _plexUsers)
-              DropdownMenuItem(value: user, child: Text(user.name)),
-          ],
-          onChanged: _busy
-              ? null
-              : (user) => setState(() {
-                  _plexUser = user;
-                  _plexPin.clear();
-                }),
-        ),
-        _gap,
-        if (_plexUser?.protected ?? false) ...[
-          TextField(
-            controller: _plexPin,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            decoration: _decoration(
-              localizations.librarySourcePlexPin,
-              icon: Icons.pin_outlined,
-            ),
-          ),
-          _gap,
-        ],
-      ],
-    ];
-  }
-
-  List<Widget> _podcastSearch(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final results = _results;
-    return [
-      TextField(
-        controller: _term,
-        autofocus: true,
-        textInputAction: TextInputAction.search,
-        decoration: _decoration(
-          localizations.librarySourcePodcastSearch,
-          icon: Icons.podcasts,
-          hint: localizations.libraryPodcastSearchHint,
-          suffix: _searching
-              ? const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: _Spinner(),
-                )
-              : IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: localizations.librarySourcePodcastSearch,
-                  onPressed: () => _search(),
-                ),
-        ),
-        onSubmitted: (_) {
-          if (!_searching) _search();
-        },
-      ),
-      if (results != null) ...[
-        const SizedBox(height: 8),
-        if (results.isEmpty)
-          _note(
-            context,
-            Icons.search_off,
-            localizations.libraryPodcastNoResults,
-          )
-        else
-          SourcePanel(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 240),
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: results.length,
-                separatorBuilder: (context, index) =>
-                    const Divider(height: 1, indent: 64),
-                itemBuilder: (context, index) {
-                  final result = results[index];
-                  return ListTile(
-                    leading: _cover(result.image),
-                    title: Text(
-                      result.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.add_circle_outline),
-                    onTap: () => setState(() {
-                      _server.text = result.feed;
-                      _name.text = result.name;
-                      _bloc.add(const RemoteSourceFormPodcastResultsCleared());
-                    }),
-                  );
-                },
-              ),
-            ),
-          ),
-      ],
-      _gap,
-      _note(context, Icons.rss_feed, localizations.libraryPodcastOrFeed),
-      _gap,
-    ];
-  }
-
-  Widget _cover(String? url) {
-    const placeholder = SizedBox.square(
-      dimension: 40,
-      child: Icon(Icons.podcasts),
-    );
-    return url == null
-        ? placeholder
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.network(
-              url,
-              width: 40,
-              height: 40,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => placeholder,
-            ),
-          );
-  }
-
-  /// Where the source is and how to sign in to it, then what to call it.
-  List<Widget> _fields(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final editing = widget.editing != null;
-    return [
-      if (_soundCloud) ...[
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.open_in_browser),
-          value: _browserSignIn,
-          title: Text(localizations.librarySoundCloudBrowserSignIn),
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _browserSignIn = value),
-        ),
-        if (_browserSignIn)
-          SourcePanel(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      localizations.librarySoundCloudRedirectHint(
-                        SoundCloudClient.redirectUriText(),
-                      ),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.copy, size: 18),
-                    tooltip: localizations.sourceCopy,
-                    onPressed: () {
-                      unawaited(
-                        Clipboard.setData(
-                          ClipboardData(
-                            text: SoundCloudClient.redirectUriText(),
-                          ),
-                        ),
-                      );
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        SnackBar(content: Text(localizations.sourceCopied)),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        _gap,
-      ],
-      if (!_browserSignIn) ...[
-        TextField(
-          controller: _server,
-          // Plex starts with its sign-in button, a new podcast with the
-          // search.
-          autofocus: !_plex && !(_podcast && !editing),
-          autocorrect: false,
-          enableSuggestions: false,
-          textCapitalization: TextCapitalization.none,
-          keyboardType: TextInputType.url,
-          decoration: _decoration(
-            icon: _soundCloud
-                ? Icons.link
-                : _podcast
-                ? Icons.rss_feed
-                : Icons.dns_outlined,
-            _soundCloud
-                ? localizations.librarySoundCloudProfile
-                : _podcast
-                ? localizations.librarySourceFeedUrl
-                : localizations.librarySourceServer,
-            hint: _soundCloud
-                ? "https://soundcloud.com/artist"
-                : _podcast
-                ? "https://example.com/feed.xml"
-                : _plex
-                ? "http://192.168.1.10:32400"
-                : _jellyfin
-                ? "http://192.168.1.10:8096"
-                : "https://music.example.com",
-          ),
-          textInputAction: TextInputAction.next,
-        ),
-        _gap,
-      ],
-      if (!_tokenOnly) ...[
-        TextField(
-          controller: _user,
-          autocorrect: false,
-          enableSuggestions: false,
-          textCapitalization: TextCapitalization.none,
-          decoration: _decoration(
-            _soundCloud
-                ? localizations.librarySoundCloudClientId
-                : localizations.librarySourceUser,
-            icon: _soundCloud ? Icons.badge_outlined : Icons.person_outline,
-          ),
-          textInputAction: TextInputAction.next,
-        ),
-        _gap,
-      ],
-      if (!_podcast) ...[
-        TextField(
-          controller: _password,
-          obscureText: !_showPassword,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: _decoration(
-            _soundCloud
-                ? localizations.librarySoundCloudClientSecret
-                : _audiobookshelf
-                ? localizations.librarySourceApiToken
-                : _plex
-                ? localizations.librarySourceToken
-                : localizations.remoteLoginPassword,
-            helper: !editing
-                ? null
-                : _soundCloud
-                ? localizations.librarySoundCloudSecretKeep
-                : localizations.librarySourcePasswordKeep,
-            icon: _soundCloud || _audiobookshelf || _plex
-                ? Icons.key_outlined
-                : Icons.lock_outline,
-            // Tab goes from the password to the next field, not to this.
-            suffix: ExcludeFocus(
-              child: IconButton(
-                icon: Icon(
-                  _showPassword ? Icons.visibility_off : Icons.visibility,
-                ),
-                tooltip: _showPassword
-                    ? localizations.sourcePasswordHide
-                    : localizations.sourcePasswordShow,
-                onPressed: () => setState(() => _showPassword = !_showPassword),
-              ),
-            ),
-          ),
-          textInputAction: TextInputAction.next,
-        ),
-        _gap,
-      ],
-      TextField(
-        controller: _name,
-        textCapitalization: TextCapitalization.words,
-        textInputAction: TextInputAction.done,
-        decoration: _decoration(
-          localizations.librarySourceNameOptional,
-          icon: Icons.label_outline,
-        ),
-        onSubmitted: (_) => unawaited(_save()),
-      ),
-    ];
-  }
-
-  /// The settings that are not about signing in, each in a box of its own: how
-  /// the source is refreshed (closed until asked for) and, for a source of
-  /// episodes, when an episode counts as played.
-  Widget _options(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final episodes = _podcast || _audiobookshelf;
-    Widget section(SourceSettingsPart part) => SourceSettingsSection(
-      settings: _settings,
-      part: part,
-      episodes: episodes,
-      rss: _podcast,
-      onChanged: (settings) => setState(() => _settings = settings),
-    );
-    // Closed until asked for: it rarely needs changing.
-    Widget refresh() => SourcePanel(
-      child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
-        leading: const Icon(Icons.sync),
-        title: Text(
-          localizations.sourceRefreshSettingsTitle,
-          style: theme.textTheme.titleMedium,
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        children: [section(SourceSettingsPart.refresh)],
-      ),
-    );
-    Widget playback() => SourcePanel(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.play_circle_outline),
-                const SizedBox(width: 16),
-                Text(
-                  localizations.sourcePlaybackSettingsTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            section(SourceSettingsPart.playback),
-          ],
-        ),
-      ),
-    );
-    Widget notifications() => SourcePanel(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.notifications_outlined),
-                const SizedBox(width: 16),
-                Text(
-                  localizations.sourceNotificationSettingsTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            section(SourceSettingsPart.notifications),
-          ],
-        ),
-      ),
-    );
-    Widget downloads() => SourcePanel(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.download_for_offline_outlined),
-                const SizedBox(width: 16),
-                Text(
-                  localizations.sourceDownloadSettingsTitle,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            section(SourceSettingsPart.downloads),
-            if (widget.editing case final editing?)
-              _downloadedEpisodes(context, editing.id),
-          ],
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        refresh(),
-        if (episodes) ...[_gap, playback()],
-        if (_podcast) ...[_gap, downloads()],
-        if (episodes) ...[_gap, notifications()],
-      ],
-    );
-  }
-
-  /// Cancel and save, always in view, with why saving failed.
-  /// [scroll] with its top and bottom edges fading into the background, not
-  /// cut off hard under the header and above the buttons.
-  Widget _faded(BuildContext context, Widget scroll) {
-    final background = Theme.of(context).scaffoldBackgroundColor;
-    Widget edge({required bool top}) => Positioned(
-      left: 0,
-      right: 0,
-      top: top ? 0 : null,
-      bottom: top ? null : 0,
-      height: 16,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-              end: top ? Alignment.bottomCenter : Alignment.topCenter,
-              colors: [background, background.withValues(alpha: 0)],
-            ),
-          ),
-        ),
-      ),
-    );
-    return Stack(children: [scroll, edge(top: true), edge(top: false)]);
-  }
+    ),
+  );
 
   /// Asks before removing [editing], and removes it once confirmed.
   Future<void> _remove(RemoteSourceConfig editing) async {
@@ -997,8 +458,809 @@ class _SourceFormState extends State<SourceForm> {
         ),
       );
   }
+}
 
-  Widget _footer(BuildContext context) {
+InputDecoration _decoration(
+  String label, {
+  String? hint,
+  String? helper,
+  Widget? suffix,
+  IconData? icon,
+}) => InputDecoration(
+  labelText: label,
+  prefixIcon: icon == null ? null : Icon(icon),
+  hintText: hint,
+  helperText: helper,
+  suffixIcon: suffix,
+  border: const OutlineInputBorder(),
+  isDense: true,
+);
+
+const _gap = SizedBox(height: 12);
+
+/// What is downloaded for the podcast [id], with a way to delete it.
+class _DownloadedEpisodes extends StatelessWidget {
+  const _DownloadedEpisodes(this.sources, this.id);
+
+  final LibrarySourceManager sources;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final service = sources.downloads;
+    if (service == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        final used = sources.downloadsOf(id);
+        if (used.count == 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.sourceDownloadsUsage(
+                  used.count,
+                  formatBytes(used.bytes),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: Text(localizations.sourceDeleteDownloads),
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      content: Text(
+                        localizations.sourceDeleteDownloadsConfirm(
+                          used.count,
+                          formatBytes(used.bytes),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: Text(localizations.cancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: Text(localizations.sourceDeleteDownloads),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed ?? false) {
+                    await sources.removeSourceDownloads(id);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A line of explanation with a small icon in front.
+class _Note extends StatelessWidget {
+  const _Note(this.icon, this.text, {this.color});
+
+  final IconData icon;
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: color ?? theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+      ],
+    );
+  }
+}
+
+class _SoundCloudIntro extends StatelessWidget {
+  const _SoundCloudIntro();
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The steps are long, so they open on demand.
+        SourcePanel(
+          child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+            title: Text(
+              localizations.librarySoundCloudProOnly,
+              style: theme.textTheme.titleSmall,
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(
+                localizations.librarySoundCloudInstructions,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        _gap,
+      ],
+    );
+  }
+}
+
+const _plexYellow = Color(0xFFE5A00D);
+
+/// The Plex sign-in button, and the Home user to present as.
+class _PlexSignIn extends StatelessWidget {
+  const _PlexSignIn({
+    required this.signingIn,
+    required this.busy,
+    required this.signedIn,
+    required this.users,
+    required this.user,
+    required this.pin,
+    required this.onSignIn,
+    required this.onUser,
+  });
+
+  final bool signingIn;
+  final bool busy;
+  final bool signedIn;
+  final List<PlexUser> users;
+  final PlexUser? user;
+  final TextEditingController pin;
+  final VoidCallback onSignIn;
+  final ValueChanged<PlexUser?> onUser;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _plexYellow,
+              backgroundColor: const Color(0xFF1F2326),
+              side: const BorderSide(color: _plexYellow, width: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+              textStyle: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onPressed: signingIn || busy ? null : onSignIn,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (signingIn)
+                  const _Spinner()
+                else
+                  const SourceTypeLogo(
+                    RemoteSourceType.plex,
+                    width: 44,
+                    textColor: Colors.white,
+                    iconColor: Colors.white,
+                  ),
+                const SizedBox(width: 12),
+                Text(
+                  signingIn
+                      ? localizations.librarySourcePlexWaiting
+                      : localizations.librarySourcePlexSignIn,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        signedIn
+            ? _Note(
+                Icons.check_circle,
+                localizations.libraryPlexSignedIn,
+                color: theme.colorScheme.primary,
+              )
+            : _Note(
+                Icons.vpn_key_outlined,
+                localizations.libraryPlexOrToken,
+              ),
+        _gap,
+        if (users.length > 1) ...[
+          DropdownButtonFormField<PlexUser>(
+            initialValue: user,
+            decoration: _decoration(
+              localizations.librarySourcePlexUser,
+              icon: Icons.account_circle_outlined,
+            ),
+            items: [
+              for (final each in users)
+                DropdownMenuItem(value: each, child: Text(each.name)),
+            ],
+            onChanged: busy ? null : onUser,
+          ),
+          _gap,
+          if (user?.protected ?? false) ...[
+            TextField(
+              controller: pin,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              decoration: _decoration(
+                localizations.librarySourcePlexPin,
+                icon: Icons.pin_outlined,
+              ),
+            ),
+            _gap,
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// The search for a podcast, and what it found.
+class _PodcastSearch extends StatelessWidget {
+  const _PodcastSearch({
+    required this.term,
+    required this.searching,
+    required this.results,
+    required this.onSearch,
+    required this.onPick,
+  });
+
+  final TextEditingController term;
+  final bool searching;
+  final List<PodcastSearchResult>? results;
+  final VoidCallback onSearch;
+  final ValueChanged<PodcastSearchResult> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final results = this.results;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: term,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: _decoration(
+            localizations.librarySourcePodcastSearch,
+            icon: Icons.podcasts,
+            hint: localizations.libraryPodcastSearchHint,
+            suffix: searching
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: _Spinner(),
+                  )
+                : IconButton(
+                    icon: const Icon(Icons.search),
+                    tooltip: localizations.librarySourcePodcastSearch,
+                    onPressed: onSearch,
+                  ),
+          ),
+          onSubmitted: (_) {
+            if (!searching) onSearch();
+          },
+        ),
+        if (results != null) ...[
+          const SizedBox(height: 8),
+          if (results.isEmpty)
+            _Note(Icons.search_off, localizations.libraryPodcastNoResults)
+          else
+            SourcePanel(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: results.length,
+                  separatorBuilder: (context, index) =>
+                      const Divider(height: 1, indent: 64),
+                  itemBuilder: (context, index) {
+                    final result = results[index];
+                    return ListTile(
+                      leading: _PodcastCover(result.image),
+                      title: Text(
+                        result.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.add_circle_outline),
+                      onTap: () => onPick(result),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+        _gap,
+        _Note(Icons.rss_feed, localizations.libraryPodcastOrFeed),
+        _gap,
+      ],
+    );
+  }
+}
+
+class _PodcastCover extends StatelessWidget {
+  const _PodcastCover(this.url);
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    const placeholder = SizedBox.square(
+      dimension: 40,
+      child: Icon(Icons.podcasts),
+    );
+    return url == null
+        ? placeholder
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.network(
+              url!,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => placeholder,
+            ),
+          );
+  }
+}
+
+/// Where the source is and how to sign in to it, then what to call it.
+class _SourceFields extends StatelessWidget {
+  const _SourceFields({
+    required this.type,
+    required this.editing,
+    required this.name,
+    required this.server,
+    required this.user,
+    required this.password,
+    required this.busy,
+    required this.browserSignIn,
+    required this.showPassword,
+    required this.onBrowserSignIn,
+    required this.onShowPassword,
+    required this.onSubmit,
+  });
+
+  final RemoteSourceType type;
+  final bool editing;
+  final TextEditingController name;
+  final TextEditingController server;
+  final TextEditingController user;
+  final TextEditingController password;
+  final bool busy;
+  final bool browserSignIn;
+  final bool showPassword;
+  final ValueChanged<bool> onBrowserSignIn;
+  final VoidCallback onShowPassword;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final soundCloud = type == RemoteSourceType.soundcloud;
+    final plex = type == RemoteSourceType.plex;
+    final jellyfin = type == RemoteSourceType.jellyfin;
+    final podcast = type == RemoteSourceType.podcast;
+    final audiobookshelf = type == RemoteSourceType.audiobookshelf;
+    final tokenOnly = plex || audiobookshelf || podcast;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (soundCloud) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.open_in_browser),
+            value: browserSignIn,
+            title: Text(localizations.librarySoundCloudBrowserSignIn),
+            onChanged: busy ? null : onBrowserSignIn,
+          ),
+          if (browserSignIn)
+            SourcePanel(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        localizations.librarySoundCloudRedirectHint(
+                          SoundCloudClient.redirectUriText(),
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy, size: 18),
+                      tooltip: localizations.sourceCopy,
+                      onPressed: () {
+                        unawaited(
+                          Clipboard.setData(
+                            ClipboardData(
+                              text: SoundCloudClient.redirectUriText(),
+                            ),
+                          ),
+                        );
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                          SnackBar(content: Text(localizations.sourceCopied)),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          _gap,
+        ],
+        if (!browserSignIn) ...[
+          TextField(
+            controller: server,
+            // Plex starts with its sign-in button, a new podcast with the
+            // search.
+            autofocus: !plex && !(podcast && !editing),
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.none,
+            keyboardType: TextInputType.url,
+            decoration: _decoration(
+              icon: soundCloud
+                  ? Icons.link
+                  : podcast
+                  ? Icons.rss_feed
+                  : Icons.dns_outlined,
+              soundCloud
+                  ? localizations.librarySoundCloudProfile
+                  : podcast
+                  ? localizations.librarySourceFeedUrl
+                  : localizations.librarySourceServer,
+              hint: soundCloud
+                  ? "https://soundcloud.com/artist"
+                  : podcast
+                  ? "https://example.com/feed.xml"
+                  : plex
+                  ? "http://192.168.1.10:32400"
+                  : jellyfin
+                  ? "http://192.168.1.10:8096"
+                  : "https://music.example.com",
+            ),
+            textInputAction: TextInputAction.next,
+          ),
+          _gap,
+        ],
+        if (!tokenOnly) ...[
+          TextField(
+            controller: user,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.none,
+            decoration: _decoration(
+              soundCloud
+                  ? localizations.librarySoundCloudClientId
+                  : localizations.librarySourceUser,
+              icon: soundCloud ? Icons.badge_outlined : Icons.person_outline,
+            ),
+            textInputAction: TextInputAction.next,
+          ),
+          _gap,
+        ],
+        if (!podcast) ...[
+          TextField(
+            controller: password,
+            obscureText: !showPassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: _decoration(
+              soundCloud
+                  ? localizations.librarySoundCloudClientSecret
+                  : audiobookshelf
+                  ? localizations.librarySourceApiToken
+                  : plex
+                  ? localizations.librarySourceToken
+                  : localizations.remoteLoginPassword,
+              helper: !editing
+                  ? null
+                  : soundCloud
+                  ? localizations.librarySoundCloudSecretKeep
+                  : localizations.librarySourcePasswordKeep,
+              icon: soundCloud || audiobookshelf || plex
+                  ? Icons.key_outlined
+                  : Icons.lock_outline,
+              // Tab goes from the password to the next field, not to this.
+              suffix: ExcludeFocus(
+                child: IconButton(
+                  icon: Icon(
+                    showPassword ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  tooltip: showPassword
+                      ? localizations.sourcePasswordHide
+                      : localizations.sourcePasswordShow,
+                  onPressed: onShowPassword,
+                ),
+              ),
+            ),
+            textInputAction: TextInputAction.next,
+          ),
+          _gap,
+        ],
+        TextField(
+          controller: name,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          decoration: _decoration(
+            localizations.librarySourceNameOptional,
+            icon: Icons.label_outline,
+          ),
+          onSubmitted: (_) => onSubmit(),
+        ),
+      ],
+    );
+  }
+}
+
+/// The settings that are not about signing in, each in a box of its own: how
+/// the source is refreshed (closed until asked for) and, for a source of
+/// episodes, when an episode counts as played.
+class _SourceOptions extends StatelessWidget {
+  const _SourceOptions({
+    required this.settings,
+    required this.type,
+    required this.sources,
+    required this.editingId,
+    required this.onChanged,
+  });
+
+  final SourceSettings settings;
+  final RemoteSourceType type;
+  final LibrarySourceManager sources;
+  final String? editingId;
+  final ValueChanged<SourceSettings> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final podcast = type == RemoteSourceType.podcast;
+    final episodes = podcast || type == RemoteSourceType.audiobookshelf;
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _RefreshPanel(
+          settings: settings,
+          episodes: episodes,
+          rss: podcast,
+          onChanged: onChanged,
+        ),
+        if (episodes) ...[
+          _gap,
+          _SettingsPanel(
+            icon: Icons.play_circle_outline,
+            title: l10n.sourcePlaybackSettingsTitle,
+            part: SourceSettingsPart.playback,
+            settings: settings,
+            episodes: episodes,
+            rss: podcast,
+            onChanged: onChanged,
+          ),
+        ],
+        if (podcast) ...[
+          _gap,
+          _SettingsPanel(
+            icon: Icons.download_for_offline_outlined,
+            title: l10n.sourceDownloadSettingsTitle,
+            part: SourceSettingsPart.downloads,
+            settings: settings,
+            episodes: episodes,
+            rss: podcast,
+            onChanged: onChanged,
+            footer: editingId == null
+                ? null
+                : _DownloadedEpisodes(sources, editingId!),
+          ),
+        ],
+        if (episodes) ...[
+          _gap,
+          _SettingsPanel(
+            icon: Icons.notifications_outlined,
+            title: l10n.sourceNotificationSettingsTitle,
+            part: SourceSettingsPart.notifications,
+            settings: settings,
+            episodes: episodes,
+            rss: podcast,
+            onChanged: onChanged,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// How the source is refreshed, closed until asked for: it rarely needs
+/// changing.
+class _RefreshPanel extends StatelessWidget {
+  const _RefreshPanel({
+    required this.settings,
+    required this.episodes,
+    required this.rss,
+    required this.onChanged,
+  });
+
+  final SourceSettings settings;
+  final bool episodes;
+  final bool rss;
+  final ValueChanged<SourceSettings> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SourcePanel(
+    child: ExpansionTile(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      leading: const Icon(Icons.sync),
+      title: Text(
+        AppLocalizations.of(context).sourceRefreshSettingsTitle,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SourceSettingsSection(
+          settings: settings,
+          part: SourceSettingsPart.refresh,
+          episodes: episodes,
+          rss: rss,
+          onChanged: onChanged,
+        ),
+      ],
+    ),
+  );
+}
+
+/// One part of the settings, in a box with its icon and title.
+class _SettingsPanel extends StatelessWidget {
+  const _SettingsPanel({
+    required this.icon,
+    required this.title,
+    required this.part,
+    required this.settings,
+    required this.episodes,
+    required this.rss,
+    required this.onChanged,
+    this.footer,
+  });
+
+  final IconData icon;
+  final String title;
+  final SourceSettingsPart part;
+  final SourceSettings settings;
+  final bool episodes;
+  final bool rss;
+  final ValueChanged<SourceSettings> onChanged;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) => SourcePanel(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon),
+              const SizedBox(width: 16),
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SourceSettingsSection(
+            settings: settings,
+            part: part,
+            episodes: episodes,
+            rss: rss,
+            onChanged: onChanged,
+          ),
+          if (footer case final footer?) footer,
+        ],
+      ),
+    ),
+  );
+}
+
+/// [child] with its top and bottom edges fading into the background, not cut
+/// off hard under the header and above the buttons.
+class _FadedEdges extends StatelessWidget {
+  const _FadedEdges({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    return Stack(
+      children: [
+        child,
+        _FadeEdge(color: background, top: true),
+        _FadeEdge(color: background, top: false),
+      ],
+    );
+  }
+}
+
+class _FadeEdge extends StatelessWidget {
+  const _FadeEdge({required this.color, required this.top});
+
+  final Color color;
+  final bool top;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    top: top ? 0 : null,
+    bottom: top ? null : 0,
+    height: 16,
+    child: IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+            end: top ? Alignment.bottomCenter : Alignment.topCenter,
+            colors: [color, color.withValues(alpha: 0)],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Remove, cancel and save, always in view.
+class _SourceFooter extends StatelessWidget {
+  const _SourceFooter({
+    required this.editing,
+    required this.busy,
+    required this.type,
+    required this.browserSignIn,
+    required this.listenable,
+    required this.complete,
+    required this.onDone,
+    required this.onRemove,
+    required this.onSave,
+  });
+
+  final RemoteSourceConfig? editing;
+  final bool busy;
+  final RemoteSourceType type;
+  final bool browserSignIn;
+  final Listenable listenable;
+  final ValueGetter<bool> complete;
+  final VoidCallback onDone;
+  final ValueChanged<RemoteSourceConfig> onRemove;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
@@ -1008,12 +1270,12 @@ class _SourceFormState extends State<SourceForm> {
         children: [
           Row(
             children: [
-              if (widget.editing case final editing?)
+              if (editing case final editing?)
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: theme.colorScheme.error,
                   ),
-                  onPressed: _busy ? null : () => unawaited(_remove(editing)),
+                  onPressed: busy ? null : () => onRemove(editing),
                   child: Text(localizations.libraryRemoveSource),
                 ),
               // The buttons share the line's end; a Spacer beside the Flexible
@@ -1025,31 +1287,25 @@ class _SourceFormState extends State<SourceForm> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       TextButton(
-                        onPressed: _busy ? null : widget.onDone,
+                        onPressed: busy ? null : onDone,
                         child: Text(localizations.cancel),
                       ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: ListenableBuilder(
-                          listenable: Listenable.merge([
-                            _server,
-                            _user,
-                            _password,
-                          ]),
+                          listenable: listenable,
                           builder: (context, _) => FilledButton.icon(
-                            onPressed: _busy || !_complete
-                                ? null
-                                : () => unawaited(_save()),
-                            icon: _busy ? const _Spinner() : null,
+                            onPressed: busy || !complete() ? null : onSave,
+                            icon: busy ? const _Spinner() : null,
                             label: Text(
-                              _busy
-                                  ? _browserSignIn
+                              busy
+                                  ? browserSignIn
                                         ? localizations
                                               .librarySourceWaitingForBrowser
                                         : localizations.librarySourceChecking
-                                  : widget.editing != null
+                                  : editing != null
                                   ? localizations.librarySourceSave
-                                  : _podcast
+                                  : type == RemoteSourceType.podcast
                                   ? localizations.librarySourceSubscribe
                                   : localizations.librarySourceConnect,
                             ),
@@ -1131,90 +1387,12 @@ class SourceSettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    // A value saved by hand stays among the choices.
-    List<T> choices<T extends Comparable<dynamic>>(
-      List<T> offered,
-      T current,
-    ) => offered.contains(current) ? offered : ([...offered, current]..sort());
-    // Outlined like the text fields above them.
-    Widget dropdown<T>({
-      required String label,
-      required T value,
-      required List<DropdownMenuItem<T>> items,
-      required ValueChanged<T> onPicked,
-      IconData? icon,
-    }) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: icon == null ? null : Icon(icon),
-          border: const OutlineInputBorder(),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            isExpanded: true,
-            isDense: true,
-            onChanged: (value) {
-              if (value != null) onPicked(value);
-            },
-            items: items,
-          ),
-        ),
-      ),
-    );
-    Widget durations({
-      required String label,
-      required List<Duration> offered,
-      required Duration current,
-      required ValueChanged<Duration> onPicked,
-      IconData? icon,
-    }) => dropdown<Duration>(
-      label: label,
-      value: current,
-      icon: icon,
-      onPicked: onPicked,
-      items: [
-        for (final duration in choices(offered, current))
-          DropdownMenuItem(
-            value: duration,
-            child: Text(describe(localizations, duration)),
-          ),
-      ],
-    );
     final completion = settings.completion;
-    Widget group(IconData icon, String title, List<Widget> children) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        ...children,
-      ],
-    );
     if (part == SourceSettingsPart.refresh) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          group(
+          _SettingsGroup(
             Icons.power_settings_new,
             localizations.sourceRefreshGroupStartup,
             [
@@ -1230,7 +1408,7 @@ class SourceSettingsSection extends StatelessWidget {
                     onChanged(settings.copyWith(refreshAtStartup: value)),
               ),
               if (settings.refreshAtStartup)
-                durations(
+                _DurationDropdown(
                   label: localizations.sourceRefreshFirst,
                   icon: Icons.hourglass_empty,
                   offered: SourceSettings.startDelays,
@@ -1241,7 +1419,7 @@ class SourceSettingsSection extends StatelessWidget {
             ],
           ),
           if (Platform.isAndroid || Platform.isIOS)
-            group(
+            _SettingsGroup(
               Icons.cloud_sync_outlined,
               localizations.sourceRefreshGroupBackground,
               [
@@ -1257,25 +1435,29 @@ class SourceSettingsSection extends StatelessWidget {
                 ),
               ],
             ),
-          group(Icons.timer_outlined, localizations.sourceRefreshGroupInApp, [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: settings.refreshWhileRunning,
-              title: Text(localizations.sourceRefreshWhileRunning),
-              subtitle: Text(localizations.sourceRefreshWhileRunningHint),
-              onChanged: (value) =>
-                  onChanged(settings.copyWith(refreshWhileRunning: value)),
-            ),
-            if (settings.refreshWhileRunning)
-              durations(
-                label: localizations.sourceRefreshEvery,
-                icon: Icons.update,
-                offered: SourceSettings.intervals,
-                current: settings.refreshEvery,
-                onPicked: (value) =>
-                    onChanged(settings.copyWith(refreshEvery: value)),
+          _SettingsGroup(
+            Icons.timer_outlined,
+            localizations.sourceRefreshGroupInApp,
+            [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: settings.refreshWhileRunning,
+                title: Text(localizations.sourceRefreshWhileRunning),
+                subtitle: Text(localizations.sourceRefreshWhileRunningHint),
+                onChanged: (value) =>
+                    onChanged(settings.copyWith(refreshWhileRunning: value)),
               ),
-          ]),
+              if (settings.refreshWhileRunning)
+                _DurationDropdown(
+                  label: localizations.sourceRefreshEvery,
+                  icon: Icons.update,
+                  offered: SourceSettings.intervals,
+                  current: settings.refreshEvery,
+                  onPicked: (value) =>
+                      onChanged(settings.copyWith(refreshEvery: value)),
+                ),
+            ],
+          ),
         ],
       );
     }
@@ -1302,14 +1484,14 @@ class SourceSettingsSection extends StatelessWidget {
                 onChanged(settings.copyWith(autoDownload: value)),
           ),
           if (settings.autoDownload)
-            dropdown<int>(
+            _SettingDropdown<int>(
               label: localizations.sourceKeepEpisodes,
               icon: Icons.auto_delete_outlined,
               value: settings.keepEpisodes,
               onPicked: (value) =>
                   onChanged(settings.copyWith(keepEpisodes: value)),
               items: [
-                for (final count in choices<int>(
+                for (final count in _choices<int>(
                   SourceSettings.keepChoices.where((c) => c != 0).toList(),
                   settings.keepEpisodes,
                 ).where((c) => c != 0))
@@ -1342,7 +1524,7 @@ class SourceSettingsSection extends StatelessWidget {
           localizations.sourceCompletedHint,
           style: theme.textTheme.bodySmall,
         ),
-        dropdown<CompletionMode>(
+        _SettingDropdown<CompletionMode>(
           label: localizations.sourceCompletedMode,
           icon: Icons.task_alt,
           value: completion.mode,
@@ -1361,7 +1543,7 @@ class SourceSettingsSection extends StatelessWidget {
           ],
         ),
         if (completion.mode == CompletionMode.percent)
-          dropdown<int>(
+          _SettingDropdown<int>(
             label: localizations.sourceCompletedPercentLabel,
             icon: Icons.percent,
             value: completion.percent,
@@ -1371,7 +1553,7 @@ class SourceSettingsSection extends StatelessWidget {
               ),
             ),
             items: [
-              for (final percent in choices<int>(
+              for (final percent in _choices<int>(
                 PodcastCompletion.percentChoices,
                 completion.percent,
               ))
@@ -1382,7 +1564,7 @@ class SourceSettingsSection extends StatelessWidget {
             ],
           )
         else
-          durations(
+          _DurationDropdown(
             label: localizations.sourceCompletedRemainingLabel,
             icon: Icons.timelapse,
             offered: PodcastCompletion.remainingChoices,
@@ -1417,4 +1599,122 @@ String removeConfirmation(
     used.count,
     formatBytes(used.bytes),
   );
+}
+
+/// Outlined like the text fields above it.
+class _SettingDropdown<T> extends StatelessWidget {
+  const _SettingDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onPicked,
+    this.icon,
+  });
+
+  final String label;
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T> onPicked;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 4),
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: icon == null ? null : Icon(icon),
+        border: const OutlineInputBorder(),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          isDense: true,
+          onChanged: (value) {
+            if (value != null) onPicked(value);
+          },
+          items: items,
+        ),
+      ),
+    ),
+  );
+}
+
+/// A choice of durations; a value saved by hand stays among them.
+class _DurationDropdown extends StatelessWidget {
+  const _DurationDropdown({
+    required this.label,
+    required this.offered,
+    required this.current,
+    required this.onPicked,
+    this.icon,
+  });
+
+  final String label;
+  final List<Duration> offered;
+  final Duration current;
+  final ValueChanged<Duration> onPicked;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return _SettingDropdown<Duration>(
+      label: label,
+      value: current,
+      icon: icon,
+      onPicked: onPicked,
+      items: [
+        for (final duration in _choices(offered, current))
+          DropdownMenuItem(
+            value: duration,
+            child: Text(
+              SourceSettingsSection.describe(localizations, duration),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// [current] among [offered], if it was saved by hand and is not there.
+List<T> _choices<T extends Comparable<dynamic>>(List<T> offered, T current) =>
+    offered.contains(current) ? offered : ([...offered, current]..sort());
+
+/// A heading with its icon, and the settings under it.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup(this.icon, this.title, this.children);
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        ...children,
+      ],
+    );
+  }
 }

@@ -107,152 +107,149 @@ class SearchRow extends StatelessWidget {
   /// Narrower than this, the leading buttons go on a line of their own.
   static const double _stackBelow = 240;
 
-  Widget _touched(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final field = LibrarySearchBar(
-        controller: controller,
-        focusNode: focusNode,
-        colors: colors,
-        hint: label,
-        clearLabel: clearLabel,
-        height: compact ? compactTarget : barHeight,
-      );
-      if (compact && localizations != null) {
-        return Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            children: [
-              Expanded(child: field),
-              const SizedBox(width: 6),
-              ViewButton(
-                colors: colors,
-                spec: ViewSpec(
-                  localizations: localizations!,
-                  colors: colors,
-                  layouts: leading is LayoutButtons
-                      ? leading as LayoutButtons
-                      : null,
-                  sortChoices: sortChoices,
-                  filters: toggles.isEmpty ? trailing : null,
-                  toggles: toggles,
-                  sortAscending: sortAscending,
-                  onFlipSort: onFlipSort,
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      // Side by side where both fit (a tablet), or where there is no
-      // height for two lines.
-      final wide = box.maxWidth >= _narrow + _stackBelow;
-      final sideBySide = wide || short;
-      // Side by side, the layout buttons go before the field, the rest after.
-      final buttons = [
-        if (!sideBySide) ?leading,
-        ...tools,
-        ?trailing,
-      ];
-      final line = SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final (i, button) in buttons.indexed) ...[
-              if (i > 0) const SizedBox(width: 4),
-              button,
-            ],
-          ],
-        ),
-      );
-      return Padding(
-        padding: const EdgeInsets.all(3),
-        child: sideBySide
-            ? Row(
-                children: [
-                  if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: 6),
-                  ],
-                  Expanded(child: field),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: box.maxWidth * (wide ? 0.6 : 0.55),
-                    ),
-                    child: line,
-                  ),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [field, const SizedBox(height: 3), line],
-              ),
-      );
-    },
-  );
-
   @override
-  Widget build(BuildContext context) =>
-      Touch.of(context) ? _touched(context) : _desktop(context);
-
-  Widget _desktop(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final below = trailing != null && box.maxWidth < _narrow;
-      // Too narrow for the layout buttons and the field in a line: the
-      // buttons get one of their own.
-      final stacked = leading != null && box.maxWidth < _stackBelow;
-      final search = Row(
-        children: [
-          if (leading != null && !stacked) ...[
-            leading!,
-            const SizedBox(width: 6),
-          ],
-          Expanded(
-            child: LibrarySearchBar(
+  Widget build(BuildContext context) => Touch.of(context)
+      ? LayoutBuilder(
+          builder: (context, box) {
+            final field = LibrarySearchBar(
               controller: controller,
               focusNode: focusNode,
               colors: colors,
               hint: label,
               clearLabel: clearLabel,
-            ),
-          ),
-          if (trailing != null && !below) ...[
-            const SizedBox(width: 6),
-            trailing!,
-          ],
-        ],
-      );
-      final field = stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: leading,
+              height: compact ? compactTarget : barHeight,
+            );
+            if (compact && localizations != null) {
+              return Padding(
+                padding: const EdgeInsets.all(3),
+                child: Row(
+                  children: [
+                    Expanded(child: field),
+                    const SizedBox(width: 6),
+                    ViewButton(
+                      colors: colors,
+                      spec: ViewSpec(
+                        localizations: localizations!,
+                        colors: colors,
+                        layouts: leading is LayoutButtons
+                            ? leading as LayoutButtons
+                            : null,
+                        sortChoices: sortChoices,
+                        filters: toggles.isEmpty ? trailing : null,
+                        toggles: toggles,
+                        sortAscending: sortAscending,
+                        onFlipSort: onFlipSort,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                search,
-              ],
-            )
-          : search;
-      return Padding(
-        padding: const EdgeInsets.all(3),
-        child: below
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              );
+            }
+            // Side by side where both fit (a tablet), or where there is no
+            // height for two lines.
+            final wide = box.maxWidth >= _narrow + _stackBelow;
+            final sideBySide = wide || short;
+            // Side by side, the layout buttons go before the field, the rest after.
+            final buttons = [
+              if (!sideBySide) ?leading,
+              ...tools,
+              ?trailing,
+            ];
+            final line = SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  field,
-                  const SizedBox(height: 3),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: trailing,
-                  ),
+                  for (final (i, button) in buttons.indexed) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    button,
+                  ],
                 ],
-              )
-            : field,
-      );
-    },
-  );
+              ),
+            );
+            return Padding(
+              padding: const EdgeInsets.all(3),
+              child: sideBySide
+                  ? Row(
+                      children: [
+                        if (leading != null) ...[
+                          leading!,
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(child: field),
+                        const SizedBox(width: 6),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: box.maxWidth * (wide ? 0.6 : 0.55),
+                          ),
+                          child: line,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [field, const SizedBox(height: 3), line],
+                    ),
+            );
+          },
+        )
+      : LayoutBuilder(
+          builder: (context, box) {
+            final below = trailing != null && box.maxWidth < _narrow;
+            // Too narrow for the layout buttons and the field in a line: the
+            // buttons get one of their own.
+            final stacked = leading != null && box.maxWidth < _stackBelow;
+            final search = Row(
+              children: [
+                if (leading != null && !stacked) ...[
+                  leading!,
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: LibrarySearchBar(
+                    controller: controller,
+                    focusNode: focusNode,
+                    colors: colors,
+                    hint: label,
+                    clearLabel: clearLabel,
+                  ),
+                ),
+                if (trailing != null && !below) ...[
+                  const SizedBox(width: 6),
+                  trailing!,
+                ],
+              ],
+            );
+            final field = stacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: leading,
+                      ),
+                      const SizedBox(height: 3),
+                      search,
+                    ],
+                  )
+                : search;
+            return Padding(
+              padding: const EdgeInsets.all(3),
+              child: below
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        field,
+                        const SizedBox(height: 3),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: trailing,
+                        ),
+                      ],
+                    )
+                  : field,
+            );
+          },
+        );
 }
 
 /// Shows, over the library, that [library] is being read: a bar along the
@@ -490,7 +487,7 @@ class CompactMenuState extends State<CompactMenu> {
                                           children: [
                                             if (entry.ascending case final up?
                                                 when entry.active) ...[
-                                              sortArrow(
+                                              SortArrow(
                                                 up,
                                                 colors.current,
                                               ),
@@ -600,76 +597,6 @@ class VideoControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = localizations;
-    Widget button(
-      String text,
-      String tip,
-      VoidCallback onTap,
-      bool active, {
-      bool? checkbox,
-      IconData? icon,
-    }) => HoverTip(
-      message: tip,
-      colors: colors,
-      child: Tap(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: DecoratedBox(
-          // A toggle has its box: no outline, nor a color when on.
-          decoration: checkbox != null
-              ? BoxDecoration(color: colors.normalBg)
-              : BoxDecoration(
-                  borderRadius: barRadius,
-                  color: active ? colors.selectedBg : colors.normalBg,
-                  border: Border.all(
-                    color: colors.normal.withAlpha(active ? 200 : 90),
-                  ),
-                ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: SizedBox(
-              height: (Touch.maybeOf(context)?.compact ?? false)
-                  ? compactTarget
-                  : barButtonHeight,
-              child: Center(
-                widthFactor: 1,
-                child: () {
-                  final style = TextStyle(
-                    color: active ? colors.current : colors.normal,
-                    fontSize: 12,
-                    height: 1,
-                  );
-                  final label = Text(
-                    text,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: style,
-                  );
-                  // A toggle has its box, saying whether it is on; a sort its
-                  // arrow.
-                  final lead = checkbox != null
-                      ? Icon(
-                          checkbox
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                          key: ValueKey("hide-checkbox:$checkbox"),
-                          size: barIconSize,
-                          color: style.color,
-                        )
-                      : icon == null
-                      ? null
-                      : Icon(icon, size: barIconSize, color: style.color);
-                  if (lead == null) return label;
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [lead, const SizedBox(width: 3), label],
-                  );
-                }(),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
     final sortName = switch (sort) {
       VideoSort.name => l.mlVideoSortName,
       VideoSort.watched => l.mlVideoSortWatched,
@@ -733,8 +660,77 @@ class VideoControls extends StatelessWidget {
           ),
           const SizedBox(width: 2),
         ],
-        button(hideLabel, hideTip, () => onHide(!hide), hide, checkbox: hide),
+        _BarToggle(
+          colors: colors,
+          text: hideLabel,
+          tip: hideTip,
+          onTap: () => onHide(!hide),
+          checked: hide,
+        ),
       ],
+    );
+  }
+}
+
+/// The toggle of the video bar that hides what was watched: a box that says
+/// whether it is on, and a name.
+class _BarToggle extends StatelessWidget {
+  const _BarToggle({
+    required this.colors,
+    required this.text,
+    required this.tip,
+    required this.onTap,
+    required this.checked,
+  });
+
+  final PlEditConfig colors;
+  final String text;
+  final String tip;
+  final VoidCallback onTap;
+  final bool checked;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: checked ? colors.current : colors.normal,
+      fontSize: 12,
+      height: 1,
+    );
+    return HoverTip(
+      message: tip,
+      colors: colors,
+      child: Tap(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          // A toggle has its box: no outline, nor a color when on.
+          decoration: BoxDecoration(color: colors.normalBg),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: SizedBox(
+              height: (Touch.maybeOf(context)?.compact ?? false)
+                  ? compactTarget
+                  : barButtonHeight,
+              child: Center(
+                widthFactor: 1,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      checked ? Icons.check_box : Icons.check_box_outline_blank,
+                      key: ValueKey("hide-checkbox:$checked"),
+                      size: barIconSize,
+                      color: style.color,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(text, maxLines: 1, softWrap: false, style: style),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

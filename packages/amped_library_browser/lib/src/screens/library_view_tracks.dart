@@ -157,131 +157,131 @@ class TrackTableState extends State<TrackTable> {
         fillProgress: !widget.music,
       );
     }
-    return _wide();
-  }
-
-  Widget _wide() => LayoutBuilder(
-    builder: (context, constraints) {
-      final menu = ColumnMenu.maybeOf(context);
-      final columns = [
-        for (final column in widget.columns)
-          if (!(menu?.hidden.contains(column) ?? false)) column,
-      ];
-      final minWidth = episodesMinWidth(columns, widget.widths);
-      final viewport = constraints.maxWidth - SkinScrollbar.width;
-      final scrolls = viewport < minWidth;
-      final bar = scrolls ? SkinScrollbar.width : 0.0;
-      final header = headerHeightOf(context);
-      // Squeezed under its headings and a row there is nothing to show (and
-      // no room to lay out).
-      if (constraints.maxHeight - bar < header + rowHeightOf(context)) {
-        return const SizedBox.shrink();
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Column(
-              children: [
-                Expanded(
-                  child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(
-                      context,
-                    ).copyWith(scrollbars: false, overscroll: false),
-                    child: SingleChildScrollView(
-                      controller: _sideways,
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: scrolls ? minWidth : viewport,
-                        height: constraints.maxHeight - bar,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            GestureDetector(
-                              behavior: HitTestBehavior.translucent,
-                              // Right-click a heading: which columns show.
-                              onSecondaryTap: menu?.show == null
-                                  ? null
-                                  : () => menu!.showFor(
-                                      widget.columns,
-                                      (column) => libraryColumnLabel(
-                                        widget.localizations,
-                                        column,
-                                        music: widget.music,
-                                        audiobooks: widget.audiobooks,
-                                      ),
-                                    ),
-                              child: EpisodeHeader(
-                                music: widget.music,
-                                audiobooks: widget.audiobooks,
-                                skin: widget.skin,
-                                colors: widget.colors,
-                                localizations: widget.localizations,
-                                column: widget.sortColumn,
-                                ascending: widget.sortAscending,
-                                onSort: widget.onSort,
-                                columns: columns,
-                                widths: widget.widths,
-                                onMoveColumn: widget.onMoveColumn,
-                                onResizeColumn: widget.onResizeColumn,
-                                onResetColumn: widget.onResetColumn,
-                              ),
+    {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final menu = ColumnMenu.maybeOf(context);
+          final columns = [
+            for (final column in widget.columns)
+              if (!(menu?.hidden.contains(column) ?? false)) column,
+          ];
+          final minWidth = episodesMinWidth(columns, widget.widths);
+          final viewport = constraints.maxWidth - SkinScrollbar.width;
+          final scrolls = viewport < minWidth;
+          final bar = scrolls ? SkinScrollbar.width : 0.0;
+          final header = headerHeightOf(context);
+          // Squeezed under its headings and a row there is nothing to show (and
+          // no room to lay out).
+          if (constraints.maxHeight - bar < header + rowHeightOf(context)) {
+            return const SizedBox.shrink();
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: ScrollConfiguration(
+                        behavior: ScrollConfiguration.of(
+                          context,
+                        ).copyWith(scrollbars: false, overscroll: false),
+                        child: SingleChildScrollView(
+                          controller: _sideways,
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: scrolls ? minWidth : viewport,
+                            height: constraints.maxHeight - bar,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                GestureDetector(
+                                  behavior: HitTestBehavior.translucent,
+                                  // Right-click a heading: which columns show.
+                                  onSecondaryTap: menu?.show == null
+                                      ? null
+                                      : () => menu!.showFor(
+                                          widget.columns,
+                                          (column) => libraryColumnLabel(
+                                            widget.localizations,
+                                            column,
+                                            music: widget.music,
+                                            audiobooks: widget.audiobooks,
+                                          ),
+                                        ),
+                                  child: EpisodeHeader(
+                                    music: widget.music,
+                                    audiobooks: widget.audiobooks,
+                                    skin: widget.skin,
+                                    colors: widget.colors,
+                                    localizations: widget.localizations,
+                                    column: widget.sortColumn,
+                                    ascending: widget.sortAscending,
+                                    onSort: widget.onSort,
+                                    columns: columns,
+                                    widths: widget.widths,
+                                    onMoveColumn: widget.onMoveColumn,
+                                    onResizeColumn: widget.onResizeColumn,
+                                    onResetColumn: widget.onResetColumn,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: TrackList(
+                                    skin: widget.skin,
+                                    tracks: widget.tracks,
+                                    colors: widget.colors,
+                                    selected: widget.selected,
+                                    onSelect: widget.onSelect,
+                                    onPlay: widget.onPlay,
+                                    onContextMenu: widget.onContextMenu,
+                                    columns: columns,
+                                    widths: widget.widths,
+                                    controller: _rows,
+                                    showScrollbar: false,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Expanded(
-                              child: TrackList(
-                                skin: widget.skin,
-                                tracks: widget.tracks,
-                                colors: widget.colors,
-                                selected: widget.selected,
-                                onSelect: widget.onSelect,
-                                onPlay: widget.onPlay,
-                                onContextMenu: widget.onContextMenu,
-                                columns: columns,
-                                widths: widget.widths,
-                                controller: _rows,
-                                showScrollbar: false,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    if (scrolls)
+                      SizedBox(
+                        height: SkinScrollbar.width,
+                        child: ListScrollbar(
+                          skin: widget.skin,
+                          colors: widget.colors,
+                          controller: _sideways,
+                          axis: Axis.horizontal,
+                        ),
+                      ),
+                  ],
                 ),
-                if (scrolls)
-                  SizedBox(
-                    height: SkinScrollbar.width,
-                    child: ListScrollbar(
-                      skin: widget.skin,
-                      colors: widget.colors,
-                      controller: _sideways,
-                      axis: Axis.horizontal,
+              ),
+              // Beside the rows, not the headings, and always in view.
+              SizedBox(
+                width: SkinScrollbar.width,
+                child: Column(
+                  children: [
+                    SizedBox(height: header),
+                    Expanded(
+                      child: ListScrollbar(
+                        skin: widget.skin,
+                        colors: widget.colors,
+                        controller: _rows,
+                      ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          // Beside the rows, not the headings, and always in view.
-          SizedBox(
-            width: SkinScrollbar.width,
-            child: Column(
-              children: [
-                SizedBox(height: header),
-                Expanded(
-                  child: ListScrollbar(
-                    skin: widget.skin,
-                    colors: widget.colors,
-                    controller: _rows,
-                  ),
+                    SizedBox(height: bar),
+                  ],
                 ),
-                SizedBox(height: bar),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       );
-    },
-  );
+    }
+  }
 }
 
 /// The widths of the episode list's columns after the title.
@@ -375,14 +375,58 @@ class EpisodeHeader extends StatelessWidget {
     audiobooks: audiobooks,
   );
 
-  /// A heading that is dragged to move its column: at once by mouse, after
-  /// a long press by touch, where a swipe scrolls the table.
-  Widget _draggable({
-    required bool touch,
-    required LibraryColumn data,
-    required Widget feedback,
-    required Widget child,
-  }) => touch
+  @override
+  Widget build(BuildContext context) {
+    final touch = Touch.of(context);
+    // The title takes what the other columns leave, so a column after it is
+    // resized from its left edge (the one that moves), the others from their
+    // right.
+    final flex = columns.indexWhere((c) => widthOf(widths, c) == null);
+    return SizedBox(
+      height: headerHeightOf(context),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: colors.normal.withAlpha(90)),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+          child: Row(
+            children: [
+              for (final own in columns)
+                _HeaderCell(
+                  header: this,
+                  own: own,
+                  label: _label(own),
+                  fromLeft: flex >= 0 && columns.indexOf(own) > flex,
+                  touch: touch,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A heading that is dragged to move its column: at once by mouse, after
+/// a long press by touch, where a swipe scrolls the table.
+class _DraggableHeading extends StatelessWidget {
+  const _DraggableHeading({
+    required this.touch,
+    required this.data,
+    required this.feedback,
+    required this.child,
+  });
+
+  final bool touch;
+  final LibraryColumn data;
+  final Widget feedback;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => touch
       ? LongPressDraggable<LibraryColumn>(
           data: data,
           maxSimultaneousDrags: 1,
@@ -395,132 +439,157 @@ class EpisodeHeader extends StatelessWidget {
           feedback: feedback,
           child: child,
         );
+}
+
+/// The name of a column over it, with the arrow of the sort if it is the one
+/// sorted by.
+class _HeadingText extends StatelessWidget {
+  const _HeadingText(
+    this.shown, {
+    required this.colors,
+    this.background,
+    this.ascending,
+  });
+
+  final String shown;
+  final PlEditConfig colors;
+  final Color? background;
+  final bool? ascending;
 
   @override
   Widget build(BuildContext context) {
-    final touch = Touch.of(context);
-    // The title takes what the other columns leave, so a column after it is
-    // resized from its left edge (the one that moves), the others from their
-    // right.
-    final flex = columns.indexWhere((c) => widthOf(widths, c) == null);
-    Widget cell(LibraryColumn own) {
-      final label = _label(own);
-      final fromLeft = flex >= 0 && columns.indexOf(own) > flex;
-      Widget text(String shown, {Color? background, bool? ascending}) {
-        final name = Text(
-          shown,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: colors.normal,
-            fontSize: 11,
-            decoration: TextDecoration.none,
-          ),
-        );
-        return ColoredBox(
-          color: background ?? const Color(0x00000000),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: cellGap),
-            child: ascending == null
-                ? name
-                : Row(
-                    key: ValueKey("sorted:$shown:${ascending ? "up" : "down"}"),
-                    // At the top, where the heading without an arrow is.
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Flexible(child: name),
-                      const SizedBox(width: 2),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: sortArrow(ascending, colors.normal),
-                      ),
-                    ],
+    final ascending = this.ascending;
+    final name = Text(
+      shown,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: colors.normal,
+        fontSize: 11,
+        decoration: TextDecoration.none,
+      ),
+    );
+    return ColoredBox(
+      color: background ?? const Color(0x00000000),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: cellGap),
+        child: ascending == null
+            ? name
+            : Row(
+                key: ValueKey("sorted:$shown:${ascending ? "up" : "down"}"),
+                // At the top, where the heading without an arrow is.
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(child: name),
+                  const SizedBox(width: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: SortArrow(ascending, colors.normal),
                   ),
-          ),
-        );
-      }
+                ],
+              ),
+      ),
+    );
+  }
+}
 
-      final width = widthOf(widths, own);
-      final cell = Builder(
-        builder: (cellContext) => Stack(
-          children: [
-            Positioned.fill(
-              child: DragTarget<LibraryColumn>(
-                onWillAcceptWithDetails: (details) => details.data != own,
-                onAcceptWithDetails: (details) =>
-                    onMoveColumn(details.data, own),
-                builder: (context, candidates, _) => _draggable(
-                  touch: touch,
-                  data: own,
-                  feedback: SizedBox(
-                    width: width ?? titleMinWidth,
-                    child: text(label, background: colors.selectedBg),
+/// A heading of the table, which sorts by its column when tapped, moves it
+/// when dragged and is resized from its edge.
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell({
+    required this.header,
+    required this.own,
+    required this.label,
+    required this.fromLeft,
+    required this.touch,
+  });
+
+  final EpisodeHeader header;
+  final LibraryColumn own;
+  final String label;
+  final bool fromLeft;
+  final bool touch;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = header.colors;
+    final skin = header.skin;
+    final column = header.column;
+    final ascending = header.ascending;
+    final widths = header.widths;
+    final onSort = header.onSort;
+    final onMoveColumn = header.onMoveColumn;
+    final onResizeColumn = header.onResizeColumn;
+    final onResetColumn = header.onResetColumn;
+    final width = widthOf(widths, own);
+    final cell = Builder(
+      builder: (cellContext) => Stack(
+        children: [
+          Positioned.fill(
+            child: DragTarget<LibraryColumn>(
+              onWillAcceptWithDetails: (details) => details.data != own,
+              onAcceptWithDetails: (details) => onMoveColumn(details.data, own),
+              builder: (context, candidates, _) => _DraggableHeading(
+                touch: touch,
+                data: own,
+                feedback: SizedBox(
+                  width: width ?? titleMinWidth,
+                  child: _HeadingText(
+                    label,
+                    colors: colors,
+                    background: colors.selectedBg,
                   ),
-                  // Dragging a heading moves its column: the skin's move
-                  // cursor says so.
-                  child: MouseRegion(
-                    cursor:
-                        skin?.cursor(SkinCursor.plTitleBar) ??
-                        SystemMouseCursors.grab,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSort(own),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: candidates.isEmpty
-                              ? null
-                              : Border(left: BorderSide(color: colors.current)),
-                        ),
-                        child: text(
-                          label,
-                          ascending: column == own ? ascending : null,
-                        ),
+                ),
+                // Dragging a heading moves its column: the skin's move
+                // cursor says so.
+                child: MouseRegion(
+                  cursor:
+                      skin?.cursor(SkinCursor.plTitleBar) ??
+                      SystemMouseCursors.grab,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSort(own),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: candidates.isEmpty
+                            ? null
+                            : Border(left: BorderSide(color: colors.current)),
+                      ),
+                      child: _HeadingText(
+                        label,
+                        colors: colors,
+                        ascending: column == own ? ascending : null,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            Positioned(
-              left: fromLeft ? 0 : null,
-              right: fromLeft ? null : 0,
-              top: 0,
-              bottom: 0,
-              width: touch ? touchDividerWidth : ColumnResizeHandle.width,
-              child: ColumnResizeHandle(
-                fromLeft: fromLeft,
-                color: colors.normal.withAlpha(90),
-                cursor:
-                    skin?.cursor(SkinCursor.plWsSize) ??
-                    SystemMouseCursors.resizeColumn,
-                currentWidth: () => (cellContext.size ?? Size.zero).width,
-                onResize: (width) => onResizeColumn(own, width),
-                onReset: () => onResetColumn(own),
-              ),
-            ),
-          ],
-        ),
-      );
-      return width == null
-          ? Expanded(child: cell)
-          : SizedBox(width: width, child: cell);
-    }
-
-    return SizedBox(
-      height: headerHeightOf(context),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: colors.normal.withAlpha(90)),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-          child: Row(children: [for (final column in columns) cell(column)]),
-        ),
+          Positioned(
+            left: fromLeft ? 0 : null,
+            right: fromLeft ? null : 0,
+            top: 0,
+            bottom: 0,
+            width: touch ? touchDividerWidth : ColumnResizeHandle.width,
+            child: ColumnResizeHandle(
+              fromLeft: fromLeft,
+              color: colors.normal.withAlpha(90),
+              cursor:
+                  skin?.cursor(SkinCursor.plWsSize) ??
+                  SystemMouseCursors.resizeColumn,
+              currentWidth: () => (cellContext.size ?? Size.zero).width,
+              onResize: (width) => onResizeColumn(own, width),
+              onReset: () => onResetColumn(own),
+            ),
+          ),
+        ],
       ),
     );
+    return width == null
+        ? Expanded(child: cell)
+        : SizedBox(width: width, child: cell);
   }
 }
 
@@ -797,148 +866,13 @@ class TrackItem extends StatelessWidget {
         onContextMenu: onContextMenu,
       );
     }
-    Widget cell(LibraryColumn column) {
-      final style = TextStyle(color: color, fontSize: 11);
-      final Widget content = switch (column) {
-        LibraryColumn.number => Text(
-          "${track.trackNumber ?? ""}",
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: style,
-        ),
-        LibraryColumn.album => Text(
-          NameDisplayScope.of(context, track.album),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-        LibraryColumn.artist => Text(
-          NameDisplayScope.of(context, track.artist),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-        LibraryColumn.genre => Text(
-          track.genres.join(", "),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-        LibraryColumn.showName => Text(
-          NameDisplayScope.of(context, track.artist),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-        LibraryColumn.season => Text(
-          "${track.discNumber ?? ""}",
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: style,
-        ),
-        LibraryColumn.episode => Text(
-          "${track.trackNumber ?? ""}",
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: style,
-        ),
-        LibraryColumn.year => Text(
-          "${track.year ?? ""}",
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: style,
-        ),
-        LibraryColumn.aired => Text(
-          deviceDate(context, track.published, withTime: true),
-          maxLines: 1,
-          softWrap: false,
-          style: style,
-        ),
-        LibraryColumn.added => Text(
-          deviceDate(context, track.added),
-          maxLines: 1,
-          softWrap: false,
-          style: style,
-        ),
-        LibraryColumn.lastWatched => Text(
-          deviceDate(context, track.lastWatched),
-          maxLines: 1,
-          softWrap: false,
-          style: style,
-        ),
-        LibraryColumn.title => Row(
-          children: [
-            if (OfflineCopies.has(context, track.path)) ...[
-              OfflineBadge(color: color),
-              const SizedBox(width: 4),
-            ],
-            Expanded(
-              child: Text(
-                track.title == null
-                    ? label(track)
-                    : NameDisplayScope.of(context, track.title),
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
-            ),
-          ],
-        ),
-        LibraryColumn.published => Text(
-          deviceDate(context, track.published, withTime: true),
-          maxLines: 1,
-          softWrap: false,
-          style: style,
-        ),
-        LibraryColumn.length => Text(
-          time(track.duration),
-          maxLines: 1,
-          softWrap: false,
-          textAlign: TextAlign.right,
-          style: style,
-        ),
-        LibraryColumn.progress => ProgressBar(
-          progress: track.progress,
-          colors: colors,
-          color: color,
-        ),
-        // Five stars at a large text size are wider than the column: they
-        // shrink to fit rather than being cut off.
-        LibraryColumn.rating => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            "\u2605" *
-                (RatingScope.of(context)?.ratingOf(track.path) ??
-                    track.rating ??
-                    0),
-            maxLines: 1,
-            softWrap: false,
-            style: style,
-          ),
-        ),
-      };
-      final padded = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: cellGap),
-        child: content,
-      );
-      final width = widthOf(widths, column);
-      return width == null
-          ? Expanded(child: padded)
-          : SizedBox(width: width, child: padded);
-    }
-
     final row = order != null
-        ? Row(children: [for (final column in order) cell(column)])
+        ? Row(
+            children: [
+              for (final column in order)
+                _TrackCell(row: this, column: column, color: color),
+            ],
+          )
         : Row(
             children: [
               Expanded(
@@ -1032,6 +966,163 @@ class TrackItem extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A cell of a track's row: what the column shows of it.
+class _TrackCell extends StatelessWidget {
+  const _TrackCell({
+    required this.row,
+    required this.column,
+    required this.color,
+  });
+
+  final TrackItem row;
+  final LibraryColumn column;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final track = row.track;
+    final colors = row.colors;
+    final widths = row.widths;
+    final style = TextStyle(color: color, fontSize: 11);
+    final Widget content = switch (column) {
+      LibraryColumn.number => Text(
+        "${track.trackNumber ?? ""}",
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: style,
+      ),
+      LibraryColumn.album => Text(
+        NameDisplayScope.of(context, track.album),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+      LibraryColumn.artist => Text(
+        NameDisplayScope.of(context, track.artist),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+      LibraryColumn.genre => Text(
+        track.genres.join(", "),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+      LibraryColumn.showName => Text(
+        NameDisplayScope.of(context, track.artist),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+      LibraryColumn.season => Text(
+        "${track.discNumber ?? ""}",
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: style,
+      ),
+      LibraryColumn.episode => Text(
+        "${track.trackNumber ?? ""}",
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: style,
+      ),
+      LibraryColumn.year => Text(
+        "${track.year ?? ""}",
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: style,
+      ),
+      LibraryColumn.aired => Text(
+        deviceDate(context, track.published, withTime: true),
+        maxLines: 1,
+        softWrap: false,
+        style: style,
+      ),
+      LibraryColumn.added => Text(
+        deviceDate(context, track.added),
+        maxLines: 1,
+        softWrap: false,
+        style: style,
+      ),
+      LibraryColumn.lastWatched => Text(
+        deviceDate(context, track.lastWatched),
+        maxLines: 1,
+        softWrap: false,
+        style: style,
+      ),
+      LibraryColumn.title => Row(
+        children: [
+          if (OfflineBadge.shownFor(context, track.path)) ...[
+            OfflineBadge(location: track.path, color: color),
+            const SizedBox(width: 4),
+          ],
+          Expanded(
+            child: Text(
+              track.title == null
+                  ? TrackItem.label(track)
+                  : NameDisplayScope.of(context, track.title),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+        ],
+      ),
+      LibraryColumn.published => Text(
+        deviceDate(context, track.published, withTime: true),
+        maxLines: 1,
+        softWrap: false,
+        style: style,
+      ),
+      LibraryColumn.length => Text(
+        TrackItem.time(track.duration),
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.right,
+        style: style,
+      ),
+      LibraryColumn.progress => ProgressBar(
+        progress: track.progress,
+        colors: colors,
+        color: color,
+      ),
+      // Five stars at a large text size are wider than the column: they
+      // shrink to fit rather than being cut off.
+      LibraryColumn.rating => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          "\u2605" *
+              (RatingScope.of(context)?.ratingOf(track.path) ??
+                  track.rating ??
+                  0),
+          maxLines: 1,
+          softWrap: false,
+          style: style,
+        ),
+      ),
+    };
+    final padded = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: cellGap),
+      child: content,
+    );
+    final width = widthOf(widths, column);
+    return width == null
+        ? Expanded(child: padded)
+        : SizedBox(width: width, child: padded);
   }
 }
 
@@ -1154,14 +1245,6 @@ class StatusRow extends StatelessWidget {
         ),
       );
     }
-    Widget button(String label, bool on, VoidCallback onTap) => TouchButton(
-      colors: colors,
-      label: label,
-      enabled: on,
-      onTap: onTap,
-      height: barHeight,
-      padding: TouchStatusRow.statusButtonPadding,
-    );
     return Padding(
       padding: const EdgeInsets.all(3),
       child: LayoutBuilder(
@@ -1169,7 +1252,14 @@ class StatusRow extends StatelessWidget {
           children: [
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.3),
-              child: button(addLabel, true, onAdd),
+              child: TouchButton(
+                colors: colors,
+                label: addLabel,
+                enabled: true,
+                onTap: onAdd,
+                height: barHeight,
+                padding: TouchStatusRow.statusButtonPadding,
+              ),
             ),
             const SizedBox(width: 6),
             // The status takes what the buttons don't, which keeps them at
@@ -1181,9 +1271,27 @@ class StatusRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(child: button(enqueueText, enabled, onEnqueue)),
+                  Flexible(
+                    child: TouchButton(
+                      colors: colors,
+                      label: enqueueText,
+                      enabled: enabled,
+                      onTap: onEnqueue,
+                      height: barHeight,
+                      padding: TouchStatusRow.statusButtonPadding,
+                    ),
+                  ),
                   const SizedBox(width: 4),
-                  Flexible(child: button(playText, enabled, onPlay)),
+                  Flexible(
+                    child: TouchButton(
+                      colors: colors,
+                      label: playText,
+                      enabled: enabled,
+                      onTap: onPlay,
+                      height: barHeight,
+                      padding: TouchStatusRow.statusButtonPadding,
+                    ),
+                  ),
                 ],
               ),
             ),

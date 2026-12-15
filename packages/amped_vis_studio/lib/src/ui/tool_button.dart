@@ -159,7 +159,12 @@ class _ToolButtonState extends State<ToolButton>
                     _follow();
                   });
                 }
-                return _face(state, lit: widget.lit, label: 0);
+                return _ToolFace(
+                  widget,
+                  state: state,
+                  lit: widget.lit,
+                  label: 0,
+                );
               },
             ),
           ),
@@ -167,8 +172,24 @@ class _ToolButtonState extends State<ToolButton>
       ),
     );
   }
+}
 
-  Widget _face(PressState state, {required bool lit, required double label}) {
+/// The button as it looks: its icon, and its label by [label] out.
+class _ToolFace extends StatelessWidget {
+  const _ToolFace(
+    this.widget, {
+    required this.state,
+    required this.lit,
+    required this.label,
+  });
+
+  final ToolButton widget;
+  final PressState state;
+  final bool lit;
+  final double label;
+
+  @override
+  Widget build(BuildContext context) {
     final shown = lit ? (widget.pressedIcon ?? widget.icon) : widget.icon;
     final out = state.hovered || state.focused || label > 0 || widget.held;
     final icon =
@@ -195,7 +216,7 @@ class _ToolButtonState extends State<ToolButton>
       ),
     );
     return Container(
-      height: _cell,
+      height: _ToolButtonState._cell,
       padding: const EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
         color: widget.held
@@ -261,8 +282,9 @@ class _Expanded extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  owner._face(
-                    const PressState(hovered: true),
+                  _ToolFace(
+                    widget,
+                    state: const PressState(hovered: true),
                     lit: widget.lit,
                     label: t,
                   ),

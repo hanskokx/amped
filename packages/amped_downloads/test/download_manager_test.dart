@@ -89,6 +89,65 @@ void main() {
     expect(manager.records.every((r) => r.isDone), isTrue);
   });
 
+  test("a running download can be paused and resumed", () async {
+    downloader.gates["https://x/a"] = Completer();
+    final manager = make();
+    await manager.restore();
+    await manager.enqueue([_request("a")]);
+    await settle();
+    const location = "amped-source://s/a";
+    await manager.pause(location);
+    expect(manager.recordOf(location)!.status, DownloadStatus.paused);
+    downloader.gates["https://x/a"]!.complete();
+    await settle();
+    expect(manager.recordOf(location)!.status, DownloadStatus.paused);
+    expect(manager.isDownloaded(location), isFalse);
+
+    downloader.gates.clear();
+    await manager.resume(location);
+    await settle();
+    expect(manager.isDownloaded(location), isTrue);
+  });
+
+  test("a queued download can be paused before it starts", () async {
+    downloader.gates["https://x/a"] = Completer();
+    final manager = make(concurrent: 1);
+    await manager.restore();
+    await manager.enqueue([_request("a"), _request("b")]);
+    await settle();
+    await manager.pause("amped-source://s/b");
+    downloader.gates["https://x/a"]!.complete();
+    await settle();
+    expect(downloader.started, ["https://x/a"]);
+    expect(
+      manager.recordOf("amped-source://s/b")!.status,
+      DownloadStatus.paused,
+    );
+    await manager.resume("amped-source://s/b");
+    await settle();
+    expect(manager.isDownloaded("amped-source://s/b"), isTrue);
+  });
+
+  test("queued and paused downloads continue after a restart", () async {
+    downloader.gates["https://x/a"] = Completer();
+    final first = make(concurrent: 1);
+    await first.restore();
+    await first.enqueue([_request("a"), _request("b"), _request("c")]);
+    await settle();
+    await first.pause("amped-source://s/c");
+    // The app quits with a running, a waiting and a paused download.
+    downloader = _FakeDownloader();
+    final second = make();
+    await second.restore();
+    await settle();
+    expect(second.isDownloaded("amped-source://s/a"), isTrue);
+    expect(second.isDownloaded("amped-source://s/b"), isTrue);
+    expect(
+      second.recordOf("amped-source://s/c")!.status,
+      DownloadStatus.paused,
+    );
+  });
+
   test("a failure is kept and can be retried", () async {
     downloader.failing.add("https://x/a");
     final manager = make();
