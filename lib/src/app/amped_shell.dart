@@ -8,6 +8,7 @@ import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -508,6 +509,19 @@ class AmpedShell extends ChangeNotifier
     String source,
     List<TrackTags> episodes,
   ) async {
+    final dropped = !notifications.enabled
+        ? "notifications are off, or the skin's notifier is set to never show"
+        : !notifications.state.newEpisodeNotificationsEnabled
+        ? "new episode notifications are off in Preferences"
+        : null;
+    Arcane.log(
+      dropped == null
+          ? "Announcing new episodes"
+          : "New episodes found, but no notification: $dropped",
+      metadata: {"source": source, "episodes": episodes.length},
+      level: dropped == null ? Level.info : Level.warning,
+      module: "AmpedShell",
+    );
     final text = localizations;
     final lines = [
       for (final episode in episodes.take(_episodesListed))

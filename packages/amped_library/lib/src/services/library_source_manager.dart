@@ -1938,10 +1938,18 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         remote.error = null;
         await _markRefreshed(id);
         if (changed) notifyListeners();
-        if (added.isNotEmpty &&
-            _isPodcast(remote.config.type) &&
-            remote.config.settings.notifyNewEpisodes) {
-          onNewEpisodes?.call(remote.config.name, added);
+        if (added.isNotEmpty && _isPodcast(remote.config.type)) {
+          final notify = remote.config.settings.notifyNewEpisodes;
+          Arcane.log(
+            notify
+                ? "Refresh found new episodes"
+                : "Refresh found new episodes; this source is set not to "
+                      "notify",
+            metadata: {"source": remote.config.name, "episodes": added.length},
+            level: Level.info,
+            module: "LibrarySourceManager",
+          );
+          if (notify) onNewEpisodes?.call(remote.config.name, added);
         }
         if (_isPodcast(remote.config.type)) {
           unawaited(_autoDownload(remote, fresh, added));
