@@ -70,6 +70,9 @@ class _Actions implements LibraryMenuActions {
 
   @override
   void showFileInfo(List<String> paths) => calls.add("info");
+  @override
+  void showCollectionInfo(SourceCollection collection) =>
+      calls.add("collection ${collection.title}");
 
   @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>

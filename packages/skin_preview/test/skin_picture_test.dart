@@ -50,7 +50,9 @@ void directRendering() {
       "T",
       200,
       1,
-      {"cbuttons.bmp": Uint8List.fromList([0, 1, 2])},
+      {
+        "cbuttons.bmp": Uint8List.fromList([0, 1, 2]),
+      },
     );
     // A folder with no real bitmaps is drawn from the base skin.
     expect(picture, anyOf(isNull, isA<SkinPicture>()));

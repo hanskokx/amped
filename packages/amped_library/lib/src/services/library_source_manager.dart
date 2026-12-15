@@ -404,6 +404,76 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// The name of the source with [id], or null.
   String? nameOf(String id) => _find(id)?.config.name;
 
+  /// The podcast, audiobook or TV show that [paths] are every episode, part
+  /// or episode of, or null when they are only some of one, or of several.
+  /// This is what the menu of a whole podcast, book or show passes, where
+  /// the menu of an episode passes one or a few.
+  SourceCollection? collectionOf(Iterable<String> paths) {
+    final given = paths.toSet();
+    final ids = sourcesOf(given);
+    if (given.isEmpty || ids.length != 1) return null;
+    final remote = _find(ids.single);
+    if (remote == null) return null;
+    final first = given.first;
+    for (final (kind, library) in [
+      if (_isPodcast(remote.config.type))
+        (SourceCollectionKind.podcast, remote.library),
+      (SourceCollectionKind.book, remote.books),
+      (SourceCollectionKind.show, remote.shows),
+    ]) {
+      final tags = library.tagsOf(first);
+      if (tags == null) continue;
+      final name = kind == SourceCollectionKind.show ? tags.artist : tags.album;
+      if (name == null) return null;
+      final all = [
+        for (final track in library.tracks)
+          if ((kind == SourceCollectionKind.show
+                  ? track.artist
+                  : track.album) ==
+              name)
+            track,
+      ];
+      if (all.length != given.length ||
+          !all.every((track) => given.contains(track.path))) {
+        return null;
+      }
+      return SourceCollection(
+        kind: kind,
+        sourceId: remote.config.id,
+        title: name,
+        author: kind == SourceCollectionKind.show ? null : tags.artist,
+        description: tags.showDescription ?? tags.description,
+        tracks: all,
+      );
+    }
+    return null;
+  }
+
+  /// The picture of [collection]: its show's or book's own, where the server
+  /// has one, else its first track's. Null when it has none or can't be got.
+  Future<Uint8List?> collectionCover(SourceCollection collection) async {
+    final first = collection.tracks.first;
+    final url = collection.kind == SourceCollectionKind.book
+        ? first.imageUrl
+        : first.showImageUrl ?? first.imageUrl;
+    if (url == null) return artwork(first.path);
+    final cached = _sourceCovers[url];
+    if (cached != null) return cached;
+    try {
+      final bytes = await artworkGet(Uri.parse(url));
+      if (bytes != null) _sourceCovers[url] = bytes;
+      return bytes;
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not get the cover",
+        metadata: {"source": collection.sourceId, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+      return null;
+    }
+  }
+
   /// The kind of the source with [id], or null.
   RemoteSourceType? typeOf(String id) => _find(id)?.config.type;
 
@@ -1204,6 +1274,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return remote?.tagsOf(location);
   }
 
+  /// What is known of the item at [location], movies and episodes of shows
+  /// included, which [tagsOf] has nothing of.
+  TrackTags? itemOf(String location) {
+    final parsed = SourceLocation.parse(location);
+    final remote = parsed == null ? null : _find(parsed.sourceId);
+    return remote?.itemAt(location);
+  }
+
   /// Whether [location] has an offline copy.
   bool isDownloaded(String location) =>
       downloads?.isDownloaded(location) ?? false;
@@ -1328,6 +1406,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     return remote?.videos.tagsOf(location) != null;
+  }
+
+  /// Whether [location] is a movie of a server (not an episode of a show).
+  bool isMovie(String location) {
+    final parsed = SourceLocation.parse(location);
+    final remote = parsed == null ? null : _find(parsed.sourceId);
+    return remote?.movies.tagsOf(location) != null;
   }
 
   /// Whether [location] is an audiobook of a server (not a podcast episode).
@@ -2131,5 +2216,42 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     allVideos.dispose();
     super.dispose();
+  }
+}
+
+/// What kind of whole an item of a server is part of.
+enum SourceCollectionKind { podcast, book, show }
+
+/// A podcast, an audiobook or a TV show of a server, with all its tracks.
+class SourceCollection {
+  const SourceCollection({
+    required this.kind,
+    required this.sourceId,
+    required this.title,
+    required this.tracks,
+    this.author,
+    this.description,
+  });
+
+  final SourceCollectionKind kind;
+  final String sourceId;
+  final String title;
+
+  /// Who made it: a podcast's publisher or a book's author.
+  final String? author;
+  final String? description;
+
+  /// Its episodes, parts or episodes of the show, none empty.
+  final List<TrackTags> tracks;
+
+  /// Its length, when all its tracks have one.
+  Duration? get length {
+    var total = Duration.zero;
+    for (final track in tracks) {
+      final duration = track.duration;
+      if (duration == null) return null;
+      total += duration;
+    }
+    return total;
   }
 }

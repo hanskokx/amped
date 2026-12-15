@@ -33,68 +33,72 @@ Map<String, Object?> failed(Object? error) => {
 
 void main() {
   test("a server address is normalized", () {
-    expect(SubsonicClient.normalizeServer(" music.example.com// "),
-        "http://music.example.com");
+    expect(
+      SubsonicClient.normalizeServer(" music.example.com// "),
+      "http://music.example.com",
+    );
     expect(SubsonicClient.normalizeServer("https://a/b/"), "https://a/b");
     expect(SubsonicClient.normalizeServer(""), "");
     expect(SubsonicClient.newSalt(), hasLength(12));
   });
 
-  test("the remote lists tracks with source locations and rates songs",
-      () async {
-    final (address, seen) = await serving((uri) {
-      if (uri.path.endsWith("search3")) {
-        return ok({
-          "searchResult3": {
-            "song": [
-              {
-                "id": 7,
-                "title": "T",
-                "duration": "61",
-                "track": "3",
-                "year": 1999.0,
-                "samplingRate": 44100,
-                "channelCount": 2,
-                "genre": "",
-                "userRating": 4,
-              },
-            ],
-          },
-        });
-      }
-      return ok();
-    });
-    final remote = SubsonicRemote(
-      SourceConnection(id: "nd", server: address, user: "u"),
-      "pw",
-    );
-    await remote.check();
-    final tracks = <TrackTags>[];
-    await remote.load(tracks.addAll, () => false);
-    expect(tracks.single.path, SourceLocation.build("nd", "7"));
-    expect(tracks.single.duration, const Duration(seconds: 61));
-    expect(tracks.single.trackNumber, 3);
-    expect(tracks.single.year, 1999);
-    expect(tracks.single.sampleRate, 44100);
-    expect(tracks.single.channels, 2);
-    expect(tracks.single.genres, isEmpty);
+  test(
+    "the remote lists tracks with source locations and rates songs",
+    () async {
+      final (address, seen) = await serving((uri) {
+        if (uri.path.endsWith("search3")) {
+          return ok({
+            "searchResult3": {
+              "song": [
+                {
+                  "id": 7,
+                  "title": "T",
+                  "duration": "61",
+                  "track": "3",
+                  "year": 1999.0,
+                  "samplingRate": 44100,
+                  "channelCount": 2,
+                  "genre": "",
+                  "userRating": 4,
+                },
+              ],
+            },
+          });
+        }
+        return ok();
+      });
+      final remote = SubsonicRemote(
+        SourceConnection(id: "nd", server: address, user: "u"),
+        "pw",
+      );
+      await remote.check();
+      final tracks = <TrackTags>[];
+      await remote.load(tracks.addAll, () => false);
+      expect(tracks.single.path, SourceLocation.build("nd", "7"));
+      expect(tracks.single.duration, const Duration(seconds: 61));
+      expect(tracks.single.trackNumber, 3);
+      expect(tracks.single.year, 1999);
+      expect(tracks.single.sampleRate, 44100);
+      expect(tracks.single.channels, 2);
+      expect(tracks.single.genres, isEmpty);
 
-    final videos = <TrackTags>[];
-    await remote.loadVideos(videos.addAll, () => false);
-    expect(videos, isEmpty);
+      final videos = <TrackTags>[];
+      await remote.loadVideos(videos.addAll, () => false);
+      expect(videos, isEmpty);
 
-    await remote.setRating("7", 5);
-    final rating = seen.last;
-    expect(rating.path, endsWith("setRating"));
-    expect(rating.queryParameters["id"], "7");
-    expect(rating.queryParameters["rating"], "5");
+      await remote.setRating("7", 5);
+      final rating = seen.last;
+      expect(rating.path, endsWith("setRating"));
+      expect(rating.queryParameters["id"], "7");
+      expect(rating.queryParameters["rating"], "5");
 
-    expect(remote.streamUrl("7"), contains("/rest/stream"));
-    expect(remote.streamUrl("7"), contains("format=raw"));
-    expect(remote.coverUrl("7"), contains("getCoverArt"));
-    expect(remote.coverUrl("7"), contains("size=600"));
-    remote.close();
-  });
+      expect(remote.streamUrl("7"), contains("/rest/stream"));
+      expect(remote.streamUrl("7"), contains("format=raw"));
+      expect(remote.coverUrl("7"), contains("getCoverArt"));
+      expect(remote.coverUrl("7"), contains("size=600"));
+      remote.close();
+    },
+  );
 
   test("a cancelled load asks the server for nothing", () async {
     final (address, seen) = await serving((_) => ok());
@@ -134,7 +138,9 @@ void main() {
       SubsonicClient(server: other, user: "u", password: "p").ping(),
       throwsA(isA<SubsonicException>()),
     );
-    final (said, _) = await serving((_) => failed({"code": 40, "message": "No"}));
+    final (said, _) = await serving(
+      (_) => failed({"code": 40, "message": "No"}),
+    );
     await expectLater(
       SubsonicClient(server: said, user: "u", password: "p").ping(),
       throwsA(isA<RemoteAuthException>()),

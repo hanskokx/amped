@@ -24,6 +24,9 @@ abstract interface class LibraryMenuActions {
   void showEditMetadata(List<String> paths);
   void showFileInfo(List<String> paths);
 
+  /// Opens the information window of a podcast, audiobook or TV show.
+  void showCollectionInfo(SourceCollection collection);
+
   /// Adds [paths] to the saved playlist [id], or to a new one when null.
   Future<void> addToSavedPlaylist(int? id, List<String> paths);
   Future<void> openSavedPlaylist(int id, {required bool play});
@@ -78,6 +81,35 @@ abstract final class LibraryMenu {
         ),
     ],
   );
+
+  /// The entry that shows what is known of the single items at [paths]:
+  /// episodes, movies or anything else.
+  static String itemInfoLabel(
+    AppLocalizations localizations,
+    LibrarySourceManager sources,
+    List<String> paths,
+  ) {
+    final count = paths.length;
+    if (paths.isNotEmpty && paths.every(sources.isMovie)) {
+      return localizations.viewMovieInfo(count);
+    }
+    if (paths.isNotEmpty &&
+        paths.every(sources.isPodcast) &&
+        !paths.every(sources.isBook)) {
+      return localizations.viewEpisodeInfo(count);
+    }
+    return localizations.viewItemInfo(count);
+  }
+
+  /// The entry that shows what is known of [collection].
+  static String collectionInfoLabel(
+    AppLocalizations localizations,
+    SourceCollection collection,
+  ) => switch (collection.kind) {
+    SourceCollectionKind.podcast => localizations.viewPodcastInfo,
+    SourceCollectionKind.book => localizations.viewBookInfo,
+    SourceCollectionKind.show => localizations.viewShowInfo,
+  };
 
   /// The Media Library's menu for the tracks at [paths] (right-click): what
   /// the playlist's context menu offers for files, plus playing and
@@ -180,12 +212,16 @@ abstract final class LibraryMenu {
       ),
       if (fromServer) ...[
         const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: paths.every(shell.sources.isPodcast) && !books
-              ? localizations.viewEpisodeInfo(count)
-              : localizations.viewItemInfo(count),
-          onSelected: () => shell.showFileInfo(paths),
-        ),
+        if (shell.sources.collectionOf(paths) case final collection?)
+          NativeMenuItem(
+            label: collectionInfoLabel(localizations, collection),
+            onSelected: () => shell.showCollectionInfo(collection),
+          )
+        else
+          NativeMenuItem(
+            label: itemInfoLabel(localizations, shell.sources, paths),
+            onSelected: () => shell.showFileInfo(paths),
+          ),
       ],
       if (!fromServer) ...[
         const NativeMenuItem.separator(),

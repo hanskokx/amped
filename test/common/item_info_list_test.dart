@@ -1,3 +1,5 @@
+import "dart:convert";
+
 import "package:amped/src/common/item_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -78,5 +80,30 @@ void main() {
           .onPressed,
       isNull,
     );
+  });
+
+  testWidgets("the artwork replaces the icon once it is read", (tester) async {
+    // A one pixel PNG.
+    final png = base64Decode(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ItemInfoList(
+            items: const [ItemInfo(location: "a", source: "Podcast")],
+            readCover: (_) async => png,
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.audio_file_outlined), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey("item-info-cover")), findsOneWidget);
+    expect(find.byIcon(Icons.audio_file_outlined), findsNothing);
   });
 }

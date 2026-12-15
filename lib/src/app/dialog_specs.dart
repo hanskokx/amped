@@ -223,6 +223,24 @@ void registerAmpedDialogs(DialogRegistry registry) {
         minSize: const Size(360, 280),
         title: (text) => text.itemInfoTitle,
         body: (shell, _) {
+          final cover = ItemInfo.coverReader(
+            shell.sources,
+            shell.covers.readCoverBytes,
+          );
+          final collection = shell.requests.itemInfoCollection;
+          if (collection != null) {
+            return ItemInfoList(
+              key: ValueKey(collection.title),
+              items: [
+                ItemInfo.collection(
+                  collection,
+                  text: shell.localizations,
+                  sources: shell.sources,
+                ),
+              ],
+              readCover: cover,
+            );
+          }
           final entries = {
             for (final entry in shell.player.playlist.entries)
               entry.location: entry,
@@ -237,6 +255,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
                   entry: entries[location],
                 ),
             ],
+            readCover: cover,
           );
         },
       ),

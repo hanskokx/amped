@@ -22,8 +22,10 @@ void main() {
     expect(style.fontFamily, contains("JetBrainsMono"));
     expect(style.height, 1.5);
     expect(AmpedText.code().height, 1.5);
-    expect(AmpedText.code(color: const Color(0xFF000000)).color,
-        const Color(0xFF000000));
+    expect(
+      AmpedText.code(color: const Color(0xFF000000)).color,
+      const Color(0xFF000000),
+    );
   });
 
   test("the palette's own colors drive the theme", () {

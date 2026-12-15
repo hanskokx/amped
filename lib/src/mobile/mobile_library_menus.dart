@@ -116,6 +116,10 @@ class MobileLibraryActions {
       for (final count in [1, 2]) ...{
         text.mlMenuDownload(count): Icons.download_outlined,
         text.viewEpisodeInfo(count): Icons.info_outline,
+        text.viewPodcastInfo: Icons.info_outline,
+        text.viewBookInfo: Icons.info_outline,
+        text.viewShowInfo: Icons.info_outline,
+        text.viewMovieInfo(count): Icons.info_outline,
         text.viewItemInfo(count): Icons.info_outline,
       },
       text.mlMenuRemoveDownload: Icons.delete_outline,
@@ -216,12 +220,16 @@ class MobileLibraryActions {
         label: text.mlMenuRate(count),
         children: shell.ratingItems(paths),
       ),
-      NativeMenuItem(
-        label: podcasts && !books
-            ? text.viewEpisodeInfo(count)
-            : text.viewItemInfo(count),
-        onSelected: () => unawaited(shell.showItemInfo(paths)),
-      ),
+      if (shell.sources.collectionOf(paths) case final collection?)
+        NativeMenuItem(
+          label: LibraryMenu.collectionInfoLabel(text, collection),
+          onSelected: () => unawaited(shell.showCollectionInfo(collection)),
+        )
+      else
+        NativeMenuItem(
+          label: LibraryMenu.itemInfoLabel(text, shell.sources, paths),
+          onSelected: () => unawaited(shell.showItemInfo(paths)),
+        ),
     ];
   }
 

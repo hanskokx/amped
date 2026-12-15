@@ -61,21 +61,26 @@ void main() {
     await store.reload();
   });
 
-  test("the shared preferences store removes, reloads and reads doubles",
-      () async {
-    SharedPreferences.setMockInitialValues({"d": 2.5, "l": ["a"]});
-    final store = await SharedPreferencesStore.open();
-    expect(store.getDouble("d"), 2.5);
-    expect(store.getStringList("l"), ["a"]);
-    await store.setBool("b", true);
-    await store.setInt("i", 3);
-    await store.setString("s", "t");
-    await store.remove("b");
-    expect(store.getBool("b"), isNull);
-    await store.reload();
-    expect(store.getInt("i"), 3);
-    expect(store.getString("s"), "t");
-  });
+  test(
+    "the shared preferences store removes, reloads and reads doubles",
+    () async {
+      SharedPreferences.setMockInitialValues({
+        "d": 2.5,
+        "l": ["a"],
+      });
+      final store = await SharedPreferencesStore.open();
+      expect(store.getDouble("d"), 2.5);
+      expect(store.getStringList("l"), ["a"]);
+      await store.setBool("b", true);
+      await store.setInt("i", 3);
+      await store.setString("s", "t");
+      await store.remove("b");
+      expect(store.getBool("b"), isNull);
+      await store.reload();
+      expect(store.getInt("i"), 3);
+      expect(store.getString("s"), "t");
+    },
+  );
 
   test("a read error from the primary keychain reaches the caller", () {
     final store = SystemSecureStore(
@@ -119,16 +124,18 @@ void main() {
     );
   });
 
-  test("delete switches to the fallback when the entitlement is missing",
-      () async {
-    final store = SystemSecureStore(
-      storage: _Failing(SystemSecureStore.missingEntitlement),
-      fallback: _Failing("x", failRead: false, failDelete: false),
-    );
-    await store.delete("k");
-    // Later reads use the fallback alone.
-    expect(await store.read("k"), isNull);
-  });
+  test(
+    "delete switches to the fallback when the entitlement is missing",
+    () async {
+      final store = SystemSecureStore(
+        storage: _Failing(SystemSecureStore.missingEntitlement),
+        fallback: _Failing("x", failRead: false, failDelete: false),
+      );
+      await store.delete("k");
+      // Later reads use the fallback alone.
+      expect(await store.read("k"), isNull);
+    },
+  );
 
   test("a store with no fallback rethrows a delete error", () {
     final store = SystemSecureStore(storage: _Failing("other"));

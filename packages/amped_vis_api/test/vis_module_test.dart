@@ -26,7 +26,11 @@ void main() {
         minLabel: "slow",
         maxLabel: "fast",
       ),
-      VisToggleSetting("Fade", value: () => toggle, onChanged: (v) => toggle = v),
+      VisToggleSetting(
+        "Fade",
+        value: () => toggle,
+        onChanged: (v) => toggle = v,
+      ),
       VisChoiceSetting(
         "Mode",
         options: const ["a", "b"],

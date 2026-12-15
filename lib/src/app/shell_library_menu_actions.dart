@@ -36,6 +36,9 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
       _shell.requests.showEditMetadataFor(paths);
   @override
   void showFileInfo(List<String> paths) => _shell.requests.showFileInfo(paths);
+  @override
+  void showCollectionInfo(SourceCollection collection) =>
+      _shell.requests.showCollectionInfo(collection);
 
   @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) =>

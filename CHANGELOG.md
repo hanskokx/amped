@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Right-clicking a podcast, an audiobook or a TV show offers "View
+  podcast information", "View audiobook information" or "View show
+  information", and shows the whole podcast, book or show instead of one
+  episode. A movie's menu says "View movie information".
+- [all] The information window of a podcast, show, book, movie or episode
+  shows its artwork instead of a cloud.
 - [all] A download that is running shows a ring with its progress beside the
   item in the Media Library, and tapping it pauses the download or continues
   it. Paused downloads are kept, and continue after a restart.

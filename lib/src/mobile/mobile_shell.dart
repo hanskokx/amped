@@ -698,6 +698,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   Future<void> showItemInfo(List<String> locations) =>
       sheets.showItemInfo(locations);
 
+  /// What is known of a whole podcast, audiobook or TV show.
+  Future<void> showCollectionInfo(SourceCollection collection) =>
+      sheets.showCollectionInfo(collection);
+
   /// File info of the picked tracks, or of the current one with none picked.
   Future<void> showSelectedFileInfo() => sheets.showSelectedFileInfo();
 
