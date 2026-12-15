@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_library/amped_library.dart";
@@ -154,5 +156,34 @@ void main() {
     expect(h.shell.videoFullscreen, isFalse);
     expect(h.shell.skinShowsEq, isA<bool>());
     expect(h.shell.skinEmbeds(SkinWindow.eq), isA<bool>());
+  });
+
+  test("the library's menus are answered by the shell", () async {
+    final menus = h.shell.libraryMenus;
+    expect(menus.localizations, same(h.shell.localizations));
+    expect(menus.sources, same(h.shell.sources));
+    expect(menus.library, same(h.shell.library));
+    expect(menus.ratings, same(h.shell.ratings));
+    expect(menus.savedPlaylists, same(h.shell.savedPlaylists));
+    expect(menus.playsOf("/x/one.mp3"), 0);
+    await menus.openPaths(const [], play: false);
+    menus
+      ..showEditMetadata(["/x/one.mp3"])
+      ..showFileInfo(["/x/one.mp3"]);
+    await h.shell.savedPlaylists.create("Mix", const [
+      SavedPlaylistItem("/x/one.mp3"),
+    ]);
+    final id = h.shell.savedPlaylists.playlists.single.id;
+    await menus.addToSavedPlaylist(id, ["/x/two.mp3"]);
+    expect(h.shell.savedPlaylists.byId(id)!.items, hasLength(2));
+    await menus.openSavedPlaylist(id, play: false);
+    await menus.duplicateSavedPlaylist(id);
+    expect(h.shell.savedPlaylists.playlists, hasLength(2));
+    await menus.deleteSavedPlaylist(id);
+    expect(h.shell.savedPlaylists.playlists, hasLength(1));
+    unawaited(
+      menus.renameSavedPlaylist(h.shell.savedPlaylists.playlists.single.id),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
   });
 }
