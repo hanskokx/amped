@@ -42,6 +42,7 @@ jobs:
               - pubspec.yaml
               - pubspec.lock
               - analysis_options.yaml
+              - l10n.yaml
               - lib/**
               - packages/**
               - assets/**
