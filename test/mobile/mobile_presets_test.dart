@@ -195,6 +195,41 @@ void main() {
     expect((calls.single.arguments as Map)["path"], endsWith(".ampvis"));
   });
 
+  group("importing a picked file", () {
+    const picker = MethodChannel("plugins.flutter.io/file_selector");
+    String? picked;
+
+    setUp(() {
+      picked = null;
+      messenger.setMockMethodCallHandler(
+        picker,
+        (call) async => picked == null ? null : [picked],
+      );
+    });
+
+    tearDown(() => messenger.setMockMethodCallHandler(picker, null));
+
+    Future<void> import() async {
+      unawaited(presets.import());
+      for (var i = 0; i < 5; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
+    }
+
+    test("nothing picked adds nothing", () async {
+      final before = shell.vis.plugins.length;
+      await import();
+      expect(shell.vis.plugins.length, before);
+    });
+
+    test("a file that is no preset is turned down", () async {
+      picked = openedFile("notes.txt", "hello");
+      final before = shell.vis.plugins.length;
+      await import();
+      expect(shell.vis.plugins.length, before);
+    });
+  });
+
   test("a picked preset keeps its name, even as Android hands it over", () {
     expect(MobilePresets.pickedName("a.avz"), "a.avz");
     expect(MobilePresets.pickedName("a.AVIZ"), "a.AVIZ");
