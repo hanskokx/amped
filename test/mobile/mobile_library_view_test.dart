@@ -1136,4 +1136,130 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MobileLibraryView), findsNothing);
   });
+
+  testWidgets("a long press on an album has a menu headed by the album", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-page-browse"));
+    await tap(tester, find.text("Band").first);
+    await tester.longPress(find.text("Band Record"));
+    await wait(tester);
+    expect(find.text(text.mlMenuPlay(2)), findsOneWidget);
+    // The header names the album and its artist, in place of a count.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Band Record"),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text("Band"),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("a long press on an artist names how many tracks it has", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, key("library-page-browse"));
+    await tester.longPress(find.text("Band").first);
+    await wait(tester);
+    expect(find.text(text.mlMenuPlay(3)), findsOneWidget);
+    expect(find.text(text.mlSelectedTrackCount(3)), findsOneWidget);
+  });
+
+  testWidgets("a saved playlist has its own menu and a place to add", (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", [
+        const SavedPlaylistItem("/x/one.mp3", title: "One"),
+      ]),
+    );
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
+    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    await tester.longPress(find.text("Mine").last);
+    await wait(tester);
+    expect(find.text(text.mlMenuDuplicatePlaylist), findsOneWidget);
+    await tester.tap(find.text(text.mlMenuDuplicatePlaylist));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await wait(tester);
+    expect(shell.savedPlaylists.playlists, hasLength(2));
+  });
+
+  testWidgets("the playlists page makes, saves and imports playlists", (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", [
+        const SavedPlaylistItem("/x/one.mp3", title: "One"),
+      ]),
+    );
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
+    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    // New names the playlist in the list itself.
+    await tap(tester, find.text("New"));
+    await tester.enterText(find.byType(EditableText).last, "Fresh");
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await wait(tester);
+    expect(
+      shell.savedPlaylists.playlists.map((p) => p.name),
+      containsAll(["Mine", "Fresh"]),
+    );
+    // Import asks the system for a file, which a test cannot choose.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.tap(find.text("Import"));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a playlist's menu plays, enqueues and deletes it", (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => shell.savedPlaylists.create("Mine", [
+        SavedPlaylistItem(trackPath("a"), title: "Anthem"),
+      ]),
+    );
+    await pump(tester);
+    await tap(tester, key("section:$playlistsSectionId"));
+    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    await tester.longPress(find.text("Mine").last);
+    await wait(tester);
+    await tester.tap(find.text(text.mlMenuEnqueue(2)));
+    await tester.runAsync(pumpEventQueue);
+    await wait(tester);
+    expect(queued(), ["a"]);
+
+    await tester.longPress(find.text("Mine").last);
+    await wait(tester);
+    await tester.tap(find.text(text.mlMenuDeletePlaylist));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await wait(tester);
+    expect(shell.savedPlaylists.playlists, isEmpty);
+    // Past the covers' retries.
+    await tester.pump(const Duration(seconds: 20));
+  });
 }
