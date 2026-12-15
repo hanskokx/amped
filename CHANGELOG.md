@@ -14,13 +14,13 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## Unreleased
+## 0.5.1
 
 - [desktop] The artist and album panes of the Media Library show a small picture
   before each name when "Show music artwork in lists" is on, as the phone does.
   They showed none before.
-- [desktop] The scrolling title of the main window no longer throws "setState()
-  or markNeedsBuild() called when widget tree was locked" when a window closes.
+- [desktop] Fixed a crash when the main window was trying to scroll the song
+  title after another window closes.
 - [desktop] The Media Library shows the small picture before each row when "Show
   music artwork in lists", "Show audiobook artwork in lists" or "Show podcast
   artwork in lists" is on, as the phone does. It did not show any before.
