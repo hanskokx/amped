@@ -5,6 +5,7 @@ import "dart:ui" as ui;
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/foundation.dart" show listEquals, visibleForTesting;
+import "package:flutter/scheduler.dart" show SchedulerBinding, SchedulerPhase;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -1132,7 +1133,12 @@ class _ScrollingTitleState extends State<_ScrollingTitle> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      if (widget.text.length <= _visible) return;
+      if (!mounted || widget.text.length <= _visible) return;
+      // A tick that lands while the framework is building or tearing down
+      // (a window closing) is skipped: the next one scrolls on.
+      if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+        return;
+      }
       setState(() => _offset++);
     });
   }

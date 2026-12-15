@@ -648,7 +648,7 @@ class RowCoverState extends State<RowCover> {
     final image = coverImage;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(rowCoverRadius),
+        borderRadius: BorderRadius.circular(min(rowCoverRadius, widget.size / 4)),
         child: SizedBox.square(
           dimension: widget.size,
           child: image == null
