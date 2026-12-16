@@ -8,6 +8,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   /// A one pixel PNG, the picture of every podcast.
   final picture = Uint8List.fromList(const [
@@ -52,7 +53,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -137,7 +141,7 @@ void main() {
         );
         // No list of books or podcasts, no panels: the rows, with a picture.
         expect(find.text(l.mlAllAudiobooks), findsNothing);
-        expect(find.text(l.mlAllPodcasts), findsNothing);
+        expect(find.text(l10n.mlAllPodcasts), findsNothing);
         expect(find.text("Two"), findsOneWidget);
         expect(find.byType(ClipRRect), findsNWidgets(3));
         expect(find.byType(Image), findsNWidgets(3));

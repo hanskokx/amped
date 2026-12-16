@@ -8,6 +8,7 @@ import "package:flutter/foundation.dart" show setEquals;
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/offline_badge.dart";
 import "../widgets/track_drag_out.dart";
 
@@ -306,32 +307,38 @@ String libraryColumnLabel(
   LibraryColumn column, {
   bool music = false,
   bool audiobooks = false,
-}) => switch (column) {
-  LibraryColumn.number => localizations.mlColumnNumber,
-  LibraryColumn.album =>
-    music
-        ? localizations.mlColumnAlbum
-        : audiobooks
-        ? localizations.mlColumnBook
-        : localizations.mlColumnPodcast,
-  LibraryColumn.title =>
-    music || audiobooks
-        ? localizations.mlColumnTitle
-        : localizations.mlColumnEpisode,
-  LibraryColumn.published => localizations.mlColumnPublished,
-  LibraryColumn.length => localizations.mlColumnLength,
-  LibraryColumn.progress => localizations.mlColumnProgress,
-  LibraryColumn.artist => localizations.mlColumnArtist,
-  LibraryColumn.genre => localizations.mlColumnGenre,
-  LibraryColumn.showName => localizations.mlColumnShow,
-  LibraryColumn.season => localizations.mlColumnSeason,
-  LibraryColumn.episode => localizations.mlColumnEpisode,
-  LibraryColumn.year => localizations.mlColumnYear,
-  LibraryColumn.aired => localizations.mlColumnAired,
-  LibraryColumn.added => localizations.mlColumnAdded,
-  LibraryColumn.lastWatched => localizations.mlColumnLastWatched,
-  LibraryColumn.rating => localizations.mlColumnRating,
-};
+}) {
+  // Some headings live in the feature's own strings, apart from the shared
+  // ones; the callers pass the app's receiver, so the feature's is found
+  // by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+  return switch (column) {
+    LibraryColumn.number => localizations.mlColumnNumber,
+    LibraryColumn.album =>
+      music
+          ? localizations.mlColumnAlbum
+          : audiobooks
+          ? localizations.mlColumnBook
+          : l10n.mlColumnPodcast,
+    LibraryColumn.title =>
+      music || audiobooks ? localizations.mlColumnTitle : l10n.mlColumnEpisode,
+    LibraryColumn.published => localizations.mlColumnPublished,
+    LibraryColumn.length => localizations.mlColumnLength,
+    LibraryColumn.progress => localizations.mlColumnProgress,
+    LibraryColumn.artist => localizations.mlColumnArtist,
+    LibraryColumn.genre => localizations.mlColumnGenre,
+    LibraryColumn.showName => l10n.mlColumnShow,
+    LibraryColumn.season => l10n.mlColumnSeason,
+    LibraryColumn.episode => l10n.mlColumnEpisode,
+    LibraryColumn.year => localizations.mlColumnYear,
+    LibraryColumn.aired => l10n.mlColumnAired,
+    LibraryColumn.added => l10n.mlColumnAdded,
+    LibraryColumn.lastWatched => l10n.mlColumnLastWatched,
+    LibraryColumn.rating => localizations.mlColumnRating,
+  };
+}
 
 /// The headings above the episodes: click one to sort by it, drag one onto
 /// another to move it there, drag the edge between two to resize a column
@@ -1244,14 +1251,25 @@ class StatusRow extends StatelessWidget {
   final VoidCallback onPlay;
   final VoidCallback onEnqueue;
 
+  /// The Media Library's own strings, looked up from the app's
+  /// localizations: the button labels live in the feature's ARB, and the
+  /// app's receiver is only there for its locale.
+  LibraryBrowserLocalizations get _featureStrings =>
+      lookupLibraryBrowserLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      );
+
   /// What the Enqueue button says: what it enqueues.
-  String get enqueueText => selected == 0
-      ? localizations.mlEnqueueAll
-      : localizations.mlEnqueueSelected;
+  String get enqueueText {
+    final l10n = _featureStrings;
+    return selected == 0 ? l10n.mlEnqueueAll : l10n.mlEnqueueSelected;
+  }
 
   /// What the Play button says: what it plays.
-  String get playText =>
-      selected == 0 ? localizations.mlPlayAll : localizations.mlPlaySelected;
+  String get playText {
+    final l10n = _featureStrings;
+    return selected == 0 ? l10n.mlPlayAll : l10n.mlPlaySelected;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1340,13 +1358,8 @@ class StatusRow extends StatelessWidget {
 /// the same width.
 @visibleForTesting
 class ScanningText extends StatefulWidget {
-  const ScanningText({
-    required this.localizations,
-    required this.count,
-    super.key,
-  });
+  const ScanningText({required this.count, super.key});
 
-  final AppLocalizations localizations;
   final int count;
 
   @override
@@ -1375,7 +1388,9 @@ class ScanningTextState extends State<ScanningText> {
   @override
   Widget build(BuildContext context) {
     // The translation places the dots; split it where the marker landed.
-    final text = widget.localizations.mlScanning(widget.count, _marker);
+    final text = LibraryBrowserLocalizations.of(
+      context,
+    ).mlScanning(widget.count, _marker);
     final at = text.indexOf(_marker);
     final before = at < 0 ? text : text.substring(0, at);
     final after = at < 0 ? "" : text.substring(at + 1);

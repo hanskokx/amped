@@ -1,10 +1,10 @@
 import "dart:async";
 
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../generated/video_cast_localizations.dart";
 import "../services/video_cast.dart";
 
 /// The Chromecast button of the video: it opens the list of devices to play
@@ -55,7 +55,7 @@ class _CastButtonState extends State<CastButton> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final l = VideoCastLocalizations.of(context);
     final cast = widget.cast;
     return ListenableBuilder(
       listenable: cast,
@@ -112,7 +112,7 @@ class CastDeviceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final l = VideoCastLocalizations.of(context);
     return Container(
       width: 260,
       padding: const EdgeInsets.symmetric(vertical: 6),

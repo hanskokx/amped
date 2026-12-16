@@ -10,6 +10,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../contracts/skins_preferences_host.dart";
 import "../extensions/skin_views.dart";
+import "../generated/skins_localizations.dart";
 import "../preview/skin_previewer.dart";
 
 /// The Installed page of the Preferences dialog, under Skins.
@@ -22,11 +23,11 @@ const PreferencesPage skinsPreferences = PreferencesPage("skins");
 
 /// The user-facing name of a skin's family, shown beside it in the list.
 extension SkinFormatLabel on SkinFormat {
-  String label(AppLocalizations localizations) => switch (this) {
-    SkinFormat.classic => localizations.classicSkin,
-    SkinFormat.wasabi => localizations.modernSkin,
-    SkinFormat.bamp => localizations.bampSkin,
-    SkinFormat.audacious => localizations.audaciousSkin,
+  String label(SkinsLocalizations l10n) => switch (this) {
+    SkinFormat.classic => l10n.classicSkin,
+    SkinFormat.wasabi => l10n.modernSkin,
+    SkinFormat.bamp => l10n.bampSkin,
+    SkinFormat.audacious => l10n.audaciousSkin,
   };
 }
 
@@ -88,6 +89,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return ListenableBuilder(
       listenable: host.skins,
       builder: (context, _) {
@@ -98,12 +100,12 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
             PreferencesPageHeader(
               icon: Icons.palette_outlined,
               text: localizations.skins,
-              hint: localizations.skinsSummaryHint,
+              hint: l10n.skinsSummaryHint,
             ),
             const SizedBox(height: 16),
             PreferencesGroup(
               icon: Icons.palette_outlined,
-              title: localizations.skinsActiveSection,
+              title: l10n.skinsActiveSection,
               child: _ActiveSkin(
                 host: host,
                 info: active,
@@ -114,7 +116,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
               const SizedBox(height: 16),
               PreferencesGroup(
                 icon: Icons.tune,
-                title: localizations.modernSettings,
+                title: l10n.modernSettings,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -138,7 +140,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                                     commitModernChanges(host, controller),
                                   )
                                 : null,
-                            child: Text(localizations.applyAction),
+                            child: Text(l10n.applyAction),
                           ),
                         ),
                       ),
@@ -236,7 +238,7 @@ class _SkinDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final theme = Theme.of(context);
     String? field(String key) {
       final text = fields[key]?.trim();
@@ -252,14 +254,14 @@ class _SkinDetails extends StatelessWidget {
         Text(info.name, style: theme.textTheme.titleMedium),
         const SizedBox(height: 2),
         Text(
-          info.format.label(localizations),
+          info.format.label(l10n),
           style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
         ),
         if (author != null) ...[
           const SizedBox(height: 8),
-          Text(localizations.skinAuthor(author)),
+          Text(l10n.skinAuthor(author)),
         ],
-        if (version != null) Text(localizations.skinVersion(version)),
+        if (version != null) Text(l10n.skinVersion(version)),
         if (homepage != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -425,6 +427,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: host.skins,
@@ -453,7 +456,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
               child: PreferencesPageHeader(
                 icon: Icons.inventory_2_outlined,
                 text: localizations.skinsInstalled,
-                hint: localizations.skinsInstalledHint,
+                hint: l10n.skinsInstalledHint,
               ),
             ),
             Expanded(
@@ -469,7 +472,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                           Tab(text: localizations.skins),
                           Tab(
                             child: Text(
-                              localizations.modernSettings,
+                              l10n.modernSettings,
                               style: controller == null
                                   ? TextStyle(color: theme.disabledColor)
                                   : null,
@@ -532,7 +535,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                               !(controller?.changed ?? false)
                           ? null
                           : () => unawaited(_apply(selected)),
-                      child: Text(localizations.applyAction),
+                      child: Text(l10n.applyAction),
                     ),
                   ],
                 ),
@@ -583,6 +586,7 @@ class _SkinListTabState extends State<SkinListTab> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final active = host.skins.active;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -590,8 +594,8 @@ class _SkinListTabState extends State<SkinListTab> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: SkinDropTarget(
-            label: localizations.skinDropTarget,
-            hint: localizations.skinInstallHint,
+            label: l10n.skinDropTarget,
+            hint: l10n.skinInstallHint,
             onTap: () => unawaited(widget.onAddSkin()),
           ),
         ),
@@ -607,7 +611,7 @@ class _SkinListTabState extends State<SkinListTab> {
                           dense: true,
                           selected: info.name == widget.selected.name,
                           title: Text(info.name),
-                          subtitle: Text(info.format.label(localizations)),
+                          subtitle: Text(info.format.label(l10n)),
                           leading: info.name == active.name
                               ? const Icon(Icons.check, size: 18)
                               : const SizedBox(width: 18),
@@ -743,12 +747,12 @@ class _SkinPreviewState extends State<SkinPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final theme = Theme.of(context);
     final controller = widget.controller;
     final noPreview = Center(
       child: Text(
-        localizations.skinNoPreview,
+        l10n.skinNoPreview,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodySmall,
       ),
@@ -815,6 +819,7 @@ class _SkinCommentsState extends State<SkinComments> {
   Widget build(BuildContext context) {
     final text = widget.comment?.trim();
     if (text == null || text.isEmpty) return const SizedBox.shrink();
+    final l10n = SkinsLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -839,7 +844,7 @@ class _SkinCommentsState extends State<SkinComments> {
                   children: [
                     Expanded(
                       child: Text(
-                        AppLocalizations.of(context).skinComments,
+                        l10n.skinComments,
                         style: theme.textTheme.labelMedium,
                       ),
                     ),
@@ -894,12 +899,12 @@ class ModernSettingsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         if (controller.failed) {
-          final message = Center(child: Text(localizations.skinNoPreview));
+          final message = Center(child: Text(l10n.skinNoPreview));
           return fit ? SizedBox(height: 120, child: message) : message;
         }
         if (!controller.loaded) {
@@ -927,10 +932,9 @@ class ModernSettingsTab extends StatelessWidget {
                   children: [
                     TabBar(
                       tabs: [
-                        Tab(text: localizations.modernSettingsOptions),
-                        Tab(text: localizations.modernSettingsColorThemes),
-                        if (windows)
-                          Tab(text: localizations.modernSettingsWindows),
+                        Tab(text: l10n.modernSettingsOptions),
+                        Tab(text: l10n.modernSettingsColorThemes),
+                        if (windows) Tab(text: l10n.modernSettingsWindows),
                       ],
                     ),
                     Expanded(
@@ -994,7 +998,7 @@ class _FittedSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return DefaultTabController(
       length: windows ? 3 : 2,
       child: Builder(
@@ -1006,9 +1010,9 @@ class _FittedSettings extends StatelessWidget {
             children: [
               TabBar(
                 tabs: [
-                  Tab(text: localizations.modernSettingsOptions),
-                  Tab(text: localizations.modernSettingsColorThemes),
-                  if (windows) Tab(text: localizations.modernSettingsWindows),
+                  Tab(text: l10n.modernSettingsOptions),
+                  Tab(text: l10n.modernSettingsColorThemes),
+                  if (windows) Tab(text: l10n.modernSettingsWindows),
                 ],
               ),
               ListenableBuilder(
@@ -1063,7 +1067,7 @@ class ModernOptionsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -1071,7 +1075,7 @@ class ModernOptionsTab extends StatelessWidget {
         final switches = controller.switches;
         if (options.isEmpty && switches.isEmpty) {
           final none = Center(
-            child: Text(localizations.modernSettingsNoOptions),
+            child: Text(l10n.modernSettingsNoOptions),
           );
           return shrinkWrap
               ? Padding(padding: const EdgeInsets.all(24), child: none)
@@ -1094,7 +1098,7 @@ class ModernOptionsTab extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                    localizations.modernSettingsSkinOptions,
+                    l10n.modernSettingsSkinOptions,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ),
@@ -1129,7 +1133,7 @@ class ModernWindowsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final active = host.skins.active.name == selected.name;
     final extras =
         controller.skin?.extraContainers ?? const <WasabiContainer>[];
@@ -1147,9 +1151,7 @@ class ModernWindowsTab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  active
-                      ? localizations.skinWindowsHint
-                      : localizations.skinWindowsHintInactive,
+                  active ? l10n.skinWindowsHint : l10n.skinWindowsHintInactive,
                 ),
               ),
               if (active)
@@ -1244,14 +1246,14 @@ class _ColorThemesTabState extends State<ColorThemesTab> {
   WasabiColorThemes get _themes => widget.controller.skin!.colorThemes;
 
   Future<void> _clone(WasabiGammaSet source) async {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     final name = await showDialog<String>(
       context: context,
       builder: (context) => ThemeNameDialog(
-        title: localizations.colorThemeClone,
-        label: localizations.colorThemeNewName,
+        title: l10n.colorThemeClone,
+        label: l10n.colorThemeNewName,
         initial: _freeName(
-          "${source.name} (${localizations.colorThemeCustom})",
+          "${source.name} (${l10n.colorThemeCustom})",
         ),
       ),
     );
@@ -1272,13 +1274,13 @@ class _ColorThemesTabState extends State<ColorThemesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
         final names = _themes.names;
         if (names.isEmpty) {
-          return Center(child: Text(localizations.colorThemeNoThemes));
+          return Center(child: Text(l10n.colorThemeNoThemes));
         }
         final current = _themes.current;
         return Column(
@@ -1348,6 +1350,7 @@ class _ColorThemeTileState extends State<ColorThemeTile> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
@@ -1359,14 +1362,14 @@ class _ColorThemeTileState extends State<ColorThemeTile> {
           dense: true,
           selected: widget.selected,
           title: Text(widget.name),
-          subtitle: widget.custom ? Text(localizations.colorThemeCustom) : null,
+          subtitle: widget.custom ? Text(l10n.colorThemeCustom) : null,
           onTap: widget.onTap,
           trailing: _hovering && constraints.maxWidth >= _minWidthForButtons
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: localizations.colorThemeClone,
+                      tooltip: l10n.colorThemeClone,
                       icon: const Icon(Icons.copy_outlined, size: 18),
                       onPressed: widget.onClone,
                     ),
@@ -1467,7 +1470,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
@@ -1475,19 +1478,19 @@ class _ThemeEditorState extends State<ThemeEditor> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ThemeChannelSlider(
-            label: localizations.colorThemeRed,
+            label: l10n.colorThemeRed,
             value: _group.red,
             onChanged: (value) => _show(_group.copyWith(red: value)),
             onChangeEnd: (value) => _commit(_group.copyWith(red: value)),
           ),
           ThemeChannelSlider(
-            label: localizations.colorThemeGreen,
+            label: l10n.colorThemeGreen,
             value: _group.green,
             onChanged: (value) => _show(_group.copyWith(green: value)),
             onChangeEnd: (value) => _commit(_group.copyWith(green: value)),
           ),
           ThemeChannelSlider(
-            label: localizations.colorThemeBlue,
+            label: l10n.colorThemeBlue,
             value: _group.blue,
             onChanged: (value) => _show(_group.copyWith(blue: value)),
             onChangeEnd: (value) => _commit(_group.copyWith(blue: value)),
@@ -1495,7 +1498,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Text(localizations.colorThemeGray),
+              Text(l10n.colorThemeGray),
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButton<int>(
@@ -1505,15 +1508,15 @@ class _ThemeEditorState extends State<ThemeEditor> {
                   items: [
                     DropdownMenuItem(
                       value: 0,
-                      child: Text(localizations.colorThemeGrayNone),
+                      child: Text(l10n.colorThemeGrayNone),
                     ),
                     DropdownMenuItem(
                       value: 1,
-                      child: Text(localizations.colorThemeGrayBrightest),
+                      child: Text(l10n.colorThemeGrayBrightest),
                     ),
                     DropdownMenuItem(
                       value: 2,
-                      child: Text(localizations.colorThemeGrayAverage),
+                      child: Text(l10n.colorThemeGrayAverage),
                     ),
                   ],
                   onChanged: (value) =>
@@ -1522,7 +1525,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
               ),
               const SizedBox(width: 16),
               FilterChip(
-                label: Text(localizations.colorThemeBoost),
+                label: Text(l10n.colorThemeBoost),
                 selected: _group.boost,
                 onSelected: (value) => _commit(_group.copyWith(boost: value)),
               ),

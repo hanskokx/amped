@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_file_info.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -122,7 +123,7 @@ void main() {
         ..album = "Mix";
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           home: Navigator(
             onGenerateRoute: (_) => MaterialPageRoute<void>(
               builder: (context) => Scaffold(

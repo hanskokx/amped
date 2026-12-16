@@ -1,3 +1,4 @@
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/app/startup_guard.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/startup_recovery_page.dart";
@@ -59,7 +60,7 @@ void main() {
   testWidgets("asks whether to try the skin again", (tester) async {
     final answers = <StartupRecoveryChoice>[];
     Widget page({required bool canReset}) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: sharedLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: StartupRecoveryPage(

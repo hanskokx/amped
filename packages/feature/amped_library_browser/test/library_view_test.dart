@@ -17,6 +17,7 @@ void main() {
   scanningTests();
   sourceTreeTests();
   final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   late ClassicSkinData skin;
 
   setUpAll(() async {
@@ -41,7 +42,7 @@ void main() {
     VoidCallback? onAddMedia,
     void Function(List<String>)? onContextMenu,
     double width = 900,
-  }) => _overlaid(
+  }) => _localized(
     Directionality(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
@@ -148,7 +149,7 @@ void main() {
   testWidgets("the Add media button asks for folders", (tester) async {
     var added = 0;
     await tester.pumpWidget(host(MediaLibrary(), onAddMedia: () => added++));
-    await tester.tap(find.text(localizations.mlAddMediaButton));
+    await tester.tap(find.text(l10n.mlAddMediaButton));
     expect(added, 1);
   });
 
@@ -264,7 +265,7 @@ void main() {
     // Nothing is being added: Escape does nothing.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(find.text(localizations.mlCancelPrompt), findsNothing);
+    expect(find.text(l10n.mlCancelPrompt), findsNothing);
 
     final scan = tester.runAsync(() => library.add([dir.path]));
     await tester.pump(const Duration(milliseconds: 50));
@@ -272,12 +273,12 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(find.text(localizations.mlCancelPrompt), findsWidgets);
+    expect(find.text(l10n.mlCancelPrompt), findsWidgets);
     expect(find.byType(ScanningText), findsNothing);
 
     // Too late for a second press: back to the scanning text.
     await tester.pump(const Duration(seconds: 3));
-    expect(find.text(localizations.mlCancelPrompt), findsNothing);
+    expect(find.text(l10n.mlCancelPrompt), findsNothing);
     expect(find.byType(ScanningText), findsWidgets);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -432,7 +433,7 @@ void main() {
 
     await tester.tap(find.text("Sunrise"));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text(localizations.mlEnqueueSelected));
+    await tester.tap(find.text(l10n.mlEnqueueSelected));
     expect(enqueued.single.single, endsWith("one.mp3"));
 
     await tester.tap(find.text("Moonset"));
@@ -477,14 +478,14 @@ void main() {
       // No search bar, headings, buttons or status row.
       expect(find.byKey(const ValueKey("library-search-icon")), findsNothing);
       expect(find.text(localizations.mlColumnTitle), findsNothing);
-      expect(find.text(localizations.mlEnqueueAll), findsNothing);
+      expect(find.text(l10n.mlEnqueueAll), findsNothing);
     });
 
     testWidgets("a wide pane shows the full view", (tester) async {
       final library = await filled(tester);
       await tester.pumpWidget(host(library));
       expect(find.byKey(const ValueKey("library-search-icon")), findsOneWidget);
-      expect(find.text(localizations.mlEnqueueAll), findsOneWidget);
+      expect(find.text(l10n.mlEnqueueAll), findsOneWidget);
       expect(find.byKey(const ValueKey("compact-menu-icon")), findsNothing);
     });
 
@@ -620,7 +621,7 @@ void main() {
         keys: [LogicalKeyboardKey.controlLeft],
       );
       expect(find.text("2 tracks"), findsOneWidget);
-      await tester.tap(find.text(localizations.mlEnqueueSelected));
+      await tester.tap(find.text(l10n.mlEnqueueSelected));
       expect(enqueued.last.map((p) => p.split("/").last), [
         "a1.mp3",
         "b1.mp3",
@@ -687,15 +688,17 @@ void main() {
 }
 
 void scanningTests() {
-  final localizations = lookupAppLocalizations(const Locale("en"));
-
   testWidgets("the scanning dots animate without changing the width", (
     tester,
   ) async {
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ScanningText(localizations: localizations, count: 5),
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: ScanningText(count: 5),
+        ),
       ),
     );
     final widths = <double>[];
@@ -718,9 +721,10 @@ void scanningTests() {
 
 void sourceTreeTests() {
   final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   Widget host(MediaLibrary library, {List<LibrarySourceSection>? sections}) =>
-      _overlaid(
+      _localized(
         Directionality(
           textDirection: TextDirection.ltr,
           child: MediaQuery(
@@ -782,7 +786,7 @@ void sourceTreeTests() {
 
     await tester.tap(find.text("Radio"));
     await tester.pump();
-    expect(find.text(localizations.mlSourceUnavailable), findsOneWidget);
+    expect(find.text(l10n.mlSourceUnavailable), findsOneWidget);
     expect(find.text("All Artists"), findsNothing);
 
     await tester.tap(find.text("Local"));
@@ -804,5 +808,10 @@ void sourceTreeTests() {
 }
 
 /// A host with no [Overlay], as in the app: the view must bring its own.
-Widget _overlaid(Widget child) =>
-    Directionality(textDirection: TextDirection.ltr, child: child);
+/// The library reads the feature's own strings from the context, so the tree
+/// carries the feature's delegate.
+Widget _localized(Widget child) => Localizations(
+  locale: const Locale("en"),
+  delegates: LibraryBrowserLocalizations.localizationsDelegates,
+  child: Directionality(textDirection: TextDirection.ltr, child: child),
+);

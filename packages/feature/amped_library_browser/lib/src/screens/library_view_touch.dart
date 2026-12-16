@@ -9,6 +9,7 @@ import "package:flutter/services.dart" show TextCapitalization, TextInputAction;
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/empty_note.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
@@ -638,7 +639,11 @@ class SourceTabsState extends State<SourceTabs> {
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(widget.localizations.mlSectionNoSources),
+                          child: Text(
+                            LibraryBrowserLocalizations.of(
+                              context,
+                            ).mlSectionNoSources,
+                          ),
                         ),
                       )
                     else
@@ -919,7 +924,9 @@ class PlaylistsPanel extends StatelessWidget {
             child: section.sources.isEmpty && !naming
                 ? EmptyNote(
                     key: const ValueKey("library-empty-section"),
-                    localizations.mlSectionNoSources,
+                    LibraryBrowserLocalizations.of(
+                      context,
+                    ).mlSectionNoSources,
                   )
                 : ListView(
                     children: [

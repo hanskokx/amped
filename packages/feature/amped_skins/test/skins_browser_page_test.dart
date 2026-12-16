@@ -100,6 +100,7 @@ List<int> _bmp() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupSkinsLocalizations(const Locale("en"));
   late Directory temp;
 
   setUp(() {
@@ -138,7 +139,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
         home: Scaffold(
           body: SkinsBrowserPage(
             host: host,
@@ -163,7 +167,7 @@ void main() {
     expect(
       tester
           .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, l.applyAction),
+            find.widgetWithText(OutlinedButton, l10n.applyAction),
           )
           .onPressed,
       isNull,
@@ -172,7 +176,7 @@ void main() {
     await tester.pump();
     expect(manager.active.name, before);
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(OutlinedButton, l.applyAction));
+      await tester.tap(find.widgetWithText(OutlinedButton, l10n.applyAction));
       await Future<void>.delayed(const Duration(milliseconds: 500));
     });
     await tester.pump();
@@ -236,7 +240,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tester.tap(find.text(l.modernSettings));
+    await tester.tap(find.text(l10n.modernSettings));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ModernSettingsTab), findsNothing);
   });
@@ -257,10 +261,11 @@ void main() {
 
       await tester.tap(find.text(modern.name).first);
       await tick(30);
-      await tester.tap(find.text(l.modernSettings));
+      await tester.tap(find.text(l10n.modernSettings));
       for (var i = 0; i < 40; i++) {
         await tick(1);
-        if (find.text(l.modernSettingsColorThemes).evaluate().isNotEmpty) break;
+        if (find.text(l10n.modernSettingsColorThemes).evaluate().isNotEmpty)
+          break;
       }
       expect(find.byType(ModernSettingsTab), findsOneWidget);
       // Options: switch one on and off.
@@ -272,7 +277,7 @@ void main() {
         await tick();
       }
       // Color themes: pick, clone, edit, delete.
-      await tester.tap(find.text(l.modernSettingsColorThemes));
+      await tester.tap(find.text(l10n.modernSettingsColorThemes));
       await tick(6);
       final tiles = find.byType(ColorThemeTile);
       expect(tiles, findsWidgets);
@@ -302,7 +307,7 @@ void main() {
       if (gray.evaluate().isNotEmpty) {
         await tester.tap(gray.first);
         await tick(3);
-        await tester.tap(find.text(l.colorThemeGrayAverage).last);
+        await tester.tap(find.text(l10n.colorThemeGrayAverage).last);
         await tick(3);
       }
       final boost = find.byType(FilterChip);
@@ -310,7 +315,7 @@ void main() {
         await tester.tap(boost.first);
         await tick();
       }
-      final custom = find.text(l.colorThemeCustom);
+      final custom = find.text(l10n.colorThemeCustom);
       if (custom.evaluate().isNotEmpty) {
         await mouse.moveTo(tester.getCenter(custom.first));
         await tick(1);
@@ -354,16 +359,20 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            SkinsLocalizations.delegate,
+          ],
           home: Scaffold(body: SkinsOverviewPage(host: host)),
         ),
       );
       for (var i = 0; i < 40; i++) {
         await tick(1);
-        if (find.text(l.modernSettingsColorThemes).evaluate().isNotEmpty) break;
+        if (find.text(l10n.modernSettingsColorThemes).evaluate().isNotEmpty)
+          break;
       }
-      expect(find.text(l.modernSettings), findsWidgets);
-      final apply = find.widgetWithText(FilledButton, l.applyAction);
+      expect(find.text(l10n.modernSettings), findsWidgets);
+      final apply = find.widgetWithText(FilledButton, l10n.applyAction);
       expect(tester.widget<FilledButton>(apply).onPressed, isNull);
       final options = find.byType(CheckboxListTile);
       if (options.evaluate().isNotEmpty) {
@@ -373,10 +382,10 @@ void main() {
         await tester.tap(apply);
         await tick(5);
       }
-      await tester.tap(find.text(l.modernSettingsColorThemes));
+      await tester.tap(find.text(l10n.modernSettingsColorThemes));
       await tick(5);
       expect(find.byType(ColorThemeTile), findsWidgets);
-      final windows = find.text(l.modernSettingsWindows);
+      final windows = find.text(l10n.modernSettingsWindows);
       if (windows.evaluate().isNotEmpty) {
         await tester.tap(windows);
         await tick(5);

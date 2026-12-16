@@ -5,6 +5,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
@@ -369,6 +370,12 @@ List<PanelSpec> musicPanels(
   Widget? Function(String name)? artistCover,
   Widget? Function(String name)? albumCover,
 }) {
+  // The counts and the shows' headings live in the feature's own strings,
+  // apart from the shared column names; the callers pass the app's
+  // receiver, so the feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
   final show = display ?? (String name) => name;
   // A right-click picks the row (when it is not picked) and opens the menu
   // for all it stands for.
@@ -414,19 +421,19 @@ List<PanelSpec> musicPanels(
   return [
     PanelSpec(
       id: "artists",
-      heading: shows ? l.mlColumnShow : l.mlColumnArtist,
+      heading: shows ? l10n.mlColumnShow : l.mlColumnArtist,
       counts: [
-        shows ? l.mlColumnSeasons : l.mlColumnAlbums,
-        shows ? l.mlColumnEpisodes : l.mlColumnTracks,
+        shows ? l10n.mlColumnSeasons : l.mlColumnAlbums,
+        shows ? l10n.mlColumnEpisodes : l.mlColumnTracks,
       ],
       sort: artistSort,
       onSort: (column) => onSort("artists", column),
       rows: [
         SplitRow(
-          l.mlAllWithCount(
+          l10n.mlAllWithCount(
             shows
-                ? l.mlShowCount(artistNames.length)
-                : l.mlArtistCount(artistNames.length),
+                ? l10n.mlShowCount(artistNames.length)
+                : l10n.mlArtistCount(artistNames.length),
           ),
           [
             "${stats.artists.fold(0, (sum, a) => sum + a.albums)}",
@@ -459,16 +466,19 @@ List<PanelSpec> musicPanels(
     ),
     PanelSpec(
       id: "albums",
-      heading: shows ? l.mlColumnSeason : l.mlColumnAlbum,
-      counts: [l.mlColumnYear, shows ? l.mlColumnEpisodes : l.mlColumnTracks],
+      heading: shows ? l10n.mlColumnSeason : l.mlColumnAlbum,
+      counts: [
+        l.mlColumnYear,
+        shows ? l10n.mlColumnEpisodes : l.mlColumnTracks,
+      ],
       sort: albumSort,
       onSort: (column) => onSort("albums", column),
       rows: [
         SplitRow(
-          l.mlAllWithCount(
+          l10n.mlAllWithCount(
             shows
-                ? l.mlSeasonCount(albumNames.length)
-                : l.mlAlbumCount(albumNames.length),
+                ? l10n.mlSeasonCount(albumNames.length)
+                : l10n.mlAlbumCount(albumNames.length),
           ),
           ["", "${stats.albums.fold(0, (sum, a) => sum + a.tracks)}"],
           albums.isEmpty,
@@ -515,6 +525,12 @@ List<PanelSpec> moviePanels(
   required VoidCallback onAllLists,
   required void Function(List<String> paths) onMenu,
 }) {
+  // The counts and headings live in the feature's own strings, apart from
+  // the shared column names; the callers pass the app's receiver, so the
+  // feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
   final byGenre = <String, List<String>>{};
   for (final movie in movies) {
     for (final genre in movie.genres) {
@@ -555,13 +571,13 @@ List<PanelSpec> moviePanels(
   return [
     PanelSpec(
       id: "categories",
-      heading: l.mlColumnCategory,
-      counts: [l.mlColumnMovies],
+      heading: l10n.mlColumnCategory,
+      counts: [l10n.mlColumnMovies],
       sort: categorySort,
       onSort: (column) => onSort("categories", column),
       rows: [
         row(
-          l.mlAllWithCount(l.mlCategoryCount(listedCategories.length)),
+          l10n.mlAllWithCount(l10n.mlCategoryCount(listedCategories.length)),
           [for (final movie in movies) movie.path],
           categories.isEmpty,
           onAllCategories,
@@ -577,13 +593,13 @@ List<PanelSpec> moviePanels(
     ),
     PanelSpec(
       id: "lists",
-      heading: l.mlColumnPlaylist,
-      counts: [l.mlColumnMovies],
+      heading: l10n.mlColumnPlaylist,
+      counts: [l10n.mlColumnMovies],
       sort: listSort,
       onSort: (column) => onSort("lists", column),
       rows: [
         row(
-          l.mlAllWithCount(l.mlPlaylistCount(listedLists.length)),
+          l10n.mlAllWithCount(l10n.mlPlaylistCount(listedLists.length)),
           [for (final movie in movies) movie.path],
           lists.isEmpty,
           onAllLists,
@@ -695,6 +711,12 @@ List<PanelSpec> bookPanelSpecs(
   List<String> articles = const [],
   String Function(String name)? display,
 }) {
+  // The counts and headings live in the feature's own strings, apart from
+  // the shared column names; the callers pass the app's receiver, so the
+  // feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
   final show = display ?? (String name) => name;
   VoidCallback menu(
     String panel,
@@ -736,12 +758,12 @@ List<PanelSpec> bookPanelSpecs(
     PanelSpec(
       id: "authors",
       heading: l.mlColumnAuthor,
-      counts: [l.mlColumnBooks, l.mlColumnParts],
+      counts: [l10n.mlColumnBooks, l10n.mlColumnParts],
       sort: authorSort,
       onSort: (column) => onSort("authors", column),
       rows: [
         SplitRow(
-          l.mlAllWithCount(l.mlAuthorCount(authorNames.length)),
+          l10n.mlAllWithCount(l10n.mlAuthorCount(authorNames.length)),
           [
             "${stats.authors.fold(0, (sum, a) => sum + a.books)}",
             "${stats.partCount}",
@@ -773,12 +795,12 @@ List<PanelSpec> bookPanelSpecs(
     PanelSpec(
       id: "series",
       heading: l.mlColumnSeries,
-      counts: [l.mlColumnBooks],
+      counts: [l10n.mlColumnBooks],
       sort: seriesSort,
       onSort: (column) => onSort("series", column),
       rows: [
         SplitRow(
-          l.mlAllWithCount(l.mlSeriesCount(seriesNames.length)),
+          l10n.mlAllWithCount(l10n.mlSeriesCount(seriesNames.length)),
           ["${stats.series.fold(0, (sum, s) => sum + s.books)}"],
           series.isEmpty,
           onAllSeries,
@@ -802,12 +824,12 @@ List<PanelSpec> bookPanelSpecs(
     PanelSpec(
       id: "books",
       heading: l.mlColumnBook,
-      counts: [l.mlColumnYear, l.mlColumnParts],
+      counts: [l.mlColumnYear, l10n.mlColumnParts],
       sort: bookSort,
       onSort: (column) => onSort("books", column),
       rows: [
         SplitRow(
-          l.mlAllWithCount(l.mlBookCount(bookNames.length)),
+          l10n.mlAllWithCount(l10n.mlBookCount(bookNames.length)),
           ["", "${stats.books.fold(0, (sum, b) => sum + b.parts)}"],
           books.isEmpty,
           onAllBooks,

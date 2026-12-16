@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   Future<List<List<String>>> pump(
     WidgetTester tester, {
@@ -38,7 +39,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -156,12 +160,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey("library-details")));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlDetailsPage(2, 2)), findsOneWidget);
+    expect(find.text(l10n.mlDetailsPage(2, 2)), findsOneWidget);
     await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlDetailsPage(1, 2)), findsOneWidget);
+    expect(find.text(l10n.mlDetailsPage(1, 2)), findsOneWidget);
   });
 
   testWidgets("a saved playlist on a phone has Add and Remove buttons", (
@@ -190,7 +194,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -216,19 +223,19 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     // Told apart: the title on a line, the artist under it.
     expect(find.text("First"), findsOneWidget);
-    expect(find.text(l.mlEnqueueAll), findsNothing);
+    expect(find.text(l10n.mlEnqueueAll), findsNothing);
     // Add opens a picker of the library's tracks; nothing is added until the
     // button at its bottom is tapped.
     await tester.ensureVisible(find.byKey(const ValueKey("playlist-add")));
     await tester.tap(find.byKey(const ValueKey("playlist-add")));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlPlaylistPickTitle("Mix")), findsOneWidget);
+    expect(find.text(l10n.mlPlaylistPickTitle("Mix")), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("pick:/d.mp3")));
     await tester.tap(find.byKey(const ValueKey("pick:/c.mp3")));
     await tester.pump();
     expect(addedPaths, isEmpty);
-    await tester.tap(find.text(l.mlPlaylistPickAdd(2)));
+    await tester.tap(find.text(l10n.mlPlaylistPickAdd(2)));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(addedPaths.single, ["/d.mp3", "/c.mp3"]);
@@ -260,7 +267,10 @@ void main() {
     Future<void> show({required bool can}) async {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            LibraryBrowserLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: LibraryView(
@@ -285,7 +295,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    final button = find.byKey(ValueKey("action:${l.mlSavePlaylistRow}"));
+    final button = find.byKey(ValueKey("action:${l10n.mlSavePlaylistRow}"));
     await show(can: false);
     await tester.tap(button);
     expect(savedCount, 0);

@@ -1,10 +1,12 @@
 import "dart:async";
+import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:window_dock/window_dock.dart";
 
 import "../classes/playlist.dart";
+import "../generated/playlist_localizations.dart";
 
 /// The menus of the playlist window's buttons: Remove, Select, Misc, Sort and
 /// File Info.
@@ -13,41 +15,51 @@ abstract final class PlaylistMenu {
   static List<NativeMenuItem> remove(
     Playlist playlist,
     AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeSelected,
-      shortcut: "Delete",
-      onSelected: playlist.removeSelected,
-    ),
-    NativeMenuItem(
-      label: localizations.cropSelected,
-      shortcut: "Ctrl+Delete",
-      onSelected: playlist.crop,
-    ),
-    NativeMenuItem(
-      label: localizations.clearPlaylist,
-      shortcut: "Ctrl+Shift+Delete",
-      onSelected: playlist.clear,
-    ),
-    NativeMenuItem(
-      label: localizations.remove,
-      children: removeMisc(playlist, localizations),
-    ),
-  ];
+  ) {
+    final l10n = lookupPlaylistLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    return [
+      NativeMenuItem(
+        label: localizations.removeSelected,
+        shortcut: "Delete",
+        onSelected: playlist.removeSelected,
+      ),
+      NativeMenuItem(
+        label: l10n.cropSelected,
+        shortcut: "Ctrl+Delete",
+        onSelected: playlist.crop,
+      ),
+      NativeMenuItem(
+        label: localizations.clearPlaylist,
+        shortcut: "Ctrl+Shift+Delete",
+        onSelected: playlist.clear,
+      ),
+      NativeMenuItem(
+        label: localizations.remove,
+        children: removeMisc(playlist, localizations),
+      ),
+    ];
+  }
 
   /// The REM button's "Remove..." menu (its top option, and a submenu of
   /// [playlistRemove]).
   static List<NativeMenuItem> removeMisc(
     Playlist playlist,
     AppLocalizations localizations,
-  ) => [
-    NativeMenuItem(
-      label: localizations.removeMissingFiles,
-      shortcut: "Alt+Delete",
-      onSelected: playlist.removeDeadFiles,
-    ),
-    NativeMenuItem(label: localizations.physicallyRemoveFiles),
-  ];
+  ) {
+    final l10n = lookupPlaylistLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    return [
+      NativeMenuItem(
+        label: l10n.removeMissingFiles,
+        shortcut: "Alt+Delete",
+        onSelected: playlist.removeDeadFiles,
+      ),
+      NativeMenuItem(label: l10n.physicallyRemoveFiles),
+    ];
+  }
 
   /// The playlist SEL button's menu (right-click).
   static List<NativeMenuItem> select(
@@ -144,17 +156,22 @@ abstract final class PlaylistMenu {
   static List<NativeMenuItem> fileInfo(
     AppLocalizations localizations, {
     VoidCallback? onFileInfo,
-  }) => [
-    NativeMenuItem(
-      label: localizations.fileInfoEllipsis,
-      shortcut: "Alt+3",
-      onSelected: onFileInfo,
-    ),
-    NativeMenuItem(
-      label: localizations.playlistEntryEllipsis,
-      shortcut: "Ctrl+E",
-    ),
-  ];
+  }) {
+    final l10n = lookupPlaylistLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    return [
+      NativeMenuItem(
+        label: localizations.fileInfoEllipsis,
+        shortcut: "Alt+3",
+        onSelected: onFileInfo,
+      ),
+      NativeMenuItem(
+        label: l10n.playlistEntryEllipsis,
+        shortcut: "Ctrl+E",
+      ),
+    ];
+  }
 
   /// The playlist MISC button's "Misc" menu. [onRebuildTitles] takes the
   /// place of rebuilding the selected entries' titles.
@@ -162,17 +179,23 @@ abstract final class PlaylistMenu {
     Playlist playlist,
     AppLocalizations localizations, {
     VoidCallback? onRebuildTitles,
-  }) => [
-    NativeMenuItem(
-      label: localizations.generateHtmlPlaylist,
-      shortcut: "Ctrl+Alt+G",
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: localizations.rebuildTitles,
-      shortcut: "Ctrl+Alt+E",
-      onSelected:
-          onRebuildTitles ?? () => unawaited(playlist.rebuildSelectedTitles()),
-    ),
-  ];
+  }) {
+    final l10n = lookupPlaylistLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    return [
+      NativeMenuItem(
+        label: l10n.generateHtmlPlaylist,
+        shortcut: "Ctrl+Alt+G",
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.rebuildTitles,
+        shortcut: "Ctrl+Alt+E",
+        onSelected:
+            onRebuildTitles ??
+            () => unawaited(playlist.rebuildSelectedTitles()),
+      ),
+    ];
+  }
 }

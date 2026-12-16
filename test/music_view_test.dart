@@ -66,29 +66,36 @@ void main() {
         ? child
         : Focus(canRequestFocus: false, onKeyEvent: parentKeys, child: child);
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: wrap(
-          MediaQuery(
-            data: const MediaQueryData(size: Size(1000, 400)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 1000,
-                height: 600,
-                child: LibraryView(
-                  library: library,
-                  settings: settings,
-                  onSettingsChanged: onChanged,
-                  coverLoader: covers,
-                  onOpenArtwork: onArtwork,
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: onPlay ?? (_) {},
-                  onEnqueue: onEnqueue ?? (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: onMenu ?? (_) {},
-                  onShowChoices: onChoices,
+      Localizations(
+        locale: const Locale("en"),
+        delegates: const [
+          LibraryBrowserLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: wrap(
+            MediaQuery(
+              data: const MediaQueryData(size: Size(1000, 400)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 1000,
+                  height: 600,
+                  child: LibraryView(
+                    library: library,
+                    settings: settings,
+                    onSettingsChanged: onChanged,
+                    coverLoader: covers,
+                    onOpenArtwork: onArtwork,
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: onPlay ?? (_) {},
+                    onEnqueue: onEnqueue ?? (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: onMenu ?? (_) {},
+                    onShowChoices: onChoices,
+                  ),
                 ),
               ),
             ),
@@ -1076,39 +1083,46 @@ void main() {
       final library = MediaLibrary();
       await library.fill((add, _) async => add(parts));
       await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(1000, 400)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 1000,
-                height: 400,
-                child: LibraryView(
-                  library: MediaLibrary(),
-                  settings: settings.copyWith(sourceId: "books"),
-                  sections: [
-                    LibrarySourceSection(
-                      id: audiobooksSectionId,
-                      kind: LibrarySourceKind.audiobooks,
-                      sources: [
-                        LibrarySource(
-                          id: "books",
-                          label: "Shelf",
-                          library: library,
-                          podcast: true,
-                          audiobooks: true,
-                        ),
-                      ],
-                    ),
-                  ],
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: (_) {},
-                  onEnqueue: (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: onMenu ?? (_) {},
+        Localizations(
+          locale: const Locale("en"),
+          delegates: const [
+            LibraryBrowserLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(1000, 400)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 1000,
+                  height: 400,
+                  child: LibraryView(
+                    library: MediaLibrary(),
+                    settings: settings.copyWith(sourceId: "books"),
+                    sections: [
+                      LibrarySourceSection(
+                        id: audiobooksSectionId,
+                        kind: LibrarySourceKind.audiobooks,
+                        sources: [
+                          LibrarySource(
+                            id: "books",
+                            label: "Shelf",
+                            library: library,
+                            podcast: true,
+                            audiobooks: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: (_) {},
+                    onEnqueue: (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: onMenu ?? (_) {},
+                  ),
                 ),
               ),
             ),

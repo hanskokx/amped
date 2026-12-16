@@ -3,6 +3,7 @@ import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/playback_settings.dart";
+import "../generated/playback_preferences_localizations.dart";
 
 /// The Audio page of the Preferences dialog.
 const PreferencesPage audioPage = PreferencesPage("audio");
@@ -13,46 +14,54 @@ const PreferencesPage audioPage = PreferencesPage("audio");
 List<PreferenceGroup> audioPreferences({
   required PlaybackSettings settings,
   required AppLocalizations localizations,
-}) => [
-  PreferenceGroup(
-    id: "audiobooksAndPodcasts",
-    title: localizations.audiobooksAndPodcasts,
-    icon: Icons.headphones_outlined,
-    items: [
-      PreferenceToggle(
-        id: "autoResume",
-        label: localizations.autoResume,
-        subtitle: localizations.autoResumeHint,
-        icon: Icons.restore,
-        value: settings.autoResume,
-        onChanged: settings.setAutoResume,
-      ),
-    ],
-  ),
-  PreferenceGroup(
-    id: "playback",
-    title: localizations.playbackPreferences,
-    icon: Icons.play_circle_outline,
-    items: [
-      PreferenceToggle(
-        id: "crossfade",
-        label: localizations.crossfade,
-        subtitle: localizations.crossfadeHint,
-        icon: Icons.blur_on,
-        value: settings.crossfade,
-        onChanged: settings.setCrossfade,
-      ),
-      PreferenceToggle(
-        id: "timeRemaining",
-        label: localizations.timeRemaining,
-        subtitle: localizations.timeRemainingHint,
-        icon: Icons.timer_outlined,
-        value: settings.timeRemaining,
-        onChanged: settings.setTimeRemaining,
-      ),
-    ],
-  ),
-];
+}) {
+  // The titles and hints that are not the app's belong to the playback
+  // preferences feature; the app composes the groups and only holds the
+  // app's localizations, so the feature's are looked up.
+  final l10n = lookupPlaybackPreferencesLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+  return [
+    PreferenceGroup(
+      id: "audiobooksAndPodcasts",
+      title: l10n.audiobooksAndPodcasts,
+      icon: Icons.headphones_outlined,
+      items: [
+        PreferenceToggle(
+          id: "autoResume",
+          label: localizations.autoResume,
+          subtitle: l10n.autoResumeHint,
+          icon: Icons.restore,
+          value: settings.autoResume,
+          onChanged: settings.setAutoResume,
+        ),
+      ],
+    ),
+    PreferenceGroup(
+      id: "playback",
+      title: l10n.playbackPreferences,
+      icon: Icons.play_circle_outline,
+      items: [
+        PreferenceToggle(
+          id: "crossfade",
+          label: localizations.crossfade,
+          subtitle: l10n.crossfadeHint,
+          icon: Icons.blur_on,
+          value: settings.crossfade,
+          onChanged: settings.setCrossfade,
+        ),
+        PreferenceToggle(
+          id: "timeRemaining",
+          label: localizations.timeRemaining,
+          subtitle: l10n.timeRemainingHint,
+          icon: Icons.timer_outlined,
+          value: settings.timeRemaining,
+          onChanged: settings.setTimeRemaining,
+        ),
+      ],
+    ),
+  ];
+}
 
 /// Preferences > Audio: whether podcasts and audiobooks pick up where they
 /// were left off without asking, whether tracks crossfade into each other,

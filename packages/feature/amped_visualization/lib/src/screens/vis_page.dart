@@ -10,6 +10,7 @@ import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/vis_source.dart";
+import "../generated/visualization_localizations.dart";
 import "../services/preset_store.dart";
 import "../services/vis_host.dart";
 import "../widgets/vis_about.dart";
@@ -158,7 +159,9 @@ class _VisPageState extends State<VisPage> {
   Future<void> _copy(PresetVisPlugin plugin) async {
     final copy = await widget.vis.copyPreset(
       _draftOf(plugin),
-      AppLocalizations.of(context).visPresetCopyName(plugin.description),
+      VisualizationLocalizations.of(context).visPresetCopyName(
+        plugin.description,
+      ),
     );
     if (mounted && copy != null) setState(() => _picked = copy.id);
   }
@@ -180,6 +183,7 @@ class _VisPageState extends State<VisPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = VisualizationLocalizations.of(context);
     final theme = Theme.of(context);
     final vis = widget.vis;
     return ListenableBuilder(
@@ -203,7 +207,7 @@ class _VisPageState extends State<VisPage> {
               child: PreferencesPageHeader(
                 icon: Icons.graphic_eq,
                 text: localizations.visualizers,
-                hint: localizations.visualizersHint,
+                hint: l10n.visualizersHint,
                 trailing: OutlinedButton.icon(
                   onPressed: widget.onOpenStudio,
                   icon: const Icon(Icons.code, size: 18),
@@ -282,14 +286,14 @@ class _VisPageState extends State<VisPage> {
                   OutlinedButton.icon(
                     onPressed: () => unawaited(_import()),
                     icon: const Icon(Icons.file_download_outlined, size: 18),
-                    label: Text(localizations.importVisPreset),
+                    label: Text(l10n.importVisPreset),
                   ),
                   FilledButton.icon(
                     onPressed: pending
                         ? () => unawaited(_apply(selected))
                         : null,
                     icon: const Icon(Icons.check, size: 18),
-                    label: Text(localizations.applyAction),
+                    label: Text(l10n.applyAction),
                   ),
                 ],
               ),
@@ -456,6 +460,7 @@ class _PresetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = VisualizationLocalizations.of(context);
     return ListTile(
       dense: true,
       selected: selected,
@@ -473,12 +478,12 @@ class _PresetTile extends StatelessWidget {
             Icon(
               Icons.check,
               size: 18,
-              semanticLabel: localizations.visActive,
+              semanticLabel: l10n.visActive,
             ),
           IconButton(
             onPressed: () => onEdit(plugin),
             icon: const Icon(Icons.edit_outlined, size: 18),
-            tooltip: localizations.editVisPreset,
+            tooltip: l10n.editVisPreset,
             visualDensity: VisualDensity.compact,
           ),
           if (PresetStore.isUserPreset(plugin))
@@ -522,6 +527,7 @@ class _PresetDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = VisualizationLocalizations.of(context);
     final own = PresetStore.isUserPreset(plugin);
     final module = draft.modules.single;
     return Column(
@@ -558,7 +564,7 @@ class _PresetDetails extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: () => unawaited(onCopy(plugin)),
                       icon: const Icon(Icons.copy, size: 18),
-                      label: Text(localizations.copyVisPreset),
+                      label: Text(l10n.copyVisPreset),
                     ),
                   OutlinedButton.icon(
                     onPressed: () => onExport(plugin),

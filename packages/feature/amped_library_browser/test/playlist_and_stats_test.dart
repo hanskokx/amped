@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   late List<List<String>> played;
   late List<String> calls;
@@ -36,7 +37,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -129,7 +133,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pump();
       // The buttons below the list.
-      for (final label in [l.play, l.mlEnqueue, "Add tracks", "Remove"]) {
+      for (final label in [l.play, l10n.mlEnqueue, "Add tracks", "Remove"]) {
         final button = find.text(label);
         if (button.evaluate().isNotEmpty) {
           await tester.tap(button.last, warnIfMissed: false);
@@ -169,7 +173,10 @@ void main() {
       final selected = <List<String>>[];
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            LibraryBrowserLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: LibraryView(

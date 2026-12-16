@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/app/preferences_screen.dart";
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped/src/mobile/mobile_preferences_page.dart";
 import "package:amped/src/mobile/mobile_services.dart";
@@ -102,7 +103,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobilePreferencesPage(shell: shell),
       ),

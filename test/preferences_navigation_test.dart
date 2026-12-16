@@ -1,3 +1,4 @@
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/features/preferences/preferences_navigation.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -29,7 +30,7 @@ void main() {
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFF000000),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, _) => Material(
             child: PreferencesSidebar(

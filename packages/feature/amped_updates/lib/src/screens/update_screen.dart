@@ -3,6 +3,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/updates_bloc.dart";
+import "../generated/updates_localizations.dart";
 import "../install_target.dart";
 import "../widgets/release_notes_view.dart";
 
@@ -24,6 +25,7 @@ class UpdateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = UpdatesLocalizations.of(context);
     final theme = Theme.of(context);
     return BlocBuilder<UpdatesBloc, UpdatesState>(
       builder: (context, updates) {
@@ -36,7 +38,7 @@ class UpdateScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                localizations.updateAvailable(release?.version ?? ""),
+                l10n.updateAvailable(release?.version ?? ""),
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
@@ -55,17 +57,17 @@ class UpdateScreen extends StatelessWidget {
                 LinearProgressIndicator(value: updates.progress),
                 const SizedBox(height: 8),
                 Text(
-                  localizations.updateDownloading(
+                  l10n.updateDownloading(
                     (updates.progress * 100).floor(),
                   ),
                 ),
                 const SizedBox(height: 12),
               ] else if (download == UpdateDownload.done) ...[
-                Text(_whatNow(localizations, updates)),
+                Text(_whatNow(l10n, updates)),
                 const SizedBox(height: 12),
               ] else if (download == UpdateDownload.failed) ...[
                 Text(
-                  localizations.updateFailed,
+                  l10n.updateFailed,
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
                 const SizedBox(height: 12),
@@ -81,13 +83,13 @@ class UpdateScreen extends StatelessWidget {
                     child: Text(
                       download == UpdateDownload.done
                           ? localizations.close
-                          : localizations.updateIgnore,
+                          : l10n.updateIgnore,
                     ),
                   ),
                   if (download != null)
                     TextButton(
                       onPressed: () => _website(context),
-                      child: Text(localizations.updateWebsite),
+                      child: Text(l10n.updateWebsite),
                     ),
                   _PrimaryButton(
                     updates: updates,
@@ -109,12 +111,12 @@ class UpdateScreen extends StatelessWidget {
   }
 
   /// Where the download is, and how to finish installing it.
-  String _whatNow(AppLocalizations localizations, UpdatesState updates) {
+  String _whatNow(UpdatesLocalizations l10n, UpdatesState updates) {
     final name = updates.file?.uri.pathSegments.last ?? "";
     return switch (updates.target?.kind) {
-      InstallKind.macDiskImage => localizations.updateReadyMac(name),
-      InstallKind.appImage => localizations.updateReadyAppImage(name),
-      _ => localizations.updateReady(name),
+      InstallKind.macDiskImage => l10n.updateReadyMac(name),
+      InstallKind.appImage => l10n.updateReadyAppImage(name),
+      _ => l10n.updateReady(name),
     };
   }
 }
@@ -133,18 +135,18 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = UpdatesLocalizations.of(context);
     final bloc = context.read<UpdatesBloc>();
     void install() => bloc.add(const UpdatesInstallRequested());
     final (label, action) = switch (download) {
-      null => (localizations.updateDownload, onWebsite),
-      UpdateDownload.none => (localizations.updateInstall, install),
-      UpdateDownload.running => (localizations.updateInstall, null),
-      UpdateDownload.failed => (localizations.updateRetry, install),
+      null => (l10n.updateDownload, onWebsite),
+      UpdateDownload.none => (l10n.updateInstall, install),
+      UpdateDownload.running => (l10n.updateInstall, null),
+      UpdateDownload.failed => (l10n.updateRetry, install),
       UpdateDownload.done => (
         updates.target?.kind == InstallKind.appImage
-            ? localizations.updateShowFile
-            : localizations.updateOpenInstaller,
+            ? l10n.updateShowFile
+            : l10n.updateOpenInstaller,
         () => bloc.add(const UpdatesOpenRequested()),
       ),
     };

@@ -6,6 +6,7 @@ import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/remote_sources_localizations.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/remote_source_card.dart";
 import "../widgets/remove_source_button.dart";
@@ -337,7 +338,7 @@ class _SourcePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return SourceTypePicker(
       onPicked: onPicked,
       handheld: handheld,
@@ -347,8 +348,8 @@ class _SourcePicker extends StatelessWidget {
           SourceChoice.icon(
             key: const ValueKey("local-folder"),
             icon: Icons.folder,
-            title: localizations.libraryLocalFolder,
-            description: localizations.libraryLocalFolderHint,
+            title: l10n.libraryLocalFolder,
+            description: l10n.libraryLocalFolderHint,
             onTap: onFolderAdd,
           ),
       ],
@@ -442,6 +443,7 @@ class _SourcesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final remotes = sources.remotes;
     final folders = this.folders;
@@ -493,7 +495,7 @@ class _SourcesList extends StatelessWidget {
             PreferencesPageHeader(
               icon: Icons.dns_outlined,
               text: localizations.libraryMediaSources,
-              hint: localizations.libraryMediaSourcesPageHint,
+              hint: l10n.libraryMediaSourcesPageHint,
             ),
             const SizedBox(height: 12),
           ],
@@ -538,15 +540,15 @@ class _SourcesList extends StatelessWidget {
             if (local.isNotEmpty)
               _SourceSection(
                 icon: Icons.folder_outlined,
-                title: localizations.libraryLocalSources,
-                hint: localizations.libraryLocalSourcesHint,
+                title: l10n.libraryLocalSources,
+                hint: l10n.libraryLocalSourcesHint,
                 rows: local,
               ),
             if (remote.isNotEmpty)
               _SourceSection(
                 icon: Icons.cloud_outlined,
-                title: localizations.libraryRemoteSources,
-                hint: localizations.libraryRemoteSourcesHint,
+                title: l10n.libraryRemoteSources,
+                hint: l10n.libraryRemoteSourcesHint,
                 rows: remote,
               ),
           ],
@@ -644,7 +646,7 @@ class _LocalFolderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
       children: [
@@ -666,21 +668,21 @@ class _LocalFolderView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    localizations.libraryLocalFolder,
+                    l10n.libraryLocalFolder,
                     style: theme.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   Text(path),
                   const SizedBox(height: 8),
                   Text(
-                    localizations.libraryLocalFolderHint,
+                    l10n.libraryLocalFolderHint,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 24),
                   RemoveSourceButton(
-                    confirmation: localizations.libraryRemoveFolderConfirm(
+                    confirmation: l10n.libraryRemoveFolderConfirm(
                       _folderName(path),
                     ),
                     onRemove: onRemove,

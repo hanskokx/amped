@@ -129,7 +129,10 @@ LibrarySourceManager newManager() {
 }
 
 Widget app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: const [
+    ...AppLocalizations.localizationsDelegates,
+    RemoteSourcesLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: child),
 );

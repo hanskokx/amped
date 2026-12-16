@@ -14,6 +14,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
+import "../generated/remote_sources_localizations.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/source_cover.dart";
 import "../widgets/source_panel.dart";
@@ -288,6 +289,7 @@ class _SourceFormState extends State<SourceForm> {
       bloc: _bloc,
       builder: (context, _) {
         final localizations = AppLocalizations.of(context);
+        final l10n = RemoteSourcesLocalizations.of(context);
         final editing = widget.editing;
         return CallbackShortcuts(
           bindings: {
@@ -301,10 +303,10 @@ class _SourceFormState extends State<SourceForm> {
                 maxWidth: _width,
                 child: PreferencesSubpageHeader(
                   title: editing == null
-                      ? localizations.libraryAddSourceTitle(
+                      ? l10n.libraryAddSourceTitle(
                           widget.type.title(localizations),
                         )
-                      : localizations.libraryEditSourceTitle(editing.name),
+                      : l10n.libraryEditSourceTitle(editing.name),
                   leading: SourceCover(
                     type: widget.type,
                     cover: editing == null
@@ -488,6 +490,7 @@ class _DownloadedEpisodes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final service = sources.downloads;
     if (service == null) return const SizedBox.shrink();
     return ListenableBuilder(
@@ -501,7 +504,7 @@ class _DownloadedEpisodes extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                localizations.sourceDownloadsUsage(
+                l10n.sourceDownloadsUsage(
                   used.count,
                   formatBytes(used.bytes),
                 ),
@@ -509,13 +512,13 @@ class _DownloadedEpisodes extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 icon: const Icon(Icons.delete_outline),
-                label: Text(localizations.sourceDeleteDownloads),
+                label: Text(l10n.sourceDeleteDownloads),
                 onPressed: () async {
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
                       content: Text(
-                        localizations.sourceDeleteDownloadsConfirm(
+                        l10n.sourceDeleteDownloadsConfirm(
                           used.count,
                           formatBytes(used.bytes),
                         ),
@@ -527,7 +530,7 @@ class _DownloadedEpisodes extends StatelessWidget {
                         ),
                         FilledButton(
                           onPressed: () => Navigator.of(context).pop(true),
-                          child: Text(localizations.sourceDeleteDownloads),
+                          child: Text(l10n.sourceDeleteDownloads),
                         ),
                       ],
                     ),
@@ -576,7 +579,7 @@ class _SoundCloudIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -588,14 +591,14 @@ class _SoundCloudIntro extends StatelessWidget {
             collapsedShape: const Border(),
             leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
             title: Text(
-              localizations.librarySoundCloudProOnly,
+              l10n.librarySoundCloudProOnly,
               style: theme.textTheme.titleSmall,
             ),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SelectableText(
-                localizations.librarySoundCloudInstructions,
+                l10n.librarySoundCloudInstructions,
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -633,7 +636,7 @@ class _PlexSignIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -668,8 +671,8 @@ class _PlexSignIn extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   signingIn
-                      ? localizations.librarySourcePlexWaiting
-                      : localizations.librarySourcePlexSignIn,
+                      ? l10n.librarySourcePlexWaiting
+                      : l10n.librarySourcePlexSignIn,
                 ),
               ],
             ),
@@ -679,19 +682,19 @@ class _PlexSignIn extends StatelessWidget {
         signedIn
             ? _Note(
                 Icons.check_circle,
-                localizations.libraryPlexSignedIn,
+                l10n.libraryPlexSignedIn,
                 color: theme.colorScheme.primary,
               )
             : _Note(
                 Icons.vpn_key_outlined,
-                localizations.libraryPlexOrToken,
+                l10n.libraryPlexOrToken,
               ),
         _gap,
         if (users.length > 1) ...[
           DropdownButtonFormField<PlexUser>(
             initialValue: user,
             decoration: _decoration(
-              localizations.librarySourcePlexUser,
+              l10n.librarySourcePlexUser,
               icon: Icons.account_circle_outlined,
             ),
             items: [
@@ -707,7 +710,7 @@ class _PlexSignIn extends StatelessWidget {
               obscureText: true,
               keyboardType: TextInputType.number,
               decoration: _decoration(
-                localizations.librarySourcePlexPin,
+                l10n.librarySourcePlexPin,
                 icon: Icons.pin_outlined,
               ),
             ),
@@ -737,7 +740,7 @@ class _PodcastSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final results = this.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -747,9 +750,9 @@ class _PodcastSearch extends StatelessWidget {
           autofocus: true,
           textInputAction: TextInputAction.search,
           decoration: _decoration(
-            localizations.librarySourcePodcastSearch,
+            l10n.librarySourcePodcastSearch,
             icon: Icons.podcasts,
-            hint: localizations.libraryPodcastSearchHint,
+            hint: l10n.libraryPodcastSearchHint,
             suffix: searching
                 ? const Padding(
                     padding: EdgeInsets.all(12),
@@ -757,7 +760,7 @@ class _PodcastSearch extends StatelessWidget {
                   )
                 : IconButton(
                     icon: const Icon(Icons.search),
-                    tooltip: localizations.librarySourcePodcastSearch,
+                    tooltip: l10n.librarySourcePodcastSearch,
                     onPressed: onSearch,
                   ),
           ),
@@ -768,7 +771,7 @@ class _PodcastSearch extends StatelessWidget {
         if (results != null) ...[
           const SizedBox(height: 8),
           if (results.isEmpty)
-            _Note(Icons.search_off, localizations.libraryPodcastNoResults)
+            _Note(Icons.search_off, l10n.libraryPodcastNoResults)
           else
             SourcePanel(
               child: ConstrainedBox(
@@ -796,7 +799,7 @@ class _PodcastSearch extends StatelessWidget {
             ),
         ],
         _gap,
-        _Note(Icons.rss_feed, localizations.libraryPodcastOrFeed),
+        _Note(Icons.rss_feed, l10n.libraryPodcastOrFeed),
         _gap,
       ],
     );
@@ -862,6 +865,7 @@ class _SourceFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final soundCloud = type == RemoteSourceType.soundcloud;
     final plex = type == RemoteSourceType.plex;
@@ -877,7 +881,7 @@ class _SourceFields extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.open_in_browser),
             value: browserSignIn,
-            title: Text(localizations.librarySoundCloudBrowserSignIn),
+            title: Text(l10n.librarySoundCloudBrowserSignIn),
             onChanged: busy ? null : onBrowserSignIn,
           ),
           if (browserSignIn)
@@ -888,7 +892,7 @@ class _SourceFields extends StatelessWidget {
                   children: [
                     Expanded(
                       child: SelectableText(
-                        localizations.librarySoundCloudRedirectHint(
+                        l10n.librarySoundCloudRedirectHint(
                           SoundCloudClient.redirectUriText(),
                         ),
                         style: theme.textTheme.bodySmall,
@@ -896,7 +900,7 @@ class _SourceFields extends StatelessWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.copy, size: 18),
-                      tooltip: localizations.sourceCopy,
+                      tooltip: l10n.sourceCopy,
                       onPressed: () {
                         unawaited(
                           Clipboard.setData(
@@ -906,7 +910,7 @@ class _SourceFields extends StatelessWidget {
                           ),
                         );
                         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                          SnackBar(content: Text(localizations.sourceCopied)),
+                          SnackBar(content: Text(l10n.sourceCopied)),
                         );
                       },
                     ),
@@ -933,10 +937,10 @@ class _SourceFields extends StatelessWidget {
                   ? Icons.rss_feed
                   : Icons.dns_outlined,
               soundCloud
-                  ? localizations.librarySoundCloudProfile
+                  ? l10n.librarySoundCloudProfile
                   : podcast
-                  ? localizations.librarySourceFeedUrl
-                  : localizations.librarySourceServer,
+                  ? l10n.librarySourceFeedUrl
+                  : l10n.librarySourceServer,
               hint: soundCloud
                   ? "https://soundcloud.com/artist"
                   : podcast
@@ -959,8 +963,8 @@ class _SourceFields extends StatelessWidget {
             textCapitalization: TextCapitalization.none,
             decoration: _decoration(
               soundCloud
-                  ? localizations.librarySoundCloudClientId
-                  : localizations.librarySourceUser,
+                  ? l10n.librarySoundCloudClientId
+                  : l10n.librarySourceUser,
               icon: soundCloud ? Icons.badge_outlined : Icons.person_outline,
             ),
             textInputAction: TextInputAction.next,
@@ -975,17 +979,17 @@ class _SourceFields extends StatelessWidget {
             enableSuggestions: false,
             decoration: _decoration(
               soundCloud
-                  ? localizations.librarySoundCloudClientSecret
+                  ? l10n.librarySoundCloudClientSecret
                   : audiobookshelf
-                  ? localizations.librarySourceApiToken
+                  ? l10n.librarySourceApiToken
                   : plex
-                  ? localizations.librarySourceToken
+                  ? l10n.librarySourceToken
                   : localizations.remoteLoginPassword,
               helper: !editing
                   ? null
                   : soundCloud
-                  ? localizations.librarySoundCloudSecretKeep
-                  : localizations.librarySourcePasswordKeep,
+                  ? l10n.librarySoundCloudSecretKeep
+                  : l10n.librarySourcePasswordKeep,
               icon: soundCloud || audiobookshelf || plex
                   ? Icons.key_outlined
                   : Icons.lock_outline,
@@ -996,8 +1000,8 @@ class _SourceFields extends StatelessWidget {
                     showPassword ? Icons.visibility_off : Icons.visibility,
                   ),
                   tooltip: showPassword
-                      ? localizations.sourcePasswordHide
-                      : localizations.sourcePasswordShow,
+                      ? l10n.sourcePasswordHide
+                      : l10n.sourcePasswordShow,
                   onPressed: onShowPassword,
                 ),
               ),
@@ -1011,7 +1015,7 @@ class _SourceFields extends StatelessWidget {
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
           decoration: _decoration(
-            localizations.librarySourceNameOptional,
+            l10n.librarySourceNameOptional,
             icon: Icons.label_outline,
           ),
           onSubmitted: (_) => onSubmit(),
@@ -1043,7 +1047,7 @@ class _SourceOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final podcast = type == RemoteSourceType.podcast;
     final episodes = podcast || type == RemoteSourceType.audiobookshelf;
-    final l10n = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1119,7 +1123,7 @@ class _RefreshPanel extends StatelessWidget {
       collapsedShape: const Border(),
       leading: const Icon(Icons.sync),
       title: Text(
-        AppLocalizations.of(context).sourceRefreshSettingsTitle,
+        RemoteSourcesLocalizations.of(context).sourceRefreshSettingsTitle,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -1262,6 +1266,7 @@ class _SourceFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -1300,14 +1305,13 @@ class _SourceFooter extends StatelessWidget {
                             label: Text(
                               busy
                                   ? browserSignIn
-                                        ? localizations
-                                              .librarySourceWaitingForBrowser
-                                        : localizations.librarySourceChecking
+                                        ? l10n.librarySourceWaitingForBrowser
+                                        : l10n.librarySourceChecking
                                   : editing != null
-                                  ? localizations.librarySourceSave
+                                  ? l10n.librarySourceSave
                                   : type == RemoteSourceType.podcast
-                                  ? localizations.librarySourceSubscribe
-                                  : localizations.librarySourceConnect,
+                                  ? l10n.librarySourceSubscribe
+                                  : l10n.librarySourceConnect,
                             ),
                           ),
                         ),
@@ -1376,16 +1380,16 @@ class SourceSettingsSection extends StatelessWidget {
   final ValueChanged<SourceSettings> onChanged;
 
   /// "5 minutes", "1 hour", "30 seconds".
-  static String describe(AppLocalizations localizations, Duration duration) =>
+  static String describe(RemoteSourcesLocalizations l10n, Duration duration) =>
       duration.inSeconds >= 3600 && duration.inSeconds % 3600 == 0
-      ? localizations.durationHours(duration.inHours)
+      ? l10n.durationHours(duration.inHours)
       : duration.inSeconds >= 60 && duration.inSeconds % 60 == 0
-      ? localizations.durationMinutes(duration.inMinutes)
-      : localizations.durationSeconds(duration.inSeconds);
+      ? l10n.durationMinutes(duration.inMinutes)
+      : l10n.durationSeconds(duration.inSeconds);
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final completion = settings.completion;
     if (part == SourceSettingsPart.refresh) {
@@ -1394,22 +1398,22 @@ class SourceSettingsSection extends StatelessWidget {
         children: [
           _SettingsGroup(
             Icons.power_settings_new,
-            localizations.sourceRefreshGroupStartup,
+            l10n.sourceRefreshGroupStartup,
             [
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: settings.refreshAtStartup,
-                title: Text(localizations.sourceRefreshAtStartup),
+                title: Text(l10n.sourceRefreshAtStartup),
                 subtitle: Text(
-                  localizations.sourceRefreshAtStartupHint +
-                      (episodes ? localizations.sourceRefreshNewEpisodes : ""),
+                  l10n.sourceRefreshAtStartupHint +
+                      (episodes ? l10n.sourceRefreshNewEpisodes : ""),
                 ),
                 onChanged: (value) =>
                     onChanged(settings.copyWith(refreshAtStartup: value)),
               ),
               if (settings.refreshAtStartup)
                 _DurationDropdown(
-                  label: localizations.sourceRefreshFirst,
+                  label: l10n.sourceRefreshFirst,
                   icon: Icons.hourglass_empty,
                   offered: SourceSettings.startDelays,
                   current: settings.refreshFirst,
@@ -1421,14 +1425,14 @@ class SourceSettingsSection extends StatelessWidget {
           if (Platform.isAndroid || Platform.isIOS)
             _SettingsGroup(
               Icons.cloud_sync_outlined,
-              localizations.sourceRefreshGroupBackground,
+              l10n.sourceRefreshGroupBackground,
               [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: settings.refreshInBackground,
-                  title: Text(localizations.sourceRefreshInBackground),
+                  title: Text(l10n.sourceRefreshInBackground),
                   subtitle: Text(
-                    localizations.sourceRefreshBackgroundMobileHint,
+                    l10n.sourceRefreshBackgroundMobileHint,
                   ),
                   onChanged: (value) =>
                       onChanged(settings.copyWith(refreshInBackground: value)),
@@ -1437,19 +1441,19 @@ class SourceSettingsSection extends StatelessWidget {
             ),
           _SettingsGroup(
             Icons.timer_outlined,
-            localizations.sourceRefreshGroupInApp,
+            l10n.sourceRefreshGroupInApp,
             [
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: settings.refreshWhileRunning,
-                title: Text(localizations.sourceRefreshWhileRunning),
-                subtitle: Text(localizations.sourceRefreshWhileRunningHint),
+                title: Text(l10n.sourceRefreshWhileRunning),
+                subtitle: Text(l10n.sourceRefreshWhileRunningHint),
                 onChanged: (value) =>
                     onChanged(settings.copyWith(refreshWhileRunning: value)),
               ),
               if (settings.refreshWhileRunning)
                 _DurationDropdown(
-                  label: localizations.sourceRefreshEvery,
+                  label: l10n.sourceRefreshEvery,
                   icon: Icons.update,
                   offered: SourceSettings.intervals,
                   current: settings.refreshEvery,
@@ -1465,8 +1469,8 @@ class SourceSettingsSection extends StatelessWidget {
       return SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: settings.notifyNewEpisodes,
-        title: Text(localizations.sourceNotifyNewEpisodes),
-        subtitle: Text(localizations.sourceNotifyNewEpisodesHint),
+        title: Text(l10n.sourceNotifyNewEpisodes),
+        subtitle: Text(l10n.sourceNotifyNewEpisodesHint),
         onChanged: (value) =>
             onChanged(settings.copyWith(notifyNewEpisodes: value)),
       );
@@ -1478,14 +1482,14 @@ class SourceSettingsSection extends StatelessWidget {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: settings.autoDownload,
-            title: Text(localizations.sourceAutoDownload),
-            subtitle: Text(localizations.sourceAutoDownloadHint),
+            title: Text(l10n.sourceAutoDownload),
+            subtitle: Text(l10n.sourceAutoDownloadHint),
             onChanged: (value) =>
                 onChanged(settings.copyWith(autoDownload: value)),
           ),
           if (settings.autoDownload)
             _SettingDropdown<int>(
-              label: localizations.sourceKeepEpisodes,
+              label: l10n.sourceKeepEpisodes,
               icon: Icons.auto_delete_outlined,
               value: settings.keepEpisodes,
               onPicked: (value) =>
@@ -1497,11 +1501,11 @@ class SourceSettingsSection extends StatelessWidget {
                 ).where((c) => c != 0))
                   DropdownMenuItem(
                     value: count,
-                    child: Text(localizations.sourceKeepEpisodesCount(count)),
+                    child: Text(l10n.sourceKeepEpisodesCount(count)),
                   ),
                 DropdownMenuItem(
                   value: SourceSettings.keepAllEpisodes,
-                  child: Text(localizations.sourceKeepAllEpisodes),
+                  child: Text(l10n.sourceKeepAllEpisodes),
                 ),
               ],
             ),
@@ -1509,8 +1513,8 @@ class SourceSettingsSection extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: settings.deleteListened,
-              title: Text(localizations.sourceDeleteListened),
-              subtitle: Text(localizations.sourceDeleteListenedHint),
+              title: Text(l10n.sourceDeleteListened),
+              subtitle: Text(l10n.sourceDeleteListenedHint),
               onChanged: (value) =>
                   onChanged(settings.copyWith(deleteListened: value)),
             ),
@@ -1521,11 +1525,11 @@ class SourceSettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          localizations.sourceCompletedHint,
+          l10n.sourceCompletedHint,
           style: theme.textTheme.bodySmall,
         ),
         _SettingDropdown<CompletionMode>(
-          label: localizations.sourceCompletedMode,
+          label: l10n.sourceCompletedMode,
           icon: Icons.task_alt,
           value: completion.mode,
           onPicked: (value) => onChanged(
@@ -1534,17 +1538,17 @@ class SourceSettingsSection extends StatelessWidget {
           items: [
             DropdownMenuItem(
               value: CompletionMode.percent,
-              child: Text(localizations.sourceCompletedPercent),
+              child: Text(l10n.sourceCompletedPercent),
             ),
             DropdownMenuItem(
               value: CompletionMode.remaining,
-              child: Text(localizations.sourceCompletedRemaining),
+              child: Text(l10n.sourceCompletedRemaining),
             ),
           ],
         ),
         if (completion.mode == CompletionMode.percent)
           _SettingDropdown<int>(
-            label: localizations.sourceCompletedPercentLabel,
+            label: l10n.sourceCompletedPercentLabel,
             icon: Icons.percent,
             value: completion.percent,
             onPicked: (value) => onChanged(
@@ -1559,13 +1563,13 @@ class SourceSettingsSection extends StatelessWidget {
               ))
                 DropdownMenuItem(
                   value: percent,
-                  child: Text(localizations.percentValue(percent)),
+                  child: Text(l10n.percentValue(percent)),
                 ),
             ],
           )
         else
           _DurationDropdown(
-            label: localizations.sourceCompletedRemainingLabel,
+            label: l10n.sourceCompletedRemainingLabel,
             icon: Icons.timelapse,
             offered: PodcastCompletion.remainingChoices,
             current: completion.remaining,
@@ -1590,11 +1594,16 @@ String removeConfirmation(
   if (source.type != RemoteSourceType.podcast) {
     return localizations.libraryRemoveConfirm(source.name);
   }
+  // The podcast strings belong to the remote sources feature; the caller
+  // only holds the app's localizations, so the feature's are looked up.
+  final l10n = lookupRemoteSourcesLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
   final used = sources.downloadsOf(source.id);
   if (used.count == 0) {
-    return localizations.libraryRemovePodcastConfirm(source.name);
+    return l10n.libraryRemovePodcastConfirm(source.name);
   }
-  return localizations.libraryRemovePodcastDownloadsConfirm(
+  return l10n.libraryRemovePodcastDownloadsConfirm(
     source.name,
     used.count,
     formatBytes(used.bytes),
@@ -1661,7 +1670,7 @@ class _DurationDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return _SettingDropdown<Duration>(
       label: label,
       value: current,
@@ -1672,7 +1681,7 @@ class _DurationDropdown extends StatelessWidget {
           DropdownMenuItem(
             value: duration,
             child: Text(
-              SourceSettingsSection.describe(localizations, duration),
+              SourceSettingsSection.describe(l10n, duration),
             ),
           ),
       ],

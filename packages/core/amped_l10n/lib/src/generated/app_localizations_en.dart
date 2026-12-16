@@ -55,19 +55,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get next => 'Next';
 
   @override
-  String get nothingPlaying => 'Nothing playing';
-
-  @override
-  String get trayMiniPlayerShow =>
-      'Show a mini-player at the top of the tray menu';
-
-  @override
-  String get trayMiniPlayerArtwork => 'Show album art';
-
-  @override
-  String get trayMiniPlayerProgress => 'Show playback progress';
-
-  @override
   String get random => 'Random';
 
   @override
@@ -98,32 +85,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String videoSubtitleTrack(int number) {
     return 'Track $number';
   }
-
-  @override
-  String get videoCast => 'Cast to a device';
-
-  @override
-  String get videoCastSearching => 'Looking for devices…';
-
-  @override
-  String get videoCastNone => 'No Chromecast found';
-
-  @override
-  String get videoCastSearchAgain => 'Search again';
-
-  @override
-  String get videoCastStop => 'Stop casting';
-
-  @override
-  String videoCastingTo(String device) {
-    return 'Casting to $device';
-  }
-
-  @override
-  String get videoCastUnsupported => 'This kind of video can\'t be cast';
-
-  @override
-  String get videoCastFailed => 'Couldn\'t cast to the device';
 
   @override
   String get videoExitFullscreen => 'Exit fullscreen';
@@ -162,9 +123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackNotifications => 'Playback Notifications';
 
   @override
-  String get notificationsShow => 'Show notifications';
-
-  @override
   String get nativeNotifications => 'Use System Notifications';
 
   @override
@@ -189,63 +147,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineSkinBrowser => 'Online Skin Browser...';
 
   @override
-  String get skinBrowserSearchHint => 'Search the skin collection';
-
-  @override
-  String get skinBrowserInstall => 'Download and install';
-
-  @override
-  String get skinBrowserPrevious => 'Previous skin';
-
-  @override
-  String get skinBrowserNext => 'Next skin';
-
-  @override
-  String get skinBrowserInstalled => 'Installed';
-
-  @override
-  String get skinBrowserNoResults => 'No skins found.';
-
-  @override
-  String skinBrowserError(String error) {
-    return 'Couldn\'t reach the skin library: $error';
-  }
-
-  @override
-  String get skinBrowserSort => 'Sort';
-
-  @override
-  String get skinBrowserUse => 'Download and use';
-
-  @override
-  String get skinBrowserDownloading => 'Downloading...';
-
-  @override
-  String get skinBrowserClear => 'Clear search';
-
-  @override
   String skinBrowserApplied(String name) {
     return '$name is now your skin';
   }
-
-  @override
-  String get skinSortPopular => 'Most downloaded';
-
-  @override
-  String get skinSortNewest => 'Newest';
-
-  @override
-  String get skinSortRandom => 'Random';
-
-  @override
-  String get skinBrowserRetry => 'Retry';
-
-  @override
-  String get skinBrowserCredit =>
-      'Skins are third-party content from archive.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.';
-
-  @override
-  String get skinBrowserCreditLink => 'archive.org';
 
   @override
   String get windows => 'Windows';
@@ -341,9 +245,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeSelected => 'Remove selected';
 
   @override
-  String get cropSelected => 'Crop selected';
-
-  @override
   String get clearPlaylist => 'Clear playlist';
 
   @override
@@ -354,19 +255,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
-
-  @override
-  String get tagLookupRetry => 'Retry';
-
-  @override
-  String get tagLookupPrivacy =>
-      'Looking up a song sends its fingerprint and length to AcoustID and the matching recording\'s ID to MusicBrainz. Nothing else about you or your files is sent.';
-
-  @override
-  String get removeMissingFiles => 'Remove missing files from playlist';
-
-  @override
-  String get physicallyRemoveFiles => 'Physically remove selected file(s)';
 
   @override
   String get selectAll => 'Select all';
@@ -422,12 +310,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileInfoEllipsis => 'File info...';
 
   @override
-  String get playlistEntryEllipsis => 'Playlist entry...';
-
-  @override
-  String get generateHtmlPlaylist => 'Generate HTML playlist';
-
-  @override
   String get rebuildTitles => 'Rebuild titles on selection';
 
   @override
@@ -438,21 +320,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newPlaylist => 'New playlist (clear)';
-
-  @override
-  String get mlNewPlaylist => 'New playlist';
-
-  @override
-  String get mlImportPlaylist => 'Import playlist from file...';
-
-  @override
-  String get mlExportPlaylist => 'Export playlist...';
-
-  @override
-  String get mlAddMedia => 'Add media to Library...';
-
-  @override
-  String get mlAddPlaylist => 'Add current playlist to Library';
 
   @override
   String get mlAddMediaTitle => 'Add media to Library';
@@ -467,37 +334,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchFoldersAddTitle => 'Watch folder';
 
   @override
-  String get mlSearch => 'Search';
-
-  @override
-  String get mlEnqueue => 'Enqueue';
-
-  @override
-  String get mlEnqueueAll => 'Enqueue All';
-
-  @override
-  String get mlEnqueueSelected => 'Enqueue Selected';
-
-  @override
-  String get mlPlayAll => 'Play All';
-
-  @override
-  String get mlPlaySelected => 'Play Selected';
-
-  @override
-  String get mlCancelPrompt => 'Press again to cancel';
-
-  @override
-  String get mlAddMediaButton => 'Add media...';
-
-  @override
   String get mlAllArtists => 'All Artists';
-
-  @override
-  String get mlAllAlbums => 'All Albums';
-
-  @override
-  String get mlAllPodcasts => 'All Podcasts';
 
   @override
   String get mlColumnNumber => '#';
@@ -524,121 +361,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sourceRefreshSettingsTitle => 'Refresh settings';
-
-  @override
-  String get sourcePlaybackSettingsTitle => 'Playback';
-
-  @override
-  String get sourceRefreshGroupStartup => 'Startup';
-
-  @override
-  String get sourceRefreshGroupBackground => 'Background';
-
-  @override
-  String get sourceRefreshGroupInApp => 'In-app';
-
-  @override
-  String get sourceRefreshNewEpisodes => ' New episodes are announced.';
-
-  @override
-  String get sourceRefreshAtStartup => 'Refresh at startup';
-
-  @override
-  String get sourceRefreshAtStartupHint =>
-      'Looks at the source once each time Amped starts.';
-
-  @override
-  String get sourceRefreshInBackground =>
-      'Refresh automatically in the background';
-
-  @override
-  String get sourceRefreshBackgroundMobileHint =>
-      'Looks at the source even when Amped isn\'t open, about every 15 minutes unless you chose another interval. The system picks the exact time, so it can be later.';
-
-  @override
-  String get sourceRefreshWhileRunning => 'Refresh while Amped is running';
-
-  @override
-  String get sourceRefreshWhileRunningHint =>
-      'Looks at the source again at the chosen interval.';
-
-  @override
-  String get sourceRefreshEvery => 'Refresh every';
-
-  @override
-  String get sourceRefreshFirst => 'First refresh after starting';
-
-  @override
-  String get sourceCompletedMode => 'Count as played';
-
-  @override
-  String get sourceCompletedPercentLabel => 'Percentage played';
-
-  @override
-  String get sourceCompletedRemainingLabel => 'Time left';
-
-  @override
-  String get sourceCopy => 'Copy';
-
-  @override
-  String get sourceCopied => 'Copied';
-
-  @override
-  String get sourcePasswordShow => 'Show';
-
-  @override
-  String get sourcePasswordHide => 'Hide';
-
-  @override
-  String get sourceCompletedPercent => 'From a percentage played';
-
-  @override
-  String get sourceCompletedRemaining => 'When this much is left';
-
-  @override
-  String get sourceCompletedHint =>
-      'Played episodes are left out of the number of new episodes, and are not offered for resuming.';
-
-  @override
-  String percentValue(int percent) {
-    return '$percent%';
-  }
-
-  @override
-  String durationHours(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String durationMinutes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String durationSeconds(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count seconds',
-      one: '1 second',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get artworkTitle => 'Artwork';
 
   @override
@@ -657,9 +379,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnGenre => 'Genre';
 
   @override
-  String get mlSectionAudiobooks => 'Audiobooks';
-
-  @override
   String get mlAllAudiobooks => 'All Audiobooks';
 
   @override
@@ -672,147 +391,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnTracks => 'Tracks';
 
   @override
-  String mlAllWithCount(String count) {
-    return 'All ($count)';
-  }
-
-  @override
-  String get mlHideWatched => 'Hide watched';
-
-  @override
-  String get mlHideWatchedTip =>
-      'Leave out movies and episodes that were watched, and the seasons and shows made of them';
-
-  @override
-  String get mlHideListened => 'Hide listened to';
-
-  @override
-  String get mlHideListenedTip =>
-      'Leave out episodes and parts that were listened to, and the podcasts and books made of them';
-
-  @override
-  String get mlCoverSize => 'Cover size';
-
-  @override
-  String get mlLayoutCovers => 'Artist and album covers beside the tracks';
-
-  @override
-  String get mlLayoutBooksList => 'Books beside the parts';
-
-  @override
-  String get mlLayoutBooksSplit =>
-      'Author, series and book panels above the parts';
-
-  @override
-  String get mlLayoutPodcastsList => 'Podcasts beside the episodes';
-
-  @override
-  String get mlLayoutShowsList => 'Shows and seasons beside the episodes';
-
-  @override
-  String get mlLayoutShowsSplit => 'Show and season panels above the episodes';
-
-  @override
-  String get mlLayoutMovies => 'Movies only';
-
-  @override
-  String get mlLayoutMovieCategories =>
-      'Category and playlist panels above the movies';
-
-  @override
-  String get mlColumnAired => 'Aired';
-
-  @override
-  String get mlColumnAdded => 'Added';
-
-  @override
-  String get mlColumnLastWatched => 'Last watched';
-
-  @override
   String get mlColumnRating => 'Rating';
 
   @override
-  String get mlVideoSortName => 'Name';
-
-  @override
-  String get mlVideoSortWatched => 'Recently watched';
-
-  @override
-  String get mlVideoSortAired => 'Recently aired';
-
-  @override
-  String get mlVideoSortAdded => 'Recently added';
-
-  @override
-  String get mlVideoSortTip => 'Order by (click for the next)';
-
-  @override
-  String get mlVideoFilterAll => 'All';
-
-  @override
-  String get mlVideoFilterWatching => 'Watching';
-
-  @override
-  String get mlVideoFilterInProgress => 'In progress';
-
-  @override
-  String get mlVideoFilterUnwatched => 'Unwatched';
-
-  @override
-  String get mlVideoFilterTip => 'Show (click for the next)';
-
-  @override
-  String get mlColumnCategory => 'Category';
-
-  @override
-  String get mlColumnPlaylist => 'Playlist';
-
-  @override
-  String get mlColumnMovies => 'Movies';
-
-  @override
-  String mlCategoryCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count categories',
-      one: '1 category',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlPlaylistCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count playlists',
-      one: '1 playlist',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get mlLayoutBookCovers => 'Book covers above the parts';
-
-  @override
-  String get mlLayoutPodcastCovers => 'Podcast covers above the episodes';
-
-  @override
-  String get mlLayoutMovieCovers =>
-      'Category and playlist panels above the movie covers';
-
-  @override
-  String get mlLayoutShowCovers => 'Covers of the shows, seasons and episodes';
-
-  @override
-  String get mlLayoutEpisodes => 'Episodes only';
-
-  @override
   String get mlLayoutTracks => 'Tracks only';
-
-  @override
-  String get mlLayoutDrill => 'Artists, then albums, then tracks';
 
   @override
   String get mlLayoutBrowser => 'Artists and albums beside the tracks';
@@ -827,52 +409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlColumnSeries => 'Series';
 
   @override
-  String get mlColumnBooks => 'Books';
-
-  @override
-  String get mlColumnParts => 'Parts';
-
-  @override
-  String mlAuthorCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count authors',
-      one: '1 author',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlSeriesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count series',
-      one: '1 series',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlBookCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count books',
-      one: '1 book',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get mlColumnYear => 'Year';
-
-  @override
-  String get mlColumnPodcast => 'Podcast';
-
-  @override
-  String get mlColumnEpisode => 'Episode';
 
   @override
   String get mlColumnPublished => 'Published';
@@ -887,78 +424,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoResume => 'Resume podcasts and audiobooks automatically';
 
   @override
-  String get autoResumeHint =>
-      'When off, Amped asks before continuing where you left off.';
-
-  @override
   String get trayShowAmped => 'Show Amped';
 
   @override
   String get trayHideAmped => 'Hide Amped';
 
   @override
-  String get systemTrayPreferences => 'System Tray';
-
-  @override
-  String get systemTrayHint =>
-      'Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.';
-
-  @override
-  String get trayModeKeepDock => 'Use system tray (keep Dock icon)';
-
-  @override
-  String get trayModeKeepTaskbar => 'Use system tray (keep taskbar entry)';
-
-  @override
-  String get trayModeHideTaskbar => 'Use system tray (hide taskbar entry)';
-
-  @override
-  String get trayModeKeepDockHint =>
-      'Closing the main window hides Amped to the menu bar and keeps playing. The Dock icon stays.';
-
-  @override
-  String get trayModeKeepTaskbarHint =>
-      'Closing the main window hides Amped to the tray and keeps playing. It has a taskbar entry while its windows are showing.';
-
-  @override
-  String get trayModeOffHint =>
-      'No tray icon. Closing the main window quits Amped.';
-
-  @override
-  String get trayModeHideDockHint =>
-      'Amped lives in the menu bar only, with no Dock icon. Closing the main window hides it there.';
-
-  @override
-  String get trayModeHideTaskbarHint =>
-      'Amped lives in the tray only, and its windows stay off the taskbar. Closing the main window hides it there.';
-
-  @override
-  String get trayMenuSection => 'Tray menu';
-
-  @override
-  String get trayBehaviorSection => 'Behavior';
-
-  @override
-  String get trayMissing =>
-      'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.';
-
-  @override
-  String get trayModeOff => 'Do not use system tray';
-
-  @override
-  String get trayModeHideDock => 'Use system tray (hide Dock icon)';
-
-  @override
   String get audio => 'Audio';
 
   @override
-  String get audiobooksAndPodcasts => 'Audiobooks and Podcasts';
-
-  @override
   String get crossfade => 'Crossfade between tracks';
-
-  @override
-  String get playbackPreferences => 'Playback';
 
   @override
   String get resumeTitle => 'Resume playback';
@@ -978,33 +453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlSectionPlaylists => 'Playlists';
 
   @override
-  String get mlSectionStatistics => 'Statistics';
-
-  @override
   String get mlStatsMostPlayed => 'Most played';
-
-  @override
-  String get mlStatsMostPlayedVideos => 'Most played videos';
-
-  @override
-  String get mlStatsMostPlayedPodcasts => 'Most played podcasts';
-
-  @override
-  String get mlStatsRecentlyPlayed => 'Recently played';
-
-  @override
-  String get mlStatsNothingPlayed => 'Nothing played yet.';
-
-  @override
-  String mlStatsPlays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count plays',
-      one: '1 play',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get mlNewPlaylistRow => 'New playlist...';
@@ -1030,21 +479,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuNewPlaylist => 'New playlist...';
 
   @override
-  String get mlSavePlaylistRow => 'Save current playlist...';
-
-  @override
-  String get mlNewPlaylistShort => 'New';
-
-  @override
-  String get mlSavePlaylistShort => 'Save queue';
-
-  @override
-  String get mlImportPlaylistShort => 'Import';
-
-  @override
-  String get mlImportPlaylistRow => 'Import playlist...';
-
-  @override
   String get mlSavePlaylistTitle => 'Save playlist';
 
   @override
@@ -1060,9 +494,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuRenamePlaylist => 'Rename...';
 
   @override
-  String get mlMenuExportPlaylist => 'Export...';
-
-  @override
   String get mlMenuDeletePlaylist => 'Delete playlist';
 
   @override
@@ -1072,16 +503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlImportPlaylistTitle => 'Import playlists';
 
   @override
-  String get mlSavePlaylistButton => 'Save current playlist';
-
-  @override
   String get mlSourceLocal => 'Local';
-
-  @override
-  String get mlSectionLocal => 'Library';
-
-  @override
-  String get mlSectionVideos => 'Videos';
 
   @override
   String mlSourceMovies(String name) {
@@ -1091,40 +513,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String mlSourceShows(String name) {
     return '$name - TV shows';
-  }
-
-  @override
-  String get mlColumnShow => 'Show';
-
-  @override
-  String get mlColumnSeason => 'Season';
-
-  @override
-  String get mlColumnSeasons => 'Seasons';
-
-  @override
-  String get mlColumnEpisodes => 'Episodes';
-
-  @override
-  String mlShowCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count shows',
-      one: '1 show',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlSeasonCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count seasons',
-      one: '1 season',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -1179,25 +567,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlSourceAllVideos => 'All videos';
 
   @override
-  String get mlSectionRemote => 'Remote';
-
-  @override
-  String get mlSectionPodcasts => 'Podcasts';
-
-  @override
-  String get mlSectionNoSources => 'None added';
-
-  @override
-  String get mlSourceSignInAgain => 'Sign in again';
-
-  @override
-  String get mlSourceFix => 'Fix...';
-
-  @override
   String get mlSourceConnecting => 'Connecting...';
-
-  @override
-  String get mlSourceUnavailable => 'This source can\'t be browsed yet.';
 
   @override
   String get mlEmpty =>
@@ -1205,11 +575,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlSourceEmpty => 'There\'s nothing in this source yet.';
-
-  @override
-  String mlScanning(int count, String dots) {
-    return 'Scanning$dots $count files';
-  }
 
   @override
   String mlTrackCount(int count) {
@@ -1234,17 +599,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Enqueue items',
       one: 'Enqueue item',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlMenuRemove(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Remove items from Library',
-      one: 'Remove item from Library',
     );
     return '$_temp0';
   }
@@ -1300,34 +654,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuRefreshPodcast => 'Refresh podcast';
 
   @override
-  String mlMenuBookmark(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Bookmark items',
-      one: 'Bookmark item',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mlMenuRate(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: 'Rate items',
       one: 'Rate item',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlMenuExplore(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Explore items folders',
-      one: 'Explore item folder',
     );
     return '$_temp0';
   }
@@ -1348,50 +680,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlGenerateSimilar => 'Similar (artist, genre or album)';
 
   @override
-  String mlMenuEditMetadata(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Edit metadata for items...',
-      one: 'Edit metadata for item...',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlMenuFileInfo(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'View file info for items...',
-      one: 'View file info...',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlArtistCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count artists',
-      one: '1 artist',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mlAlbumCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count albums',
-      one: '1 album',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String mlSelectedTrackCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1406,19 +694,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlClearLibrary => 'Clear Library';
 
   @override
-  String get mlOpenLibrary => 'Open Media Library';
-
-  @override
-  String get mlCloseLibrary => 'Close Media Library';
-
-  @override
   String get mlPreferences => 'Media Library Preferences...';
-
-  @override
-  String get startStopPlugin => 'Start/Stop plug-in';
-
-  @override
-  String get selectPlugin => 'Visualizers...';
 
   @override
   String get mainWindow => 'Main Window';
@@ -1428,20 +704,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skinWindow => 'Skin Window';
-
-  @override
-  String get skinWindowsHint =>
-      'Panels this skin brings of its own, such as its color and opacity settings.';
-
-  @override
-  String get skinWindowsHintInactive =>
-      'Put this skin on to open the panels it brings of its own.';
-
-  @override
-  String get modernSettingsWindows => 'Windows';
-
-  @override
-  String get modernSettingsSkinOptions => 'Skin options';
 
   @override
   String get thinger => 'Thinger';
@@ -1495,89 +757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateTitle => 'Update available';
 
   @override
-  String updateAvailable(String version) {
-    return 'Amped $version is available.';
-  }
-
-  @override
-  String get updateIgnore => 'Ignore';
-
-  @override
-  String get updateDownload => 'Go to downloads';
-
-  @override
-  String get updatePreferences => 'Updates';
-
-  @override
-  String get updateChecksSection => 'Update checks';
-
-  @override
-  String get updateModeAutomatic => 'Update automatically';
-
-  @override
-  String get updateModeAutomaticHint =>
-      'Download each new version to your Downloads folder and open it.';
-
-  @override
-  String get updateModeAutomaticUnavailable =>
-      'Amped can\'t update this copy of itself.';
-
-  @override
-  String get updateModeNotify => 'Only notify me';
-
-  @override
-  String get updateModeNotifyHint => 'Say when a new version is available.';
-
-  @override
-  String get updateModeOff => 'Don\'t check for updates';
-
-  @override
-  String get updateModeOffHint => 'Amped never looks for new versions.';
-
-  @override
-  String get updateManualHint =>
-      'You can also download and install any new version yourself.';
-
-  @override
-  String get updateWebsite => 'Get it from the website';
-
-  @override
-  String get updateInstall => 'Download and install';
-
-  @override
-  String updateDownloading(int percent) {
-    return 'Downloading... $percent%';
-  }
-
-  @override
-  String get updateFailed =>
-      'The download failed. Try again, or get it from the website.';
-
-  @override
-  String get updateRetry => 'Try again';
-
-  @override
-  String get updateOpenInstaller => 'Open installer';
-
-  @override
-  String get updateShowFile => 'Show in Downloads';
-
-  @override
-  String updateReady(String file) {
-    return '$file is in your Downloads folder. Open it to install the update.';
-  }
-
-  @override
-  String updateReadyMac(String file) {
-    return '$file is in your Downloads folder. Quit Amped, then drag the new version into Applications.';
-  }
-
-  @override
-  String updateReadyAppImage(String file) {
-    return '$file is in your Downloads folder. Quit Amped, then run it in place of your old AppImage.';
-  }
-
-  @override
   String get aboutAmpedTitle => 'About Amped';
 
   @override
@@ -1596,9 +775,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinsOnline => 'Browser';
 
   @override
-  String get modernSettings => 'Skin Settings';
-
-  @override
   String get plugins => 'Plug-ins';
 
   @override
@@ -1606,22 +782,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get output => 'Output';
-
-  @override
-  String get modernSkin => 'Modern skin';
-
-  @override
-  String get classicSkin => 'Classic skin';
-
-  @override
-  String get bampSkin => 'Bamp skin';
-
-  @override
-  String get audaciousSkin => 'Audacious skin';
-
-  @override
-  String get skinInstallHint =>
-      'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.';
 
   @override
   String get visualizers => 'Visualizers';
@@ -1633,25 +793,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visCustomHeading => 'Custom';
 
   @override
-  String get visActive => 'Active';
-
-  @override
-  String visPresetAuthor(String author) {
-    return 'By $author';
-  }
-
-  @override
-  String get copyVisPreset => 'Copy';
-
-  @override
-  String visPresetCopyName(String name) {
-    return '$name copy';
-  }
-
-  @override
-  String get editVisPreset => 'Edit in the studio';
-
-  @override
   String get launchVisStudio => 'Launch Visualization Studio';
 
   @override
@@ -1659,9 +800,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get visStudioTitle => 'Visualizer Studio';
-
-  @override
-  String get importVisPreset => 'Import preset...';
 
   @override
   String get exportVisPreset => 'Export...';
@@ -1726,9 +864,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterPresetName => 'Enter a preset name.';
-
-  @override
-  String get pluginNoConfiguration => 'This plug-in has no configuration.';
 
   @override
   String get visShowSongTitle => 'Show song title';
@@ -1836,20 +971,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoFiles => 'Video files';
 
   @override
-  String get videoAutoOpen => 'Show the video window when a video starts';
-
-  @override
-  String get videoAutoClose => 'Hide the video window when the video stops';
-
-  @override
-  String get videoStopOnClose =>
-      'Stop playback when the video window is closed';
-
-  @override
-  String get videoStopOnCloseHint =>
-      'Hold Shift while closing the window to keep playing.';
-
-  @override
   String get videoAutoResume => 'Resume videos automatically';
 
   @override
@@ -1919,12 +1040,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jumpToFileTitle => 'Jump to file';
 
   @override
-  String get jumpToFileHint => 'Search the playlist';
-
-  @override
-  String get jumpToFileNoMatches => 'No matches';
-
-  @override
   String get fileInfoTitle => 'File Info';
 
   @override
@@ -1932,15 +1047,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advancedTab => 'Advanced';
-
-  @override
-  String get metadataGroup => 'Metadata';
-
-  @override
-  String get formatInfoGroup => 'Format Info';
-
-  @override
-  String get replayGainGroup => 'Replay Gain';
 
   @override
   String get tagTrack => 'Track #';
@@ -1982,99 +1088,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagAcoustIdFingerprint => 'AcoustID Fingerprint';
 
   @override
-  String get genreListTooltip => 'Genres';
-
-  @override
-  String get formatMp3 => 'MPEG audio';
-
-  @override
-  String get formatFlac => 'FLAC';
-
-  @override
-  String get formatOggVorbis => 'Ogg Vorbis';
-
-  @override
-  String get formatOggOpus => 'Ogg Opus';
-
-  @override
-  String get formatOggSpeex => 'Ogg Speex';
-
-  @override
-  String get formatOggFlac => 'Ogg FLAC';
-
-  @override
-  String get formatApeTagged => 'APE-tagged audio';
-
-  @override
-  String get formatWav => 'WAV';
-
-  @override
-  String get formatUnknown => 'Unknown format';
-
-  @override
-  String formatInfoTags(String tags) {
-    return 'Tags: $tags';
-  }
-
-  @override
-  String get formatInfoNoTags => 'Tags: none';
-
-  @override
-  String formatInfoSize(int bytes) {
-    return 'Size: $bytes bytes';
-  }
-
-  @override
   String get fileInfoAddress => 'Address';
-
-  @override
-  String formatInfoLength(int seconds) {
-    return 'Length: $seconds seconds';
-  }
-
-  @override
-  String formatInfoBitrate(int kbps) {
-    return 'Bitrate: $kbps kbps';
-  }
-
-  @override
-  String formatInfoSampleRate(int hz) {
-    return 'Sample rate: $hz Hz';
-  }
-
-  @override
-  String get channelsMono => 'Mono';
-
-  @override
-  String get channelsStereo => 'Stereo';
-
-  @override
-  String channelsCount(int count) {
-    return '$count channels';
-  }
-
-  @override
-  String replayGainTrack(String gain) {
-    return 'Track gain: $gain';
-  }
-
-  @override
-  String replayGainAlbum(String gain) {
-    return 'Album gain: $gain';
-  }
-
-  @override
-  String fileInfoReadError(String error) {
-    return 'Can\'t read this file\'s tags: $error';
-  }
-
-  @override
-  String fileInfoWriteError(String error) {
-    return 'Couldn\'t save the tags: $error';
-  }
-
-  @override
-  String get fileInfoNoRawTags => 'This file has no tags.';
 
   @override
   String get artworkTab => 'Artwork';
@@ -2086,65 +1100,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get id3v2Tab => 'ID3v2';
 
   @override
-  String get includeId3v1 => 'Include ID3v1 tag in file';
-
-  @override
-  String get includeId3v2 => 'Include ID3v2 tag in file';
-
-  @override
-  String get copyToId3v1 => 'Copy to ID3v1';
-
-  @override
-  String get copyToId3v2 => 'Copy to ID3v2';
-
-  @override
-  String get artworkEditorGroup => 'Artwork editor';
-
-  @override
-  String get artworkTypeLabel => 'Artwork type:';
-
-  @override
   String get uploadArtwork => 'Choose...';
 
   @override
-  String get downloadArtwork => 'Download';
-
-  @override
-  String get artworkStoredInDatabase =>
-      'This file can\'t hold artwork, so the cover was kept in Amped\'s database.';
-
-  @override
-  String get artworkNotFound =>
-      'No artwork found. Check the Artist and Album fields.';
-
-  @override
-  String get changeArtwork => 'Change...';
-
-  @override
   String get saveArtworkAs => 'Save As...';
-
-  @override
-  String get deleteArtwork => 'Delete';
-
-  @override
-  String get noImage => '(no image)';
-
-  @override
-  String artworkDetails(
-    String type,
-    String width,
-    String height,
-    String origin,
-    String format,
-  ) {
-    return '$type: ${width}x$height, origin: $origin, type: $format';
-  }
-
-  @override
-  String get artworkOriginEmbedded => 'embedded';
-
-  @override
-  String get unknownMime => 'unknown';
 
   @override
   String get imageFiles => 'Image Files';
@@ -2169,90 +1128,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webpFiles => 'WebP Files';
-
-  @override
-  String get artworkNotAnImage => 'That file isn\'t an image amped can embed.';
-
-  @override
-  String get artworkNotEditable => 'Pictures can\'t be stored in this file.';
-
-  @override
-  String fileInfoPicturesReadError(String error) {
-    return 'Couldn\'t read the pictures: $error';
-  }
-
-  @override
-  String get artworkTypeOther => 'Other';
-
-  @override
-  String get artworkTypeFileIcon => 'File icon (32x32 PNG)';
-
-  @override
-  String get artworkTypeOtherFileIcon => 'Other file icon';
-
-  @override
-  String get artworkTypeFrontCover => 'Front cover';
-
-  @override
-  String get artworkTypeBackCover => 'Back cover';
-
-  @override
-  String get artworkTypeLeaflet => 'Leaflet page';
-
-  @override
-  String get artworkTypeMedia => 'Media (label side)';
-
-  @override
-  String get artworkTypeLeadArtist => 'Lead artist';
-
-  @override
-  String get artworkTypeArtist => 'Artist';
-
-  @override
-  String get artworkTypeConductor => 'Conductor';
-
-  @override
-  String get artworkTypeBand => 'Band';
-
-  @override
-  String get artworkTypeComposer => 'Composer';
-
-  @override
-  String get artworkTypeLyricist => 'Lyricist';
-
-  @override
-  String get artworkTypeRecordingLocation => 'Recording location';
-
-  @override
-  String get artworkTypeDuringRecording => 'During recording';
-
-  @override
-  String get artworkTypeDuringPerformance => 'During performance';
-
-  @override
-  String get artworkTypeVideoCapture => 'Video screen capture';
-
-  @override
-  String get artworkTypeBrightFish => 'A bright colored fish';
-
-  @override
-  String get artworkTypeIllustration => 'Illustration';
-
-  @override
-  String get artworkTypeBandLogo => 'Band logo';
-
-  @override
-  String get artworkTypePublisherLogo => 'Publisher logo';
-
-  @override
-  String get fileInfoNotEditable =>
-      'This field can\'t be stored in this file type.';
-
-  @override
-  String get tagNameColumn => 'Name';
-
-  @override
-  String get tagValueColumn => 'Value';
 
   @override
   String get editMetadataTitle => 'Edit Item Metadata';
@@ -2326,268 +1201,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
-  String get notificationsEnabledHint =>
-      'Turn this off to disable all notifications, in-app and system.';
-
-  @override
-  String get skinNotifications => 'Skin Notifications';
-
-  @override
-  String get notificationShowAlways => 'Show always';
-
-  @override
-  String get notificationShowWindowshade => 'Show with windowshade / minimized';
-
-  @override
-  String get notificationShowMinimized => 'Show only when minimized';
-
-  @override
-  String get notificationDisableFullscreen => 'Disable in fullscreen';
-
-  @override
-  String get notificationShowArtwork => 'Show now playing artwork';
-
-  @override
-  String get notificationFadeIn => 'Fade in time';
-
-  @override
-  String get notificationHold => 'Hold time';
-
-  @override
-  String get notificationFadeOut => 'Fade out time';
-
-  @override
-  String notificationSeconds(String seconds) {
-    return '$seconds s';
-  }
-
-  @override
-  String get inAppNotifications => 'In-App Notifications';
-
-  @override
-  String get newEpisodeNotifications => 'New episodes';
-
-  @override
-  String get newEpisodeNotificationsHint =>
-      'What happens when a new episode of a podcast has been found.';
-
-  @override
-  String get newEpisodeNotificationsToggle =>
-      'Notify me when new podcast episodes are found';
-
-  @override
-  String get newEpisodeClickAction => 'When you click the notification';
-
-  @override
-  String get newEpisodeClickNothing => 'Do nothing';
-
-  @override
-  String get newEpisodeClickEnqueue => 'Add the new episodes to the playlist';
-
-  @override
-  String get newEpisodeClickPlay => 'Play the new episodes';
-
-  @override
-  String get notificationPosition => 'Notification position';
-
-  @override
-  String notificationPositionDisplayed(String position) {
-    return 'Displayed $position';
-  }
-
-  @override
-  String get notificationPositionTopLeft => 'top left';
-
-  @override
-  String get notificationPositionTopCenter => 'top center';
-
-  @override
-  String get notificationPositionTopRight => 'top right';
-
-  @override
-  String get notificationPositionBottomLeft => 'bottom left';
-
-  @override
-  String get notificationPositionBottomCenter => 'bottom center';
-
-  @override
-  String get notificationPositionBottomRight => 'bottom right';
-
-  @override
-  String get lookUpTagsEllipsis => 'Look up tags...';
-
-  @override
-  String get lookUpTagsTooltip =>
-      'Identify this song by its sound (AcoustID) and fetch its tags from MusicBrainz.';
-
-  @override
-  String get tagLookupTitle => 'Look Up Tags';
-
-  @override
-  String get tagLookupSearching =>
-      'Fingerprinting the song and searching MusicBrainz...';
-
-  @override
-  String get tagLookupNoMatch =>
-      'AcoustID doesn\'t know this recording, so there are no tags to suggest.';
-
-  @override
-  String get tagLookupMissingKey =>
-      'Tag lookup isn\'t available in this build of Amped: it has no AcoustID API key.';
-
-  @override
-  String get tagLookupInvalidKey =>
-      'AcoustID didn\'t accept this build\'s API key, so tags can\'t be looked up.';
-
-  @override
-  String tagLookupFingerprintFailed(String error) {
-    return 'This file couldn\'t be fingerprinted: $error';
-  }
-
-  @override
-  String get tagLookupBusy =>
-      'The lookup service is busy right now. Wait a moment, then try again.';
-
-  @override
-  String get tagLookupUnreachable =>
-      'Couldn\'t reach the lookup service. Check your internet connection, then try again.';
-
-  @override
-  String get tagLookupPickHint =>
-      'Pick the release this file is from. Its tags go into the fields; nothing is saved until you press OK.';
-
-  @override
-  String get tagLookupUse => 'Use these tags';
-
-  @override
-  String get tagLookupMatchLabel => 'match';
-
-  @override
-  String tagLookupAlbum(String album) {
-    return 'Album: $album';
-  }
-
-  @override
-  String tagLookupReleasedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'Released $dateString';
-  }
-
-  @override
-  String tagLookupReleasedMonth(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMM(localeName);
-    final String dateString = dateDateFormat.format(date);
-
-    return 'Released $dateString';
-  }
-
-  @override
-  String tagLookupReleasedYear(String year) {
-    return 'Released $year';
-  }
-
-  @override
-  String tagLookupTrackOf(String track, String total) {
-    return 'Track $track of $total';
-  }
-
-  @override
-  String tagLookupTrack(String track) {
-    return 'Track $track';
-  }
-
-  @override
-  String tagLookupDisc(String disc) {
-    return 'Disc $disc';
-  }
-
-  @override
-  String get tagLookupApplied =>
-      'Filled in from MusicBrainz. Press OK to save them.';
-
-  @override
   String get saved => 'Saved';
-
-  @override
-  String get applyAction => 'Apply';
-
-  @override
-  String skinAuthor(String author) {
-    return 'By $author';
-  }
-
-  @override
-  String skinVersion(String version) {
-    return 'Version $version';
-  }
-
-  @override
-  String get skinsSummaryHint =>
-      'Pick another skin under Installed, or find new ones under Browser.';
-
-  @override
-  String get skinsActiveSection => 'Active skin';
 
   @override
   String skinNotValid(String name) {
     return '$name is not a skin.';
   }
-
-  @override
-  String get skinNoPreview => 'No preview is available for this skin.';
-
-  @override
-  String get skinComments => 'Comments';
-
-  @override
-  String get skinDropTarget => 'Drop a skin archive here, or tap to find one';
-
-  @override
-  String get modernSettingsOptions => 'Options';
-
-  @override
-  String get modernSettingsColorThemes => 'Color Themes';
-
-  @override
-  String get modernSettingsNoOptions => 'This skin has no options.';
-
-  @override
-  String get colorThemeCustom => 'Custom';
-
-  @override
-  String get colorThemeClone => 'Clone...';
-
-  @override
-  String get colorThemeNewName => 'Theme name';
-
-  @override
-  String get colorThemeNoThemes => 'This skin has no color themes.';
-
-  @override
-  String get colorThemeRed => 'Red';
-
-  @override
-  String get colorThemeGreen => 'Green';
-
-  @override
-  String get colorThemeBlue => 'Blue';
-
-  @override
-  String get colorThemeGray => 'Grayscale';
-
-  @override
-  String get colorThemeGrayNone => 'Off';
-
-  @override
-  String get colorThemeGrayBrightest => 'Brightest channel';
-
-  @override
-  String get colorThemeGrayAverage => 'Average of channels';
-
-  @override
-  String get colorThemeBoost => 'Boost';
 
   @override
   String get remoteLoginTitle => 'Sign in to network share';
@@ -2627,27 +1246,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get libraryRemoteSources => 'Remote sources';
-
-  @override
-  String get libraryRemoteSourcesHint =>
-      'Music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
-
-  @override
   String get libraryAddSource => 'Add source';
 
   @override
   String get libraryChooseSourceType => 'Choose what to add';
-
-  @override
-  String libraryAddSourceTitle(String type) {
-    return 'Add $type';
-  }
-
-  @override
-  String libraryEditSourceTitle(String name) {
-    return 'Edit $name';
-  }
 
   @override
   String get libraryTypeNavidrome => 'Navidrome / Subsonic';
@@ -2683,41 +1285,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get libraryBack => 'Back';
-
-  @override
-  String get librarySourceLoading => 'Loading...';
-
-  @override
-  String get librarySourceConnect => 'Connect';
-
-  @override
-  String get librarySourceSubscribe => 'Subscribe';
-
-  @override
-  String get librarySourceNameOptional => 'Name (optional)';
-
-  @override
-  String get libraryPodcastSearchHint => 'Podcast name or topic';
-
-  @override
-  String get libraryPodcastNoResults => 'No podcasts found.';
-
-  @override
-  String get libraryPodcastOrFeed => 'Or enter the feed address yourself:';
-
-  @override
-  String get libraryPlexSignedIn =>
-      'Signed in to Plex. Check the server address, then connect.';
-
-  @override
-  String get libraryPlexOrToken =>
-      'Or enter the server address and token yourself:';
-
-  @override
-  String get librarySourceUser => 'Username';
-
-  @override
   String get startupRecoveryTitle => 'Amped didn\'t finish starting';
 
   @override
@@ -2739,79 +1306,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupRecoveryKeep => 'Keep Amped Classic';
 
   @override
-  String get librarySourceFeedUrl => 'RSS feed URL';
-
-  @override
-  String get librarySourceApiToken => 'API token';
-
-  @override
-  String get librarySourcePodcastSearch => 'Search iTunes';
-
-  @override
-  String get librarySourceToken => 'Plex token';
-
-  @override
-  String get librarySourcePlexSignIn => 'Sign in with Plex';
-
-  @override
-  String get librarySourcePlexWaiting => 'Waiting for plex.tv...';
-
-  @override
-  String get librarySourcePlexUser => 'Present as';
-
-  @override
-  String get librarySourcePlexPin => 'PIN';
-
-  @override
   String get libraryEditSource => 'Edit';
 
   @override
   String get libraryRemoveSource => 'Remove';
-
-  @override
-  String get librarySourceServer => 'Server address';
-
-  @override
-  String get librarySourcePasswordKeep =>
-      'Leave empty to keep the saved password';
-
-  @override
-  String get librarySourceSave => 'Save';
-
-  @override
-  String get librarySourceChecking => 'Connecting...';
-
-  @override
-  String get librarySoundCloudProOnly => 'SoundCloud Pro subscribers only';
-
-  @override
-  String get librarySoundCloudInstructions =>
-      'SoundCloud only gives application keys to Pro subscribers (Artist Pro), so you bring your own key:\n1. Subscribe to SoundCloud Pro, then open soundcloud.com/you/apps (or follow developers.soundcloud.com/docs/building-with-ai).\n2. Register a new application, with any name and description.\n3. Copy its Client ID and Client Secret into the fields below.\n4. Enter the address of the profile whose public tracks and likes you want to browse, such as https://soundcloud.com/artist. To browse your own library instead, tick the sign-in option and add the redirect URI it shows to the application.\nThe secret is kept in your system\'s secure storage.';
-
-  @override
-  String get librarySoundCloudProfile => 'Profile URL';
-
-  @override
-  String get librarySoundCloudClientId => 'Client ID';
-
-  @override
-  String get librarySoundCloudClientSecret => 'Client Secret';
-
-  @override
-  String get librarySoundCloudSecretKeep =>
-      'Leave empty to keep the saved secret';
-
-  @override
-  String get librarySoundCloudBrowserSignIn =>
-      'Sign in with SoundCloud in my browser (my own tracks and likes)';
-
-  @override
-  String librarySoundCloudRedirectHint(String address) {
-    return 'For this, add $address as a redirect URI of your SoundCloud application first. Your browser opens to approve the sign-in when you save.';
-  }
-
-  @override
-  String get librarySourceWaitingForBrowser => 'Waiting for the browser...';
 
   @override
   String get mobileImportSkin => 'Import skin';
@@ -3009,13 +1507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchAll => 'All';
 
   @override
-  String get mlTouchClearSearch => 'Clear search';
-
-  @override
   String get mlTouchClose => 'Close';
-
-  @override
-  String get mlTouchView => 'View';
 
   @override
   String get mlTouchViewLayout => 'Layout';
@@ -3024,23 +1516,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchViewSort => 'Sort by';
 
   @override
-  String get mlTouchViewFilters => 'Filters';
-
-  @override
   String mlTouchSelectedCount(int count) {
     return '$count selected';
   }
-
-  @override
-  String mlDetailsPage(int index, int count) {
-    return '$index of $count';
-  }
-
-  @override
-  String get mlPlaylistAddShort => 'Add tracks';
-
-  @override
-  String get mlPlaylistRemoveShort => 'Remove';
 
   @override
   String get mobileSaveQueueEmpty =>
@@ -3049,35 +1527,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobileAddQueueEmpty =>
       'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.';
-
-  @override
-  String mlPlaylistPickTitle(String name) {
-    return 'Add to $name';
-  }
-
-  @override
-  String mlPlaylistPickAdd(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Add $count tracks',
-      one: 'Add 1 track',
-      zero: 'Add',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get mlPlaylistPickQueue => 'From the player\'s queue';
-
-  @override
-  String get mlPlaylistPickInPlaylist => 'In playlist';
-
-  @override
-  String get mlPlaylistPickShown => 'Pick shown';
-
-  @override
-  String get mlPlaylistPickNone => 'No tracks to pick from.';
 
   @override
   String get mlTouchDone => 'Done';
@@ -3186,121 +1635,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourcesSection => 'Sources';
 
   @override
-  String get libraryLocalFolder => 'Local Folder';
-
-  @override
-  String get libraryLocalFolderHint =>
-      'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.';
-
-  @override
-  String libraryRemoveFolderConfirm(String name) {
-    return 'Stop watching $name? Its files stay where they are, but leave the Local source.';
-  }
-
-  @override
   String get mediaLibraryPrefsHint =>
       'How the Media Library sorts and filters. It remembers what you pick there, and what you pick here changes it too.';
-
-  @override
-  String get mediaLibraryPrefsVideos => 'Movies and TV shows';
-
-  @override
-  String get mediaLibraryPrefsMusic => 'Music';
-
-  @override
-  String get mediaLibraryPrefsParseCollaborators => 'Parse collaborators';
-
-  @override
-  String get mediaLibraryPrefsAlbumArtwork => 'Show music artwork in lists';
-
-  @override
-  String get mediaLibraryPrefsAlbumArtworkHint =>
-      'A small picture before each item';
-
-  @override
-  String get mediaLibraryPrefsPodcastArtwork => 'Show podcast artwork in lists';
-
-  @override
-  String get mediaLibraryPrefsPodcastArtworkHint =>
-      'A small picture before each item';
-
-  @override
-  String get mediaLibraryPrefsBookArtwork => 'Show audiobook artwork in lists';
-
-  @override
-  String get mediaLibraryPrefsBookArtworkHint =>
-      'A small picture before each item';
-
-  @override
-  String get mediaLibraryPrefsNames => 'Names';
-
-  @override
-  String get mediaLibraryPrefsIgnoreArticles =>
-      'Ignore leading articles when sorting';
-
-  @override
-  String get mediaLibraryPrefsIgnoreArticlesHint =>
-      'Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".';
-
-  @override
-  String get mediaLibraryPrefsArticlesAtEnd => 'Show articles at the end';
-
-  @override
-  String get mediaLibraryPrefsArticlesAtEndHint =>
-      'Lists \"The XX\" as \"XX, The\" wherever names are listed.';
-
-  @override
-  String get mediaLibrarySortArticles => 'the, a, an';
-
-  @override
-  String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
-
-  @override
-  String get mediaLibraryPrefsParseCollaboratorsHint =>
-      'Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.';
-
-  @override
-  String get mediaLibraryPrefsSplitAmpersandsHint =>
-      'Also treats \"Artist & Artist\" as two artists. Leave off for names that contain an &.';
-
-  @override
-  String get crossfadeHint =>
-      'The end of one track fades out as the next fades in, with no gap between them.';
-
-  @override
-  String get timeRemainingHint =>
-      'Shows how much of the track is left, counting down, instead of how much has played.';
-
-  @override
-  String get mediaLibraryPrefsSortPodcasts => 'Sort podcasts by';
-
-  @override
-  String get mediaLibraryPrefsSortAudiobooks => 'Sort audiobooks by';
-
-  @override
-  String get mediaLibraryPrefsSortBy => 'Sort by';
-
-  @override
-  String get mediaLibraryPrefsShow => 'Show';
-
-  @override
-  String get mediaLibraryPrefsAscending => 'Ascending';
-
-  @override
-  String get mediaLibraryPrefsDescending => 'Descending';
-
-  @override
-  String get mediaLibraryPrefsSortOrder => 'Order';
-
-  @override
-  String get mediaLibraryPrefsAsLibrary =>
-      'Use the Media Library\'s sort order';
-
-  @override
-  String get mediaLibraryPrefsBookDefault => 'By book, then part';
-
-  @override
-  String get mlLayoutParts => 'Parts only';
 
   @override
   String sourceNotAServer(String service) {
@@ -3493,50 +1829,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The song can\'t be read from the library.';
 
   @override
-  String get updatePreferencesHint =>
-      'When Amped looks for a new version, and what it does when it finds one.';
-
-  @override
-  String get notificationsPreferencesHint =>
-      'What Amped tells you about, and where those messages show.';
-
-  @override
-  String get systemTrayPreferencesHint =>
-      'How Amped sits in the menu bar or tray, and what its mini player shows.';
-
-  @override
-  String get skinsInstalledHint =>
-      'Pick the skin that is on, change its settings, or remove skins you no longer use.';
-
-  @override
-  String get skinsOnlineHint =>
-      'Search the skin archive and install what you find.';
-
-  @override
-  String get visualizersHint =>
-      'Pick the visualizer that plays, tune its settings, or make your own in the studio.';
-
-  @override
   String get audioPreferencesHint =>
       'How music and other audio start, fade and play back.';
 
   @override
-  String get videoPreferencesHint =>
-      'How video starts, resumes and plays back.';
-
-  @override
   String get mobilePreferencesJumpTo => 'Jump to a section';
-
-  @override
-  String get libraryMediaSourcesPageHint =>
-      'The folders and servers Amped plays your media from.';
-
-  @override
-  String get libraryLocalSources => 'Local sources';
-
-  @override
-  String get libraryLocalSourcesHint =>
-      'Folders and libraries on this device. They appear in the Media Library.';
 
   @override
   String get mobilePreferencesAudioSummary =>
@@ -3551,39 +1848,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Folders, servers and online accounts';
 
   @override
-  String get sourceNotificationSettingsTitle => 'Notifications';
-
-  @override
-  String get sourceNotifyNewEpisodes => 'Notify about new episodes';
-
-  @override
-  String get sourceNotifyNewEpisodesHint =>
-      'If notifications of new episodes are turned off in Preferences or in the system, you won\'t get any, whatever this is set to.';
-
-  @override
-  String get sourceDownloadSettingsTitle => 'Downloads';
-
-  @override
-  String get sourceAutoDownload => 'Automatically download new episodes';
-
-  @override
-  String get sourceAutoDownloadHint =>
-      'New episodes are saved on this device when the podcast is refreshed.';
-
-  @override
-  String get sourceDeleteListened => 'Delete episodes once listened to';
-
-  @override
-  String get sourceDeleteListenedHint =>
-      'Saves space. Episodes count as listened as set under Playback; they can be downloaded again.';
-
-  @override
-  String get sourceKeepEpisodes => 'Episodes to keep';
-
-  @override
-  String get sourceKeepAllEpisodes => 'Keep all';
-
-  @override
   String mlMenuDownload(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3595,168 +1859,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mlMenuDownloadSized(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Download $count items ($size)',
-      one: 'Download ($size)',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get mlMenuRemoveDownload => 'Remove download';
 
   @override
   String get downloadsTitle => 'Downloads';
 
   @override
-  String get downloadsEmpty => 'Nothing is downloaded.';
-
-  @override
-  String downloadsTotal(String size) {
-    return 'Using $size';
-  }
-
-  @override
-  String get downloadsRetry => 'Retry';
-
-  @override
-  String get downloadsCancel => 'Cancel';
-
-  @override
-  String get downloadsFailed => 'Failed';
-
-  @override
-  String get downloadsQueued => 'Waiting';
-
-  @override
-  String get downloadsPaused => 'Paused';
-
-  @override
-  String get downloadsPause => 'Pause download';
-
-  @override
-  String get downloadsResume => 'Resume download';
-
-  @override
-  String get downloadsRemove => 'Remove';
-
-  @override
-  String get downloadsFailedTitle => 'Download failed';
-
-  @override
-  String downloadsFailedBody(String title, String error) {
-    return '$title could not be downloaded.\n\n$error\n\nTry again?';
-  }
-
-  @override
-  String get downloadedBadge => 'Available offline';
-
-  @override
-  String sourceKeepEpisodesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Newest $count episodes',
-      one: 'Newest episode',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get downloadsHint =>
       'Songs and episodes saved on this device for offline listening.';
-
-  @override
-  String libraryRemovePodcastConfirm(String name) {
-    return 'Remove $name?';
-  }
-
-  @override
-  String libraryRemovePodcastDownloadsConfirm(
-    String name,
-    int count,
-    String size,
-  ) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count downloaded episodes',
-      one: 'downloaded episode',
-    );
-    return 'Remove $name? Its $_temp0 ($size) will be deleted too.';
-  }
-
-  @override
-  String sourceDownloadsUsage(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count episodes downloaded',
-      one: '1 episode downloaded',
-    );
-    return '$_temp0, using $size.';
-  }
-
-  @override
-  String get sourceDeleteDownloads => 'Delete downloaded episodes';
-
-  @override
-  String sourceDeleteDownloadsConfirm(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'all $count downloaded episodes',
-      one: 'the downloaded episode',
-    );
-    return 'Delete $_temp0 and free $size? The podcast stays subscribed.';
-  }
-
-  @override
-  String downloadsStorage(String used, String free) {
-    return '$used used · $free free';
-  }
-
-  @override
-  String get downloadsSectionPodcasts => 'Podcasts';
-
-  @override
-  String get downloadsSectionMusic => 'Music';
-
-  @override
-  String downloadsSectionSummary(int count, String size) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0 · $size';
-  }
-
-  @override
-  String downloadsSelected(int count) {
-    return '$count selected';
-  }
-
-  @override
-  String get downloadsSelectAll => 'Select all';
-
-  @override
-  String get downloadsSelectListened => 'Select listened';
-
-  @override
-  String get downloadsDeleteSelected => 'Delete selected';
-
-  @override
-  String downloadsListenedPercent(int percent) {
-    return '$percent% listened';
-  }
-
-  @override
-  String get downloadsListened => 'Listened';
 
   @override
   String downloadsManageSummary(int count, String size) {

@@ -10,6 +10,7 @@ import "support.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupRemoteSourcesLocalizations(const Locale("en"));
 
   setUp(newManager);
 
@@ -43,8 +44,8 @@ void main() {
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
     await tester.tap(find.text("Jellyfin"));
     await tester.pump();
-    expect(find.text(l.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
   });
@@ -53,24 +54,24 @@ void main() {
     await addTwo();
     await show(tester, RemoteSourcesView(sources: manager));
     expect(find.byType(RemoteSourceCard), findsNWidgets(2));
-    expect(find.text(l.libraryRemoteSources), findsOneWidget);
+    expect(find.text(l10n.libraryRemoteSources), findsOneWidget);
     await tester.tap(find.byTooltip(l.libraryEditSource).first);
     await tester.pump();
-    expect(find.text(l.libraryEditSourceTitle("Home")), findsOneWidget);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    expect(find.text(l10n.libraryEditSourceTitle("Home")), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
 
     await tester.tap(find.text(l.libraryAddSource));
     await tester.pump();
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
     await tester.tap(find.text(l.libraryAddSource));
     await tester.pump();
     await tester.tap(find.text("Plex"));
     await tester.pump();
-    expect(find.text(l.libraryAddSourceTitle("Plex")), findsOneWidget);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    expect(find.text(l10n.libraryAddSourceTitle("Plex")), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
   });
@@ -104,7 +105,7 @@ void main() {
         onClose: () => closed++,
       ),
     );
-    expect(find.text(l.libraryEditSourceTitle("Home")), findsOneWidget);
+    expect(find.text(l10n.libraryEditSourceTitle("Home")), findsOneWidget);
     await tester.tap(find.text(l.cancel));
     expect(closed, 1);
   });
@@ -127,23 +128,23 @@ void main() {
     expect(find.text("Jazz"), findsOneWidget);
     await tester.tap(find.text(l.libraryAddSource));
     await tester.pump();
-    await tester.tap(find.text(l.libraryLocalFolder));
+    await tester.tap(find.text(l10n.libraryLocalFolder));
     await tester.pump();
     expect(added, 1);
 
     await tester.tap(find.text("Rock"));
     await tester.pump();
-    expect(find.text(l.libraryLocalFolderHint), findsOneWidget);
+    expect(find.text(l10n.libraryLocalFolderHint), findsOneWidget);
     await tester.tap(find.text(l.libraryRemoveSource));
     await tester.pump();
-    expect(find.text(l.libraryRemoveFolderConfirm("Rock")), findsOneWidget);
+    expect(find.text(l10n.libraryRemoveFolderConfirm("Rock")), findsOneWidget);
     await tester.tap(find.text(l.libraryRemoveSource));
     await tester.pump();
     expect(removed, ["/music/Rock"]);
 
     await tester.tap(find.text("Jazz"));
     await tester.pump();
-    await tester.tap(find.byTooltip(l.libraryBack));
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
     expect(find.text("Jazz"), findsOneWidget);
   });
@@ -170,7 +171,7 @@ void main() {
     expect(find.text("A choice of its own"), findsOneWidget);
     await tester.tap(find.text("Jellyfin"));
     await tester.pump();
-    expect(find.text(l.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
+    expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pump();
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
@@ -195,7 +196,7 @@ void main() {
     await tester.tap(find.text("Jellyfin"));
     await tester.pumpAndSettle();
     expect(sheets, [true, false]);
-    expect(find.text(l.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
+    expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
   });
 
   testWidgets("it can start on the sheet", (tester) async {
@@ -215,7 +216,7 @@ void main() {
     await addTwo();
     await show(tester, RemoteSourcesView(sources: manager, startPicking: true));
     expect(find.text(l.libraryChooseSourceType), findsOneWidget);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
     expect(find.byType(RemoteSourceCard), findsNWidgets(2));
   });
@@ -241,7 +242,7 @@ void main() {
         ],
       ),
     );
-    expect(find.text(l.librarySourceLoading), findsOneWidget);
+    expect(find.text(l10n.librarySourceLoading), findsOneWidget);
     expect(find.textContaining("It broke"), findsOneWidget);
   });
 

@@ -6,7 +6,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
-  final l = lookupAppLocalizations(const Locale("en"));
+  final l = lookupSystemTrayLocalizations(const Locale("en"));
+  final app = lookupAppLocalizations(const Locale("en"));
 
   Future<void> pump(
     WidgetTester tester, {
@@ -15,7 +16,7 @@ void main() {
     ValueChanged<TrayMiniPlayerPrefs>? onMini,
   }) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
       home: Scaffold(
         body: ListView(
           children: [
@@ -110,7 +111,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Builder(
             builder: (context) => spec.builder(context, active: true),
@@ -123,7 +124,7 @@ void main() {
       find.byType(PreferencesPageHeader),
     );
     expect(header.icon, spec.icon);
-    expect(header.text, spec.title(l));
+    expect(header.text, spec.title(app));
     expect(
       tester.getTopLeft(find.byType(PreferencesPageHeader)).dy,
       lessThan(tester.getTopLeft(find.byType(PreferencesGroup).first).dy),

@@ -3,6 +3,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/remote_sources_localizations.dart";
 import "source_choice.dart";
 
 /// The kinds of source that can be added, each with what it brings. Two
@@ -29,6 +30,7 @@ class SourceTypePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final remote = [
@@ -50,8 +52,8 @@ class SourceTypePicker extends StatelessWidget {
           children: [
             PrefsHeading(
               icon: Icons.folder_outlined,
-              text: localizations.libraryLocalSources,
-              hint: localizations.libraryLocalSourcesHint,
+              text: l10n.libraryLocalSources,
+              hint: l10n.libraryLocalSourcesHint,
               section: true,
               spaceAbove: false,
             ),
@@ -59,8 +61,8 @@ class SourceTypePicker extends StatelessWidget {
             _ChoiceGrid(first, columns),
             PrefsHeading(
               icon: Icons.cloud_outlined,
-              text: localizations.libraryRemoteSources,
-              hint: localizations.libraryRemoteSourcesHint,
+              text: l10n.libraryRemoteSources,
+              hint: l10n.libraryRemoteSourcesHint,
               section: true,
             ),
             const SizedBox(height: 8),

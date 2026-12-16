@@ -13,6 +13,7 @@ import "package:window_dock/window_dock.dart";
 
 import "../classes/library_view_controller.dart";
 import "../classes/library_view_settings.dart";
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
 import "library_view_browser.dart";
@@ -554,9 +555,17 @@ class LibraryViewState extends State<LibraryView> {
   /// Runs [change] and draws again, for the parts that extend this state.
   void _update(VoidCallback change) => setState(change);
 
+  /// The Media Library's own strings, looked up from the app's
+  /// localizations: for the parts that run outside of build, where there is
+  /// no context to look them up with.
+  LibraryBrowserLocalizations get _featureStrings =>
+      lookupLibraryBrowserLocalizations(
+        Locale(widget.localizations.localeName.split("_").first),
+      );
+
   List<LibrarySourceSection> get _sections {
     final saved = widget.playlists;
-    final texts = widget.localizations;
+    final l10n = _featureStrings;
     return [
       ...(widget.sections ??
           librarySections(
@@ -583,22 +592,22 @@ class LibraryViewState extends State<LibraryView> {
                     ? () => setState(() => _namingPlaylist = true)
                     : create,
                 icon: Icons.add,
-                shortLabel: widget.localizations.mlNewPlaylistShort,
+                shortLabel: l10n.mlNewPlaylistShort,
               ),
             if (widget.onSavePlaylist case final save?)
               LibrarySectionAction(
-                widget.localizations.mlSavePlaylistRow,
+                l10n.mlSavePlaylistRow,
                 save,
                 icon: Icons.save,
                 enabled: widget.canSavePlaylist,
-                shortLabel: widget.localizations.mlSavePlaylistShort,
+                shortLabel: l10n.mlSavePlaylistShort,
               ),
             if (widget.onImportPlaylists case final import?)
               LibrarySectionAction(
-                widget.localizations.mlImportPlaylistRow,
+                l10n.mlImportPlaylistRow,
                 import,
                 icon: Icons.file_open,
-                shortLabel: widget.localizations.mlImportPlaylistShort,
+                shortLabel: l10n.mlImportPlaylistShort,
               ),
           ],
         ),
@@ -608,12 +617,12 @@ class LibraryViewState extends State<LibraryView> {
           kind: LibrarySourceKind.statistics,
           sources: [
             for (final (list, label) in [
-              (PlayList.mostPlayed, texts.mlStatsMostPlayed),
-              (PlayList.recentlyPlayed, texts.mlStatsRecentlyPlayed),
+              (PlayList.mostPlayed, widget.localizations.mlStatsMostPlayed),
+              (PlayList.recentlyPlayed, l10n.mlStatsRecentlyPlayed),
               // Phones and tablets play no videos.
               if (!widget.touch)
-                (PlayList.videos, texts.mlStatsMostPlayedVideos),
-              (PlayList.podcasts, texts.mlStatsMostPlayedPodcasts),
+                (PlayList.videos, l10n.mlStatsMostPlayedVideos),
+              (PlayList.podcasts, l10n.mlStatsMostPlayedPodcasts),
             ])
               LibrarySource(
                 id: "$statisticsSourcePrefix${list.name}",
@@ -853,6 +862,7 @@ class LibraryViewState extends State<LibraryView> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
+    final l10n = LibraryBrowserLocalizations.of(context);
     final style = TextStyle(
       color: colors.normal,
       fontSize: 11,
@@ -941,7 +951,7 @@ class LibraryViewState extends State<LibraryView> {
                           children: [
                             Text(
                               source?.error?.describe(widget.localizations) ??
-                                  widget.localizations.mlSourceUnavailable,
+                                  l10n.mlSourceUnavailable,
                               textAlign: TextAlign.center,
                             ),
                             if (source?.error != null)
@@ -956,10 +966,10 @@ class LibraryViewState extends State<LibraryView> {
                                       ? Icons.login
                                       : Icons.build_outlined,
                                   label: widget.onFixSource == null
-                                      ? widget.localizations.skinBrowserRetry
+                                      ? l10n.skinBrowserRetry
                                       : source!.needsLogin
-                                      ? widget.localizations.mlSourceSignInAgain
-                                      : widget.localizations.mlSourceFix,
+                                      ? l10n.mlSourceSignInAgain
+                                      : l10n.mlSourceFix,
                                   onTap: () => again(_sourceId),
                                 ),
                               ],
@@ -1045,7 +1055,7 @@ class LibraryViewState extends State<LibraryView> {
                           Positioned.fill(
                             child: EmptyNote(
                               key: const ValueKey("library-empty-section"),
-                              widget.localizations.mlSectionNoSources,
+                              l10n.mlSectionNoSources,
                               // Where the tab would list its sources: what
                               // can be done to have some.
                               actions: [

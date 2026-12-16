@@ -46,7 +46,7 @@ class _Library extends ArchiveSkinLibrary {
 ArchiveSkin _skin(String id, String name) => ArchiveSkin(id: id, name: name);
 
 void main() {
-  final l = lookupAppLocalizations(const Locale("en"));
+  final l = lookupSkinsLocalizations(const Locale("en"));
 
   Future<void> pump(
     WidgetTester tester,
@@ -60,8 +60,11 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
+        supportedLocales: SkinsLocalizations.supportedLocales,
         home: Scaffold(
           body: SkinBrowserPage(
             library: library,

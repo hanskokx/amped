@@ -35,6 +35,10 @@ not deleted, and they are not where logic goes.
 Logic that needs more than a few lines is a piece with its own file and its
 own test. A new feature adds a field.
 
+The app's `Localizations` roots — `main()`, the dialog windows and the mobile
+app — install `sharedLocalizationsDelegates`: the shared catalog's delegates
+plus one per feature (Strings in [features.md](features.md)).
+
 Pieces of the desktop shell: windows (`WindowState`, `WindowGeometry`,
 `DockManager`, `WindowOpenness`, `WindowSync`, `SkinnedWindows`, `VideoWindow`),
 modern skins (`ModernScripts`, `ModernLayouts`, `ShellWasabiHost`), dialogs

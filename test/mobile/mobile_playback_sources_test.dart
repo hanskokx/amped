@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_playback_sources.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -299,7 +300,7 @@ void main() {
     Future<void> show(WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (c) {

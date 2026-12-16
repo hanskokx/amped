@@ -15,6 +15,7 @@ import "fake_host.dart";
 
 void main() {
   final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   late ClassicSkinData skin;
 
   setUpAll(() async => skin = await testSkin());
@@ -84,13 +85,17 @@ void main() {
 
   Future<void> show(WidgetTester tester, Widget layout, double width) =>
       tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: MediaQueryData(size: Size(width, 400)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(width: width, height: 400, child: layout),
+        Localizations(
+          locale: const Locale("en"),
+          delegates: LibraryBrowserLocalizations.localizationsDelegates,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: MediaQueryData(size: Size(width, 400)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: width, height: 400, child: layout),
+              ),
             ),
           ),
         ),
@@ -242,9 +247,9 @@ void main() {
       );
 
       expect(host.columns.single.labels, [
-        localizations.mlColumnShow,
-        localizations.mlColumnSeasons,
-        localizations.mlColumnEpisodes,
+        l10n.mlColumnShow,
+        l10n.mlColumnSeasons,
+        l10n.mlColumnEpisodes,
       ]);
     });
   });
@@ -294,7 +299,7 @@ void main() {
       ]);
       // Albums are listed once each.
       expect(shown.drilled.last.rows.map((r) => r.text), [
-        localizations.mlAllAlbums,
+        l10n.mlAllAlbums,
         "One",
         "Two",
       ]);

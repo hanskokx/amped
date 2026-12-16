@@ -1,11 +1,14 @@
 import "dart:async";
 import "dart:typed_data";
 import "dart:ui" as ui;
+import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:window_dock/window_dock.dart";
+
+import "../generated/system_tray_localizations.dart";
 
 /// The longest title or artist line the tray menu shows; a longer one would
 /// make the whole menu as wide.
@@ -73,11 +76,14 @@ List<NativeMenuItem> trayMiniPlayerItems({
   int? accent,
 }) {
   final hasTrack = title != null;
+  final l10n = lookupSystemTrayLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
   if (asCard) {
     return [
       NativeMenuItem.card(
         NativePlayerCard(
-          title: _shorten(hasTrack ? title : localizations.nothingPlaying),
+          title: _shorten(hasTrack ? title : l10n.nothingPlaying),
           subtitle: hasTrack && subtitle != null && subtitle.isNotEmpty
               ? _shorten(subtitle)
               : null,
@@ -103,7 +109,7 @@ List<NativeMenuItem> trayMiniPlayerItems({
   }
   return [
     NativeMenuItem(
-      label: _shorten(hasTrack ? title : localizations.nothingPlaying),
+      label: _shorten(hasTrack ? title : l10n.nothingPlaying),
       icon: hasTrack ? artwork : null,
       enabled: false,
     ),

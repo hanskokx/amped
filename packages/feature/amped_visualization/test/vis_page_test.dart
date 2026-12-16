@@ -43,6 +43,7 @@ class _Source extends ChangeNotifier implements VisSource {
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupVisualizationLocalizations(const Locale("en"));
   late Directory temp;
   late VisHost vis;
   late _Source source;
@@ -83,7 +84,10 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          VisualizationLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: VisPage(
@@ -130,7 +134,7 @@ void main() {
     tester,
   ) async {
     await show(tester);
-    final apply = find.widgetWithText(FilledButton, l.applyAction);
+    final apply = find.widgetWithText(FilledButton, l10n.applyAction);
     expect(tester.widget<FilledButton>(apply).onPressed, isNull);
     final other = vis.listedPlugins.firstWhere((p) => p != vis.plugin);
     await tester.tap(find.text(other.description).first);
@@ -154,7 +158,7 @@ void main() {
   ) async {
     await show(tester);
     final before = vis.plugins.length;
-    await tester.tap(find.text(l.copyVisPreset));
+    await tester.tap(find.text(l10n.copyVisPreset));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     // The file write is real I/O.
@@ -168,10 +172,10 @@ void main() {
   testWidgets("the buttons hand the work to the app", (tester) async {
     await show(tester);
     await tester.tap(find.text(l.launchVisStudio));
-    await tester.tap(find.text(l.importVisPreset));
+    await tester.tap(find.text(l10n.importVisPreset));
     await tester.pump();
     await tester.tap(find.text(l.exportVisPreset));
-    await tester.tap(find.byTooltip(l.editVisPreset).first);
+    await tester.tap(find.byTooltip(l10n.editVisPreset).first);
     expect(calls.first, "studio null");
     expect(calls, contains("import"));
     expect(calls.where((c) => c.startsWith("export")), hasLength(1));
@@ -225,7 +229,10 @@ void main() {
     expect(spec.title(l), l.visualizers);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          VisualizationLocalizations.delegate,
+        ],
         home: Scaffold(
           body: Builder(
             builder: (context) => spec.builder(context, active: false),
@@ -265,11 +272,14 @@ void main() {
       final preset = vis.plugins.firstWhere(PresetStore.isUserPreset).preset;
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            VisualizationLocalizations.delegate,
+          ],
           home: Scaffold(body: VisAbout(preset: preset)),
         ),
       );
-      expect(find.text(l.visPresetAuthor("Me")), findsOneWidget);
+      expect(find.text(l10n.visPresetAuthor("Me")), findsOneWidget);
       expect(find.text("About mine"), findsOneWidget);
     });
   });

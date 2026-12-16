@@ -1,7 +1,6 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
-import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -9,6 +8,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "../bloc/playlist_search_bloc.dart";
 import "../classes/playlist.dart";
 import "../classes/playlist_search.dart";
+import "../generated/playlist_localizations.dart";
 
 /// Jump to file, drawn in the skin: type to narrow the playlist to the
 /// entries whose title, tags or file name match (see [PlaylistSearch]), best
@@ -91,7 +91,7 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = PlaylistLocalizations.of(context);
     final colors = widget.skin.pledit;
     final style = TextStyle(
       fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,

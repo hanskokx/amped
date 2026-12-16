@@ -34,7 +34,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          UpdatesLocalizations.delegate,
+        ],
         home: Scaffold(
           body: Builder(
             builder: (context) => spec.builder(context, active: true),

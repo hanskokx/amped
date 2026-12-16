@@ -10,6 +10,7 @@ import "fake_host.dart";
 
 void main() {
   final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   late ClassicSkinData skin;
   late List<List<String>> played;
   late List<List<String>> enqueued;
@@ -43,28 +44,32 @@ void main() {
     late StateSetter set;
     host.redraw = () => set(() {});
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(600, 400)),
-          child: Overlay(
-            initialEntries: [
-              OverlayEntry(
-                builder: (context) => Align(
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: 600,
-                    height: 400,
-                    child: StatefulBuilder(
-                      builder: (context, setState) {
-                        set = setState;
-                        return body();
-                      },
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(600, 400)),
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (context) => Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: 600,
+                      height: 400,
+                      child: StatefulBuilder(
+                        builder: (context, setState) {
+                          set = setState;
+                          return body();
+                        },
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -97,7 +102,7 @@ void main() {
 
       expect(find.text("1. Artist - First"), findsOneWidget);
       expect(find.text("2. Artist - Second"), findsOneWidget);
-      expect(find.text(localizations.mlStatsPlays(7)), findsOneWidget);
+      expect(find.text(l10n.mlStatsPlays(7)), findsOneWidget);
       expect(find.text(localizations.mlTrackCount(2)), findsOneWidget);
       expect(host.navPaths, ["/m/first.mp3", "/m/second.mp3"]);
     });
@@ -110,7 +115,7 @@ void main() {
         () => StatsBody(host: host, list: PlayList.mostPlayed),
       );
 
-      expect(find.text(localizations.mlStatsNothingPlayed), findsOneWidget);
+      expect(find.text(l10n.mlStatsNothingPlayed), findsOneWidget);
     });
 
     testWidgets("plays the row picked, else all of them", (tester) async {

@@ -30,7 +30,7 @@ void main() {
     () async {
       final dir = Directory.systemTemp.createTempSync("amped_modern_render");
       addTearDown(() => dir.deleteSync(recursive: true));
-      final wal = File("../amped_wasabi/assets/skins/Amped-Modern.wal");
+      final wal = File("../../core/amped_wasabi/assets/skins/Amped-Modern.wal");
       for (final entry in ZipDecoder().decodeBytes(wal.readAsBytesSync())) {
         if (!entry.isFile) continue;
         File("${dir.path}/${entry.name}")

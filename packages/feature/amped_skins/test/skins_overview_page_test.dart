@@ -32,6 +32,7 @@ class _Host extends ChangeNotifier implements SkinsPreferencesHost {
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupSkinsLocalizations(const Locale("en"));
   late Directory temp;
 
   setUp(() => temp = Directory.systemTemp.createTempSync("amped_skins_page"));
@@ -50,7 +51,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
         home: Scaffold(body: SkinsOverviewPage(host: host)),
       ),
     );
@@ -65,10 +69,10 @@ void main() {
 
     expect(find.byType(PreferencesPageHeader), findsOneWidget);
     expect(find.text(l.skins), findsOneWidget);
-    expect(find.text(l.skinsActiveSection), findsOneWidget);
+    expect(find.text(l10n.skinsActiveSection), findsOneWidget);
     expect(find.text("Base"), findsOneWidget);
-    expect(find.text(SkinFormat.classic.label(l)), findsOneWidget);
-    expect(find.text(l.skinsSummaryHint), findsOneWidget);
+    expect(find.text(SkinFormat.classic.label(l10n)), findsOneWidget);
+    expect(find.text(l10n.skinsSummaryHint), findsOneWidget);
     expect(find.byType(SkinPreview), findsOneWidget);
   });
 
@@ -92,8 +96,8 @@ void main() {
   testWidgets("a classic skin has no settings to set up", (tester) async {
     await pump(tester, const SkinInfo(name: "Base", builtIn: true));
 
-    expect(find.text(l.modernSettings), findsNothing);
-    expect(find.text(l.applyAction), findsNothing);
+    expect(find.text(l10n.modernSettings), findsNothing);
+    expect(find.text(l10n.applyAction), findsNothing);
   });
 
   testWidgets("the page follows the skin when another is put on", (

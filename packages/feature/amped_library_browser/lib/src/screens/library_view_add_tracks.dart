@@ -2,12 +2,12 @@ import "dart:async";
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show Icons, Material, showModalBottomSheet;
 
+import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
 import "library_view_touch.dart";
 import "library_view_tracks.dart";
@@ -29,7 +29,7 @@ class AddTracksSheet extends StatefulWidget {
   });
 
   final PlEditConfig colors;
-  final AppLocalizations localizations;
+  final LibraryBrowserLocalizations localizations;
   final String playlistName;
 
   /// The sources that list tracks, to pick from.
@@ -48,7 +48,7 @@ class AddTracksSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required PlEditConfig colors,
-    required AppLocalizations localizations,
+    required LibraryBrowserLocalizations localizations,
     required String playlistName,
     required List<LibrarySource> sources,
     required Set<String> inPlaylist,

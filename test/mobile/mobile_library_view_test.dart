@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_app.dart";
@@ -186,7 +187,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         // The screen it is part of has the Scaffold, for its messages.
         home: Scaffold(
@@ -565,7 +566,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobilePreferencesPage(shell: shell),
       ),
@@ -652,7 +653,7 @@ void main() {
     Future<void> show(Widget page) async {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => MobileWidthLimits(child: child!),
           home: page,
@@ -1125,7 +1126,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobilePlayerScreen(shell: shell),
       ),

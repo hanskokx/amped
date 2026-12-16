@@ -1,9 +1,10 @@
 import "dart:async";
 
 import "package:amped_downloads/amped_downloads.dart";
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:material_ui/material_ui.dart";
+
+import "../generated/library_browser_localizations.dart";
 
 /// How far an offline copy of an item is.
 enum OfflineStage {
@@ -110,7 +111,7 @@ class OfflineBadge extends StatelessWidget {
 
   Future<void> _explain(BuildContext context, OfflineState state) async {
     final copies = context.getInheritedWidgetOfExactType<OfflineCopies>();
-    final l = AppLocalizations.of(context);
+    final l = LibraryBrowserLocalizations.of(context);
     final retry = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -141,7 +142,7 @@ class OfflineBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final l = LibraryBrowserLocalizations.of(context);
     final state = OfflineCopies.of(context, location);
     if (state == null) return const SizedBox.shrink();
     if (state.stage == OfflineStage.done) {

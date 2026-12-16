@@ -10,7 +10,8 @@ import "package:window_dock/window_dock.dart";
 import "fake_cast.dart";
 
 void main() {
-  final l = lookupAppLocalizations(const Locale("en"));
+  final l = lookupVideoCastLocalizations(const Locale("en"));
+  final app = lookupAppLocalizations(const Locale("en"));
 
   VideoCastController controller(FakeDiscovery discovery) =>
       VideoCastController(
@@ -22,7 +23,7 @@ void main() {
     bool canStart = true,
     Future<void> Function(CastTarget)? onCast,
   }) => CastMenu.item(
-    localizations: l,
+    localizations: app,
     device: device,
     canStart: canStart,
     onCast: onCast ?? (_) async {},

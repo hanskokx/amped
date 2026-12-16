@@ -191,6 +191,7 @@ void main() {
 
   group("LibraryView", () {
     final localizations = lookupAppLocalizations(const Locale("en"));
+    final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
     late SavedPlaylists saved;
     late List<List<String>> played;
     late List<int> menus;
@@ -252,15 +253,15 @@ void main() {
     testWidgets("lists the saved playlists in the tree", (tester) async {
       await tester.pumpWidget(host());
       expect(find.textContaining("Playlists"), findsOneWidget);
-      expect(find.text(localizations.mlSavePlaylistRow), findsOneWidget);
-      expect(find.text(localizations.mlImportPlaylistRow), findsOneWidget);
+      expect(find.text(l10n.mlSavePlaylistRow), findsOneWidget);
+      expect(find.text(l10n.mlImportPlaylistRow), findsOneWidget);
 
       await tester.runAsync(() => saved.create("Road trip", _items));
       await tester.pump();
       expect(find.text("Road trip"), findsOneWidget);
 
-      await tester.tap(find.text(localizations.mlSavePlaylistRow));
-      await tester.tap(find.text(localizations.mlImportPlaylistRow));
+      await tester.tap(find.text(l10n.mlSavePlaylistRow));
+      await tester.tap(find.text(l10n.mlImportPlaylistRow));
       expect(savedCurrent, 1);
       expect(imports, 1);
     });
@@ -273,7 +274,7 @@ void main() {
       expect(find.text("Artist - A"), findsOneWidget);
       expect(find.text("1:01"), findsOneWidget);
 
-      await tester.tap(find.text(localizations.mlPlayAll));
+      await tester.tap(find.text(l10n.mlPlayAll));
       expect(played.single, ["/music/a.mp3", "http://example.com/stream"]);
     });
 
@@ -388,10 +389,15 @@ void main() {
   });
 }
 
-/// A host with the overlay that dragging a track needs.
-Widget _overlaid(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Overlay(
-    initialEntries: [OverlayEntry(builder: (context) => child)],
+/// A host with the overlay that dragging a track needs, carrying the
+/// feature's localizations delegate for the strings read from the context.
+Widget _overlaid(Widget child) => Localizations(
+  locale: const Locale("en"),
+  delegates: LibraryBrowserLocalizations.localizationsDelegates,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Overlay(
+      initialEntries: [OverlayEntry(builder: (context) => child)],
+    ),
   ),
 );

@@ -1,6 +1,7 @@
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
+
+import "../generated/visualization_localizations.dart";
 
 /// What a preset says about itself: its name, who made it and what it is.
 class VisAbout extends StatelessWidget {
@@ -10,7 +11,7 @@ class VisAbout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = VisualizationLocalizations.of(context);
     final theme = Theme.of(context);
     return SelectionArea(
       child: Column(

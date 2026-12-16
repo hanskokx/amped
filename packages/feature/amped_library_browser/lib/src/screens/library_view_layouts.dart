@@ -6,6 +6,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 
 import "library_view.dart";
@@ -197,6 +198,7 @@ class DrillLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final drillPane = kit.drillPane;
     final colors = host.colors;
     final everything = kit.rows.everything;
@@ -260,7 +262,7 @@ class DrillLayout extends StatelessWidget {
         if (drillHasAlbums)
           drillPane("albums", [
             BrowserRow(
-              host.localizations.mlAllAlbums,
+              l10n.mlAllAlbums,
               0,
               host.picks.albums.isEmpty,
               () {
@@ -318,7 +320,7 @@ class DrillLayout extends StatelessWidget {
         ),
         host.pickedOr(
           host.picks.albums,
-          host.localizations.mlAllAlbums,
+          l10n.mlAllAlbums,
         ),
         host.localizations.mlTrackCount(
           tracks.length,
@@ -484,6 +486,7 @@ class ShowCoversLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final colors = host.colors;
     final everything = kit.rows.everything;
     final tracks = kit.rows.tracks;
@@ -524,13 +527,13 @@ class ShowCoversLayout extends StatelessWidget {
       labels: pagedLabels(
         host.pickedOr(
           host.picks.artists,
-          host.localizations.mlColumnShow,
+          l10n.mlColumnShow,
         ),
         host.pickedOr(
           host.picks.albums,
-          host.localizations.mlColumnSeasons,
+          l10n.mlColumnSeasons,
         ),
-        host.localizations.mlColumnEpisodes,
+        l10n.mlColumnEpisodes,
       ),
     );
   }
@@ -545,6 +548,7 @@ class MusicCoversLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final colors = host.colors;
     final everything = kit.rows.everything;
     final tracks = kit.rows.tracks;
@@ -582,7 +586,7 @@ class MusicCoversLayout extends StatelessWidget {
         ),
         host.pickedOr(
           host.picks.albums,
-          host.localizations.mlAllAlbums,
+          l10n.mlAllAlbums,
         ),
         host.localizations.mlTrackCount(
           tracks.length,

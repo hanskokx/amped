@@ -19,6 +19,7 @@ import "package:material_ui/material_ui.dart"
         showModalBottomSheet;
 import "package:window_dock/window_dock.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/description_text.dart";
 import "../widgets/offline_badge.dart";
@@ -88,6 +89,7 @@ class ViewSpec {
   Future<void> show(BuildContext context) {
     final touch = Touch.maybeOf(context);
     final l = localizations;
+    final l10n = LibraryBrowserLocalizations.of(context);
     // The app's own look, as its main menu has: the library's skin colors
     // theme only the library, not what opens above it.
     final root = Navigator.of(context, rootNavigator: true).context;
@@ -131,7 +133,7 @@ class ViewSpec {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                       child: Text(
-                        l.mlTouchView,
+                        l10n.mlTouchView,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -153,7 +155,7 @@ class ViewSpec {
                       ),
                     ],
                     if (filters != null || toggles.isNotEmpty)
-                      _SheetHeading(l.mlTouchViewFilters),
+                      _SheetHeading(l10n.mlTouchViewFilters),
                     for (final toggle in toggles)
                       SheetSwitch(
                         key: ValueKey("view-toggle:${toggle.label}"),
@@ -366,6 +368,7 @@ class SheetLayoutsState extends State<SheetLayouts> {
   Widget build(BuildContext context) {
     final b = widget.buttons;
     final colors = b.colors;
+    final l10n = LibraryBrowserLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -395,7 +398,7 @@ class SheetLayoutsState extends State<SheetLayouts> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
                 child: Row(
                   children: [
-                    Text(b.localizations.mlCoverSize),
+                    Text(l10n.mlCoverSize),
                     const SizedBox(width: 12),
                     Expanded(
                       child: SizedBox(
@@ -482,7 +485,7 @@ class ViewButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  spec.localizations.mlTouchView,
+                  LibraryBrowserLocalizations.of(context).mlTouchView,
                   maxLines: 1,
                   softWrap: false,
                   style: TextStyle(
@@ -648,7 +651,9 @@ class RowCoverState extends State<RowCover> {
     final image = coverImage;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(min(rowCoverRadius, widget.size / 4)),
+        borderRadius: BorderRadius.circular(
+          min(rowCoverRadius, widget.size / 4),
+        ),
         child: SizedBox.square(
           dimension: widget.size,
           child: image == null
@@ -1429,7 +1434,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final count = widget.pages.length;
-    final l = AppLocalizations.of(context);
+    final l10n = LibraryBrowserLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1453,7 +1458,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
                 icon: const Icon(Icons.chevron_left),
               ),
               Text(
-                l.mlDetailsPage(_page + 1, count),
+                l10n.mlDetailsPage(_page + 1, count),
                 key: const ValueKey("library-details-page"),
                 style: TextStyle(color: colors.normal),
               ),

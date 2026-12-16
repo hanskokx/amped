@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart"
     show CircularProgressIndicator, Icons, LinearProgressIndicator;
 import "package:window_dock/window_dock.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
@@ -560,7 +561,6 @@ class VideoControls extends StatelessWidget {
   const VideoControls({
     super.key,
     required this.colors,
-    required this.localizations,
     required this.sort,
     required this.filter,
     required this.shows,
@@ -587,7 +587,6 @@ class VideoControls extends StatelessWidget {
   final bool onlyHide;
 
   final PlEditConfig colors;
-  final AppLocalizations localizations;
   final VideoSort sort;
   final VideoFilter filter;
   final bool shows;
@@ -596,7 +595,7 @@ class VideoControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = localizations;
+    final l = LibraryBrowserLocalizations.of(context);
     final sortName = switch (sort) {
       VideoSort.name => l.mlVideoSortName,
       VideoSort.watched => l.mlVideoSortWatched,
@@ -952,17 +951,24 @@ class TapState extends State<Tap> {
 }
 
 /// A section's heading in the tree of sources.
-String sectionHeading(AppLocalizations l, LibrarySourceSection section) =>
-    section.label ??
-    switch (section.kind) {
-      LibrarySourceKind.local => l.mlSectionLocal,
-      LibrarySourceKind.videos => l.mlSectionVideos,
-      LibrarySourceKind.remote => l.mlSectionRemote,
-      LibrarySourceKind.playlists => l.mlSectionPlaylists,
-      LibrarySourceKind.podcasts => l.mlSectionPodcasts,
-      LibrarySourceKind.audiobooks => l.mlSectionAudiobooks,
-      LibrarySourceKind.statistics => l.mlSectionStatistics,
-    };
+String sectionHeading(AppLocalizations l, LibrarySourceSection section) {
+  // The headings live in the feature's own strings, apart from the
+  // playlists' shared one; the callers pass the app's receiver, so the
+  // feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
+  return section.label ??
+      switch (section.kind) {
+        LibrarySourceKind.local => l10n.mlSectionLocal,
+        LibrarySourceKind.videos => l10n.mlSectionVideos,
+        LibrarySourceKind.remote => l10n.mlSectionRemote,
+        LibrarySourceKind.playlists => l.mlSectionPlaylists,
+        LibrarySourceKind.podcasts => l10n.mlSectionPodcasts,
+        LibrarySourceKind.audiobooks => l10n.mlSectionAudiobooks,
+        LibrarySourceKind.statistics => l10n.mlSectionStatistics,
+      };
+}
 
 /// The tree of sources: each section's heading, with its sources under it.
 /// The size of the icons of the source tree's rows.

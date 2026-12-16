@@ -9,6 +9,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/file_info_bloc.dart";
+import "../generated/file_info_localizations.dart";
 import "../widgets/fingerprint_image.dart";
 import "tag_lookup_dialog.dart";
 
@@ -240,6 +241,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
       builder: (context, state) {
         final bloc = context.read<FileInfoBloc>();
         final localizations = AppLocalizations.of(context);
+        final l10n = FileInfoLocalizations.of(context);
         final tags = state.tags;
         final saveError = state.saveError;
         final lookup = widget.canEdit ? widget.lookup : null;
@@ -378,17 +380,17 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                       final lookUp = lookup == null
                           ? null
                           : Tooltip(
-                              message: localizations.lookUpTagsTooltip,
+                              message: l10n.lookUpTagsTooltip,
                               child: OutlinedButton(
                                 onPressed: canLookUp
                                     ? () => unawaited(_lookUp(lookup))
                                     : null,
-                                child: Text(localizations.lookUpTagsEllipsis),
+                                child: Text(l10n.lookUpTagsEllipsis),
                               ),
                             );
                       final status = saveError != null
                           ? Text(
-                              localizations.fileInfoWriteError(
+                              l10n.fileInfoWriteError(
                                 saveError.describe(localizations),
                               ),
                               style: TextStyle(
@@ -398,7 +400,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                             )
                           : state.lookupApplied
                           ? Text(
-                              localizations.tagLookupApplied,
+                              l10n.tagLookupApplied,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12),
@@ -471,11 +473,12 @@ class _BasicInfoTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final error = tags.error;
     final metadata = _GroupBox(
-      label: localizations.metadataGroup,
+      label: l10n.metadataGroup,
       child: error != null
-          ? Text(localizations.fileInfoReadError(error.describe(localizations)))
+          ? Text(l10n.fileInfoReadError(error.describe(localizations)))
           : _MetadataFields(
               tags: tags,
               controllers: controllers,
@@ -486,21 +489,21 @@ class _BasicInfoTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _GroupBox(
-          label: localizations.formatInfoGroup,
+          label: l10n.formatInfoGroup,
           child: SelectableText(
-            _FormatInfo.describe(tags, localizations),
+            _FormatInfo.describe(tags, l10n),
             style: const TextStyle(fontSize: 12),
           ),
         ),
         const SizedBox(height: 8),
         _GroupBox(
-          label: localizations.replayGainGroup,
+          label: l10n.replayGainGroup,
           child: SelectableText(
             [
               if (tags.stream.replayGain["track_gain"] case final gain?)
-                localizations.replayGainTrack(gain),
+                l10n.replayGainTrack(gain),
               if (tags.stream.replayGain["album_gain"] case final gain?)
-                localizations.replayGainAlbum(gain),
+                l10n.replayGainAlbum(gain),
             ].join("\n"),
             style: const TextStyle(fontSize: 12),
           ),
@@ -581,6 +584,7 @@ class _Id3Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final v1 = version == 1;
     return Align(
       alignment: Alignment.topLeft,
@@ -599,9 +603,7 @@ class _Id3Tab extends StatelessWidget {
                   controlAffinity: ListTileControlAffinity.leading,
                   value: include,
                   title: Text(
-                    v1
-                        ? localizations.includeId3v1
-                        : localizations.includeId3v2,
+                    v1 ? l10n.includeId3v1 : l10n.includeId3v2,
                     style: const TextStyle(fontSize: 12),
                   ),
                   onChanged: canEdit
@@ -661,9 +663,7 @@ class _Id3Tab extends StatelessWidget {
                       key: ValueKey("id3v$version.copy"),
                       onPressed: include && canEdit ? onCopy : null,
                       child: Text(
-                        v1
-                            ? localizations.copyToId3v2
-                            : localizations.copyToId3v1,
+                        v1 ? l10n.copyToId3v2 : l10n.copyToId3v1,
                       ),
                     ),
                   ),
@@ -719,37 +719,35 @@ class _Id3Row extends StatelessWidget {
 
 /// The Format Info box's text.
 abstract final class _FormatInfo {
-  static String describe(FileTags tags, AppLocalizations localizations) {
+  static String describe(FileTags tags, FileInfoLocalizations l10n) {
     final stream = tags.stream;
     final channels = stream.channels;
     return [
       switch (tags.format) {
-        TagFormat.mp3 => localizations.formatMp3,
-        TagFormat.flac => localizations.formatFlac,
-        TagFormat.oggVorbis => localizations.formatOggVorbis,
-        TagFormat.oggOpus => localizations.formatOggOpus,
-        TagFormat.oggSpeex => localizations.formatOggSpeex,
-        TagFormat.oggFlac => localizations.formatOggFlac,
-        TagFormat.apeTagged => localizations.formatApeTagged,
-        TagFormat.wav => localizations.formatWav,
-        TagFormat.unknown => localizations.formatUnknown,
+        TagFormat.mp3 => l10n.formatMp3,
+        TagFormat.flac => l10n.formatFlac,
+        TagFormat.oggVorbis => l10n.formatOggVorbis,
+        TagFormat.oggOpus => l10n.formatOggOpus,
+        TagFormat.oggSpeex => l10n.formatOggSpeex,
+        TagFormat.oggFlac => l10n.formatOggFlac,
+        TagFormat.apeTagged => l10n.formatApeTagged,
+        TagFormat.wav => l10n.formatWav,
+        TagFormat.unknown => l10n.formatUnknown,
       },
       if (tags.tagTypes.isEmpty)
-        localizations.formatInfoNoTags
+        l10n.formatInfoNoTags
       else
-        localizations.formatInfoTags(tags.tagTypes.join(", ")),
-      if (stream.fileSize case final size?) localizations.formatInfoSize(size),
+        l10n.formatInfoTags(tags.tagTypes.join(", ")),
+      if (stream.fileSize case final size?) l10n.formatInfoSize(size),
       if (stream.duration case final duration?)
-        localizations.formatInfoLength(duration.inSeconds),
-      if (stream.bitrate case final kbps?)
-        localizations.formatInfoBitrate(kbps),
-      if (stream.sampleRate case final hz?)
-        localizations.formatInfoSampleRate(hz),
+        l10n.formatInfoLength(duration.inSeconds),
+      if (stream.bitrate case final kbps?) l10n.formatInfoBitrate(kbps),
+      if (stream.sampleRate case final hz?) l10n.formatInfoSampleRate(hz),
       if (channels != null)
         switch (channels) {
-          1 => localizations.channelsMono,
-          2 => localizations.channelsStereo,
-          _ => localizations.channelsCount(channels),
+          1 => l10n.channelsMono,
+          2 => l10n.channelsStereo,
+          _ => l10n.channelsCount(channels),
         },
     ].join("\n");
   }
@@ -959,9 +957,10 @@ class _TagTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = FileInfoLocalizations.of(context);
     final enabled = canEdit && tags.editable.contains(field);
     return Tooltip(
-      message: enabled ? "" : AppLocalizations.of(context).fileInfoNotEditable,
+      message: enabled ? "" : l10n.fileInfoNotEditable,
       child: TextField(
         key: ValueKey(field),
         controller: controllers[field],
@@ -1006,7 +1005,7 @@ class _GenreField extends StatelessWidget {
       suffixIconConstraints: const BoxConstraints(maxHeight: 32),
       suffixIcon: PopupMenuButton<String>(
         enabled: enabled,
-        tooltip: AppLocalizations.of(context).genreListTooltip,
+        tooltip: FileInfoLocalizations.of(context).genreListTooltip,
         icon: const Icon(Icons.arrow_drop_down, size: 18),
         padding: EdgeInsets.zero,
         onSelected: (genre) => controller.text = genre,
@@ -1045,8 +1044,9 @@ class _AdvancedTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     if (tags.raw.isEmpty) {
-      return Center(child: Text(localizations.fileInfoNoRawTags));
+      return Center(child: Text(l10n.fileInfoNoRawTags));
     }
     return SingleChildScrollView(
       child: Table(
@@ -1055,8 +1055,8 @@ class _AdvancedTab extends StatelessWidget {
         children: [
           TableRow(
             children: [
-              _Cell(localizations.tagNameColumn, bold: true),
-              _Cell(localizations.tagValueColumn, bold: true),
+              _Cell(l10n.tagNameColumn, bold: true),
+              _Cell(l10n.tagValueColumn, bold: true),
             ],
           ),
           for (final entry in tags.raw)
@@ -1153,6 +1153,7 @@ class _ArtworkTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final file = this.file;
     if (file == null) return const Center(child: CircularProgressIndicator());
     final editable = canEdit && file.editable;
@@ -1166,8 +1167,8 @@ class _ArtworkTab extends StatelessWidget {
     );
     final shown = _GroupBox(
       label: picture == null
-          ? localizations.noImage
-          : _ArtworkDetails.describe(picture, localizations),
+          ? l10n.noImage
+          : _ArtworkDetails.describe(picture, l10n),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1181,7 +1182,7 @@ class _ArtworkTab extends StatelessWidget {
                     alignment: Alignment.topCenter,
                     gaplessPlayback: true,
                     errorBuilder: (context, error, stackTrace) =>
-                        Text(localizations.noImage, style: style),
+                        Text(l10n.noImage, style: style),
                   ),
           ),
           const SizedBox(width: 8),
@@ -1193,7 +1194,7 @@ class _ArtworkTab extends StatelessWidget {
                   style: button,
                   onPressed: picture != null && editable ? onChange : null,
                   child: Text(
-                    localizations.changeArtwork,
+                    l10n.changeArtwork,
                     maxLines: 1,
                   ),
                 ),
@@ -1211,7 +1212,7 @@ class _ArtworkTab extends StatelessWidget {
                   style: button,
                   onPressed: picture != null && editable ? onDelete : null,
                   child: Text(
-                    localizations.deleteArtwork,
+                    l10n.deleteArtwork,
                     maxLines: 1,
                   ),
                 ),
@@ -1223,7 +1224,7 @@ class _ArtworkTab extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) => _GroupBox(
-        label: localizations.artworkEditorGroup,
+        label: l10n.artworkEditorGroup,
         child: constraints.maxWidth < _narrowWidth
             // The picture under the list, all of it scrolling.
             ? SingleChildScrollView(
@@ -1289,6 +1290,7 @@ class _ArtworkChooser extends StatelessWidget {
       :notAnImage,
     ) = tab;
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final file = tab.file!;
     final error = file.error;
     final editable = tab.canEdit && file.editable;
@@ -1319,7 +1321,7 @@ class _ArtworkChooser extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 selected: i == index,
                 title: Text(
-                  artworkTypeName(localizations, pictures[i].type),
+                  artworkTypeName(l10n, pictures[i].type),
                   style: style,
                 ),
                 onTap: () => onSelect(i),
@@ -1328,7 +1330,7 @@ class _ArtworkChooser extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(localizations.artworkTypeLabel, style: style),
+        Text(l10n.artworkTypeLabel, style: style),
         DropdownButton<ArtworkType>(
           key: const ValueKey("artworkType"),
           value: newType,
@@ -1347,7 +1349,7 @@ class _ArtworkChooser extends StatelessWidget {
               DropdownMenuItem(
                 value: type,
                 child: Text(
-                  artworkTypeName(localizations, type),
+                  artworkTypeName(l10n, type),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1367,15 +1369,15 @@ class _ArtworkChooser extends StatelessWidget {
               ? onDownload
               : null,
           icon: const Icon(Icons.download, size: 16),
-          label: Text(localizations.downloadArtwork, maxLines: 1),
+          label: Text(l10n.downloadArtwork, maxLines: 1),
         ),
         if (noDownload)
-          Text(localizations.artworkNotFound, style: style)
+          Text(l10n.artworkNotFound, style: style)
         else if (storedInDatabase)
-          Text(localizations.artworkStoredInDatabase, style: style),
+          Text(l10n.artworkStoredInDatabase, style: style),
         if (error != null)
           Text(
-            localizations.fileInfoPicturesReadError(
+            l10n.fileInfoPicturesReadError(
               error.describe(localizations),
             ),
             style: style.copyWith(
@@ -1383,10 +1385,10 @@ class _ArtworkChooser extends StatelessWidget {
             ),
           )
         else if (!file.editable)
-          Text(localizations.artworkNotEditable, style: style)
+          Text(l10n.artworkNotEditable, style: style)
         else if (notAnImage)
           Text(
-            localizations.artworkNotAnImage,
+            l10n.artworkNotAnImage,
             style: style.copyWith(
               color: Theme.of(context).colorScheme.error,
             ),
@@ -1400,44 +1402,44 @@ class _ArtworkChooser extends StatelessWidget {
 abstract final class _ArtworkDetails {
   static String describe(
     EmbeddedPicture picture,
-    AppLocalizations localizations,
+    FileInfoLocalizations l10n,
   ) {
     final size = picture.size;
     final format = picture.formatName;
-    return localizations.artworkDetails(
-      artworkTypeName(localizations, picture.type),
+    return l10n.artworkDetails(
+      artworkTypeName(l10n, picture.type),
       size == null ? "?" : "${size.$1}",
       size == null ? "?" : "${size.$2}",
-      localizations.artworkOriginEmbedded,
-      format.isEmpty ? localizations.unknownMime : format,
+      l10n.artworkOriginEmbedded,
+      format.isEmpty ? l10n.unknownMime : format,
     );
   }
 }
 
 /// The name shown for a picture [type].
 String artworkTypeName(
-  AppLocalizations localizations,
+  FileInfoLocalizations l10n,
   ArtworkType type,
 ) => switch (type) {
-  ArtworkType.other => localizations.artworkTypeOther,
-  ArtworkType.fileIcon => localizations.artworkTypeFileIcon,
-  ArtworkType.otherFileIcon => localizations.artworkTypeOtherFileIcon,
-  ArtworkType.frontCover => localizations.artworkTypeFrontCover,
-  ArtworkType.backCover => localizations.artworkTypeBackCover,
-  ArtworkType.leaflet => localizations.artworkTypeLeaflet,
-  ArtworkType.media => localizations.artworkTypeMedia,
-  ArtworkType.leadArtist => localizations.artworkTypeLeadArtist,
-  ArtworkType.artist => localizations.artworkTypeArtist,
-  ArtworkType.conductor => localizations.artworkTypeConductor,
-  ArtworkType.band => localizations.artworkTypeBand,
-  ArtworkType.composer => localizations.artworkTypeComposer,
-  ArtworkType.lyricist => localizations.artworkTypeLyricist,
-  ArtworkType.recordingLocation => localizations.artworkTypeRecordingLocation,
-  ArtworkType.duringRecording => localizations.artworkTypeDuringRecording,
-  ArtworkType.duringPerformance => localizations.artworkTypeDuringPerformance,
-  ArtworkType.videoCapture => localizations.artworkTypeVideoCapture,
-  ArtworkType.brightFish => localizations.artworkTypeBrightFish,
-  ArtworkType.illustration => localizations.artworkTypeIllustration,
-  ArtworkType.bandLogo => localizations.artworkTypeBandLogo,
-  ArtworkType.publisherLogo => localizations.artworkTypePublisherLogo,
+  ArtworkType.other => l10n.artworkTypeOther,
+  ArtworkType.fileIcon => l10n.artworkTypeFileIcon,
+  ArtworkType.otherFileIcon => l10n.artworkTypeOtherFileIcon,
+  ArtworkType.frontCover => l10n.artworkTypeFrontCover,
+  ArtworkType.backCover => l10n.artworkTypeBackCover,
+  ArtworkType.leaflet => l10n.artworkTypeLeaflet,
+  ArtworkType.media => l10n.artworkTypeMedia,
+  ArtworkType.leadArtist => l10n.artworkTypeLeadArtist,
+  ArtworkType.artist => l10n.artworkTypeArtist,
+  ArtworkType.conductor => l10n.artworkTypeConductor,
+  ArtworkType.band => l10n.artworkTypeBand,
+  ArtworkType.composer => l10n.artworkTypeComposer,
+  ArtworkType.lyricist => l10n.artworkTypeLyricist,
+  ArtworkType.recordingLocation => l10n.artworkTypeRecordingLocation,
+  ArtworkType.duringRecording => l10n.artworkTypeDuringRecording,
+  ArtworkType.duringPerformance => l10n.artworkTypeDuringPerformance,
+  ArtworkType.videoCapture => l10n.artworkTypeVideoCapture,
+  ArtworkType.brightFish => l10n.artworkTypeBrightFish,
+  ArtworkType.illustration => l10n.artworkTypeIllustration,
+  ArtworkType.bandLogo => l10n.artworkTypeBandLogo,
+  ArtworkType.publisherLogo => l10n.artworkTypePublisherLogo,
 };

@@ -17,7 +17,10 @@ void main() {
   Future<void> pump(WidgetTester tester, RemoteSourceConfig config) =>
       tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            RemoteSourcesLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: RemoteSourceCard(source: config, onEdit: () {}),

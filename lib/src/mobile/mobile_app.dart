@@ -14,6 +14,7 @@ import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
 import "../app/now_playing.dart";
+import "../app/shared_localizations.dart";
 import "../dialogs/dialog_theme.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
@@ -189,7 +190,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
           scaffoldMessengerKey: widget.shell.messengerKey,
           locale: widget.locale,
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           theme: skinTheme(
             skinName: skins.active.name,
             colors: skin.pledit,

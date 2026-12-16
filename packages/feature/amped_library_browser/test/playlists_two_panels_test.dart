@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   final remote = SourceLocation.build("plex-1", "7");
 
   final played = <List<String>>[];
@@ -37,7 +38,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -137,7 +141,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(ValueKey("action:${l.mlImportPlaylistRow}")),
+      find.byKey(ValueKey("action:${l10n.mlImportPlaylistRow}")),
       findsOneWidget,
     );
   });

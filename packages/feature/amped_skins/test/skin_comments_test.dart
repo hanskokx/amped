@@ -4,7 +4,10 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 Widget _app(String? comment) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: const [
+    ...AppLocalizations.localizationsDelegates,
+    SkinsLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: SkinComments(comment: comment)),
 );

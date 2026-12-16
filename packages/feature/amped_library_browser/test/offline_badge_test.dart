@@ -4,7 +4,10 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 Widget _app(OfflineState? state, List<String> toggled) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: const [
+    ...AppLocalizations.localizationsDelegates,
+    LibraryBrowserLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: OfflineCopies(

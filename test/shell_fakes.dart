@@ -9,10 +9,20 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
+import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playback_preferences/amped_playback_preferences.dart";
+import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/widgets.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -207,6 +217,17 @@ Widget localized(Widget child, {Size size = const Size(900, 600)}) =>
         delegates: const [
           AppLocalizations.delegate,
           DefaultWidgetsLocalizations.delegate,
+          FileInfoLocalizations.delegate,
+          LibraryBrowserLocalizations.delegate,
+          NotificationsLocalizations.delegate,
+          PlaybackPreferencesLocalizations.delegate,
+          PlaylistLocalizations.delegate,
+          RemoteSourcesLocalizations.delegate,
+          SkinsLocalizations.delegate,
+          SystemTrayLocalizations.delegate,
+          UpdatesLocalizations.delegate,
+          VideoCastLocalizations.delegate,
+          VisualizationLocalizations.delegate,
         ],
         child: MediaQuery(
           data: MediaQueryData(size: size),

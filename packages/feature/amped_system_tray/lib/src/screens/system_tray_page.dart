@@ -1,6 +1,5 @@
 import "dart:io";
 
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -8,6 +7,7 @@ import "package:material_ui/material_ui.dart";
 import "../bloc/system_tray_bloc.dart";
 import "../classes/tray_mini_player_prefs.dart";
 import "../classes/tray_mode.dart";
+import "../generated/system_tray_localizations.dart";
 
 /// The System Tray page of the Preferences dialog.
 const PreferencesPage systemTrayPreferences = PreferencesPage("systemTray");
@@ -37,7 +37,9 @@ class SystemTrayPage extends StatelessWidget {
     required ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged,
   }) => PreferencesPageSpec(
     page: systemTrayPreferences,
-    title: (localizations) => localizations.systemTrayPreferences,
+    title: (localizations) => lookupSystemTrayLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    ).systemTrayPreferences,
     icon: Icons.web_asset_outlined,
     builder: (context, {required active}) => SystemTrayPage(
       tray: tray,
@@ -48,7 +50,7 @@ class SystemTrayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = SystemTrayLocalizations.of(context);
     return BlocBuilder<SystemTrayBloc, SystemTrayState>(
       bloc: tray,
       builder: (context, state) => PreferencesList(
@@ -90,7 +92,7 @@ List<PreferenceGroup> trayPreferences({
   required SystemTrayState state,
   required ValueChanged<TrayMode> onModeChanged,
   required ValueChanged<TrayMiniPlayerPrefs> onMiniPlayerChanged,
-  required AppLocalizations localizations,
+  required SystemTrayLocalizations localizations,
 }) {
   final options = state.miniPlayer;
   String label(TrayMode mode) => switch (mode) {

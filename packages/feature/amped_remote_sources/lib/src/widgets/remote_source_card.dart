@@ -6,6 +6,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/remote_sources_localizations.dart";
 import "source_cover.dart";
 import "source_panel.dart";
 
@@ -36,6 +37,7 @@ class RemoteSourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -77,7 +79,7 @@ class RemoteSourceCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (loading)
-                        Text(localizations.librarySourceLoading, style: quiet)
+                        Text(l10n.librarySourceLoading, style: quiet)
                       else if (error != null)
                         Text(
                           error.describe(localizations),

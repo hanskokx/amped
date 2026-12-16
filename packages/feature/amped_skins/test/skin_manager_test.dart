@@ -216,7 +216,7 @@ void main() {
       final manager = await SkinManager.load(store: store);
       addTearDown(manager.dispose);
       final bytes = File(
-        "../amped_wasabi/assets/skins/Amped-Modern.wal",
+        "../../core/amped_wasabi/assets/skins/Amped-Modern.wal",
       ).readAsBytesSync();
       final info = await manager.importArchive(bytes, name: "Mine Modern");
       expect(info.modern, isTrue);

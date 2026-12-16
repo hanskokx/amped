@@ -9,6 +9,7 @@ import "package:flutter_test/flutter_test.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   const movies = [
     TrackTags(
@@ -55,30 +56,34 @@ void main() {
     final library = MediaLibrary.videos();
     await library.fill((add, _) async => add(videos));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(1000, 400)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 1000,
-              height: 400,
-              child: LibraryView(
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "videos",
-                    kind: LibrarySourceKind.videos,
-                    sources: [source(library)],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1000, 400)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 1000,
+                height: 400,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "videos",
+                      kind: LibrarySourceKind.videos,
+                      sources: [source(library)],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -124,9 +129,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey("layout-button:tracks")));
     await tester.pump(const Duration(milliseconds: 400));
     for (final heading in [
-      l.mlColumnShow,
-      l.mlColumnSeason,
-      l.mlColumnEpisode,
+      l10n.mlColumnShow,
+      l10n.mlColumnSeason,
+      l10n.mlColumnEpisode,
       l.mlColumnTitle,
     ]) {
       expect(find.textContaining(heading), findsWidgets, reason: heading);
@@ -153,8 +158,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining(l.mlColumnCategory), findsOneWidget);
-    expect(find.textContaining(l.mlColumnPlaylist), findsOneWidget);
+    expect(find.textContaining(l10n.mlColumnCategory), findsOneWidget);
+    expect(find.textContaining(l10n.mlColumnPlaylist), findsOneWidget);
     expect(find.text("All (3 categories)"), findsOneWidget);
     expect(find.text("All (1 playlist)"), findsOneWidget);
     await tester.tap(find.text("Favourites"));
@@ -204,14 +209,14 @@ void main() {
     // The sort is a dropdown: open it, and pick the order.
     await tester.tap(find.byKey(const ValueKey("video-sort")));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text(l.mlVideoSortWatched));
+    await tester.tap(find.text(l10n.mlVideoSortWatched));
     await tester.pump(const Duration(milliseconds: 400));
     // The last watched first; what was never watched last.
     expect(y(tester, "Seen Lately"), lessThan(y(tester, "Seen Long Ago")));
     expect(y(tester, "Seen Long Ago"), lessThan(y(tester, "Never Seen")));
     await tester.tap(find.byKey(const ValueKey("video-filter")));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text(l.mlVideoFilterInProgress));
+    await tester.tap(find.text(l10n.mlVideoFilterInProgress));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Seen Lately"), findsOneWidget);
     expect(find.text("Seen Long Ago"), findsNothing);
@@ -231,11 +236,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey("layout-button:covers")));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining(l.mlColumnCategory), findsOneWidget);
+    expect(find.textContaining(l10n.mlColumnCategory), findsOneWidget);
     final grid = find.byType(CoverGrid);
     expect(grid, findsOneWidget);
     expect(
-      tester.getTopLeft(find.textContaining(l.mlColumnCategory)).dy,
+      tester.getTopLeft(find.textContaining(l10n.mlColumnCategory)).dy,
       lessThan(tester.getTopLeft(grid).dy),
     );
     expect(
@@ -286,16 +291,16 @@ void main() {
     // The panels' headings say it too: each column has one more heading in
     // the table than in the panels alone.
     int count(String text) => tester.widgetList(find.text(text)).length;
-    final shows = count(l.mlColumnShow);
-    final seasons = count(l.mlColumnSeason);
+    final shows = count(l10n.mlColumnShow);
+    final seasons = count(l10n.mlColumnSeason);
     await tester.tap(find.text("Severance").first);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text("Season 2").first);
     await tester.pump(const Duration(milliseconds: 400));
     // The panels' headings stay; the table's go.
-    expect(count(l.mlColumnShow), shows - 1);
-    expect(count(l.mlColumnSeason), seasons - 1);
-    expect(find.text(l.mlColumnEpisode), findsOneWidget);
+    expect(count(l10n.mlColumnShow), shows - 1);
+    expect(count(l10n.mlColumnSeason), seasons - 1);
+    expect(find.text(l10n.mlColumnEpisode), findsOneWidget);
   });
 
   testWidgets("the cover size slider is saved for what is shown", (
@@ -305,38 +310,42 @@ void main() {
     final library = MediaLibrary.videos();
     await library.fill((add, _) async => add(movies));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(1000, 400)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 1000,
-              height: 400,
-              child: LibraryView(
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "videos",
-                    kind: LibrarySourceKind.videos,
-                    sources: [
-                      LibrarySource(
-                        id: "m",
-                        label: "Plex",
-                        library: library,
-                        movies: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onSettingsChanged: saved.add,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1000, 400)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 1000,
+                height: 400,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "videos",
+                      kind: LibrarySourceKind.videos,
+                      sources: [
+                        LibrarySource(
+                          id: "m",
+                          label: "Plex",
+                          library: library,
+                          movies: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onSettingsChanged: saved.add,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -382,19 +391,19 @@ void main() {
       mouse,
       find.byKey(const ValueKey("layout-button:covers")),
     );
-    expect(find.text(l.mlLayoutMovieCovers), findsOneWidget);
+    expect(find.text(l10n.mlLayoutMovieCovers), findsOneWidget);
     await hover(
       tester,
       mouse,
       find.byKey(const ValueKey("layout-button:split")),
     );
-    expect(find.text(l.mlLayoutMovieCategories), findsOneWidget);
+    expect(find.text(l10n.mlLayoutMovieCategories), findsOneWidget);
     await hover(
       tester,
       mouse,
       find.byKey(const ValueKey("layout-button:tracks")),
     );
-    expect(find.text(l.mlLayoutMovies), findsOneWidget);
+    expect(find.text(l10n.mlLayoutMovies), findsOneWidget);
   });
 
   testWidgets("what can be pressed shows the pointing hand", (tester) async {
@@ -432,7 +441,7 @@ void main() {
           LibrarySource(id: "m", label: "Plex", library: library, movies: true),
     );
     expect(find.text("Seen Long Ago"), findsOneWidget);
-    await tester.tap(find.text(l.mlHideWatched));
+    await tester.tap(find.text(l10n.mlHideWatched));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Seen Long Ago"), findsNothing);
     expect(find.text("Seen Lately"), findsOneWidget);
@@ -473,7 +482,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey("layout-button:split")));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Done"), findsWidgets);
-    await tester.tap(find.text(l.mlHideWatched));
+    await tester.tap(find.text(l10n.mlHideWatched));
     await tester.pump(const Duration(milliseconds: 400));
     // The show whose episodes are all watched is gone, and so is a
     // watched season.

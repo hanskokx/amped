@@ -8,7 +8,10 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
+  // The library takes the app's receiver; the feature's own strings are
+  // looked up by name for the assertions.
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   late List<List<String>> played;
   late List<List<String>> enqueued;
@@ -53,8 +56,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates:
+            LibraryBrowserLocalizations.localizationsDelegates,
+        supportedLocales: LibraryBrowserLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
             touch: touch,
@@ -334,8 +338,9 @@ void main() {
     await show(tester, layout: MusicLayout.tracks);
     final base = tester.widget<LibraryView>(find.byType(LibraryView));
     Widget again(LibraryViewSettings settings) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates:
+          LibraryBrowserLocalizations.localizationsDelegates,
+      supportedLocales: LibraryBrowserLocalizations.supportedLocales,
       home: Scaffold(
         body: LibraryView(
           settings: settings,
@@ -379,8 +384,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates:
+            LibraryBrowserLocalizations.localizationsDelegates,
+        supportedLocales: LibraryBrowserLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
             touch: true,
@@ -421,7 +427,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-    final tab = find.text(l.mlSectionRemote);
+    final tab = find.text(l10n.mlSectionRemote);
     if (tab.evaluate().isNotEmpty) {
       await tester.tap(tab.first);
       await tester.pump(const Duration(seconds: 1));

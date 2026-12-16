@@ -1,3 +1,4 @@
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_services.dart";
@@ -248,7 +249,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: again.navigatorKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),
@@ -279,7 +280,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: MobileLibraryView(shell: shell)),
       ),

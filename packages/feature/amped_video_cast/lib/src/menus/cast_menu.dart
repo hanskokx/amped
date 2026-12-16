@@ -1,8 +1,10 @@
 import "dart:async";
+import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:window_dock/window_dock.dart";
 
+import "../generated/video_cast_localizations.dart";
 import "../services/video_cast.dart";
 
 /// The Cast item of the video menu: the devices to play on, and the way
@@ -16,7 +18,9 @@ abstract final class CastMenu {
     required bool canStart,
     required Future<void> Function(CastTarget target) onCast,
   }) {
-    final l = localizations;
+    final l = lookupVideoCastLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
     final casting = device.active || device.connecting;
     if (!casting && device.targets.isEmpty && !device.discovering) {
       device.discover();

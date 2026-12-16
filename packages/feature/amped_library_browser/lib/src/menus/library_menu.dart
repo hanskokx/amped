@@ -1,10 +1,13 @@
 import "dart:async";
+import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:window_dock/window_dock.dart";
+
+import "../generated/library_browser_localizations.dart";
 
 /// What the Media Library's menus ask of the app.
 abstract interface class LibraryMenuActions {
@@ -39,6 +42,15 @@ abstract interface class LibraryMenuActions {
 /// The menus of the Media Library: its tracks, its saved playlists and its
 /// File menu.
 abstract final class LibraryMenu {
+  /// The Media Library's own strings, looked up from the app's
+  /// localizations: the menus are built without a context, so the feature's
+  /// receiver is found by name.
+  static LibraryBrowserLocalizations _featureStrings(
+    AppLocalizations localizations,
+  ) => lookupLibraryBrowserLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+
   /// The "Generate playlist" submenu: for each criterion, a playlist built
   /// by [generate] that can be played, enqueued or saved as a new playlist.
   /// The playlist is built when an entry is chosen.
@@ -120,6 +132,7 @@ abstract final class LibraryMenu {
     List<String> paths,
   ) {
     final localizations = shell.localizations;
+    final l10n = _featureStrings(localizations);
     final count = paths.length;
     final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
     // Tracks of a server are no files here: there is nothing to remove from
@@ -226,22 +239,22 @@ abstract final class LibraryMenu {
       if (!fromServer) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
-          label: localizations.mlMenuRemove(count),
+          label: l10n.mlMenuRemove(count),
           onSelected: () => unawaited(shell.library.remove(paths)),
         ),
         const NativeMenuItem.separator(),
         NativeMenuItem(
-          label: localizations.mlMenuEditMetadata(count),
+          label: l10n.mlMenuEditMetadata(count),
           onSelected: () => shell.showEditMetadata(paths),
         ),
         NativeMenuItem(
-          label: localizations.mlMenuFileInfo(count),
+          label: l10n.mlMenuFileInfo(count),
           onSelected: () => shell.showFileInfo(paths),
         ),
-        NativeMenuItem(label: localizations.mlMenuBookmark(count)),
+        NativeMenuItem(label: l10n.mlMenuBookmark(count)),
         const NativeMenuItem.separator(),
         NativeMenuItem(
-          label: localizations.mlMenuExplore(count),
+          label: l10n.mlMenuExplore(count),
           onSelected: () => shell.revealPaths(paths),
         ),
       ],
@@ -279,6 +292,7 @@ abstract final class LibraryMenu {
     AppLocalizations localizations,
     List<String> paths,
   ) {
+    final l10n = _featureStrings(localizations);
     final wanted = [
       for (final path in paths)
         if (!sources.isDownloaded(path)) path,
@@ -286,7 +300,7 @@ abstract final class LibraryMenu {
     final size = sources.downloadSizeOf(wanted);
     return NativeMenuItem(
       label: size.unknown == 0 && size.bytes > 0
-          ? localizations.mlMenuDownloadSized(
+          ? l10n.mlMenuDownloadSized(
               wanted.length,
               formatBytes(size.bytes),
             )
@@ -301,6 +315,7 @@ abstract final class LibraryMenu {
     int id,
   ) {
     final localizations = shell.localizations;
+    final l10n = _featureStrings(localizations);
     return [
       NativeMenuItem(
         label: localizations.mlMenuPlay(2),
@@ -320,7 +335,7 @@ abstract final class LibraryMenu {
         onSelected: () => unawaited(shell.duplicateSavedPlaylist(id)),
       ),
       NativeMenuItem(
-        label: localizations.mlMenuExportPlaylist,
+        label: l10n.mlMenuExportPlaylist,
         onSelected: () => unawaited(shell.exportSavedPlaylist(id)),
       ),
       const NativeMenuItem.separator(),
@@ -372,33 +387,34 @@ abstract final class LibraryMenu {
     required VoidCallback onAddMedia,
     required VoidCallback onAddPlaylist,
     required VoidCallback onToggleLibrary,
-  }) => [
-    NativeMenuItem(
-      label: localizations.mlNewPlaylist,
-      shortcut: "Shift+Ins",
-      onSelected: onNew,
-    ),
-    NativeMenuItem(
-      label: localizations.mlImportPlaylist,
-      onSelected: onImport,
-    ),
-    NativeMenuItem(
-      label: localizations.mlExportPlaylist,
-      onSelected: onExport,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(label: localizations.mlAddMedia, onSelected: onAddMedia),
-    NativeMenuItem(
-      label: localizations.mlAddPlaylist,
-      onSelected: onAddPlaylist,
-    ),
-    const NativeMenuItem.separator(),
-    NativeMenuItem(
-      label: libraryOpen
-          ? localizations.mlCloseLibrary
-          : localizations.mlOpenLibrary,
-      shortcut: "Alt+L",
-      onSelected: onToggleLibrary,
-    ),
-  ];
+  }) {
+    final l10n = _featureStrings(localizations);
+    return [
+      NativeMenuItem(
+        label: l10n.mlNewPlaylist,
+        shortcut: "Shift+Ins",
+        onSelected: onNew,
+      ),
+      NativeMenuItem(
+        label: l10n.mlImportPlaylist,
+        onSelected: onImport,
+      ),
+      NativeMenuItem(
+        label: l10n.mlExportPlaylist,
+        onSelected: onExport,
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(label: l10n.mlAddMedia, onSelected: onAddMedia),
+      NativeMenuItem(
+        label: l10n.mlAddPlaylist,
+        onSelected: onAddPlaylist,
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: libraryOpen ? l10n.mlCloseLibrary : l10n.mlOpenLibrary,
+        shortcut: "Alt+L",
+        onSelected: onToggleLibrary,
+      ),
+    ];
+  }
 }

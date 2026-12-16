@@ -8,6 +8,7 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 
 import "library_view_columns.dart";
@@ -87,13 +88,19 @@ class PanelSort {
 
 /// The leading articles sorting skips: those of the language (see
 /// `mediaLibrarySortArticles`) when [ignore] is on, else none.
-List<String> sortArticlesOf(AppLocalizations l, {required bool ignore}) =>
-    ignore
-    ? [
-        for (final a in l.mediaLibrarySortArticles.split(","))
-          if (a.trim().isNotEmpty) a.trim().toLowerCase(),
-      ]
-    : const [];
+List<String> sortArticlesOf(AppLocalizations l, {required bool ignore}) {
+  // The key lives in the feature's own strings; the callers pass the app's
+  // receiver, so the feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
+  return ignore
+      ? [
+          for (final a in l10n.mediaLibrarySortArticles.split(","))
+            if (a.trim().isNotEmpty) a.trim().toLowerCase(),
+        ]
+      : const [];
+}
 
 /// How names are listed: with a leading article moved to the end when
 /// [atEnd] (and [articles] is not empty), else as they are.
@@ -603,35 +610,46 @@ class LayoutButtons extends StatelessWidget {
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
 
-  /// What a layout is called.
+  /// What a layout is called. The names that moved to the feature's own
+  /// strings are looked up from the app's localizations, as the labels are
+  /// built without a context.
   String labelOf(MusicLayout own) => switch (own) {
-    MusicLayout.drill => localizations.mlLayoutDrill,
+    MusicLayout.drill => _featureStrings.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
-      LayoutKind.movies => localizations.mlLayoutMovies,
-      LayoutKind.shows || LayoutKind.podcasts => localizations.mlLayoutEpisodes,
-      LayoutKind.books => localizations.mlLayoutParts,
+      LayoutKind.movies => _featureStrings.mlLayoutMovies,
+      LayoutKind.shows ||
+      LayoutKind.podcasts => _featureStrings.mlLayoutEpisodes,
+      LayoutKind.books => _featureStrings.mlLayoutParts,
       _ => localizations.mlLayoutTracks,
     },
     MusicLayout.browser => switch (kind) {
-      LayoutKind.books => localizations.mlLayoutBooksList,
-      LayoutKind.podcasts => localizations.mlLayoutPodcastsList,
-      LayoutKind.shows => localizations.mlLayoutShowsList,
+      LayoutKind.books => _featureStrings.mlLayoutBooksList,
+      LayoutKind.podcasts => _featureStrings.mlLayoutPodcastsList,
+      LayoutKind.shows => _featureStrings.mlLayoutShowsList,
       _ => localizations.mlLayoutBrowser,
     },
     MusicLayout.split => switch (kind) {
-      LayoutKind.books => localizations.mlLayoutBooksSplit,
-      LayoutKind.shows => localizations.mlLayoutShowsSplit,
-      LayoutKind.movies => localizations.mlLayoutMovieCategories,
+      LayoutKind.books => _featureStrings.mlLayoutBooksSplit,
+      LayoutKind.shows => _featureStrings.mlLayoutShowsSplit,
+      LayoutKind.movies => _featureStrings.mlLayoutMovieCategories,
       _ => localizations.mlLayoutSplit,
     },
     MusicLayout.covers => switch (kind) {
-      LayoutKind.books => localizations.mlLayoutBookCovers,
-      LayoutKind.podcasts => localizations.mlLayoutPodcastCovers,
-      LayoutKind.movies => localizations.mlLayoutMovieCovers,
-      LayoutKind.shows => localizations.mlLayoutShowCovers,
-      LayoutKind.music => localizations.mlLayoutCovers,
+      LayoutKind.books => _featureStrings.mlLayoutBookCovers,
+      LayoutKind.podcasts => _featureStrings.mlLayoutPodcastCovers,
+      LayoutKind.movies => _featureStrings.mlLayoutMovieCovers,
+      LayoutKind.shows => _featureStrings.mlLayoutShowCovers,
+      LayoutKind.music => _featureStrings.mlLayoutCovers,
     },
   };
+
+  /// The Media Library's own strings, looked up from the app's
+  /// localizations: the labels are built without a context, so the feature's
+  /// receiver is found by name.
+  LibraryBrowserLocalizations get _featureStrings =>
+      lookupLibraryBrowserLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -654,7 +672,7 @@ class LayoutButtons extends StatelessWidget {
             CoverSplitButton(
               colors: colors,
               label: labelOf(own),
-              sizeLabel: localizations.mlCoverSize,
+              sizeLabel: _featureStrings.mlCoverSize,
               on: layout == own,
               size: coverSize ?? CoverGrid.defaultTileWidth,
               onSelect: () => onLayout(own),

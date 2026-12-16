@@ -1,3 +1,4 @@
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/features/preferences/preferences_navigation.dart";
 import "package:amped/src/features/preferences/screens/preferences_layout.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
@@ -120,7 +121,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: sharedLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: RemoteSourcesView(sources: sources)),
     ),
@@ -165,7 +166,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           home: Scaffold(
             body: PreferencesLayout(
               sidebar: PreferencesSidebar(
@@ -226,7 +227,7 @@ void main() {
     await addServer();
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: RemoteSourcesView(
@@ -258,7 +259,7 @@ void main() {
       await addServer();
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: sharedLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: RemoteSourcesView(
@@ -411,7 +412,7 @@ void main() {
 
     Future<void> openForm(WidgetTester tester) => tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: RemoteSourcesView(

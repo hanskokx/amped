@@ -303,13 +303,14 @@ void main() {
   });
 
   group("the Cast button and menu", () {
-    final l = lookupAppLocalizations(const Locale("en"));
+    final l = lookupVideoCastLocalizations(const Locale("en"));
+    final app = lookupAppLocalizations(const Locale("en"));
 
     testWidgets("opens the device list, casts, and stops", (tester) async {
       final picked = <String>[];
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: VideoCastLocalizations.localizationsDelegates,
           home: Scaffold(
             body: Center(
               child: CastButton(
@@ -365,7 +366,7 @@ void main() {
         bool searching = false,
         CastFailure? failure,
       }) => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: VideoCastLocalizations.localizationsDelegates,
         home: Scaffold(
           body: CastDeviceList(
             targets: targets,
@@ -391,7 +392,7 @@ void main() {
       cast.discover();
       await pumpEventQueue();
       final idle = CastMenu.item(
-        localizations: l,
+        localizations: app,
         device: cast,
         canStart: true,
         onCast: (_) async {},
@@ -399,7 +400,7 @@ void main() {
       expect(idle.children.map((c) => c.label), contains("Kitchen"));
       await start();
       final casting = CastMenu.item(
-        localizations: l,
+        localizations: app,
         device: cast,
         canStart: false,
         onCast: (_) async {},

@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_plex/amped_plex.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -23,6 +24,7 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupRemoteSourcesLocalizations(const Locale("en"));
 
   setUp(newManager);
 
@@ -31,7 +33,7 @@ void main() {
     expect(
       tester
           .widget<FilledButton>(
-            find.widgetWithText(FilledButton, l.librarySourceConnect),
+            find.widgetWithText(FilledButton, l10n.librarySourceConnect),
           )
           .onPressed,
       isNull,
@@ -39,11 +41,11 @@ void main() {
     await type(tester, 0, "music.example.com");
     await type(tester, 1, "ann");
     await type(tester, 2, "secret");
-    await tester.tap(find.byTooltip(l.sourcePasswordShow));
+    await tester.tap(find.byTooltip(l10n.sourcePasswordShow));
     await tester.pump();
-    expect(find.byTooltip(l.sourcePasswordHide), findsOneWidget);
+    expect(find.byTooltip(l10n.sourcePasswordHide), findsOneWidget);
     await type(tester, 3, "Mine");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(done, 1);
     final source = manager.remotes.single;
     expect(source.type, RemoteSourceType.navidrome);
@@ -60,7 +62,7 @@ void main() {
     await type(tester, 0, "jelly.local");
     await type(tester, 1, "ann");
     await type(tester, 2, "nope");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(done, 0);
     expect(manager.remotes, isEmpty);
     expect(find.textContaining("Wrong password"), findsOneWidget);
@@ -70,7 +72,7 @@ void main() {
     await showForm(tester, RemoteSourceType.navidrome);
     await tester.tap(find.text(l.cancel));
     expect(done, 1);
-    await tester.tap(find.byTooltip(l.libraryBack));
+    await tester.tap(find.byTooltip(l10n.libraryBack));
     expect(done, 2);
     await tester.tap(find.byType(TextField).first);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -84,20 +86,20 @@ void main() {
     await type(tester, 0, "jelly.local");
     await type(tester, 1, "ann");
     await type(tester, 2, "pw");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(manager.remotes.single.type, RemoteSourceType.jellyfin);
 
     await showForm(tester, RemoteSourceType.audiobookshelf);
-    expect(find.text(l.sourceCompletedHint), findsOneWidget);
+    expect(find.text(l10n.sourceCompletedHint), findsOneWidget);
     await type(tester, 0, "abs.local");
     await type(tester, 1, "api-token");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(manager.remotes.last.type, RemoteSourceType.audiobookshelf);
 
     await showForm(tester, RemoteSourceType.plex);
     await type(tester, 0, "plex.local:32400");
     await type(tester, 1, "tok");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(manager.remotes.last.type, RemoteSourceType.plex);
     expect(manager.remotes, hasLength(3));
   });
@@ -106,11 +108,11 @@ void main() {
     tester,
   ) async {
     await showForm(tester, RemoteSourceType.plex);
-    expect(find.text(l.libraryPlexOrToken), findsOneWidget);
-    await tester.tap(find.text(l.librarySourcePlexSignIn));
+    expect(find.text(l10n.libraryPlexOrToken), findsOneWidget);
+    await tester.tap(find.text(l10n.librarySourcePlexSignIn));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(l.libraryPlexSignedIn), findsOneWidget);
+    expect(find.text(l10n.libraryPlexSignedIn), findsOneWidget);
     expect(
       tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
       "http://plex:32400",
@@ -122,11 +124,11 @@ void main() {
     await tester.tap(find.text("Kid").last);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, l.librarySourcePlexPin),
+      find.widgetWithText(TextField, l10n.librarySourcePlexPin),
       "1234",
     );
     await tester.pump();
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(plexSignIn.switchedPin, "1234");
     expect(done, 1);
     final source = manager.remotes.single;
@@ -137,27 +139,27 @@ void main() {
 
     // Another user without a PIN: choosing one clears the PIN field.
     await showForm(tester, RemoteSourceType.plex);
-    await tester.tap(find.text(l.librarySourcePlexSignIn));
+    await tester.tap(find.text(l10n.librarySourcePlexSignIn));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.byType(DropdownButtonFormField<PlexUser>));
     await tester.pumpAndSettle();
     await tester.tap(find.text("Owner").last);
     await tester.pumpAndSettle();
-    expect(find.text(l.librarySourcePlexPin), findsNothing);
+    expect(find.text(l10n.librarySourcePlexPin), findsNothing);
   });
 
   testWidgets("a SoundCloud profile with its key, or signed in by browser", (
     tester,
   ) async {
     await showForm(tester, RemoteSourceType.soundcloud);
-    await tester.tap(find.text(l.librarySoundCloudProOnly));
+    await tester.tap(find.text(l10n.librarySoundCloudProOnly));
     await tester.pumpAndSettle();
-    expect(find.text(l.librarySoundCloudInstructions), findsOneWidget);
+    expect(find.text(l10n.librarySoundCloudInstructions), findsOneWidget);
     await type(tester, 0, "soundcloud.com/artist");
     await type(tester, 1, "client-id");
     await type(tester, 2, "client-secret");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(done, 1);
     expect(manager.remotes.single.type, RemoteSourceType.soundcloud);
 
@@ -166,24 +168,24 @@ void main() {
     await tester.pump();
     expect(
       find.text(
-        l.librarySoundCloudRedirectHint(SoundCloudClient.redirectUriText()),
+        l10n.librarySoundCloudRedirectHint(SoundCloudClient.redirectUriText()),
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip(l.sourceCopy));
+    await tester.tap(find.byTooltip(l10n.sourceCopy));
     await tester.pump();
-    expect(find.text(l.sourceCopied), findsOneWidget);
+    expect(find.text(l10n.sourceCopied), findsOneWidget);
     tester
         .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
         .clearSnackBars();
     await tester.pumpAndSettle();
     await type(tester, 0, "client-id");
     await type(tester, 1, "client-secret");
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     // The browser sign-in of this fake fails, and says so.
     expect(done, 0);
     pkceFails = false;
-    await press(tester, l.librarySourceConnect);
+    await press(tester, l10n.librarySourceConnect);
     expect(done, 1);
     expect(manager.remotes.last.server, "https://soundcloud.com/you");
   });
@@ -191,9 +193,9 @@ void main() {
   group("a podcast", () {
     testWidgets("is subscribed to by its feed", (tester) async {
       await showForm(tester, RemoteSourceType.podcast);
-      expect(find.text(l.libraryPodcastOrFeed), findsOneWidget);
+      expect(find.text(l10n.libraryPodcastOrFeed), findsOneWidget);
       await type(tester, 1, "https://example.com/feed.xml");
-      await press(tester, l.librarySourceSubscribe);
+      await press(tester, l10n.librarySourceSubscribe);
       // The feed cannot be read in a test, which the form says.
       expect(manager.remotes, isEmpty);
     });
@@ -228,7 +230,7 @@ void main() {
 
       await showForm(tester, RemoteSourceType.podcast);
       await tester.enterText(find.byType(TextField).first, "show");
-      await tester.tap(find.byTooltip(l.librarySourcePodcastSearch));
+      await tester.tap(find.byTooltip(l10n.librarySourcePodcastSearch));
       await settle(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -262,7 +264,7 @@ void main() {
       await settle(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text(l.libraryPodcastNoResults), findsOneWidget);
+      expect(find.text(l10n.libraryPodcastNoResults), findsOneWidget);
     });
 
     testWidgets("a search that fails says why", (tester) async {
@@ -278,7 +280,7 @@ void main() {
       HttpOverrides.global = null;
       await showForm(tester, RemoteSourceType.podcast);
       await tester.enterText(find.byType(TextField).first, "show");
-      await tester.tap(find.byTooltip(l.librarySourcePodcastSearch));
+      await tester.tap(find.byTooltip(l10n.librarySourcePodcastSearch));
       await settle(tester);
       await tester.pump();
       expect(find.byType(Text), findsWidgets);
@@ -317,19 +319,19 @@ void main() {
     ) async {
       final config = await added(RemoteSourceType.navidrome);
       await showForm(tester, RemoteSourceType.navidrome, editing: config);
-      expect(find.text(l.libraryEditSourceTitle("Home")), findsOneWidget);
-      await tester.tap(find.text(l.sourceRefreshSettingsTitle));
+      expect(find.text(l10n.libraryEditSourceTitle("Home")), findsOneWidget);
+      await tester.tap(find.text(l10n.sourceRefreshSettingsTitle));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(l.sourceRefreshAtStartup));
+      await tester.tap(find.text(l10n.sourceRefreshAtStartup));
       await tester.pump();
-      await tester.tap(find.text(l.sourceRefreshWhileRunning));
+      await tester.tap(find.text(l10n.sourceRefreshWhileRunning));
       await tester.pump();
       await tester.tap(find.byType(DropdownButton<Duration>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownMenuItem<Duration>).last);
       await tester.pumpAndSettle();
       await type(tester, 3, "Renamed");
-      await press(tester, l.librarySourceSave);
+      await press(tester, l10n.librarySourceSave);
       expect(done, 1);
       expect(manager.remotes.single.name, "Renamed");
       expect((await credentials.read("source:${config.id}"))!.password, "pw");
@@ -342,7 +344,7 @@ void main() {
       await showForm(tester, RemoteSourceType.navidrome, editing: config);
       await type(tester, 3, "");
       await type(tester, 2, "newpass");
-      await press(tester, l.librarySourceSave);
+      await press(tester, l10n.librarySourceSave);
       expect(manager.remotes.single.name, "Home");
       expect(
         (await credentials.read("source:${config.id}"))!.password,
@@ -380,11 +382,11 @@ void main() {
       await showForm(tester, RemoteSourceType.soundcloud, editing: config);
       await tester.tap(find.byType(SwitchListTile).first);
       await tester.pump();
-      await press(tester, l.librarySourceSave);
+      await press(tester, l10n.librarySourceSave);
       // The fake browser sign-in fails, so the form stays open.
       expect(done, 0);
       pkceFails = false;
-      await press(tester, l.librarySourceSave);
+      await press(tester, l10n.librarySourceSave);
       expect(done, 1);
     });
 
@@ -392,7 +394,7 @@ void main() {
       final config = await added(RemoteSourceType.plex);
       await showForm(tester, RemoteSourceType.plex, editing: config);
       await type(tester, 1, "newtoken");
-      await press(tester, l.librarySourceSave);
+      await press(tester, l10n.librarySourceSave);
       expect(done, 1);
     });
   });

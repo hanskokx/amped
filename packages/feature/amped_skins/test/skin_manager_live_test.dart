@@ -104,7 +104,7 @@ void main() {
   test("a modern skin named like a built-in one gets another name", () async {
     // The shipped one is installed again as a copy under a free name.
     final bytes = File(
-      "../amped_wasabi/assets/skins/Amped-Modern.wal",
+      "../../core/amped_wasabi/assets/skins/Amped-Modern.wal",
     ).readAsBytesSync();
     final copy = await host.skins.importArchive(
       bytes,

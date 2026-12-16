@@ -53,6 +53,12 @@ contract holds what that feature uses and no more.
 The app-side or platform-side provider that implements a contract. The
 feature names what it uses; the shell or a platform host does the rest.
 
+**Feature strings**:
+The words only one feature shows. They live in that feature's ARB
+(`lib/l10n/`) and are generated with the package. What the app or a core
+package shows too stays in `amped_l10n`; what two features share is written
+into both.
+
 ### Errors
 
 **Result**:

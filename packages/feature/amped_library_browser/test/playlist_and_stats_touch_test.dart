@@ -8,6 +8,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   late List<List<String>> played;
   late List<List<String>> enqueued;
   late List<({int id, List<int> indices})> removed;
@@ -39,7 +40,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -175,7 +179,7 @@ void main() {
     );
     expect(find.text("One"), findsOneWidget);
     expect(find.text("Ann"), findsOneWidget);
-    expect(find.text(l.mlStatsPlays(2)), findsOneWidget);
+    expect(find.text(l10n.mlStatsPlays(2)), findsOneWidget);
     expect(find.text(l.mlTrackCount(2)), findsOneWidget);
     await tester.tap(find.text("Two"));
     await tester.pump(const Duration(seconds: 1));
@@ -192,6 +196,6 @@ void main() {
       stats: stats,
       section: () => find.byKey(const ValueKey("section:$statisticsSectionId")),
     );
-    expect(find.text(l.mlStatsNothingPlayed), findsOneWidget);
+    expect(find.text(l10n.mlStatsNothingPlayed), findsOneWidget);
   });
 }

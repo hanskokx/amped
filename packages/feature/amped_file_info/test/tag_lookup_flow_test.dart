@@ -70,7 +70,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          FileInfoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: FileInfoFlow(
@@ -281,7 +284,10 @@ void main() {
   testWidgets("the lookup box has a size of its own", (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          FileInfoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: UnconstrainedBox(
           child: TagLookupDialog(

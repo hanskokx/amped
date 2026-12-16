@@ -8,14 +8,22 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_storage/amped_storage.dart";
-
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
+/// The library's own strings beside the plain widgets strings, and nothing
+/// else: the device's date formats would otherwise take over the date
+/// columns, which the tests assert in the device-less `2023-01-01` form.
+const _delegates = <LocalizationsDelegate<dynamic>>[
+  LibraryBrowserLocalizations.delegate,
+  DefaultWidgetsLocalizations.delegate,
+];
+
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   final tracks = [
     TrackTags(
@@ -75,38 +83,42 @@ void main() {
     final library = MediaLibrary();
     await library.fill((add, _) async => add(tracks));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(560, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 560,
-              height: 300,
-              child: LibraryView(
-                settings: const LibraryViewSettings(treeWidth: 80),
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Show",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(560, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 560,
+                height: 300,
+                child: LibraryView(
+                  settings: const LibraryViewSettings(treeWidth: 80),
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Show",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -140,7 +152,7 @@ void main() {
     await tester.tap(find.textContaining(l.mlColumnPublished));
     await tester.pump();
     expect(shown(), ["Bravo", "Charlie", "Alpha"]);
-    await tester.tap(find.textContaining(l.mlColumnEpisode));
+    await tester.tap(find.textContaining(l10n.mlColumnEpisode));
     await tester.pump();
     expect(shown(), ["Alpha", "Bravo", "Charlie"]);
     await tester.tap(find.textContaining(l.mlColumnLength));
@@ -158,38 +170,42 @@ void main() {
     final library = MediaLibrary();
     final filling = library.fill((add, _) => done.future);
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(500, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 500,
-              height: 300,
-              child: LibraryView(
-                settings: const LibraryViewSettings(treeWidth: 80),
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Show",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(500, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 500,
+                height: 300,
+                child: LibraryView(
+                  settings: const LibraryViewSettings(treeWidth: 80),
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Show",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -215,38 +231,42 @@ void main() {
     final library = MediaLibrary();
     await library.fill((add, _) async => add(tracks));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(500, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 500,
-              height: 300,
-              child: LibraryView(
-                settings: const LibraryViewSettings(treeWidth: 80),
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Show",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(500, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 500,
+                height: 300,
+                child: LibraryView(
+                  settings: const LibraryViewSettings(treeWidth: 80),
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Show",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -258,13 +278,13 @@ void main() {
     expect(find.text("Bravo"), findsOneWidget);
     // The box beside the label says whether it is on.
     expect(find.byKey(const ValueKey("hide-checkbox:false")), findsOneWidget);
-    await tester.tap(find.text(l.mlHideListened));
+    await tester.tap(find.text(l10n.mlHideListened));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const ValueKey("hide-checkbox:true")), findsOneWidget);
     // Bravo was heard to the end; the others were not.
     expect(find.text("Bravo"), findsNothing);
     expect(find.text("Alpha"), findsOneWidget);
-    await tester.tap(find.text(l.mlHideListened));
+    await tester.tap(find.text(l10n.mlHideListened));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text("Bravo"), findsOneWidget);
   });
@@ -285,38 +305,42 @@ void main() {
       ]),
     );
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(800, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 800,
-              height: 300,
-              child: LibraryView(
-                settings: const LibraryViewSettings(treeWidth: 80),
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Server",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(800, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 800,
+                height: 300,
+                child: LibraryView(
+                  settings: const LibraryViewSettings(treeWidth: 80),
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Server",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -326,18 +350,18 @@ void main() {
     await tester.tap(find.text("Server"));
     await tester.pump(const Duration(seconds: 1));
     // All podcasts: the column is there.
-    expect(find.text(l.mlColumnPodcast), findsOneWidget);
+    expect(find.text(l10n.mlColumnPodcast), findsOneWidget);
     expect(find.text("Other"), findsNWidgets(2)); // in the list and a row
-    await tester.tap(find.text(l.mlColumnPodcast));
+    await tester.tap(find.text(l10n.mlColumnPodcast));
     await tester.pump();
     expect(
-      find.byKey(ValueKey("sorted:${l.mlColumnPodcast}:up")),
+      find.byKey(ValueKey("sorted:${l10n.mlColumnPodcast}:up")),
       findsOneWidget,
     );
     // One podcast picked: its name is no news.
     await tester.tap(find.text("Other").first);
     await tester.pump();
-    expect(find.text(l.mlColumnPodcast), findsNothing);
+    expect(find.text(l10n.mlColumnPodcast), findsNothing);
   });
 
   testWidgets("a window too narrow for the columns scrolls sideways", (
@@ -346,38 +370,42 @@ void main() {
     final library = MediaLibrary();
     await library.fill((add, _) async => add(tracks));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(360, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 360,
-              height: 300,
-              child: LibraryView(
-                settings: const LibraryViewSettings(treeWidth: 80),
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Show",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(360, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 360,
+                height: 300,
+                child: LibraryView(
+                  settings: const LibraryViewSettings(treeWidth: 80),
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Show",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -423,40 +451,44 @@ void main() {
       ImageProvider Function(String url)? cover,
     }) async {
       await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(800, 300)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 800,
-                height: 300,
-                child: LibraryView(
-                  library: MediaLibrary(),
-                  settings: settings,
-                  onSettingsChanged: onChanged,
-                  coverProvider: cover ?? (url) => MemoryImage(Uint8List(0)),
-                  sections: [
-                    LibrarySourceSection(
-                      id: "podcasts",
-                      kind: LibrarySourceKind.podcasts,
-                      sources: [
-                        LibrarySource(
-                          id: "p",
-                          label: "Server",
-                          library: library,
-                          podcast: true,
-                        ),
-                      ],
-                    ),
-                  ],
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: (_) {},
-                  onEnqueue: (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: (_) {},
+        Localizations(
+          locale: const Locale("en"),
+          delegates: _delegates,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(800, 300)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 800,
+                  height: 300,
+                  child: LibraryView(
+                    library: MediaLibrary(),
+                    settings: settings,
+                    onSettingsChanged: onChanged,
+                    coverProvider: cover ?? (url) => MemoryImage(Uint8List(0)),
+                    sections: [
+                      LibrarySourceSection(
+                        id: "podcasts",
+                        kind: LibrarySourceKind.podcasts,
+                        sources: [
+                          LibrarySource(
+                            id: "p",
+                            label: "Server",
+                            library: library,
+                            podcast: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: (_) {},
+                    onEnqueue: (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: (_) {},
+                  ),
                 ),
               ),
             ),
@@ -748,7 +780,7 @@ void main() {
         ),
       );
       expect(
-        tester.getSize(find.textContaining(l.mlColumnEpisode)).width,
+        tester.getSize(find.textContaining(l10n.mlColumnEpisode)).width,
         150 - 6,
       );
     });
@@ -797,7 +829,7 @@ void main() {
         ),
       );
       expect(
-        find.byKey(ValueKey("sorted:${l.mlColumnEpisode}:up")),
+        find.byKey(ValueKey("sorted:${l10n.mlColumnEpisode}:up")),
         findsOneWidget,
       );
       expect(
@@ -859,39 +891,43 @@ void main() {
         ]),
       );
       await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(800, 300)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 800,
-                height: 300,
-                child: LibraryView(
-                  library: MediaLibrary(),
-                  settings: const LibraryViewSettings(sourceId: "p"),
-                  sections: [
-                    LibrarySourceSection(
-                      id: "podcasts",
-                      kind: LibrarySourceKind.podcasts,
-                      sources: [
-                        LibrarySource(
-                          id: "p",
-                          label: "Server",
-                          library: library,
-                          podcast: true,
-                          completion: completion,
-                        ),
-                      ],
-                    ),
-                  ],
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: (_) {},
-                  onEnqueue: (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: (_) {},
+        Localizations(
+          locale: const Locale("en"),
+          delegates: _delegates,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(800, 300)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 800,
+                  height: 300,
+                  child: LibraryView(
+                    library: MediaLibrary(),
+                    settings: const LibraryViewSettings(sourceId: "p"),
+                    sections: [
+                      LibrarySourceSection(
+                        id: "podcasts",
+                        kind: LibrarySourceKind.podcasts,
+                        sources: [
+                          LibrarySource(
+                            id: "p",
+                            label: "Server",
+                            library: library,
+                            podcast: true,
+                            completion: completion,
+                          ),
+                        ],
+                      ),
+                    ],
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: (_) {},
+                    onEnqueue: (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: (_) {},
+                  ),
                 ),
               ),
             ),
@@ -978,38 +1014,42 @@ void main() {
       ]),
     );
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(800, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 800,
-              height: 300,
-              child: LibraryView(
-                library: MediaLibrary(),
-                settings: const LibraryViewSettings(sourceId: "p"),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Server",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(800, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 800,
+                height: 300,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  settings: const LibraryViewSettings(sourceId: "p"),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Server",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -1048,38 +1088,42 @@ void main() {
       ]),
     );
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(800, 300)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 800,
-              height: 300,
-              child: LibraryView(
-                library: MediaLibrary(),
-                settings: const LibraryViewSettings(sourceId: "p"),
-                sections: [
-                  LibrarySourceSection(
-                    id: "podcasts",
-                    kind: LibrarySourceKind.podcasts,
-                    sources: [
-                      LibrarySource(
-                        id: "p",
-                        label: "Server",
-                        library: library,
-                        podcast: true,
-                      ),
-                    ],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: (_) {},
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: (_) {},
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(800, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 800,
+                height: 300,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  settings: const LibraryViewSettings(sourceId: "p"),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Server",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
               ),
             ),
           ),
@@ -1089,7 +1133,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     FontWeight? weight(String text) =>
         tester.widget<Text>(find.text(text).first).style?.fontWeight;
-    expect(weight(l.mlAllPodcasts), FontWeight.bold);
+    expect(weight(l10n.mlAllPodcasts), FontWeight.bold);
     expect(weight("Other"), isNull);
   });
 }

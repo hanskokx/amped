@@ -53,7 +53,7 @@ extension on LibraryViewState {
     required bool movies,
     required bool shows,
   }) {
-    final l = widget.localizations;
+    final l10n = _featureStrings;
     if (movies) {
       return [
         for (final track in all)
@@ -102,7 +102,7 @@ extension on LibraryViewState {
           if (shows) {
             picked = _picks.artists.contains(first.artist);
             tap = () => _picks.pickArtist(title, titles);
-            subtitle = l.mlSeasonCount(
+            subtitle = l10n.mlSeasonCount(
               {
                 for (final t in group) t.album,
               }.length,
@@ -164,7 +164,7 @@ extension on LibraryViewState {
   /// The tiles of the shows, or of the artists, of [all]: the picture of a
   /// show or an artist, which the first of their tracks knows.
   List<CoverItem> _artistTiles(List<TrackTags> all, {required bool shows}) {
-    final l = widget.localizations;
+    final l10n = _featureStrings;
     final groups = <String, List<TrackTags>>{};
     for (final track in all) {
       for (final name in MediaLibrary.artistNames(
@@ -203,7 +203,9 @@ extension on LibraryViewState {
           return CoverItem(
             key: "artist:$name",
             title: _nameDisplay(name),
-            subtitle: shows ? l.mlSeasonCount(count) : l.mlAlbumCount(count),
+            subtitle: shows
+                ? l10n.mlSeasonCount(count)
+                : l10n.mlAlbumCount(count),
             badge: watched ? "✓" : null,
             coverPath: first.path,
             imageUrl: shows ? first.showImageUrl : first.artistImageUrl,
@@ -222,7 +224,7 @@ extension on LibraryViewState {
   /// The tiles of the seasons, or of the albums, of [all] that belong to
   /// the shows or artists picked.
   List<CoverItem> _albumTiles(List<TrackTags> all, {required bool shows}) {
-    final l = widget.localizations;
+    final l10n = _featureStrings;
     final here = [
       for (final t in all)
         if (_picks.artists.isEmpty ||
@@ -259,7 +261,7 @@ extension on LibraryViewState {
             key: "album:${entry.key}",
             title: title.isEmpty ? title : _nameDisplay(title),
             subtitle: shows
-                ? "${l.mlColumnEpisodes}: ${group.length}"
+                ? "${l10n.mlColumnEpisodes}: ${group.length}"
                 : _nameDisplay(first.artist ?? ""),
             badge: watched ? "✓" : null,
             coverPath: first.path,

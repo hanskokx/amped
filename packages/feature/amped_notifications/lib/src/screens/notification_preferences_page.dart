@@ -8,6 +8,7 @@ import "../bloc/notifications_bloc.dart";
 import "../enums/episode_click_action.dart";
 import "../enums/notification_position.dart";
 import "../enums/skin_notifier_mode.dart";
+import "../generated/notifications_localizations.dart";
 
 /// The Notifications page of the Preferences dialog.
 const PreferencesPage notificationsPreferences = PreferencesPage(
@@ -45,6 +46,7 @@ class NotificationPreferencesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = NotificationsLocalizations.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: sources,
@@ -61,7 +63,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                   PreferencesPageHeader(
                     icon: Icons.notifications_outlined,
                     text: localizations.notifications,
-                    hint: localizations.notificationsPreferencesHint,
+                    hint: l10n.notificationsPreferencesHint,
                   ),
                   const SizedBox(height: 12),
                   PreferencesGroupView(
@@ -69,11 +71,11 @@ class NotificationPreferencesPage extends StatelessWidget {
                       id: "playback",
                       title: localizations.playbackNotifications,
                       icon: Icons.notifications_none,
-                      hint: localizations.notificationsEnabledHint,
+                      hint: l10n.notificationsEnabledHint,
                       items: [
                         PreferenceToggle(
                           id: "enabled",
-                          label: localizations.notificationsShow,
+                          label: l10n.notificationsShow,
                           icon: Icons.notifications_none,
                           value: notifications.enabled,
                           onChanged: (value) => notifications.add(
@@ -105,7 +107,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                         children: [
                           PrefsHeading(
                             icon: Icons.chat_bubble_outline,
-                            text: localizations.inAppNotifications,
+                            text: l10n.inAppNotifications,
                             section: true,
                           ),
                           const SizedBox(height: 8),
@@ -121,17 +123,16 @@ class NotificationPreferencesPage extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          localizations.notificationPosition,
+                                          l10n.notificationPosition,
                                           style: theme.textTheme.titleSmall,
                                         ),
                                         Text(
-                                          localizations
-                                              .notificationPositionDisplayed(
-                                                positionLabel(
-                                                  localizations,
-                                                  notifications.state.position,
-                                                ),
-                                              ),
+                                          l10n.notificationPositionDisplayed(
+                                            positionLabel(
+                                              l10n,
+                                              notifications.state.position,
+                                            ),
+                                          ),
                                           style: theme.textTheme.bodySmall,
                                         ),
                                       ],
@@ -180,30 +181,30 @@ class _NewEpisodeSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = NotificationsLocalizations.of(context);
     final labels = {
-      EpisodeClickAction.nothing: localizations.newEpisodeClickNothing,
-      EpisodeClickAction.enqueue: localizations.newEpisodeClickEnqueue,
-      EpisodeClickAction.play: localizations.newEpisodeClickPlay,
+      EpisodeClickAction.nothing: l10n.newEpisodeClickNothing,
+      EpisodeClickAction.enqueue: l10n.newEpisodeClickEnqueue,
+      EpisodeClickAction.play: l10n.newEpisodeClickPlay,
     };
     final enabled = notifications.state.newEpisodeNotificationsEnabled;
     return PreferencesGroupView(
       group: PreferenceGroup(
         id: "newEpisodes",
-        title: localizations.newEpisodeNotifications,
+        title: l10n.newEpisodeNotifications,
         icon: Icons.podcasts,
-        hint: localizations.newEpisodeNotificationsHint,
+        hint: l10n.newEpisodeNotificationsHint,
         items: [
           PreferenceToggle(
             id: "newEpisodes",
-            label: localizations.newEpisodeNotificationsToggle,
+            label: l10n.newEpisodeNotificationsToggle,
             value: enabled,
             onChanged: (value) =>
                 notifications.add(NotificationsNewEpisodesChanged(value)),
           ),
           PreferenceChoice<EpisodeClickAction>(
             id: "episodeClick",
-            label: localizations.newEpisodeClickAction,
+            label: l10n.newEpisodeClickAction,
             value: notifications.state.episodeClick,
             values: labels.keys.toList(),
             labelOf: (action) => labels[action]!,
@@ -222,18 +223,15 @@ class _NewEpisodeSettings extends StatelessWidget {
 
 /// The lowercase name of [position] for a sentence.
 String positionLabel(
-  AppLocalizations localizations,
+  NotificationsLocalizations l10n,
   NotificationPosition position,
 ) => switch (position) {
-  NotificationPosition.topLeft => localizations.notificationPositionTopLeft,
-  NotificationPosition.topCenter => localizations.notificationPositionTopCenter,
-  NotificationPosition.topRight => localizations.notificationPositionTopRight,
-  NotificationPosition.bottomLeft =>
-    localizations.notificationPositionBottomLeft,
-  NotificationPosition.bottomCenter =>
-    localizations.notificationPositionBottomCenter,
-  NotificationPosition.bottomRight =>
-    localizations.notificationPositionBottomRight,
+  NotificationPosition.topLeft => l10n.notificationPositionTopLeft,
+  NotificationPosition.topCenter => l10n.notificationPositionTopCenter,
+  NotificationPosition.topRight => l10n.notificationPositionTopRight,
+  NotificationPosition.bottomLeft => l10n.notificationPositionBottomLeft,
+  NotificationPosition.bottomCenter => l10n.notificationPositionBottomCenter,
+  NotificationPosition.bottomRight => l10n.notificationPositionBottomRight,
 };
 
 /// A miniature screen with a pill at each of the six positions; the chosen
@@ -250,7 +248,7 @@ class NotificationPositionPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = NotificationsLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: 220,
@@ -272,7 +270,7 @@ class NotificationPositionPicker extends StatelessWidget {
                   (position) => position.isTop == top,
                 ))
                   Tooltip(
-                    message: positionLabel(localizations, position),
+                    message: positionLabel(l10n, position),
                     child: GestureDetector(
                       key: ValueKey(position),
                       behavior: HitTestBehavior.opaque,
@@ -326,19 +324,19 @@ class SkinNotifierOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = NotificationsLocalizations.of(context);
     final mode = notifications.skinNotifierMode;
     final labels = {
-      SkinNotifierMode.always: localizations.notificationShowAlways,
-      SkinNotifierMode.windowshade: localizations.notificationShowWindowshade,
-      SkinNotifierMode.minimized: localizations.notificationShowMinimized,
+      SkinNotifierMode.always: l10n.notificationShowAlways,
+      SkinNotifierMode.windowshade: l10n.notificationShowWindowshade,
+      SkinNotifierMode.minimized: l10n.notificationShowMinimized,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PrefsHeading(
           icon: Icons.palette_outlined,
-          text: localizations.skinNotifications,
+          text: l10n.skinNotifications,
         ),
         const SizedBox(height: 8),
         RadioGroup<SkinNotifierMode>(
@@ -362,7 +360,7 @@ class SkinNotifierOptions extends StatelessWidget {
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_fullscreen) == "1",
-          title: Text(localizations.notificationDisableFullscreen),
+          title: Text(l10n.notificationDisableFullscreen),
           onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
               _fullscreen,
@@ -374,7 +372,7 @@ class SkinNotifierOptions extends StatelessWidget {
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_artwork) == "1",
-          title: Text(localizations.notificationShowArtwork),
+          title: Text(l10n.notificationShowArtwork),
           onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
               _artwork,
@@ -385,17 +383,17 @@ class SkinNotifierOptions extends StatelessWidget {
         _SkinSeconds(
           notifications: notifications,
           option: _fadeIn,
-          label: localizations.notificationFadeIn,
+          label: l10n.notificationFadeIn,
         ),
         _SkinSeconds(
           notifications: notifications,
           option: _hold,
-          label: localizations.notificationHold,
+          label: l10n.notificationHold,
         ),
         _SkinSeconds(
           notifications: notifications,
           option: _fadeOut,
-          label: localizations.notificationFadeOut,
+          label: l10n.notificationFadeOut,
         ),
       ],
     );
@@ -416,7 +414,7 @@ class _SkinSeconds extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = NotificationsLocalizations.of(context);
     final millis =
         int.tryParse(notifications.skinNotifierOption(option) ?? "") ?? 0;
     final seconds = (millis / 1000).clamp(0, 10).toDouble();
@@ -439,7 +437,7 @@ class _SkinSeconds extends StatelessWidget {
         SizedBox(
           width: 48,
           child: Text(
-            localizations.notificationSeconds(seconds.toStringAsFixed(1)),
+            l10n.notificationSeconds(seconds.toStringAsFixed(1)),
           ),
         ),
       ],

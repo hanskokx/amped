@@ -112,8 +112,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          NotificationsLocalizations.delegate,
+        ],
+        supportedLocales: NotificationsLocalizations.supportedLocales,
         home: Scaffold(
           body: NotificationPreferencesPage(
             notifications: bloc,
@@ -134,7 +137,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey(NotificationPosition.topLeft)));
     await tester.pumpAndSettle();
     expect(bloc.state.position, NotificationPosition.topLeft);
-    final l = lookupAppLocalizations(const Locale("en"));
+    final l = lookupNotificationsLocalizations(const Locale("en"));
     expect(
       find.text(
         l.notificationPositionDisplayed(
@@ -195,7 +198,7 @@ void main() {
     await tester.tap(find.byType(Checkbox).last);
     await tester.pumpAndSettle();
     expect(bloc.state.newEpisodeNotificationsEnabled, isTrue);
-    final l = lookupAppLocalizations(const Locale("en"));
+    final l = lookupNotificationsLocalizations(const Locale("en"));
     await tester.tap(find.text(l.newEpisodeClickNothing).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.newEpisodeClickPlay).last);
@@ -212,8 +215,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          NotificationsLocalizations.delegate,
+        ],
+        supportedLocales: NotificationsLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: SkinNotifierOptions(notifications: bloc),
@@ -222,7 +228,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final l = lookupAppLocalizations(const Locale("en"));
+    final l = lookupNotificationsLocalizations(const Locale("en"));
     await tester.tap(find.text(l.notificationShowMinimized));
     await tester.pumpAndSettle();
     expect(skin.options["Show only when minimized"], "1");

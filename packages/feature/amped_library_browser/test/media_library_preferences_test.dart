@@ -23,13 +23,18 @@ class _NoCredentials implements RemoteCredentialStore {
 }
 
 Widget _app(Widget page) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: const [
+    ...AppLocalizations.localizationsDelegates,
+    LibraryBrowserLocalizations.delegate,
+    RemoteSourcesLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: page),
 );
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   group("Media Library preferences", () {
     late LibraryViewSettings settings;
@@ -79,26 +84,26 @@ void main() {
       await pump(tester);
       expect(find.text(l.mediaLibraryPreferences), findsOneWidget);
       for (final heading in [
-        l.mediaLibraryPrefsVideos,
-        l.mediaLibraryPrefsMusic,
-        l.audiobooksAndPodcasts,
+        l10n.mediaLibraryPrefsVideos,
+        l10n.mediaLibraryPrefsMusic,
+        l10n.audiobooksAndPodcasts,
       ]) {
         expect(find.text(heading), findsOneWidget, reason: heading);
       }
       // The usual: videos by name, all of them, music as the library has it.
-      expect(find.text(l.mlVideoSortName), findsOneWidget);
-      expect(find.text(l.mlVideoFilterAll), findsOneWidget);
-      expect(find.text(l.mediaLibraryPrefsAsLibrary), findsOneWidget);
-      expect(find.text(l.mediaLibraryPrefsBookDefault), findsOneWidget);
+      expect(find.text(l10n.mlVideoSortName), findsOneWidget);
+      expect(find.text(l10n.mlVideoFilterAll), findsOneWidget);
+      expect(find.text(l10n.mediaLibraryPrefsAsLibrary), findsOneWidget);
+      expect(find.text(l10n.mediaLibraryPrefsBookDefault), findsOneWidget);
     });
 
     testWidgets(
       "picking how videos are sorted and shown changes the settings",
       (tester) async {
         await pump(tester);
-        await pick(tester, l.mlVideoSortAdded);
+        await pick(tester, l10n.mlVideoSortAdded);
         expect(settings.videoSort, VideoSort.added);
-        await pick(tester, l.mlVideoFilterUnwatched);
+        await pick(tester, l10n.mlVideoFilterUnwatched);
         expect(settings.videoFilter, VideoFilter.unwatched);
         expect(changes.value, 2);
       },
@@ -108,34 +113,34 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.text(l.mlHideWatched));
+      await tester.tap(find.text(l10n.mlHideWatched));
       await tester.pump();
       expect(settings.hideWatched, isTrue);
-      await reveal(tester, find.text(l.mlHideListened));
-      await tester.tap(find.text(l.mlHideListened));
+      await reveal(tester, find.text(l10n.mlHideListened));
+      await tester.tap(find.text(l10n.mlHideListened));
       await tester.pump();
       expect(settings.hideListened, isTrue);
-      await tester.tap(find.text(l.mlHideListened));
+      await tester.tap(find.text(l10n.mlHideListened));
       await tester.pump();
       expect(settings.hideListened, isFalse);
     });
 
     testWidgets("the music option parses collaborators", (tester) async {
       await pump(tester);
-      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
-      await reveal(tester, find.text(l.mediaLibraryPrefsParseCollaborators));
-      await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
+      expect(find.text(l10n.mediaLibraryPrefsSplitAmpersands), findsNothing);
+      await reveal(tester, find.text(l10n.mediaLibraryPrefsParseCollaborators));
+      await tester.tap(find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
       expect(settings.parseCollaborators, isTrue);
-      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsOneWidget);
-      await reveal(tester, find.text(l.mediaLibraryPrefsSplitAmpersands));
-      await tester.tap(find.text(l.mediaLibraryPrefsSplitAmpersands));
+      expect(find.text(l10n.mediaLibraryPrefsSplitAmpersands), findsOneWidget);
+      await reveal(tester, find.text(l10n.mediaLibraryPrefsSplitAmpersands));
+      await tester.tap(find.text(l10n.mediaLibraryPrefsSplitAmpersands));
       await tester.pump();
       expect(settings.splitAmpersands, isTrue);
-      await reveal(tester, find.text(l.mediaLibraryPrefsParseCollaborators));
-      await tester.tap(find.text(l.mediaLibraryPrefsParseCollaborators));
+      await reveal(tester, find.text(l10n.mediaLibraryPrefsParseCollaborators));
+      await tester.tap(find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
-      expect(find.text(l.mediaLibraryPrefsSplitAmpersands), findsNothing);
+      expect(find.text(l10n.mediaLibraryPrefsSplitAmpersands), findsNothing);
     });
 
     testWidgets("music is sorted by a column, or as the library has it", (
@@ -144,15 +149,15 @@ void main() {
       await pump(tester);
       await pick(tester, l.mlColumnGenre);
       expect(settings.musicSortColumn, LibraryColumn.genre);
-      await pick(tester, l.mediaLibraryPrefsAsLibrary);
+      await pick(tester, l10n.mediaLibraryPrefsAsLibrary);
       expect(settings.musicSortColumn, isNull);
       // The direction is kept apart from the column.
-      final descending = find.text(l.mediaLibraryPrefsDescending).first;
+      final descending = find.text(l10n.mediaLibraryPrefsDescending).first;
       await reveal(tester, descending);
       await tester.tap(descending);
       await tester.pump();
       expect(settings.musicSortAscending, isFalse);
-      await tester.tap(find.text(l.mediaLibraryPrefsAscending).first);
+      await tester.tap(find.text(l10n.mediaLibraryPrefsAscending).first);
       await tester.pump();
       expect(settings.musicSortAscending, isTrue);
     });
@@ -164,10 +169,10 @@ void main() {
         musicSortColumn: LibraryColumn.artist,
       );
       await pump(tester);
-      expect(find.text(l.mlVideoSortWatched), findsOneWidget);
+      expect(find.text(l10n.mlVideoSortWatched), findsOneWidget);
       expect(find.text(l.mlColumnArtist), findsOneWidget);
       final hide = tester.widget<CheckboxListTile>(
-        find.widgetWithText(CheckboxListTile, l.mlHideWatched),
+        find.widgetWithText(CheckboxListTile, l10n.mlHideWatched),
       );
       expect(hide.value, isTrue);
     });
@@ -177,7 +182,7 @@ void main() {
       settings = settings.copyWith(videoSort: VideoSort.aired);
       changes.value++;
       await tester.pump();
-      expect(find.text(l.mlVideoSortAired), findsOneWidget);
+      expect(find.text(l10n.mlVideoSortAired), findsOneWidget);
     });
 
     testWidgets("the page opens with a header matching its spec", (
@@ -213,7 +218,10 @@ void main() {
           .items;
       expect(
         items.whereType<PreferenceChoice<Object?>>().map((c) => c.label),
-        [l.mediaLibraryPrefsSortPodcasts, l.mediaLibraryPrefsSortAudiobooks],
+        [
+          l10n.mediaLibraryPrefsSortPodcasts,
+          l10n.mediaLibraryPrefsSortAudiobooks,
+        ],
       );
     });
 
@@ -346,11 +354,11 @@ void main() {
       await pump(tester);
       await tester.tap(find.text(l.libraryAddSource));
       await tester.pumpAndSettle();
-      expect(find.text(l.libraryLocalFolder), findsOneWidget);
+      expect(find.text(l10n.libraryLocalFolder), findsOneWidget);
       // Remote kinds follow it.
       expect(find.text("Plex"), findsOneWidget);
 
-      await tester.tap(find.text(l.libraryLocalFolder));
+      await tester.tap(find.text(l10n.libraryLocalFolder));
       await tester.pumpAndSettle();
       // It asks for the folder, and is back at the list.
       expect(added, 1);
@@ -362,8 +370,8 @@ void main() {
     ) async {
       folders = [];
       await pump(tester);
-      expect(find.text(l.libraryLocalFolder), findsOneWidget);
-      await tester.tap(find.text(l.libraryLocalFolder));
+      expect(find.text(l10n.libraryLocalFolder), findsOneWidget);
+      await tester.tap(find.text(l10n.libraryLocalFolder));
       await tester.pump();
       expect(added, 1);
     });
@@ -375,7 +383,7 @@ void main() {
       await tester.tap(find.text("Music"));
       await tester.pumpAndSettle();
       expect(find.text("/Volumes/Music"), findsOneWidget);
-      expect(find.text(l.libraryLocalFolderHint), findsOneWidget);
+      expect(find.text(l10n.libraryLocalFolderHint), findsOneWidget);
 
       final remove = find.descendant(
         of: find.byType(RemoveSourceButton),
@@ -384,7 +392,7 @@ void main() {
       await tester.tap(remove);
       await tester.pump();
       expect(
-        find.text(l.libraryRemoveFolderConfirm("Music")),
+        find.text(l10n.libraryRemoveFolderConfirm("Music")),
         findsOneWidget,
       );
       expect(removed, isEmpty);

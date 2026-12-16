@@ -1,3 +1,4 @@
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped/src/player/eq_presets.dart";
 import "package:amped/src/player/player_state.dart";
@@ -15,7 +16,7 @@ import "shell_fakes.dart";
 
 Widget localizedApp(Widget child) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: sharedLocalizationsDelegates,
   home: Scaffold(body: child),
 );
 

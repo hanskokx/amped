@@ -2,6 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/visualization_localizations.dart";
+
 /// A preset module's settings, laid out from what it describes. Changes are
 /// made to [module] as they happen; [onChanged] says when one was.
 class VisSettings extends StatefulWidget {
@@ -22,6 +24,7 @@ class _VisSettingsState extends State<VisSettings> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = VisualizationLocalizations.of(context);
     final module = widget.module;
     final settings = [
       // The host's own switch, apart from what the module declares.
@@ -33,7 +36,7 @@ class _VisSettingsState extends State<VisSettings> {
         ),
       ...module.settings,
     ];
-    if (settings.isEmpty) return Text(localizations.pluginNoConfiguration);
+    if (settings.isEmpty) return Text(l10n.pluginNoConfiguration);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

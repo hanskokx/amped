@@ -3,6 +3,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
 import "library_view_controls.dart";
 import "library_view_touch.dart";
@@ -24,6 +25,10 @@ class SourceTree extends StatelessWidget {
 
   final ClassicSkinData? skin;
   final PlEditConfig colors;
+
+  /// The app's receiver: the section headings go through [sectionHeading],
+  /// which takes it; the feature's own strings are looked up from the
+  /// context.
   final AppLocalizations localizations;
   final List<LibrarySourceSection> sections;
   final Set<String> collapsed;
@@ -52,7 +57,7 @@ class SourceTree extends StatelessWidget {
         if (!collapsed.contains(section.id))
           if (section.sources.isEmpty && section.actions.isEmpty)
             BrowserRow(
-              localizations.mlSectionNoSources,
+              LibraryBrowserLocalizations.of(context).mlSectionNoSources,
               1,
               false,
               () {},

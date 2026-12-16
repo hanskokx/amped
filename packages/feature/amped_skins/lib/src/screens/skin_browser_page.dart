@@ -12,6 +12,7 @@ import "package:url_launcher/url_launcher.dart";
 import "../api/archive_skin_library.dart";
 import "../api/skin_archive_api.dart";
 import "../bloc/skin_browser_bloc.dart";
+import "../generated/skins_localizations.dart";
 
 /// The Online page of the Preferences dialog, under Skins.
 const PreferencesPage skinsOnlinePreferences = PreferencesPage("skinsOnline");
@@ -100,7 +101,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  static String _sortLabel(AppLocalizations text, SkinSort sort) =>
+  static String _sortLabel(SkinsLocalizations text, SkinSort sort) =>
       switch (sort) {
         SkinSort.popular => text.skinSortPopular,
         SkinSort.newest => text.skinSortNewest,
@@ -201,7 +202,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.handheld) {
-      final localizations = AppLocalizations.of(context);
+      final localizations = SkinsLocalizations.of(context);
       final scheme = Theme.of(context).colorScheme;
       return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
         bloc: _model,
@@ -361,6 +362,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
       );
     }
     final localizations = AppLocalizations.of(context);
+    final l10n = SkinsLocalizations.of(context);
     return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
       bloc: _model,
       builder: (context, _) {
@@ -376,7 +378,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                   PreferencesPageHeader(
                     icon: Icons.cloud_download_outlined,
                     text: localizations.skinsOnline,
-                    hint: localizations.skinsOnlineHint,
+                    hint: l10n.skinsOnlineHint,
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -386,7 +388,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                           controller: _search,
                           decoration: InputDecoration(
                             prefixIcon: const Icon(Icons.search),
-                            hintText: localizations.skinBrowserSearchHint,
+                            hintText: l10n.skinBrowserSearchHint,
                             isDense: true,
                             border: const OutlineInputBorder(),
                           ),
@@ -395,7 +397,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         ),
                       ),
                       PopupMenuButton<SkinSort>(
-                        tooltip: localizations.skinBrowserSort,
+                        tooltip: l10n.skinBrowserSort,
                         icon: const Icon(Icons.sort),
                         initialValue: _model.state.sort,
                         onSelected: (sort) => unawaited(_runSort(sort)),
@@ -412,7 +414,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                         : null,
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(_sortLabel(localizations, sort)),
+                                  Text(_sortLabel(l10n, sort)),
                                 ],
                               ),
                             ),
@@ -434,7 +436,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                           !_model.state.loading &&
                           !_model.state.hasMore &&
                           error == null
-                      ? Center(child: Text(localizations.skinBrowserNoResults))
+                      ? Center(child: Text(l10n.skinBrowserNoResults))
                       : LayoutBuilder(
                           builder: (context, constraints) {
                             _gridWidth =
@@ -471,7 +473,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        localizations.skinBrowserError("$error"),
+                        l10n.skinBrowserError("$error"),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -481,7 +483,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                       onPressed: () => _model.add(
                         SkinBrowserLoaded(reset: _model.state.skins.isEmpty),
                       ),
-                      child: Text(localizations.skinBrowserRetry),
+                      child: Text(l10n.skinBrowserRetry),
                     ),
                   ],
                 ),
@@ -528,7 +530,7 @@ class _FloatingSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = SkinsLocalizations.of(context);
     return Row(
       children: [
         Expanded(
@@ -615,7 +617,7 @@ class _CreditState extends State<_Credit> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = SkinsLocalizations.of(context);
     final style = Theme.of(context).textTheme.bodySmall;
     final text = localizations.skinBrowserCredit;
     final link = localizations.skinBrowserCreditLink;
@@ -723,7 +725,7 @@ class _DownloadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = SkinsLocalizations.of(context);
     return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
       bloc: model,
       builder: (context, _) {
@@ -968,7 +970,7 @@ class _SkinPreviewState extends State<_SkinPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = SkinsLocalizations.of(context);
     final model = widget.model;
     return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
       bloc: model,

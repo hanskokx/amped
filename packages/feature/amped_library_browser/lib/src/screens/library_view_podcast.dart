@@ -8,6 +8,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/description_text.dart";
 
 import "../widgets/empty_note.dart";
@@ -167,6 +168,7 @@ class PodcastBrowser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     // The episodes of several podcasts say which one each is from.
     final showPodcast = podcasts.length > 1 && picked.length != 1;
     final shown = [
@@ -238,9 +240,7 @@ class PodcastBrowser extends StatelessWidget {
         (strong: "${c.unplayed}", rest: " (${c.total})");
     final rows = <BrowserRow>[
       BrowserRow(
-        audiobooks
-            ? localizations.mlAllAudiobooks
-            : localizations.mlAllPodcasts,
+        audiobooks ? localizations.mlAllAudiobooks : l10n.mlAllPodcasts,
         0,
         picked.isEmpty,
         onAll,

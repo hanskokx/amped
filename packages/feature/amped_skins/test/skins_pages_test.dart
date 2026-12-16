@@ -30,6 +30,7 @@ Uint8List _classicZip() {
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupSkinsLocalizations(const Locale("en"));
   late Directory temp;
   late TestSkinsHost host;
   var added = 0;
@@ -63,7 +64,7 @@ void main() {
   /// Waits for the modern skin on show to finish loading.
   Future<void> settle(WidgetTester tester) => until(
     tester,
-    () => find.text(l.modernSettingsOptions).evaluate().isNotEmpty,
+    () => find.text(l10n.modernSettingsOptions).evaluate().isNotEmpty,
   );
 
   Future<void> pumpPage(
@@ -96,7 +97,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
         home: Scaffold(body: page()),
       ),
     );
@@ -115,7 +119,7 @@ void main() {
   );
 
   Future<void> openSettings(WidgetTester tester, String tab) async {
-    await tester.tap(find.text(l.modernSettings));
+    await tester.tap(find.text(l10n.modernSettings));
     await tester.pump(const Duration(milliseconds: 400));
     await until(tester, () => find.text(tab).evaluate().isNotEmpty);
     await tester.tap(find.text(tab).hitTestable());
@@ -132,10 +136,10 @@ void main() {
   });
 
   testWidgets("every skin family has a name", (tester) async {
-    expect(SkinFormat.classic.label(l), l.classicSkin);
-    expect(SkinFormat.wasabi.label(l), l.modernSkin);
-    expect(SkinFormat.bamp.label(l), l.bampSkin);
-    expect(SkinFormat.audacious.label(l), l.audaciousSkin);
+    expect(SkinFormat.classic.label(l10n), l10n.classicSkin);
+    expect(SkinFormat.wasabi.label(l10n), l10n.modernSkin);
+    expect(SkinFormat.bamp.label(l10n), l10n.bampSkin);
+    expect(SkinFormat.audacious.label(l10n), l10n.audaciousSkin);
   });
 
   testWidgets("the list marks the skin that is on; Apply waits for a pick", (
@@ -148,7 +152,7 @@ void main() {
     expect(find.byIcon(Icons.check), findsOneWidget);
 
     OutlinedButton apply() => tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, l.applyAction),
+      find.widgetWithText(OutlinedButton, l10n.applyAction),
     );
     expect(apply().onPressed, isNull);
 
@@ -158,9 +162,9 @@ void main() {
 
     // Skin Settings is for modern skins: a classic pick keeps the page on
     // the list.
-    await tester.tap(find.text(l.modernSettings));
+    await tester.tap(find.text(l10n.modernSettings));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(l.skinDropTarget), findsOneWidget);
+    expect(find.text(l10n.skinDropTarget), findsOneWidget);
   });
 
   testWidgets("Apply puts the picked skin on; OK does and closes", (
@@ -170,7 +174,7 @@ void main() {
 
     await tester.tap(find.text("Mine"));
     await tester.pump();
-    await tester.tap(find.widgetWithText(OutlinedButton, l.applyAction));
+    await tester.tap(find.widgetWithText(OutlinedButton, l10n.applyAction));
     await until(tester, () => host.skins.active.name == "Mine");
     expect(host.skins.active.name, "Mine");
     expect(host.closed, 0);
@@ -195,7 +199,7 @@ void main() {
 
   testWidgets("the drop target asks to add skins", (tester) async {
     await pumpBrowser(tester);
-    await tester.tap(find.text(l.skinDropTarget));
+    await tester.tap(find.text(l10n.skinDropTarget));
     await tester.pump();
     expect(added, 1);
   });
@@ -228,7 +232,7 @@ void main() {
     tester,
   ) async {
     await pumpBrowser(tester);
-    await openSettings(tester, l.modernSettingsOptions);
+    await openSettings(tester, l10n.modernSettingsOptions);
 
     final boxes = find.byType(CheckboxListTile);
     expect(boxes, findsWidgets);
@@ -238,7 +242,7 @@ void main() {
     expect(tester.widget<CheckboxListTile>(boxes.first).value, before != true);
 
     // A change makes Apply available for the skin that is on.
-    final apply = find.widgetWithText(OutlinedButton, l.applyAction);
+    final apply = find.widgetWithText(OutlinedButton, l10n.applyAction);
     expect(tester.widget<OutlinedButton>(apply).onPressed, isNotNull);
     await tester.tap(apply);
     await realDelay(tester);
@@ -249,7 +253,7 @@ void main() {
     tester,
   ) async {
     await pumpBrowser(tester);
-    await openSettings(tester, l.modernSettingsColorThemes);
+    await openSettings(tester, l10n.modernSettingsColorThemes);
 
     expect(find.byType(ColorThemeTile), findsWidgets);
     expect(find.text("Amethyst"), findsOneWidget);
@@ -264,11 +268,11 @@ void main() {
     await mouse.moveTo(tester.getCenter(find.text("Amethyst")));
     await tester.pump();
     expect(find.byTooltip(l.delete), findsNothing);
-    await tester.tap(find.byTooltip(l.colorThemeClone));
+    await tester.tap(find.byTooltip(l10n.colorThemeClone));
     await tester.pump();
     expect(find.byType(ThemeNameDialog), findsOneWidget);
     expect(
-      find.widgetWithText(TextField, "Amethyst (${l.colorThemeCustom})"),
+      find.widgetWithText(TextField, "Amethyst (${l10n.colorThemeCustom})"),
       findsOneWidget,
     );
     await tester.enterText(find.byType(TextField), "Dawn");
@@ -294,11 +298,11 @@ void main() {
 
     await tester.drag(find.byType(Slider).first, const Offset(60, 0));
     await tester.pump();
-    await tester.tap(find.text(l.colorThemeBoost));
+    await tester.tap(find.text(l10n.colorThemeBoost));
     await tester.pump();
     await tester.tap(find.byType(DropdownButton<int>));
     await tester.pump();
-    await tester.tap(find.text(l.colorThemeGrayAverage).last);
+    await tester.tap(find.text(l10n.colorThemeGrayAverage).last);
     await tester.pump();
 
     // Another theme can be picked, which leaves the editor.
@@ -338,14 +342,14 @@ void main() {
     tester,
   ) async {
     await pumpBrowser(tester);
-    await openSettings(tester, l.modernSettingsColorThemes);
+    await openSettings(tester, l10n.modernSettingsColorThemes);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.text("Amethyst")));
     await tester.pump();
-    await tester.tap(find.byTooltip(l.colorThemeClone));
+    await tester.tap(find.byTooltip(l10n.colorThemeClone));
     await tester.pump();
     await tester.tap(find.widgetWithText(TextButton, l.cancel));
     await tester.pump();
@@ -353,7 +357,7 @@ void main() {
 
     await mouse.moveTo(tester.getCenter(find.text("Amethyst")));
     await tester.pump();
-    await tester.tap(find.byTooltip(l.colorThemeClone));
+    await tester.tap(find.byTooltip(l10n.colorThemeClone));
     await tester.pump();
     await tester.enterText(find.byType(TextField), "Amethyst");
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -371,25 +375,25 @@ void main() {
     );
     await settle(tester);
 
-    expect(find.text(l.modernSettings), findsOneWidget);
-    expect(find.text(l.modernSettingsOptions), findsOneWidget);
+    expect(find.text(l10n.modernSettings), findsOneWidget);
+    expect(find.text(l10n.modernSettingsOptions), findsOneWidget);
     FilledButton apply() => tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, l.applyAction),
+      find.widgetWithText(FilledButton, l10n.applyAction),
     );
     await tester.tap(find.byType(CheckboxListTile).first);
     await tester.pump();
     expect(apply().onPressed, isNotNull);
     await tester.ensureVisible(
-      find.widgetWithText(FilledButton, l.applyAction),
+      find.widgetWithText(FilledButton, l10n.applyAction),
     );
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, l.applyAction));
+    await tester.tap(find.widgetWithText(FilledButton, l10n.applyAction));
     await until(tester, () => apply().onPressed == null);
     expect(apply().onPressed, isNull);
 
-    await tester.ensureVisible(find.text(l.modernSettingsColorThemes));
+    await tester.ensureVisible(find.text(l10n.modernSettingsColorThemes));
     await tester.pump();
-    await tester.tap(find.text(l.modernSettingsColorThemes));
+    await tester.tap(find.text(l10n.modernSettingsColorThemes));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ColorThemeTile), findsWidgets);
@@ -405,7 +409,7 @@ void main() {
     );
     await settle(tester);
     expect(find.text("Amped Modern"), findsWidgets);
-    expect(find.text(SkinFormat.wasabi.label(l)), findsWidgets);
+    expect(find.text(SkinFormat.wasabi.label(l10n)), findsWidgets);
   });
 
   testWidgets("the overview of a classic skin has no settings", (
@@ -417,22 +421,25 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(l.modernSettings), findsNothing);
+    expect(find.text(l10n.modernSettings), findsNothing);
     expect(find.text("Amped Classic"), findsWidgets);
   });
 
   testWidgets("comments fold away under the heading", (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
         home: Scaffold(body: SkinComments(comment: " Made with care ")),
       ),
     );
     expect(find.text("Made with care"), findsOneWidget);
-    await tester.tap(find.text(l.skinComments));
+    await tester.tap(find.text(l10n.skinComments));
     await tester.pump();
     expect(find.text("Made with care"), findsNothing);
-    await tester.tap(find.text(l.skinComments));
+    await tester.tap(find.text(l10n.skinComments));
     await tester.pump();
     expect(find.text("Made with care"), findsOneWidget);
   });
@@ -440,10 +447,13 @@ void main() {
   testWidgets("no comments show nothing", (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
         home: Scaffold(body: SkinComments(comment: "  ")),
       ),
     );
-    expect(find.text(l.skinComments), findsNothing);
+    expect(find.text(l10n.skinComments), findsNothing);
   });
 }

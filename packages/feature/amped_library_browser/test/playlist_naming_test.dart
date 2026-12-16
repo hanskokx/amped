@@ -7,6 +7,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   late List<String> created;
   late List<String> renamed;
@@ -27,7 +28,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -59,7 +63,7 @@ void main() {
     // The New playlist action opens a name field in the list.
     await tester.tap(find.byKey(const ValueKey("library-page-browse")));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.mlNewPlaylistShort));
+    await tester.tap(find.text(l10n.mlNewPlaylistShort));
     await tester.pump(const Duration(seconds: 1));
     final field = find.byType(EditableText);
     expect(field, findsOneWidget);
@@ -79,7 +83,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.byKey(const ValueKey("library-page-browse")));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.mlNewPlaylistShort));
+    await tester.tap(find.text(l10n.mlNewPlaylistShort));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump(const Duration(seconds: 1));

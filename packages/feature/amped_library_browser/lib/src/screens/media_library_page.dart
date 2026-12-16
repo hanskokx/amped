@@ -4,6 +4,7 @@ import "package:flutter/foundation.dart" show ValueListenable;
 import "package:material_ui/material_ui.dart";
 
 import "../classes/library_view_settings.dart";
+import "../generated/library_browser_localizations.dart";
 import "library_view.dart";
 
 /// The Media Library page of the Preferences dialog.
@@ -23,21 +24,27 @@ List<PreferenceGroup> mediaLibraryPreferences({
   required PreferencePlatform platform,
 }) {
   final l = localizations;
+  // Some labels live in the feature's own strings, apart from the shared
+  // preferences ones; the groups contract hands us the app's receiver, so
+  // the feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
   final current = settings();
   void change(
     LibraryViewSettings Function(LibraryViewSettings settings) edit,
   ) => onChange(edit);
 
   String videoSort(VideoSort sort) => switch (sort) {
-    VideoSort.name => l.mlVideoSortName,
-    VideoSort.watched => l.mlVideoSortWatched,
-    VideoSort.aired => l.mlVideoSortAired,
-    VideoSort.added => l.mlVideoSortAdded,
+    VideoSort.name => l10n.mlVideoSortName,
+    VideoSort.watched => l10n.mlVideoSortWatched,
+    VideoSort.aired => l10n.mlVideoSortAired,
+    VideoSort.added => l10n.mlVideoSortAdded,
   };
   String videoFilter(VideoFilter filter) => switch (filter) {
-    VideoFilter.all => l.mlVideoFilterAll,
-    VideoFilter.watching => l.mlVideoFilterInProgress,
-    VideoFilter.unwatched => l.mlVideoFilterUnwatched,
+    VideoFilter.all => l10n.mlVideoFilterAll,
+    VideoFilter.watching => l10n.mlVideoFilterInProgress,
+    VideoFilter.unwatched => l10n.mlVideoFilterUnwatched,
   };
 
   // Music sorts by its own columns, or as the library has it (null).
@@ -70,13 +77,13 @@ List<PreferenceGroup> mediaLibraryPreferences({
   return [
     PreferenceGroup(
       id: "names",
-      title: l.mediaLibraryPrefsNames,
+      title: l10n.mediaLibraryPrefsNames,
       icon: Icons.label_outline,
       items: [
         PreferenceToggle(
           id: "ignoreArticles",
-          label: l.mediaLibraryPrefsIgnoreArticles,
-          subtitle: l.mediaLibraryPrefsIgnoreArticlesHint,
+          label: l10n.mediaLibraryPrefsIgnoreArticles,
+          subtitle: l10n.mediaLibraryPrefsIgnoreArticlesHint,
           icon: Icons.sort_by_alpha,
           value: current.ignoreArticles,
           onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
@@ -84,8 +91,8 @@ List<PreferenceGroup> mediaLibraryPreferences({
         if (current.ignoreArticles)
           PreferenceToggle(
             id: "articlesAtEnd",
-            label: l.mediaLibraryPrefsArticlesAtEnd,
-            subtitle: l.mediaLibraryPrefsArticlesAtEndHint,
+            label: l10n.mediaLibraryPrefsArticlesAtEnd,
+            subtitle: l10n.mediaLibraryPrefsArticlesAtEndHint,
             icon: Icons.swap_horiz,
             indented: true,
             value: current.articlesAtEnd,
@@ -96,12 +103,12 @@ List<PreferenceGroup> mediaLibraryPreferences({
     if (platform == PreferencePlatform.desktop)
       PreferenceGroup(
         id: "videos",
-        title: l.mediaLibraryPrefsVideos,
+        title: l10n.mediaLibraryPrefsVideos,
         icon: Icons.movie_outlined,
         items: [
           PreferenceChoice<VideoSort>(
             id: "videoSort",
-            label: l.mediaLibraryPrefsSortBy,
+            label: l10n.mediaLibraryPrefsSortBy,
             value: current.videoSort,
             values: VideoSort.values,
             labelOf: videoSort,
@@ -109,7 +116,7 @@ List<PreferenceGroup> mediaLibraryPreferences({
           ),
           PreferenceChoice<VideoFilter>(
             id: "videoFilter",
-            label: l.mediaLibraryPrefsShow,
+            label: l10n.mediaLibraryPrefsShow,
             value: current.videoFilter,
             values: VideoFilter.values,
             labelOf: videoFilter,
@@ -118,7 +125,7 @@ List<PreferenceGroup> mediaLibraryPreferences({
           ),
           PreferenceToggle(
             id: "hideWatched",
-            label: l.mlHideWatched,
+            label: l10n.mlHideWatched,
             icon: Icons.visibility_off,
             value: current.hideWatched,
             onChanged: (on) => change((s) => s.copyWith(hideWatched: on)),
@@ -127,13 +134,13 @@ List<PreferenceGroup> mediaLibraryPreferences({
       ),
     PreferenceGroup(
       id: "music",
-      title: l.mediaLibraryPrefsMusic,
+      title: l10n.mediaLibraryPrefsMusic,
       icon: Icons.music_note_outlined,
       items: [
         PreferenceToggle(
           id: "parseCollaborators",
-          label: l.mediaLibraryPrefsParseCollaborators,
-          subtitle: l.mediaLibraryPrefsParseCollaboratorsHint,
+          label: l10n.mediaLibraryPrefsParseCollaborators,
+          subtitle: l10n.mediaLibraryPrefsParseCollaboratorsHint,
           icon: Icons.group,
           value: current.parseCollaborators,
           onChanged: (on) => change((s) => s.copyWith(parseCollaborators: on)),
@@ -141,8 +148,8 @@ List<PreferenceGroup> mediaLibraryPreferences({
         if (current.parseCollaborators)
           PreferenceToggle(
             id: "splitAmpersands",
-            label: l.mediaLibraryPrefsSplitAmpersands,
-            subtitle: l.mediaLibraryPrefsSplitAmpersandsHint,
+            label: l10n.mediaLibraryPrefsSplitAmpersands,
+            subtitle: l10n.mediaLibraryPrefsSplitAmpersandsHint,
             icon: Icons.text_fields,
             indented: true,
             value: current.splitAmpersands,
@@ -150,19 +157,19 @@ List<PreferenceGroup> mediaLibraryPreferences({
           ),
         PreferenceToggle(
           id: "albumArtwork",
-          label: l.mediaLibraryPrefsAlbumArtwork,
-          subtitle: l.mediaLibraryPrefsAlbumArtworkHint,
+          label: l10n.mediaLibraryPrefsAlbumArtwork,
+          subtitle: l10n.mediaLibraryPrefsAlbumArtworkHint,
           icon: Icons.image_outlined,
           value: current.albumArtwork,
           onChanged: (on) => change((s) => s.copyWith(albumArtwork: on)),
         ),
         PreferenceChoice<LibraryColumn?>(
           id: "musicSort",
-          label: l.mediaLibraryPrefsSortBy,
+          label: l10n.mediaLibraryPrefsSortBy,
           value: current.musicSortColumn,
           values: musicSorts,
           labelOf: (column) => column == null
-              ? l.mediaLibraryPrefsAsLibrary
+              ? l10n.mediaLibraryPrefsAsLibrary
               : libraryColumnLabel(l, column, music: true),
           onChanged: (column) => change(
             (s) => column == null
@@ -172,12 +179,13 @@ List<PreferenceGroup> mediaLibraryPreferences({
         ),
         PreferenceSegmented<bool>(
           id: "musicSortAscending",
-          label: l.mediaLibraryPrefsSortOrder,
+          label: l10n.mediaLibraryPrefsSortOrder,
           icon: Icons.swap_vert,
           value: current.musicSortAscending,
           values: const [true, false],
-          labelOf: (up) =>
-              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
           iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(musicSortAscending: on)),
         ),
@@ -185,28 +193,28 @@ List<PreferenceGroup> mediaLibraryPreferences({
     ),
     PreferenceGroup(
       id: "audiobooksAndPodcasts",
-      title: l.audiobooksAndPodcasts,
+      title: l10n.audiobooksAndPodcasts,
       icon: Icons.headphones_outlined,
       items: [
         PreferenceToggle(
           id: "podcastArtwork",
-          label: l.mediaLibraryPrefsPodcastArtwork,
-          subtitle: l.mediaLibraryPrefsPodcastArtworkHint,
+          label: l10n.mediaLibraryPrefsPodcastArtwork,
+          subtitle: l10n.mediaLibraryPrefsPodcastArtworkHint,
           icon: Icons.image_outlined,
           value: current.podcastArtwork,
           onChanged: (on) => change((s) => s.copyWith(podcastArtwork: on)),
         ),
         PreferenceToggle(
           id: "bookArtwork",
-          label: l.mediaLibraryPrefsBookArtwork,
-          subtitle: l.mediaLibraryPrefsBookArtworkHint,
+          label: l10n.mediaLibraryPrefsBookArtwork,
+          subtitle: l10n.mediaLibraryPrefsBookArtworkHint,
           icon: Icons.image_outlined,
           value: current.bookArtwork,
           onChanged: (on) => change((s) => s.copyWith(bookArtwork: on)),
         ),
         PreferenceChoice<LibraryColumn>(
           id: "episodeSort",
-          label: l.mediaLibraryPrefsSortPodcasts,
+          label: l10n.mediaLibraryPrefsSortPodcasts,
           value: episodeSorts.contains(current.sortColumn)
               ? current.sortColumn
               : LibraryColumn.published,
@@ -216,24 +224,25 @@ List<PreferenceGroup> mediaLibraryPreferences({
         ),
         PreferenceSegmented<bool>(
           id: "episodeSortAscending",
-          label: l.mediaLibraryPrefsSortOrder,
+          label: l10n.mediaLibraryPrefsSortOrder,
           icon: Icons.swap_vert,
           value: current.sortAscending,
           values: const [true, false],
-          labelOf: (up) =>
-              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
           iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(sortAscending: on)),
         ),
         PreferenceChoice<LibraryColumn?>(
           id: "bookSort",
-          label: l.mediaLibraryPrefsSortAudiobooks,
+          label: l10n.mediaLibraryPrefsSortAudiobooks,
           value: bookSorts.contains(current.bookSortColumn)
               ? current.bookSortColumn
               : null,
           values: bookSorts,
           labelOf: (column) => column == null
-              ? l.mediaLibraryPrefsBookDefault
+              ? l10n.mediaLibraryPrefsBookDefault
               : libraryColumnLabel(l, column, audiobooks: true),
           onChanged: (column) => change(
             (s) => column == null
@@ -243,18 +252,19 @@ List<PreferenceGroup> mediaLibraryPreferences({
         ),
         PreferenceSegmented<bool>(
           id: "bookSortAscending",
-          label: l.mediaLibraryPrefsSortOrder,
+          label: l10n.mediaLibraryPrefsSortOrder,
           icon: Icons.swap_vert,
           value: current.bookSortAscending,
           values: const [true, false],
-          labelOf: (up) =>
-              up ? l.mediaLibraryPrefsAscending : l.mediaLibraryPrefsDescending,
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
           iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
           onChanged: (on) => change((s) => s.copyWith(bookSortAscending: on)),
         ),
         PreferenceToggle(
           id: "hideListened",
-          label: l.mlHideListened,
+          label: l10n.mlHideListened,
           icon: Icons.done_all,
           value: current.hideListened,
           onChanged: (on) => change((s) => s.copyWith(hideListened: on)),

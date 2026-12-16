@@ -5,6 +5,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
 import "library_view.dart";
@@ -183,17 +184,22 @@ class MusicRows {
             return y.compareTo(x);
           }));
     // While scanning: the progress, or the question after Escape.
-    final Widget scanStatus = host.cancelPrompt != null
-        ? Text(
-            view.localizations.mlCancelPrompt,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-          )
-        : ScanningText(
-            localizations: view.localizations,
-            count: library.scanned,
-          );
+    final Widget scanStatus;
+    if (host.cancelPrompt != null) {
+      // The question lives in the feature's own strings, and this factory
+      // has no context: the feature's receiver is found by name.
+      final l10n = lookupLibraryBrowserLocalizations(
+        Locale(view.localizations.localeName.split("_").first),
+      );
+      scanStatus = Text(
+        l10n.mlCancelPrompt,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      );
+    } else {
+      scanStatus = ScanningText(count: library.scanned);
+    }
     final paths = [for (final t in tracks) t.path];
     host.navPaths = paths;
     // Selected tracks that a new search hid are not selected.
@@ -238,9 +244,7 @@ class PaneCovers {
   /// and when the settings leave artwork out of the lists.
   static PaneCovers? of(LayoutHost host, MusicRows rows) {
     final view = host.view;
-    if (!view.settings.albumArtwork ||
-        rows.video ||
-        rows.isMovies) {
+    if (!view.settings.albumArtwork || rows.video || rows.isMovies) {
       return null;
     }
     final artists = <String, TrackTags>{};
@@ -457,6 +461,7 @@ class CompactMusic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     final library = rows.library;
@@ -484,10 +489,10 @@ class CompactMusic extends StatelessWidget {
             for (final sort in VideoSort.values)
               MenuEntry(
                 label: switch (sort) {
-                  VideoSort.name => l.mlVideoSortName,
-                  VideoSort.watched => l.mlVideoSortWatched,
-                  VideoSort.aired => l.mlVideoSortAired,
-                  VideoSort.added => l.mlVideoSortAdded,
+                  VideoSort.name => l10n.mlVideoSortName,
+                  VideoSort.watched => l10n.mlVideoSortWatched,
+                  VideoSort.aired => l10n.mlVideoSortAired,
+                  VideoSort.added => l10n.mlVideoSortAdded,
                 },
                 active: host.viewSettings.videoSort == sort,
                 onTap: () => host.viewSettings.setVideoSort(sort),
@@ -499,10 +504,12 @@ class CompactMusic extends StatelessWidget {
             for (final filter in VideoFilter.values)
               MenuEntry(
                 label: switch (filter) {
-                  VideoFilter.all => l.mlVideoFilterAll,
+                  VideoFilter.all => l10n.mlVideoFilterAll,
                   VideoFilter.watching =>
-                    video ? l.mlVideoFilterWatching : l.mlVideoFilterInProgress,
-                  VideoFilter.unwatched => l.mlVideoFilterUnwatched,
+                    video
+                        ? l10n.mlVideoFilterWatching
+                        : l10n.mlVideoFilterInProgress,
+                  VideoFilter.unwatched => l10n.mlVideoFilterUnwatched,
                 },
                 active: host.viewSettings.videoFilter == filter,
                 onTap: () => host.setVideoFilter(filter),
@@ -512,7 +519,7 @@ class CompactMusic extends StatelessWidget {
               active: false,
             ),
             MenuEntry(
-              label: l.mlHideWatched,
+              label: l10n.mlHideWatched,
               active: host.viewSettings.hideWatched,
               onTap: () => host.setHideWatched(!host.viewSettings.hideWatched),
             ),
@@ -574,6 +581,7 @@ class MusicSearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     final layout = rows.layout;
@@ -583,8 +591,8 @@ class MusicSearchRow extends StatelessWidget {
       controller: host.query,
       focusNode: host.queryFocus,
       colors: colors,
-      label: view.localizations.mlSearch,
-      clearLabel: view.localizations.mlTouchClearSearch,
+      label: l10n.mlSearch,
+      clearLabel: l10n.mlTouchClearSearch,
       short: outer.maxHeight < touchShortBelow,
       compact: view.sourcesOnTop,
       localizations: view.localizations,
@@ -624,13 +632,12 @@ class MusicSearchRow extends StatelessWidget {
       trailing: isMovies || video
           ? VideoControls(
               colors: colors,
-              localizations: view.localizations,
               sort: host.viewSettings.videoSort,
               filter: host.viewSettings.videoFilter,
               shows: video,
               hide: host.viewSettings.hideWatched,
-              hideLabel: view.localizations.mlHideWatched,
-              hideTip: view.localizations.mlHideWatchedTip,
+              hideLabel: l10n.mlHideWatched,
+              hideTip: l10n.mlHideWatchedTip,
               onHide: host.setHideWatched,
               onSort: host.viewSettings.setVideoSort,
               onFilter: host.setVideoFilter,
@@ -774,6 +781,7 @@ class MusicStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     final library = rows.library;
@@ -793,9 +801,9 @@ class MusicStatusRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
       playLabel: view.localizations.play,
-      addLabel: view.localizations.mlAddMediaButton,
+      addLabel: l10n.mlAddMediaButton,
       onAdd: view.onAddMedia,
-      enqueueLabel: view.localizations.mlEnqueue,
+      enqueueLabel: l10n.mlEnqueue,
       enabled: target.isNotEmpty,
       selected: host.picks.selected.length,
       onPlay: () => view.onPlay(target),
@@ -806,7 +814,13 @@ class MusicStatusRow extends StatelessWidget {
   /// "1 artist, 3 albums, 16 tracks": what is selected, or the number of
   /// tracks listed when nothing is.
   String _status(List<TrackTags> tracks) {
+    // The counts live in the feature's own strings, apart from the shared
+    // track counts; there is no context here, so the feature's receiver
+    // is found by name from the app's.
     final l = host.view.localizations;
+    final l10n = lookupLibraryBrowserLocalizations(
+      Locale(l.localeName.split("_").first),
+    );
     if (host.picks.artists.isEmpty &&
         host.picks.albums.isEmpty &&
         host.picks.selected.isEmpty) {
@@ -814,9 +828,9 @@ class MusicStatusRow extends StatelessWidget {
     }
     return [
       if (host.picks.artists.isNotEmpty)
-        l.mlArtistCount(host.picks.artists.length),
+        l10n.mlArtistCount(host.picks.artists.length),
       if (host.picks.albums.isNotEmpty)
-        l.mlAlbumCount(host.picks.albums.length),
+        l10n.mlAlbumCount(host.picks.albums.length),
       l.mlSelectedTrackCount(
         host.picks.selected.isEmpty
             ? tracks.length
@@ -835,6 +849,7 @@ class MusicPanes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     final everything = rows.everything;
@@ -1001,7 +1016,7 @@ class MusicPanes extends StatelessWidget {
               skin: view.skin,
               colors: colors,
               allArtists: view.localizations.mlAllArtists,
-              allAlbums: view.localizations.mlAllAlbums,
+              allAlbums: l10n.mlAllAlbums,
               library: library,
               query: host.query.text,
               parseCollaborators: parseCollaborators,

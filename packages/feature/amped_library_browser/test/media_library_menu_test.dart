@@ -6,6 +6,7 @@ import "package:flutter_test/flutter_test.dart";
 
 void main() {
   final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   List<String> run({required bool open}) {
     final calls = <String>[];
@@ -47,7 +48,7 @@ void main() {
       onAddPlaylist: () {},
       onToggleLibrary: () {},
     );
-    expect(items.last.label, localizations.mlCloseLibrary);
+    expect(items.last.label, l10n.mlCloseLibrary);
   });
 
   test("the Media Library's menu words follow how many are selected", () {

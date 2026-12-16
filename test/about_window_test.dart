@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/about_window.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -50,7 +51,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: sharedLocalizationsDelegates,
         home: Scaffold(body: window),
       ),
     );

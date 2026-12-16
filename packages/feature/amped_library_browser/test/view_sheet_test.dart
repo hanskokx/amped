@@ -7,6 +7,7 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
   late List<LibraryViewSettings> saved;
 
   Future<void> show(
@@ -23,7 +24,10 @@ void main() {
     await library.fill((add, _) async => add(tracks));
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          LibraryBrowserLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: LibraryView(
@@ -123,7 +127,7 @@ void main() {
       LibrarySourceKind.podcasts,
     );
     await openSheet(tester);
-    final row = find.byKey(ValueKey("view-toggle:${l.mlHideListened}"));
+    final row = find.byKey(ValueKey("view-toggle:${l10n.mlHideListened}"));
     expect(row, findsOneWidget);
     final before = tester.widget<Switch>(find.byType(Switch)).value;
     await tester.tap(row);

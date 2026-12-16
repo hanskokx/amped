@@ -23,30 +23,34 @@ void main() {
     final library = MediaLibrary.videos();
     await library.fill((add, _) async => add(tracks));
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(1000, 600)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 1000,
-              height: 600,
-              child: LibraryView(
-                library: MediaLibrary(),
-                sections: [
-                  LibrarySourceSection(
-                    id: "s",
-                    kind: kind,
-                    sources: [source(library)],
-                  ),
-                ],
-                colors: const PlEditConfig(),
-                localizations: l,
-                onPlay: played.add,
-                onEnqueue: (_) {},
-                onAddMedia: () {},
-                onContextMenu: menus.add,
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1000, 600)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 1000,
+                height: 600,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "s",
+                      kind: kind,
+                      sources: [source(library)],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: played.add,
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: menus.add,
+                ),
               ),
             ),
           ),

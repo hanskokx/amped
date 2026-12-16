@@ -1,5 +1,6 @@
-import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
+
+import "../generated/remote_sources_localizations.dart";
 
 /// The top of a view opened from the Remote sources list: the way back, and
 /// what the view is.
@@ -33,7 +34,7 @@ class PreferencesSubpageHeader extends StatelessWidget {
           if (showBack) ...[
             IconButton(
               icon: const Icon(Icons.arrow_back, size: 20),
-              tooltip: AppLocalizations.of(context).libraryBack,
+              tooltip: RemoteSourcesLocalizations.of(context).libraryBack,
               onPressed: onBack,
             ),
             const SizedBox(width: 4),

@@ -4,6 +4,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/file_info_localizations.dart";
+
 /// The File Info dialog's "Look up tags..." box: runs the lookup, then lists
 /// the releases it found for the user to pick one. Closes with the picked
 /// [TagLookupPick], or null. It writes nothing itself.
@@ -65,6 +67,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final result = _result;
     final candidates = result?.candidates;
     final error = _error;
@@ -83,7 +86,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                localizations.tagLookupTitle,
+                l10n.tagLookupTitle,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 2),
@@ -103,16 +106,16 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
               Expanded(
                 child: error != null
                     ? _LookupMessage(
-                        text: _TagLookupText.failure(error, localizations),
+                        text: _TagLookupText.failure(error, l10n),
                         // The technical reason, small and quiet.
                         detail: error.failure == TagLookupFailure.network
                             ? error.detail
                             : null,
                       )
                     : candidates == null
-                    ? _LookupProgress(text: localizations.tagLookupSearching)
+                    ? _LookupProgress(text: l10n.tagLookupSearching)
                     : candidates.isEmpty
-                    ? _LookupMessage(text: localizations.tagLookupNoMatch)
+                    ? _LookupMessage(text: l10n.tagLookupNoMatch)
                     : _CandidateList(
                         candidates: candidates,
                         selected: _selected,
@@ -122,7 +125,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                localizations.tagLookupPrivacy,
+                l10n.tagLookupPrivacy,
                 style: TextStyle(
                   fontSize: 10,
                   color: Theme.of(
@@ -137,7 +140,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
                   if (error?.failure == TagLookupFailure.network) ...[
                     FilledButton(
                       onPressed: _retry,
-                      child: Text(localizations.tagLookupRetry),
+                      child: Text(l10n.tagLookupRetry),
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -154,7 +157,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
                           result!.fingerprint.fingerprint,
                         ),
                       ),
-                      child: Text(localizations.tagLookupUse),
+                      child: Text(l10n.tagLookupUse),
                     ),
                   ],
                 ],
@@ -179,16 +182,15 @@ class TagLookupPick {
 abstract final class _TagLookupText {
   static String failure(
     TagLookupException error,
-    AppLocalizations localizations,
+    FileInfoLocalizations l10n,
   ) => switch (error.failure) {
-    TagLookupFailure.missingApiKey => localizations.tagLookupMissingKey,
-    TagLookupFailure.invalidApiKey => localizations.tagLookupInvalidKey,
-    TagLookupFailure.fingerprintFailed =>
-      localizations.tagLookupFingerprintFailed(error.detail),
+    TagLookupFailure.missingApiKey => l10n.tagLookupMissingKey,
+    TagLookupFailure.invalidApiKey => l10n.tagLookupInvalidKey,
+    TagLookupFailure.fingerprintFailed => l10n.tagLookupFingerprintFailed(
+      error.detail,
+    ),
     TagLookupFailure.network =>
-      busy(error)
-          ? localizations.tagLookupBusy
-          : localizations.tagLookupUnreachable,
+      busy(error) ? l10n.tagLookupBusy : l10n.tagLookupUnreachable,
   };
 
   /// Whether the service answered "slow down" (503) or "too many requests"
@@ -260,12 +262,12 @@ class _CandidateList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          localizations.tagLookupPickHint,
+          l10n.tagLookupPickHint,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -296,7 +298,7 @@ class _CandidateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = FileInfoLocalizations.of(context);
     final title = [
       candidate[TagField.artist],
       candidate[TagField.title],
@@ -314,8 +316,8 @@ class _CandidateTile extends StatelessWidget {
           candidate.releaseStatus != "Official")
         candidate.releaseStatus!,
     ].join(", ");
-    final track = _trackOf(candidate, localizations);
-    final released = _released(candidate.date, localizations);
+    final track = _trackOf(candidate, l10n);
+    final released = _released(candidate.date, l10n);
     final percent = (candidate.score * 100).round();
     return RadioListTile<int>(
       dense: true,
@@ -331,7 +333,7 @@ class _CandidateTile extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          Text(localizations.tagLookupMatchLabel, style: quiet),
+          Text(l10n.tagLookupMatchLabel, style: quiet),
         ],
       ),
       title: Text(title),
@@ -341,8 +343,8 @@ class _CandidateTile extends StatelessWidget {
           if (album.isNotEmpty)
             Text(
               kind.isEmpty
-                  ? localizations.tagLookupAlbum(album)
-                  : "${localizations.tagLookupAlbum(album)} ($kind)",
+                  ? l10n.tagLookupAlbum(album)
+                  : "${l10n.tagLookupAlbum(album)} ($kind)",
             ),
           // The track number first and plainer; the date, which tells
           // releases apart less often, after it and dimmer.
@@ -386,7 +388,7 @@ String? _releaseKind(String? type) => switch (type) {
 
 /// "Released Jun 9, 2018", "Released Jun 2018" or "Released 2018", from a
 /// `YYYY[-MM[-DD]]` date; null when there is none.
-String? _released(String? date, AppLocalizations localizations) {
+String? _released(String? date, FileInfoLocalizations l10n) {
   if (date == null || date.length < 4) return null;
   final parts = date.split("-");
   final year = int.tryParse(parts[0]);
@@ -395,24 +397,24 @@ String? _released(String? date, AppLocalizations localizations) {
   if (year == null) return null;
   if (month != null && month >= 1 && month <= 12) {
     if (day != null && day >= 1 && day <= 31) {
-      return localizations.tagLookupReleasedOn(DateTime(year, month, day));
+      return l10n.tagLookupReleasedOn(DateTime(year, month, day));
     }
-    return localizations.tagLookupReleasedMonth(DateTime(year, month));
+    return l10n.tagLookupReleasedMonth(DateTime(year, month));
   }
-  return localizations.tagLookupReleasedYear(parts[0]);
+  return l10n.tagLookupReleasedYear(parts[0]);
 }
 
 /// "Track 1 of 10" (and "Disc 2" beyond the first disc); null without a
 /// track number.
-String? _trackOf(TagCandidate candidate, AppLocalizations localizations) {
+String? _trackOf(TagCandidate candidate, FileInfoLocalizations l10n) {
   final track = candidate[TagField.track];
   if (track.isEmpty) return null;
   final pieces = track.split("/");
   final text = pieces.length > 1 && pieces[1].isNotEmpty
-      ? localizations.tagLookupTrackOf(pieces[0], pieces[1])
-      : localizations.tagLookupTrack(pieces[0]);
+      ? l10n.tagLookupTrackOf(pieces[0], pieces[1])
+      : l10n.tagLookupTrack(pieces[0]);
   final disc = candidate[TagField.disc];
   return disc.isEmpty || disc == "1"
       ? text
-      : "$text, ${localizations.tagLookupDisc(disc)}";
+      : "$text, ${l10n.tagLookupDisc(disc)}";
 }

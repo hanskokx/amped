@@ -1,6 +1,7 @@
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 
 import "library_view_columns.dart";
@@ -204,6 +205,7 @@ class PodcastBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     return ListenableBuilder(
@@ -225,8 +227,8 @@ class PodcastBody extends StatelessWidget {
               controller: host.query,
               focusNode: host.queryFocus,
               colors: colors,
-              label: view.localizations.mlSearch,
-              clearLabel: view.localizations.mlTouchClearSearch,
+              label: l10n.mlSearch,
+              clearLabel: l10n.mlTouchClearSearch,
               short: outer.maxHeight < touchShortBelow,
               compact: view.sourcesOnTop,
               localizations: view.localizations,
@@ -263,7 +265,7 @@ class PodcastBody extends StatelessWidget {
               }),
               toggles: [
                 ViewToggle(
-                  label: view.localizations.mlHideListened,
+                  label: l10n.mlHideListened,
                   value: host.viewSettings.hideListened,
                   onChanged: (hide) => host.update(() {
                     host.viewSettings.hideListened = hide;
@@ -291,7 +293,6 @@ class PodcastBody extends StatelessWidget {
               ),
               trailing: VideoControls(
                 colors: colors,
-                localizations: view.localizations,
                 sort: host.viewSettings.videoSort,
                 filter: host.viewSettings.videoFilter,
                 shows: false,
@@ -299,8 +300,8 @@ class PodcastBody extends StatelessWidget {
                 onFilter: (_) {},
                 onlyHide: true,
                 hide: host.viewSettings.hideListened,
-                hideLabel: view.localizations.mlHideListened,
-                hideTip: view.localizations.mlHideListenedTip,
+                hideLabel: l10n.mlHideListened,
+                hideTip: l10n.mlHideListenedTip,
                 onHide: (hide) => host.update(() {
                   host.viewSettings.hideListened = hide;
                   host.picks.selected = {};
@@ -456,10 +457,7 @@ class PodcastBody extends StatelessWidget {
               buttonBuilder: view.buttonBuilder,
               colors: colors,
               status: browsed.scanning
-                  ? ScanningText(
-                      localizations: view.localizations,
-                      count: browsed.scanned,
-                    )
+                  ? ScanningText(count: browsed.scanned)
                   : Text(
                       host.picks.selected.isEmpty
                           ? view.localizations.mlTrackCount(
@@ -473,9 +471,9 @@ class PodcastBody extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
               playLabel: view.localizations.play,
-              addLabel: view.localizations.mlAddMediaButton,
+              addLabel: l10n.mlAddMediaButton,
               onAdd: view.onAddMedia,
-              enqueueLabel: view.localizations.mlEnqueue,
+              enqueueLabel: l10n.mlEnqueue,
               enabled: target.isNotEmpty,
               selected: host.picks.selected.length,
               onPlay: () => view.onPlay(target),

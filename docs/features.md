@@ -9,7 +9,9 @@ the words are in [../GLOSSARY.md](../GLOSSARY.md).
 ## The package
 
 ```
+l10n.yaml                          gen-l10n settings for the feature's strings
 lib/<name>.dart                    the barrel: the feature's public surface
+lib/l10n/<name>_en.arb             the feature's own strings
 lib/src/api/<name>_api.dart        talks to the outside world; every call returns a Result
 lib/src/bloc/<name>_bloc.dart      with <name>_event.dart and <name>_state.dart
 lib/src/classes/                   models and small value types
@@ -17,6 +19,7 @@ lib/src/contracts/                 what only the app can do, for the app to impl
 lib/src/enums/
 lib/src/extensions/
 lib/src/flow/                      the flow widget, for a feature that opens as a window or dialog
+lib/src/generated/                 the generated <Name>Localizations, committed
 lib/src/menus/                     the feature's menu builder
 lib/src/screens/                   the feature's screens and pages
 lib/src/services/                  the feature's services
@@ -29,6 +32,20 @@ system tray's `hosts/` (the platform providers) and the skins' `preview/`
 barrel: everything under `lib/src` is private to the package. There are no
 `domain/` or `presentation/` folders, and no repository or use-case layer
 between the Bloc and the API: the API is that layer.
+
+**Strings.** A feature owns the strings only it shows: they live in
+`lib/l10n/<name>_en.arb`, and `flutter gen-l10n`, run in the package directory,
+writes the committed `lib/src/generated/<name>_localizations.dart` the barrel
+exports. Strings the app or a core package shows too stay in `amped_l10n`'s
+`app_en.arb`; a string two features both show is written into both ARBs. A new
+language is an ARB per package — `amped_l10n`'s and every feature's — generated
+the same way in each. Widgets below the app root read a feature's strings with
+`<Name>Localizations.of(context)`; code without a context uses
+`lookup<Name>Localizations(locale)`. The app's `Localizations` roots install
+every delegate through `sharedLocalizationsDelegates`
+(`lib/src/app/shared_localizations.dart`); once every feature sits behind a
+flow widget, that flow widget registers its own delegate instead and the list
+shrinks away.
 
 ## How a feature works
 
@@ -101,7 +118,8 @@ private members through that type would throw at runtime, because they are
 contravariant in `T`.
 
 **What a feature exposes.** A feature has a static builder that takes what it
-shows as arguments plus its `AppLocalizations`, never the shell, and returns
+shows as arguments plus its `AppLocalizations` — labels from the feature's own
+catalog are looked up from that receiver by name — never the shell, and returns
 the groups: `audioPreferences` and `videoPreferences`
 (`amped_playback_preferences`, reading the narrow `PlaybackSettings` and
 `VideoSettings` that `PlayerState` implements), `mediaLibraryPreferences`
@@ -180,7 +198,9 @@ in [storage.md](storage.md).
 
 **Adding a preference.** Add the setting to the narrow settings contract the
 feature reads (and to `PlayerState` or the other implementer), add the item to
-the feature's builder, and add its strings to `app_en.arb`. Both platforms
+the feature's builder, and add its strings to the feature's ARB — or to
+`amped_l10n`'s `app_en.arb` when the app or a core package shows them too (see
+Strings above). Both platforms
 pick it up, and no page is touched. Add a new page by minting a
 `PreferencesPage` key, a `spec` and a registry entry in the app (desktop, and
 the phone's list if it applies). The renderer tests in `amped_preferences`

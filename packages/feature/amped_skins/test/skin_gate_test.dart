@@ -24,7 +24,7 @@ void main() {
   ) async {
     await tester.runAsync(() async {
       final bytes = await File(
-        "../amped_classic_skin/assets/skins/Amped-Classic.wsz",
+        "../../core/amped_classic_skin/assets/skins/Amped-Classic.wsz",
       ).readAsBytes();
       expect(
         await SkinManager.needsDesktop(bytes, fileName: "Amped-Classic.wsz"),
@@ -35,7 +35,7 @@ void main() {
 
   test("a modern skin needs the desktop app", () async {
     final bytes = await File(
-      "../amped_wasabi/assets/skins/Amped-Modern.wal",
+      "../../core/amped_wasabi/assets/skins/Amped-Modern.wal",
     ).readAsBytes();
     expect(
       await SkinManager.needsDesktop(bytes, fileName: "Amped-Modern.wal"),

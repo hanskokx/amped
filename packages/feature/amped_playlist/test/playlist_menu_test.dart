@@ -8,6 +8,7 @@ import "package:window_dock/window_dock.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupPlaylistLocalizations(const Locale("en"));
   late Directory dir;
   late Playlist playlist;
 
@@ -28,7 +29,7 @@ void main() {
     final menu = PlaylistMenu.remove(playlist, l);
     expect(menu.map((i) => i.label), [
       l.removeSelected,
-      l.cropSelected,
+      l10n.cropSelected,
       l.clearPlaylist,
       l.remove,
     ]);
@@ -36,16 +37,16 @@ void main() {
     item(menu, l.removeSelected).onSelected!();
     expect(playlist.entries, hasLength(2));
     playlist.select({0});
-    item(menu, l.cropSelected).onSelected!();
+    item(menu, l10n.cropSelected).onSelected!();
     expect(playlist.entries, hasLength(1));
     item(menu, l.clearPlaylist).onSelected!();
     expect(playlist.entries, isEmpty);
     final misc = item(menu, l.remove).children;
     expect(misc.map((i) => i.label), [
-      l.removeMissingFiles,
-      l.physicallyRemoveFiles,
+      l10n.removeMissingFiles,
+      l10n.physicallyRemoveFiles,
     ]);
-    item(misc, l.removeMissingFiles).onSelected!();
+    item(misc, l10n.removeMissingFiles).onSelected!();
   });
 
   test("the Select menu selects, deselects and inverts", () {
@@ -95,7 +96,7 @@ void main() {
     final info = item(menu, l.fileInfo).children;
     item(info, l.fileInfoEllipsis).onSelected!();
     expect(infoOpened, isTrue);
-    expect(info.map((i) => i.label), contains(l.playlistEntryEllipsis));
+    expect(info.map((i) => i.label), contains(l10n.playlistEntryEllipsis));
     expect(item(menu, l.sort).children, isNotEmpty);
     final options = item(menu, l.misc).children;
     item(options, l.rebuildTitles).onSelected!();

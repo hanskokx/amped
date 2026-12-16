@@ -66,7 +66,10 @@ class _Settings extends ChangeNotifier
 
 Future<void> _show(WidgetTester tester, Widget page) => tester.pumpWidget(
   MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: const [
+      ...AppLocalizations.localizationsDelegates,
+      PlaybackPreferencesLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: page),
   ),
@@ -74,6 +77,7 @@ Future<void> _show(WidgetTester tester, Widget page) => tester.pumpWidget(
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupPlaybackPreferencesLocalizations(const Locale("en"));
 
   testWidgets("the Audio page changes the three audio settings", (
     tester,
@@ -100,10 +104,10 @@ void main() {
     await _show(tester, AudioPage(settings: settings));
 
     expect(find.text(l.audio), findsOneWidget);
-    expect(find.text(l.audiobooksAndPodcasts), findsOneWidget);
-    expect(find.text(l.playbackPreferences), findsOneWidget);
+    expect(find.text(l10n.audiobooksAndPodcasts), findsOneWidget);
+    expect(find.text(l10n.playbackPreferences), findsOneWidget);
     // The resume setting explains itself, as it does on the phone.
-    expect(find.text(l.autoResumeHint), findsOneWidget);
+    expect(find.text(l10n.autoResumeHint), findsOneWidget);
   });
 
   testWidgets("the Video page changes the four video settings", (
@@ -133,10 +137,10 @@ void main() {
     await _show(tester, VideoPage(settings: settings));
 
     expect(find.text(l.video), findsOneWidget);
-    expect(find.text(l.playbackPreferences), findsOneWidget);
+    expect(find.text(l10n.playbackPreferences), findsOneWidget);
     expect(find.text(l.window), findsOneWidget);
     // The video resume hint is the one audio uses.
-    expect(find.text(l.autoResumeHint), findsOneWidget);
+    expect(find.text(l10n.autoResumeHint), findsOneWidget);
   });
 
   test("each page is a spec under its own key", () {
@@ -227,7 +231,10 @@ void main() {
     late Widget videoBuilt;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          PlaybackPreferencesLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {

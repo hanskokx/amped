@@ -30,7 +30,7 @@ void main() {
     ]);
     expect(loaded.any(PresetStore.isUserPreset), isFalse);
     expect(
-      Directory("../amped_preset/assets/visualizers").listSync(),
+      Directory("../../core/amped_preset/assets/visualizers").listSync(),
       hasLength(PresetStore.bundled.length),
     );
   });

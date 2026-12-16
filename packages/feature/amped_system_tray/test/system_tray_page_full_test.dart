@@ -19,7 +19,8 @@ Future<Uint8List> _png() async {
 }
 
 void main() {
-  final l = lookupAppLocalizations(const Locale("en"));
+  final l = lookupSystemTrayLocalizations(const Locale("en"));
+  final app = lookupAppLocalizations(const Locale("en"));
 
   testWidgets("the page lists its groups and warns when the tray is missing", (
     tester,
@@ -40,7 +41,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Builder(
             builder: (context) => spec.builder(context, active: true),
@@ -48,7 +49,7 @@ void main() {
         ),
       ),
     );
-    expect(spec.title(l), l.systemTrayPreferences);
+    expect(spec.title(app), l.systemTrayPreferences);
     expect(find.text(l.trayMissing), findsOneWidget);
     await tester.tap(find.text(l.trayModeOffHint));
     expect(mode, TrayMode.off);
@@ -61,7 +62,7 @@ void main() {
     addTearDown(bloc.close);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
         home: Scaffold(
           body: SystemTrayPage(
             tray: bloc,

@@ -48,7 +48,10 @@ Widget _app(
   double? Function(String)? listened,
   int? free = 3 * 1024 * 1024,
 }) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: const [
+    ...AppLocalizations.localizationsDelegates,
+    RemoteSourcesLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: DownloadsPage(

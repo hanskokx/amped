@@ -6,6 +6,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../generated/library_browser_localizations.dart";
 import "../widgets/empty_note.dart";
 import "library_view.dart";
 import "library_view_add_tracks.dart";
@@ -79,6 +80,7 @@ class PlaylistBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
     final tracks = [
@@ -169,7 +171,7 @@ class PlaylistBody extends StatelessWidget {
               AddTracksSheet.show(
                 context,
                 colors: colors,
-                localizations: view.localizations,
+                localizations: l10n,
                 playlistName: playlist.name,
                 sources: _pickable(view),
                 inPlaylist: {for (final item in playlist.items) item.location},
@@ -206,9 +208,9 @@ class PlaylistBody extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             playLabel: view.localizations.play,
-            addLabel: view.localizations.mlSavePlaylistButton,
+            addLabel: l10n.mlSavePlaylistButton,
             onAdd: view.onSavePlaylist ?? () {},
-            enqueueLabel: view.localizations.mlEnqueue,
+            enqueueLabel: l10n.mlEnqueue,
             enabled: target.isNotEmpty,
             selected: host.picks.selected.length,
             onPlay: () => view.onPlay(target),
@@ -325,12 +327,15 @@ class StatsBody extends StatelessWidget {
             for (final path in paths)
               if (host.picks.selected.contains(path)) path,
           ];
+    // The shared statistics strings stay on the app's receiver; the ones
+    // that moved to the feature's ARB are looked up from the context.
     final texts = view.localizations;
+    final l10n = LibraryBrowserLocalizations.of(context);
     return Column(
       children: [
         Expanded(
           child: rows.isEmpty
-              ? EmptyNote(texts.mlStatsNothingPlayed)
+              ? EmptyNote(l10n.mlStatsNothingPlayed)
               : SkinList(
                   skin: view.skin,
                   colors: colors,
@@ -344,7 +349,7 @@ class StatsBody extends StatelessWidget {
                         colors: colors,
                         rank: i + 1,
                         label: row.label,
-                        plays: texts.mlStatsPlays(row.plays),
+                        plays: l10n.mlStatsPlays(row.plays),
                         selected:
                             location != null &&
                             host.picks.selected.contains(location),
@@ -377,9 +382,7 @@ class StatsBody extends StatelessWidget {
                         ),
                         trailing: (
                           strong: "",
-                          rest: texts.mlStatsPlays(
-                            row.plays,
-                          ),
+                          rest: l10n.mlStatsPlays(row.plays),
                         ),
                       ),
                     );
@@ -397,9 +400,9 @@ class StatsBody extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           playLabel: texts.play,
-          addLabel: texts.mlAddMediaButton,
+          addLabel: l10n.mlAddMediaButton,
           onAdd: view.onAddMedia,
-          enqueueLabel: texts.mlEnqueue,
+          enqueueLabel: l10n.mlEnqueue,
           enabled: target.isNotEmpty,
           selected: host.picks.selected.length,
           onPlay: () => view.onPlay(target),
@@ -542,6 +545,9 @@ class PlaylistTouchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The Play label is a shared string; the others live in the feature's
+    // own ARB and are looked up from the context.
+    final l10n = LibraryBrowserLocalizations.of(context);
     return ActionBar(
       colors: colors,
       status: Text(
@@ -557,7 +563,7 @@ class PlaylistTouchBar extends StatelessWidget {
             key: const ValueKey("playlists-enqueue"),
             colors: colors,
             icon: Icons.playlist_add,
-            label: localizations.mlEnqueue,
+            label: l10n.mlEnqueue,
             onTap: onEnqueue,
           ),
           OutlinedIconButton(
@@ -571,14 +577,14 @@ class PlaylistTouchBar extends StatelessWidget {
             key: const ValueKey("playlist-add"),
             colors: colors,
             icon: Icons.add,
-            label: localizations.mlPlaylistAddShort,
+            label: l10n.mlPlaylistAddShort,
             onTap: onAdd,
           ),
           OutlinedIconButton(
             key: const ValueKey("playlist-remove"),
             colors: colors,
             icon: Icons.remove_circle_outline,
-            label: localizations.mlPlaylistRemoveShort,
+            label: l10n.mlPlaylistRemoveShort,
             onTap: canRemove ? onRemove : null,
           ),
         ],

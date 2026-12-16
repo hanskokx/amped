@@ -6,6 +6,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../generated/remote_sources_localizations.dart";
+
 /// The Downloads page of the Preferences dialog.
 const PreferencesPage downloadsPreferences = PreferencesPage("downloads");
 
@@ -120,14 +122,14 @@ class _DownloadsPageState extends State<DownloadsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return ListenableBuilder(
       listenable: widget.downloads,
       builder: (context, _) {
         final records = [...widget.downloads.records]
           ..sort((a, b) => b.added.compareTo(a.added));
         if (records.isEmpty) {
-          return Center(child: Text(localizations.downloadsEmpty));
+          return Center(child: Text(l10n.downloadsEmpty));
         }
         final picked = _picked;
         final podcasts = [
@@ -175,7 +177,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     children: [
                       if (podcasts.isNotEmpty)
                         _DownloadSection(
-                          title: localizations.downloadsSectionPodcasts,
+                          title: l10n.downloadsSectionPodcasts,
                           records: podcasts,
                           downloads: widget.downloads,
                           artwork: widget.artwork,
@@ -186,7 +188,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         ),
                       if (music.isNotEmpty)
                         _DownloadSection(
-                          title: localizations.downloadsSectionMusic,
+                          title: l10n.downloadsSectionMusic,
                           records: music,
                           downloads: widget.downloads,
                           artwork: widget.artwork,
@@ -212,7 +214,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         ),
                         onPressed: picked.isEmpty ? null : _deletePicked,
                         icon: const Icon(Icons.delete_outline),
-                        label: Text(localizations.downloadsDeleteSelected),
+                        label: Text(l10n.downloadsDeleteSelected),
                       ),
                     ),
                   ),
@@ -250,7 +252,7 @@ class _DownloadSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final bytes = records.fold<int>(0, (sum, record) => sum + record.bytes);
     final grouped = records.length > groupingThreshold;
@@ -283,7 +285,7 @@ class _DownloadSection extends StatelessWidget {
             children: [
               Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
               Text(
-                localizations.downloadsSectionSummary(
+                l10n.downloadsSectionSummary(
                   records.length,
                   formatBytes(bytes),
                 ),
@@ -298,7 +300,7 @@ class _DownloadSection extends StatelessWidget {
           for (final entry in groups.entries)
             _Group(
               name: entry.key,
-              summary: localizations.downloadsSectionSummary(
+              summary: l10n.downloadsSectionSummary(
                 entry.value.length,
                 formatBytes(
                   entry.value.fold<int>(0, (sum, record) => sum + record.bytes),
@@ -320,7 +322,7 @@ class _StorageSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final free = this.free;
     return Padding(
@@ -330,8 +332,8 @@ class _StorageSummary extends StatelessWidget {
         children: [
           Text(
             free == null
-                ? localizations.downloadsTotal(formatBytes(used))
-                : localizations.downloadsStorage(
+                ? l10n.downloadsTotal(formatBytes(used))
+                : l10n.downloadsStorage(
                     formatBytes(used),
                     formatBytes(free),
                   ),
@@ -373,6 +375,7 @@ class _SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
       child: Wrap(
@@ -384,18 +387,18 @@ class _SelectionBar extends StatelessWidget {
             onPressed: onCancel,
           ),
           Text(
-            localizations.downloadsSelected(count),
+            l10n.downloadsSelected(count),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: onSelectAll,
-            child: Text(localizations.downloadsSelectAll),
+            child: Text(l10n.downloadsSelectAll),
           ),
           if (onSelectListened != null)
             TextButton(
               onPressed: onSelectListened,
-              child: Text(localizations.downloadsSelectListened),
+              child: Text(l10n.downloadsSelectListened),
             ),
         ],
       ),
@@ -450,18 +453,18 @@ class _DownloadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     final status = switch (record.status) {
       DownloadStatus.done => formatBytes(record.bytes),
       DownloadStatus.downloading =>
         "${formatBytes(record.bytes)}"
             "${record.totalBytes == null ? "" : " / ${formatBytes(record.totalBytes!)}"}",
-      DownloadStatus.queued => localizations.downloadsQueued,
+      DownloadStatus.queued => l10n.downloadsQueued,
       DownloadStatus.paused =>
-        "${localizations.downloadsPaused} · ${formatBytes(record.bytes)}"
+        "${l10n.downloadsPaused} · ${formatBytes(record.bytes)}"
             "${record.totalBytes == null ? "" : " / ${formatBytes(record.totalBytes!)}"}",
-      DownloadStatus.failed => localizations.downloadsFailed,
+      DownloadStatus.failed => l10n.downloadsFailed,
     };
     final working =
         record.status == DownloadStatus.downloading ||
@@ -509,7 +512,7 @@ class _DownloadTile extends StatelessWidget {
                   const SizedBox(width: 8),
                   if (done)
                     Tooltip(
-                      message: localizations.downloadsListened,
+                      message: l10n.downloadsListened,
                       child: const Icon(
                         Icons.check_circle,
                         size: 16,
@@ -518,7 +521,7 @@ class _DownloadTile extends StatelessWidget {
                     )
                   else
                     Text(
-                      localizations.downloadsListenedPercent(
+                      l10n.downloadsListenedPercent(
                         (heard * 100).round(),
                       ),
                       style: theme.textTheme.labelSmall,
@@ -535,26 +538,26 @@ class _DownloadTile extends StatelessWidget {
               children: [
                 if (record.status == DownloadStatus.failed)
                   IconButton(
-                    tooltip: localizations.downloadsRetry,
+                    tooltip: l10n.downloadsRetry,
                     icon: const Icon(Icons.refresh),
                     onPressed: () => downloads.retry(record.location),
                   ),
                 if (record.status == DownloadStatus.paused)
                   IconButton(
-                    tooltip: localizations.downloadsResume,
+                    tooltip: l10n.downloadsResume,
                     icon: const Icon(Icons.play_arrow),
                     onPressed: () => downloads.resume(record.location),
                   )
                 else if (record.status == DownloadStatus.downloading ||
                     record.status == DownloadStatus.queued)
                   IconButton(
-                    tooltip: localizations.downloadsPause,
+                    tooltip: l10n.downloadsPause,
                     icon: const Icon(Icons.pause),
                     onPressed: () => downloads.pause(record.location),
                   ),
                 if (working)
                   IconButton(
-                    tooltip: localizations.downloadsCancel,
+                    tooltip: l10n.downloadsCancel,
                     icon: const Icon(Icons.close),
                     onPressed: () => downloads.remove([record.location]),
                   ),

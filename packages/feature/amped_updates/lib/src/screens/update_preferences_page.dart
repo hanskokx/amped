@@ -1,9 +1,9 @@
-import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/updates_bloc.dart";
+import "../generated/updates_localizations.dart";
 
 /// The Updates page of the Preferences dialog.
 const PreferencesPage updatesPreferences = PreferencesPage("updates");
@@ -18,7 +18,9 @@ class UpdatePreferencesPage extends StatelessWidget {
   static PreferencesPageSpec spec({required UpdatesBloc updates}) =>
       PreferencesPageSpec(
         page: updatesPreferences,
-        title: (localizations) => localizations.updatePreferences,
+        title: (localizations) => lookupUpdatesLocalizations(
+          Locale(localizations.localeName.split("_").first),
+        ).updatePreferences,
         icon: Icons.system_update_alt,
         builder: (context, {required active}) =>
             UpdatePreferencesPage(updates: updates),
@@ -26,7 +28,7 @@ class UpdatePreferencesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = UpdatesLocalizations.of(context);
     final theme = Theme.of(context);
     return BlocBuilder<UpdatesBloc, UpdatesState>(
       bloc: updates,
