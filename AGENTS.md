@@ -28,9 +28,16 @@ flutter pub get
 dart run build_runner build --workspace  # after checkout, and after every @MappableClass change
 dart run tool/check_dependencies.dart    # the layer rules
 dart tool/check_widget_methods.dart      # no method returns a widget
-flutter analyze
+dart format lib test tool && dart fix --apply   # before every commit
+flutter analyze                          # must be clean before every commit
 flutter test
 ```
+
+Run `dart format`, `dart fix --apply` and `flutter analyze` yourself before
+committing; do not wait for the hooks to fail. The `.githooks` pre-commit hook
+(on with `git config core.hooksPath .githooks`) formats and fixes staged Dart
+files and blocks a commit that does not analyze clean — a backstop, not the
+workflow.
 
 ## Rules the tools enforce
 
@@ -44,6 +51,10 @@ flutter test
   CONTRIBUTING.md).
 - Test coverage never drops below `tool/coverage_threshold.txt`; when tests
   raise coverage, the floor rises to match.
+- Every package uses `arcane_analysis`: a dev dependency plus an
+  `analysis_options.yaml` that includes
+  `package:arcane_analysis/analysis_options.yaml`. A new package adopts it in
+  the same pull request, and its analysis issues get resolved, not ignored.
 
 ## Conventions
 

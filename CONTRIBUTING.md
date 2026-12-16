@@ -49,16 +49,19 @@ flutter pub get
 dart run build_runner build --workspace  # the generated code; see below
 dart run tool/check_dependencies.dart  # the layer rules
 dart tool/check_widget_methods.dart  # no method returns a widget; under a second
-flutter analyze
+dart format lib test tool && dart fix --apply  # before every commit
+flutter analyze  # clean before every commit
 flutter test
 ```
 
 A widget comes from a widget class, never from a method: a `Widget _header()`
 helper rebuilds with its caller every time, where a class is skipped when its
 inputs haven't changed. `check_widget_methods.dart` fails on any method, getter
-or function that returns one (`build` and `@override`s aside). To run it before
-each commit, use the hook in `.githooks` with
-`git config core.hooksPath .githooks`.
+or function that returns one (`build` and `@override`s aside). Turn the hooks
+in `.githooks` on with `git config core.hooksPath .githooks`: the pre-commit
+hook then formats and fixes the staged Dart files, runs this check and blocks a
+commit that does not analyze clean. Run the checks yourself before committing
+anyway; the hook is a backstop.
 The `commit-msg` and `pre-push` hooks there hand over to the ones in your global
 hooks directory, when you have any, so turning this on doesn't switch those off.
 
