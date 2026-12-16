@@ -28,6 +28,7 @@ dependencies:
     path: ../../core/amped_vis
   flutter:
     sdk: flutter
+  intl: any
   material_ui: ^1.0.0
   path_provider: ^2.1.5
   window_dock:
@@ -37,3 +38,6 @@ dev_dependencies:
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter
+
+flutter:
+  generate: true

@@ -5,6 +5,7 @@ library;
 export "src/api/updates_api.dart" show UpdatesApi;
 export "src/bloc/updates_bloc.dart";
 export "src/flow/updates_flow.dart";
+export "src/generated/updates_localizations.dart";
 export "src/install_target.dart";
 export "src/screens/update_preferences_page.dart";
 export "src/update_checker.dart";

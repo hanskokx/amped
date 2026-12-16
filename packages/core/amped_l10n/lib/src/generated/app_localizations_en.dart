@@ -464,20 +464,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchFolders => 'Watch folders';
 
   @override
-  String get watchFoldersHint =>
-      'Audio files in these folders are added to the Local source, and removed from it again when they are deleted.';
-
-  @override
-  String get watchFoldersEmpty => 'No folders are watched.';
-
-  @override
   String get watchFoldersAddTitle => 'Watch folder';
-
-  @override
-  String get watchFoldersAdd => 'Add...';
-
-  @override
-  String get watchFoldersRemove => 'Stop watching';
 
   @override
   String get mlSearch => 'Search';
@@ -1142,9 +1129,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlSourceAll => 'All';
-
-  @override
-  String get sourceChoiceTitle => 'Choose a source';
 
   @override
   String get sourceChoiceMessage =>
@@ -2699,11 +2683,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String libraryRemoveFeedConfirm(String name) {
-    return 'Remove the feed $name? Its episodes are no longer listed.';
-  }
-
-  @override
   String get libraryBack => 'Back';
 
   @override
@@ -2870,18 +2849,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobilePreferencesTitle => 'Preferences';
 
   @override
-  String get mobileUnknownName => 'Unknown';
-
-  @override
-  String get mobileSearchHint => 'Search';
-
-  @override
-  String get mobilePlayAll => 'Play all';
-
-  @override
-  String get mobileAddAll => 'Add all';
-
-  @override
   String get mobileAddToPlaylist => 'Add to playlist';
 
   @override
@@ -2918,9 +2885,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileDescribeJellyfin => 'Music from a Jellyfin server';
-
-  @override
-  String get mobileTopRatedFirst => 'Top rated first';
 
   @override
   String get mobileRatingFailed => 'The server didn\'t save the rating.';
@@ -3060,12 +3024,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlTouchViewSort => 'Sort by';
 
   @override
-  String get mlTouchSortAscending => 'Sort ascending';
-
-  @override
-  String get mlTouchSortDescending => 'Sort descending';
-
-  @override
   String get mlTouchViewFilters => 'Filters';
 
   @override
@@ -3083,10 +3041,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlPlaylistRemoveShort => 'Remove';
-
-  @override
-  String get mlPlaylistEmptyHint =>
-      'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.';
 
   @override
   String get mobileSaveQueueEmpty =>
@@ -3227,10 +3181,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryMediaSources => 'Media Sources';
-
-  @override
-  String get libraryMediaSourcesHint =>
-      'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.';
 
   @override
   String get librarySourcesSection => 'Sources';
@@ -3668,9 +3618,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String downloadsTotal(String size) {
     return 'Using $size';
   }
-
-  @override
-  String get downloadsDelete => 'Delete';
 
   @override
   String get downloadsRetry => 'Retry';

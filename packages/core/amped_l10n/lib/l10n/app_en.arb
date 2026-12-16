@@ -610,25 +610,9 @@
   "@watchFolders": {
     "description": "Heading of the list of folders that are watched for audio files to add to the Media Library."
   },
-  "watchFoldersHint": "Audio files in these folders are added to the Local source, and removed from it again when they are deleted.",
-  "@watchFoldersHint": {
-    "description": "Explains what watch folders do."
-  },
-  "watchFoldersEmpty": "No folders are watched.",
-  "@watchFoldersEmpty": {
-    "description": "Shown when the list of watch folders is empty."
-  },
   "watchFoldersAddTitle": "Watch folder",
   "@watchFoldersAddTitle": {
     "description": "Title of the dialog for picking a folder to watch."
-  },
-  "watchFoldersAdd": "Add...",
-  "@watchFoldersAdd": {
-    "description": "Button that picks a folder to watch."
-  },
-  "watchFoldersRemove": "Stop watching",
-  "@watchFoldersRemove": {
-    "description": "Tooltip of the button that removes a folder from the watch folders."
   },
   "mlSearch": "Search",
   "@mlSearch": {
@@ -1299,10 +1283,6 @@
   "mlSourceAll": "All",
   "@mlSourceAll": {
     "description": "Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source."
-  },
-  "sourceChoiceTitle": "Choose a source",
-  "@sourceChoiceTitle": {
-    "description": "Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading."
   },
   "sourceChoiceMessage": "More than one source has this. Which copy do you want?",
   "@sourceChoiceMessage": {
@@ -3303,13 +3283,6 @@
       "name": {"type": "String", "example": "Home server"}
     }
   },
-  "libraryRemoveFeedConfirm": "Remove the feed {name}? Its episodes are no longer listed.",
-  "@libraryRemoveFeedConfirm": {
-    "description": "Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.",
-    "placeholders": {
-      "name": {"type": "String", "example": "Daily News"}
-    }
-  },
   "libraryBack": "Back",
   "@libraryBack": {
     "description": "Preferences > Remote sources: button that returns to the previous view."
@@ -3492,14 +3465,6 @@
   "@mobileImportFailed": {"description": "Phone and tablet app: shown when picked files could not be copied into the app."},
   "mobilePreferencesTitle": "Preferences",
   "@mobilePreferencesTitle": {"description": "Phone and tablet app: title of the Preferences page."},
-  "mobileUnknownName": "Unknown",
-  "@mobileUnknownName": {"description": "Phone and tablet app: shown for a track, artist or album without a name."},
-  "mobileSearchHint": "Search",
-  "@mobileSearchHint": {"description": "Phone and tablet app: the library's search field."},
-  "mobilePlayAll": "Play all",
-  "@mobilePlayAll": {"description": "Phone and tablet app: library button that plays every track listed."},
-  "mobileAddAll": "Add all",
-  "@mobileAddAll": {"description": "Phone and tablet app: library button that adds every track listed to the playlist."},
   "mobileAddToPlaylist": "Add to playlist",
   "@mobileAddToPlaylist": {"description": "Phone and tablet app: tooltip of a library track's button."},
   "mobileTrackCount": "{count, plural, =1{1 track} other{{count} tracks}}",
@@ -3514,8 +3479,6 @@
   "@mobileDescribePlex": {"description": "Phone and tablet app: what a Plex source brings."},
   "mobileDescribeJellyfin": "Music from a Jellyfin server",
   "@mobileDescribeJellyfin": {"description": "Phone and tablet app: what a Jellyfin source brings."},
-  "mobileTopRatedFirst": "Top rated first",
-  "@mobileTopRatedFirst": {"description": "Phone and tablet app: tooltip of the library's button that lists tracks by rating."},
   "mobileRatingFailed": "The server didn't save the rating.",
   "@mobileRatingFailed": {"description": "Phone and tablet app: message when a server refuses a rating."},
   "mobilePlaylists": "Playlists",
@@ -3595,10 +3558,6 @@
   "@mlTouchViewLayout": {"description": "Phone app: heading in the Media Library's View sheet above the ways to lay the library out."},
   "mlTouchViewSort": "Sort by",
   "@mlTouchViewSort": {"description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."},
-  "mlTouchSortAscending": "Sort ascending",
-  "@mlTouchSortAscending": {"description": "Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted descending; tapping it reverses the order."},
-  "mlTouchSortDescending": "Sort descending",
-  "@mlTouchSortDescending": {"description": "Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted ascending; tapping it reverses the order."},
   "mlTouchViewFilters": "Filters",
   "@mlTouchViewFilters": {"description": "Phone app: heading in the Media Library's View sheet above the filters."},
   "mlTouchSelectedCount": "{count} selected",
@@ -3609,8 +3568,6 @@
   "@mlPlaylistAddShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it."},
   "mlPlaylistRemoveShort": "Remove",
   "@mlPlaylistRemoveShort": {"description": "Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it."},
-  "mlPlaylistEmptyHint": "Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.",
-  "@mlPlaylistEmptyHint": {"description": "Phone and tablet app: what a saved playlist without tracks says in the Media Library."},
   "mobileSaveQueueEmpty": "Nothing to save: the player's playlist is empty. Enqueue some tracks first.",
   "@mobileSaveQueueEmpty": {"description": "Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks."},
   "mobileAddQueueEmpty": "Nothing to add: the player's playlist is empty. Enqueue some tracks first.",
@@ -3690,10 +3647,6 @@
   "libraryMediaSources": "Media Sources",
   "@libraryMediaSources": {
       "description": "Preferences page and its tree entry: the folders, servers and online accounts the Media Library lists."
-  },
-  "libraryMediaSourcesHint": "Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.",
-  "@libraryMediaSourcesHint": {
-      "description": "Explains the Media Sources page."
   },
   "librarySourcesSection": "Sources",
   "@librarySourcesSection": {
@@ -4203,10 +4156,6 @@
   "@downloadsTotal": {
     "description": "Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.",
     "placeholders": {"size": {"type": "String"}}
-  },
-  "downloadsDelete": "Delete",
-  "@downloadsDelete": {
-    "description": "Downloads screen: tooltip of the button that deletes one download."
   },
   "downloadsRetry": "Retry",
   "@downloadsRetry": {

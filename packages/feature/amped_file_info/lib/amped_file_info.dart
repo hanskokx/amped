@@ -10,4 +10,5 @@ export "src/api/file_info_api.dart"
         PictureReader,
         TagReader;
 export "src/flow/file_info_flow.dart";
+export "src/generated/file_info_localizations.dart";
 export "src/widgets/fingerprint_image.dart" show FingerprintImage;

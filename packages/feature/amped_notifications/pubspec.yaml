@@ -29,6 +29,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.0.0
+  intl: any
   material_ui: ^1.0.0
   path_provider: ^2.1.5
 
@@ -40,3 +41,6 @@ dev_dependencies:
     sdk: flutter
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.8
+
+flutter:
+  generate: true

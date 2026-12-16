@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: playlist_en.arb
+output-localization-file: playlist_localizations.dart
+output-class: PlaylistLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

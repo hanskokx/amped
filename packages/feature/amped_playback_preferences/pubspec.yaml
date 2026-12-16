@@ -18,9 +18,13 @@ dependencies:
     path: ../../core/amped_preferences
   flutter:
     sdk: flutter
+  intl: any
   material_ui: ^1.0.0
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter
+
+flutter:
+  generate: true

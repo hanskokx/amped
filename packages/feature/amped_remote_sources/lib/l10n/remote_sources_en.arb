@@ -1,0 +1,536 @@
+{
+  "@@locale": "en",
+  "sourceRefreshSettingsTitle": "Refresh settings",
+  "@sourceRefreshSettingsTitle": {
+    "description": "Heading of the box of a source's settings about when it is looked at again."
+  },
+  "sourcePlaybackSettingsTitle": "Playback",
+  "@sourcePlaybackSettingsTitle": {
+    "description": "Heading of the box of a podcast source's settings about playing episodes."
+  },
+  "sourceRefreshGroupStartup": "Startup",
+  "@sourceRefreshGroupStartup": {
+    "description": "Heading of the refresh settings that apply when Amped starts."
+  },
+  "sourceRefreshGroupBackground": "Background",
+  "@sourceRefreshGroupBackground": {
+    "description": "Heading of the refresh settings that apply when Amped isn't open (Android and iOS)."
+  },
+  "sourceRefreshGroupInApp": "In-app",
+  "@sourceRefreshGroupInApp": {
+    "description": "Heading of the refresh settings that apply while Amped is running."
+  },
+  "sourceRefreshNewEpisodes": " New episodes are announced.",
+  "@sourceRefreshNewEpisodes": {
+    "description": "Added to the explanation of a refresh switch for a source of podcast episodes. Starts with a space."
+  },
+  "sourceRefreshAtStartup": "Refresh at startup",
+  "@sourceRefreshAtStartup": {
+    "description": "Switch in a source's settings."
+  },
+  "sourceRefreshAtStartupHint": "Looks at the source once each time Amped starts.",
+  "@sourceRefreshAtStartupHint": {
+    "description": "Explains the refresh at startup switch."
+  },
+  "sourceRefreshInBackground": "Refresh automatically in the background",
+  "@sourceRefreshInBackground": {
+    "description": "Switch in a source's settings (Android and iOS)."
+  },
+  "sourceRefreshBackgroundMobileHint": "Looks at the source even when Amped isn't open, about every 15 minutes unless you chose another interval. The system picks the exact time, so it can be later.",
+  "@sourceRefreshBackgroundMobileHint": {
+    "description": "Explains that on a phone the background refresh is run by the system even when the app is closed."
+  },
+  "sourceRefreshWhileRunning": "Refresh while Amped is running",
+  "@sourceRefreshWhileRunning": {
+    "description": "Switch in a source's settings."
+  },
+  "sourceRefreshWhileRunningHint": "Looks at the source again at the chosen interval.",
+  "@sourceRefreshWhileRunningHint": {
+    "description": "Explains the refresh while running switch."
+  },
+  "sourceRefreshEvery": "Refresh every",
+  "@sourceRefreshEvery": {
+    "description": "Label of the choice of how often a source is refreshed."
+  },
+  "sourceRefreshFirst": "First refresh after starting",
+  "@sourceRefreshFirst": {
+    "description": "Label of the choice of how long after Amped starts a source is first refreshed."
+  },
+  "sourceCompletedMode": "Count as played",
+  "@sourceCompletedMode": {
+    "description": "Label of the choice of how an episode is judged to be played."
+  },
+  "sourceCompletedPercentLabel": "Percentage played",
+  "@sourceCompletedPercentLabel": {
+    "description": "Label of the choice of how much of an episode must be played for it to count as played."
+  },
+  "sourceCompletedRemainingLabel": "Time left",
+  "@sourceCompletedRemainingLabel": {
+    "description": "Label of the choice of how little time may be left of an episode for it to count as played."
+  },
+  "sourceCopy": "Copy",
+  "@sourceCopy": {
+    "description": "Tooltip of the button that copies the redirect address of a SoundCloud browser sign-in."
+  },
+  "sourceCopied": "Copied",
+  "@sourceCopied": {
+    "description": "Shown after something was copied to the clipboard."
+  },
+  "sourcePasswordShow": "Show",
+  "@sourcePasswordShow": {
+    "description": "Tooltip of the button that shows what was typed in a password field."
+  },
+  "sourcePasswordHide": "Hide",
+  "@sourcePasswordHide": {
+    "description": "Tooltip of the button that hides what was typed in a password field."
+  },
+  "sourceCompletedPercent": "From a percentage played",
+  "@sourceCompletedPercent": {
+    "description": "Choice: an episode counts as played once this share of it was heard."
+  },
+  "sourceCompletedRemaining": "When this much is left",
+  "@sourceCompletedRemaining": {
+    "description": "Choice: an episode counts as played once no more than this much time of it is left."
+  },
+  "sourceCompletedHint": "Played episodes are left out of the number of new episodes, and are not offered for resuming.",
+  "@sourceCompletedHint": {
+    "description": "Explains when an episode counts as played."
+  },
+  "percentValue": "{percent}%",
+  "@percentValue": {
+    "description": "A percentage.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@durationHours": {
+    "description": "A length of time in hours.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@durationMinutes": {
+    "description": "A length of time in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@durationSeconds": {
+    "description": "A length of time in seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemoteSources": "Remote sources",
+  "@libraryRemoteSources": {
+    "description": "Preferences > Library: heading of the list of remote servers."
+  },
+  "libraryRemoteSourcesHint": "Music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.",
+  "@libraryRemoteSourcesHint": {
+    "description": "Preferences > Remote sources: explanation under the heading."
+  },
+  "libraryAddSourceTitle": "Add {type}",
+  "@libraryAddSourceTitle": {
+    "description": "Preferences > Remote sources: heading of the form that adds a source.",
+    "placeholders": {
+      "type": {
+        "type": "String",
+        "example": "Jellyfin"
+      }
+    }
+  },
+  "libraryEditSourceTitle": "Edit {name}",
+  "@libraryEditSourceTitle": {
+    "description": "Preferences > Remote sources: heading of the form that edits a source.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Home server"
+      }
+    }
+  },
+  "libraryBack": "Back",
+  "@libraryBack": {
+    "description": "Preferences > Remote sources: button that returns to the previous view."
+  },
+  "librarySourceLoading": "Loading...",
+  "@librarySourceLoading": {
+    "description": "Preferences > Remote sources: shown on a source whose tracks are loading."
+  },
+  "librarySourceConnect": "Connect",
+  "@librarySourceConnect": {
+    "description": "Preferences > Remote sources: button that checks the server and adds the source."
+  },
+  "librarySourceSubscribe": "Subscribe",
+  "@librarySourceSubscribe": {
+    "description": "Preferences > Remote sources: button that adds a podcast."
+  },
+  "librarySourceNameOptional": "Name (optional)",
+  "@librarySourceNameOptional": {
+    "description": "Preferences > Remote sources: label of a source's name field."
+  },
+  "libraryPodcastSearchHint": "Podcast name or topic",
+  "@libraryPodcastSearchHint": {
+    "description": "Preferences > Remote sources: hint in the podcast search field."
+  },
+  "libraryPodcastNoResults": "No podcasts found.",
+  "@libraryPodcastNoResults": {
+    "description": "Preferences > Remote sources: shown when a podcast search finds nothing."
+  },
+  "libraryPodcastOrFeed": "Or enter the feed address yourself:",
+  "@libraryPodcastOrFeed": {
+    "description": "Preferences > Remote sources: shown between the podcast search and the address field."
+  },
+  "libraryPlexSignedIn": "Signed in to Plex. Check the server address, then connect.",
+  "@libraryPlexSignedIn": {
+    "description": "Preferences > Remote sources: shown after signing in at plex.tv."
+  },
+  "libraryPlexOrToken": "Or enter the server address and token yourself:",
+  "@libraryPlexOrToken": {
+    "description": "Preferences > Remote sources: shown under the Plex sign-in button."
+  },
+  "librarySourceUser": "Username",
+  "@librarySourceUser": {
+    "description": "Preferences > Remote sources: label of the field for the name to sign in with."
+  },
+  "librarySourceFeedUrl": "RSS feed URL",
+  "@librarySourceFeedUrl": {
+    "description": "Preferences > Library: label of the field for a podcast's RSS feed address."
+  },
+  "librarySourceApiToken": "API token",
+  "@librarySourceApiToken": {
+    "description": "Preferences > Library: label of the field for an Audiobookshelf server's API token."
+  },
+  "librarySourcePodcastSearch": "Search iTunes",
+  "@librarySourcePodcastSearch": {
+    "description": "Preferences > Library: label of the field that searches the iTunes podcast directory."
+  },
+  "librarySourceToken": "Plex token",
+  "@librarySourceToken": {
+    "description": "Preferences > Library: label of the field for a Plex server's X-Plex-Token."
+  },
+  "librarySourcePlexSignIn": "Sign in with Plex",
+  "@librarySourcePlexSignIn": {
+    "description": "Preferences > Library: button that opens plex.tv in the browser to sign in."
+  },
+  "librarySourcePlexWaiting": "Waiting for plex.tv...",
+  "@librarySourcePlexWaiting": {
+    "description": "Preferences > Library: shown while the user approves the sign-in on the Plex website."
+  },
+  "librarySourcePlexUser": "Present as",
+  "@librarySourcePlexUser": {
+    "description": "Preferences > Library > Plex: label of the choice of which Plex Home user to present as."
+  },
+  "librarySourcePlexPin": "PIN",
+  "@librarySourcePlexPin": {
+    "description": "Preferences > Library > Plex: label of the field for the PIN of the chosen Plex Home user."
+  },
+  "librarySourceServer": "Server address",
+  "@librarySourceServer": {
+    "description": "Preferences > Library: label of a remote source's address field, such as https://music.example.com."
+  },
+  "librarySourcePasswordKeep": "Leave empty to keep the saved password",
+  "@librarySourcePasswordKeep": {
+    "description": "Preferences > Library: hint of the password field when editing a source."
+  },
+  "librarySourceSave": "Save",
+  "@librarySourceSave": {
+    "description": "Preferences > Library: button that checks the server and saves the source."
+  },
+  "librarySourceChecking": "Connecting...",
+  "@librarySourceChecking": {
+    "description": "Preferences > Library: shown while the server is being contacted."
+  },
+  "librarySoundCloudProOnly": "SoundCloud Pro subscribers only",
+  "@librarySoundCloudProOnly": {
+    "description": "Preferences > Library: heading of the notice on the SoundCloud form saying the feature needs a SoundCloud Pro subscription."
+  },
+  "librarySoundCloudInstructions": "SoundCloud only gives application keys to Pro subscribers (Artist Pro), so you bring your own key:\n1. Subscribe to SoundCloud Pro, then open soundcloud.com/you/apps (or follow developers.soundcloud.com/docs/building-with-ai).\n2. Register a new application, with any name and description.\n3. Copy its Client ID and Client Secret into the fields below.\n4. Enter the address of the profile whose public tracks and likes you want to browse, such as https://soundcloud.com/artist. To browse your own library instead, tick the sign-in option and add the redirect URI it shows to the application.\nThe secret is kept in your system's secure storage.",
+  "@librarySoundCloudInstructions": {
+    "description": "Preferences > Library: how to register a SoundCloud application and get an API key. Lines are separated by newlines."
+  },
+  "librarySoundCloudProfile": "Profile URL",
+  "@librarySoundCloudProfile": {
+    "description": "Preferences > Library: label of the SoundCloud profile address field, such as https://soundcloud.com/artist."
+  },
+  "librarySoundCloudClientId": "Client ID",
+  "@librarySoundCloudClientId": {
+    "description": "Preferences > Library: label of the SoundCloud application's client id field."
+  },
+  "librarySoundCloudClientSecret": "Client Secret",
+  "@librarySoundCloudClientSecret": {
+    "description": "Preferences > Library: label of the SoundCloud application's client secret field."
+  },
+  "librarySoundCloudSecretKeep": "Leave empty to keep the saved secret",
+  "@librarySoundCloudSecretKeep": {
+    "description": "Preferences > Library: hint of the client secret field when editing a SoundCloud source."
+  },
+  "librarySoundCloudBrowserSignIn": "Sign in with SoundCloud in my browser (my own tracks and likes)",
+  "@librarySoundCloudBrowserSignIn": {
+    "description": "Preferences > Library: checkbox on the SoundCloud form. Ticked, the library of the signed-in user is shown instead of a profile's public tracks."
+  },
+  "librarySoundCloudRedirectHint": "For this, add {address} as a redirect URI of your SoundCloud application first. Your browser opens to approve the sign-in when you save.",
+  "@librarySoundCloudRedirectHint": {
+    "description": "Preferences > Library: shown under the browser sign-in checkbox of the SoundCloud form. {address} is a web address on this computer.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "http://127.0.0.1:53682/callback"
+      }
+    }
+  },
+  "librarySourceWaitingForBrowser": "Waiting for the browser...",
+  "@librarySourceWaitingForBrowser": {
+    "description": "Preferences > Library: shown on the save button while the user approves a sign-in in their browser."
+  },
+  "libraryLocalFolder": "Local Folder",
+  "@libraryLocalFolder": {
+    "description": "A kind of source to add: a folder on this computer."
+  },
+  "libraryLocalFolderHint": "Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.",
+  "@libraryLocalFolderHint": {
+    "description": "Explains the Local Folder kind of source."
+  },
+  "libraryRemoveFolderConfirm": "Stop watching {name}? Its files stay where they are, but leave the Local source.",
+  "@libraryRemoveFolderConfirm": {
+    "description": "Asks to confirm removing a local folder; {name} is the folder.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryMediaSourcesPageHint": "The folders and servers Amped plays your media from.",
+  "@libraryMediaSourcesPageHint": {
+    "description": "Line under the Media Sources page title."
+  },
+  "libraryLocalSources": "Local sources",
+  "@libraryLocalSources": {
+    "description": "Heading of the group of sources that are on this device, such as folders."
+  },
+  "libraryLocalSourcesHint": "Folders and libraries on this device. They appear in the Media Library.",
+  "@libraryLocalSourcesHint": {
+    "description": "Line under the Local sources heading."
+  },
+  "sourceNotificationSettingsTitle": "Notifications",
+  "@sourceNotificationSettingsTitle": {
+    "description": "Heading of the box of a podcast source's settings about notifications of its new episodes."
+  },
+  "sourceNotifyNewEpisodes": "Notify about new episodes",
+  "@sourceNotifyNewEpisodes": {
+    "description": "Switch in a podcast source's settings: whether a notification says that a refresh found new episodes of it."
+  },
+  "sourceNotifyNewEpisodesHint": "If notifications of new episodes are turned off in Preferences or in the system, you won't get any, whatever this is set to.",
+  "@sourceNotifyNewEpisodesHint": {
+    "description": "Explains the switch for notifying about new episodes of one podcast: the app's own and the system's notification settings still apply."
+  },
+  "sourceDownloadSettingsTitle": "Downloads",
+  "@sourceDownloadSettingsTitle": {
+    "description": "Preferences > Remote sources > podcast: title of the group of offline download settings."
+  },
+  "sourceAutoDownload": "Automatically download new episodes",
+  "@sourceAutoDownload": {
+    "description": "Preferences > Remote sources > podcast: switch that downloads new episodes for offline listening."
+  },
+  "sourceAutoDownloadHint": "New episodes are saved on this device when the podcast is refreshed.",
+  "@sourceAutoDownloadHint": {
+    "description": "Preferences > Remote sources > podcast: explains the automatic download switch."
+  },
+  "sourceDeleteListened": "Delete episodes once listened to",
+  "@sourceDeleteListened": {
+    "description": "Preferences > Remote sources > podcast: switch that deletes a downloaded episode from the device once it counts as played."
+  },
+  "sourceDeleteListenedHint": "Saves space. Episodes count as listened as set under Playback; they can be downloaded again.",
+  "@sourceDeleteListenedHint": {
+    "description": "Preferences > Remote sources > podcast: explains the switch that deletes listened episodes."
+  },
+  "sourceKeepEpisodes": "Episodes to keep",
+  "@sourceKeepEpisodes": {
+    "description": "Preferences > Remote sources > podcast: label of the choice of how many automatically downloaded episodes stay on disk."
+  },
+  "sourceKeepAllEpisodes": "Keep all",
+  "@sourceKeepAllEpisodes": {
+    "description": "Preferences > Remote sources > podcast: choice that never deletes automatically downloaded episodes."
+  },
+  "downloadsEmpty": "Nothing is downloaded.",
+  "@downloadsEmpty": {
+    "description": "Shown on the downloads screen when no item is downloaded."
+  },
+  "downloadsTotal": "Using {size}",
+  "@downloadsTotal": {
+    "description": "Downloads screen: the total space the downloads use. {size} is a size such as 12.4 MB.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsRetry": "Retry",
+  "@downloadsRetry": {
+    "description": "Downloads screen: tooltip of the button that tries a failed download again."
+  },
+  "downloadsCancel": "Cancel",
+  "@downloadsCancel": {
+    "description": "Downloads screen: tooltip of the button that cancels a download in progress."
+  },
+  "downloadsFailed": "Failed",
+  "@downloadsFailed": {
+    "description": "Downloads screen: status of a download that failed."
+  },
+  "downloadsQueued": "Waiting",
+  "@downloadsQueued": {
+    "description": "Downloads screen: status of a download that waits for its turn."
+  },
+  "downloadsPaused": "Paused",
+  "@downloadsPaused": {
+    "description": "Downloads screen: status of a download the user paused."
+  },
+  "downloadsPause": "Pause download",
+  "@downloadsPause": {
+    "description": "Tooltip of the button that pauses a download in progress."
+  },
+  "downloadsResume": "Resume download",
+  "@downloadsResume": {
+    "description": "Tooltip of the button that continues a paused download."
+  },
+  "sourceKeepEpisodesCount": "{count, plural, =1{Newest episode} other{Newest {count} episodes}}",
+  "@sourceKeepEpisodesCount": {
+    "description": "Preferences > Remote sources > podcast: choice of how many episodes to keep.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemovePodcastConfirm": "Remove {name}?",
+  "@libraryRemovePodcastConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast, which has no sign-in.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sample Show"
+      }
+    }
+  },
+  "libraryRemovePodcastDownloadsConfirm": "Remove {name}? Its {count, plural, =1{downloaded episode} other{{count} downloaded episodes}} ({size}) will be deleted too.",
+  "@libraryRemovePodcastDownloadsConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a podcast that has downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sample Show"
+      },
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDownloadsUsage": "{count, plural, =1{1 episode downloaded} other{{count} episodes downloaded}}, using {size}.",
+  "@sourceDownloadsUsage": {
+    "description": "Podcast settings > Downloads: how many episodes are saved on this device and the space they use. {size} is a size such as 12.4 MB.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDeleteDownloads": "Delete downloaded episodes",
+  "@sourceDeleteDownloads": {
+    "description": "Podcast settings > Downloads: button that deletes the podcast's downloaded episodes from this device."
+  },
+  "sourceDeleteDownloadsConfirm": "Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.",
+  "@sourceDeleteDownloadsConfirm": {
+    "description": "Podcast settings > Downloads: asks before deleting the downloaded episodes. {size} is a size such as 12.4 MB.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsStorage": "{used} used · {free} free",
+  "@downloadsStorage": {
+    "description": "Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsSectionPodcasts": "Podcasts",
+  "@downloadsSectionPodcasts": {
+    "description": "Downloads screen: header of the downloaded podcast episodes."
+  },
+  "downloadsSectionMusic": "Music",
+  "@downloadsSectionMusic": {
+    "description": "Downloads screen: header of the downloaded songs."
+  },
+  "downloadsSectionSummary": "{count, plural, =1{1 item} other{{count} items}} · {size}",
+  "@downloadsSectionSummary": {
+    "description": "Downloads screen: how many downloads a section or a podcast holds and the space they use. {size} looks like 12.4 MB.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsSelected": "{count} selected",
+  "@downloadsSelected": {
+    "description": "Downloads screen: title while picking downloads to delete. {count} is how many are picked.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsSelectAll": "Select all",
+  "@downloadsSelectAll": {
+    "description": "Downloads screen: picks every download."
+  },
+  "downloadsSelectListened": "Select listened",
+  "@downloadsSelectListened": {
+    "description": "Downloads screen: picks the downloaded episodes that were listened to."
+  },
+  "downloadsDeleteSelected": "Delete selected",
+  "@downloadsDeleteSelected": {
+    "description": "Downloads screen: button that deletes the picked downloads."
+  },
+  "downloadsListenedPercent": "{percent}% listened",
+  "@downloadsListenedPercent": {
+    "description": "Downloads screen: how much of a downloaded episode was played.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsListened": "Listened",
+  "@downloadsListened": {
+    "description": "Downloads screen: a downloaded episode that was played to the end."
+  }
+}

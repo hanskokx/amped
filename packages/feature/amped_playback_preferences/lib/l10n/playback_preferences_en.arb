@@ -1,0 +1,43 @@
+{
+  "@@locale": "en",
+  "autoResumeHint": "When off, Amped asks before continuing where you left off.",
+  "@autoResumeHint": {
+    "description": "Hint under the switch that resumes podcasts and audiobooks automatically."
+  },
+  "audiobooksAndPodcasts": "Audiobooks and Podcasts",
+  "@audiobooksAndPodcasts": {
+    "description": "Heading of the group of resume settings on the Audio preferences page, and of the Media Library's section for podcasts and audiobooks."
+  },
+  "playbackPreferences": "Playback",
+  "@playbackPreferences": {
+    "description": "Heading of the group of playback options on the Audio preferences page."
+  },
+  "videoAutoOpen": "Show the video window when a video starts",
+  "@videoAutoOpen": {
+    "description": "Video preference: open the video window automatically when a video starts playing."
+  },
+  "videoAutoClose": "Hide the video window when the video stops",
+  "@videoAutoClose": {
+    "description": "Video preference: close the video window automatically when the video stops."
+  },
+  "videoStopOnClose": "Stop playback when the video window is closed",
+  "@videoStopOnClose": {
+    "description": "Video preference: stop playback when the video window is closed."
+  },
+  "videoStopOnCloseHint": "Hold Shift while closing the window to keep playing.",
+  "@videoStopOnCloseHint": {
+    "description": "Hint under the stop-on-close video preference explaining the Shift shortcut."
+  },
+  "crossfadeHint": "The end of one track fades out as the next fades in, with no gap between them.",
+  "@crossfadeHint": {
+    "description": "Subtitle of the crossfade switch in Preferences: what crossfading does."
+  },
+  "timeRemainingHint": "Shows how much of the track is left, counting down, instead of how much has played.",
+  "@timeRemainingHint": {
+    "description": "Subtitle of the time remaining switch in Preferences: what the time display shows when it is on."
+  },
+  "videoPreferencesHint": "How video starts, resumes and plays back.",
+  "@videoPreferencesHint": {
+    "description": "Line under the Video page title."
+  }
+}

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -973,35 +973,11 @@ abstract class AppLocalizations {
   /// **'Watch folders'**
   String get watchFolders;
 
-  /// Explains what watch folders do.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio files in these folders are added to the Local source, and removed from it again when they are deleted.'**
-  String get watchFoldersHint;
-
-  /// Shown when the list of watch folders is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'No folders are watched.'**
-  String get watchFoldersEmpty;
-
   /// Title of the dialog for picking a folder to watch.
   ///
   /// In en, this message translates to:
   /// **'Watch folder'**
   String get watchFoldersAddTitle;
-
-  /// Button that picks a folder to watch.
-  ///
-  /// In en, this message translates to:
-  /// **'Add...'**
-  String get watchFoldersAdd;
-
-  /// Tooltip of the button that removes a folder from the watch folders.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop watching'**
-  String get watchFoldersRemove;
 
   /// Label of the Media Library search field.
   ///
@@ -2070,12 +2046,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All'**
   String get mlSourceAll;
-
-  /// Title of the dialog that asks which source to use for an item that more than one source has, when playing, adding to the playlist or downloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a source'**
-  String get sourceChoiceTitle;
 
   /// Body of the source choice dialog, under the item's title and artist.
   ///
@@ -4578,12 +4548,6 @@ abstract class AppLocalizations {
   /// **'Remove {name}? Its saved sign-in is forgotten.'**
   String libraryRemoveConfirm(String name);
 
-  /// Media Library and Preferences > Remote sources: asks before removing an RSS podcast feed. Unlike other sources, a feed has no saved sign-in to forget.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the feed {name}? Its episodes are no longer listed.'**
-  String libraryRemoveFeedConfirm(String name);
-
   /// Preferences > Remote sources: button that returns to the previous view.
   ///
   /// In en, this message translates to:
@@ -4872,30 +4836,6 @@ abstract class AppLocalizations {
   /// **'Preferences'**
   String get mobilePreferencesTitle;
 
-  /// Phone and tablet app: shown for a track, artist or album without a name.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown'**
-  String get mobileUnknownName;
-
-  /// Phone and tablet app: the library's search field.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get mobileSearchHint;
-
-  /// Phone and tablet app: library button that plays every track listed.
-  ///
-  /// In en, this message translates to:
-  /// **'Play all'**
-  String get mobilePlayAll;
-
-  /// Phone and tablet app: library button that adds every track listed to the playlist.
-  ///
-  /// In en, this message translates to:
-  /// **'Add all'**
-  String get mobileAddAll;
-
   /// Phone and tablet app: tooltip of a library track's button.
   ///
   /// In en, this message translates to:
@@ -4937,12 +4877,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Music from a Jellyfin server'**
   String get mobileDescribeJellyfin;
-
-  /// Phone and tablet app: tooltip of the library's button that lists tracks by rating.
-  ///
-  /// In en, this message translates to:
-  /// **'Top rated first'**
-  String get mobileTopRatedFirst;
 
   /// Phone and tablet app: message when a server refuses a rating.
   ///
@@ -5160,18 +5094,6 @@ abstract class AppLocalizations {
   /// **'Sort by'**
   String get mlTouchViewSort;
 
-  /// Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted descending; tapping it reverses the order.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort ascending'**
-  String get mlTouchSortAscending;
-
-  /// Phone app: label of the icon beside the Sort by heading in the Media Library's View sheet, shown while sorted ascending; tapping it reverses the order.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort descending'**
-  String get mlTouchSortDescending;
-
   /// Phone app: heading in the Media Library's View sheet above the filters.
   ///
   /// In en, this message translates to:
@@ -5201,12 +5123,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get mlPlaylistRemoveShort;
-
-  /// Phone and tablet app: what a saved playlist without tracks says in the Media Library.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing in this playlist yet. Enqueue tracks in the player and tap Add, or long-press tracks in the library and choose Add to playlist.'**
-  String get mlPlaylistEmptyHint;
 
   /// Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks.
   ///
@@ -5423,12 +5339,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media Sources'**
   String get libraryMediaSources;
-
-  /// Explains the Media Sources page.
-  ///
-  /// In en, this message translates to:
-  /// **'Folders on this computer, and music, videos, podcasts and audiobooks from your servers and online accounts. They appear in the Media Library.'**
-  String get libraryMediaSourcesHint;
 
   /// Heading above the list of sources on the Media Sources page.
   ///
@@ -6107,12 +6017,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Using {size}'**
   String downloadsTotal(String size);
-
-  /// Downloads screen: tooltip of the button that deletes one download.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get downloadsDelete;
 
   /// Downloads screen: tooltip of the button that tries a failed download again.
   ///

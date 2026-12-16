@@ -1,0 +1,31 @@
+{
+  "@@locale": "en",
+  "cropSelected": "Crop selected",
+  "@cropSelected": {
+    "description": "Playlist menu entry that keeps only the selected items."
+  },
+  "removeMissingFiles": "Remove missing files from playlist",
+  "@removeMissingFiles": {
+    "description": "Playlist menu entry that removes items whose files no longer exist."
+  },
+  "physicallyRemoveFiles": "Physically remove selected file(s)",
+  "@physicallyRemoveFiles": {
+    "description": "Playlist menu entry that deletes the selected files from disk, not just from the playlist."
+  },
+  "playlistEntryEllipsis": "Playlist entry...",
+  "@playlistEntryEllipsis": {
+    "description": "Menu entry that opens the playlist entry editor. The trailing ellipsis marks that a dialog opens."
+  },
+  "generateHtmlPlaylist": "Generate HTML playlist",
+  "@generateHtmlPlaylist": {
+    "description": "Playlist menu entry that writes the playlist as an HTML page."
+  },
+  "jumpToFileHint": "Search the playlist",
+  "@jumpToFileHint": {
+    "description": "Placeholder in the search field of the Jump to file dialog."
+  },
+  "jumpToFileNoMatches": "No matches",
+  "@jumpToFileNoMatches": {
+    "description": "Message shown in Jump to file when nothing matches."
+  }
+}
