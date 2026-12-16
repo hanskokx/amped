@@ -1,0 +1,195 @@
+# Features
+
+A feature is a package under `packages/` that owns one area of the app the
+user reaches. It depends only on core packages, never on another feature; code
+that two features need moves to a core package, and is never imported across
+features or copied. The layer rules are in [architecture.md](architecture.md);
+the words are in [../GLOSSARY.md](../GLOSSARY.md).
+
+## The package
+
+```
+lib/<name>.dart                    the barrel: the feature's public surface
+lib/src/api/<name>_api.dart        talks to the outside world; every call returns a Result
+lib/src/bloc/<name>_bloc.dart      with <name>_event.dart and <name>_state.dart
+lib/src/classes/                   models and small value types
+lib/src/contracts/                 what only the app can do, for the app to implement
+lib/src/enums/
+lib/src/extensions/
+lib/src/flow/                      the flow widget, for a feature that opens as a window or dialog
+lib/src/menus/                     the feature's menu builder
+lib/src/screens/                   the feature's screens and pages
+lib/src/services/                  the feature's services
+lib/src/widgets/
+```
+
+A feature has what it needs of these, and some add a folder of their own: the
+system tray's `hosts/` (the platform providers) and the skins' `preview/`
+(rendering the live preview). The app reaches a feature only through its
+barrel: everything under `lib/src` is private to the package. There are no
+`domain/` or `presentation/` folders, and no repository or use-case layer
+between the Bloc and the API: the API is that layer.
+
+## How a feature works
+
+1. A user action in a screen adds an event to the feature's Bloc.
+2. The Bloc emits a waiting state if the work takes time, then calls the API.
+3. The API returns a `Result`. The Bloc emits a success or a failure state,
+   and the screen rebuilds.
+
+Bloc events and states use `dart_mappable` (`@MappableClass`), with only copy,
+equality and `toString` generated. Short-lived UI state, such as scroll
+position, focus and what is typed in a field, stays in the widget and is handed
+to the Bloc when it matters. State that changes many times a second (the
+playback position, the spectrum) never goes through a Bloc; see Services in
+[architecture.md](architecture.md).
+
+## Flow widgets
+
+A feature that opens as a window or dialog has a flow widget
+(`<name>_flow.dart`): the way into the feature, with no UI of its own. It
+switches between the feature's screens; the host owns the Bloc and decides
+what closing the window means and how a web address in it opens. Only the
+update dialog (`UpdatesFlow`) and file info (`FileInfoFlow`) use one today,
+registered in `lib/src/app/dialog_specs.dart`. The other features expose their
+screens, blocs and services through the barrel, and the shells build them with
+explicit dependencies.
+
+## Contracts
+
+A feature that needs something only the app can do (open a window, start
+another flow, read the player) declares a small contract in
+`lib/src/contracts/` and the app layer implements it. Examples:
+`NotificationsHost`, `VisSource`, `SkinsPreferencesHost`, `LibraryMenuActions`,
+`TrayControllerHost`. A contract holds what that feature uses and no more.
+
+A feature that would otherwise need two features joins them in the app layer,
+never in either feature. The visualizer studio is an example: it joins
+`amped_visualization` and `amped_vis_studio`, so it is `VisStudio` in the
+application.
+
+## Preferences
+
+One setup serves the desktop dialog and the phone's Preferences screen. A
+feature owns its preference **groups** (or, for a page with custom content,
+its page), the app decides which pages each platform has and in what order,
+and every option has one definition that both platforms render.
+
+**The package.** `amped_preferences` is a core package: the features and the
+app consume it, and it depends on no feature. It holds:
+
+- the **contract**: a `PreferenceGroup` (id, title, icon, optional hint,
+  ordered items) of `PreferenceItem`s, which are a `PreferenceToggle`, a
+  `PreferenceChoice<T>` or a `PreferenceAction`; and `PreferencePlatform`
+  (`desktop`, `mobile`) for a group that only means something on one of them.
+  Items carry their labels as plain, already localized strings and the current
+  value as a snapshot, together with its setter. They hold no listenables; a
+  page stays live by rebuilding its groups inside a `ListenableBuilder` (or a
+  `BlocBuilder`) on the settings it reads.
+- the **page contract**: `PreferencesPage` (an open key, a name with a const
+  instance per page) and `PreferencesPageSpec` (key, sidebar name, sidebar
+  icon, builder).
+- the **widgets**: `PreferencesPageHeader`, `PreferencesGroup` and
+  `PrefsHeading`; `PreferencesGroupsPage`, which renders a page from its
+  groups; `PreferencesGroupView` for the desktop and
+  `MobilePreferencesGroupView` for the phone.
+
+`PreferenceChoice` keeps its label function and its setter private and offers
+`nameOf`, `hintOf`, `iconFor` and `pick`, which take the value as `Object?`.
+The renderers hold choices as `PreferenceChoice<Object?>`, and reading the
+private members through that type would throw at runtime, because they are
+contravariant in `T`.
+
+**What a feature exposes.** A feature has a static builder that takes what it
+shows as arguments plus its `AppLocalizations`, never the shell, and returns
+the groups: `audioPreferences` and `videoPreferences`
+(`amped_playback_preferences`, reading the narrow `PlaybackSettings` and
+`VideoSettings` that `PlayerState` implements), `mediaLibraryPreferences`
+(`amped_library_browser`, reading `LibraryViewSettings`) and
+`trayPreferences` (`amped_system_tray`). It also keeps a page widget with a
+static `spec(...)` that renders those groups through `PreferencesGroupsPage`,
+so the desktop dialog can register it. Pages with their own content (Skins and
+its two children, Visualizers, Updates, Media Sources) keep a bespoke builder
+but take the same header and styling. The Skins page shows the skin that is
+on, not a list: a live preview with its author, version and comments, and for
+a modern skin its options and color themes with an Apply button (the same
+preview controller and `commitModernChanges` the Installed page uses). Picking
+another skin stays on Installed.
+
+**How the app composes it.**
+
+- **Desktop.** `registerPreferencePages`
+  (`lib/src/app/preferences_pages.dart`) registers each page's `spec` in the
+  order of the tree and says which pages sit under which: Audio, Video, Media
+  Library with Media Sources under it, Notifications, System Tray, Skins with
+  Installed and Browser under it, Visualizers, Updates. `PreferencesRegistry`
+  holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts
+  the one chosen on its first visit. `PreferencesScreen` takes a
+  `PreferencesNavigation` and a `PreferencesRegistry` and nothing else, so it
+  does not know the shell.
+- **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
+  phone's pages from the same builders: Audio, a Media Sources link and Media
+  Library (without the videos group, a phone has no video library), in that
+  order. There is no Video, Notifications, System Tray or Updates page: a
+  phone has none of those subsystems. `MobilePreferencesPage` shows them as
+  one flat list in a column no wider than `maxContentWidth`. Each page's
+  section starts with its name in the list. One header, over the list, names
+  the section at the top and is a button: tapping it opens a menu of the other
+  pages to jump to. As the next section's name comes up, the header takes it
+  in and pushes the old name out through the top (the header follows the
+  headers' measured positions, moved by the scroll since). From 840 px wide
+  the Media Sources page holds the sources themselves (`MobileSourcesView`),
+  and "Add source" picks the kind in a bottom sheet over the page; folding the
+  device to the narrow layout while the sheet is open pushes the add-source
+  page in its place, and unfolding while that page is open pops it and shows
+  the sheet (`MobilePreferencesPage._folded`). The page keeps clear of the
+  safe area at the sides, and the list scrolls under the bottom inset, ending
+  clear of it. From 840 px wide it shows the desktop's `PreferencesScreen`
+  with the phone's registry instead, in the same safe area.
+
+**How it looks.** The System Tray page is the reference, and
+`PreferencesGroupView` renders every group that way. A page opens with a
+`PreferencesPageHeader` whose icon and title are the page spec's own (icon
+24, primary color, `titleMedium`). Each group is a section heading (icon 20,
+`hintColor`, `titleSmall`) with its hint under it, then one card of flat rows,
+with a divider between a choice and its neighbours. There is no box per
+option. A choice is its label over its radios, each with a title and, where it
+helps, a one-line explanation, the picked one tinted. A radio shows an icon
+only when every one of its values has its own (the tray modes do; "Sort by"
+does not), which `PreferenceChoice.hasOptionIcons` decides, so a choice never
+shows a row of identical icons. A toggle is a compact checkbox row on the
+desktop and a switch on the phone; a toggle that refines the one before it is
+`indented`, and one that cannot be changed now has a null callback and shows
+disabled. A page never uses a section-styled group in place of its header. A
+page's contents are at most `maxPreferencesWidth` (800) wide and sit in the
+middle of the space beside the sidebar, which `PreferencesLayout` enforces for
+every page; the phone's list has its own narrower cap, `maxContentWidth`.
+
+**Settings.** The keys are unchanged where a setting already existed.
+`amped.auto_resume` (default on) is whether podcasts and audiobooks continue
+where they were left without asking; `amped.video_auto_resume` (default on)
+is the same for videos, desktop only, so the shell's `_offerResume` picks by
+`Playlist.isVideo`. A phone plays no video and so keeps a single setting for
+every entry. When either is off, Amped asks before continuing. The library's
+sorting and filtering is one `LibraryViewSettings` object
+(`amped.library_view`) shared by the Media Library window, the desktop page
+and the phone's page, and each notifies the other through the shell's
+`libraryPreferencesChanged`. Crossfade and the time-remaining display are
+`PlaybackSettings` on both platforms. How settings are stored and migrated is
+in [storage.md](storage.md).
+
+**Adding a preference.** Add the setting to the narrow settings contract the
+feature reads (and to `PlayerState` or the other implementer), add the item to
+the feature's builder, and add its strings to `app_en.arb`. Both platforms
+pick it up, and no page is touched. Add a new page by minting a
+`PreferencesPage` key, a `spec` and a registry entry in the app (desktop, and
+the phone's list if it applies). The renderer tests in `amped_preferences`
+check the shared look, and each feature tests its page's header against its
+spec.
+
+## Menus
+
+A feature's menu is a static builder in its own package that takes what it
+shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
+`PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
+together.

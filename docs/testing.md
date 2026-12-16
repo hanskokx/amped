@@ -1,0 +1,56 @@
+# Testing
+
+## Where tests live
+
+A test lives in the package whose code it exercises, so that package's own
+`flutter test` covers it. The application's `test/` keeps what needs the app:
+the shells and their pieces, the menus, windows and dialogs, the bundled
+platform files. The test folder mirrors `lib/src`: `test/api/`, `test/bloc/`,
+`test/screens/`.
+
+## What a test does
+
+Tests describe the requirements of a package's public entry point and use the
+real classes inside it. Only what lies outside the package is replaced: other
+packages, the network, the platform.
+
+- Core packages: unit tests of their public classes.
+- Features: widget tests that run the real screens with the real Bloc and API.
+  HTTP responses are fed in as JSON strings, so parsing is tested too.
+- Clients are tested against a loopback `HttpServer` that the test owns.
+- Fakes are written by hand. There is no mocking library.
+- A fix to a bug comes with a test that fails without the fix.
+
+## Generated code
+
+Generated code (`*.mapper.dart`) is never committed; `.gitignore` lists it.
+`dart run build_runner build --workspace` makes it for every package in the
+pub workspace, after a checkout and after changing an event or state. CI and
+the release workflow run it before anything is analyzed, tested or built. The
+same step fetches the fallback fonts (about 5 MB, once) that
+`packages/amped_fallback_fonts/lib/fonts.json` pins, so it needs a connection
+the first time.
+
+## Coverage
+
+Pull requests must keep total test coverage at or above the floor in
+`tool/coverage_threshold.txt`; CI runs `dart run tool/coverage.dart --check`.
+Run `dart run tool/coverage.dart --report 30` to see the files with the most
+uncovered lines. When you add tests that raise coverage, raise the floor to
+match. The goal is 90%.
+
+## Verify everything
+
+Run everything the way CI does, from the repository root:
+
+```bash
+dart run build_runner build --workspace
+dart run tool/check_dependencies.dart
+dart tool/check_widget_methods.dart
+flutter analyze
+flutter test
+```
+
+Then, in each `packages/<name>/` that has a `test/` folder,
+`flutter pub get && flutter analyze && flutter test`. Every package and the
+application use the `arcane_analysis` lints.

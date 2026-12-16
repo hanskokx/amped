@@ -1,0 +1,133 @@
+# Amped
+
+A music player for desktop and phone, built as a pub workspace: the app in
+`lib/` and its parts as packages in `packages/`. This glossary names the
+concepts the code and docs share; the rules around them live in
+[docs/architecture.md](docs/architecture.md).
+
+## Language
+
+### Structure
+
+**Layer**:
+One of the three tiers — core, feature, app — that decide what may depend on
+what. The rules are checked by `tool/check_dependencies.dart`, not by habit.
+
+**Core package**:
+A package in `packages/` that everything else is built from: shared machinery,
+contracts and adapters. It depends only on other core packages.
+
+**Feature**:
+A package in `packages/` that owns one area of the app the user reaches, such
+as skins, updates or the system tray. It depends only on core packages, never
+on another feature.
+
+**Application**:
+The app itself in `lib/`: the shells, windows, dialogs, navigation and
+`main()`. It builds on everything, and nothing depends on it.
+
+**Flow widget**:
+The way into a feature that opens as a window or dialog: a widget with no UI
+of its own that switches between the feature's screens. Only the update
+dialog and file info use one today; other features expose their screens,
+blocs and services through the barrel, and the app builds them.
+
+### Building blocks
+
+**Service**:
+A singleton that holds information several features care about: values,
+changes to notify about, or work that belongs to no single feature. It holds
+no feature's logic.
+
+**Injector**:
+The project-wide dependency container, reached as `injector` from
+`amped_core`. Pieces are handed their dependencies rather than building them,
+so tests swap implementations without touching the piece.
+
+**Contract**:
+A small interface a feature declares and the app layer implements, for what
+only the app can do: open a window, start another flow, read the player. A
+contract holds what that feature uses and no more.
+
+**Host**:
+The app-side or platform-side provider that implements a contract. The
+feature names what it uses; the shell or a platform host does the rest.
+
+### Errors
+
+**Result**:
+What every API call returns — success or a typed failure, as a value. APIs
+never throw; exceptions end at the API boundary.
+
+**AppError**:
+Why an API call failed, as a value: the server could not be reached, refused
+the sign-in, or did not have what was asked for. An API that needs more
+declares its own sealed error type.
+
+**Source**:
+A place the library gets music from: a remote server service (Plex, Jellyfin,
+Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
+device.
+_Avoid_: remote, server — as a name for the thing itself.
+
+**Server message**:
+The reason a server gave for refusing a request, shown to the user unchanged.
+The client says what it knows only when there is none.
+
+### Skins
+
+**Skin**:
+The app's look, worn from a file. Three families: classic bitmap skins
+(`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
+skins (`.wal`).
+
+**Wasabi**:
+The modern skin format (`.wal`), with its own options and color themes.
+
+### Settings
+
+**Preference group**:
+A titled section of settings: an ordered list of items under a heading, with
+an optional hint. One definition serves the desktop dialog and the phone's
+screen.
+
+**Preference item**:
+One option in a group: a toggle, a choice or an action, with its label and
+its current value.
+
+**Preference page**:
+A named set of groups: one entry in the desktop Preferences sidebar, one
+section of the phone's list.
+
+**Setting**:
+A value the app remembers between runs, kept in the settings store under a
+key such as `amped.auto_resume`. The preferences UI reads and writes
+settings; the word "setting" is for the stored value.
+
+**Settings migration**:
+A versioned step that upgrades saved settings between releases, owned by the
+feature that owns the setting. A released step's version is never changed or
+reused.
+
+### The app
+
+**Shell**:
+The composition root of a platform: `AmpedShell` on desktop, `MobileShell` on
+phone. It constructs and wires the pieces, and implements the contracts they
+need.
+
+**Destination**:
+A place the app can take the user to from any flow — the preferences, about,
+skins, media sources — a native window on desktop, a page on phone.
+
+### Framework
+
+**Arcane**:
+The framework Amped is built on (`arcane_framework`): the `ArcaneApp` and
+`ArcaneService` types, `Result`, and `Arcane.log`.
+
+### Debt
+
+**Known violations**:
+The dependency-rule breaks already in the code, listed in
+`tool/check_dependencies.dart`. The list only shrinks.

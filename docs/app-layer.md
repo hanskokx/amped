@@ -1,0 +1,105 @@
+# The application layer
+
+The app is `lib/`: the shells, the window and dialog hosts, navigation, menus
+and `main()`. It may depend on anything; nothing depends on it.
+
+## The folders of lib/src
+
+The folders import each other in one direction only, and the checker fails on
+a circle. `app` is the top: it builds on everything and nothing imports it.
+`dialogs` (the dialogs' own pages) and `features` (the Preferences list and
+navigation) never import `app`; what ties a page to the shell
+(`dialog_specs.dart`, `dialog_windows.dart`, `preferences_screen.dart`) lives
+in `app`. Shared helpers live in `lib/src/common/`, which imports nothing from
+its siblings.
+
+## The shells are composition roots
+
+`AmpedShell` (desktop) and `MobileShell` (phone) construct and wire. They are
+not deleted, and they are not where logic goes.
+
+- **Construction.** Each piece is a `late final` field built from explicit
+  dependencies, mostly closures over other pieces. A piece never reaches for
+  the shell; the shell hands it what it needs. Shared state comes from the
+  injector.
+- **Wiring.** `_init`, `load` and `dispose` start the pieces in order and
+  listen to the few changes that touch several of them.
+- **Host contracts.** The shell implements the narrow contracts below. A
+  contract that needs what a piece does asks for the piece (`TrayController
+  get tray`, `QuitSequence get quitSequence`, `ModernLayouts get modernLayouts`,
+  `VideoWindow get videoWindow`, `CastPlayback get casting`, `SkinnedWindows
+  get skinnedWindows`, `WindowOpenness get windowOpenness`) and does not copy
+  its methods; the shell holds the piece as a field and has no delegate for
+  it.
+
+Logic that needs more than a few lines is a piece with its own file and its
+own test. A new feature adds a field.
+
+Pieces of the desktop shell: windows (`WindowState`, `WindowGeometry`,
+`DockManager`, `WindowOpenness`, `WindowSync`, `SkinnedWindows`, `VideoWindow`),
+modern skins (`ModernScripts`, `ModernLayouts`, `ShellWasabiHost`), dialogs
+and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
+`DesktopNavigator`, `PreferencesNavigation`), the tray (`TrayController`,
+`TrayPopup`), playback around the player (`CastPlayback`, `NowPlaying`,
+`SongTitleNotices`), library and tags (`LibraryActions`, `TagActions`,
+`FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
+`VisStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
+
+Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
+`MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,
+`MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` and
+`MobilePlaybackSources`.
+
+## Contracts between the shell and the rest of the app
+
+No class takes `AmpedShell` or `MobileShell` as a parameter type for something
+it only partly uses. It takes the part it uses.
+
+- **Menus** (`lib/src/app/menu_host.dart`). The members a menu reads are
+  grouped into role interfaces: `AppMenus` (windows, dialogs, navigation),
+  `LibraryMenus`, `SkinMenus`, `VisMenus`, `TrayMenus` and `MediaMenus`. All
+  extend `MenuBase` (the words and the player). A menu that mixes two kinds
+  takes a named pair (`AppLibraryMenus`, `AppSkinMenus`, `MediaSkinMenus`,
+  `DockMenus`). Only the menus that build the others (`AmpedMenus.main`,
+  `skinMenu`) take `MenuHost`, which is all of them together.
+- **Window adapters** (`lib/src/app/window_hosts.dart`). `ClassicShell`,
+  `ModernShell`, `MenuBarShell` and `TrayShell` each hold what one adapter
+  needs, and the shell implements all four.
+
+A test fakes only the contract it runs against. No test fakes a whole shell.
+
+## Navigation
+
+Inside a feature, the flow widget switches screens. Between flows, the app
+provides the `AppNavigator` (`amped_core`): `open`, `close` and `isOpen` for
+an `AppDestination`. The destinations are Preferences, About, Skins and Media
+Sources.
+
+Each platform implements it once. `DesktopNavigator` opens a destination as a
+dialog window through `DialogManager`; Skins and Media Sources are pages of
+the Preferences window, and its `onOpen` hook selects the page before the
+window opens. `MobileNavigator` pushes the destination as a page and
+remembers it, so opening it twice shows one page.
+
+A new flow that another flow must start becomes an `AppDestination`. Nothing
+targets a screen inside another feature, only that feature's flow.
+
+On the phone, a page that needs more than a destination says (the server to
+edit, the visualizer to set up) goes through `MobileShell.pushPage`, and a
+dialog over the page on top uses `MobileShell.dialogContext`. Only the shell
+holds the navigator key.
+
+## Dialogs
+
+`DialogRegistry` holds what a dialog is: a `DialogSpec` with the size of its
+window, whether it is skinned or resizable, its least size, its title and its
+contents. `DialogManager` and `DialogWindowContent` ask the registry for all
+of it, so neither knows any dialog by name. The dialogs are registered in one
+place, `registerAmpedDialogs` (`lib/src/app/dialog_specs.dart`); the dialogs'
+own pages live in `lib/src/dialogs/`.
+
+`AmpedDialog` is only the key: a name, and a const instance for each of the
+app's dialogs. A feature adds a dialog by making a key
+(`const AmpedDialog("sync")`) and registering a spec for it, and never by
+editing a shared enum. A skinned dialog is a function that builds a
+`SkinnedDialog` with its own title and contents.

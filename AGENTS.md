@@ -1,0 +1,61 @@
+# AGENTS.md
+
+Amped is a Flutter music player for desktop and phone, built as a pub
+workspace: the app in `lib/`, most of the code in packages under `packages/`.
+Features here are packages, not `lib/features/` folders.
+
+## The rulebook and the map
+
+[docs/architecture.md](docs/architecture.md) holds the layer rules and the
+package map. A change that needs a rule to bend changes the rule in the same
+pull request. Before touching an area, read its document:
+
+- adding or changing a feature, its preferences or its menus:
+  [docs/features.md](docs/features.md)
+- the shells, windows, navigation or dialogs:
+  [docs/app-layer.md](docs/app-layer.md)
+- an API, an error or a log line:
+  [docs/errors-and-logging.md](docs/errors-and-logging.md)
+- stored settings: [docs/storage.md](docs/storage.md)
+- tests and the checks: [docs/testing.md](docs/testing.md)
+- a word the code uses: [GLOSSARY.md](GLOSSARY.md)
+
+## Commands
+
+```shell
+flutter pub get
+dart run build_runner build --workspace  # after checkout, and after every @MappableClass change
+dart run tool/check_dependencies.dart    # the layer rules
+dart tool/check_widget_methods.dart      # no method returns a widget
+flutter analyze
+flutter test
+```
+
+## Rules the tools enforce
+
+- `*.mapper.dart` files are generated and not committed. Run build_runner;
+  edit the event or state, never the generated file.
+- A feature never depends on another feature, and a new package fails the
+  check until it is given a layer in `tool/check_dependencies.dart`.
+- The known-violations list in that tool only shrinks.
+- Every changelog entry starts with the platforms it affects;
+  `test/changelog_test.dart` fails otherwise (see the Changelog section of
+  CONTRIBUTING.md).
+- Test coverage never drops below `tool/coverage_threshold.txt`; when tests
+  raise coverage, the floor rises to match.
+
+## Conventions
+
+- `dart format` is the source of truth for whitespace; write American English
+  in the app, the docs and the comments.
+- Comments and docs say what the code does now, not what it used to do.
+
+## Keep the docs alive
+
+- When a change alters behaviour, structure or vocabulary, update the document
+  that owns it in the same pull request: the rulebook, the area document, or
+  GLOSSARY.md.
+- A new term gets one definition in GLOSSARY.md; a stale line gets deleted,
+  not kept beside the truth.
+- Docs describe the code as it is. When a doc disagrees with the code, fix the
+  one that is wrong and say which in the pull request.
