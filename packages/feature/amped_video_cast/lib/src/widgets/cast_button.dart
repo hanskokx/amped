@@ -55,34 +55,44 @@ class _CastButtonState extends State<CastButton> {
 
   @override
   Widget build(BuildContext context) {
-    final l = VideoCastLocalizations.of(context);
-    final cast = widget.cast;
-    return ListenableBuilder(
-      listenable: cast,
-      builder: (context, _) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            VideoButton(
-              icon: cast.active ? Icons.cast_connected : Icons.cast,
-              label: l.videoCast,
-              size: widget.size,
-              onPressed: _toggle,
-            ),
-            if (_open)
-              CastDeviceList(
-                targets: cast.targets,
-                searching: cast.discovering,
-                casting: cast.active || cast.connecting ? cast.current : null,
-                failure: cast.failure,
-                onSelected: _cast,
-                onStop: _stop,
-                onSearch: cast.discover,
-              ),
-          ],
-        );
-      },
+    return Localizations.override(
+      context: context,
+      delegates: const [VideoCastLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final l = VideoCastLocalizations.of(context);
+          final cast = widget.cast;
+          return ListenableBuilder(
+            listenable: cast,
+            builder: (context, _) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  VideoButton(
+                    icon: cast.active ? Icons.cast_connected : Icons.cast,
+                    label: l.videoCast,
+                    size: widget.size,
+                    onPressed: _toggle,
+                  ),
+                  if (_open)
+                    CastDeviceList(
+                      targets: cast.targets,
+                      searching: cast.discovering,
+                      casting: cast.active || cast.connecting
+                          ? cast.current
+                          : null,
+                      failure: cast.failure,
+                      onSelected: _cast,
+                      onStop: _stop,
+                      onSearch: cast.discover,
+                    ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

@@ -1,7 +1,6 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_opened_files.dart";
 import "package:amped/src/mobile/mobile_presets.dart";
@@ -284,7 +283,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),
@@ -359,7 +358,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: shell.navigatorKey,
-          localizationsDelegates: sharedLocalizationsDelegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(),
         ),
@@ -432,7 +431,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),
@@ -500,7 +499,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),
@@ -583,7 +582,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(),
       ),

@@ -1,7 +1,6 @@
 import "dart:async";
 
 import "package:amped/src/app/app_injector.dart";
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_menu_guide.dart";
 import "package:amped/src/mobile/mobile_services.dart";
@@ -783,7 +782,7 @@ void main() {
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobileMenuGuide(
           onOpenMenu: () {},
@@ -848,7 +847,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MobileMenuGuide(
           onOpenMenu: () {},

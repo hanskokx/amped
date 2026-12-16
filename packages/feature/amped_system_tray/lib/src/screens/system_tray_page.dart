@@ -50,35 +50,43 @@ class SystemTrayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = SystemTrayLocalizations.of(context);
-    return BlocBuilder<SystemTrayBloc, SystemTrayState>(
-      bloc: tray,
-      builder: (context, state) => PreferencesList(
-        children: [
-          PreferencesPageHeader(
-            icon: Icons.web_asset_outlined,
-            text: localizations.systemTrayPreferences,
-            hint: localizations.systemTrayPreferencesHint,
-          ),
-          const SizedBox(height: 12),
-          if (state.missing && state.mode.usesTray) ...[
-            _Notice(
-              icon: Icons.warning_amber_outlined,
-              color: Theme.of(context).colorScheme.error,
-              text: localizations.trayMissing,
+    return Localizations.override(
+      context: context,
+      delegates: const [SystemTrayLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = SystemTrayLocalizations.of(context);
+          return BlocBuilder<SystemTrayBloc, SystemTrayState>(
+            bloc: tray,
+            builder: (context, state) => PreferencesList(
+              children: [
+                PreferencesPageHeader(
+                  icon: Icons.web_asset_outlined,
+                  text: localizations.systemTrayPreferences,
+                  hint: localizations.systemTrayPreferencesHint,
+                ),
+                const SizedBox(height: 12),
+                if (state.missing && state.mode.usesTray) ...[
+                  _Notice(
+                    icon: Icons.warning_amber_outlined,
+                    color: Theme.of(context).colorScheme.error,
+                    text: localizations.trayMissing,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                for (final group in trayPreferences(
+                  state: state,
+                  onModeChanged: onModeChanged,
+                  onMiniPlayerChanged: onMiniPlayerChanged,
+                  localizations: localizations,
+                )) ...[
+                  PreferencesGroupView(group: group),
+                  const SizedBox(height: 16),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-          ],
-          for (final group in trayPreferences(
-            state: state,
-            onModeChanged: onModeChanged,
-            onMiniPlayerChanged: onMiniPlayerChanged,
-            localizations: localizations,
-          )) ...[
-            PreferencesGroupView(group: group),
-            const SizedBox(height: 16),
-          ],
-        ],
+          );
+        },
       ),
     );
   }

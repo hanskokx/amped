@@ -122,107 +122,117 @@ class _DownloadsPageState extends State<DownloadsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = RemoteSourcesLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: widget.downloads,
-      builder: (context, _) {
-        final records = [...widget.downloads.records]
-          ..sort((a, b) => b.added.compareTo(a.added));
-        if (records.isEmpty) {
-          return Center(child: Text(l10n.downloadsEmpty));
-        }
-        final picked = _picked;
-        final podcasts = [
-          for (final record in records)
-            if (record.podcast) record,
-        ];
-        final music = [
-          for (final record in records)
-            if (!record.podcast) record,
-        ];
-        // A readable column on a wide screen, not edge to edge.
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (picked == null)
-                  _StorageSummary(
-                    used: widget.downloads.totalBytes,
-                    free: _free,
-                  )
-                else
-                  _SelectionBar(
-                    count: picked.length,
-                    onSelectAll: () => setState(
-                      () => _picked = {
-                        for (final record in records) record.location,
-                      },
-                    ),
-                    onSelectListened: widget.listened == null
-                        ? null
-                        : () => setState(
+    return Localizations.override(
+      context: context,
+      delegates: const [RemoteSourcesLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final l10n = RemoteSourcesLocalizations.of(context);
+          return ListenableBuilder(
+            listenable: widget.downloads,
+            builder: (context, _) {
+              final records = [...widget.downloads.records]
+                ..sort((a, b) => b.added.compareTo(a.added));
+              if (records.isEmpty) {
+                return Center(child: Text(l10n.downloadsEmpty));
+              }
+              final picked = _picked;
+              final podcasts = [
+                for (final record in records)
+                  if (record.podcast) record,
+              ];
+              final music = [
+                for (final record in records)
+                  if (!record.podcast) record,
+              ];
+              // A readable column on a wide screen, not edge to edge.
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (picked == null)
+                        _StorageSummary(
+                          used: widget.downloads.totalBytes,
+                          free: _free,
+                        )
+                      else
+                        _SelectionBar(
+                          count: picked.length,
+                          onSelectAll: () => setState(
                             () => _picked = {
-                              for (final record in records)
-                                if (_isListened(record)) record.location,
+                              for (final record in records) record.location,
                             },
                           ),
-                    onCancel: () => setState(() => _picked = null),
-                  ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.only(bottom: 88),
-                    children: [
-                      if (podcasts.isNotEmpty)
-                        _DownloadSection(
-                          title: l10n.downloadsSectionPodcasts,
-                          records: podcasts,
-                          downloads: widget.downloads,
-                          artwork: widget.artwork,
-                          listened: widget.listened,
-                          picked: picked,
-                          onToggle: _toggle,
-                          onLongPress: _longPress,
+                          onSelectListened: widget.listened == null
+                              ? null
+                              : () => setState(
+                                  () => _picked = {
+                                    for (final record in records)
+                                      if (_isListened(record)) record.location,
+                                  },
+                                ),
+                          onCancel: () => setState(() => _picked = null),
                         ),
-                      if (music.isNotEmpty)
-                        _DownloadSection(
-                          title: l10n.downloadsSectionMusic,
-                          records: music,
-                          downloads: widget.downloads,
-                          artwork: widget.artwork,
-                          listened: widget.listened,
-                          picked: picked,
-                          onToggle: _toggle,
-                          onLongPress: _longPress,
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 88),
+                          children: [
+                            if (podcasts.isNotEmpty)
+                              _DownloadSection(
+                                title: l10n.downloadsSectionPodcasts,
+                                records: podcasts,
+                                downloads: widget.downloads,
+                                artwork: widget.artwork,
+                                listened: widget.listened,
+                                picked: picked,
+                                onToggle: _toggle,
+                                onLongPress: _longPress,
+                              ),
+                            if (music.isNotEmpty)
+                              _DownloadSection(
+                                title: l10n.downloadsSectionMusic,
+                                records: music,
+                                downloads: widget.downloads,
+                                artwork: widget.artwork,
+                                listened: widget.listened,
+                                picked: picked,
+                                onToggle: _toggle,
+                                onLongPress: _longPress,
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (picked != null)
+                        SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .error,
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onError,
+                              ),
+                              onPressed: picked.isEmpty ? null : _deletePicked,
+                              icon: const Icon(Icons.delete_outline),
+                              label: Text(l10n.downloadsDeleteSelected),
+                            ),
+                          ),
                         ),
                     ],
                   ),
                 ),
-                if (picked != null)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.error,
-                          foregroundColor: Theme.of(
-                            context,
-                          ).colorScheme.onError,
-                        ),
-                        onPressed: picked.isEmpty ? null : _deletePicked,
-                        icon: const Icon(Icons.delete_outline),
-                        label: Text(l10n.downloadsDeleteSelected),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

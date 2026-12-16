@@ -1,6 +1,5 @@
 import "dart:async";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_file_info.dart";
 import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_services.dart";
@@ -75,7 +74,7 @@ void main() {
       MaterialApp(
         navigatorKey: shell.navigatorKey,
         scaffoldMessengerKey: shell.messengerKey,
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home ?? const Scaffold(),
       ),

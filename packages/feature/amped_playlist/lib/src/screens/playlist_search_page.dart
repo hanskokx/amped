@@ -91,149 +91,170 @@ class _PlaylistSearchPageState extends State<PlaylistSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = PlaylistLocalizations.of(context);
-    final colors = widget.skin.pledit;
-    final style = TextStyle(
-      fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,
-      fontSize: 12,
-      height: 1.1,
-      color: colors.normal,
-      decoration: TextDecoration.none,
-    );
-    return DefaultTextStyle(
-      style: style,
-      child: BlocBuilder<PlaylistSearchBloc, PlaylistSearchState>(
-        bloc: _bloc,
-        builder: (context, search) {
-          final matches = search.matches;
-          final entries = widget.playlist.entries;
-          final highlight = matches.isEmpty
-              ? 0
-              : search.highlight.clamp(0, matches.length - 1);
-          final searching = search.searching;
-          return CallbackShortcuts(
-            bindings: {
-              const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
-              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                  _move(1, matches.length),
-              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                  _move(-1, matches.length),
-              const SingleActivator(LogicalKeyboardKey.pageDown): () =>
-                  _move(8, matches.length),
-              const SingleActivator(LogicalKeyboardKey.pageUp): () =>
-                  _move(-8, matches.length),
-            },
-            child: ColoredBox(
-              color: colors.normalBg,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: colors.normal),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        child: Stack(
-                          children: [
-                            if (_controller.text.isEmpty)
-                              IgnorePointer(
-                                child: Text(
-                                  localizations.jumpToFileHint,
-                                  style: style.copyWith(
-                                    color: colors.normal.withValues(alpha: 0.5),
-                                  ),
-                                ),
-                              ),
-                            EditableText(
-                              controller: _controller,
-                              focusNode: _focus,
-                              autofocus: true,
-                              style: style.copyWith(color: colors.current),
-                              cursorColor: colors.current,
-                              backgroundCursorColor: colors.normal,
-                              selectionColor: colors.selectedBg,
-                              maxLines: 1,
-                              onChanged: (text) =>
-                                  _bloc.add(PlaylistSearchQueryChanged(text)),
-                              onSubmitted: (_) {
-                                if (matches.isNotEmpty) {
-                                  _play(matches[highlight].index);
-                                }
-                              },
+    return Localizations.override(
+      context: context,
+      delegates: const [PlaylistLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = PlaylistLocalizations.of(context);
+          final colors = widget.skin.pledit;
+          final style = TextStyle(
+            fontFamily: colors.fontName.isEmpty ? "Arial" : colors.fontName,
+            fontSize: 12,
+            height: 1.1,
+            color: colors.normal,
+            decoration: TextDecoration.none,
+          );
+          return DefaultTextStyle(
+            style: style,
+            child: BlocBuilder<PlaylistSearchBloc, PlaylistSearchState>(
+              bloc: _bloc,
+              builder: (context, search) {
+                final matches = search.matches;
+                final entries = widget.playlist.entries;
+                final highlight = matches.isEmpty
+                    ? 0
+                    : search.highlight.clamp(0, matches.length - 1);
+                final searching = search.searching;
+                return CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(LogicalKeyboardKey.escape):
+                        widget.onClose,
+                    const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                        _move(1, matches.length),
+                    const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                        _move(-1, matches.length),
+                    const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+                        _move(8, matches.length),
+                    const SingleActivator(LogicalKeyboardKey.pageUp): () =>
+                        _move(-8, matches.length),
+                  },
+                  child: ColoredBox(
+                    color: colors.normalBg,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.all(color: colors.normal),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: !searching
-                          ? const SizedBox.shrink()
-                          : matches.isEmpty
-                          ? Center(
-                              child: Text(localizations.jumpToFileNoMatches),
-                            )
-                          : Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: SkinWheelScroll(
-                                    // A line at a time.
-                                    rowsPerNotch: 1,
-                                    onScroll: _scrollRows,
-                                    child: ScrollConfiguration(
-                                      behavior:
-                                          ScrollConfiguration.of(
-                                            context,
-                                          ).copyWith(
-                                            overscroll: false,
-                                            scrollbars: false,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Stack(
+                                children: [
+                                  if (_controller.text.isEmpty)
+                                    IgnorePointer(
+                                      child: Text(
+                                        localizations.jumpToFileHint,
+                                        style: style.copyWith(
+                                          color: colors.normal.withValues(
+                                            alpha: 0.5,
                                           ),
-                                      child: ListView.builder(
-                                        controller: _scroll,
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        itemExtent: _rowHeight,
-                                        itemCount: matches.length,
-                                        itemBuilder: (context, row) =>
-                                            _MatchRow(
-                                              entry:
-                                                  entries[matches[row].index],
-                                              number: matches[row].index + 1,
-                                              highlighted: row == highlight,
-                                              colors: colors,
-                                              style: style,
-                                              onTap: () => _bloc.add(
-                                                PlaylistSearchHighlightMoved(
-                                                  to: row,
-                                                ),
-                                              ),
-                                              onPlay: () =>
-                                                  _play(matches[row].index),
-                                            ),
+                                        ),
                                       ),
                                     ),
+                                  EditableText(
+                                    controller: _controller,
+                                    focusNode: _focus,
+                                    autofocus: true,
+                                    style: style.copyWith(
+                                      color: colors.current,
+                                    ),
+                                    cursorColor: colors.current,
+                                    backgroundCursorColor: colors.normal,
+                                    selectionColor: colors.selectedBg,
+                                    maxLines: 1,
+                                    onChanged: (text) => _bloc.add(
+                                      PlaylistSearchQueryChanged(text),
+                                    ),
+                                    onSubmitted: (_) {
+                                      if (matches.isNotEmpty) {
+                                        _play(matches[highlight].index);
+                                      }
+                                    },
                                   ),
-                                ),
-                                SizedBox(
-                                  width: SkinScrollbar.width,
-                                  child: SkinScrollbar(
-                                    skin: widget.skin,
-                                    controller: _scroll,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                          ),
+                          const SizedBox(height: 4),
+                          Expanded(
+                            child: !searching
+                                ? const SizedBox.shrink()
+                                : matches.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      localizations.jumpToFileNoMatches,
+                                    ),
+                                  )
+                                : Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        child: SkinWheelScroll(
+                                          // A line at a time.
+                                          rowsPerNotch: 1,
+                                          onScroll: _scrollRows,
+                                          child: ScrollConfiguration(
+                                            behavior:
+                                                ScrollConfiguration.of(
+                                                  context,
+                                                ).copyWith(
+                                                  overscroll: false,
+                                                  scrollbars: false,
+                                                ),
+                                            child: ListView.builder(
+                                              controller: _scroll,
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              itemExtent: _rowHeight,
+                                              itemCount: matches.length,
+                                              itemBuilder: (context, row) =>
+                                                  _MatchRow(
+                                                    entry:
+                                                        entries[matches[row]
+                                                            .index],
+                                                    number:
+                                                        matches[row].index + 1,
+                                                    highlighted:
+                                                        row == highlight,
+                                                    colors: colors,
+                                                    style: style,
+                                                    onTap: () => _bloc.add(
+                                                      PlaylistSearchHighlightMoved(
+                                                        to: row,
+                                                      ),
+                                                    ),
+                                                    onPlay: () => _play(
+                                                      matches[row].index,
+                                                    ),
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: SkinScrollbar.width,
+                                        child: SkinScrollbar(
+                                          skin: widget.skin,
+                                          controller: _scroll,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           );
         },

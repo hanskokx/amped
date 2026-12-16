@@ -184,7 +184,13 @@ class ViewSpec {
             ),
           ),
         );
-        if (touch == null) return content;
+        // The sheet opens above the library, outside its own delegates.
+        final localized = Localizations.override(
+          context: context,
+          delegates: const [LibraryBrowserLocalizations.delegate],
+          child: content,
+        );
+        if (touch == null) return localized;
         return Touch(
           short: touch.short,
           selecting: touch.selecting,
@@ -193,7 +199,7 @@ class ViewSpec {
           compact: touch.compact,
           selectedCount: touch.selectedCount,
           allSelected: touch.allSelected,
-          child: content,
+          child: localized,
         );
       },
     );
@@ -1053,7 +1059,13 @@ class DetailsBar extends StatelessWidget {
             ),
           ),
         );
-        if (touch == null) return content;
+        // The sheet opens above the library, outside its own delegates.
+        final localized = Localizations.override(
+          context: context,
+          delegates: const [LibraryBrowserLocalizations.delegate],
+          child: content,
+        );
+        if (touch == null) return localized;
         return Touch(
           short: touch.short,
           selecting: touch.selecting,
@@ -1062,7 +1074,7 @@ class DetailsBar extends StatelessWidget {
           compact: touch.compact,
           selectedCount: touch.selectedCount,
           allSelected: touch.allSelected,
-          child: content,
+          child: localized,
         );
       },
     );

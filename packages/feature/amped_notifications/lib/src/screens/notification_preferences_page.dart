@@ -45,125 +45,141 @@ class NotificationPreferencesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = NotificationsLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: sources,
-      builder: (context, _) =>
-          BlocBuilder<NotificationsBloc, NotificationsState>(
-            bloc: notifications,
-            builder: (context, _) {
-              // The skin's own options (when to show, fades) come first; the
-              // position applies to every in-app notification, the skin's too.
-              final inAppEnabled =
-                  notifications.enabled && !notifications.state.native;
-              return PreferencesList(
-                children: [
-                  PreferencesPageHeader(
-                    icon: Icons.notifications_outlined,
-                    text: localizations.notifications,
-                    hint: l10n.notificationsPreferencesHint,
-                  ),
-                  const SizedBox(height: 12),
-                  PreferencesGroupView(
-                    group: PreferenceGroup(
-                      id: "playback",
-                      title: localizations.playbackNotifications,
-                      icon: Icons.notifications_none,
-                      hint: l10n.notificationsEnabledHint,
-                      items: [
-                        PreferenceToggle(
-                          id: "enabled",
-                          label: l10n.notificationsShow,
-                          icon: Icons.notifications_none,
-                          value: notifications.enabled,
-                          onChanged: (value) => notifications.add(
-                            NotificationsEnabledChanged(value),
+    return Localizations.override(
+      context: context,
+      delegates: const [NotificationsLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = NotificationsLocalizations.of(context);
+          final theme = Theme.of(context);
+          return ListenableBuilder(
+            listenable: sources,
+            builder: (context, _) =>
+                BlocBuilder<NotificationsBloc, NotificationsState>(
+                  bloc: notifications,
+                  builder: (context, _) {
+                    // The skin's own options (when to show, fades) come first; the
+                    // position applies to every in-app notification, the skin's too.
+                    final inAppEnabled =
+                        notifications.enabled && !notifications.state.native;
+                    return PreferencesList(
+                      children: [
+                        PreferencesPageHeader(
+                          icon: Icons.notifications_outlined,
+                          text: localizations.notifications,
+                          hint: l10n.notificationsPreferencesHint,
+                        ),
+                        const SizedBox(height: 12),
+                        PreferencesGroupView(
+                          group: PreferenceGroup(
+                            id: "playback",
+                            title: localizations.playbackNotifications,
+                            icon: Icons.notifications_none,
+                            hint: l10n.notificationsEnabledHint,
+                            items: [
+                              PreferenceToggle(
+                                id: "enabled",
+                                label: l10n.notificationsShow,
+                                icon: Icons.notifications_none,
+                                value: notifications.enabled,
+                                onChanged: (value) => notifications.add(
+                                  NotificationsEnabledChanged(value),
+                                ),
+                              ),
+                              PreferenceToggle(
+                                id: "native",
+                                label: localizations.nativeNotifications,
+                                icon: Icons.desktop_windows_outlined,
+                                indented: true,
+                                value: notifications.state.native,
+                                onChanged: notifications.enabled
+                                    ? (value) => notifications.add(
+                                        NotificationsNativeChanged(value),
+                                      )
+                                    : null,
+                              ),
+                            ],
                           ),
                         ),
-                        PreferenceToggle(
-                          id: "native",
-                          label: localizations.nativeNotifications,
-                          icon: Icons.desktop_windows_outlined,
-                          indented: true,
-                          value: notifications.state.native,
-                          onChanged: notifications.enabled
-                              ? (value) => notifications.add(
-                                  NotificationsNativeChanged(value),
-                                )
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Opacity(
-                    opacity: inAppEnabled ? 1 : 0.4,
-                    child: IgnorePointer(
-                      ignoring: !inAppEnabled,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PrefsHeading(
-                            icon: Icons.chat_bubble_outline,
-                            text: l10n.inAppNotifications,
-                            section: true,
-                          ),
-                          const SizedBox(height: 8),
-                          Card(
-                            margin: EdgeInsets.zero,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                        const SizedBox(height: 12),
+                        Opacity(
+                          opacity: inAppEnabled ? 1 : 0.4,
+                          child: IgnorePointer(
+                            ignoring: !inAppEnabled,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                PrefsHeading(
+                                  icon: Icons.chat_bubble_outline,
+                                  text: l10n.inAppNotifications,
+                                  section: true,
+                                ),
+                                const SizedBox(height: 8),
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Row(
                                       children: [
-                                        Text(
-                                          l10n.notificationPosition,
-                                          style: theme.textTheme.titleSmall,
-                                        ),
-                                        Text(
-                                          l10n.notificationPositionDisplayed(
-                                            positionLabel(
-                                              l10n,
-                                              notifications.state.position,
-                                            ),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                l10n.notificationPosition,
+                                                style:
+                                                    theme.textTheme.titleSmall,
+                                              ),
+                                              Text(
+                                                l10n.notificationPositionDisplayed(
+                                                  positionLabel(
+                                                    l10n,
+                                                    notifications
+                                                        .state
+                                                        .position,
+                                                  ),
+                                                ),
+                                                style:
+                                                    theme.textTheme.bodySmall,
+                                              ),
+                                            ],
                                           ),
-                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                        const SizedBox(width: 16),
+                                        NotificationPositionPicker(
+                                          selected:
+                                              notifications.state.position,
+                                          onSelected: (position) =>
+                                              notifications.add(
+                                                NotificationsPositionChanged(
+                                                  position,
+                                                ),
+                                              ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 16),
-                                  NotificationPositionPicker(
-                                    selected: notifications.state.position,
-                                    onSelected: (position) => notifications.add(
-                                      NotificationsPositionChanged(position),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
+                        ),
+                        if (sources.hasPodcastSource) ...[
+                          const SizedBox(height: 12),
+                          _NewEpisodeSettings(
+                            notifications: notifications,
+                            notificationsEnabled: notifications.enabled,
+                          ),
                         ],
-                      ),
-                    ),
-                  ),
-                  if (sources.hasPodcastSource) ...[
-                    const SizedBox(height: 12),
-                    _NewEpisodeSettings(
-                      notifications: notifications,
-                      notificationsEnabled: notifications.enabled,
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
+                      ],
+                    );
+                  },
+                ),
+          );
+        },
+      ),
     );
   }
 }

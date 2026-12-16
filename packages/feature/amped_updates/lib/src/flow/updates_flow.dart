@@ -2,6 +2,7 @@ import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../bloc/updates_bloc.dart";
+import "../generated/updates_localizations.dart";
 import "../screens/update_screen.dart";
 
 /// The update dialog, the way into the window that announces a release with
@@ -25,8 +26,14 @@ class UpdatesFlow extends StatelessWidget {
   final ValueChanged<Uri> onOpenLink;
 
   @override
-  Widget build(BuildContext context) => BlocProvider.value(
-    value: bloc,
-    child: UpdateScreen(onClose: onClose, onOpenLink: onOpenLink),
+  Widget build(BuildContext context) => Localizations.override(
+    context: context,
+    delegates: const [UpdatesLocalizations.delegate],
+    child: Builder(
+      builder: (context) => BlocProvider.value(
+        value: bloc,
+        child: UpdateScreen(onClose: onClose, onOpenLink: onOpenLink),
+      ),
+    ),
   );
 }

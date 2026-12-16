@@ -89,18 +89,26 @@ class VideoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = PlaybackPreferencesLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) => PreferencesGroupsPage(
-        icon: Icons.movie_outlined,
-        title: localizations.video,
-        hint: l10n.videoPreferencesHint,
-        groups: videoPreferences(
-          settings: settings,
-          localizations: localizations,
-        ),
+    return Localizations.override(
+      context: context,
+      delegates: const [PlaybackPreferencesLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = PlaybackPreferencesLocalizations.of(context);
+          return ListenableBuilder(
+            listenable: settings,
+            builder: (context, _) => PreferencesGroupsPage(
+              icon: Icons.movie_outlined,
+              title: localizations.video,
+              hint: l10n.videoPreferencesHint,
+              groups: videoPreferences(
+                settings: settings,
+                localizations: localizations,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,6 +1,5 @@
 import "dart:io";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/dialogs/edit_metadata_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -100,7 +99,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: sharedLocalizationsDelegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: EditMetadataPage(
@@ -182,7 +181,7 @@ void main() {
       final closed = <bool>[];
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: sharedLocalizationsDelegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: EditMetadataPage(

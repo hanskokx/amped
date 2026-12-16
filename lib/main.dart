@@ -23,7 +23,6 @@ import "src/app/dialog_windows.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
-import "src/app/shared_localizations.dart";
 import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
 import "src/app/tray_popup.dart";
@@ -153,7 +152,7 @@ class AmpedApp extends StatelessWidget {
                 color: const Color(0xFF000000),
                 locale: locale,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: sharedLocalizationsDelegates,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
                 builder: (context, _) => TrackDropOutline(
                   dragOut: shell.trackDragOut,
                   window: window,
@@ -171,7 +170,7 @@ class AmpedApp extends StatelessWidget {
                 color: const Color(0xFF000000),
                 locale: locale,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: sharedLocalizationsDelegates,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
                 builder: (context, _) =>
                     DialogWindowContent(shell: shell, dialog: dialog),
               ),
@@ -184,7 +183,7 @@ class AmpedApp extends StatelessWidget {
                 color: const Color(0x00000000),
                 locale: locale,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: sharedLocalizationsDelegates,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
                 builder: (context, _) => TrayPopupView(shell: shell),
               ),
             ),

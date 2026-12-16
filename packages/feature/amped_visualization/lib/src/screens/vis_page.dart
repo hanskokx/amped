@@ -155,8 +155,9 @@ class _VisPageState extends State<VisPage> {
   }
 
   /// Makes a copy of [plugin], with the settings as they are here, and
-  /// selects it.
-  Future<void> _copy(PresetVisPlugin plugin) async {
+  /// selects it. [context] is one below this state's own widget, where the
+  /// feature's delegates resolve.
+  Future<void> _copy(BuildContext context, PresetVisPlugin plugin) async {
     final copy = await widget.vis.copyPreset(
       _draftOf(plugin),
       VisualizationLocalizations.of(context).visPresetCopyName(
@@ -182,125 +183,140 @@ class _VisPageState extends State<VisPage> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = VisualizationLocalizations.of(context);
-    final theme = Theme.of(context);
-    final vis = widget.vis;
-    return ListenableBuilder(
-      listenable: vis,
-      builder: (context, _) {
-        final active = vis.plugin;
-        final selected =
-            vis.plugins.where((p) => p.id == _picked).firstOrNull ?? active;
-        final draft = selected == null ? null : _draftOf(selected);
-        _reveal(selected);
-        // Whether Apply would change anything.
-        final pending =
-            selected != null &&
-            (!identical(selected, active) ||
-                _configOf(draft!) != _configOf(selected));
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: PreferencesPageHeader(
-                icon: Icons.graphic_eq,
-                text: localizations.visualizers,
-                hint: l10n.visualizersHint,
-                trailing: OutlinedButton.icon(
-                  onPressed: widget.onOpenStudio,
-                  icon: const Icon(Icons.code, size: 18),
-                  label: Text(localizations.launchVisStudio),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 250,
-                        child: _PresetList(
-                          plugins: vis.listedPlugins,
-                          selected: selected,
-                          active: active,
-                          collapsed: _collapsed,
-                          tileKeys: _tileKeys,
-                          onToggle: (own) => setState(() {
-                            if (!_collapsed.remove(own)) _collapsed.add(own);
-                          }),
-                          onPick: _pick,
-                          onEdit: widget.onOpenStudio,
-                          onRemove: (plugin) =>
-                              unawaited(_confirmRemoval(context, plugin)),
+    return Localizations.override(
+      context: context,
+      delegates: const [VisualizationLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = VisualizationLocalizations.of(context);
+          final theme = Theme.of(context);
+          final vis = widget.vis;
+          return ListenableBuilder(
+            listenable: vis,
+            builder: (context, _) {
+              final active = vis.plugin;
+              final selected =
+                  vis.plugins.where((p) => p.id == _picked).firstOrNull ??
+                  active;
+              final draft = selected == null ? null : _draftOf(selected);
+              _reveal(selected);
+              // Whether Apply would change anything.
+              final pending =
+                  selected != null &&
+                  (!identical(selected, active) ||
+                      _configOf(draft!) != _configOf(selected));
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: PreferencesPageHeader(
+                      icon: Icons.graphic_eq,
+                      text: localizations.visualizers,
+                      hint: l10n.visualizersHint,
+                      trailing: OutlinedButton.icon(
+                        onPressed: widget.onOpenStudio,
+                        icon: const Icon(Icons.code, size: 18),
+                        label: Text(localizations.launchVisStudio),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 250,
+                              child: _PresetList(
+                                plugins: vis.listedPlugins,
+                                selected: selected,
+                                active: active,
+                                collapsed: _collapsed,
+                                tileKeys: _tileKeys,
+                                onToggle: (own) => setState(() {
+                                  if (!_collapsed.remove(own))
+                                    _collapsed.add(own);
+                                }),
+                                onPick: _pick,
+                                onEdit: widget.onOpenStudio,
+                                onRemove: (plugin) =>
+                                    unawaited(_confirmRemoval(context, plugin)),
+                              ),
+                            ),
+                            const VerticalDivider(width: 1),
+                            Expanded(
+                              child: selected == null
+                                  ? const SizedBox.shrink()
+                                  : _PresetDetails(
+                                      plugin: selected,
+                                      draft: draft!,
+                                      preview: _preview,
+                                      active: widget.active,
+                                      onCopy: _copy,
+                                      onExport: widget.onExport,
+                                      onRemove: (plugin) => unawaited(
+                                        _confirmRemoval(context, plugin),
+                                      ),
+                                      onChanged: _changed,
+                                      onReset: (plugin) {
+                                        // With nothing to load, settings are at
+                                        // defaults.
+                                        draft.loadConfig(
+                                          const <String, Object?>{},
+                                        );
+                                        _changed(plugin);
+                                        setState(() {});
+                                      },
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
-                      const VerticalDivider(width: 1),
-                      Expanded(
-                        child: selected == null
-                            ? const SizedBox.shrink()
-                            : _PresetDetails(
-                                plugin: selected,
-                                draft: draft!,
-                                preview: _preview,
-                                active: widget.active,
-                                onCopy: _copy,
-                                onExport: widget.onExport,
-                                onRemove: (plugin) => unawaited(
-                                  _confirmRemoval(context, plugin),
-                                ),
-                                onChanged: _changed,
-                                onReset: (plugin) {
-                                  // With nothing to load, settings are at
-                                  // defaults.
-                                  draft.loadConfig(const <String, Object?>{});
-                                  _changed(plugin);
-                                  setState(() {});
-                                },
-                              ),
+                    ),
+                  ),
+                  if (vis.presetProblem case final problem?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: SelectableText(
+                        problem,
+                        style: TextStyle(color: theme.colorScheme.error),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (vis.presetProblem case final problem?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: SelectableText(
-                  problem,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => unawaited(_import()),
-                    icon: const Icon(Icons.file_download_outlined, size: 18),
-                    label: Text(l10n.importVisPreset),
-                  ),
-                  FilledButton.icon(
-                    onPressed: pending
-                        ? () => unawaited(_apply(selected))
-                        : null,
-                    icon: const Icon(Icons.check, size: 18),
-                    label: Text(l10n.applyAction),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => unawaited(_import()),
+                          icon: const Icon(
+                            Icons.file_download_outlined,
+                            size: 18,
+                          ),
+                          label: Text(l10n.importVisPreset),
+                        ),
+                        FilledButton.icon(
+                          onPressed: pending
+                              ? () => unawaited(_apply(selected))
+                              : null,
+                          icon: const Icon(Icons.check, size: 18),
+                          label: Text(l10n.applyAction),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -518,7 +534,8 @@ class _PresetDetails extends StatelessWidget {
   final PresetVisPlugin draft;
   final VisPreviewHost preview;
   final bool active;
-  final Future<void> Function(PresetVisPlugin plugin) onCopy;
+  final Future<void> Function(BuildContext context, PresetVisPlugin plugin)
+  onCopy;
   final ValueChanged<PresetVisPlugin> onExport;
   final ValueChanged<PresetVisPlugin> onRemove;
   final ValueChanged<PresetVisPlugin> onChanged;
@@ -562,7 +579,7 @@ class _PresetDetails extends StatelessWidget {
                 children: [
                   if (!own)
                     OutlinedButton.icon(
-                      onPressed: () => unawaited(onCopy(plugin)),
+                      onPressed: () => unawaited(onCopy(context, plugin)),
                       icon: const Icon(Icons.copy, size: 18),
                       label: Text(l10n.copyVisPreset),
                     ),

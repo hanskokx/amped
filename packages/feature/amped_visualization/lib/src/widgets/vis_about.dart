@@ -11,23 +11,31 @@ class VisAbout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = VisualizationLocalizations.of(context);
-    final theme = Theme.of(context);
-    return SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: [
-          Text(preset.name, style: theme.textTheme.titleMedium),
-          if (preset.author case final author? when author.isNotEmpty)
-            Text(
-              localizations.visPresetAuthor(author),
-              style: theme.textTheme.bodySmall,
+    return Localizations.override(
+      context: context,
+      delegates: const [VisualizationLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = VisualizationLocalizations.of(context);
+          final theme = Theme.of(context);
+          return SelectionArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
+              children: [
+                Text(preset.name, style: theme.textTheme.titleMedium),
+                if (preset.author case final author? when author.isNotEmpty)
+                  Text(
+                    localizations.visPresetAuthor(author),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (preset.description case final description?
+                    when description.isNotEmpty)
+                  Text(description),
+              ],
             ),
-          if (preset.description case final description?
-              when description.isNotEmpty)
-            Text(description),
-        ],
+          );
+        },
       ),
     );
   }

@@ -41,11 +41,12 @@ exports. Strings the app or a core package shows too stay in `amped_l10n`'s
 language is an ARB per package — `amped_l10n`'s and every feature's — generated
 the same way in each. Widgets below the app root read a feature's strings with
 `<Name>Localizations.of(context)`; code without a context uses
-`lookup<Name>Localizations(locale)`. The app's `Localizations` roots install
-every delegate through `sharedLocalizationsDelegates`
-(`lib/src/app/shared_localizations.dart`); once every feature sits behind a
-flow widget, that flow widget registers its own delegate instead and the list
-shrinks away.
+`lookup<Name>Localizations(locale)`. Each feature's public entry — its flow
+widget, its screens, and any widget the app mounts directly or opens above a
+screen, like a sheet or dialog — wraps its subtree with
+`Localizations.override` and the feature's own delegate, so its strings
+resolve wherever the feature is mounted; the app's `Localizations` roots
+install only `AppLocalizations.localizationsDelegates`.
 
 ## How a feature works
 

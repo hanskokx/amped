@@ -201,309 +201,353 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.handheld) {
-      final localizations = SkinsLocalizations.of(context);
-      final scheme = Theme.of(context).colorScheme;
-      return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
-        bloc: _model,
-        builder: (context, _) {
-          final error = _model.state.error;
-          final empty =
-              _model.state.skins.isEmpty &&
-              !_model.state.loading &&
-              !_model.state.hasMore &&
-              error == null;
-          return Column(
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: empty
-                          ? Center(
-                              child: Text(localizations.skinBrowserNoResults),
-                            )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                _gridWidth =
-                                    constraints.maxWidth - 2 * _gridPadding;
-                                return RefreshIndicator(
-                                  onRefresh: () => _model.loadPage(reset: true),
-                                  child: CustomScrollView(
-                                    controller: _scroll,
-                                    // Short lists can still be pulled down to reload.
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    slivers: [
-                                      SliverPadding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          _gridPadding,
-                                          _gridPadding,
-                                          _gridPadding,
-                                          0,
-                                        ),
-                                        sliver: SliverGrid(
-                                          gridDelegate:
-                                              SliverGridDelegateWithMaxCrossAxisExtent(
-                                                maxCrossAxisExtent:
-                                                    _tileMaxWidth,
-                                                mainAxisExtent: _tileHeight,
-                                                mainAxisSpacing: _tileSpacing,
-                                                crossAxisSpacing: _tileSpacing,
-                                              ),
-                                          delegate: SliverChildBuilderDelegate(
-                                            childCount:
-                                                _model.state.skins.length,
-                                            (context, index) => _SkinTile(
-                                              key: ValueKey(
-                                                _model.state.skins[index].id,
-                                              ),
-                                              model: _model,
-                                              skin: _model.state.skins[index],
-                                              onOpen: () => unawaited(
-                                                _openPreview(index),
-                                              ),
-                                              handheld: true,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      // Room under the last row for the floating bar.
-                                      const SliverToBoxAdapter(
-                                        child: SizedBox(height: 88),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                    if (_model.state.loading)
-                      const Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: LinearProgressIndicator(minHeight: 2),
-                      ),
-                    Positioned(
-                      left: _gridPadding,
-                      right: _gridPadding,
-                      bottom: _gridPadding,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (error != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Material(
-                                color: scheme.errorContainer,
-                                borderRadius: BorderRadius.circular(16),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    4,
-                                    8,
-                                    4,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          localizations.skinBrowserError(
-                                            "$error",
-                                          ),
-                                          style: TextStyle(
-                                            color: scheme.onErrorContainer,
-                                          ),
-                                        ),
-                                      ),
-                                      TextButton(
-                                        onPressed: () => _model.add(
-                                          SkinBrowserLoaded(
-                                            reset: _model.state.skins.isEmpty,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          localizations.skinBrowserRetry,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          _FloatingSearchBar(
-                            search: _search,
-                            sort: _model.state.sort,
-                            onChanged: _onSearchChanged,
-                            onSubmitted: (text) => unawaited(_runSearch(text)),
-                            onSort: (sort) => unawaited(_runSort(sort)),
-                            sortLabel: (sort) =>
-                                _sortLabel(localizations, sort),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Fixed under the bar, not part of the scrolling list.
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: _gridPadding,
-                  vertical: 8,
-                ),
-                child: _Credit(),
-              ),
-            ],
-          );
-        },
-      );
-    }
-    final localizations = AppLocalizations.of(context);
-    final l10n = SkinsLocalizations.of(context);
-    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
-      bloc: _model,
-      builder: (context, _) {
-        final error = _model.state.error;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(_gridPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PreferencesPageHeader(
-                    icon: Icons.cloud_download_outlined,
-                    text: localizations.skinsOnline,
-                    hint: l10n.skinsOnlineHint,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _search,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search),
-                            hintText: l10n.skinBrowserSearchHint,
-                            isDense: true,
-                            border: const OutlineInputBorder(),
-                          ),
-                          onChanged: _onSearchChanged,
-                          onSubmitted: (text) => unawaited(_runSearch(text)),
-                        ),
-                      ),
-                      PopupMenuButton<SkinSort>(
-                        tooltip: l10n.skinBrowserSort,
-                        icon: const Icon(Icons.sort),
-                        initialValue: _model.state.sort,
-                        onSelected: (sort) => unawaited(_runSort(sort)),
-                        itemBuilder: (context) => [
-                          for (final sort in SkinSort.values)
-                            PopupMenuItem<SkinSort>(
-                              value: sort,
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 24,
-                                    child: sort == _model.state.sort
-                                        ? const Icon(Icons.check, size: 18)
-                                        : null,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(_sortLabel(l10n, sort)),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _gridPadding),
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  child:
-                      _model.state.skins.isEmpty &&
-                          !_model.state.loading &&
-                          !_model.state.hasMore &&
-                          error == null
-                      ? Center(child: Text(l10n.skinBrowserNoResults))
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            _gridWidth =
-                                constraints.maxWidth - 2 * _gridPadding;
-                            final grid = GridView.builder(
-                              controller: _scroll,
-                              padding: const EdgeInsets.all(_gridPadding),
-                              gridDelegate:
-                                  SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: _tileMaxWidth,
-                                    mainAxisExtent: _tileHeight,
-                                    mainAxisSpacing: _tileSpacing,
-                                    crossAxisSpacing: _tileSpacing,
-                                  ),
-                              itemCount: _model.state.skins.length,
-                              itemBuilder: (context, index) => _SkinTile(
-                                key: ValueKey(_model.state.skins[index].id),
-                                model: _model,
-                                skin: _model.state.skins[index],
-                                onOpen: () => unawaited(_openPreview(index)),
-                                handheld: false,
-                              ),
-                            );
-                            return grid;
-                          },
-                        ),
-                ),
-              ),
-            ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Row(
+    return Localizations.override(
+      context: context,
+      delegates: const [SkinsLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          if (widget.handheld) {
+            final localizations = SkinsLocalizations.of(context);
+            final scheme = Theme.of(context).colorScheme;
+            return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+              bloc: _model,
+              builder: (context, _) {
+                final error = _model.state.error;
+                final empty =
+                    _model.state.skins.isEmpty &&
+                    !_model.state.loading &&
+                    !_model.state.hasMore &&
+                    error == null;
+                return Column(
                   children: [
                     Expanded(
-                      child: Text(
-                        l10n.skinBrowserError("$error"),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: empty
+                                ? Center(
+                                    child: Text(
+                                      localizations.skinBrowserNoResults,
+                                    ),
+                                  )
+                                : LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      _gridWidth =
+                                          constraints.maxWidth -
+                                          2 * _gridPadding;
+                                      return RefreshIndicator(
+                                        onRefresh: () =>
+                                            _model.loadPage(reset: true),
+                                        child: CustomScrollView(
+                                          controller: _scroll,
+                                          // Short lists can still be pulled down to reload.
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          slivers: [
+                                            SliverPadding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    _gridPadding,
+                                                    _gridPadding,
+                                                    _gridPadding,
+                                                    0,
+                                                  ),
+                                              sliver: SliverGrid(
+                                                gridDelegate:
+                                                    SliverGridDelegateWithMaxCrossAxisExtent(
+                                                      maxCrossAxisExtent:
+                                                          _tileMaxWidth,
+                                                      mainAxisExtent:
+                                                          _tileHeight,
+                                                      mainAxisSpacing:
+                                                          _tileSpacing,
+                                                      crossAxisSpacing:
+                                                          _tileSpacing,
+                                                    ),
+                                                delegate:
+                                                    SliverChildBuilderDelegate(
+                                                      childCount: _model
+                                                          .state
+                                                          .skins
+                                                          .length,
+                                                      (context, index) =>
+                                                          _SkinTile(
+                                                            key: ValueKey(
+                                                              _model
+                                                                  .state
+                                                                  .skins[index]
+                                                                  .id,
+                                                            ),
+                                                            model: _model,
+                                                            skin: _model
+                                                                .state
+                                                                .skins[index],
+                                                            onOpen: () =>
+                                                                unawaited(
+                                                                  _openPreview(
+                                                                    index,
+                                                                  ),
+                                                                ),
+                                                            handheld: true,
+                                                          ),
+                                                    ),
+                                              ),
+                                            ),
+                                            // Room under the last row for the floating bar.
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 88),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                          ),
+                          if (_model.state.loading)
+                            const Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              child: LinearProgressIndicator(minHeight: 2),
+                            ),
+                          Positioned(
+                            left: _gridPadding,
+                            right: _gridPadding,
+                            bottom: _gridPadding,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (error != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Material(
+                                      color: scheme.errorContainer,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          4,
+                                          8,
+                                          4,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                localizations.skinBrowserError(
+                                                  "$error",
+                                                ),
+                                                style: TextStyle(
+                                                  color:
+                                                      scheme.onErrorContainer,
+                                                ),
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: () => _model.add(
+                                                SkinBrowserLoaded(
+                                                  reset: _model
+                                                      .state
+                                                      .skins
+                                                      .isEmpty,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                localizations.skinBrowserRetry,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                _FloatingSearchBar(
+                                  search: _search,
+                                  sort: _model.state.sort,
+                                  onChanged: _onSearchChanged,
+                                  onSubmitted: (text) =>
+                                      unawaited(_runSearch(text)),
+                                  onSort: (sort) => unawaited(_runSort(sort)),
+                                  sortLabel: (sort) =>
+                                      _sortLabel(localizations, sort),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => _model.add(
-                        SkinBrowserLoaded(reset: _model.state.skins.isEmpty),
+                    // Fixed under the bar, not part of the scrolling list.
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _gridPadding,
+                        vertical: 8,
                       ),
-                      child: Text(l10n.skinBrowserRetry),
+                      child: _Credit(),
                     ),
                   ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
+                );
+              },
+            );
+          }
+          final localizations = AppLocalizations.of(context);
+          final l10n = SkinsLocalizations.of(context);
+          return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+            bloc: _model,
+            builder: (context, _) {
+              final error = _model.state.error;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Expanded(child: _Credit()),
-                  if (_model.state.loading)
-                    const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  Padding(
+                    padding: const EdgeInsets.all(_gridPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PreferencesPageHeader(
+                          icon: Icons.cloud_download_outlined,
+                          text: localizations.skinsOnline,
+                          hint: l10n.skinsOnlineHint,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _search,
+                                decoration: InputDecoration(
+                                  prefixIcon: const Icon(Icons.search),
+                                  hintText: l10n.skinBrowserSearchHint,
+                                  isDense: true,
+                                  border: const OutlineInputBorder(),
+                                ),
+                                onChanged: _onSearchChanged,
+                                onSubmitted: (text) =>
+                                    unawaited(_runSearch(text)),
+                              ),
+                            ),
+                            PopupMenuButton<SkinSort>(
+                              tooltip: l10n.skinBrowserSort,
+                              icon: const Icon(Icons.sort),
+                              initialValue: _model.state.sort,
+                              onSelected: (sort) => unawaited(_runSort(sort)),
+                              itemBuilder: (context) => [
+                                for (final sort in SkinSort.values)
+                                  PopupMenuItem<SkinSort>(
+                                    value: sort,
+                                    child: Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 24,
+                                          child: sort == _model.state.sort
+                                              ? const Icon(
+                                                  Icons.check,
+                                                  size: 18,
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(_sortLabel(l10n, sort)),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _gridPadding,
+                      ),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child:
+                            _model.state.skins.isEmpty &&
+                                !_model.state.loading &&
+                                !_model.state.hasMore &&
+                                error == null
+                            ? Center(child: Text(l10n.skinBrowserNoResults))
+                            : LayoutBuilder(
+                                builder: (context, constraints) {
+                                  _gridWidth =
+                                      constraints.maxWidth - 2 * _gridPadding;
+                                  final grid = GridView.builder(
+                                    controller: _scroll,
+                                    padding: const EdgeInsets.all(_gridPadding),
+                                    gridDelegate:
+                                        SliverGridDelegateWithMaxCrossAxisExtent(
+                                          maxCrossAxisExtent: _tileMaxWidth,
+                                          mainAxisExtent: _tileHeight,
+                                          mainAxisSpacing: _tileSpacing,
+                                          crossAxisSpacing: _tileSpacing,
+                                        ),
+                                    itemCount: _model.state.skins.length,
+                                    itemBuilder: (context, index) => _SkinTile(
+                                      key: ValueKey(
+                                        _model.state.skins[index].id,
+                                      ),
+                                      model: _model,
+                                      skin: _model.state.skins[index],
+                                      onOpen: () =>
+                                          unawaited(_openPreview(index)),
+                                      handheld: false,
+                                    ),
+                                  );
+                                  return grid;
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.skinBrowserError("$error"),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _model.add(
+                              SkinBrowserLoaded(
+                                reset: _model.state.skins.isEmpty,
+                              ),
+                            ),
+                            child: Text(l10n.skinBrowserRetry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Expanded(child: _Credit()),
+                        if (_model.state.loading)
+                          const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
-            ),
-          ],
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -970,101 +1014,119 @@ class _SkinPreviewState extends State<_SkinPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = SkinsLocalizations.of(context);
-    final model = widget.model;
-    return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
-      bloc: model,
-      builder: (context, _) {
-        final skin =
-            model.state.skins[math.min(_index, model.state.skins.length - 1)];
-        return Focus(
-          autofocus: true,
-          onKeyEvent: _onKey,
-          child: Dialog(
-            insetPadding: const EdgeInsets.all(16),
-            child: GestureDetector(
-              // The space around a small picture swipes too.
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragEnd: widget.swipe
-                  ? (details) {
-                      final speed = details.primaryVelocity ?? 0;
-                      if (speed != 0) unawaited(_step(speed < 0 ? 1 : -1));
-                    }
-                  : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 640,
-                  maxHeight: 480,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: localizations.skinBrowserPrevious,
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: _canStep(-1)
-                          ? () => unawaited(_step(-1))
-                          : null,
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Localizations.override(
+      context: context,
+      delegates: const [SkinsLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = SkinsLocalizations.of(context);
+          final model = widget.model;
+          return BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+            bloc: model,
+            builder: (context, _) {
+              final skin = model
+                  .state
+                  .skins[math.min(_index, model.state.skins.length - 1)];
+              return Focus(
+                autofocus: true,
+                onKeyEvent: _onKey,
+                child: Dialog(
+                  insetPadding: const EdgeInsets.all(16),
+                  child: GestureDetector(
+                    // The space around a small picture swipes too.
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragEnd: widget.swipe
+                        ? (details) {
+                            final speed = details.primaryVelocity ?? 0;
+                            if (speed != 0)
+                              unawaited(_step(speed < 0 ? 1 : -1));
+                          }
+                        : null,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: 640,
+                        maxHeight: 480,
+                      ),
+                      child: Row(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Text(
-                              skin.title,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
+                          IconButton(
+                            tooltip: localizations.skinBrowserPrevious,
+                            icon: const Icon(Icons.chevron_left),
+                            onPressed: _canStep(-1)
+                                ? () => unawaited(_step(-1))
+                                : null,
                           ),
                           Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: widget.fullScreen
-                                    ? () => unawaited(
-                                        Navigator.of(context).push<void>(
-                                          MaterialPageRoute(
-                                            fullscreenDialog: true,
-                                            builder: (_) => _FullScreenSkin(
-                                              model: model,
-                                              skin: skin,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    : null,
-                                child: _SkinImage(model: model, skin: skin),
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    skin.title,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: widget.fullScreen
+                                          ? () => unawaited(
+                                              Navigator.of(context).push<void>(
+                                                MaterialPageRoute(
+                                                  fullscreenDialog: true,
+                                                  builder: (_) =>
+                                                      _FullScreenSkin(
+                                                        model: model,
+                                                        skin: skin,
+                                                      ),
+                                                ),
+                                              ),
+                                            )
+                                          : null,
+                                      child: _SkinImage(
+                                        model: model,
+                                        skin: skin,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Center(
+                                    child: _DownloadButton(
+                                      model: model,
+                                      skin: skin,
+                                      labeled: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Center(
-                              child: _DownloadButton(
-                                model: model,
-                                skin: skin,
-                                labeled: true,
-                              ),
-                            ),
+                          IconButton(
+                            tooltip: localizations.skinBrowserNext,
+                            icon: const Icon(Icons.chevron_right),
+                            onPressed: _canStep(1)
+                                ? () => unawaited(_step(1))
+                                : null,
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: localizations.skinBrowserNext,
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: _canStep(1) ? () => unawaited(_step(1)) : null,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

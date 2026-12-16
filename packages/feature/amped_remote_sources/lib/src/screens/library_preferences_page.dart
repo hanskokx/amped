@@ -248,70 +248,78 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
 
   @override
   Widget build(BuildContext context) {
-    final Widget inner;
-    if (_folder case final folder? when widget.folders != null) {
-      inner = _LocalFolderView(
-        path: folder,
-        showBack: !widget.handheld,
-        onBack: _showList,
-        onRemove: () {
-          widget.folders!.onRemove(folder);
-          _showList();
+    return Localizations.override(
+      context: context,
+      delegates: const [RemoteSourcesLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final Widget inner;
+          if (_folder case final folder? when widget.folders != null) {
+            inner = _LocalFolderView(
+              path: folder,
+              showBack: !widget.handheld,
+              onBack: _showList,
+              onRemove: () {
+                widget.folders!.onRemove(folder);
+                _showList();
+              },
+            );
+          } else if (_editing?.type ?? _adding case final type?) {
+            final editing = _editing;
+            inner = SourceForm(
+              key: ValueKey(editing?.id ?? "new-${type.name}"),
+              sources: _sources,
+              editing: editing,
+              type: type,
+              // Back from a new source returns to where its type was picked.
+              onBack: editing == null
+                  ? () => setState(() => _adding = null)
+                  : _showList,
+              onDone: _showList,
+              showBack: !widget.handheld,
+            );
+          } else {
+            inner = ListenableBuilder(
+              listenable: _sources,
+              builder: (context, _) => _picking
+                  ? _SourceTypeStep(
+                      width: _width,
+                      handheld: widget.handheld,
+                      localChoices: widget.localChoices,
+                      folders: widget.folders,
+                      onBack: _showList,
+                      onPicked: _pick,
+                      onFolderAdd: _addFolder,
+                    )
+                  : _SourcesList(
+                      sources: _sources,
+                      width: _width,
+                      handheld: widget.handheld,
+                      floatingAdd: widget.floatingAdd,
+                      localSources: widget.localSources,
+                      localChoices: widget.localChoices,
+                      folders: widget.folders,
+                      onPicked: _pick,
+                      onFolderAdd: _addFolder,
+                      onFolder: (path) => setState(() => _folder = path),
+                      onEdit: (remote) => setState(() => _editing = remote),
+                      onAdd: () => widget.pickInSheet
+                          ? unawaited(_showSheet())
+                          : setState(() => _picking = true),
+                    ),
+            );
+          }
+          if (!widget.handheld) return inner;
+          // The page's own back button is the only one: it steps back here first.
+          return PopScope(
+            canPop: !_stepsBack,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _back();
+            },
+            child: inner,
+          );
         },
-      );
-    } else if (_editing?.type ?? _adding case final type?) {
-      final editing = _editing;
-      inner = SourceForm(
-        key: ValueKey(editing?.id ?? "new-${type.name}"),
-        sources: _sources,
-        editing: editing,
-        type: type,
-        // Back from a new source returns to where its type was picked.
-        onBack: editing == null
-            ? () => setState(() => _adding = null)
-            : _showList,
-        onDone: _showList,
-        showBack: !widget.handheld,
-      );
-    } else {
-      inner = ListenableBuilder(
-        listenable: _sources,
-        builder: (context, _) => _picking
-            ? _SourceTypeStep(
-                width: _width,
-                handheld: widget.handheld,
-                localChoices: widget.localChoices,
-                folders: widget.folders,
-                onBack: _showList,
-                onPicked: _pick,
-                onFolderAdd: _addFolder,
-              )
-            : _SourcesList(
-                sources: _sources,
-                width: _width,
-                handheld: widget.handheld,
-                floatingAdd: widget.floatingAdd,
-                localSources: widget.localSources,
-                localChoices: widget.localChoices,
-                folders: widget.folders,
-                onPicked: _pick,
-                onFolderAdd: _addFolder,
-                onFolder: (path) => setState(() => _folder = path),
-                onEdit: (remote) => setState(() => _editing = remote),
-                onAdd: () => widget.pickInSheet
-                    ? unawaited(_showSheet())
-                    : setState(() => _picking = true),
-              ),
-      );
-    }
-    if (!widget.handheld) return inner;
-    // The page's own back button is the only one: it steps back here first.
-    return PopScope(
-      canPop: !_stepsBack,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
-      },
-      child: inner,
+      ),
     );
   }
 
@@ -338,21 +346,29 @@ class _SourcePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = RemoteSourcesLocalizations.of(context);
-    return SourceTypePicker(
-      onPicked: onPicked,
-      handheld: handheld,
-      first: [
-        ...localChoices,
-        if (folders != null)
-          SourceChoice.icon(
-            key: const ValueKey("local-folder"),
-            icon: Icons.folder,
-            title: l10n.libraryLocalFolder,
-            description: l10n.libraryLocalFolderHint,
-            onTap: onFolderAdd,
-          ),
-      ],
+    return Localizations.override(
+      context: context,
+      delegates: const [RemoteSourcesLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final l10n = RemoteSourcesLocalizations.of(context);
+          return SourceTypePicker(
+            onPicked: onPicked,
+            handheld: handheld,
+            first: [
+              ...localChoices,
+              if (folders != null)
+                SourceChoice.icon(
+                  key: const ValueKey("local-folder"),
+                  icon: Icons.folder,
+                  title: l10n.libraryLocalFolder,
+                  description: l10n.libraryLocalFolderHint,
+                  onTap: onFolderAdd,
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

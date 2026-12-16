@@ -6,6 +6,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../api/file_info_api.dart";
 import "../bloc/file_info_bloc.dart";
+import "../generated/file_info_localizations.dart";
 import "../screens/file_info_screen.dart";
 import "../widgets/file_icon.dart";
 
@@ -73,26 +74,32 @@ class FileInfoFlow extends StatelessWidget {
   final Future<Uint8List?> Function(Uint8List cover) makeFileIcon;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => FileInfoBloc(
-      path: path,
-      api: FileInfoApi(
-        read: read,
-        readPictures: readPictures,
-        save: save,
-        openImage: openImage,
-        downloadImage: downloadImage,
-        makeFileIcon: makeFileIcon,
-        exportImage: exportImage,
-        storeImage: storeImage,
+  Widget build(BuildContext context) => Localizations.override(
+    context: context,
+    delegates: const [FileInfoLocalizations.delegate],
+    child: Builder(
+      builder: (context) => BlocProvider(
+        create: (_) => FileInfoBloc(
+          path: path,
+          api: FileInfoApi(
+            read: read,
+            readPictures: readPictures,
+            save: save,
+            openImage: openImage,
+            downloadImage: downloadImage,
+            makeFileIcon: makeFileIcon,
+            exportImage: exportImage,
+            storeImage: storeImage,
+          ),
+        )..add(const FileInfoStarted()),
+        child: FileInfoScreen(
+          path: path,
+          lookup: lookup,
+          source: source,
+          canEdit: canEdit,
+          onClose: onClose,
+        ),
       ),
-    )..add(const FileInfoStarted()),
-    child: FileInfoScreen(
-      path: path,
-      lookup: lookup,
-      source: source,
-      canEdit: canEdit,
-      onClose: onClose,
     ),
   );
 }

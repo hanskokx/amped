@@ -28,95 +28,108 @@ class UpdatePreferencesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = UpdatesLocalizations.of(context);
-    final theme = Theme.of(context);
-    return BlocBuilder<UpdatesBloc, UpdatesState>(
-      bloc: updates,
-      builder: (context, state) {
-        final installs = state.target != null;
-        // Where Amped can't install, automatic only notifies.
-        final shown = !installs && state.mode == UpdateMode.automatic
-            ? UpdateMode.notify
-            : state.mode;
-        return PreferencesList(
-          children: [
-            PreferencesPageHeader(
-              icon: Icons.system_update_alt,
-              text: localizations.updatePreferences,
-              hint: localizations.updatePreferencesHint,
-            ),
-            const SizedBox(height: 12),
-            PreferencesGroup(
-              icon: Icons.system_update_alt,
-              title: localizations.updateChecksSection,
-              child: Column(
+    return Localizations.override(
+      context: context,
+      delegates: const [UpdatesLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = UpdatesLocalizations.of(context);
+          final theme = Theme.of(context);
+          return BlocBuilder<UpdatesBloc, UpdatesState>(
+            bloc: updates,
+            builder: (context, state) {
+              final installs = state.target != null;
+              // Where Amped can't install, automatic only notifies.
+              final shown = !installs && state.mode == UpdateMode.automatic
+                  ? UpdateMode.notify
+                  : state.mode;
+              return PreferencesList(
                 children: [
-                  RadioGroup<UpdateMode>(
-                    groupValue: shown,
-                    onChanged: (mode) {
-                      if (mode != null) updates.add(UpdatesModeChanged(mode));
-                    },
-                    child: Column(
-                      children: [
-                        RadioListTile<UpdateMode>(
-                          contentPadding: _optionPadding,
-                          value: UpdateMode.automatic,
-                          enabled: installs,
-                          secondary: const Icon(Icons.autorenew),
-                          title: Text(localizations.updateModeAutomatic),
-                          subtitle: Text(
-                            installs
-                                ? localizations.updateModeAutomaticHint
-                                : localizations.updateModeAutomaticUnavailable,
-                          ),
-                        ),
-                        RadioListTile<UpdateMode>(
-                          contentPadding: _optionPadding,
-                          value: UpdateMode.notify,
-                          secondary: const Icon(
-                            Icons.notifications_active_outlined,
-                          ),
-                          title: Text(localizations.updateModeNotify),
-                          subtitle: Text(localizations.updateModeNotifyHint),
-                        ),
-                        RadioListTile<UpdateMode>(
-                          contentPadding: _optionPadding,
-                          value: UpdateMode.off,
-                          secondary: const Icon(Icons.block),
-                          title: Text(localizations.updateModeOff),
-                          subtitle: Text(localizations.updateModeOffHint),
-                        ),
-                      ],
-                    ),
+                  PreferencesPageHeader(
+                    icon: Icons.system_update_alt,
+                    text: localizations.updatePreferences,
+                    hint: localizations.updatePreferencesHint,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  const SizedBox(height: 12),
+                  PreferencesGroup(
+                    icon: Icons.system_update_alt,
+                    title: localizations.updateChecksSection,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          localizations.updateManualHint,
-                          style: theme.textTheme.bodySmall,
+                        RadioGroup<UpdateMode>(
+                          groupValue: shown,
+                          onChanged: (mode) {
+                            if (mode != null)
+                              updates.add(UpdatesModeChanged(mode));
+                          },
+                          child: Column(
+                            children: [
+                              RadioListTile<UpdateMode>(
+                                contentPadding: _optionPadding,
+                                value: UpdateMode.automatic,
+                                enabled: installs,
+                                secondary: const Icon(Icons.autorenew),
+                                title: Text(localizations.updateModeAutomatic),
+                                subtitle: Text(
+                                  installs
+                                      ? localizations.updateModeAutomaticHint
+                                      : localizations
+                                            .updateModeAutomaticUnavailable,
+                                ),
+                              ),
+                              RadioListTile<UpdateMode>(
+                                contentPadding: _optionPadding,
+                                value: UpdateMode.notify,
+                                secondary: const Icon(
+                                  Icons.notifications_active_outlined,
+                                ),
+                                title: Text(localizations.updateModeNotify),
+                                subtitle: Text(
+                                  localizations.updateModeNotifyHint,
+                                ),
+                              ),
+                              RadioListTile<UpdateMode>(
+                                contentPadding: _optionPadding,
+                                value: UpdateMode.off,
+                                secondary: const Icon(Icons.block),
+                                title: Text(localizations.updateModeOff),
+                                subtitle: Text(localizations.updateModeOffHint),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                updates.add(const UpdatesWebsiteRequested()),
-                            icon: const Icon(Icons.open_in_new, size: 18),
-                            label: Text(localizations.updateWebsite),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                localizations.updateManualHint,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => updates.add(
+                                    const UpdatesWebsiteRequested(),
+                                  ),
+                                  icon: const Icon(Icons.open_in_new, size: 18),
+                                  label: Text(localizations.updateWebsite),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

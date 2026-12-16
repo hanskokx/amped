@@ -66,105 +66,119 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = FileInfoLocalizations.of(context);
-    final result = _result;
-    final candidates = result?.candidates;
-    final error = _error;
-    final canPick = candidates != null && candidates.isNotEmpty;
-    return Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      // A definite size, not just a maximum, so the box lays out even where
-      // nothing above gives it a height to fill: most of the window it is
-      // in, up to a size that stays comfortable to read.
-      child: SizedBox(
-        width: (MediaQuery.sizeOf(context).width - 32).clamp(320.0, 680.0),
-        height: (MediaQuery.sizeOf(context).height - 32).clamp(340.0, 560.0),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.tagLookupTitle,
-                style: Theme.of(context).textTheme.titleMedium,
+    return Localizations.override(
+      context: context,
+      delegates: const [FileInfoLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = FileInfoLocalizations.of(context);
+          final result = _result;
+          final candidates = result?.candidates;
+          final error = _error;
+          final canPick = candidates != null && candidates.isNotEmpty;
+          return Dialog(
+            insetPadding: const EdgeInsets.all(16),
+            // A definite size, not just a maximum, so the box lays out even where
+            // nothing above gives it a height to fill: most of the window it is
+            // in, up to a size that stays comfortable to read.
+            child: SizedBox(
+              width: (MediaQuery.sizeOf(context).width - 32).clamp(
+                320.0,
+                680.0,
               ),
-              const SizedBox(height: 2),
-              // Which file this is for, to check the matches against.
-              Text(
-                widget.path,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
+              height: (MediaQuery.sizeOf(context).height - 32).clamp(
+                340.0,
+                560.0,
               ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: error != null
-                    ? _LookupMessage(
-                        text: _TagLookupText.failure(error, l10n),
-                        // The technical reason, small and quiet.
-                        detail: error.failure == TagLookupFailure.network
-                            ? error.detail
-                            : null,
-                      )
-                    : candidates == null
-                    ? _LookupProgress(text: l10n.tagLookupSearching)
-                    : candidates.isEmpty
-                    ? _LookupMessage(text: l10n.tagLookupNoMatch)
-                    : _CandidateList(
-                        candidates: candidates,
-                        selected: _selected,
-                        onSelected: (index) =>
-                            setState(() => _selected = index),
-                      ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.tagLookupPrivacy,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.45),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (error?.failure == TagLookupFailure.network) ...[
-                    FilledButton(
-                      onPressed: _retry,
-                      child: Text(l10n.tagLookupRetry),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.tagLookupTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(width: 8),
-                  ],
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(localizations.cancel),
-                  ),
-                  if (canPick) ...[
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(
-                        TagLookupPick(
-                          candidates[_selected],
-                          result!.fingerprint.fingerprint,
+                    const SizedBox(height: 2),
+                    // Which file this is for, to check the matches against.
+                    Text(
+                      widget.path,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: error != null
+                          ? _LookupMessage(
+                              text: _TagLookupText.failure(error, l10n),
+                              // The technical reason, small and quiet.
+                              detail: error.failure == TagLookupFailure.network
+                                  ? error.detail
+                                  : null,
+                            )
+                          : candidates == null
+                          ? _LookupProgress(text: l10n.tagLookupSearching)
+                          : candidates.isEmpty
+                          ? _LookupMessage(text: l10n.tagLookupNoMatch)
+                          : _CandidateList(
+                              candidates: candidates,
+                              selected: _selected,
+                              onSelected: (index) =>
+                                  setState(() => _selected = index),
+                            ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.tagLookupPrivacy,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (error?.failure == TagLookupFailure.network) ...[
+                          FilledButton(
+                            onPressed: _retry,
+                            child: Text(l10n.tagLookupRetry),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(localizations.cancel),
                         ),
-                      ),
-                      child: Text(l10n.tagLookupUse),
+                        if (canPick) ...[
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () => Navigator.of(context).pop(
+                              TagLookupPick(
+                                candidates[_selected],
+                                result!.fingerprint.fingerprint,
+                              ),
+                            ),
+                            child: Text(l10n.tagLookupUse),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

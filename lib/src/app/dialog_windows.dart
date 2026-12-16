@@ -13,7 +13,6 @@ import "../main_window/presets_window.dart";
 import "amped_shell.dart";
 import "dialog_manager.dart";
 import "library_content.dart";
-import "shared_localizations.dart";
 
 /// The contents of a native-framed dialog window.
 class DialogWindowContent extends StatelessWidget {
@@ -85,7 +84,7 @@ class _DialogApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     locale: Locale(localizations.localeName),
     supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: sharedLocalizationsDelegates,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: theme,
     home: Scaffold(
       backgroundColor: skinned ? const Color(0x00000000) : null,

@@ -1,6 +1,5 @@
 import "dart:io";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/player_vis_source.dart";
@@ -59,7 +58,7 @@ Future<VisHost> showPage(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: sharedLocalizationsDelegates,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: VisPage(

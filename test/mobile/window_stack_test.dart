@@ -1,4 +1,3 @@
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
@@ -377,7 +376,7 @@ void main() {
         MaterialApp(
           navigatorKey: shell.navigatorKey,
           scaffoldMessengerKey: shell.messengerKey,
-          localizationsDelegates: sharedLocalizationsDelegates,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: MobilePlayerScreen(shell: shell),
         ),

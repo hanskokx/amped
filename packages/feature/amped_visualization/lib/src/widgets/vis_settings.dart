@@ -23,32 +23,40 @@ class VisSettings extends StatefulWidget {
 class _VisSettingsState extends State<VisSettings> {
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = VisualizationLocalizations.of(context);
-    final module = widget.module;
-    final settings = [
-      // The host's own switch, apart from what the module declares.
-      if (module is VisTitledModule)
-        VisToggleSetting(
-          localizations.visShowSongTitle,
-          value: () => module.showTitle,
-          onChanged: (value) => module.showTitle = value,
-        ),
-      ...module.settings,
-    ];
-    if (settings.isEmpty) return Text(l10n.pluginNoConfiguration);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final setting in settings)
-          _SettingRow(
-            setting: setting,
-            onChanged: () {
-              setState(() {});
-              widget.onChanged();
-            },
-          ),
-      ],
+    return Localizations.override(
+      context: context,
+      delegates: const [VisualizationLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = VisualizationLocalizations.of(context);
+          final module = widget.module;
+          final settings = [
+            // The host's own switch, apart from what the module declares.
+            if (module is VisTitledModule)
+              VisToggleSetting(
+                localizations.visShowSongTitle,
+                value: () => module.showTitle,
+                onChanged: (value) => module.showTitle = value,
+              ),
+            ...module.settings,
+          ];
+          if (settings.isEmpty) return Text(l10n.pluginNoConfiguration);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final setting in settings)
+                _SettingRow(
+                  setting: setting,
+                  onChanged: () {
+                    setState(() {});
+                    widget.onChanged();
+                  },
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

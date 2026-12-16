@@ -1,4 +1,3 @@
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/dialogs/remote_login_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -12,7 +11,7 @@ void main() {
     void Function(RemoteLogin?) onAnswer,
   ) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: sharedLocalizationsDelegates,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: RemoteLoginPage(request: request, onAnswer: onAnswer),

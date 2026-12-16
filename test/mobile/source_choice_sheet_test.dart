@@ -1,4 +1,3 @@
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/source_choice_dialog.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -35,7 +34,7 @@ void main() {
     ChosenSource? chosen;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
@@ -94,7 +93,7 @@ void main() {
     ChosenSource? chosen;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(

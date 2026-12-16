@@ -88,70 +88,78 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = SkinsLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: host.skins,
-      builder: (context, _) {
-        final active = host.skins.active;
-        final controller = _controllerFor(active);
-        return PreferencesList(
-          children: [
-            PreferencesPageHeader(
-              icon: Icons.palette_outlined,
-              text: localizations.skins,
-              hint: l10n.skinsSummaryHint,
-            ),
-            const SizedBox(height: 16),
-            PreferencesGroup(
-              icon: Icons.palette_outlined,
-              title: l10n.skinsActiveSection,
-              child: _ActiveSkin(
-                host: host,
-                info: active,
-                controller: controller,
-              ),
-            ),
-            if (controller != null) ...[
-              const SizedBox(height: 16),
-              PreferencesGroup(
-                icon: Icons.tune,
-                title: l10n.modernSettings,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ModernSettingsTab(
+    return Localizations.override(
+      context: context,
+      delegates: const [SkinsLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = SkinsLocalizations.of(context);
+          return ListenableBuilder(
+            listenable: host.skins,
+            builder: (context, _) {
+              final active = host.skins.active;
+              final controller = _controllerFor(active);
+              return PreferencesList(
+                children: [
+                  PreferencesPageHeader(
+                    icon: Icons.palette_outlined,
+                    text: localizations.skins,
+                    hint: l10n.skinsSummaryHint,
+                  ),
+                  const SizedBox(height: 16),
+                  PreferencesGroup(
+                    icon: Icons.palette_outlined,
+                    title: l10n.skinsActiveSection,
+                    child: _ActiveSkin(
                       host: host,
-                      selected: active,
+                      info: active,
                       controller: controller,
-                      showPreview: false,
-                      fit: true,
                     ),
-                    const Divider(height: 1),
-                    ListenableBuilder(
-                      listenable: controller,
-                      builder: (context, _) => Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: FilledButton(
-                            onPressed: controller.changed
-                                ? () => unawaited(
-                                    commitModernChanges(host, controller),
-                                  )
-                                : null,
-                            child: Text(l10n.applyAction),
+                  ),
+                  if (controller != null) ...[
+                    const SizedBox(height: 16),
+                    PreferencesGroup(
+                      icon: Icons.tune,
+                      title: l10n.modernSettings,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ModernSettingsTab(
+                            host: host,
+                            selected: active,
+                            controller: controller,
+                            showPreview: false,
+                            fit: true,
                           ),
-                        ),
+                          const Divider(height: 1),
+                          ListenableBuilder(
+                            listenable: controller,
+                            builder: (context, _) => Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: FilledButton(
+                                  onPressed: controller.changed
+                                      ? () => unawaited(
+                                          commitModernChanges(host, controller),
+                                        )
+                                      : null,
+                                  child: Text(l10n.applyAction),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -426,124 +434,134 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final l10n = SkinsLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListenableBuilder(
-      listenable: host.skins,
-      builder: (context, _) {
-        final active = host.skins.active;
-        if (_lastActive != active.name) {
-          _lastActive = active.name;
-          _picked = null;
-        }
-        final selected =
-            host.skins.skins.where((s) => s.name == _picked).firstOrNull ??
-            active;
-        final controller = _controllerFor(selected);
-        _selectedIsModern = controller != null;
-        if (!_selectedIsModern && _tabs.index == 1) {
-          // Back to the skins, from the settings of the skin before.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _tabs.index = 0;
-          });
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: PreferencesPageHeader(
-                icon: Icons.inventory_2_outlined,
-                text: localizations.skinsInstalled,
-                hint: l10n.skinsInstalledHint,
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      TabBar(
-                        controller: _tabs,
-                        tabs: [
-                          Tab(text: localizations.skins),
-                          Tab(
-                            child: Text(
-                              l10n.modernSettings,
-                              style: controller == null
-                                  ? TextStyle(color: theme.disabledColor)
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabs,
-                          physics: const NeverScrollableScrollPhysics(),
+    return Localizations.override(
+      context: context,
+      delegates: const [SkinsLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          final l10n = SkinsLocalizations.of(context);
+          final theme = Theme.of(context);
+          return ListenableBuilder(
+            listenable: host.skins,
+            builder: (context, _) {
+              final active = host.skins.active;
+              if (_lastActive != active.name) {
+                _lastActive = active.name;
+                _picked = null;
+              }
+              final selected =
+                  host.skins.skins
+                      .where((s) => s.name == _picked)
+                      .firstOrNull ??
+                  active;
+              final controller = _controllerFor(selected);
+              _selectedIsModern = controller != null;
+              if (!_selectedIsModern && _tabs.index == 1) {
+                // Back to the skins, from the settings of the skin before.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _tabs.index = 0;
+                });
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: PreferencesPageHeader(
+                      icon: Icons.inventory_2_outlined,
+                      text: localizations.skinsInstalled,
+                      hint: l10n.skinsInstalledHint,
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        child: Column(
                           children: [
-                            SkinListTab(
-                              host: host,
-                              selected: selected,
-                              controller: controller,
-                              onPick: (info) =>
-                                  setState(() => _picked = info.name),
-                              onAddSkin: widget.onAddSkin,
+                            TabBar(
+                              controller: _tabs,
+                              tabs: [
+                                Tab(text: localizations.skins),
+                                Tab(
+                                  child: Text(
+                                    l10n.modernSettings,
+                                    style: controller == null
+                                        ? TextStyle(color: theme.disabledColor)
+                                        : null,
+                                  ),
+                                ),
+                              ],
                             ),
-                            controller == null
-                                ? const SizedBox.shrink()
-                                : ModernSettingsTab(
+                            Expanded(
+                              child: TabBarView(
+                                controller: _tabs,
+                                physics: const NeverScrollableScrollPhysics(),
+                                children: [
+                                  SkinListTab(
                                     host: host,
                                     selected: selected,
                                     controller: controller,
+                                    onPick: (info) =>
+                                        setState(() => _picked = info.name),
+                                    onAddSkin: widget.onAddSkin,
                                   ),
+                                  controller == null
+                                      ? const SizedBox.shrink()
+                                      : ModernSettingsTab(
+                                          host: host,
+                                          selected: selected,
+                                          controller: controller,
+                                        ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            ListenableBuilder(
-              listenable: controller ?? _noChanges,
-              builder: (context, _) => Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    FilledButton(
-                      onPressed: () {
-                        unawaited(_apply(selected));
-                        _close();
-                      },
-                      child: Text(localizations.ok),
+                  const Divider(height: 1),
+                  ListenableBuilder(
+                    listenable: controller ?? _noChanges,
+                    builder: (context, _) => Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          FilledButton(
+                            onPressed: () {
+                              unawaited(_apply(selected));
+                              _close();
+                            },
+                            child: Text(localizations.ok),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: _close,
+                            child: Text(localizations.cancel),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed:
+                                selected.name == active.name &&
+                                    !(controller?.changed ?? false)
+                                ? null
+                                : () => unawaited(_apply(selected)),
+                            child: Text(l10n.applyAction),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed: _close,
-                      child: Text(localizations.cancel),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed:
-                          selected.name == active.name &&
-                              !(controller?.changed ?? false)
-                          ? null
-                          : () => unawaited(_apply(selected)),
-                      child: Text(l10n.applyAction),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

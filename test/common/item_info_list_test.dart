@@ -1,6 +1,5 @@
 import "dart:convert";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/common/item_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -12,7 +11,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ItemInfoList(
@@ -45,7 +44,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ItemInfoList(
@@ -90,7 +89,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedLocalizationsDelegates,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ItemInfoList(

@@ -1,6 +1,5 @@
 import "dart:io";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_skins_page.dart";
@@ -105,7 +104,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: sharedLocalizationsDelegates,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       scaffoldMessengerKey: shell.messengerKey,
       home: MobileSkinsPage(shell: shell),
     ),

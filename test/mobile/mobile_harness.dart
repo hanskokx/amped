@@ -1,6 +1,5 @@
 import "dart:io";
 
-import "package:amped/src/app/shared_localizations.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_services.dart";
@@ -75,7 +74,7 @@ class MobileHarness {
 
   /// [child] with what the phone app's screens read from the context.
   Widget app(Widget child) => MaterialApp(
-    localizationsDelegates: sharedLocalizationsDelegates,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     navigatorKey: shell.navigatorKey,
     scaffoldMessengerKey: shell.messengerKey,
