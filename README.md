@@ -20,8 +20,8 @@ after a checkout and again after changing an event, a state or another
 `@MappableClass`. CI runs it before it analyzes, tests or builds anything.
 
 The skins that ship with the app are in the packages that load them:
-[`amped_classic_skin`](packages/amped_classic_skin/assets/skins) and
-[`amped_wasabi`](packages/amped_wasabi/assets/skins).
+[`amped_classic_skin`](packages/core/amped_classic_skin/assets/skins) and
+[`amped_wasabi`](packages/core/amped_wasabi/assets/skins).
 
 ## Phones and tablets
 
@@ -96,7 +96,7 @@ Played through media_kit (the sound goes through SoLoud, the picture shows in th
 
 ### Visualizer presets
 
-`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/amped_preset/doc/preset-language.md) under three names. The engine is [`amped_preset`](packages/amped_preset), pure Dart, which the [website](website)'s Visualizer Studio (`/studio`) compiles to JavaScript. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
+`.ampvis`, `.avz` and `.aviz`: the same [preset language](packages/core/amped_preset/doc/preset-language.md) under three names. The engine is [`amped_preset`](packages/core/amped_preset), pure Dart, which the [website](website)'s Visualizer Studio (`/studio`) compiles to JavaScript. Export saves `.ampvis` unless asked for another. On macOS, Windows and Linux each extension is a file type of its own; [`lib/src/platform/file_types.dart`](lib/src/platform/file_types.dart) lists the icon files to replace to give one a new icon.
 
 ## Linux build setup
 

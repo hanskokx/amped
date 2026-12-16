@@ -8,7 +8,7 @@ environment:
 
 dependencies:
   amped_preset:
-    path: ../packages/amped_preset
+    path: ../packages/core/amped_preset
   arcane_helper_utils: ^1.4.9
   jaspr: ^0.24.0-beta.2
   markdown: ^7.3.0

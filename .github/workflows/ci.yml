@@ -42,10 +42,10 @@ jobs:
             website:
               - .github/workflows/ci.yml
               - website/**
-              - packages/amped_preset/**
-              - packages/amped_vis_api/**
-              - packages/amped_vis_studio/**
-              - packages/amped_theme/**
+              - packages/core/amped_preset/**
+              - packages/core/amped_vis_api/**
+              - packages/feature/amped_vis_studio/**
+              - packages/core/amped_theme/**
             android:
               - *shared
               - android/**
@@ -83,7 +83,7 @@ jobs:
       - name: Analyze
         run: |
           flutter analyze
-          for package in packages/*/; do
+          for package in packages/*/*/; do
             echo "::group::$package"
             (cd "$package" && flutter analyze)
             echo "::endgroup::"

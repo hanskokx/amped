@@ -1,4 +1,4 @@
-// Brings the pinned fallback fonts (packages/amped_fallback_fonts/lib/fonts.json)
+// Brings the pinned fallback fonts (packages/core/amped_fallback_fonts/lib/fonts.json)
 // up to date, and fetches them. Run from the repository root:
 //
 //     dart run tool/update_emoji_font.dart          # Noto Emoji, to the latest
@@ -17,7 +17,7 @@ import "dart:io";
 
 import "package:amped_font_builder/builder.dart";
 
-const String manifestPath = "packages/amped_fallback_fonts/lib/fonts.json";
+const String manifestPath = "packages/core/amped_fallback_fonts/lib/fonts.json";
 
 /// Files that come from the Google Fonts repository, by their pinned URLs.
 const String googleFonts = "google/fonts";

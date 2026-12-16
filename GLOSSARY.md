@@ -1,7 +1,7 @@
 # Amped
 
 A music player for desktop and phone, built as a pub workspace: the app in
-`lib/` and its parts as packages in `packages/`. This glossary names the
+`lib/` and its parts as packages in `packages/<layer>/`. This glossary names the
 concepts the code and docs share; the rules around them live in
 [docs/architecture.md](docs/architecture.md).
 
@@ -14,13 +14,13 @@ One of the three tiers — core, feature, app — that decide what may depend on
 what. The rules are checked by `tool/check_dependencies.dart`, not by habit.
 
 **Core package**:
-A package in `packages/` that everything else is built from: shared machinery,
-contracts and adapters. It depends only on other core packages.
+A package in `packages/core/` that everything else is built from: shared
+machinery, contracts and adapters. It depends only on other core packages.
 
 **Feature**:
-A package in `packages/` that owns one area of the app the user reaches, such
-as skins, updates or the system tray. It depends only on core packages, never
-on another feature.
+A package in `packages/feature/` that owns one area of the app the user
+reaches, such as skins, updates or the system tray. It depends only on core
+packages, never on another feature.
 
 **Application**:
 The app itself in `lib/`: the shells, windows, dialogs, navigation and

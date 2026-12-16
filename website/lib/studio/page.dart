@@ -4,7 +4,7 @@ import "package:jaspr/jaspr.dart";
 
 /// The visualizer studio: a preset's code beside the preset running. This is
 /// the page as it is served. The studio itself is a Flutter app, shared with
-/// Amped's own window of it (`packages/amped_vis_studio`), which
+/// Amped's own window of it (`packages/feature/amped_vis_studio`), which
 /// `tool/build_studio.sh` builds into `web/studio_app/`; its script puts it
 /// in the host element below.
 class StudioPage extends StatelessComponent {

@@ -54,5 +54,5 @@ pubspec_overrides.yaml
 *.mapper.dart
 
 **/not_translated.txt
-# Fetched by build_runner from lib/fonts.json (packages/amped_fallback_fonts).
-packages/amped_fallback_fonts/lib/fonts/
+# Fetched by build_runner from lib/fonts.json (packages/core/amped_fallback_fonts).
+packages/core/amped_fallback_fonts/lib/fonts/

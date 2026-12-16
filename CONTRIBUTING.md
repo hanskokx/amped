@@ -39,8 +39,9 @@ Amped to.
 
 How the code is laid out, and the rules it follows, are in
 [docs/architecture.md](docs/architecture.md). In short: most of Amped is
-packages in [`packages/`](packages), a feature is a package with one entry
-point, and a package depends only on packages of the layer below it. Run these
+packages in [`packages/`](packages), sorted into layer folders (`core/`,
+`feature/`), a feature is a package with one entry point, and a package
+depends only on packages of the layer below it. Run these
 from the repository root; CI runs the same.
 
 ```shell
@@ -64,7 +65,7 @@ hooks directory, when you have any, so turning this on doesn't switch those off.
 Each package has its own analysis and tests too:
 
 ```shell
-for package in packages/*/; do
+for package in packages/*/*/; do
   (cd "$package" && flutter analyze && \
     { [ -d test ] && flutter test || true; })
 done
@@ -76,7 +77,7 @@ done
 - The `*.mapper.dart` files next to the Bloc events and states are generated and
   not committed. Run `dart run build_runner build --workspace` after a checkout and after
   changing an event, a state or another `@MappableClass`. The same step fetches the
-  fallback fonts (about 5 MB, once) that `packages/amped_fallback_fonts/lib/fonts.json`
+  fallback fonts (about 5 MB, once) that `packages/core/amped_fallback_fonts/lib/fonts.json`
   pins, so it needs a connection the first time. `dart run tool/update_emoji_font.dart`
   moves the emoji pin to the latest upstream; a monthly workflow does that too.
 - Format with `dart format`, and use American English in the app, the docs and

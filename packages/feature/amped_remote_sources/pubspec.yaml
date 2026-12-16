@@ -1,0 +1,52 @@
+name: amped_remote_sources
+description: >-
+  Adding, changing and removing the user's remote sources: the form for each
+  kind of source, with its sign-in, and the lists that offer them.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  amped_core:
+    path: ../../core/amped_core
+  amped_downloads:
+    path: ../../core/amped_downloads
+  amped_jellyfin:
+    path: ../../core/amped_jellyfin
+  amped_l10n:
+    path: ../../core/amped_l10n
+  amped_library:
+    path: ../../core/amped_library
+  amped_media_source:
+    path: ../../core/amped_media_source
+  amped_plex:
+    path: ../../core/amped_plex
+  amped_podcast:
+    path: ../../core/amped_podcast
+  amped_preferences:
+    path: ../../core/amped_preferences
+  amped_shared_ui:
+    path: ../../core/amped_shared_ui
+  amped_soundcloud:
+    path: ../../core/amped_soundcloud
+  amped_subsonic:
+    path: ../../core/amped_subsonic
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  amped_storage:
+    path: ../../core/amped_storage
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter

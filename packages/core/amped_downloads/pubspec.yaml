@@ -1,0 +1,25 @@
+name: amped_downloads
+description: >-
+  Offline copies of remote tracks and podcast episodes: a download service with
+  a persisted queue, and the manager that fills it.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_storage:
+    path: ../../core/amped_storage
+  ffi: ^2.1.0
+  flutter:
+    sdk: flutter
+  path: ^1.9.1
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

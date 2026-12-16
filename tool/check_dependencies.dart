@@ -21,8 +21,9 @@ import "dart:io";
 
 enum Layer { core, feature, app }
 
-/// The layer of each package in `packages/`. A package missing from this map
-/// fails the check, so a new package has to be placed on purpose.
+/// The layer of each package in `packages/<layer>/`. A package missing from
+/// this map, or sitting in the wrong layer folder, fails the check, so a new
+/// package has to be placed on purpose.
 const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
   "amped_core": Layer.core,
@@ -89,17 +90,38 @@ void main() {
   }
 
   final Map<String, Set<String>> dependencies = <String, Set<String>>{};
+  final List<String> errors = <String>[];
   for (final FileSystemEntity entity in packagesDir.listSync()) {
     if (entity is! Directory) continue;
-    final File pubspec = File("${entity.path}/pubspec.yaml");
-    if (!pubspec.existsSync()) continue;
-    final String name = entity.uri.pathSegments
+    if (File("${entity.path}/pubspec.yaml").existsSync()) {
+      errors.add(
+        "${entity.uri.pathSegments.where((String s) => s.isNotEmpty).last} "
+        "sits directly in packages/; move it into packages/<layer>/ and give "
+        "it a layer.",
+      );
+      continue;
+    }
+    final String folderLayer = entity.uri.pathSegments
         .where((String segment) => segment.isNotEmpty)
         .last;
-    dependencies[name] = localDependencies(pubspec.readAsLinesSync());
+    for (final FileSystemEntity package in entity.listSync()) {
+      if (package is! Directory) continue;
+      final File pubspec = File("${package.path}/pubspec.yaml");
+      if (!pubspec.existsSync()) continue;
+      final String name = package.uri.pathSegments
+          .where((String segment) => segment.isNotEmpty)
+          .last;
+      final String? assignedLayer = layers[name]?.name;
+      if (assignedLayer != null && assignedLayer != folderLayer) {
+        errors.add(
+          "$name sits in packages/$folderLayer/ but is assigned "
+          "Layer.$assignedLayer in tool/check_dependencies.dart.",
+        );
+      }
+      dependencies[name] = localDependencies(pubspec.readAsLinesSync());
+    }
   }
 
-  final List<String> errors = <String>[];
   final Set<String> seenViolations = <String>{};
 
   for (final MapEntry<String, Set<String>> entry in dependencies.entries) {

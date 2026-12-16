@@ -28,7 +28,7 @@ Generated code (`*.mapper.dart`) is never committed; `.gitignore` lists it.
 pub workspace, after a checkout and after changing an event or state. CI and
 the release workflow run it before anything is analyzed, tested or built. The
 same step fetches the fallback fonts (about 5 MB, once) that
-`packages/amped_fallback_fonts/lib/fonts.json` pins, so it needs a connection
+`packages/core/amped_fallback_fonts/lib/fonts.json` pins, so it needs a connection
 the first time.
 
 ## Coverage
@@ -51,6 +51,6 @@ flutter analyze
 flutter test
 ```
 
-Then, in each `packages/<name>/` that has a `test/` folder,
+Then, in each `packages/<layer>/<name>/` that has a `test/` folder,
 `flutter pub get && flutter analyze && flutter test`. Every package and the
 application use the `arcane_analysis` lints.

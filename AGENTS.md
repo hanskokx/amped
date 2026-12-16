@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Amped is a Flutter music player for desktop and phone, built as a pub
-workspace: the app in `lib/`, most of the code in packages under `packages/`.
+workspace: the app in `lib/`, most of the code in packages under
+`packages/`, one folder per layer (`core/`, `feature/`).
 Features here are packages, not `lib/features/` folders.
 
 ## The rulebook and the map

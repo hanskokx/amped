@@ -25,8 +25,12 @@ Future<void> main(List<String> args) async {
   final targets = <Directory>[Directory(".")];
   final packages = Directory("packages");
   if (packages.existsSync()) {
-    final dirs = packages.listSync().whereType<Directory>().toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    // Packages live one level down, in their layer folder.
+    final dirs = <Directory>[];
+    for (final layer in packages.listSync().whereType<Directory>()) {
+      dirs.addAll(layer.listSync().whereType<Directory>());
+    }
+    dirs.sort((a, b) => a.path.compareTo(b.path));
     targets.addAll(dirs.where((d) => Directory("${d.path}/test").existsSync()));
   }
 

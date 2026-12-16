@@ -13,7 +13,7 @@
 // element, and shows up by name in the inspector. So a widget comes from a
 // widget class, never from a method.
 //
-// It reads the source of `lib/` and of every `packages/*/lib/`, finds each
+// It reads the source of `lib/` and of every `packages/*/*/lib/`, finds each
 // declaration whose return type is a widget (`Widget`, `Widget?`,
 // `List<Widget>`, `PreferredSizeWidget`, or a class that extends a widget, in
 // the repository or in the Flutter list below), and reports it.
@@ -288,8 +288,11 @@ bool _allowed(List<String> lines, int index) {
 List<File> sourceFiles(Directory root) {
   final libs = <Directory>[
     Directory("${root.path}/lib"),
-    for (final entity in Directory("${root.path}/packages").listSync())
-      if (entity is Directory) Directory("${entity.path}/lib"),
+    // Packages live one level down, in their layer folder.
+    for (final layer in Directory("${root.path}/packages").listSync())
+      if (layer is Directory)
+        for (final entity in layer.listSync())
+          if (entity is Directory) Directory("${entity.path}/lib"),
   ];
   return [
     for (final lib in libs)

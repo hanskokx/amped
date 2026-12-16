@@ -8,7 +8,7 @@
       // changed, so it is cheap to run before every launch.
       "label": "Generate code",
       "type": "shell",
-      // It also fetches the fallback fonts (packages/amped_fallback_fonts) as
+      // It also fetches the fallback fonts (packages/core/amped_fallback_fonts) as
       // lib/fonts.json pins them, so every launch has them.
       "command": "dart run build_runner build --workspace",
       "problemMatcher": [],

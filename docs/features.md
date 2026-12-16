@@ -1,7 +1,7 @@
 # Features
 
-A feature is a package under `packages/` that owns one area of the app the
-user reaches. It depends only on core packages, never on another feature; code
+A feature is a package under `packages/feature/` that owns one area of the
+app the user reaches. It depends only on core packages, never on another feature; code
 that two features need moves to a core package, and is never imported across
 features or copied. The layer rules are in [architecture.md](architecture.md);
 the words are in [../GLOSSARY.md](../GLOSSARY.md).
