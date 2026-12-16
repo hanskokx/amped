@@ -289,7 +289,7 @@ Future<void> pumpStudio(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
         data: MediaQueryData(size: size),
-        child: StudioView(controller: controller),
+        child: StudioFlow(controller: controller),
       ),
     ),
   );

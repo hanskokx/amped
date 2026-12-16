@@ -39,7 +39,7 @@ void main() {
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: PlaylistSearchPage(
+          body: PlaylistSearchFlow(
             playlist: playlist,
             skin: skin,
             onPlay: played.add,

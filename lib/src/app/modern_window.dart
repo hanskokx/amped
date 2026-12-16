@@ -167,7 +167,7 @@ class _ModernLayout extends StatelessWidget {
         // (Amped Modern's drawer) it is a slot that runs the plug-in while
         // the skin shows it.
         "vis": window == SkinWindow.vis
-            ? VisWindowContent(host: shell.vis, fullscreen: false)
+            ? VisFlow(host: shell.vis, fullscreen: false)
             : _VisSlot(shell: shell),
       },
     );
@@ -203,5 +203,5 @@ class _VisSlotState extends State<_VisSlot> {
 
   @override
   Widget build(BuildContext context) =>
-      VisWindowContent(host: widget.shell.vis, fullscreen: false);
+      VisFlow(host: widget.shell.vis, fullscreen: false);
 }

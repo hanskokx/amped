@@ -231,7 +231,7 @@ class _SkinnedWindowContent extends StatelessWidget {
           ),
           SkinWindow.vis => VisWindow(
             host: host,
-            content: VisWindowContent(host: shell.vis, fullscreen: false),
+            content: VisFlow(host: shell.vis, fullscreen: false),
             title: shell.localizations.visualizerTitle,
             labels: (
               previous: shell.localizations.previous,

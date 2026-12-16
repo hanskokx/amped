@@ -7,6 +7,7 @@ export "package:amped_theme/amped_theme.dart" show AmpedColors, AmpedText;
 
 export "src/audio/audio.dart";
 export "src/editor/code_controller.dart" show PresetCodeController;
+export "src/flow/studio_flow.dart";
 export "src/model/backend.dart";
 export "src/model/controller.dart";
 export "src/model/document.dart";

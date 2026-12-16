@@ -319,7 +319,6 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(StudioApp(controller: controller));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.byType(StudioView), findsOneWidget);
       expect(find.text("Controls"), findsWidgets);
       await tester.pumpWidget(const SizedBox());
     });

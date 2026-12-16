@@ -23,7 +23,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1200, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );
@@ -62,7 +62,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1300, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );
@@ -116,7 +116,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1200, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );
@@ -175,7 +175,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1300, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );
@@ -222,7 +222,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1300, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );
@@ -302,7 +302,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(1300, 800)),
-          child: StudioView(controller: controller),
+          child: StudioFlow(controller: controller),
         ),
       ),
     );

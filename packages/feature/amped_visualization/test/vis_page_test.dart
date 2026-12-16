@@ -344,13 +344,13 @@ void main() {
           home: SizedBox(
             width: 300,
             height: 200,
-            child: VisWindowContent(host: vis, fullscreen: false),
+            child: VisFlow(host: vis, fullscreen: false),
           ),
         ),
       );
-      await tester.tap(find.byType(VisWindowContent));
+      await tester.tap(find.byType(VisFlow));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.byType(VisWindowContent));
+      await tester.tap(find.byType(VisFlow));
       await tester.pump();
       expect(vis.fullscreen, isTrue);
       vis.setFullscreen(false);

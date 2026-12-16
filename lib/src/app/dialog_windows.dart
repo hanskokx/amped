@@ -174,7 +174,7 @@ class SearchPlaylistDialog extends StatelessWidget {
     shell: shell,
     dialog: dialog,
     title: (_, text, _) => text.jumpToFileTitle,
-    child: (shell, skin, close) => PlaylistSearchPage(
+    child: (shell, skin, close) => PlaylistSearchFlow(
       playlist: shell.player.playlist,
       skin: skin,
       onPlay: (index) => unawaited(shell.player.playIndex(index)),
