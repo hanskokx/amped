@@ -40,7 +40,6 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_shared_ui": Layer.core,
   "amped_audiobookshelf": Layer.core,
   "amped_jellyfin": Layer.core,
-  "amped_playback_preferences": Layer.feature,
   "amped_plex": Layer.core,
   "amped_podcast": Layer.core,
   "amped_soundcloud": Layer.core,
@@ -54,6 +53,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_storage": Layer.core,
   "amped_tags": Layer.core,
   "amped_theme": Layer.core,
+  "amped_tray": Layer.core,
   "amped_vis_api": Layer.core,
   "dart_cast": Layer.core,
   "file_drop": Layer.core,
@@ -65,9 +65,9 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_library_browser": Layer.feature,
   "amped_notifications": Layer.feature,
   "amped_playlist": Layer.feature,
+  "amped_playback_preferences": Layer.feature,
   "amped_remote_sources": Layer.feature,
   "amped_skins": Layer.feature,
-  "amped_tray": Layer.core,
   "amped_system_tray": Layer.feature,
   "amped_updates": Layer.feature,
   "amped_video_cast": Layer.feature,
@@ -118,7 +118,7 @@ void main() {
           "Layer.$assignedLayer in tool/ci/check_dependencies.dart.",
         );
       }
-      dependencies[name] = localDependencies(pubspec.readAsLinesSync());
+      dependencies[name] = localDependencies(pubspec);
     }
   }
 
@@ -194,21 +194,28 @@ bool allowed(Layer from, Layer to) => switch (from) {
   Layer.app => true,
 };
 
-/// The names of the packages a pubspec depends on by `path: ../name`, in
-/// `dependencies:` only (a dev dependency does not ship).
-Set<String> localDependencies(List<String> lines) {
+/// The names of the packages a pubspec depends on by a relative `path:` —
+/// `../name` or `../../layer/name` — resolved against the pubspec's own
+/// directory; in `dependencies:` only (a dev dependency does not ship).
+Set<String> localDependencies(File pubspec) {
   final Set<String> found = <String>{};
   bool inDependencies = false;
-  for (final String line in lines) {
+  for (final String line in pubspec.readAsLinesSync()) {
     if (line.isEmpty || line.trimLeft().startsWith("#")) continue;
     if (!line.startsWith(" ")) {
       inDependencies = line.trimRight() == "dependencies:";
       continue;
     }
     if (!inDependencies) continue;
-    final RegExpMatch? match = RegExp(r"^\s+path:\s*\.\./([\w-]+)\s*$")
-        .firstMatch(line);
-    if (match != null) found.add(match.group(1)!);
+    final RegExpMatch? match = RegExp(
+      r"""^\s+path:\s*["']?((?:\.\./)+[^"'\s]+)["']?\s*$""",
+    ).firstMatch(line);
+    if (match == null) continue;
+    // The path is relative to the pubspec's directory, and the package it
+    // names sits at the end of it: ../../core/amped_core names amped_core.
+    found.add(
+      pubspec.parent.absolute.uri.resolve(match.group(1)!).pathSegments.last,
+    );
   }
   return found;
 }
