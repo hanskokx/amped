@@ -1213,12 +1213,6 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get playlist;
 
-  /// Preferences page for how track titles are formatted.
-  ///
-  /// In en, this message translates to:
-  /// **'Titles'**
-  String get titles;
-
   /// Tab of the skins preferences that lists installed skins.
   ///
   /// In en, this message translates to:

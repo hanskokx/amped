@@ -678,9 +678,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlist => 'Playlist';
 
   @override
-  String get titles => 'Titles';
-
-  @override
   String get skinsInstalled => 'Installed';
 
   @override

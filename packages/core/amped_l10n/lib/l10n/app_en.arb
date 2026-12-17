@@ -826,10 +826,6 @@
   "@playlist": {
     "description": "Preferences page and generic name for the playlist."
   },
-  "titles": "Titles",
-  "@titles": {
-    "description": "Preferences page for how track titles are formatted."
-  },
   "skinsInstalled": "Installed",
   "@skinsInstalled": {
     "description": "Tab of the skins preferences that lists installed skins."
