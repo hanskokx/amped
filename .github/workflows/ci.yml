@@ -90,6 +90,10 @@ jobs:
         run: dart run build_runner build --workspace
       - name: Dependency rules
         run: dart run tool/ci/check_dependencies.dart
+      # Resolves the workspace with the analyzer package, so it runs after
+      # `flutter pub get`.
+      - name: Localization rules
+        run: dart run tool/ci/check_localizations.dart
       - name: Analyze
         run: |
           flutter analyze

@@ -357,11 +357,11 @@ void main() {
       await pump(tester);
       await tester.tap(find.text(rs.libraryAddSource));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.libraryLocalFolder), findsOneWidget);
+      expect(find.text(rs.libraryLocalFolder), findsOneWidget);
       // Remote kinds follow it.
       expect(find.text("Plex"), findsOneWidget);
 
-      await tester.tap(find.text(l10n.libraryLocalFolder));
+      await tester.tap(find.text(rs.libraryLocalFolder));
       await tester.pumpAndSettle();
       // It asks for the folder, and is back at the list.
       expect(added, 1);
@@ -373,8 +373,8 @@ void main() {
     ) async {
       folders = [];
       await pump(tester);
-      expect(find.text(l10n.libraryLocalFolder), findsOneWidget);
-      await tester.tap(find.text(l10n.libraryLocalFolder));
+      expect(find.text(rs.libraryLocalFolder), findsOneWidget);
+      await tester.tap(find.text(rs.libraryLocalFolder));
       await tester.pump();
       expect(added, 1);
     });
@@ -386,7 +386,7 @@ void main() {
       await tester.tap(find.text("Music"));
       await tester.pumpAndSettle();
       expect(find.text("/Volumes/Music"), findsOneWidget);
-      expect(find.text(l10n.libraryLocalFolderHint), findsOneWidget);
+      expect(find.text(rs.libraryLocalFolderHint), findsOneWidget);
 
       final remove = find.descendant(
         of: find.byType(RemoveSourceButton),
@@ -395,7 +395,7 @@ void main() {
       await tester.tap(remove);
       await tester.pump();
       expect(
-        find.text(l10n.libraryRemoveFolderConfirm("Music")),
+        find.text(rs.libraryRemoveFolderConfirm("Music")),
         findsOneWidget,
       );
       expect(removed, isEmpty);

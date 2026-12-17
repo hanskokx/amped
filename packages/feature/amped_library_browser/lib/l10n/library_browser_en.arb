@@ -554,23 +554,6 @@
   "@mlPlaylistPickNone": {
     "description": "Phone and tablet app: what the track picker says when the library has no track that matches."
   },
-  "libraryLocalFolder": "Local Folder",
-  "@libraryLocalFolder": {
-    "description": "A kind of source to add: a folder on this computer."
-  },
-  "libraryLocalFolderHint": "Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.",
-  "@libraryLocalFolderHint": {
-    "description": "Explains the Local Folder kind of source."
-  },
-  "libraryRemoveFolderConfirm": "Stop watching {name}? Its files stay where they are, but leave the Local source.",
-  "@libraryRemoveFolderConfirm": {
-    "description": "Asks to confirm removing a local folder; {name} is the folder.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "mediaLibraryPrefsVideos": "Movies and TV shows",
   "@mediaLibraryPrefsVideos": {
     "description": "Heading of the video sorting and filtering preferences."

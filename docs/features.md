@@ -48,6 +48,13 @@ dialog brings its own override, because one does not reach into a route of
 its own. The app's `Localizations` roots install only
 `AppLocalizations.localizationsDelegates`.
 
+`tool/ci/check_localizations.dart` keeps the catalogs honest: every key is read
+somewhere in production code, and no `Text`, `tooltip:`, `semanticsLabel:` or
+`hintText:` holds a literal with a letter in it. The language-neutral strings
+(the app name, a website) and the two packages that have no catalog yet — the
+wasabi skin and the visual studio — are listed in the tool, and both lists only
+shrink.
+
 ## How a feature works
 
 1. A user action in a screen adds an event to the feature's Bloc.

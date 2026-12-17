@@ -766,24 +766,6 @@ abstract class LibraryBrowserLocalizations {
   /// **'No tracks to pick from.'**
   String get mlPlaylistPickNone;
 
-  /// A kind of source to add: a folder on this computer.
-  ///
-  /// In en, this message translates to:
-  /// **'Local Folder'**
-  String get libraryLocalFolder;
-
-  /// Explains the Local Folder kind of source.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.'**
-  String get libraryLocalFolderHint;
-
-  /// Asks to confirm removing a local folder; {name} is the folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop watching {name}? Its files stay where they are, but leave the Local source.'**
-  String libraryRemoveFolderConfirm(String name);
-
   /// Heading of the video sorting and filtering preferences.
   ///
   /// In en, this message translates to:

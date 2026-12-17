@@ -53,6 +53,7 @@ Run everything the way CI does, from the repository root:
 ```bash
 dart run build_runner build --workspace
 dart run tool/ci/check_dependencies.dart
+dart run tool/ci/check_localizations.dart
 dart tool/ci/check_widget_methods.dart
 flutter analyze
 flutter test

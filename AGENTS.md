@@ -27,6 +27,7 @@ pull request. Before touching an area, read its document:
 flutter pub get
 dart run build_runner build --workspace  # after checkout, and after every @MappableClass change
 dart run tool/ci/check_dependencies.dart    # the layer rules
+dart run tool/ci/check_localizations.dart   # every key used, no hardcoded string
 dart tool/ci/check_widget_methods.dart      # no method returns a widget
 dart format lib test tool && dart fix --apply   # before every commit
 flutter analyze                          # must be clean before every commit
@@ -46,6 +47,9 @@ workflow.
 - A feature never depends on another feature, and a new package fails the
   check until it is given a layer in `tool/ci/check_dependencies.dart`.
 - The known-violations list in that tool only shrinks.
+- The localization gate (`tool/ci/check_localizations.dart`) fails on a catalog
+  key nothing reads and on a user-facing string that is a literal; its
+  `allowedStrings` and `unlocalizedPackages` lists only shrink.
 - Every changelog entry starts with the platforms it affects;
   `test/changelog_test.dart` fails otherwise (see the Changelog section of
   CONTRIBUTING.md).

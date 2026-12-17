@@ -322,9 +322,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlAddMediaTitle => 'Add media to Library';
 
   @override
-  String get watchFolders => 'Watch folders';
-
-  @override
   String get watchFoldersAddTitle => 'Watch folder';
 
   @override
@@ -672,25 +669,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutAmpedTitle => 'About Amped';
 
   @override
-  String get fileTypes => 'File Types';
-
-  @override
-  String get playlist => 'Playlist';
-
-  @override
   String get skinsInstalled => 'Installed';
 
   @override
   String get skinsOnline => 'Browser';
-
-  @override
-  String get plugins => 'Plug-ins';
-
-  @override
-  String get input => 'Input';
-
-  @override
-  String get output => 'Output';
 
   @override
   String get visBuiltInHeading => 'Built-in';
@@ -725,10 +707,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
 
   @override
-  String get start => 'Start';
+  String get ampedTagline => 'Crank it up.';
 
   @override
-  String get ampedTagline => 'Crank it up.';
+  String aboutVersion(String version, String buildNumber) {
+    return 'Version $version ($buildNumber)';
+  }
 
   @override
   String get aboutReportBug => 'Report a bug';
@@ -1078,9 +1062,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get saved => 'Saved';
 
   @override
   String skinNotValid(String name) {

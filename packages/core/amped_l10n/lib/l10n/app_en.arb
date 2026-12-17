@@ -424,10 +424,6 @@
   "@mlAddMediaTitle": {
     "description": "Title of the dialog for adding media folders to the library."
   },
-  "watchFolders": "Watch folders",
-  "@watchFolders": {
-    "description": "Heading of the list of folders that are watched for audio files to add to the Media Library."
-  },
   "watchFoldersAddTitle": "Watch folder",
   "@watchFoldersAddTitle": {
     "description": "Title of the dialog for picking a folder to watch."
@@ -818,14 +814,6 @@
   "@aboutAmpedTitle": {
     "description": "Title of the About dialog."
   },
-  "fileTypes": "File Types",
-  "@fileTypes": {
-    "description": "Preferences page that chooses which file types open with Amped."
-  },
-  "playlist": "Playlist",
-  "@playlist": {
-    "description": "Preferences page and generic name for the playlist."
-  },
   "skinsInstalled": "Installed",
   "@skinsInstalled": {
     "description": "Tab of the skins preferences that lists installed skins."
@@ -833,18 +821,6 @@
   "skinsOnline": "Browser",
   "@skinsOnline": {
     "description": "Tab of the skins preferences that shows the online skin browser."
-  },
-  "plugins": "Plug-ins",
-  "@plugins": {
-    "description": "Preferences section that lists plug-ins."
-  },
-  "input": "Input",
-  "@input": {
-    "description": "Plug-in category: input plug-ins that decode audio formats."
-  },
-  "output": "Output",
-  "@output": {
-    "description": "Plug-in category: output plug-ins that play audio."
   },
   "visBuiltInHeading": "Built-in",
   "@visBuiltInHeading": {
@@ -891,13 +867,21 @@
   "@visPresetFiles": {
     "description": "Name of the visualizer preset file type in file dialogs."
   },
-  "start": "Start",
-  "@start": {
-    "description": "Button that starts the selected plug-in."
-  },
   "ampedTagline": "Crank it up.",
   "@ampedTagline": {
     "description": "Tagline shown under the app name in the About dialog."
+  },
+  "aboutVersion": "Version {version} ({buildNumber})",
+  "@aboutVersion": {
+    "description": "Version line in the About dialog: the app version and its build number.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "buildNumber": {
+        "type": "String"
+      }
+    }
   },
   "aboutReportBug": "Report a bug",
   "@aboutReportBug": {
@@ -1349,10 +1333,6 @@
         "type": "int"
       }
     }
-  },
-  "saved": "Saved",
-  "@saved": {
-    "description": "Status shown after settings or tags were saved."
   },
   "skinNotValid": "{name} is not a skin.",
   "@skinNotValid": {

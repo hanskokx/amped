@@ -488,18 +488,6 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlPlaylistPickNone => 'No tracks to pick from.';
 
   @override
-  String get libraryLocalFolder => 'Local Folder';
-
-  @override
-  String get libraryLocalFolderHint =>
-      'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.';
-
-  @override
-  String libraryRemoveFolderConfirm(String name) {
-    return 'Stop watching $name? Its files stay where they are, but leave the Local source.';
-  }
-
-  @override
   String get mediaLibraryPrefsVideos => 'Movies and TV shows';
 
   @override

@@ -703,12 +703,6 @@ abstract class AppLocalizations {
   /// **'Add media to Library'**
   String get mlAddMediaTitle;
 
-  /// Heading of the list of folders that are watched for audio files to add to the Media Library.
-  ///
-  /// In en, this message translates to:
-  /// **'Watch folders'**
-  String get watchFolders;
-
   /// Title of the dialog for picking a folder to watch.
   ///
   /// In en, this message translates to:
@@ -1201,18 +1195,6 @@ abstract class AppLocalizations {
   /// **'About Amped'**
   String get aboutAmpedTitle;
 
-  /// Preferences page that chooses which file types open with Amped.
-  ///
-  /// In en, this message translates to:
-  /// **'File Types'**
-  String get fileTypes;
-
-  /// Preferences page and generic name for the playlist.
-  ///
-  /// In en, this message translates to:
-  /// **'Playlist'**
-  String get playlist;
-
   /// Tab of the skins preferences that lists installed skins.
   ///
   /// In en, this message translates to:
@@ -1224,24 +1206,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Browser'**
   String get skinsOnline;
-
-  /// Preferences section that lists plug-ins.
-  ///
-  /// In en, this message translates to:
-  /// **'Plug-ins'**
-  String get plugins;
-
-  /// Plug-in category: input plug-ins that decode audio formats.
-  ///
-  /// In en, this message translates to:
-  /// **'Input'**
-  String get input;
-
-  /// Plug-in category: output plug-ins that play audio.
-  ///
-  /// In en, this message translates to:
-  /// **'Output'**
-  String get output;
 
   /// Heading over the visualizers that come with the app.
   ///
@@ -1303,17 +1267,17 @@ abstract class AppLocalizations {
   /// **'Visualizer presets (*.ampvis;*.avz;*.aviz)'**
   String get visPresetFiles;
 
-  /// Button that starts the selected plug-in.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get start;
-
   /// Tagline shown under the app name in the About dialog.
   ///
   /// In en, this message translates to:
   /// **'Crank it up.'**
   String get ampedTagline;
+
+  /// Version line in the About dialog: the app version and its build number.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({buildNumber})'**
+  String aboutVersion(String version, String buildNumber);
 
   /// Button in the About dialog that opens a new issue on the issue tracker, with the log filled in.
   ///
@@ -1932,12 +1896,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file couldn\'t be updated:} other{{count} files couldn\'t be updated:}}'**
   String filesNotUpdated(int count);
-
-  /// Status shown after settings or tags were saved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved'**
-  String get saved;
 
   /// Error shown when a chosen file isn't a skin. {name} is the file name.
   ///
