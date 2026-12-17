@@ -34,6 +34,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_logging": Layer.core,
   "amped_maki": Layer.core,
   "amped_media_source": Layer.core,
+  "amped_native_fetch": Layer.core,
   "amped_preset": Layer.core,
   "amped_library": Layer.core,
   "amped_preferences": Layer.core,

@@ -11,6 +11,8 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  amped_native_fetch:
+    path: ../amped_native_fetch
   code_assets: ^2.1.0
   crypto: ^3.0.6
   ffi: ^2.1.0

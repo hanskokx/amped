@@ -91,8 +91,9 @@ done
   moves the emoji pin to the latest upstream; a monthly workflow does that too.
 - The native sources Amped has not changed are fetched the same way and not
   committed: the build hooks pull miniaudio.h (`packages/core/pcm_decoder`) and
-  stb_image.h (`native/skin_preview`) as their `miniaudio.json` and
-  `stb_image.json` pins say, so the first build needs a connection too.
+  stb_image.h (`native/skin_preview`) through `amped_native_fetch`, as their
+  `miniaudio.json` and `stb_image.json` pins say, so the first build needs a
+  connection too.
 - Format with `dart format`, and use American English in the app, the docs and
   comments.
 

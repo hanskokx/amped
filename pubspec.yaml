@@ -24,6 +24,7 @@ workspace:
   - packages/core/amped_logging
   - packages/core/amped_maki
   - packages/core/amped_media_source
+  - packages/core/amped_native_fetch
   - packages/feature/amped_notifications
   - packages/feature/amped_playback_preferences
   - packages/feature/amped_playlist
