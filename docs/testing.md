@@ -29,7 +29,9 @@ pub workspace, after a checkout and after changing an event or state. CI and
 the release workflow run it before anything is analyzed, tested or built. The
 same step fetches the fallback fonts (about 5 MB, once) that
 `packages/core/amped_fallback_fonts/lib/fonts.json` pins, so it needs a connection
-the first time.
+the first time. The native build hooks fetch miniaudio.h (pcm_decoder) and
+stb_image.h (skin_preview) from their pins on the first build, so a build needs
+a connection the first time too.
 
 ## Coverage
 

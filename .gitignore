@@ -56,3 +56,7 @@ pubspec_overrides.yaml
 **/not_translated.txt
 # Fetched by build_runner from lib/fonts.json (packages/core/amped_fallback_fonts).
 packages/core/amped_fallback_fonts/lib/fonts/
+# Fetched by the native build hooks from their pin files (miniaudio.json,
+# stb_image.json), not committed.
+packages/core/pcm_decoder/src/third_party/miniaudio.h
+native/skin_preview/stb_image.h

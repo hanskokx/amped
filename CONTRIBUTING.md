@@ -83,6 +83,10 @@ done
   fallback fonts (about 5 MB, once) that `packages/core/amped_fallback_fonts/lib/fonts.json`
   pins, so it needs a connection the first time. `dart run tool/update_emoji_font.dart`
   moves the emoji pin to the latest upstream; a monthly workflow does that too.
+- The native sources Amped has not changed are fetched the same way and not
+  committed: the build hooks pull miniaudio.h (`packages/core/pcm_decoder`) and
+  stb_image.h (`native/skin_preview`) as their `miniaudio.json` and
+  `stb_image.json` pins say, so the first build needs a connection too.
 - Format with `dart format`, and use American English in the app, the docs and
   comments.
 

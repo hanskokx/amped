@@ -4,13 +4,13 @@ Pictures of skins, drawn by the native renderer the file manager previews use.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/skin_preview`, and the
+This package is part of the Amped app repository, in `packages/core/skin_preview`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   skin_preview:
-    path: packages/skin_preview
+    path: packages/core/skin_preview
 ```
 
 ## What it provides
@@ -39,7 +39,8 @@ final picture = await renderSkinPicture(
 This package is not a repository of its own: it lives in the Amped app's
 `packages/` folder, because the renderer it compiles is the app's
 `native/skin_preview`, which the Quick Look, Explorer and thumbnailer targets
-build too.
+build too. stb_image.h, which the renderer includes, is not committed: the
+build hook fetches it as `native/skin_preview/stb_image.json` pins it.
 
 ## License
 

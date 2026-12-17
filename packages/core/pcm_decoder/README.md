@@ -22,5 +22,6 @@ them.
 
 ## License
 
-miniaudio (`src/third_party/miniaudio.h`, 0.11.25) is public domain or
-MIT-0, at your choice. The wrapper is under the same terms.
+miniaudio is public domain or MIT-0, at your choice. The header is not
+committed: the build hook fetches it as `hook/miniaudio.json` pins it, the way
+the fallback fonts are fetched. The wrapper is under the same terms.
