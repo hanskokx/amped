@@ -6,11 +6,10 @@ extension on LibraryViewState {
   /// the artists, or all the albums), else every track listed.
   void _selectAll() => _update(() {
     final pane = _shownPane;
-    final l = widget.localizations;
     final l10n = _featureStrings;
     final names = {
       for (final name in _panels.items[pane] ?? const <String>[])
-        if (name != l.mlAllArtists && name != l10n.mlAllAlbums) name,
+        if (name != l10n.mlAllArtists && name != l10n.mlAllAlbums) name,
     };
     switch (pane) {
       case "artists" || "artistCovers":
@@ -36,11 +35,10 @@ extension on LibraryViewState {
         pane != "albumCovers") {
       return null;
     }
-    final l = widget.localizations;
     final l10n = _featureStrings;
     return {
       for (final name in _panels.items[pane] ?? const <String>[])
-        if (name != l.mlAllArtists && name != l10n.mlAllAlbums) name,
+        if (name != l10n.mlAllArtists && name != l10n.mlAllAlbums) name,
     };
   }
 

@@ -631,4 +631,109 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mediaLibraryPreferences => 'Media Library';
+
+  @override
+  String get mlAllArtists => 'All Artists';
+
+  @override
+  String get mlAllAudiobooks => 'All Audiobooks';
+
+  @override
+  String get mlColumnAlbum => 'Album';
+
+  @override
+  String get mlColumnAlbums => 'Albums';
+
+  @override
+  String get mlColumnArtist => 'Artist';
+
+  @override
+  String get mlColumnAuthor => 'Author';
+
+  @override
+  String get mlColumnBook => 'Book';
+
+  @override
+  String get mlColumnGenre => 'Genre';
+
+  @override
+  String get mlColumnNumber => '#';
+
+  @override
+  String get mlColumnProgress => 'Played';
+
+  @override
+  String get mlColumnPublished => 'Published';
+
+  @override
+  String get mlColumnRating => 'Rating';
+
+  @override
+  String get mlColumnSeries => 'Series';
+
+  @override
+  String get mlColumnTitle => 'Title';
+
+  @override
+  String get mlColumnTracks => 'Tracks';
+
+  @override
+  String get mlColumnYear => 'Year';
+
+  @override
+  String get mlDetails => 'Details';
+
+  @override
+  String get mlEmpty =>
+      'The library is empty. Click Add media... to add folders.';
+
+  @override
+  String get mlLayoutBrowser => 'Artists and albums beside the tracks';
+
+  @override
+  String get mlLayoutSplit => 'Artist and album panels above the tracks';
+
+  @override
+  String get mlLayoutTracks => 'Tracks only';
+
+  @override
+  String get mlNewPlaylistRow => 'New playlist...';
+
+  @override
+  String get mlSectionPlaylists => 'Playlists';
+
+  @override
+  String get mlSourceConnecting => 'Connecting...';
+
+  @override
+  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
+
+  @override
+  String get mlStatsMostPlayed => 'Most played';
+
+  @override
+  String get mlTouchAll => 'All';
+
+  @override
+  String get mlTouchDone => 'Done';
+
+  @override
+  String get mlTouchNone => 'None';
+
+  @override
+  String get mlTouchSelect => 'Select';
+
+  @override
+  String mlTouchSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get mlTouchViewLayout => 'Layout';
+
+  @override
+  String get mlTouchViewSort => 'Sort by';
+
+  @override
+  String get noRating => 'No rating';
 }

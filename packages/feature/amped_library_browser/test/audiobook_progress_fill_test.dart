@@ -140,7 +140,7 @@ void main() {
           ),
         );
         // No list of books or podcasts, no panels: the rows, with a picture.
-        expect(find.text(l.mlAllAudiobooks), findsNothing);
+        expect(find.text(l10n.mlAllAudiobooks), findsNothing);
         expect(find.text(l10n.mlAllPodcasts), findsNothing);
         expect(find.text("Two"), findsOneWidget);
         expect(find.byType(ClipRRect), findsNWidgets(3));

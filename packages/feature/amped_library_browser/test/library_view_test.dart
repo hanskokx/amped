@@ -144,7 +144,7 @@ void main() {
 
   testWidgets("says so when the library is empty", (tester) async {
     await tester.pumpWidget(host(MediaLibrary()));
-    expect(find.text(localizations.mlEmpty), findsOneWidget);
+    expect(find.text(l10n.mlEmpty), findsOneWidget);
   });
 
   testWidgets("the Add media button asks for folders", (tester) async {
@@ -478,7 +478,7 @@ void main() {
       expect(find.byKey(const ValueKey("compact-menu-icon")), findsOneWidget);
       // No search bar, headings, buttons or status row.
       expect(find.byKey(const ValueKey("library-search-icon")), findsNothing);
-      expect(find.text(localizations.mlColumnTitle), findsNothing);
+      expect(find.text(l10n.mlColumnTitle), findsNothing);
       expect(find.text(l10n.mlEnqueueAll), findsNothing);
     });
 
@@ -525,7 +525,7 @@ void main() {
       await size(140);
       await tester.tap(find.byKey(const ValueKey("compact-menu-icon")));
       await tester.pump();
-      await tester.tap(find.text(localizations.mlColumnTitle));
+      await tester.tap(find.text(l10n.mlColumnTitle));
       await tester.pump();
       // Moonset before Sunrise, ascending.
       expect(
@@ -535,7 +535,7 @@ void main() {
       // Again: descending.
       await tester.tap(find.byKey(const ValueKey("compact-menu-icon")));
       await tester.pump();
-      await tester.tap(find.textContaining(localizations.mlColumnTitle));
+      await tester.tap(find.textContaining(l10n.mlColumnTitle));
       await tester.pump();
       expect(
         tester.getTopLeft(find.textContaining("Sunrise")).dy,

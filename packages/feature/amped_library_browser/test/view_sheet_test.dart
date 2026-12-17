@@ -83,7 +83,7 @@ void main() {
       LibrarySourceKind.local,
     );
     await openSheet(tester);
-    expect(find.text(l.mlTouchViewSort), findsOneWidget);
+    expect(find.text(l10n.mlTouchViewSort), findsOneWidget);
     expect(sortRows(), findsWidgets);
     // Another sort: the sheet closes, and the choice is remembered.
     final before = saved.length;
@@ -95,7 +95,7 @@ void main() {
     for (final key in other) {
       await tester.tap(find.byKey(key));
       await tester.pumpAndSettle();
-      expect(find.text(l.mlTouchViewSort), findsNothing);
+      expect(find.text(l10n.mlTouchViewSort), findsNothing);
       await openSheet(tester);
     }
     // The sort now in use shows an arrow, and a tap on it flips it, with
@@ -106,7 +106,7 @@ void main() {
     expect(ascending ? up : down, findsOneWidget);
     await tester.tap(find.byKey(other.last));
     await tester.pumpAndSettle();
-    expect(find.text(l.mlTouchViewSort), findsOneWidget);
+    expect(find.text(l10n.mlTouchViewSort), findsOneWidget);
     expect((ascending ? down : up), findsOneWidget);
     expect(saved.length, greaterThan(before));
   });

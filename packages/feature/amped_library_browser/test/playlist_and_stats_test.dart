@@ -86,7 +86,9 @@ void main() {
     );
     final tab = find.byKey(const ValueKey("section:$playlistsSectionId"));
     await tester.tap(
-      tab.evaluate().isNotEmpty ? tab : find.text(l.mlSectionPlaylists).first,
+      tab.evaluate().isNotEmpty
+          ? tab
+          : find.text(l10n.mlSectionPlaylists).first,
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

@@ -52,4 +52,7 @@ class VisualizationLocalizationsEn extends VisualizationLocalizations {
 
   @override
   String get launchVisStudio => 'Launch Visualization Studio';
+
+  @override
+  String get visShowSongTitle => 'Show song title';
 }

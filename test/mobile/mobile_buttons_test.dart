@@ -8,6 +8,7 @@ import "package:amped/src/player/audio_engine.dart" show AudioEngine;
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -39,6 +40,7 @@ class _Credentials implements RemoteCredentialStore {
 void main() {
   late MobileShell shell;
   late AppLocalizations text;
+  final fileInfoText = lookupFileInfoLocalizations(const Locale("en"));
 
   setUp(() async {
     if (injector.isRegistered<KeyValueStore>()) {
@@ -207,19 +209,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final tab in [
-      text.basicInfo,
-      text.advancedTab,
-      text.artworkTab,
-      text.id3v1Tab,
-      text.id3v2Tab,
+      fileInfoText.basicInfo,
+      fileInfoText.advancedTab,
+      fileInfoText.artworkTab,
+      fileInfoText.id3v1Tab,
+      fileInfoText.id3v2Tab,
     ]) {
       await tester.tap(find.widgetWithText(Tab, tab));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: tab);
     }
     // There is no "Save As" picker on a phone.
-    await tester.tap(find.widgetWithText(Tab, text.artworkTab));
+    await tester.tap(find.widgetWithText(Tab, fileInfoText.artworkTab));
     await tester.pumpAndSettle();
-    expect(find.text(text.uploadArtwork), findsOneWidget);
+    expect(find.text(fileInfoText.uploadArtwork), findsOneWidget);
   });
 }

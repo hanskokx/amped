@@ -104,15 +104,15 @@ void main() {
           LibrarySource(id: "m", label: "Plex", library: library, movies: true),
     );
     for (final heading in [
-      l.mlColumnTitle,
-      l.mlColumnYear,
+      l10n.mlColumnTitle,
+      l10n.mlColumnYear,
       l.mlColumnLength,
-      l.mlColumnGenre,
+      l10n.mlColumnGenre,
     ]) {
       expect(find.textContaining(heading), findsWidgets, reason: heading);
     }
-    expect(find.textContaining(l.mlColumnArtist), findsNothing);
-    expect(find.textContaining(l.mlColumnAlbum), findsNothing);
+    expect(find.textContaining(l10n.mlColumnArtist), findsNothing);
+    expect(find.textContaining(l10n.mlColumnAlbum), findsNothing);
     expect(find.text("1995"), findsOneWidget);
     expect(find.text("Heat"), findsOneWidget);
   });
@@ -132,11 +132,11 @@ void main() {
       l10n.mlColumnShow,
       l10n.mlColumnSeason,
       l10n.mlColumnEpisode,
-      l.mlColumnTitle,
+      l10n.mlColumnTitle,
     ]) {
       expect(find.textContaining(heading), findsWidgets, reason: heading);
     }
-    expect(find.textContaining(l.mlColumnArtist), findsNothing);
+    expect(find.textContaining(l10n.mlColumnArtist), findsNothing);
     // The title is the episode's own.
     expect(find.text("Good News"), findsOneWidget);
   });

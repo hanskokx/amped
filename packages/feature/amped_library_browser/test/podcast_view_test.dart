@@ -127,7 +127,7 @@ void main() {
     );
     await tester.tap(find.text("Show"));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlAllArtists), findsNothing);
+    expect(find.text(l10n.mlAllArtists), findsNothing);
 
     List<String> shown() {
       final names = ["Alpha", "Bravo", "Charlie"];
@@ -149,7 +149,7 @@ void main() {
       tester.getTopRight(find.text("10:00")).dx,
       tester.getTopRight(find.text("1:02:03")).dx,
     );
-    await tester.tap(find.textContaining(l.mlColumnPublished));
+    await tester.tap(find.textContaining(l10n.mlColumnPublished));
     await tester.pump();
     expect(shown(), ["Bravo", "Charlie", "Alpha"]);
     await tester.tap(find.textContaining(l10n.mlColumnEpisode));
@@ -160,7 +160,7 @@ void main() {
     expect(shown(), ["Alpha", "Charlie", "Bravo"]);
     expect(find.text("40%"), findsOneWidget);
     expect(find.text("100%"), findsOneWidget);
-    await tester.tap(find.textContaining(l.mlColumnProgress));
+    await tester.tap(find.textContaining(l10n.mlColumnProgress));
     await tester.pump();
     expect(shown(), ["Bravo", "Alpha", "Charlie"]);
   });
@@ -416,7 +416,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     // Laid out without overflowing, with the last column out of view.
     expect(tester.takeException(), isNull);
-    final heading = find.textContaining(l.mlColumnProgress);
+    final heading = find.textContaining(l10n.mlColumnProgress);
     expect(tester.getTopLeft(heading).dx, greaterThan(360));
     // A trackpad or sideways wheel scrolls it (drags on the rows move tracks,
     // on the headings columns).
@@ -511,13 +511,13 @@ void main() {
         onChanged: saved.add,
       );
       double x(String text) => tester.getTopLeft(find.textContaining(text)).dx;
-      expect(x(l.mlColumnPublished), lessThan(x(l.mlColumnLength)));
+      expect(x(l10n.mlColumnPublished), lessThan(x(l.mlColumnLength)));
       await tester.drag(
         find.textContaining(l.mlColumnLength),
-        Offset(x(l.mlColumnPublished) - x(l.mlColumnLength) - 5, 0),
+        Offset(x(l10n.mlColumnPublished) - x(l.mlColumnLength) - 5, 0),
       );
       await tester.pump();
-      expect(x(l.mlColumnLength), lessThan(x(l.mlColumnPublished)));
+      expect(x(l.mlColumnLength), lessThan(x(l10n.mlColumnPublished)));
       // The rows follow the headings.
       expect(
         tester.getTopLeft(find.text("10:00")).dx,
@@ -581,12 +581,12 @@ void main() {
         );
         // Nothing picked or selected: no picture.
         expect(find.byType(Image), findsNothing);
-        expect(find.textContaining(l.mlDetails), findsNothing);
+        expect(find.textContaining(l10n.mlDetails), findsNothing);
         // An episode with a picture.
         await tester.tap(find.text("Alpha"));
         await tester.pump();
         await settle(tester);
-        expect(find.textContaining(l.mlDetails), findsOneWidget);
+        expect(find.textContaining(l10n.mlDetails), findsOneWidget);
         expect(tester.getSize(find.byType(Image)), const Size(160, 96));
         // Another episode has none, and its podcast is not picked: hidden.
         await tester.tap(find.text("Zulu"));
@@ -601,7 +601,7 @@ void main() {
         // remembered.
         double shown() => tester.getSize(find.byType(AnimatedAlign)).height;
         expect(shown(), 96);
-        await tester.tap(find.textContaining(l.mlDetails));
+        await tester.tap(find.textContaining(l10n.mlDetails));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(shown(), allOf(greaterThan(0), lessThan(96)));
@@ -609,7 +609,7 @@ void main() {
         expect(shown(), 0);
         expect(saved.last.coverCollapsed, isTrue);
         // And back up again.
-        await tester.tap(find.textContaining(l.mlDetails));
+        await tester.tap(find.textContaining(l10n.mlDetails));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(shown(), allOf(greaterThan(0), lessThan(96)));
@@ -636,7 +636,7 @@ void main() {
         expect(find.byType(Image), findsNothing);
         // The panel is still there, with the episode's name (also in the
         // list).
-        expect(find.textContaining(l.mlDetails), findsOneWidget);
+        expect(find.textContaining(l10n.mlDetails), findsOneWidget);
         expect(find.text("Alpha"), findsNWidgets(2));
       });
 
@@ -673,7 +673,7 @@ void main() {
           settings: const LibraryViewSettings(sourceId: "p"),
         );
         // Nothing picked, nothing selected: nothing to say.
-        expect(find.textContaining(l.mlDetails), findsNothing);
+        expect(find.textContaining(l10n.mlDetails), findsNothing);
         await tester.tap(find.text("Alpha"));
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text("All about alpha."), findsOneWidget);
@@ -706,7 +706,7 @@ void main() {
       // The title takes what the others leave, so a column after it has its
       // grip on the left edge, the edge that moves.
       final right = tester.getTopRight(length).dx + 3;
-      final played = x(l.mlColumnProgress);
+      final played = x(l10n.mlColumnProgress);
       final grip = tester.getTopLeft(length) + const Offset(-1, 5);
       final gesture = await tester.startGesture(grip);
       await gesture.moveBy(const Offset(30, 0));
@@ -715,7 +715,7 @@ void main() {
       // (A heading's text is its column less the space either side.)
       expect(tester.getSize(length).width, 30 - 6);
       expect(tester.getTopRight(length).dx + 3, right);
-      expect(x(l.mlColumnProgress), played);
+      expect(x(l10n.mlColumnProgress), played);
       expect(saved.last.columnWidths[LibraryColumn.length], 30);
       // The rows follow the heading.
       expect(tester.getTopRight(find.text("20:00")).dx + 3, right);
@@ -755,7 +755,7 @@ void main() {
         library,
         settings: const LibraryViewSettings(sourceId: "p"),
       );
-      final number = find.textContaining(l.mlColumnNumber);
+      final number = find.textContaining(l10n.mlColumnNumber);
       final start = tester.getTopLeft(number).dx;
       final gesture = await tester.startGesture(
         tester.getTopRight(number) + const Offset(1, 5),
@@ -834,7 +834,9 @@ void main() {
       );
       expect(
         tester.getTopLeft(find.textContaining(l.mlColumnLength)).dx,
-        lessThan(tester.getTopLeft(find.textContaining(l.mlColumnNumber)).dx),
+        lessThan(
+          tester.getTopLeft(find.textContaining(l10n.mlColumnNumber)).dx,
+        ),
       );
       final ys = [
         for (final name in ["Alpha", "Bravo", "Charlie"])
@@ -1062,7 +1064,7 @@ void main() {
     // Numbers are right aligned under a heading that is left aligned.
     expect(tester.widget<Text>(find.text("7")).textAlign, TextAlign.right);
     expect(
-      tester.widget<Text>(find.textContaining(l.mlColumnNumber)).textAlign,
+      tester.widget<Text>(find.textContaining(l10n.mlColumnNumber)).textAlign,
       isNull,
     );
     // Lengths too, and their heading is left aligned.

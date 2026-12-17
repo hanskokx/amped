@@ -738,5 +738,146 @@
   "mediaLibraryPreferences": "Media Library",
   "@mediaLibraryPreferences": {
     "description": "Preferences page for the Media Library."
+  },
+  "mlAllArtists": "All Artists",
+  "@mlAllArtists": {
+    "description": "First entry of the artist list in the Media Library; selecting it shows every artist."
+  },
+  "mlAllAudiobooks": "All Audiobooks",
+  "@mlAllAudiobooks": {
+    "description": "First entry of the book list in the Media Library's audiobook view; selecting it shows the parts of every book."
+  },
+  "mlColumnAlbum": "Album",
+  "@mlColumnAlbum": {
+    "description": "Heading of the album column in the Media Library's list of music."
+  },
+  "mlColumnAlbums": "Albums",
+  "@mlColumnAlbums": {
+    "description": "Heading of the column with how many albums an artist has, in the Media Library's split panels."
+  },
+  "mlColumnArtist": "Artist",
+  "@mlColumnArtist": {
+    "description": "Heading of the artist column in the Media Library's list of music."
+  },
+  "mlColumnAuthor": "Author",
+  "@mlColumnAuthor": {
+    "description": "Heading of the authors panel of the Media Library's audiobooks."
+  },
+  "mlColumnBook": "Book",
+  "@mlColumnBook": {
+    "description": "Heading of the column with the audiobook a part belongs to."
+  },
+  "mlColumnGenre": "Genre",
+  "@mlColumnGenre": {
+    "description": "Heading of the genre column in the Media Library's list of music."
+  },
+  "mlColumnNumber": "#",
+  "@mlColumnNumber": {
+    "description": "Heading of the episode number column in the Media Library's podcast view."
+  },
+  "mlColumnProgress": "Played",
+  "@mlColumnProgress": {
+    "description": "Heading of the column with how much of an episode was played, in the Media Library's podcast view."
+  },
+  "mlColumnPublished": "Published",
+  "@mlColumnPublished": {
+    "description": "Heading of the release date column in the Media Library's podcast view."
+  },
+  "mlColumnRating": "Rating",
+  "@mlColumnRating": {
+    "description": "Heading of the column with the stars the user gave a song, video or episode, in the Media Library."
+  },
+  "mlColumnSeries": "Series",
+  "@mlColumnSeries": {
+    "description": "Heading of the series panel of the Media Library's audiobooks."
+  },
+  "mlColumnTitle": "Title",
+  "@mlColumnTitle": {
+    "description": "Heading of the title column in the Media Library's list of music."
+  },
+  "mlColumnTracks": "Tracks",
+  "@mlColumnTracks": {
+    "description": "Heading of the column with how many tracks an artist or album has, in the Media Library's split panels."
+  },
+  "mlColumnYear": "Year",
+  "@mlColumnYear": {
+    "description": "Heading of the column with the year an album or book came out, in the Media Library's panels."
+  },
+  "mlDetails": "Details",
+  "@mlDetails": {
+    "description": "Heading of the panel with the picture and description of a podcast or episode in the Media Library's podcast view; clicking it folds the panel away or shows it again."
+  },
+  "mlEmpty": "The library is empty. Click Add media... to add folders.",
+  "@mlEmpty": {
+    "description": "Message shown on desktop when the local library has no tracks yet."
+  },
+  "mlLayoutBrowser": "Artists and albums beside the tracks",
+  "@mlLayoutBrowser": {
+    "description": "Tooltip of the Media Library button that lists the artists and their albums beside the tracks."
+  },
+  "mlLayoutSplit": "Artist and album panels above the tracks",
+  "@mlLayoutSplit": {
+    "description": "Tooltip of the Media Library button that shows the artists and the albums in two panels above the tracks."
+  },
+  "mlLayoutTracks": "Tracks only",
+  "@mlLayoutTracks": {
+    "description": "Tooltip of the Media Library button that shows the tracks with no artists or albums beside them."
+  },
+  "mlNewPlaylistRow": "New playlist...",
+  "@mlNewPlaylistRow": {
+    "description": "Media Library source tree entry that creates an empty playlist."
+  },
+  "mlSectionPlaylists": "Playlists",
+  "@mlSectionPlaylists": {
+    "description": "Heading of the Media Library's source tree section with the saved playlists."
+  },
+  "mlSourceConnecting": "Connecting...",
+  "@mlSourceConnecting": {
+    "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
+  },
+  "mlSourceEmpty": "There's nothing in this source yet.",
+  "@mlSourceEmpty": {
+    "description": "Message in the Media Library's track pane when a source other than the desktop's local library has no tracks."
+  },
+  "mlStatsMostPlayed": "Most played",
+  "@mlStatsMostPlayed": {
+    "description": "Media Library source that lists the songs played most often."
+  },
+  "mlTouchAll": "All",
+  "@mlTouchAll": {
+    "description": "Phone and tablet app: Media Library button that selects every track listed."
+  },
+  "mlTouchDone": "Done",
+  "@mlTouchDone": {
+    "description": "Phone app: Media Library button that ends selecting several rows."
+  },
+  "mlTouchNone": "None",
+  "@mlTouchNone": {
+    "description": "Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected."
+  },
+  "mlTouchSelect": "Select",
+  "@mlTouchSelect": {
+    "description": "Phone and tablet app: Media Library switch that makes taps select several rows."
+  },
+  "mlTouchSelectedCount": "{count} selected",
+  "@mlTouchSelectedCount": {
+    "description": "Phone app: Media Library bar that says how many rows are selected while selecting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlTouchViewLayout": "Layout",
+  "@mlTouchViewLayout": {
+    "description": "Phone app: heading in the Media Library's View sheet above the ways to lay the library out."
+  },
+  "mlTouchViewSort": "Sort by",
+  "@mlTouchViewSort": {
+    "description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."
+  },
+  "noRating": "No rating",
+  "@noRating": {
+    "description": "Entry in the rating menu that clears an item's rating."
   }
 }

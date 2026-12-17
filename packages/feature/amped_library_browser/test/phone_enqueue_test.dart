@@ -142,7 +142,7 @@ void main() {
     // Both are picked, as the tab says.
     expect(find.text("Ann · Bob"), findsOneWidget);
     // And counted as artists, not as the tracks, of which none are picked.
-    expect(find.text(l.mlTouchSelectedCount(2)), findsOneWidget);
+    expect(find.text(l10n.mlTouchSelectedCount(2)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("library-enqueue")));
     await tester.pump();
     expect(enqueued.single, unorderedEquals(["a1", "a2", "a3", "b1"]));
@@ -218,7 +218,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(l.mlSectionPlaylists).first);
+    await tester.tap(find.text(l10n.mlSectionPlaylists).first);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     // Told apart: the title on a line, the artist under it.
@@ -291,7 +291,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.text(l.mlSectionPlaylists).first);
+      await tester.tap(find.text(l10n.mlSectionPlaylists).first);
       await tester.pump(const Duration(seconds: 1));
     }
 
@@ -372,7 +372,7 @@ void main() {
     await tester.tap(find.text("One"));
     await tester.pump(const Duration(seconds: 1));
     // One of two albums is picked: the button says All, and picks the rest.
-    expect(find.text(l.mlTouchAll), findsOneWidget);
+    expect(find.text(l10n.mlTouchAll), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("library-select-all")));
     await tester.pump(const Duration(seconds: 1));
     await tester.ensureVisible(find.byKey(const ValueKey("library-enqueue")));
@@ -399,10 +399,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey("library-select-all")));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlTouchSelectedCount(4)), findsOneWidget);
+    expect(find.text(l10n.mlTouchSelectedCount(4)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey("library-select-all")));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(l.mlTouchSelectedCount(4)), findsNothing);
+    expect(find.text(l10n.mlTouchSelectedCount(4)), findsNothing);
     expect(enqueued, isEmpty);
   });
 }

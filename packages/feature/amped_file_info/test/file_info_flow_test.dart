@@ -2,7 +2,6 @@ import "dart:convert";
 import "dart:typed_data";
 
 import "package:amped_file_info/amped_file_info.dart";
-import "package:amped_file_info/src/generated/file_info_localizations.dart";
 import "package:amped_file_info/src/widgets/fingerprint_image.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_tags/amped_tags.dart";

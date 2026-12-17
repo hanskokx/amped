@@ -285,12 +285,12 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      Tab(text: localizations.basicInfo, height: 32),
-                      Tab(text: localizations.advancedTab, height: 32),
-                      Tab(text: localizations.artworkTab, height: 32),
+                      Tab(text: l10n.basicInfo, height: 32),
+                      Tab(text: l10n.advancedTab, height: 32),
+                      Tab(text: l10n.artworkTab, height: 32),
                       if (id3Tabs) ...[
-                        Tab(text: localizations.id3v1Tab, height: 32),
-                        Tab(text: localizations.id3v2Tab, height: 32),
+                        Tab(text: l10n.id3v1Tab, height: 32),
+                        Tab(text: l10n.id3v2Tab, height: 32),
                       ],
                     ],
                   ),
@@ -591,7 +591,7 @@ class _Id3Tab extends StatelessWidget {
       child: SizedBox(
         width: v1 ? 330 : 420,
         child: _GroupBox(
-          label: v1 ? localizations.id3v1Tab : localizations.id3v2Tab,
+          label: v1 ? l10n.id3v1Tab : l10n.id3v2Tab,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1360,7 +1360,7 @@ class _ArtworkChooser extends StatelessWidget {
           style: button,
           onPressed: editable ? onLoad : null,
           icon: const Icon(Icons.upload, size: 16),
-          label: Text(localizations.uploadArtwork, maxLines: 1),
+          label: Text(l10n.uploadArtwork, maxLines: 1),
         ),
         const SizedBox(height: 4),
         OutlinedButton.icon(

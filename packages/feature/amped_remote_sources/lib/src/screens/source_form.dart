@@ -1591,14 +1591,14 @@ String removeConfirmation(
   LibrarySourceManager sources,
   RemoteSourceConfig source,
 ) {
-  if (source.type != RemoteSourceType.podcast) {
-    return localizations.libraryRemoveConfirm(source.name);
-  }
-  // The podcast strings belong to the remote sources feature; the caller
-  // only holds the app's localizations, so the feature's are looked up.
+  // The strings belong to the remote sources feature; the caller only
+  // holds the app's localizations, so the feature's are looked up.
   final l10n = lookupRemoteSourcesLocalizations(
     Locale(localizations.localeName.split("_").first),
   );
+  if (source.type != RemoteSourceType.podcast) {
+    return l10n.libraryRemoveConfirm(source.name);
+  }
   final used = sources.downloadsOf(source.id);
   if (used.count == 0) {
     return l10n.libraryRemovePodcastConfirm(source.name);

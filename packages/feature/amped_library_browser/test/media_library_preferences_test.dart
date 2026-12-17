@@ -37,6 +37,7 @@ Widget _app(Widget page) => MaterialApp(
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
   final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
+  final rs = lookupRemoteSourcesLocalizations(const Locale("en"));
 
   group("Media Library preferences", () {
     late LibraryViewSettings settings;
@@ -149,7 +150,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await pick(tester, l.mlColumnGenre);
+      await pick(tester, l10n.mlColumnGenre);
       expect(settings.musicSortColumn, LibraryColumn.genre);
       await pick(tester, l10n.mediaLibraryPrefsAsLibrary);
       expect(settings.musicSortColumn, isNull);
@@ -172,7 +173,7 @@ void main() {
       );
       await pump(tester);
       expect(find.text(l10n.mlVideoSortWatched), findsOneWidget);
-      expect(find.text(l.mlColumnArtist), findsOneWidget);
+      expect(find.text(l10n.mlColumnArtist), findsOneWidget);
       final hide = tester.widget<CheckboxListTile>(
         find.widgetWithText(CheckboxListTile, l10n.mlHideWatched),
       );
@@ -354,7 +355,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.text(l.libraryAddSource));
+      await tester.tap(find.text(rs.libraryAddSource));
       await tester.pumpAndSettle();
       expect(find.text(l10n.libraryLocalFolder), findsOneWidget);
       // Remote kinds follow it.

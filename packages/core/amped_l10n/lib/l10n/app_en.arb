@@ -292,10 +292,6 @@
   "@rateItems": {
     "description": "Playlist context-menu submenu for rating the selected items."
   },
-  "noRating": "No rating",
-  "@noRating": {
-    "description": "Entry in the rating menu that clears an item's rating."
-  },
   "exploreItemsFolder": "Explore item(s) folder",
   "@exploreItemsFolder": {
     "description": "Playlist context-menu entry that reveals the selected item's folder in the file manager."
@@ -436,14 +432,6 @@
   "@watchFoldersAddTitle": {
     "description": "Title of the dialog for picking a folder to watch."
   },
-  "mlAllArtists": "All Artists",
-  "@mlAllArtists": {
-    "description": "First entry of the artist list in the Media Library; selecting it shows every artist."
-  },
-  "mlColumnNumber": "#",
-  "@mlColumnNumber": {
-    "description": "Heading of the episode number column in the Media Library's podcast view."
-  },
   "newEpisodeTitle": "{count, plural, =1{New episode} other{{count} new episodes}}",
   "@newEpisodeTitle": {
     "description": "Title of the notification that says a podcast has new episodes.",
@@ -470,79 +458,9 @@
   "@artworkTitle": {
     "description": "Title of the window that shows a picture from the Media Library."
   },
-  "mlDetails": "Details",
-  "@mlDetails": {
-    "description": "Heading of the panel with the picture and description of a podcast or episode in the Media Library's podcast view; clicking it folds the panel away or shows it again."
-  },
-  "mlColumnTitle": "Title",
-  "@mlColumnTitle": {
-    "description": "Heading of the title column in the Media Library's list of music."
-  },
-  "mlColumnArtist": "Artist",
-  "@mlColumnArtist": {
-    "description": "Heading of the artist column in the Media Library's list of music."
-  },
-  "mlColumnAlbum": "Album",
-  "@mlColumnAlbum": {
-    "description": "Heading of the album column in the Media Library's list of music."
-  },
-  "mlColumnGenre": "Genre",
-  "@mlColumnGenre": {
-    "description": "Heading of the genre column in the Media Library's list of music."
-  },
-  "mlAllAudiobooks": "All Audiobooks",
-  "@mlAllAudiobooks": {
-    "description": "First entry of the book list in the Media Library's audiobook view; selecting it shows the parts of every book."
-  },
-  "mlColumnBook": "Book",
-  "@mlColumnBook": {
-    "description": "Heading of the column with the audiobook a part belongs to."
-  },
-  "mlColumnAlbums": "Albums",
-  "@mlColumnAlbums": {
-    "description": "Heading of the column with how many albums an artist has, in the Media Library's split panels."
-  },
-  "mlColumnTracks": "Tracks",
-  "@mlColumnTracks": {
-    "description": "Heading of the column with how many tracks an artist or album has, in the Media Library's split panels."
-  },
-  "mlColumnRating": "Rating",
-  "@mlColumnRating": {"description": "Heading of the column with the stars the user gave a song, video or episode, in the Media Library."},
-  "mlLayoutTracks": "Tracks only",
-  "@mlLayoutTracks": {
-    "description": "Tooltip of the Media Library button that shows the tracks with no artists or albums beside them."
-  },
-  "mlLayoutBrowser": "Artists and albums beside the tracks",
-  "@mlLayoutBrowser": {
-    "description": "Tooltip of the Media Library button that lists the artists and their albums beside the tracks."
-  },
-  "mlLayoutSplit": "Artist and album panels above the tracks",
-  "@mlLayoutSplit": {
-    "description": "Tooltip of the Media Library button that shows the artists and the albums in two panels above the tracks."
-  },
-  "mlColumnAuthor": "Author",
-  "@mlColumnAuthor": {
-    "description": "Heading of the authors panel of the Media Library's audiobooks."
-  },
-  "mlColumnSeries": "Series",
-  "@mlColumnSeries": {
-    "description": "Heading of the series panel of the Media Library's audiobooks."
-  },
-  "mlColumnYear": "Year",
-  "@mlColumnYear": {
-    "description": "Heading of the column with the year an album or book came out, in the Media Library's panels."
-  },
-  "mlColumnPublished": "Published",
-  "@mlColumnPublished": {
-    "description": "Heading of the release date column in the Media Library's podcast view."
-  },
   "mlColumnLength": "Length",
   "@mlColumnLength": {
     "description": "Heading of the duration column in the Media Library's podcast view."
-  },
-  "mlColumnProgress": "Played",
-  "@mlColumnProgress": {
-    "description": "Heading of the column with how much of an episode was played, in the Media Library's podcast view."
   },
   "autoResume": "Resume podcasts and audiobooks automatically",
   "@autoResume": {
@@ -579,18 +497,6 @@
   "resumeStartOver": "Start over",
   "@resumeStartOver": {
     "description": "Button of the resume window that plays the episode from its beginning."
-  },
-  "mlSectionPlaylists": "Playlists",
-  "@mlSectionPlaylists": {
-    "description": "Heading of the Media Library's source tree section with the saved playlists."
-  },
-  "mlStatsMostPlayed": "Most played",
-  "@mlStatsMostPlayed": {
-    "description": "Media Library source that lists the songs played most often."
-  },
-  "mlNewPlaylistRow": "New playlist...",
-  "@mlNewPlaylistRow": {
-    "description": "Media Library source tree entry that creates an empty playlist."
   },
   "mlNewPlaylistTitle": "New playlist",
   "@mlNewPlaylistTitle": {
@@ -718,18 +624,6 @@
   "mlSourceAllVideos": "All videos",
   "@mlSourceAllVideos": {
     "description": "Name of the source in the Media Library's Videos section that lists the videos of all sources."
-  },
-  "mlSourceConnecting": "Connecting...",
-  "@mlSourceConnecting": {
-    "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
-  },
-  "mlEmpty": "The library is empty. Click Add media... to add folders.",
-  "@mlEmpty": {
-    "description": "Message shown on desktop when the local library has no tracks yet."
-  },
-  "mlSourceEmpty": "There's nothing in this source yet.",
-  "@mlSourceEmpty": {
-    "description": "Message in the Media Library's track pane when a source other than the desktop's local library has no tracks."
   },
   "mlTrackCount": "{count} items",
   "@mlTrackCount": {
@@ -1057,10 +951,6 @@
   "@enterPresetName": {
     "description": "Validation message shown when saving a preset without a name."
   },
-  "visShowSongTitle": "Show song title",
-  "@visShowSongTitle": {
-    "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
-  },
   "ok": "OK",
   "@ok": {
     "description": "Confirmation button of a dialog."
@@ -1293,14 +1183,6 @@
   "@fileInfoTitle": {
     "description": "Title of the file info dialog."
   },
-  "basicInfo": "Basic Info",
-  "@basicInfo": {
-    "description": "Tab of the file info dialog with the common tags."
-  },
-  "advancedTab": "Advanced",
-  "@advancedTab": {
-    "description": "Tab of the file info dialog with raw tag details."
-  },
   "tagTrack": "Track #",
   "@tagTrack": {
     "description": "Label of the track number field. The number sign stands for 'number'."
@@ -1355,22 +1237,6 @@
   },
   "fileInfoAddress": "Address",
   "@fileInfoAddress": {"description": "Label of a stream's address in the File Info box of phones and tablets."},
-  "artworkTab": "Artwork",
-  "@artworkTab": {
-    "description": "Tab of the file info dialog for cover art."
-  },
-  "id3v1Tab": "ID3v1",
-  "@id3v1Tab": {
-    "description": "Tab of the file info dialog for the ID3v1 tag. ID3v1 is a format name."
-  },
-  "id3v2Tab": "ID3v2",
-  "@id3v2Tab": {
-    "description": "Tab of the file info dialog for the ID3v2 tag. ID3v2 is a format name."
-  },
-  "uploadArtwork": "Choose...",
-  "@uploadArtwork": {
-    "description": "Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens."
-  },
   "saveArtworkAs": "Save As...",
   "@saveArtworkAs": {
     "description": "Button that saves the artwork to an image file. The trailing ellipsis marks that a dialog opens."
@@ -1556,10 +1422,6 @@
       "elapsed": {"type": "String", "example": "0:08"}
     }
   },
-  "libraryAddSource": "Add source",
-  "@libraryAddSource": {
-    "description": "Preferences > Remote sources: button that opens the list of kinds of source that can be added."
-  },
   "libraryTypeNavidrome": "Navidrome / Subsonic",
   "@libraryTypeNavidrome": {
     "description": "Preferences > Remote sources: a kind of source."
@@ -1591,13 +1453,6 @@
   "libraryDescribeAudiobookshelf": "Podcasts and audiobooks from your server",
   "@libraryDescribeAudiobookshelf": {
     "description": "Preferences > Remote sources: what a kind of source is."
-  },
-  "libraryRemoveConfirm": "Remove {name}? Its saved sign-in is forgotten.",
-  "@libraryRemoveConfirm": {
-    "description": "Preferences > Remote sources: asks before removing a source.",
-    "placeholders": {
-      "name": {"type": "String", "example": "Home server"}
-    }
   },
   "startupRecoveryTitle": "Amped didn't finish starting",
   "@startupRecoveryTitle": {
@@ -1727,26 +1582,12 @@
   "@mobileFolderUnreadable": {"description": "Android app: message after picking a folder the app can't reach."},
   "mobileFilesFailed": "{count, plural, =1{1 file couldn't be copied.} other{{count} files couldn't be copied.}}",
   "@mobileFilesFailed": {"description": "iOS app: message after copying a folder.", "placeholders": {"count": {"type": "int"}}},
-  "mlTouchSelect": "Select",
-  "@mlTouchSelect": {"description": "Phone and tablet app: Media Library switch that makes taps select several rows."},
-  "mlTouchNone": "None",
-  "@mlTouchNone": {"description": "Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected."},
-  "mlTouchAll": "All",
-  "@mlTouchAll": {"description": "Phone and tablet app: Media Library button that selects every track listed."},
   "mlTouchClose": "Close",
   "@mlTouchClose": {"description": "Phone and tablet app: what the Media Library window's close button does, for screen readers."},
-  "mlTouchViewLayout": "Layout",
-  "@mlTouchViewLayout": {"description": "Phone app: heading in the Media Library's View sheet above the ways to lay the library out."},
-  "mlTouchViewSort": "Sort by",
-  "@mlTouchViewSort": {"description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."},
-  "mlTouchSelectedCount": "{count} selected",
-  "@mlTouchSelectedCount": {"description": "Phone app: Media Library bar that says how many rows are selected while selecting.", "placeholders": {"count": {"type": "int"}}},
   "mobileSaveQueueEmpty": "Nothing to save: the player's playlist is empty. Enqueue some tracks first.",
   "@mobileSaveQueueEmpty": {"description": "Phone and tablet app: message when saving the player's playlist as a saved playlist and it has no tracks."},
   "mobileAddQueueEmpty": "Nothing to add: the player's playlist is empty. Enqueue some tracks first.",
   "@mobileAddQueueEmpty": {"description": "Phone and tablet app: message when adding the player's playlist to a saved playlist and it has no tracks."},
-  "mlTouchDone": "Done",
-  "@mlTouchDone": {"description": "Phone app: Media Library button that ends selecting several rows."},
   "mobileRemoveFromPlaylist": "Remove from playlist",
   "@mobileRemoveFromPlaylist": {"description": "Phone and tablet app: menu entry for tracks of a saved playlist."},
   "mobileMoveUp": "Move up",

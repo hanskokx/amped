@@ -61,6 +61,7 @@ void main() {
   late Directory temp;
   late MobileShell shell;
   late MobilePresets presets;
+  final l10n = lookupVisualizationLocalizations(const Locale("en"));
   final calls = <MethodCall>[];
   var opened = <String>[];
   String? shared;
@@ -590,7 +591,7 @@ void main() {
     unawaited(showVisPage(shell, plugin));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(text.visShowSongTitle));
+    await tester.tap(find.text(l10n.visShowSongTitle));
     await tester.pump(MobileVisPage.settle);
     expect(await saved(), contains('"@title":${!before}'));
 
@@ -601,8 +602,8 @@ void main() {
     expect(await saved(), contains('"@title":$before'));
 
     // Left at once, the last change is still saved.
-    await tester.scrollUntilVisible(find.text(text.visShowSongTitle), -100);
-    await tester.tap(find.text(text.visShowSongTitle));
+    await tester.scrollUntilVisible(find.text(l10n.visShowSongTitle), -100);
+    await tester.tap(find.text(l10n.visShowSongTitle));
     await tester.pump();
     shell.navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();

@@ -240,7 +240,7 @@ class PodcastBrowser extends StatelessWidget {
         (strong: "${c.unplayed}", rest: " (${c.total})");
     final rows = <BrowserRow>[
       BrowserRow(
-        audiobooks ? localizations.mlAllAudiobooks : l10n.mlAllPodcasts,
+        audiobooks ? l10n.mlAllAudiobooks : l10n.mlAllPodcasts,
         0,
         picked.isEmpty,
         onAll,
@@ -349,7 +349,7 @@ class PodcastBrowser extends StatelessWidget {
             key: ValueKey(details.cover?.key),
             details: details,
             colors: colors,
-            label: localizations.mlDetails,
+            label: l10n.mlDetails,
             maxHeight: pane.maxHeight / 2,
             totalMax: max(0, pane.maxHeight * 0.6 - 21),
             collapsed: coverCollapsed,

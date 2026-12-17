@@ -557,7 +557,7 @@ class _SourcesList extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.add, size: 18),
-                  label: Text(localizations.libraryAddSource),
+                  label: Text(l10n.libraryAddSource),
                 ),
               ),
               const SizedBox(height: 16),
@@ -587,7 +587,7 @@ class _SourcesList extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: onAdd,
         icon: const Icon(Icons.add),
-        label: Text(localizations.libraryAddSource),
+        label: Text(l10n.libraryAddSource),
       ),
       body: list,
     );

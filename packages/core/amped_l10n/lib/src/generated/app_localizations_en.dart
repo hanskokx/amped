@@ -227,9 +227,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateItems => 'Rate items';
 
   @override
-  String get noRating => 'No rating';
-
-  @override
   String get exploreItemsFolder => 'Explore item(s) folder';
 
   @override
@@ -331,12 +328,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchFoldersAddTitle => 'Watch folder';
 
   @override
-  String get mlAllArtists => 'All Artists';
-
-  @override
-  String get mlColumnNumber => '#';
-
-  @override
   String newEpisodeTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -361,61 +352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get artworkTitle => 'Artwork';
 
   @override
-  String get mlDetails => 'Details';
-
-  @override
-  String get mlColumnTitle => 'Title';
-
-  @override
-  String get mlColumnArtist => 'Artist';
-
-  @override
-  String get mlColumnAlbum => 'Album';
-
-  @override
-  String get mlColumnGenre => 'Genre';
-
-  @override
-  String get mlAllAudiobooks => 'All Audiobooks';
-
-  @override
-  String get mlColumnBook => 'Book';
-
-  @override
-  String get mlColumnAlbums => 'Albums';
-
-  @override
-  String get mlColumnTracks => 'Tracks';
-
-  @override
-  String get mlColumnRating => 'Rating';
-
-  @override
-  String get mlLayoutTracks => 'Tracks only';
-
-  @override
-  String get mlLayoutBrowser => 'Artists and albums beside the tracks';
-
-  @override
-  String get mlLayoutSplit => 'Artist and album panels above the tracks';
-
-  @override
-  String get mlColumnAuthor => 'Author';
-
-  @override
-  String get mlColumnSeries => 'Series';
-
-  @override
-  String get mlColumnYear => 'Year';
-
-  @override
-  String get mlColumnPublished => 'Published';
-
-  @override
   String get mlColumnLength => 'Length';
-
-  @override
-  String get mlColumnProgress => 'Played';
 
   @override
   String get autoResume => 'Resume podcasts and audiobooks automatically';
@@ -442,15 +379,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resumeStartOver => 'Start over';
-
-  @override
-  String get mlSectionPlaylists => 'Playlists';
-
-  @override
-  String get mlStatsMostPlayed => 'Most played';
-
-  @override
-  String get mlNewPlaylistRow => 'New playlist...';
 
   @override
   String get mlNewPlaylistTitle => 'New playlist';
@@ -559,16 +487,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlSourceAllVideos => 'All videos';
-
-  @override
-  String get mlSourceConnecting => 'Connecting...';
-
-  @override
-  String get mlEmpty =>
-      'The library is empty. Click Add media... to add folders.';
-
-  @override
-  String get mlSourceEmpty => 'There\'s nothing in this source yet.';
 
   @override
   String mlTrackCount(int count) {
@@ -854,9 +772,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterPresetName => 'Enter a preset name.';
 
   @override
-  String get visShowSongTitle => 'Show song title';
-
-  @override
   String get ok => 'OK';
 
   @override
@@ -1031,12 +946,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileInfoTitle => 'File Info';
 
   @override
-  String get basicInfo => 'Basic Info';
-
-  @override
-  String get advancedTab => 'Advanced';
-
-  @override
   String get tagTrack => 'Track #';
 
   @override
@@ -1077,18 +986,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileInfoAddress => 'Address';
-
-  @override
-  String get artworkTab => 'Artwork';
-
-  @override
-  String get id3v1Tab => 'ID3v1';
-
-  @override
-  String get id3v2Tab => 'ID3v2';
-
-  @override
-  String get uploadArtwork => 'Choose...';
 
   @override
   String get saveArtworkAs => 'Save As...';
@@ -1231,9 +1128,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get libraryAddSource => 'Add source';
-
-  @override
   String get libraryTypeNavidrome => 'Navidrome / Subsonic';
 
   @override
@@ -1260,11 +1154,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get libraryDescribeAudiobookshelf =>
       'Podcasts and audiobooks from your server';
-
-  @override
-  String libraryRemoveConfirm(String name) {
-    return 'Remove $name? Its saved sign-in is forgotten.';
-  }
 
   @override
   String get startupRecoveryTitle => 'Amped didn\'t finish starting';
@@ -1480,27 +1369,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mlTouchSelect => 'Select';
-
-  @override
-  String get mlTouchNone => 'None';
-
-  @override
-  String get mlTouchAll => 'All';
-
-  @override
   String get mlTouchClose => 'Close';
-
-  @override
-  String get mlTouchViewLayout => 'Layout';
-
-  @override
-  String get mlTouchViewSort => 'Sort by';
-
-  @override
-  String mlTouchSelectedCount(int count) {
-    return '$count selected';
-  }
 
   @override
   String get mobileSaveQueueEmpty =>
@@ -1509,9 +1378,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobileAddQueueEmpty =>
       'Nothing to add: the player\'s playlist is empty. Enqueue some tracks first.';
-
-  @override
-  String get mlTouchDone => 'Done';
 
   @override
   String get mobileRemoveFromPlaylist => 'Remove from playlist';

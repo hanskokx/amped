@@ -952,9 +952,8 @@ class TapState extends State<Tap> {
 
 /// A section's heading in the tree of sources.
 String sectionHeading(AppLocalizations l, LibrarySourceSection section) {
-  // The headings live in the feature's own strings, apart from the
-  // playlists' shared one; the callers pass the app's receiver, so the
-  // feature's is found by name.
+  // The headings live in the feature's own strings; the callers pass the
+  // app's receiver, so the feature's is found by name.
   final l10n = lookupLibraryBrowserLocalizations(
     Locale(l.localeName.split("_").first),
   );
@@ -963,7 +962,7 @@ String sectionHeading(AppLocalizations l, LibrarySourceSection section) {
         LibrarySourceKind.local => l10n.mlSectionLocal,
         LibrarySourceKind.videos => l10n.mlSectionVideos,
         LibrarySourceKind.remote => l10n.mlSectionRemote,
-        LibrarySourceKind.playlists => l.mlSectionPlaylists,
+        LibrarySourceKind.playlists => l10n.mlSectionPlaylists,
         LibrarySourceKind.podcasts => l10n.mlSectionPodcasts,
         LibrarySourceKind.audiobooks => l10n.mlSectionAudiobooks,
         LibrarySourceKind.statistics => l10n.mlSectionStatistics,

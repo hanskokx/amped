@@ -88,7 +88,6 @@ class ViewSpec {
   /// Opens the sheet from [context], which is in the touch library.
   Future<void> show(BuildContext context) {
     final touch = Touch.maybeOf(context);
-    final l = localizations;
     final l10n = LibraryBrowserLocalizations.of(context);
     // The app's own look, as its main menu has: the library's skin colors
     // theme only the library, not what opens above it.
@@ -141,13 +140,13 @@ class ViewSpec {
                       ),
                     ),
                     if (layouts case final layouts?) ...[
-                      _SheetHeading(l.mlTouchViewLayout),
+                      _SheetHeading(l10n.mlTouchViewLayout),
                       LayoutButtons.forSheet(layouts, close),
                     ],
                     if (sortChoices.isNotEmpty) ...[
                       SortRows(
                         colors: colors,
-                        text: l.mlTouchViewSort,
+                        text: l10n.mlTouchViewSort,
                         choices: sortChoices,
                         ascending: sortAscending,
                         onFlip: onFlipSort,
@@ -880,7 +879,7 @@ class CompactStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = row.localizations;
+    final l10n = LibraryBrowserLocalizations.of(context);
     final colors = row.colors;
     final status = touch.selecting
         ? DefaultTextStyle.merge(
@@ -889,7 +888,7 @@ class CompactStatusRow extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
             child: Text(
-              l.mlTouchSelectedCount(touch.selectedCount),
+              l10n.mlTouchSelectedCount(touch.selectedCount),
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,

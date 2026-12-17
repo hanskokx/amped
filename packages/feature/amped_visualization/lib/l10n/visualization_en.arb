@@ -61,5 +61,9 @@
   "launchVisStudio": "Launch Visualization Studio",
   "@launchVisStudio": {
     "description": "Button that opens the visualizer studio window."
+  },
+  "visShowSongTitle": "Show song title",
+  "@visShowSongTitle": {
+    "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
   }
 }

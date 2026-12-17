@@ -365,7 +365,7 @@ abstract final class LibraryMenu {
       for (var stars = maxRating; stars >= 0; stars--)
         NativeMenuItem(
           label: stars == 0
-              ? localizations.noRating
+              ? _featureStrings(localizations).noRating
               : starsLabel?.call(stars) ?? "*" * stars,
           checkable: true,
           checked: current.length == 1 && current.contains(stars),

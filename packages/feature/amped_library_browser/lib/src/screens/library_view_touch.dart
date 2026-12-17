@@ -239,6 +239,7 @@ class StatusButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = row.localizations;
+    final l10n = LibraryBrowserLocalizations.of(context);
     final colors = row.colors;
     return ButtonStrip(
       children: [
@@ -247,7 +248,7 @@ class StatusButtons extends StatelessWidget {
             key: const ValueKey("library-select-all"),
             colors: colors,
             icon: touch.allSelected ? Icons.deselect : Icons.select_all,
-            label: touch.allSelected ? l.mlTouchNone : l.mlTouchAll,
+            label: touch.allSelected ? l10n.mlTouchNone : l10n.mlTouchAll,
             semantics: touch.allSelected ? l.selectNone : l.selectAll,
             onTap: touch.onSelectAll,
           ),
@@ -255,7 +256,7 @@ class StatusButtons extends StatelessWidget {
             key: const ValueKey("library-select"),
             colors: colors,
             icon: Icons.check,
-            label: l.mlTouchDone,
+            label: l10n.mlTouchDone,
             onTap: touch.onSelecting,
           ),
         ] else
@@ -263,7 +264,7 @@ class StatusButtons extends StatelessWidget {
             key: const ValueKey("library-select"),
             colors: colors,
             icon: Icons.checklist,
-            label: l.mlTouchSelect,
+            label: l10n.mlTouchSelect,
             onTap: touch.onSelecting,
           ),
         OutlinedIconButton(

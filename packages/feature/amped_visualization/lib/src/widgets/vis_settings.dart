@@ -28,14 +28,13 @@ class _VisSettingsState extends State<VisSettings> {
       delegates: const [VisualizationLocalizations.delegate],
       child: Builder(
         builder: (context) {
-          final localizations = AppLocalizations.of(context);
           final l10n = VisualizationLocalizations.of(context);
           final module = widget.module;
           final settings = [
             // The host's own switch, apart from what the module declares.
             if (module is VisTitledModule)
               VisToggleSetting(
-                localizations.visShowSongTitle,
+                l10n.visShowSongTitle,
                 value: () => module.showTitle,
                 onChanged: (value) => module.showTitle = value,
               ),

@@ -370,9 +370,8 @@ List<PanelSpec> musicPanels(
   Widget? Function(String name)? artistCover,
   Widget? Function(String name)? albumCover,
 }) {
-  // The counts and the shows' headings live in the feature's own strings,
-  // apart from the shared column names; the callers pass the app's
-  // receiver, so the feature's is found by name.
+  // The strings belong to the feature's own catalog; the callers only hold
+  // the app's receiver, so the feature's is looked up by name.
   final l10n = lookupLibraryBrowserLocalizations(
     Locale(l.localeName.split("_").first),
   );
@@ -421,10 +420,10 @@ List<PanelSpec> musicPanels(
   return [
     PanelSpec(
       id: "artists",
-      heading: shows ? l10n.mlColumnShow : l.mlColumnArtist,
+      heading: shows ? l10n.mlColumnShow : l10n.mlColumnArtist,
       counts: [
-        shows ? l10n.mlColumnSeasons : l.mlColumnAlbums,
-        shows ? l10n.mlColumnEpisodes : l.mlColumnTracks,
+        shows ? l10n.mlColumnSeasons : l10n.mlColumnAlbums,
+        shows ? l10n.mlColumnEpisodes : l10n.mlColumnTracks,
       ],
       sort: artistSort,
       onSort: (column) => onSort("artists", column),
@@ -466,10 +465,10 @@ List<PanelSpec> musicPanels(
     ),
     PanelSpec(
       id: "albums",
-      heading: shows ? l10n.mlColumnSeason : l.mlColumnAlbum,
+      heading: shows ? l10n.mlColumnSeason : l10n.mlColumnAlbum,
       counts: [
-        l.mlColumnYear,
-        shows ? l10n.mlColumnEpisodes : l.mlColumnTracks,
+        l10n.mlColumnYear,
+        shows ? l10n.mlColumnEpisodes : l10n.mlColumnTracks,
       ],
       sort: albumSort,
       onSort: (column) => onSort("albums", column),
@@ -525,9 +524,8 @@ List<PanelSpec> moviePanels(
   required VoidCallback onAllLists,
   required void Function(List<String> paths) onMenu,
 }) {
-  // The counts and headings live in the feature's own strings, apart from
-  // the shared column names; the callers pass the app's receiver, so the
-  // feature's is found by name.
+  // The strings belong to the feature's own catalog; the callers only hold
+  // the app's receiver, so the feature's is looked up by name.
   final l10n = lookupLibraryBrowserLocalizations(
     Locale(l.localeName.split("_").first),
   );
@@ -711,9 +709,8 @@ List<PanelSpec> bookPanelSpecs(
   List<String> articles = const [],
   String Function(String name)? display,
 }) {
-  // The counts and headings live in the feature's own strings, apart from
-  // the shared column names; the callers pass the app's receiver, so the
-  // feature's is found by name.
+  // The strings belong to the feature's own catalog; the callers only hold
+  // the app's receiver, so the feature's is looked up by name.
   final l10n = lookupLibraryBrowserLocalizations(
     Locale(l.localeName.split("_").first),
   );
@@ -757,7 +754,7 @@ List<PanelSpec> bookPanelSpecs(
   return [
     PanelSpec(
       id: "authors",
-      heading: l.mlColumnAuthor,
+      heading: l10n.mlColumnAuthor,
       counts: [l10n.mlColumnBooks, l10n.mlColumnParts],
       sort: authorSort,
       onSort: (column) => onSort("authors", column),
@@ -794,7 +791,7 @@ List<PanelSpec> bookPanelSpecs(
     ),
     PanelSpec(
       id: "series",
-      heading: l.mlColumnSeries,
+      heading: l10n.mlColumnSeries,
       counts: [l10n.mlColumnBooks],
       sort: seriesSort,
       onSort: (column) => onSort("series", column),
@@ -823,8 +820,8 @@ List<PanelSpec> bookPanelSpecs(
     ),
     PanelSpec(
       id: "books",
-      heading: l.mlColumnBook,
-      counts: [l.mlColumnYear, l10n.mlColumnParts],
+      heading: l10n.mlColumnBook,
+      counts: [l10n.mlColumnYear, l10n.mlColumnParts],
       sort: bookSort,
       onSort: (column) => onSort("books", column),
       rows: [

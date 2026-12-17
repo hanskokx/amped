@@ -63,12 +63,12 @@ void main() {
     await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
 
-    await tester.tap(find.text(l.libraryAddSource));
+    await tester.tap(find.text(l10n.libraryAddSource));
     await tester.pump();
     expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
-    await tester.tap(find.text(l.libraryAddSource));
+    await tester.tap(find.text(l10n.libraryAddSource));
     await tester.pump();
     await tester.tap(find.text("Plex"));
     await tester.pump();
@@ -128,7 +128,7 @@ void main() {
     );
     expect(find.text("Rock"), findsOneWidget);
     expect(find.text("Jazz"), findsOneWidget);
-    await tester.tap(find.text(l.libraryAddSource));
+    await tester.tap(find.text(l10n.libraryAddSource));
     await tester.pump();
     await tester.tap(find.text(l10n.libraryLocalFolder));
     await tester.pump();
@@ -192,7 +192,7 @@ void main() {
         onSheet: sheets.add,
       ),
     );
-    await tester.tap(find.text(l.libraryAddSource));
+    await tester.tap(find.text(l10n.libraryAddSource));
     await tester.pumpAndSettle();
     expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     await tester.tap(find.text("Jellyfin"));

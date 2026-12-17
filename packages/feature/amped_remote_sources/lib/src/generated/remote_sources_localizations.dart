@@ -733,6 +733,18 @@ abstract class RemoteSourcesLocalizations {
   /// In en, this message translates to:
   /// **'Listened'**
   String get downloadsListened;
+
+  /// Preferences > Remote sources: button that opens the list of kinds of source that can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get libraryAddSource;
+
+  /// Preferences > Remote sources: asks before removing a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}? Its saved sign-in is forgotten.'**
+  String libraryRemoveConfirm(String name);
 }
 
 class _RemoteSourcesLocalizationsDelegate

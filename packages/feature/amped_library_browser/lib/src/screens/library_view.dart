@@ -587,7 +587,7 @@ class LibraryViewState extends State<LibraryView> {
           actions: [
             if (widget.onNewPlaylist case final create?)
               LibrarySectionAction(
-                widget.localizations.mlNewPlaylistRow,
+                _featureStrings.mlNewPlaylistRow,
                 widget.touch && widget.onCreatePlaylist != null
                     ? () => setState(() => _namingPlaylist = true)
                     : create,
@@ -617,7 +617,7 @@ class LibraryViewState extends State<LibraryView> {
           kind: LibrarySourceKind.statistics,
           sources: [
             for (final (list, label) in [
-              (PlayList.mostPlayed, widget.localizations.mlStatsMostPlayed),
+              (PlayList.mostPlayed, l10n.mlStatsMostPlayed),
               (PlayList.recentlyPlayed, l10n.mlStatsRecentlyPlayed),
               // Phones and tablets play no videos.
               if (!widget.touch)
@@ -780,8 +780,8 @@ class LibraryViewState extends State<LibraryView> {
   String _emptyText(LibrarySource? source) =>
       source?.emptyMessage ??
       (!widget.touch && source?.id == localSourceId
-          ? widget.localizations.mlEmpty
-          : widget.localizations.mlSourceEmpty);
+          ? _featureStrings.mlEmpty
+          : _featureStrings.mlSourceEmpty);
 
   void _toggleSection(String id) => setState(() {
     if (!_collapsed.remove(id)) _collapsed.add(id);
@@ -1055,7 +1055,7 @@ class LibraryViewState extends State<LibraryView> {
                                   colors: colors,
                                   message: source?.type == null
                                       ? null
-                                      : widget.localizations.mlSourceConnecting,
+                                      : _featureStrings.mlSourceConnecting,
                                 ),
                               if (_playlistsSection(false) case final section?
                                   when empty)

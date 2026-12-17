@@ -349,4 +349,22 @@ class FileInfoLocalizationsEn extends FileInfoLocalizations {
   @override
   String get tagLookupApplied =>
       'Filled in from MusicBrainz. Press OK to save them.';
+
+  @override
+  String get advancedTab => 'Advanced';
+
+  @override
+  String get artworkTab => 'Artwork';
+
+  @override
+  String get basicInfo => 'Basic Info';
+
+  @override
+  String get id3v1Tab => 'ID3v1';
+
+  @override
+  String get id3v2Tab => 'ID3v2';
+
+  @override
+  String get uploadArtwork => 'Choose...';
 }

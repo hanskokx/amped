@@ -651,6 +651,42 @@ abstract class FileInfoLocalizations {
   /// In en, this message translates to:
   /// **'Filled in from MusicBrainz. Press OK to save them.'**
   String get tagLookupApplied;
+
+  /// Tab of the file info dialog with raw tag details.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advancedTab;
+
+  /// Tab of the file info dialog for cover art.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork'**
+  String get artworkTab;
+
+  /// Tab of the file info dialog with the common tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Info'**
+  String get basicInfo;
+
+  /// Tab of the file info dialog for the ID3v1 tag. ID3v1 is a format name.
+  ///
+  /// In en, this message translates to:
+  /// **'ID3v1'**
+  String get id3v1Tab;
+
+  /// Tab of the file info dialog for the ID3v2 tag. ID3v2 is a format name.
+  ///
+  /// In en, this message translates to:
+  /// **'ID3v2'**
+  String get id3v2Tab;
+
+  /// Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose...'**
+  String get uploadArtwork;
 }
 
 class _FileInfoLocalizationsDelegate

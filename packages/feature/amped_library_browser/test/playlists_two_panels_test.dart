@@ -105,7 +105,7 @@ void main() {
     // The first tab says what the page lists, the second the playlist
     // picked and how many tracks it has, in a badge.
     expect(
-      find.descendant(of: browse, matching: find.text(l.mlSectionPlaylists)),
+      find.descendant(of: browse, matching: find.text(l10n.mlSectionPlaylists)),
       findsOneWidget,
     );
     expect(
@@ -137,7 +137,7 @@ void main() {
     );
     // What the section does is buttons under the list, with their names.
     expect(
-      find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
+      find.byKey(ValueKey("action:${l10n.mlNewPlaylistRow}")),
       findsOneWidget,
     );
     expect(
@@ -153,7 +153,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey("library-page-browse")));
       await tester.pumpAndSettle();
       final newPlaylist = tester.getRect(
-        find.byKey(ValueKey("action:${l.mlNewPlaylistRow}")),
+        find.byKey(ValueKey("action:${l10n.mlNewPlaylistRow}")),
       );
       final list = tester.getRect(find.text("Other"));
       expect(newPlaylist.top, greaterThan(list.bottom));

@@ -293,7 +293,7 @@ void main() {
 
       expect(shown.drilled.map((d) => d.id), ["artists", "albums"]);
       expect(shown.drilled.first.rows.map((r) => r.text), [
-        localizations.mlAllArtists,
+        l10n.mlAllArtists,
         "Ann",
         "Bo",
       ]);

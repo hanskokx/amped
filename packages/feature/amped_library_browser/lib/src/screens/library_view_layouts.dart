@@ -221,7 +221,7 @@ class DrillLayout extends StatelessWidget {
       [
         drillPane("artists", [
           BrowserRow(
-            host.localizations.mlAllArtists,
+            l10n.mlAllArtists,
             0,
             host.picks.artists.isEmpty,
             () {
@@ -316,7 +316,7 @@ class DrillLayout extends StatelessWidget {
       labels: pagedLabels(
         host.pickedOr(
           host.picks.artists,
-          host.localizations.mlAllArtists,
+          l10n.mlAllArtists,
         ),
         host.pickedOr(
           host.picks.albums,
@@ -339,6 +339,7 @@ class BrowserLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
     final colors = host.colors;
     final tracks = kit.rows.tracks;
     final constraints = kit.constraints;
@@ -356,7 +357,7 @@ class BrowserLayout extends StatelessWidget {
                   ...host.picks.artists,
                   ...host.picks.albums,
                 },
-                host.localizations.mlAllArtists,
+                l10n.mlAllArtists,
               ),
               host.localizations.mlTrackCount(
                 tracks.length,
@@ -582,7 +583,7 @@ class MusicCoversLayout extends StatelessWidget {
       labels: pagedLabels(
         host.pickedOr(
           host.picks.artists,
-          host.localizations.mlAllArtists,
+          l10n.mlAllArtists,
         ),
         host.pickedOr(
           host.picks.albums,

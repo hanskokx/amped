@@ -280,7 +280,7 @@ void main() {
 
     testWidgets("the New playlist row asks to create one", (tester) async {
       await tester.pumpWidget(host());
-      await tester.tap(find.text(localizations.mlNewPlaylistRow));
+      await tester.tap(find.text(l10n.mlNewPlaylistRow));
       expect(created, 1);
     });
 
@@ -323,7 +323,7 @@ void main() {
       await tester.pump();
       await tester.runAsync(() => saved.delete(playlist!.id));
       await tester.pump();
-      expect(find.text(localizations.mlEmpty), findsOneWidget);
+      expect(find.text(l10n.mlEmpty), findsOneWidget);
     });
 
     testWidgets("Alt+Down moves the selected entry down", (tester) async {

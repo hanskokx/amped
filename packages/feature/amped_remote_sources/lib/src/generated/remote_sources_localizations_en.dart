@@ -432,4 +432,12 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get downloadsListened => 'Listened';
+
+  @override
+  String get libraryAddSource => 'Add source';
+
+  @override
+  String libraryRemoveConfirm(String name) {
+    return 'Remove $name? Its saved sign-in is forgotten.';
+  }
 }

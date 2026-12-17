@@ -472,13 +472,13 @@ class CompactMusic extends StatelessWidget {
     final paths = rows.paths;
     final l = view.localizations;
     String? musicLabel(LibraryColumn c) => switch (c) {
-      LibraryColumn.artist => l.mlColumnArtist,
-      LibraryColumn.album => l.mlColumnAlbum,
-      LibraryColumn.number => l.mlColumnNumber,
-      LibraryColumn.title => l.mlColumnTitle,
+      LibraryColumn.artist => l10n.mlColumnArtist,
+      LibraryColumn.album => l10n.mlColumnAlbum,
+      LibraryColumn.number => l10n.mlColumnNumber,
+      LibraryColumn.title => l10n.mlColumnTitle,
       LibraryColumn.length => l.mlColumnLength,
-      LibraryColumn.genre => l.mlColumnGenre,
-      LibraryColumn.rating => l.mlColumnRating,
+      LibraryColumn.genre => l10n.mlColumnGenre,
+      LibraryColumn.rating => l10n.mlColumnRating,
       _ => null,
     };
     host.panels.names = const ["tracks"];
@@ -1015,7 +1015,7 @@ class MusicPanes extends StatelessWidget {
               ],
               skin: view.skin,
               colors: colors,
-              allArtists: view.localizations.mlAllArtists,
+              allArtists: l10n.mlAllArtists,
               allAlbums: l10n.mlAllAlbums,
               library: library,
               query: host.query.text,
@@ -1120,7 +1120,7 @@ class MusicPanes extends StatelessWidget {
                 page: pages.length - 1,
                 onSeek: null,
                 colors: colors,
-                label: view.localizations.mlDetails,
+                label: l10n.mlDetails,
                 maxHeight: constraints.maxHeight / 2,
                 totalMax: max(
                   0,

@@ -610,9 +610,9 @@ class LayoutButtons extends StatelessWidget {
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
 
-  /// What a layout is called. The names that moved to the feature's own
-  /// strings are looked up from the app's localizations, as the labels are
-  /// built without a context.
+  /// What a layout is called. The names live in the feature's own strings;
+  /// the labels are built without a context, so the feature's receiver is
+  /// looked up by name.
   String labelOf(MusicLayout own) => switch (own) {
     MusicLayout.drill => _featureStrings.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
@@ -620,19 +620,19 @@ class LayoutButtons extends StatelessWidget {
       LayoutKind.shows ||
       LayoutKind.podcasts => _featureStrings.mlLayoutEpisodes,
       LayoutKind.books => _featureStrings.mlLayoutParts,
-      _ => localizations.mlLayoutTracks,
+      _ => _featureStrings.mlLayoutTracks,
     },
     MusicLayout.browser => switch (kind) {
       LayoutKind.books => _featureStrings.mlLayoutBooksList,
       LayoutKind.podcasts => _featureStrings.mlLayoutPodcastsList,
       LayoutKind.shows => _featureStrings.mlLayoutShowsList,
-      _ => localizations.mlLayoutBrowser,
+      _ => _featureStrings.mlLayoutBrowser,
     },
     MusicLayout.split => switch (kind) {
       LayoutKind.books => _featureStrings.mlLayoutBooksSplit,
       LayoutKind.shows => _featureStrings.mlLayoutShowsSplit,
       LayoutKind.movies => _featureStrings.mlLayoutMovieCategories,
-      _ => localizations.mlLayoutSplit,
+      _ => _featureStrings.mlLayoutSplit,
     },
     MusicLayout.covers => switch (kind) {
       LayoutKind.books => _featureStrings.mlLayoutBookCovers,

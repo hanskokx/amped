@@ -171,6 +171,12 @@ abstract class VisualizationLocalizations {
   /// In en, this message translates to:
   /// **'Launch Visualization Studio'**
   String get launchVisStudio;
+
+  /// Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Show song title'**
+  String get visShowSongTitle;
 }
 
 class _VisualizationLocalizationsDelegate

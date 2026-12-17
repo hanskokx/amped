@@ -315,28 +315,28 @@ String libraryColumnLabel(
     Locale(localizations.localeName.split("_").first),
   );
   return switch (column) {
-    LibraryColumn.number => localizations.mlColumnNumber,
+    LibraryColumn.number => l10n.mlColumnNumber,
     LibraryColumn.album =>
       music
-          ? localizations.mlColumnAlbum
+          ? l10n.mlColumnAlbum
           : audiobooks
-          ? localizations.mlColumnBook
+          ? l10n.mlColumnBook
           : l10n.mlColumnPodcast,
     LibraryColumn.title =>
-      music || audiobooks ? localizations.mlColumnTitle : l10n.mlColumnEpisode,
-    LibraryColumn.published => localizations.mlColumnPublished,
+      music || audiobooks ? l10n.mlColumnTitle : l10n.mlColumnEpisode,
+    LibraryColumn.published => l10n.mlColumnPublished,
     LibraryColumn.length => localizations.mlColumnLength,
-    LibraryColumn.progress => localizations.mlColumnProgress,
-    LibraryColumn.artist => localizations.mlColumnArtist,
-    LibraryColumn.genre => localizations.mlColumnGenre,
+    LibraryColumn.progress => l10n.mlColumnProgress,
+    LibraryColumn.artist => l10n.mlColumnArtist,
+    LibraryColumn.genre => l10n.mlColumnGenre,
     LibraryColumn.showName => l10n.mlColumnShow,
     LibraryColumn.season => l10n.mlColumnSeason,
     LibraryColumn.episode => l10n.mlColumnEpisode,
-    LibraryColumn.year => localizations.mlColumnYear,
+    LibraryColumn.year => l10n.mlColumnYear,
     LibraryColumn.aired => l10n.mlColumnAired,
     LibraryColumn.added => l10n.mlColumnAdded,
     LibraryColumn.lastWatched => l10n.mlColumnLastWatched,
-    LibraryColumn.rating => localizations.mlColumnRating,
+    LibraryColumn.rating => l10n.mlColumnRating,
   };
 }
 

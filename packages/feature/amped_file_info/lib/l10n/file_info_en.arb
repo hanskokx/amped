@@ -484,5 +484,29 @@
   "tagLookupApplied": "Filled in from MusicBrainz. Press OK to save them.",
   "@tagLookupApplied": {
     "description": "Message shown after a candidate's tags were filled into the editor."
+  },
+  "advancedTab": "Advanced",
+  "@advancedTab": {
+    "description": "Tab of the file info dialog with raw tag details."
+  },
+  "artworkTab": "Artwork",
+  "@artworkTab": {
+    "description": "Tab of the file info dialog for cover art."
+  },
+  "basicInfo": "Basic Info",
+  "@basicInfo": {
+    "description": "Tab of the file info dialog with the common tags."
+  },
+  "id3v1Tab": "ID3v1",
+  "@id3v1Tab": {
+    "description": "Tab of the file info dialog for the ID3v1 tag. ID3v1 is a format name."
+  },
+  "id3v2Tab": "ID3v2",
+  "@id3v2Tab": {
+    "description": "Tab of the file info dialog for the ID3v2 tag. ID3v2 is a format name."
+  },
+  "uploadArtwork": "Choose...",
+  "@uploadArtwork": {
+    "description": "Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens."
   }
 }

@@ -226,7 +226,7 @@ class PlaylistBody extends StatelessWidget {
           ? host.paged(
               colors,
               [panel, content],
-              [view.localizations.mlSectionPlaylists, playlist.name],
+              [l10n.mlSectionPlaylists, playlist.name],
               badges: [null, "${tracks.length}"],
             )
           // Wide: the playlists beside the tracks.

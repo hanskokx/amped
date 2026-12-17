@@ -536,5 +536,19 @@
   "downloadsListened": "Listened",
   "@downloadsListened": {
     "description": "Downloads screen: a downloaded episode that was played to the end."
+  },
+  "libraryAddSource": "Add source",
+  "@libraryAddSource": {
+    "description": "Preferences > Remote sources: button that opens the list of kinds of source that can be added."
+  },
+  "libraryRemoveConfirm": "Remove {name}? Its saved sign-in is forgotten.",
+  "@libraryRemoveConfirm": {
+    "description": "Preferences > Remote sources: asks before removing a source.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Home server"
+      }
+    }
   }
 }

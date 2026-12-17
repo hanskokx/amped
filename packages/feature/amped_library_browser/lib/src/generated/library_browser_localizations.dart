@@ -1011,6 +1011,210 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'Media Library'**
   String get mediaLibraryPreferences;
+
+  /// First entry of the artist list in the Media Library; selecting it shows every artist.
+  ///
+  /// In en, this message translates to:
+  /// **'All Artists'**
+  String get mlAllArtists;
+
+  /// First entry of the book list in the Media Library's audiobook view; selecting it shows the parts of every book.
+  ///
+  /// In en, this message translates to:
+  /// **'All Audiobooks'**
+  String get mlAllAudiobooks;
+
+  /// Heading of the album column in the Media Library's list of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get mlColumnAlbum;
+
+  /// Heading of the column with how many albums an artist has, in the Media Library's split panels.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get mlColumnAlbums;
+
+  /// Heading of the artist column in the Media Library's list of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get mlColumnArtist;
+
+  /// Heading of the authors panel of the Media Library's audiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get mlColumnAuthor;
+
+  /// Heading of the column with the audiobook a part belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get mlColumnBook;
+
+  /// Heading of the genre column in the Media Library's list of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get mlColumnGenre;
+
+  /// Heading of the episode number column in the Media Library's podcast view.
+  ///
+  /// In en, this message translates to:
+  /// **'#'**
+  String get mlColumnNumber;
+
+  /// Heading of the column with how much of an episode was played, in the Media Library's podcast view.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get mlColumnProgress;
+
+  /// Heading of the release date column in the Media Library's podcast view.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get mlColumnPublished;
+
+  /// Heading of the column with the stars the user gave a song, video or episode, in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get mlColumnRating;
+
+  /// Heading of the series panel of the Media Library's audiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get mlColumnSeries;
+
+  /// Heading of the title column in the Media Library's list of music.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get mlColumnTitle;
+
+  /// Heading of the column with how many tracks an artist or album has, in the Media Library's split panels.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get mlColumnTracks;
+
+  /// Heading of the column with the year an album or book came out, in the Media Library's panels.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get mlColumnYear;
+
+  /// Heading of the panel with the picture and description of a podcast or episode in the Media Library's podcast view; clicking it folds the panel away or shows it again.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get mlDetails;
+
+  /// Message shown on desktop when the local library has no tracks yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is empty. Click Add media... to add folders.'**
+  String get mlEmpty;
+
+  /// Tooltip of the Media Library button that lists the artists and their albums beside the tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists and albums beside the tracks'**
+  String get mlLayoutBrowser;
+
+  /// Tooltip of the Media Library button that shows the artists and the albums in two panels above the tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist and album panels above the tracks'**
+  String get mlLayoutSplit;
+
+  /// Tooltip of the Media Library button that shows the tracks with no artists or albums beside them.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks only'**
+  String get mlLayoutTracks;
+
+  /// Media Library source tree entry that creates an empty playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist...'**
+  String get mlNewPlaylistRow;
+
+  /// Heading of the Media Library's source tree section with the saved playlists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get mlSectionPlaylists;
+
+  /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get mlSourceConnecting;
+
+  /// Message in the Media Library's track pane when a source other than the desktop's local library has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing in this source yet.'**
+  String get mlSourceEmpty;
+
+  /// Media Library source that lists the songs played most often.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played'**
+  String get mlStatsMostPlayed;
+
+  /// Phone and tablet app: Media Library button that selects every track listed.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mlTouchAll;
+
+  /// Phone app: Media Library button that ends selecting several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mlTouchDone;
+
+  /// Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mlTouchNone;
+
+  /// Phone and tablet app: Media Library switch that makes taps select several rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get mlTouchSelect;
+
+  /// Phone app: Media Library bar that says how many rows are selected while selecting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String mlTouchSelectedCount(int count);
+
+  /// Phone app: heading in the Media Library's View sheet above the ways to lay the library out.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get mlTouchViewLayout;
+
+  /// Phone app: heading in the Media Library's View sheet above the columns to sort by.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get mlTouchViewSort;
+
+  /// Entry in the rating menu that clears an item's rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No rating'**
+  String get noRating;
 }
 
 class _LibraryBrowserLocalizationsDelegate
