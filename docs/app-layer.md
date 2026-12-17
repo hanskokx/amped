@@ -37,8 +37,8 @@ own test. A new feature adds a field.
 
 The app's `Localizations` roots — `main()`, the dialog windows and the mobile
 app — install only the shared catalog's delegates; each feature screen and
-flow brings its own delegate with `Localizations.override` (Strings in
-[features.md](features.md)).
+widget that shows its strings brings its own delegate with
+`Localizations.override` (Strings in [features.md](features.md)).
 
 Pieces of the desktop shell: windows (`WindowState`, `WindowGeometry`,
 `DockManager`, `WindowOpenness`, `WindowSync`, `SkinnedWindows`, `VideoWindow`),
@@ -75,10 +75,10 @@ A test fakes only the contract it runs against. No test fakes a whole shell.
 
 ## Navigation
 
-Inside a feature, the flow widget switches screens. Between flows, the app
-provides the `AppNavigator` (`amped_core`): `open`, `close` and `isOpen` for
-an `AppDestination`. The destinations are Preferences, About, Skins and Media
-Sources.
+Inside a feature, the flow widget owns the navigation between its screens.
+Between flows, the app provides the `AppNavigator` (`amped_core`): `open`,
+`close` and `isOpen` for an `AppDestination`. The destinations are
+Preferences, About, Skins and Media Sources.
 
 Each platform implements it once. `DesktopNavigator` opens a destination as a
 dialog window through `DialogManager`; Skins and Media Sources are pages of

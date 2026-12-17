@@ -28,10 +28,12 @@ The app itself in `lib/`: the shells, windows, dialogs, navigation and
 
 **Flow widget**:
 The way into a feature that opens as a window or dialog: a widget with no UI
-of its own that wires the feature together and owns the navigation between
-its screens. A feature's barrel exports its flow, the contracts the app
-implements, the APIs, blocs and services the shell constructs, and the
-settings spec factories; screens and widgets stay private to the package.
+of its own that stands between the host and the feature's screens. Some wire
+the feature together and own the navigation between its screens; some are
+thin, handing what the host gives them to a single screen. A feature's barrel
+exports its flow, the contracts the app implements, the APIs, blocs and
+services the shell constructs, and the settings spec factories; screens and
+widgets stay private to the package.
 
 ### Building blocks
 

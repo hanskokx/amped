@@ -41,12 +41,12 @@ exports. Strings the app or a core package shows too stay in `amped_l10n`'s
 language is an ARB per package — `amped_l10n`'s and every feature's — generated
 the same way in each. Widgets below the app root read a feature's strings with
 `<Name>Localizations.of(context)`; code without a context uses
-`lookup<Name>Localizations(locale)`. Each feature's public entry — its flow
-widget, its screens, and any widget the app mounts directly or opens above a
-screen, like a sheet or dialog — wraps its subtree with
-`Localizations.override` and the feature's own delegate, so its strings
-resolve wherever the feature is mounted; the app's `Localizations` roots
-install only `AppLocalizations.localizationsDelegates`.
+`lookup<Name>Localizations(locale)`. Each widget that shows a feature's
+strings wraps its subtree with `Localizations.override` and the feature's own
+delegate, so its strings resolve wherever the feature is mounted; a sheet or
+dialog brings its own override, because one does not reach into a route of
+its own. The app's `Localizations` roots install only
+`AppLocalizations.localizationsDelegates`.
 
 ## How a feature works
 
@@ -66,11 +66,14 @@ playback position, the spectrum) never goes through a Bloc; see Services in
 
 A feature that opens as a window or dialog has a flow widget
 (`<name>_flow.dart`): the way into the feature, with no UI of its own. It
-wires the feature together and owns the navigation between its screens; the
-host owns the Bloc and decides what closing the window means and how a web
-address in it opens. `UpdatesFlow` (the update dialog), `FileInfoFlow`,
-`VisFlow`, `StudioFlow` and `PlaylistSearchFlow` use one, the window and
-dialog ones registered in `lib/src/app/dialog_specs.dart`.
+stands between the host and the feature's screens; some wire the feature
+together and own the navigation between them, and some are thin, handing
+what the host gives them to a single screen. The host owns the Bloc and
+decides what closing the window means and how a web address in it opens.
+`UpdatesFlow` (the update dialog), `FileInfoFlow`, `VisFlow` and
+`StudioFlow` are mounted by the specs registered in
+`lib/src/app/dialog_specs.dart`; the search dialog's spec mounts
+`SearchPlaylistDialog`, which mounts `PlaylistSearchFlow`.
 
 A feature's barrel exports its flow, the contracts the app implements, the
 APIs, blocs and services the shell constructs, the domain types the app
