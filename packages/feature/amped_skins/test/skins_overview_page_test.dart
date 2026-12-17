@@ -4,6 +4,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/generated/skins_localizations.dart";
+import "package:amped_skins/src/screens/skins_pages.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -80,7 +82,7 @@ void main() {
     await pump(tester, const SkinInfo(name: "Base", builtIn: true));
 
     final registry = await tester.runAsync(() => SkinRegistry.load(temp));
-    final spec = SkinsOverviewPage.spec(
+    final spec = skinsOverviewPageSpec(
       host: _Host(
         _Skins(const SkinInfo(name: "Base")),
         SkinPreviewer(registry!, SkinManager.defaultFormats),

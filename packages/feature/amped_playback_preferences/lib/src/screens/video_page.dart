@@ -70,6 +70,15 @@ List<PreferenceGroup> videoPreferences({
   ];
 }
 
+/// The Video page as the Preferences dialog lists it.
+PreferencesPageSpec videoPageSpec({required VideoSettings settings}) =>
+    PreferencesPageSpec(
+      page: videoPage,
+      title: (localizations) => localizations.video,
+      icon: Icons.movie_outlined,
+      builder: (context, {required active}) => VideoPage(settings: settings),
+    );
+
 /// Preferences > Video (`options_video.cpp`): whether a video picks up where
 /// it was left off without asking, when the Video window opens and closes by
 /// itself, and whether closing it stops the video.
@@ -77,15 +86,6 @@ class VideoPage extends StatelessWidget {
   const VideoPage({required this.settings, super.key});
 
   final VideoSettings settings;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required VideoSettings settings}) =>
-      PreferencesPageSpec(
-        page: videoPage,
-        title: (localizations) => localizations.video,
-        icon: Icons.movie_outlined,
-        builder: (context, {required active}) => VideoPage(settings: settings),
-      );
 
   @override
   Widget build(BuildContext context) {

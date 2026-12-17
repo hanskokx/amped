@@ -4,6 +4,8 @@ import "dart:typed_data";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/generated/skins_localizations.dart";
+import "package:amped_skins/src/screens/skins_pages.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";

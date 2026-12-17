@@ -1,6 +1,7 @@
 import "dart:ffi" show Abi;
 
-import "package:amped_updates/amped_updates.dart";
+import "package:amped_updates/src/install_target.dart";
+import "package:amped_updates/src/update_info.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

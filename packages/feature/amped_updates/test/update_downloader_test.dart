@@ -1,7 +1,7 @@
 import "dart:convert";
 import "dart:io";
 
-import "package:amped_updates/amped_updates.dart";
+import "package:amped_updates/src/update_downloader.dart";
 import "package:crypto/crypto.dart";
 import "package:flutter_test/flutter_test.dart";
 

@@ -9,16 +9,9 @@ export "src/classes/library_view_settings.dart";
 export "src/generated/library_browser_localizations.dart";
 export "src/menus/library_menu.dart";
 export "src/screens/library_view.dart"
-    show
-        LibraryColumn,
-        LibraryView,
-        MusicLayout,
-        ScanningText,
-        VideoFilter,
-        VideoSort,
-        libraryColumnLabel;
-export "src/screens/media_library_page.dart";
-export "src/widgets/cover_grid.dart";
-export "src/widgets/description_text.dart";
-export "src/widgets/offline_badge.dart";
+    show LibraryColumn, LibraryView, MusicLayout;
+export "src/screens/media_library_page.dart"
+    show mediaLibraryPage, mediaLibraryPageSpec, mediaLibraryPreferences;
+export "src/widgets/cover_grid.dart" show CoverGrid;
+export "src/widgets/offline_badge.dart" show OfflineCopies, offlineStateOf;
 export "src/widgets/track_drag_out.dart";

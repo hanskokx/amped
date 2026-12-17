@@ -31,6 +31,16 @@ extension SkinFormatLabel on SkinFormat {
   };
 }
 
+/// The Skins page as the Preferences dialog lists it.
+PreferencesPageSpec skinsOverviewPageSpec({
+  required SkinsPreferencesHost host,
+}) => PreferencesPageSpec(
+  page: skinsPreferences,
+  title: (localizations) => localizations.skins,
+  icon: Icons.palette_outlined,
+  builder: (context, {required active}) => SkinsOverviewPage(host: host),
+);
+
 /// Preferences > Skins: the skin that is on, with a live preview of it, what
 /// its author says of it and, for a modern skin, its options and color
 /// themes. Picking another skin is the Installed page's work.
@@ -38,15 +48,6 @@ class SkinsOverviewPage extends StatefulWidget {
   const SkinsOverviewPage({required this.host, super.key});
 
   final SkinsPreferencesHost host;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required SkinsPreferencesHost host}) =>
-      PreferencesPageSpec(
-        page: skinsPreferences,
-        title: (localizations) => localizations.skins,
-        icon: Icons.palette_outlined,
-        builder: (context, {required active}) => SkinsOverviewPage(host: host),
-      );
 
   @override
   State<SkinsOverviewPage> createState() => _SkinsOverviewPageState();
@@ -333,6 +334,19 @@ Future<void> commitModernChanges(
 /// its options and color themes, which can be set before the skin is on:
 /// the color theme is kept when the skin is applied, and options are kept
 /// as they are changed.
+/// The Installed page as the Preferences dialog lists it.
+PreferencesPageSpec skinsBrowserPageSpec({
+  required SkinsPreferencesHost host,
+  required Future<void> Function() onAddSkin,
+}) => PreferencesPageSpec(
+  page: skinsInstalledPreferences,
+  title: (localizations) => localizations.skinsInstalled,
+  icon: Icons.inventory_2_outlined,
+  builder: (context, {required active}) => PreferencesColumn(
+    child: SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
+  ),
+);
+
 class SkinsBrowserPage extends StatefulWidget {
   const SkinsBrowserPage({
     required this.host,
@@ -346,19 +360,6 @@ class SkinsBrowserPage extends StatefulWidget {
   /// add. The place for another source of skins, such as an online skin
   /// browser.
   final Future<void> Function() onAddSkin;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({
-    required SkinsPreferencesHost host,
-    required Future<void> Function() onAddSkin,
-  }) => PreferencesPageSpec(
-    page: skinsInstalledPreferences,
-    title: (localizations) => localizations.skinsInstalled,
-    icon: Icons.inventory_2_outlined,
-    builder: (context, {required active}) => PreferencesColumn(
-      child: SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
-    ),
-  );
 
   @override
   State<SkinsBrowserPage> createState() => _SkinsBrowserPageState();

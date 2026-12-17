@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_playlist/src/bloc/playlist_search_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {

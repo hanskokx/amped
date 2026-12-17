@@ -1,7 +1,7 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/preview/skin_preview_renderer.dart";
 import "package:archive/archive.dart";
 import "package:flutter_test/flutter_test.dart";
 

@@ -1,7 +1,7 @@
 import "dart:io";
 import "dart:typed_data";
 
-import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_video_cast/src/services/video_cast.dart";
 import "package:flutter_test/flutter_test.dart";
 
 Future<(int, List<int>, String?)> _get(

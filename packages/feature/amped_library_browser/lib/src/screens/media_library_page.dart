@@ -274,6 +274,27 @@ List<PreferenceGroup> mediaLibraryPreferences({
   ];
 }
 
+/// The Media Library page as the Preferences dialog lists it.
+PreferencesPageSpec mediaLibraryPageSpec({
+  required ValueListenable<int> changes,
+  required LibraryViewSettings Function() settings,
+  required void Function(
+    LibraryViewSettings Function(LibraryViewSettings current) change,
+  )
+  onChange,
+  PreferencePlatform platform = PreferencePlatform.desktop,
+}) => PreferencesPageSpec(
+  page: mediaLibraryPage,
+  title: (localizations) => localizations.mediaLibraryPreferences,
+  icon: Icons.library_music_outlined,
+  builder: (context, {required active}) => MediaLibraryPage(
+    changes: changes,
+    settings: settings,
+    onChange: onChange,
+    platform: platform,
+  ),
+);
+
 /// Preferences > Media Library: how the library sorts and filters what it
 /// lists. The library remembers what is picked in it, and what is picked here
 /// changes that, the library taking it up at once.
@@ -301,27 +322,6 @@ class MediaLibraryPage extends StatelessWidget {
 
   /// Which platform's groups the page shows; the videos group is desktop's.
   final PreferencePlatform platform;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({
-    required ValueListenable<int> changes,
-    required LibraryViewSettings Function() settings,
-    required void Function(
-      LibraryViewSettings Function(LibraryViewSettings current) change,
-    )
-    onChange,
-    PreferencePlatform platform = PreferencePlatform.desktop,
-  }) => PreferencesPageSpec(
-    page: mediaLibraryPage,
-    title: (localizations) => localizations.mediaLibraryPreferences,
-    icon: Icons.library_music_outlined,
-    builder: (context, {required active}) => MediaLibraryPage(
-      changes: changes,
-      settings: settings,
-      onChange: onChange,
-      platform: platform,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(

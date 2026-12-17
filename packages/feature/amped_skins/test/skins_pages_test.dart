@@ -3,7 +3,8 @@ import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
-import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/generated/skins_localizations.dart";
+import "package:amped_skins/src/screens/skins_pages.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";
 import "package:flutter/gestures.dart";
@@ -129,10 +130,10 @@ void main() {
 
   testWidgets("the specs list the pages under Skins", (tester) async {
     await tester.runAsync(() async => host = await TestSkinsHost.create(temp));
-    final spec = SkinsBrowserPage.spec(host: host, onAddSkin: () async {});
+    final spec = skinsBrowserPageSpec(host: host, onAddSkin: () async {});
     expect(spec.page, skinsInstalledPreferences);
     expect(spec.title(l), l.skinsInstalled);
-    expect(SkinsOverviewPage.spec(host: host).page, skinsPreferences);
+    expect(skinsOverviewPageSpec(host: host).page, skinsPreferences);
   });
 
   testWidgets("every skin family has a name", (tester) async {

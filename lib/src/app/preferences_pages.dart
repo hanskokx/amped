@@ -17,17 +17,17 @@ import "amped_shell.dart";
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
   return PreferencesRegistry()
-    ..add(AudioPage.spec(settings: shell.player))
-    ..add(VideoPage.spec(settings: shell.player))
+    ..add(audioPageSpec(settings: shell.player))
+    ..add(videoPageSpec(settings: shell.player))
     ..add(
-      MediaLibraryPage.spec(
+      mediaLibraryPageSpec(
         changes: shell.libraryPreferencesChanged,
         settings: () => shell.libraryViewSettings,
         onChange: shell.changeLibraryViewSettings,
       ),
     )
     ..add(
-      LibraryPreferencesPage.spec(
+      libraryPreferencesPageSpec(
         sources: shell.sources,
         watchFolders: shell.watchFolders,
         onAddFolder: shell.libraryActions.addWatchFolder,
@@ -45,21 +45,21 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       under: mediaLibraryPage,
     )
     ..add(
-      NotificationPreferencesPage.spec(
+      notificationPreferencesPageSpec(
         notifications: shell.notifications,
         sources: shell.sources,
       ),
     )
     ..add(
-      SystemTrayPage.spec(
+      systemTrayPageSpec(
         tray: shell.systemTray,
         onModeChanged: shell.setTrayMode,
         onMiniPlayerChanged: shell.setTrayMiniPlayer,
       ),
     )
-    ..add(SkinsOverviewPage.spec(host: shell.skinsHost))
+    ..add(skinsOverviewPageSpec(host: shell.skinsHost))
     ..add(
-      SkinsBrowserPage.spec(
+      skinsBrowserPageSpec(
         host: shell.skinsHost,
         onAddSkin: shell.skinInstaller.addSkins,
       ),
@@ -73,7 +73,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       under: skinsPreferences,
     )
     ..add(
-      VisPage.spec(
+      visPageSpec(
         vis: shell.vis,
         source: PlayerVisSource(shell.player),
         onOpenStudio: shell.openVisStudio,
@@ -82,5 +82,5 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onRemove: shell.removeVisPreset,
       ),
     )
-    ..add(UpdatePreferencesPage.spec(updates: shell.updates));
+    ..add(updatePreferencesPageSpec(updates: shell.updates));
 }

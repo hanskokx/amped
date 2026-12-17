@@ -2,6 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_system_tray/src/generated/system_tray_localizations.dart";
+import "package:amped_system_tray/src/screens/system_tray_page.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -104,7 +106,7 @@ void main() {
   ) async {
     final bloc = SystemTrayBloc(SystemTrayApi(MemoryKeyValueStore()));
     addTearDown(bloc.close);
-    final spec = SystemTrayPage.spec(
+    final spec = systemTrayPageSpec(
       tray: bloc,
       onModeChanged: (_) {},
       onMiniPlayerChanged: (_) {},

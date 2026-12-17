@@ -4,6 +4,9 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
+import "package:amped_visualization/src/generated/visualization_localizations.dart";
+import "package:amped_visualization/src/screens/vis_page.dart";
+import "package:amped_visualization/src/widgets/vis_preview.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -218,7 +221,7 @@ void main() {
   });
 
   testWidgets("the spec describes the page and builds it", (tester) async {
-    final spec = VisPage.spec(
+    final spec = visPageSpec(
       vis: vis,
       source: source,
       onOpenStudio: ([preset]) {},

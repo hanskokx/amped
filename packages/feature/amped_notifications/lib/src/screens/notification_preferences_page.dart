@@ -15,6 +15,20 @@ const PreferencesPage notificationsPreferences = PreferencesPage(
   "notifications",
 );
 
+/// The Notifications page as the Preferences dialog lists it.
+PreferencesPageSpec notificationPreferencesPageSpec({
+  required NotificationsBloc notifications,
+  required LibrarySourceManager sources,
+}) => PreferencesPageSpec(
+  page: notificationsPreferences,
+  title: (localizations) => localizations.notifications,
+  icon: Icons.notifications_outlined,
+  builder: (context, {required active}) => NotificationPreferencesPage(
+    notifications: notifications,
+    sources: sources,
+  ),
+);
+
 /// Preferences > General Preferences > Notifications: where Amped's own
 /// notification appears.
 class NotificationPreferencesPage extends StatelessWidget {
@@ -28,20 +42,6 @@ class NotificationPreferencesPage extends StatelessWidget {
 
   /// The sources, for whether a podcast could bring new episodes.
   final LibrarySourceManager sources;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({
-    required NotificationsBloc notifications,
-    required LibrarySourceManager sources,
-  }) => PreferencesPageSpec(
-    page: notificationsPreferences,
-    title: (localizations) => localizations.notifications,
-    icon: Icons.notifications_outlined,
-    builder: (context, {required active}) => NotificationPreferencesPage(
-      notifications: notifications,
-      sources: sources,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {

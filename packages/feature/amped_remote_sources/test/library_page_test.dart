@@ -2,6 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_remote_sources/src/screens/library_preferences_page.dart";
+import "package:amped_remote_sources/src/widgets/remote_source_card.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -263,7 +265,7 @@ void main() {
       ),
     );
     expect(find.text(l.libraryMediaSources), findsWidgets);
-    final spec = LibraryPreferencesPage.spec(
+    final spec = libraryPreferencesPageSpec(
       sources: manager,
       watchFolders: folders,
       onAddFolder: () {},

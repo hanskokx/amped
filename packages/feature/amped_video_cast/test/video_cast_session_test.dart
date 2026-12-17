@@ -1,6 +1,9 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_video_cast/src/generated/video_cast_localizations.dart";
+import "package:amped_video_cast/src/services/video_cast.dart";
+import "package:amped_video_cast/src/widgets/cast_button.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

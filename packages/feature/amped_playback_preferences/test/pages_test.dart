@@ -1,5 +1,8 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
+import "package:amped_playback_preferences/src/generated/playback_preferences_localizations.dart";
+import "package:amped_playback_preferences/src/screens/audio_page.dart";
+import "package:amped_playback_preferences/src/screens/video_page.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -146,8 +149,8 @@ void main() {
   test("each page is a spec under its own key", () {
     final settings = _Settings();
 
-    expect(AudioPage.spec(settings: settings).page, audioPage);
-    expect(VideoPage.spec(settings: settings).page, videoPage);
+    expect(audioPageSpec(settings: settings).page, audioPage);
+    expect(videoPageSpec(settings: settings).page, videoPage);
     expect(audioPage.name, "audio");
     expect(videoPage.name, "video");
   });
@@ -155,8 +158,8 @@ void main() {
   test("each page's spec shows the icon its header shows", () {
     final settings = _Settings();
 
-    expect(AudioPage.spec(settings: settings).icon, Icons.volume_up_outlined);
-    expect(VideoPage.spec(settings: settings).icon, Icons.movie_outlined);
+    expect(audioPageSpec(settings: settings).icon, Icons.volume_up_outlined);
+    expect(videoPageSpec(settings: settings).icon, Icons.movie_outlined);
   });
 
   test("the Audio page's groups are the ones the app composes", () {
@@ -190,12 +193,12 @@ void main() {
   for (final (name, spec, page) in [
     (
       "Audio",
-      AudioPage.spec(settings: _Settings()),
+      audioPageSpec(settings: _Settings()),
       AudioPage(settings: _Settings()),
     ),
     (
       "Video",
-      VideoPage.spec(settings: _Settings()),
+      videoPageSpec(settings: _Settings()),
       VideoPage(settings: _Settings()),
     ),
   ]) {
@@ -220,8 +223,8 @@ void main() {
     tester,
   ) async {
     final settings = _Settings();
-    final audio = AudioPage.spec(settings: settings);
-    final video = VideoPage.spec(settings: settings);
+    final audio = audioPageSpec(settings: settings);
+    final video = videoPageSpec(settings: settings);
     expect(audio.page, audioPage);
     expect(video.page, videoPage);
     expect(audio.title(l), l.audio);

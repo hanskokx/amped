@@ -8,23 +8,24 @@ import "../generated/updates_localizations.dart";
 /// The Updates page of the Preferences dialog.
 const PreferencesPage updatesPreferences = PreferencesPage("updates");
 
+/// The Updates page as the Preferences dialog lists it.
+PreferencesPageSpec updatePreferencesPageSpec({
+  required UpdatesBloc updates,
+}) => PreferencesPageSpec(
+  page: updatesPreferences,
+  title: (localizations) => lookupUpdatesLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).updatePreferences,
+  icon: Icons.system_update_alt,
+  builder: (context, {required active}) =>
+      UpdatePreferencesPage(updates: updates),
+);
+
 /// Preferences > Updates: what Amped does about new releases.
 class UpdatePreferencesPage extends StatelessWidget {
   const UpdatePreferencesPage({required this.updates, super.key});
 
   final UpdatesBloc updates;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required UpdatesBloc updates}) =>
-      PreferencesPageSpec(
-        page: updatesPreferences,
-        title: (localizations) => lookupUpdatesLocalizations(
-          Locale(localizations.localeName.split("_").first),
-        ).updatePreferences,
-        icon: Icons.system_update_alt,
-        builder: (context, {required active}) =>
-            UpdatePreferencesPage(updates: updates),
-      );
 
   @override
   Widget build(BuildContext context) {

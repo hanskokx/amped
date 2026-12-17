@@ -10,6 +10,7 @@ import "package:amped_library_browser/src/screens/library_view_layouts.dart";
 import "package:amped_library_browser/src/screens/library_view_panels.dart";
 import "package:amped_library_browser/src/screens/library_view_picks.dart";
 import "package:amped_library_browser/src/screens/library_view_view_settings.dart";
+import "package:amped_library_browser/src/widgets/cover_grid.dart";
 import "package:flutter/widgets.dart";
 
 /// A skin with only the playlist editor's picture, which is all the library's

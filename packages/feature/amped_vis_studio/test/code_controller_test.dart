@@ -1,4 +1,4 @@
-import "package:amped_vis_studio/amped_vis_studio.dart";
+import "package:amped_vis_studio/src/editor/code_controller.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 

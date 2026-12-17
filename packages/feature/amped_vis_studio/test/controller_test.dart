@@ -1,4 +1,6 @@
 import "package:amped_vis_studio/amped_vis_studio.dart";
+import "package:amped_vis_studio/src/model/session.dart";
+import "package:amped_vis_studio/src/model/toast.dart";
 import "package:flutter_test/flutter_test.dart";
 
 import "support.dart";

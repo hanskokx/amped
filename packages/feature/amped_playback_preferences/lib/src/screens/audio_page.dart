@@ -63,6 +63,15 @@ List<PreferenceGroup> audioPreferences({
   ];
 }
 
+/// The Audio page as the Preferences dialog lists it.
+PreferencesPageSpec audioPageSpec({required PlaybackSettings settings}) =>
+    PreferencesPageSpec(
+      page: audioPage,
+      title: (localizations) => localizations.audio,
+      icon: Icons.volume_up_outlined,
+      builder: (context, {required active}) => AudioPage(settings: settings),
+    );
+
 /// Preferences > Audio: whether podcasts and audiobooks pick up where they
 /// were left off without asking, whether tracks crossfade into each other,
 /// and whether the time display counts down.
@@ -70,15 +79,6 @@ class AudioPage extends StatelessWidget {
   const AudioPage({required this.settings, super.key});
 
   final PlaybackSettings settings;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({required PlaybackSettings settings}) =>
-      PreferencesPageSpec(
-        page: audioPage,
-        title: (localizations) => localizations.audio,
-        icon: Icons.volume_up_outlined,
-        builder: (context, {required active}) => AudioPage(settings: settings),
-      );
 
   @override
   Widget build(BuildContext context) {

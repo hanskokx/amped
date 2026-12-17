@@ -26,6 +26,31 @@ const PreferencesPage visualizationPreferences = PreferencesPage(
 /// visualization shows, and beside them the selected one running, what it
 /// says about itself and its settings. Selecting a preset and changing its
 /// settings only previews them, until Apply.
+/// The Visualizers page as the Preferences dialog lists it.
+PreferencesPageSpec visPageSpec({
+  required VisHost vis,
+  required VisSource source,
+  required void Function([PresetVisPlugin? preset]) onOpenStudio,
+  required Future<void> Function() onImport,
+  required Future<void> Function(PresetVisPlugin plugin) onExport,
+  required Future<void> Function(PresetVisPlugin preset) onRemove,
+}) => PreferencesPageSpec(
+  page: visualizationPreferences,
+  title: (localizations) => localizations.visualizers,
+  icon: Icons.graphic_eq,
+  builder: (context, {required active}) => PreferencesColumn(
+    child: VisPage(
+      vis: vis,
+      source: source,
+      onOpenStudio: onOpenStudio,
+      onImport: onImport,
+      onExport: onExport,
+      onRemove: onRemove,
+      active: active,
+    ),
+  ),
+);
+
 class VisPage extends StatefulWidget {
   const VisPage({
     required this.vis,
@@ -51,31 +76,6 @@ class VisPage extends StatefulWidget {
 
   /// Whether the page is the one showing: its preview rests while it isn't.
   final bool active;
-
-  /// The page as the Preferences dialog lists it.
-  static PreferencesPageSpec spec({
-    required VisHost vis,
-    required VisSource source,
-    required void Function([PresetVisPlugin? preset]) onOpenStudio,
-    required Future<void> Function() onImport,
-    required Future<void> Function(PresetVisPlugin plugin) onExport,
-    required Future<void> Function(PresetVisPlugin preset) onRemove,
-  }) => PreferencesPageSpec(
-    page: visualizationPreferences,
-    title: (localizations) => localizations.visualizers,
-    icon: Icons.graphic_eq,
-    builder: (context, {required active}) => PreferencesColumn(
-      child: VisPage(
-        vis: vis,
-        source: source,
-        onOpenStudio: onOpenStudio,
-        onImport: onImport,
-        onExport: onExport,
-        onRemove: onRemove,
-        active: active,
-      ),
-    ),
-  );
 
   @override
   State<VisPage> createState() => _VisPageState();

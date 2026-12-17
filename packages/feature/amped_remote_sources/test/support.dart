@@ -4,6 +4,8 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_remote_sources/src/api/remote_sources_api.dart";
+import "package:amped_remote_sources/src/screens/source_form.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

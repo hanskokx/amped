@@ -2,6 +2,8 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
+import "package:amped_updates/src/generated/updates_localizations.dart";
+import "package:amped_updates/src/update_downloader.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -30,7 +32,7 @@ void main() {
       announce: (_) {},
     );
     addTearDown(updates.close);
-    final spec = UpdatePreferencesPage.spec(updates: updates);
+    final spec = updatePreferencesPageSpec(updates: updates);
 
     await tester.pumpWidget(
       MaterialApp(

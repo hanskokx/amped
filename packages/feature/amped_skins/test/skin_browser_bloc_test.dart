@@ -1,7 +1,9 @@
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
-import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/api/archive_skin_library.dart";
+import "package:amped_skins/src/api/skin_archive_api.dart";
+import "package:amped_skins/src/bloc/skin_browser_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 
 class _Library extends ArchiveSkinLibrary {

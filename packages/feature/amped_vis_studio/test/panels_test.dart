@@ -4,6 +4,7 @@ import "package:amped_preset/amped_preset.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart";
 import "package:amped_vis_studio/src/model/session.dart";
 import "package:amped_vis_studio/src/panels/color_picker.dart";
+import "package:amped_vis_studio/src/preview/title_painter.dart";
 import "package:amped_vis_studio/src/ui/fields.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";

@@ -61,14 +61,15 @@ Future<VisHost> showPage(WidgetTester tester) async {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: VisPage(
-          vis: vis,
-          source: PlayerVisSource(vis.player),
-          onOpenStudio: ([preset]) {},
-          onImport: () async {},
-          onExport: (_) async {},
-          onRemove: (_) async {},
-          active: false,
+        body: Builder(
+          builder: (context) => visPageSpec(
+            vis: vis,
+            source: PlayerVisSource(vis.player),
+            onOpenStudio: ([preset]) {},
+            onImport: () async {},
+            onExport: (_) async {},
+            onRemove: (_) async {},
+          ).builder(context, active: false),
         ),
       ),
     ),

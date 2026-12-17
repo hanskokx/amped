@@ -1,4 +1,4 @@
-import "package:amped_updates/amped_updates.dart";
+import "package:amped_updates/src/update_info.dart";
 import "package:amped_updates/src/widgets/release_notes_view.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";

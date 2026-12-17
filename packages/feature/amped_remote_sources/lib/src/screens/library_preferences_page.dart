@@ -18,6 +18,28 @@ import "source_form.dart";
 /// The Media Sources page of the Preferences dialog.
 const PreferencesPage mediaSourcesPreferences = PreferencesPage("mediaSources");
 
+/// The Media Sources page as the Preferences dialog lists it.
+/// [startEditing] is the source to open on the form of, and [edits] counts
+/// the requests for one: each starts the page over.
+PreferencesPageSpec libraryPreferencesPageSpec({
+  required LibrarySourceManager sources,
+  required WatchFolders watchFolders,
+  required VoidCallback onAddFolder,
+  required RemoteSourceConfig? Function() startEditing,
+  required int Function() edits,
+}) => PreferencesPageSpec(
+  page: mediaSourcesPreferences,
+  title: (localizations) => localizations.libraryMediaSources,
+  icon: Icons.dns_outlined,
+  builder: (context, {required active}) => LibraryPreferencesPage(
+    key: ValueKey(edits()),
+    startEditing: startEditing(),
+    sources: sources,
+    watchFolders: watchFolders,
+    onAddFolder: onAddFolder,
+  ),
+);
+
 /// Preferences > Media Library > Media Sources: the folders, servers and
 /// online accounts in the Media Library's tree.
 class LibraryPreferencesPage extends StatelessWidget {
@@ -37,28 +59,6 @@ class LibraryPreferencesPage extends StatelessWidget {
 
   /// Asks for a folder to add.
   final VoidCallback onAddFolder;
-
-  /// The page as the Preferences dialog lists it. [startEditing] is the
-  /// source to open on the form of, and [edits] counts the requests for one:
-  /// each starts the page over.
-  static PreferencesPageSpec spec({
-    required LibrarySourceManager sources,
-    required WatchFolders watchFolders,
-    required VoidCallback onAddFolder,
-    required RemoteSourceConfig? Function() startEditing,
-    required int Function() edits,
-  }) => PreferencesPageSpec(
-    page: mediaSourcesPreferences,
-    title: (localizations) => localizations.libraryMediaSources,
-    icon: Icons.dns_outlined,
-    builder: (context, {required active}) => LibraryPreferencesPage(
-      key: ValueKey(edits()),
-      startEditing: startEditing(),
-      sources: sources,
-      watchFolders: watchFolders,
-      onAddFolder: onAddFolder,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

@@ -2,6 +2,7 @@ import "dart:ui";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:amped_video_cast/src/generated/video_cast_localizations.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:fake_async/fake_async.dart";
 import "package:flutter_test/flutter_test.dart";

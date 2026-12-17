@@ -3,7 +3,8 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
-import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_remote_sources/src/api/remote_sources_api.dart";
+import "package:amped_remote_sources/src/bloc/remote_source_form_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 
 class _Api implements RemoteSourcesApi {

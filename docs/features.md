@@ -66,12 +66,17 @@ playback position, the spectrum) never goes through a Bloc; see Services in
 
 A feature that opens as a window or dialog has a flow widget
 (`<name>_flow.dart`): the way into the feature, with no UI of its own. It
-switches between the feature's screens; the host owns the Bloc and decides
-what closing the window means and how a web address in it opens. Only the
-update dialog (`UpdatesFlow`) and file info (`FileInfoFlow`) use one today,
-registered in `lib/src/app/dialog_specs.dart`. The other features expose their
-screens, blocs and services through the barrel, and the shells build them with
-explicit dependencies.
+wires the feature together and owns the navigation between its screens; the
+host owns the Bloc and decides what closing the window means and how a web
+address in it opens. `UpdatesFlow` (the update dialog), `FileInfoFlow`,
+`VisFlow`, `StudioFlow` and `PlaylistSearchFlow` use one, the window and
+dialog ones registered in `lib/src/app/dialog_specs.dart`.
+
+A feature's barrel exports its flow, the contracts the app implements, the
+APIs, blocs and services the shell constructs, the domain types the app
+names, its menu builders and its settings spec factories. Screens and
+widgets stay private to the package; the shells reach them only through the
+barrel's wiring surface.
 
 ## Contracts
 
@@ -125,9 +130,13 @@ the groups: `audioPreferences` and `videoPreferences`
 (`amped_playback_preferences`, reading the narrow `PlaybackSettings` and
 `VideoSettings` that `PlayerState` implements), `mediaLibraryPreferences`
 (`amped_library_browser`, reading `LibraryViewSettings`) and
-`trayPreferences` (`amped_system_tray`). It also keeps a page widget with a
-static `spec(...)` that renders those groups through `PreferencesGroupsPage`,
-so the desktop dialog can register it. Pages with their own content (Skins and
+`trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
+factory — `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
+`notificationPreferencesPageSpec`, `systemTrayPageSpec`,
+`updatePreferencesPageSpec`, `libraryPreferencesPageSpec`,
+`skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
+renders the page through `PreferencesGroupsPage` or its own content, so the
+dialogs can register it. Pages with their own content (Skins and
 its two children, Visualizers, Updates, Media Sources) keep a bespoke builder
 but take the same header and styling. The Skins page shows the skin that is
 on, not a list: a live preview with its author, version and comments, and for
@@ -138,8 +147,8 @@ another skin stays on Installed.
 **How the app composes it.**
 
 - **Desktop.** `registerPreferencePages`
-  (`lib/src/app/preferences_pages.dart`) registers each page's `spec` in the
-  order of the tree and says which pages sit under which: Audio, Video, Media
+  (`lib/src/app/preferences_pages.dart`) registers each page's spec factory in
+  the order of the tree and says which pages sit under which: Audio, Video, Media
   Library with Media Sources under it, Notifications, System Tray, Skins with
   Installed and Browser under it, Visualizers, Updates. `PreferencesRegistry`
   holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts

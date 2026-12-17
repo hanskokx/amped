@@ -1,4 +1,4 @@
-import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/widgets/description_text.dart";
 import "package:flutter_test/flutter_test.dart";
 
 List<String> links(String text) => [
