@@ -14,7 +14,7 @@ that was never uploaded to Google Play is not left out of the notes of the next.
 The track is read with the service account key in PLAY_SERVICE_ACCOUNT_JSON.
 Without --track, only the version's own section is used.
 
-    tool/play_notes.py <version> <output folder> [--track <track> --package <id>]
+    tool/release/play_notes.py <version> <output folder> [--track <track> --package <id>]
 """
 import argparse
 import base64
@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 LIMIT = 500
 MORE = "• And more."
 # The platform tags an entry starts with, as CHANGELOG.md describes them.

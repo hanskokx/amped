@@ -4,7 +4,7 @@
 # there is none yet. "releases" has the notes of every published release, so
 # the app can show all those a user has missed. Needs gh (GH_TOKEN) and jq.
 #
-#   tool/release_json.sh owner/repo out-file
+#   tool/release/release_json.sh owner/repo out-file
 set -eu
 repo=$1
 out=$2

@@ -47,8 +47,8 @@ from the repository root; CI runs the same.
 ```shell
 flutter pub get
 dart run build_runner build --workspace  # the generated code; see below
-dart run tool/check_dependencies.dart  # the layer rules
-dart tool/check_widget_methods.dart  # no method returns a widget; under a second
+dart run tool/ci/check_dependencies.dart  # the layer rules
+dart tool/ci/check_widget_methods.dart  # no method returns a widget; under a second
 dart format lib test tool && dart fix --apply  # before every commit
 flutter analyze  # clean before every commit
 flutter test
@@ -64,6 +64,12 @@ commit that does not analyze clean. Run the checks yourself before committing
 anyway; the hook is a backstop.
 The `commit-msg` and `pre-push` hooks there hand over to the ones in your global
 hooks directory, when you have any, so turning this on doesn't switch those off.
+
+`tool/` is sorted by who runs it: `ci/` on every pull request, `release/` from
+the release and website workflows, and `dev/` by hand — `android_icons.py`
+(the Android icons, from the macOS artwork), `test_cursor_preview.sh` (the
+cursor previewer's parser tests) and `update_emoji_font.dart` (the emoji font
+pin, monthly too).
 
 Each package has its own analysis and tests too:
 
@@ -81,7 +87,7 @@ done
   not committed. Run `dart run build_runner build --workspace` after a checkout and after
   changing an event, a state or another `@MappableClass`. The same step fetches the
   fallback fonts (about 5 MB, once) that `packages/core/amped_fallback_fonts/lib/fonts.json`
-  pins, so it needs a connection the first time. `dart run tool/update_emoji_font.dart`
+  pins, so it needs a connection the first time. `dart run tool/dev/update_emoji_font.dart`
   moves the emoji pin to the latest upstream; a monthly workflow does that too.
 - The native sources Amped has not changed are fetched the same way and not
   committed: the build hooks pull miniaudio.h (`packages/core/pcm_decoder`) and
@@ -109,7 +115,7 @@ Two things depend on the tags:
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
   unknown or repeated tag, and on tags that a single one could replace. It
   can't tell whether a tag is the right one.
-- [tool/play_notes.py](tool/play_notes.py) writes Google Play's release notes
+- [tool/release/play_notes.py](tool/release/play_notes.py) writes Google Play's release notes
   from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
   tags. The first sentence of each should make sense on its own to an Android
   user. A version with no such entry needs notes written by hand in
@@ -124,7 +130,7 @@ affects Android, `play_notes.py` together.
 ## Test coverage
 
 Pull requests must keep total test coverage at or above the floor in
-`tool/coverage_threshold.txt`; CI runs `dart run tool/coverage.dart --check`.
-Run `dart run tool/coverage.dart --report 30` to see the files with the most
+`tool/ci/coverage_threshold.txt`; CI runs `dart run tool/ci/coverage.dart --check`.
+Run `dart run tool/ci/coverage.dart --report 30` to see the files with the most
 uncovered lines. When you add tests that raise coverage, raise the floor to
 match. The goal is 90%.

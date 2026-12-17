@@ -1,4 +1,4 @@
-// Run with tool/test_cursor_preview.sh.
+// Run with tool/dev/test_cursor_preview.sh.
 #import <Foundation/Foundation.h>
 
 #import "AmpedCursorImage.h"

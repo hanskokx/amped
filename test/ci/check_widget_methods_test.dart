@@ -1,6 +1,6 @@
 import "package:flutter_test/flutter_test.dart";
 
-import "../../tool/check_widget_methods.dart";
+import "../../tool/ci/check_widget_methods.dart";
 
 List<String> found(String source) {
   final widgets = widgetClasses([

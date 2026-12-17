@@ -13,6 +13,6 @@ if [ -n "$staged" ]; then
   printf '%s\n' "$staged" | xargs git add --
   dart fix --apply || exit 1
   printf '%s\n' "$staged" | xargs git add --
-  dart tool/check_widget_methods.dart || exit 1
+  dart tool/ci/check_widget_methods.dart || exit 1
   dart analyze || exit 1
 fi

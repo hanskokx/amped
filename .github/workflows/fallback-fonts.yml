@@ -23,7 +23,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Update the pin
-        run: dart run tool/update_emoji_font.dart
+        run: dart run tool/dev/update_emoji_font.dart
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Open a pull request

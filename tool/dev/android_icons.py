@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 RES = ROOT / "android/app/src/main/res"
 ASSETS = ROOT / "macos/AppIcon.icon/Assets"
 HAND = ASSETS / "amped-10x.png"

@@ -1,9 +1,9 @@
 // Brings the pinned fallback fonts (packages/core/amped_fallback_fonts/lib/fonts.json)
 // up to date, and fetches them. Run from the repository root:
 //
-//     dart run tool/update_emoji_font.dart          # Noto Emoji, to the latest
-//     dart run tool/update_emoji_font.dart --all    # and every Noto Sans script
-//     dart run tool/update_emoji_font.dart --check  # only say whether it is stale
+//     dart run tool/dev/update_emoji_font.dart          # Noto Emoji, to the latest
+//     dart run tool/dev/update_emoji_font.dart --all    # and every Noto Sans script
+//     dart run tool/dev/update_emoji_font.dart --check  # only say whether it is stale
 //
 // Noto Emoji (the black and white one) comes from the Google Fonts repository,
 // the Noto Sans scripts from the Noto project's. Each is pinned to the commit

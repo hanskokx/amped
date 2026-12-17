@@ -2,7 +2,7 @@
 //
 // Run from the repository root:
 //
-//     dart tool/check_widget_methods.dart
+//     dart tool/ci/check_widget_methods.dart
 //
 // It imports only `dart:io`, so it runs as a plain script, without resolving
 // the workspace first (`dart run` would): well under a second, which is what

@@ -64,7 +64,7 @@ class _FallbackFonts implements Builder {
       throw StateError(
         "${file.file} from ${file.url} is not the pinned file "
         "(expected ${file.sha256}, got $actual). If upstream moved it on "
-        "purpose, run `dart run tool/update_emoji_font.dart --all`.",
+        "purpose, run `dart run tool/dev/update_emoji_font.dart --all`.",
       );
     }
     _cache.createSync(recursive: true);

@@ -1,17 +1,17 @@
 // Measures test coverage across the app and every package, and enforces a floor.
 //
-//   dart run tool/coverage.dart                 run all tests, print the total
-//   dart run tool/coverage.dart --check         ...and fail below the floor
-//   dart run tool/coverage.dart --no-test --report 30
+//   dart run tool/ci/coverage.dart                 run all tests, print the total
+//   dart run tool/ci/coverage.dart --check         ...and fail below the floor
+//   dart run tool/ci/coverage.dart --no-test --report 30
 //                                               reuse lcov files, list the 30
 //                                               files with the most uncovered lines
 //
-// The floor lives in tool/coverage_threshold.txt (a percentage). CI runs
+// The floor lives in tool/ci/coverage_threshold.txt (a percentage). CI runs
 // `--check`, so a pull request that drops coverage below it fails.
 //
 // Each package is measured from its own tests, then the results are merged:
 // a line counts as covered if any run hit it. Generated code and files listed
-// in tool/coverage_ignore.txt (one path prefix or `*suffix` per line) are left
+// in tool/ci/coverage_ignore.txt (one path prefix or `*suffix` per line) are left
 // out.
 import "dart:io";
 
@@ -109,7 +109,7 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  final ignore = _readList("tool/coverage_ignore.txt");
+  final ignore = _readList("tool/ci/coverage_ignore.txt");
   bool ignored(String path) {
     if (path.endsWith(".g.dart") ||
         path.endsWith(".mapper.dart") ||
@@ -157,7 +157,7 @@ Future<void> main(List<String> args) async {
 
   if (check) {
     final floor = double.parse(
-      File("tool/coverage_threshold.txt").readAsStringSync().trim(),
+      File("tool/ci/coverage_threshold.txt").readAsStringSync().trim(),
     );
     if (percent + 1e-9 < floor) {
       stderr.writeln(

@@ -18,7 +18,7 @@
       // Moves the pinned emoji font to the latest upstream, then fetches it.
       "label": "Update emoji font",
       "type": "shell",
-      "command": "dart run tool/update_emoji_font.dart && dart run build_runner build --workspace",
+      "command": "dart run tool/dev/update_emoji_font.dart && dart run build_runner build --workspace",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "shared", "clear": true }
     },

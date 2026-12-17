@@ -3,12 +3,12 @@
 # (the Flatpak is built from that too). libmpv, which the player loads at run
 # time, is bundled with what it needs.
 #
-#   tool/package_appimage.sh 0.1.0 build/linux/x64/release/bundle out-dir
+#   tool/release/package_appimage.sh 0.1.0 build/linux/x64/release/bundle out-dir
 set -eu
 version=$1
 bundle=$2
 out=$3
-here=$(cd "$(dirname "$0")/.." && pwd)
+here=$(cd "$(dirname "$0")/../.." && pwd)
 tools=$(mktemp -d)
 trap 'rm -rf "$tools"' EXIT
 

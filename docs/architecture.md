@@ -35,7 +35,7 @@ not yet follow the rules.
    cycles.
 3. Inside the application, the folders of `lib/src` import each other in one
    direction only, and the checker fails on a circle.
-4. `dart run tool/check_dependencies.dart` enforces this from the package
+4. `dart run tool/ci/check_dependencies.dart` enforces this from the package
    pubspecs and the imports. Every new package is given a layer in that file.
    A dependency that breaks a rule is a failure, not an entry for the list of
    known violations; that list only shrinks.
@@ -48,7 +48,7 @@ Where a package sits is decided by what it is. A skin format
 (`amped_classic_skin`, `amped_wasabi`) or a source adapter (`amped_plex`) is
 something other code is built from, so it is core. A flow a user starts
 (`amped_updates`, `amped_skins`) is a feature. The map is in
-`tool/check_dependencies.dart`.
+`tool/ci/check_dependencies.dart`.
 
 ## Services and dependency injection
 

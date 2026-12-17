@@ -16,7 +16,7 @@ on:
       - packages/core/amped_vis_api/**
       - packages/feature/amped_vis_studio/**
       - packages/core/amped_theme/**
-      - tool/release_json.sh
+      - tool/release/release_json.sh
       - .github/workflows/website.yml
   workflow_dispatch:
   workflow_call:
@@ -54,7 +54,7 @@ jobs:
       - name: release.json
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ../tool/release_json.sh "${{ github.repository }}" web/release.json
+        run: ../tool/release/release_json.sh "${{ github.repository }}" web/release.json
 
       - name: Build static site
         run: dart pub global run jaspr_cli:jaspr build

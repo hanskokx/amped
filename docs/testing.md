@@ -6,7 +6,7 @@ A test lives in the package whose code it exercises, so that package's own
 `flutter test` covers it. The application's `test/` keeps what needs the app:
 the shells and their pieces, the menus, windows and dialogs, the bundled
 platform files. The test folder mirrors `lib/src`: `test/api/`, `test/bloc/`,
-`test/screens/`.
+`test/screens/`; `test/ci/` mirrors `tool/ci/`, holding the checks' own tests.
 
 ## What a test does
 
@@ -36,8 +36,8 @@ a connection the first time too.
 ## Coverage
 
 Pull requests must keep total test coverage at or above the floor in
-`tool/coverage_threshold.txt`; CI runs `dart run tool/coverage.dart --check`.
-Run `dart run tool/coverage.dart --report 30` to see the files with the most
+`tool/ci/coverage_threshold.txt`; CI runs `dart run tool/ci/coverage.dart --check`.
+Run `dart run tool/ci/coverage.dart --report 30` to see the files with the most
 uncovered lines. When you add tests that raise coverage, raise the floor to
 match. The goal is 90%.
 
@@ -47,8 +47,8 @@ Run everything the way CI does, from the repository root:
 
 ```bash
 dart run build_runner build --workspace
-dart run tool/check_dependencies.dart
-dart tool/check_widget_methods.dart
+dart run tool/ci/check_dependencies.dart
+dart tool/ci/check_widget_methods.dart
 flutter analyze
 flutter test
 ```

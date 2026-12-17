@@ -26,8 +26,8 @@ pull request. Before touching an area, read its document:
 ```shell
 flutter pub get
 dart run build_runner build --workspace  # after checkout, and after every @MappableClass change
-dart run tool/check_dependencies.dart    # the layer rules
-dart tool/check_widget_methods.dart      # no method returns a widget
+dart run tool/ci/check_dependencies.dart    # the layer rules
+dart tool/ci/check_widget_methods.dart      # no method returns a widget
 dart format lib test tool && dart fix --apply   # before every commit
 flutter analyze                          # must be clean before every commit
 flutter test
@@ -44,12 +44,12 @@ workflow.
 - `*.mapper.dart` files are generated and not committed. Run build_runner;
   edit the event or state, never the generated file.
 - A feature never depends on another feature, and a new package fails the
-  check until it is given a layer in `tool/check_dependencies.dart`.
+  check until it is given a layer in `tool/ci/check_dependencies.dart`.
 - The known-violations list in that tool only shrinks.
 - Every changelog entry starts with the platforms it affects;
   `test/changelog_test.dart` fails otherwise (see the Changelog section of
   CONTRIBUTING.md).
-- Test coverage never drops below `tool/coverage_threshold.txt`; when tests
+- Test coverage never drops below `tool/ci/coverage_threshold.txt`; when tests
   raise coverage, the floor rises to match.
 - Every package uses `arcane_analysis`: a dev dependency plus an
   `analysis_options.yaml` that includes

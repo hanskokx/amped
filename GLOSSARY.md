@@ -11,7 +11,7 @@ concepts the code and docs share; the rules around them live in
 
 **Layer**:
 One of the three tiers — core, feature, app — that decide what may depend on
-what. The rules are checked by `tool/check_dependencies.dart`, not by habit.
+what. The rules are checked by `tool/ci/check_dependencies.dart`, not by habit.
 
 **Core package**:
 A package in `packages/core/` that everything else is built from: shared
@@ -137,4 +137,4 @@ The framework Amped is built on (`arcane_framework`): the `ArcaneApp` and
 
 **Known violations**:
 The dependency-rule breaks already in the code, listed in
-`tool/check_dependencies.dart`. The list only shrinks.
+`tool/ci/check_dependencies.dart`. The list only shrinks.

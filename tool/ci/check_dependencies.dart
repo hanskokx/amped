@@ -2,7 +2,7 @@
 //
 // Run from the repository root:
 //
-//     dart run tool/check_dependencies.dart
+//     dart run tool/ci/check_dependencies.dart
 //
 // The rules are described in docs/architecture.md:
 //
@@ -115,7 +115,7 @@ void main() {
       if (assignedLayer != null && assignedLayer != folderLayer) {
         errors.add(
           "$name sits in packages/$folderLayer/ but is assigned "
-          "Layer.$assignedLayer in tool/check_dependencies.dart.",
+          "Layer.$assignedLayer in tool/ci/check_dependencies.dart.",
         );
       }
       dependencies[name] = localDependencies(pubspec.readAsLinesSync());
@@ -129,7 +129,7 @@ void main() {
     final Layer? layer = layers[name];
     if (layer == null) {
       errors.add(
-        "$name is not assigned a layer in tool/check_dependencies.dart.",
+        "$name is not assigned a layer in tool/ci/check_dependencies.dart.",
       );
       continue;
     }

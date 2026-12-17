@@ -3,7 +3,7 @@
 # it for the builds, whose package build hooks download prebuilt libraries
 # (sqlite3's, from GitHub) and now and then fail to.
 #
-# Usage: tool/retry.sh <command> [argument...]
+# Usage: tool/release/retry.sh <command> [argument...]
 # RETRY_DELAY is the wait in seconds before the second attempt; it doubles
 # before the third.
 set -u

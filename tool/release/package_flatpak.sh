@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds a Flatpak bundle from the AppDir tool/package_appimage.sh made.
+# Builds a Flatpak bundle from the AppDir tool/release/package_appimage.sh made.
 #
-#   tool/package_flatpak.sh 0.1.0 out-dir      (out-dir holds AppDir)
+#   tool/release/package_flatpak.sh 0.1.0 out-dir      (out-dir holds AppDir)
 set -eu
 version=$1
 out=$2
-here=$(cd "$(dirname "$0")/.." && pwd)
+here=$(cd "$(dirname "$0")/../.." && pwd)
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

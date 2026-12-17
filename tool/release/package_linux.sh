@@ -1,7 +1,7 @@
 #!/bin/sh
 # Packs the Linux release bundle into a .deb and an .rpm (needs fpm and rpm).
 #
-#   tool/package_linux.sh 0.1.0 1 build/linux/x64/release/bundle out-dir
+#   tool/release/package_linux.sh 0.1.0 1 build/linux/x64/release/bundle out-dir
 set -eu
 version=$1
 iteration=$2
@@ -10,7 +10,7 @@ out=$4
 
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-here=$(cd "$(dirname "$0")/.." && pwd)
+here=$(cd "$(dirname "$0")/../.." && pwd)
 
 mkdir -p "$root/opt/amped" "$root/usr/bin" \
   "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps"
