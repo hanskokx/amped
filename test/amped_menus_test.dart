@@ -322,7 +322,7 @@ class _MediaOnly implements MediaMenus {
     const Locale("en"),
   );
   @override
-  final VideoCastController chromecast = VideoCastController();
+  final VideoCastController chromecast = _SilentCast();
   @override
   final CastPlayback casting = _Casting();
   @override
@@ -332,4 +332,11 @@ class _MediaOnly implements MediaMenus {
 class _Casting implements CastPlayback {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+// Building the cast menu looks for devices, which opens a real mDNS socket.
+// This controller stays silent, so the menus can be built without network.
+class _SilentCast extends VideoCastController {
+  @override
+  void discover() {}
 }

@@ -153,6 +153,13 @@ class _Casting implements CastPlayback {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+// Building the cast menu looks for devices, which opens a real mDNS socket.
+// This controller stays silent, so the menus can be built without network.
+class _SilentCast extends VideoCastController {
+  @override
+  void discover() {}
+}
+
 /// Everything the menus read, with the player and the skin real.
 class _Host implements MenuHost {
   _Host(this.tray)
@@ -192,7 +199,7 @@ class _Host implements MenuHost {
   @override
   final _Covers covers = _Covers();
   @override
-  final VideoCastController chromecast = VideoCastController();
+  final VideoCastController chromecast = _SilentCast();
   @override
   final CastPlayback casting = _Casting();
   @override
