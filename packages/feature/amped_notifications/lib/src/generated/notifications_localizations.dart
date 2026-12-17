@@ -267,6 +267,12 @@ abstract class NotificationsLocalizations {
   /// In en, this message translates to:
   /// **'What Amped tells you about, and where those messages show.'**
   String get notificationsPreferencesHint;
+
+  /// Preferences page and heading for notification settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
 }
 
 class _NotificationsLocalizationsDelegate

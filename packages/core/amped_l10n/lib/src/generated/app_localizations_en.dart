@@ -325,9 +325,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlAddMediaTitle => 'Add media to Library';
 
   @override
-  String get mediaLibraryPreferences => 'Media Library';
-
-  @override
   String get watchFolders => 'Watch folders';
 
   @override
@@ -428,9 +425,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trayHideAmped => 'Hide Amped';
-
-  @override
-  String get audio => 'Audio';
 
   @override
   String get crossfade => 'Crossfade between tracks';
@@ -784,16 +778,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get output => 'Output';
 
   @override
-  String get visualizers => 'Visualizers';
-
-  @override
   String get visBuiltInHeading => 'Built-in';
 
   @override
   String get visCustomHeading => 'Custom';
-
-  @override
-  String get launchVisStudio => 'Launch Visualization Studio';
 
   @override
   String get visResetSettings => 'Reset settings';
@@ -1198,9 +1186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifications => 'Notifications';
-
-  @override
   String get saved => 'Saved';
 
   @override
@@ -1247,9 +1232,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryAddSource => 'Add source';
-
-  @override
-  String get libraryChooseSourceType => 'Choose what to add';
 
   @override
   String get libraryTypeNavidrome => 'Navidrome / Subsonic';

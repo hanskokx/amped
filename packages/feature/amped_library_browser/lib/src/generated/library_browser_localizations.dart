@@ -1005,6 +1005,12 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'Available offline'**
   String get downloadedBadge;
+
+  /// Preferences page for the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Library'**
+  String get mediaLibraryPreferences;
 }
 
 class _LibraryBrowserLocalizationsDelegate

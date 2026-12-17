@@ -84,7 +84,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      expect(find.text(l.mediaLibraryPreferences), findsOneWidget);
+      expect(find.text(l10n.mediaLibraryPreferences), findsOneWidget);
       for (final heading in [
         l10n.mediaLibraryPrefsVideos,
         l10n.mediaLibraryPrefsMusic,
@@ -267,7 +267,7 @@ void main() {
       );
       expect(spec.page, mediaLibraryPage);
       expect(mediaLibraryPage.name, "mediaLibrary");
-      expect(spec.title(l), l.mediaLibraryPreferences);
+      expect(spec.title(l), l10n.mediaLibraryPreferences);
       expect(spec.icon, Icons.library_music_outlined);
     });
   });

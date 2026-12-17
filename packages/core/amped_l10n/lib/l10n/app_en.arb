@@ -428,10 +428,6 @@
   "@mlAddMediaTitle": {
     "description": "Title of the dialog for adding media folders to the library."
   },
-  "mediaLibraryPreferences": "Media Library",
-  "@mediaLibraryPreferences": {
-    "description": "Preferences page for the Media Library."
-  },
   "watchFolders": "Watch folders",
   "@watchFolders": {
     "description": "Heading of the list of folders that are watched for audio files to add to the Media Library."
@@ -559,10 +555,6 @@
   "trayHideAmped": "Hide Amped",
   "@trayHideAmped": {
     "description": "System tray menu item that hides the player's windows and leaves it running in the tray."
-  },
-  "audio": "Audio",
-  "@audio": {
-    "description": "Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display."
   },
   "crossfade": "Crossfade between tracks",
   "@crossfade": {
@@ -964,10 +956,6 @@
   "@output": {
     "description": "Plug-in category: output plug-ins that play audio."
   },
-  "visualizers": "Visualizers",
-  "@visualizers": {
-    "description": "Heading and Preferences page of the visualizer presets."
-  },
   "visBuiltInHeading": "Built-in",
   "@visBuiltInHeading": {
     "description": "Heading over the visualizers that come with the app."
@@ -975,10 +963,6 @@
   "visCustomHeading": "Custom",
   "@visCustomHeading": {
     "description": "Heading over the visualizers the user imported or copied."
-  },
-  "launchVisStudio": "Launch Visualization Studio",
-  "@launchVisStudio": {
-    "description": "Button that opens the visualizer studio window."
   },
   "visResetSettings": "Reset settings",
   "@visResetSettings": {
@@ -1504,10 +1488,6 @@
       }
     }
   },
-  "notifications": "Notifications",
-  "@notifications": {
-    "description": "Preferences page and heading for notification settings."
-  },
   "saved": "Saved",
   "@saved": {
     "description": "Status shown after settings or tags were saved."
@@ -1579,10 +1559,6 @@
   "libraryAddSource": "Add source",
   "@libraryAddSource": {
     "description": "Preferences > Remote sources: button that opens the list of kinds of source that can be added."
-  },
-  "libraryChooseSourceType": "Choose what to add",
-  "@libraryChooseSourceType": {
-    "description": "Preferences > Remote sources: heading of the list of kinds of source."
   },
   "libraryTypeNavidrome": "Navidrome / Subsonic",
   "@libraryTypeNavidrome": {

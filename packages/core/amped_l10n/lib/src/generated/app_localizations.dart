@@ -709,12 +709,6 @@ abstract class AppLocalizations {
   /// **'Add media to Library'**
   String get mlAddMediaTitle;
 
-  /// Preferences page for the Media Library.
-  ///
-  /// In en, this message translates to:
-  /// **'Media Library'**
-  String get mediaLibraryPreferences;
-
   /// Heading of the list of folders that are watched for audio files to add to the Media Library.
   ///
   /// In en, this message translates to:
@@ -894,12 +888,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide Amped'**
   String get trayHideAmped;
-
-  /// Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio'**
-  String get audio;
 
   /// Preferences switch: fade a track out while the next one fades in.
   ///
@@ -1423,12 +1411,6 @@ abstract class AppLocalizations {
   /// **'Output'**
   String get output;
 
-  /// Heading and Preferences page of the visualizer presets.
-  ///
-  /// In en, this message translates to:
-  /// **'Visualizers'**
-  String get visualizers;
-
   /// Heading over the visualizers that come with the app.
   ///
   /// In en, this message translates to:
@@ -1440,12 +1422,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom'**
   String get visCustomHeading;
-
-  /// Button that opens the visualizer studio window.
-  ///
-  /// In en, this message translates to:
-  /// **'Launch Visualization Studio'**
-  String get launchVisStudio;
 
   /// Button that puts a visualizer's settings back to its own defaults.
   ///
@@ -2167,12 +2143,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 file couldn\'t be updated:} other{{count} files couldn\'t be updated:}}'**
   String filesNotUpdated(int count);
 
-  /// Preferences page and heading for notification settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications'**
-  String get notifications;
-
   /// Status shown after settings or tags were saved.
   ///
   /// In en, this message translates to:
@@ -2243,12 +2213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add source'**
   String get libraryAddSource;
-
-  /// Preferences > Remote sources: heading of the list of kinds of source.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose what to add'**
-  String get libraryChooseSourceType;
 
   /// Preferences > Remote sources: a kind of source.
   ///

@@ -125,6 +125,9 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   }
 
   @override
+  String get libraryChooseSourceType => 'Choose what to add';
+
+  @override
   String get libraryRemoteSources => 'Remote sources';
 
   @override

@@ -262,6 +262,12 @@ abstract class RemoteSourcesLocalizations {
   /// **'{count, plural, =1{1 second} other{{count} seconds}}'**
   String durationSeconds(int count);
 
+  /// Preferences > Remote sources: heading of the list of kinds of source.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to add'**
+  String get libraryChooseSourceType;
+
   /// Preferences > Library: heading of the list of remote servers.
   ///
   /// In en, this message translates to:

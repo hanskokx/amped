@@ -4,7 +4,6 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
-import "package:amped_visualization/src/generated/visualization_localizations.dart";
 import "package:amped_visualization/src/screens/vis_page.dart";
 import "package:amped_visualization/src/widgets/vis_preview.dart";
 import "package:flutter/foundation.dart";
@@ -174,7 +173,7 @@ void main() {
 
   testWidgets("the buttons hand the work to the app", (tester) async {
     await show(tester);
-    await tester.tap(find.text(l.launchVisStudio));
+    await tester.tap(find.text(l10n.launchVisStudio));
     await tester.tap(find.text(l10n.importVisPreset));
     await tester.pump();
     await tester.tap(find.text(l.exportVisPreset));
@@ -229,7 +228,7 @@ void main() {
       onExport: (plugin) async {},
       onRemove: (preset) async {},
     );
-    expect(spec.title(l), l.visualizers);
+    expect(spec.title(l), l10n.visualizers);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [

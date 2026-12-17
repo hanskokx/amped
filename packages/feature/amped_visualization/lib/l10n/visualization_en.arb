@@ -53,5 +53,13 @@
   "visualizersHint": "Pick the visualizer that plays, tune its settings, or make your own in the studio.",
   "@visualizersHint": {
     "description": "Line under the Visualizers page title."
+  },
+  "visualizers": "Visualizers",
+  "@visualizers": {
+    "description": "Heading and Preferences page of the visualizer presets."
+  },
+  "launchVisStudio": "Launch Visualization Studio",
+  "@launchVisStudio": {
+    "description": "Button that opens the visualizer studio window."
   }
 }

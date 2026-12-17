@@ -285,7 +285,9 @@ PreferencesPageSpec mediaLibraryPageSpec({
   PreferencePlatform platform = PreferencePlatform.desktop,
 }) => PreferencesPageSpec(
   page: mediaLibraryPage,
-  title: (localizations) => localizations.mediaLibraryPreferences,
+  title: (localizations) => lookupLibraryBrowserLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).mediaLibraryPreferences,
   icon: Icons.library_music_outlined,
   builder: (context, {required active}) => MediaLibraryPage(
     changes: changes,
@@ -328,9 +330,12 @@ class MediaLibraryPage extends StatelessWidget {
     valueListenable: changes,
     builder: (context, _, _) {
       final localizations = AppLocalizations.of(context);
+      final l10n = lookupLibraryBrowserLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      );
       return PreferencesGroupsPage(
         icon: Icons.library_music_outlined,
-        title: localizations.mediaLibraryPreferences,
+        title: l10n.mediaLibraryPreferences,
         hint: localizations.mediaLibraryPrefsHint,
         groups: mediaLibraryPreferences(
           settings: settings,

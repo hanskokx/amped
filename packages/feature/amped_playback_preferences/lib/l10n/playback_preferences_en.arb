@@ -39,5 +39,9 @@
   "videoPreferencesHint": "How video starts, resumes and plays back.",
   "@videoPreferencesHint": {
     "description": "Line under the Video page title."
+  },
+  "audio": "Audio",
+  "@audio": {
+    "description": "Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display."
   }
 }

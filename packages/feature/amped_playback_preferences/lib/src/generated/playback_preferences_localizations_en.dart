@@ -45,4 +45,7 @@ class PlaybackPreferencesLocalizationsEn
   @override
   String get videoPreferencesHint =>
       'How video starts, resumes and plays back.';
+
+  @override
+  String get audio => 'Audio';
 }

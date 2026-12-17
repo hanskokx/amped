@@ -21,7 +21,9 @@ PreferencesPageSpec notificationPreferencesPageSpec({
   required LibrarySourceManager sources,
 }) => PreferencesPageSpec(
   page: notificationsPreferences,
-  title: (localizations) => localizations.notifications,
+  title: (localizations) => lookupNotificationsLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).notifications,
   icon: Icons.notifications_outlined,
   builder: (context, {required active}) => NotificationPreferencesPage(
     notifications: notifications,
@@ -67,7 +69,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                       children: [
                         PreferencesPageHeader(
                           icon: Icons.notifications_outlined,
-                          text: localizations.notifications,
+                          text: l10n.notifications,
                           hint: l10n.notificationsPreferencesHint,
                         ),
                         const SizedBox(height: 12),

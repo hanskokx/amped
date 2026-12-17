@@ -46,4 +46,10 @@ class VisualizationLocalizationsEn extends VisualizationLocalizations {
   @override
   String get visualizersHint =>
       'Pick the visualizer that plays, tune its settings, or make your own in the studio.';
+
+  @override
+  String get visualizers => 'Visualizers';
+
+  @override
+  String get launchVisStudio => 'Launch Visualization Studio';
 }

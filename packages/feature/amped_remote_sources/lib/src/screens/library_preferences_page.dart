@@ -165,36 +165,45 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// opens that kind's form in the page.
   Future<void> _showSheet() async {
     widget.onSheet?.call(true);
-    final text = AppLocalizations.of(context);
     try {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
+        // The sheet is a route of its own, so the page's override does not
+        // reach into it: it brings its own, the way the picker inside does.
         builder: (sheet) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  text.libraryChooseSourceType,
-                  style: Theme.of(sheet).textTheme.titleLarge,
-                ),
+          child: Localizations.override(
+            context: sheet,
+            delegates: const [RemoteSourcesLocalizations.delegate],
+            child: Builder(
+              builder: (sheet) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      RemoteSourcesLocalizations.of(
+                        sheet,
+                      ).libraryChooseSourceType,
+                      style: Theme.of(sheet).textTheme.titleLarge,
+                    ),
+                  ),
+                  _SourcePicker(
+                    handheld: widget.handheld,
+                    localChoices: widget.localChoices,
+                    folders: widget.folders,
+                    onFolderAdd: _addFolder,
+                    onPicked: (type) {
+                      Navigator.of(sheet).pop();
+                      if (mounted) _pick(type);
+                    },
+                  ),
+                ],
               ),
-              _SourcePicker(
-                handheld: widget.handheld,
-                localChoices: widget.localChoices,
-                folders: widget.folders,
-                onFolderAdd: _addFolder,
-                onPicked: (type) {
-                  Navigator.of(sheet).pop();
-                  if (mounted) _pick(type);
-                },
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -399,7 +408,7 @@ class _SourceTypeStep extends StatelessWidget {
       ContentWidth(
         maxWidth: width,
         child: PreferencesSubpageHeader(
-          title: AppLocalizations.of(context).libraryChooseSourceType,
+          title: RemoteSourcesLocalizations.of(context).libraryChooseSourceType,
           onBack: onBack,
           showBack: !handheld,
         ),
@@ -526,7 +535,7 @@ class _SourcesList extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      localizations.libraryChooseSourceType,
+                      l10n.libraryChooseSourceType,
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 8),

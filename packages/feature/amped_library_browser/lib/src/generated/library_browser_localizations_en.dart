@@ -628,4 +628,7 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get downloadedBadge => 'Available offline';
+
+  @override
+  String get mediaLibraryPreferences => 'Media Library';
 }

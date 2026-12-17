@@ -734,5 +734,9 @@
   "downloadedBadge": "Available offline",
   "@downloadedBadge": {
     "description": "Tooltip of the badge on an item that has a copy on this device."
+  },
+  "mediaLibraryPreferences": "Media Library",
+  "@mediaLibraryPreferences": {
+    "description": "Preferences page for the Media Library."
   }
 }

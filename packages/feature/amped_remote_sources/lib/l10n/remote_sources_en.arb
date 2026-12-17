@@ -132,6 +132,10 @@
       }
     }
   },
+  "libraryChooseSourceType": "Choose what to add",
+  "@libraryChooseSourceType": {
+    "description": "Preferences > Remote sources: heading of the list of kinds of source."
+  },
   "libraryRemoteSources": "Remote sources",
   "@libraryRemoteSources": {
     "description": "Preferences > Library: heading of the list of remote servers."

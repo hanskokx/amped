@@ -1,6 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
-import "package:amped_playback_preferences/src/generated/playback_preferences_localizations.dart";
 import "package:amped_playback_preferences/src/screens/audio_page.dart";
 import "package:amped_playback_preferences/src/screens/video_page.dart";
 import "package:amped_preferences/amped_preferences.dart";
@@ -106,7 +105,7 @@ void main() {
     final settings = _Settings();
     await _show(tester, AudioPage(settings: settings));
 
-    expect(find.text(l.audio), findsOneWidget);
+    expect(find.text(l10n.audio), findsOneWidget);
     expect(find.text(l10n.audiobooksAndPodcasts), findsOneWidget);
     expect(find.text(l10n.playbackPreferences), findsOneWidget);
     // The resume setting explains itself, as it does on the phone.
@@ -227,7 +226,7 @@ void main() {
     final video = videoPageSpec(settings: settings);
     expect(audio.page, audioPage);
     expect(video.page, videoPage);
-    expect(audio.title(l), l.audio);
+    expect(audio.title(l), l10n.audio);
     expect(video.title(l), l.video);
 
     late Widget audioBuilt;

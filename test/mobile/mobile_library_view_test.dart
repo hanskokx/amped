@@ -128,6 +128,7 @@ const _phone = Size(390, 700);
 const _tablet = Size(1000, 700);
 
 void main() {
+  final l10n = lookupRemoteSourcesLocalizations(const Locale("en"));
   late MobileShell shell;
   late LibrarySourceManager sources;
   late AppLocalizations text;
@@ -432,7 +433,7 @@ void main() {
     );
     await tester.ensureVisible(add);
     await tap(tester, add);
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     expect(key("source:$home"), findsNothing);
   });
 
@@ -447,7 +448,7 @@ void main() {
     final add = key("action:${text.mobileAddSourceRow}");
     await tester.ensureVisible(add);
     await tap(tester, add);
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     expect(inHeader, findsNothing);
     // On to a form, which has no arrow either; back goes to the kinds first.
@@ -455,9 +456,9 @@ void main() {
     expect(inHeader, findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text(text.libraryChooseSourceType), findsNothing);
+    expect(find.text(l10n.libraryChooseSourceType), findsNothing);
   });
 
   testWidgets("with no server, the Remote tab still adds one", (tester) async {

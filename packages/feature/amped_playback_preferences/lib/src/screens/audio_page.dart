@@ -67,7 +67,9 @@ List<PreferenceGroup> audioPreferences({
 PreferencesPageSpec audioPageSpec({required PlaybackSettings settings}) =>
     PreferencesPageSpec(
       page: audioPage,
-      title: (localizations) => localizations.audio,
+      title: (localizations) => lookupPlaybackPreferencesLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ).audio,
       icon: Icons.volume_up_outlined,
       builder: (context, {required active}) => AudioPage(settings: settings),
     );
@@ -83,11 +85,14 @@ class AudioPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final l10n = lookupPlaybackPreferencesLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => PreferencesGroupsPage(
         icon: Icons.volume_up_outlined,
-        title: localizations.audio,
+        title: l10n.audio,
         hint: localizations.audioPreferencesHint,
         groups: audioPreferences(
           settings: settings,

@@ -36,7 +36,9 @@ PreferencesPageSpec visPageSpec({
   required Future<void> Function(PresetVisPlugin preset) onRemove,
 }) => PreferencesPageSpec(
   page: visualizationPreferences,
-  title: (localizations) => localizations.visualizers,
+  title: (localizations) => lookupVisualizationLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).visualizers,
   icon: Icons.graphic_eq,
   builder: (context, {required active}) => PreferencesColumn(
     child: VisPage(
@@ -188,7 +190,6 @@ class _VisPageState extends State<VisPage> {
       delegates: const [VisualizationLocalizations.delegate],
       child: Builder(
         builder: (context) {
-          final localizations = AppLocalizations.of(context);
           final l10n = VisualizationLocalizations.of(context);
           final theme = Theme.of(context);
           final vis = widget.vis;
@@ -213,12 +214,12 @@ class _VisPageState extends State<VisPage> {
                     padding: const EdgeInsets.all(12),
                     child: PreferencesPageHeader(
                       icon: Icons.graphic_eq,
-                      text: localizations.visualizers,
+                      text: l10n.visualizers,
                       hint: l10n.visualizersHint,
                       trailing: OutlinedButton.icon(
                         onPressed: widget.onOpenStudio,
                         icon: const Icon(Icons.code, size: 18),
-                        label: Text(localizations.launchVisStudio),
+                        label: Text(l10n.launchVisStudio),
                       ),
                     ),
                   ),

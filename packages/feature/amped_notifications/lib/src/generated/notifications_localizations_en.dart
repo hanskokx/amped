@@ -103,4 +103,7 @@ class NotificationsLocalizationsEn extends NotificationsLocalizations {
   @override
   String get notificationsPreferencesHint =>
       'What Amped tells you about, and where those messages show.';
+
+  @override
+  String get notifications => 'Notifications';
 }

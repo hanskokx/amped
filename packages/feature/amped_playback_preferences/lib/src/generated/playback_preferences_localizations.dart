@@ -153,6 +153,12 @@ abstract class PlaybackPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'How video starts, resumes and plays back.'**
   String get videoPreferencesHint;
+
+  /// Name of the Preferences page with the audio options: resuming podcasts and audiobooks, crossfade and the time display.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get audio;
 }
 
 class _PlaybackPreferencesLocalizationsDelegate

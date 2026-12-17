@@ -159,6 +159,18 @@ abstract class VisualizationLocalizations {
   /// In en, this message translates to:
   /// **'Pick the visualizer that plays, tune its settings, or make your own in the studio.'**
   String get visualizersHint;
+
+  /// Heading and Preferences page of the visualizer presets.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizers'**
+  String get visualizers;
+
+  /// Button that opens the visualizer studio window.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Visualization Studio'**
+  String get launchVisStudio;
 }
 
 class _VisualizationLocalizationsDelegate

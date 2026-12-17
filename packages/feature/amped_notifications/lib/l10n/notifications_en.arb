@@ -125,5 +125,9 @@
   "notificationsPreferencesHint": "What Amped tells you about, and where those messages show.",
   "@notificationsPreferencesHint": {
     "description": "Line under the Notifications page title."
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Preferences page and heading for notification settings."
   }
 }
