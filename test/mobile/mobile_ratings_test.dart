@@ -8,6 +8,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -95,6 +96,7 @@ class _Server implements RemoteLibrarySource, StoresRatings {
 void main() {
   late MobileShell shell;
   late AppLocalizations text;
+  final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
   late String source;
   late _Skins skins;
 
@@ -150,7 +152,7 @@ void main() {
     final choices = rateMenu(song("b")).children;
     expect(
       [for (final item in choices) item.label],
-      ["★★★★★", "★★★★", "★★★", "★★", "★", text.noRating],
+      ["★★★★★", "★★★★", "★★★", "★★", "★", libraryText.noRating],
     );
     expect(
       [
@@ -174,7 +176,7 @@ void main() {
       ],
       [
         "★★★★",
-        text.noRating,
+        libraryText.noRating,
       ],
     );
   });
@@ -295,7 +297,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey("library-view")));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey("view-sort:${text.mlColumnRating}")));
+    await tester.tap(
+      find.byKey(ValueKey("view-sort:${libraryText.mlColumnRating}")),
+    );
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text("Favorite")).dy,

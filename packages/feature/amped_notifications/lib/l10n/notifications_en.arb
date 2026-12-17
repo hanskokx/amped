@@ -1,0 +1,133 @@
+{
+  "@@locale": "en",
+  "notificationsShow": "Show notifications",
+  "@notificationsShow": {
+    "description": "Preferences toggle: whether Amped shows playback notifications at all."
+  },
+  "notificationsEnabledHint": "Turn this off to disable all notifications, in-app and system.",
+  "@notificationsEnabledHint": {
+    "description": "Hint under the master notifications switch."
+  },
+  "skinNotifications": "Skin Notifications",
+  "@skinNotifications": {
+    "description": "Heading of the group of notification settings taken from the skin."
+  },
+  "notificationShowAlways": "Show always",
+  "@notificationShowAlways": {
+    "description": "Notification option: show the notification whatever the window state."
+  },
+  "notificationShowWindowshade": "Show with windowshade / minimized",
+  "@notificationShowWindowshade": {
+    "description": "Notification option: show the notification when the main window is shaded or minimized."
+  },
+  "notificationShowMinimized": "Show only when minimized",
+  "@notificationShowMinimized": {
+    "description": "Notification option: show the notification only when the main window is minimized."
+  },
+  "notificationDisableFullscreen": "Disable in fullscreen",
+  "@notificationDisableFullscreen": {
+    "description": "Notification option: suppress notifications while a window is fullscreen."
+  },
+  "notificationShowArtwork": "Show now playing artwork",
+  "@notificationShowArtwork": {
+    "description": "Notification option: include the now-playing artwork in the notification."
+  },
+  "notificationFadeIn": "Fade in time",
+  "@notificationFadeIn": {
+    "description": "Label of the setting for how long the notification takes to fade in."
+  },
+  "notificationHold": "Hold time",
+  "@notificationHold": {
+    "description": "Label of the setting for how long the notification stays fully visible."
+  },
+  "notificationFadeOut": "Fade out time",
+  "@notificationFadeOut": {
+    "description": "Label of the setting for how long the notification takes to fade out."
+  },
+  "notificationSeconds": "{seconds} s",
+  "@notificationSeconds": {
+    "description": "Value label of a duration setting. {seconds} is the number of seconds, as text.",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "inAppNotifications": "In-App Notifications",
+  "@inAppNotifications": {
+    "description": "Heading of the group of notification settings for notifications drawn by Amped."
+  },
+  "newEpisodeNotifications": "New episodes",
+  "@newEpisodeNotifications": {
+    "description": "Heading of the notification settings for newly added podcast episodes."
+  },
+  "newEpisodeNotificationsHint": "What happens when a new episode of a podcast has been found.",
+  "@newEpisodeNotificationsHint": {
+    "description": "Explains the notification settings for newly found podcast episodes."
+  },
+  "newEpisodeNotificationsToggle": "Notify me when new podcast episodes are found",
+  "@newEpisodeNotificationsToggle": {
+    "description": "Label of the setting for whether to notify the user when podcast episodes are found."
+  },
+  "newEpisodeClickAction": "When you click the notification",
+  "@newEpisodeClickAction": {
+    "description": "Label of the setting for what clicking the notification of new podcast episodes does."
+  },
+  "newEpisodeClickNothing": "Do nothing",
+  "@newEpisodeClickNothing": {
+    "description": "Choice for clicking the new-episode notification: it only goes away."
+  },
+  "newEpisodeClickEnqueue": "Add the new episodes to the playlist",
+  "@newEpisodeClickEnqueue": {
+    "description": "Choice for clicking the new-episode notification: the episodes are added to the end of the playlist."
+  },
+  "newEpisodeClickPlay": "Play the new episodes",
+  "@newEpisodeClickPlay": {
+    "description": "Choice for clicking the new-episode notification: the episodes are added to the playlist and the first one plays."
+  },
+  "notificationPosition": "Notification position",
+  "@notificationPosition": {
+    "description": "Label of the setting for where on the screen notifications appear."
+  },
+  "notificationPositionDisplayed": "Displayed {position}",
+  "@notificationPositionDisplayed": {
+    "description": "Summary of the chosen notification position. {position} is one of the notification position names.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationPositionTopLeft": "top left",
+  "@notificationPositionTopLeft": {
+    "description": "Notification position name: top left of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationPositionTopCenter": "top center",
+  "@notificationPositionTopCenter": {
+    "description": "Notification position name: top center of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationPositionTopRight": "top right",
+  "@notificationPositionTopRight": {
+    "description": "Notification position name: top right of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationPositionBottomLeft": "bottom left",
+  "@notificationPositionBottomLeft": {
+    "description": "Notification position name: bottom left of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationPositionBottomCenter": "bottom center",
+  "@notificationPositionBottomCenter": {
+    "description": "Notification position name: bottom center of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationPositionBottomRight": "bottom right",
+  "@notificationPositionBottomRight": {
+    "description": "Notification position name: bottom right of the screen. Lowercase because it is inserted into a sentence."
+  },
+  "notificationsPreferencesHint": "What Amped tells you about, and where those messages show.",
+  "@notificationsPreferencesHint": {
+    "description": "Line under the Notifications page title."
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Preferences page and heading for notification settings."
+  }
+}

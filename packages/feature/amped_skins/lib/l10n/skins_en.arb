@@ -1,0 +1,226 @@
+{
+  "@@locale": "en",
+  "skinBrowserSearchHint": "Search the skin collection",
+  "@skinBrowserSearchHint": {
+    "description": "Placeholder in the search field of the online skin browser."
+  },
+  "skinBrowserInstall": "Download and install",
+  "@skinBrowserInstall": {
+    "description": "Button that downloads the previewed skin and installs it."
+  },
+  "skinBrowserPrevious": "Previous skin",
+  "@skinBrowserPrevious": {
+    "description": "Tooltip of the button that shows the previous skin in the online skin browser."
+  },
+  "skinBrowserNext": "Next skin",
+  "@skinBrowserNext": {
+    "description": "Tooltip of the button that shows the next skin in the online skin browser."
+  },
+  "skinBrowserInstalled": "Installed",
+  "@skinBrowserInstalled": {
+    "description": "Label shown on a skin in the online browser that is already installed."
+  },
+  "skinBrowserNoResults": "No skins found.",
+  "@skinBrowserNoResults": {
+    "description": "Message shown when a search in the online skin browser finds nothing."
+  },
+  "skinBrowserError": "Couldn't reach the skin library: {error}",
+  "@skinBrowserError": {
+    "description": "Message shown when the online skin library can't be reached. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "skinBrowserSort": "Sort",
+  "@skinBrowserSort": {
+    "description": "Tooltip of the button that picks the order of the skins in the online skin browser."
+  },
+  "skinBrowserUse": "Download and use",
+  "@skinBrowserUse": {
+    "description": "Button in the large preview of the online skin browser that downloads the skin and makes it the active skin."
+  },
+  "skinBrowserDownloading": "Downloading...",
+  "@skinBrowserDownloading": {
+    "description": "Label of the preview's button while a skin downloads."
+  },
+  "skinBrowserClear": "Clear search",
+  "@skinBrowserClear": {
+    "description": "Tooltip of the button that empties the search field of the online skin browser."
+  },
+  "skinSortPopular": "Most downloaded",
+  "@skinSortPopular": {
+    "description": "Sort order of the online skin browser: the most downloaded skins first."
+  },
+  "skinSortNewest": "Newest",
+  "@skinSortNewest": {
+    "description": "Sort order of the online skin browser: the most recently added skins first."
+  },
+  "skinSortRandom": "Random",
+  "@skinSortRandom": {
+    "description": "Sort order of the online skin browser: skins in a shuffled order."
+  },
+  "skinBrowserRetry": "Retry",
+  "@skinBrowserRetry": {
+    "description": "Button that retries loading the online skin library after a failure."
+  },
+  "skinBrowserCredit": "Skins are third-party content from archive.org, provided as is. We don't review or endorse them and aren't responsible for them. Use at your own risk.",
+  "@skinBrowserCredit": {
+    "description": "Credit and disclaimer naming the source of the online skins and stating they are third-party content, provided as is, without responsibility. It contains the text of skinBrowserCreditLink, which is shown as a link."
+  },
+  "skinBrowserCreditLink": "archive.org",
+  "@skinBrowserCreditLink": {
+    "description": "The part of the credit line that is a link to the skin collection's page. It must appear in skinBrowserCredit exactly."
+  },
+  "skinWindowsHint": "Panels this skin brings of its own, such as its color and opacity settings.",
+  "@skinWindowsHint": {
+    "description": "Explains the list of the skin's own windows in Skin Settings."
+  },
+  "skinWindowsHintInactive": "Put this skin on to open the panels it brings of its own.",
+  "@skinWindowsHintInactive": {
+    "description": "Shown instead of the skin's windows while another skin is on."
+  },
+  "modernSettingsWindows": "Windows",
+  "@modernSettingsWindows": {
+    "description": "Tab of Skin Settings that lists the skin's own windows."
+  },
+  "modernSettingsSkinOptions": "Skin options",
+  "@modernSettingsSkinOptions": {
+    "description": "Heading of the switches a skin's own windows carry, listed in Skin Settings."
+  },
+  "modernSettings": "Skin Settings",
+  "@modernSettings": {
+    "description": "Tab of the skins preferences for the active modern skin's options and color themes."
+  },
+  "modernSkin": "Modern skin",
+  "@modernSkin": {
+    "description": "Label that marks a skin as a modern (Wasabi 3 and 5, Wasabi) skin."
+  },
+  "classicSkin": "Classic skin",
+  "@classicSkin": {
+    "description": "Label that marks a skin as an original bitmap skin."
+  },
+  "bampSkin": "Bamp skin",
+  "@bampSkin": {
+    "description": "Label that marks a skin as one made for Bamp and converted to classic bitmaps."
+  },
+  "audaciousSkin": "Audacious skin",
+  "@audaciousSkin": {
+    "description": "Label that marks a skin as one made for Audacious and converted to classic bitmaps."
+  },
+  "skinInstallHint": "You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.",
+  "@skinInstallHint": {
+    "description": "Instructions for installing a skin archive."
+  },
+  "applyAction": "Apply",
+  "@applyAction": {
+    "description": "Button that applies the chosen setting, such as a skin."
+  },
+  "skinAuthor": "By {author}",
+  "@skinAuthor": {
+    "description": "Line on the skins preferences page naming who made the active skin. {author} is the author's name.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "skinVersion": "Version {version}",
+  "@skinVersion": {
+    "description": "Line on the skins preferences page with the active skin's version. {version} is the version text the skin gives.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "skinsSummaryHint": "Pick another skin under Installed, or find new ones under Browser.",
+  "@skinsSummaryHint": {
+    "description": "Hint under the active skin on the skins preferences page, pointing to where skins are picked and found."
+  },
+  "skinsActiveSection": "Active skin",
+  "@skinsActiveSection": {
+    "description": "Heading above the active skin summary on the skins preferences page."
+  },
+  "skinNoPreview": "No preview is available for this skin.",
+  "@skinNoPreview": {
+    "description": "Message shown when no preview image exists for a skin."
+  },
+  "skinComments": "Comments",
+  "@skinComments": {
+    "description": "Heading of the panel with the comments a skin's author wrote, below the skin preview."
+  },
+  "skinDropTarget": "Drop a skin archive here, or tap to find one",
+  "@skinDropTarget": {
+    "description": "Prompt on the area where a skin file can be dropped or picked."
+  },
+  "modernSettingsOptions": "Options",
+  "@modernSettingsOptions": {
+    "description": "Heading of the skin options group in the modern skin settings."
+  },
+  "modernSettingsColorThemes": "Color Themes",
+  "@modernSettingsColorThemes": {
+    "description": "Heading of the color themes group in the modern skin settings."
+  },
+  "modernSettingsNoOptions": "This skin has no options.",
+  "@modernSettingsNoOptions": {
+    "description": "Message shown when a modern skin has no options."
+  },
+  "colorThemeCustom": "Custom",
+  "@colorThemeCustom": {
+    "description": "Name of the user-defined color theme."
+  },
+  "colorThemeClone": "Clone...",
+  "@colorThemeClone": {
+    "description": "Button that copies the selected color theme under a new name. The trailing ellipsis marks that a name is asked."
+  },
+  "colorThemeNewName": "Theme name",
+  "@colorThemeNewName": {
+    "description": "Label of the field for naming a color theme."
+  },
+  "colorThemeNoThemes": "This skin has no color themes.",
+  "@colorThemeNoThemes": {
+    "description": "Message shown when a modern skin has no color themes."
+  },
+  "colorThemeRed": "Red",
+  "@colorThemeRed": {
+    "description": "Label of the red slider of a color theme."
+  },
+  "colorThemeGreen": "Green",
+  "@colorThemeGreen": {
+    "description": "Label of the green slider of a color theme."
+  },
+  "colorThemeBlue": "Blue",
+  "@colorThemeBlue": {
+    "description": "Label of the blue slider of a color theme."
+  },
+  "colorThemeGray": "Grayscale",
+  "@colorThemeGray": {
+    "description": "Label of the grayscale setting of a color theme."
+  },
+  "colorThemeGrayNone": "Off",
+  "@colorThemeGrayNone": {
+    "description": "Grayscale setting value: no grayscale conversion."
+  },
+  "colorThemeGrayBrightest": "Brightest channel",
+  "@colorThemeGrayBrightest": {
+    "description": "Grayscale setting value: gray is taken from the brightest color channel."
+  },
+  "colorThemeGrayAverage": "Average of channels",
+  "@colorThemeGrayAverage": {
+    "description": "Grayscale setting value: gray is the average of the color channels."
+  },
+  "colorThemeBoost": "Boost",
+  "@colorThemeBoost": {
+    "description": "Label of the setting that boosts the theme's color intensity."
+  },
+  "skinsInstalledHint": "Pick the skin that is on, change its settings, or remove skins you no longer use.",
+  "@skinsInstalledHint": {
+    "description": "Line under the Installed skins page title."
+  },
+  "skinsOnlineHint": "Search the skin archive and install what you find.",
+  "@skinsOnlineHint": {
+    "description": "Line under the Browser skins page title."
+  }
+}

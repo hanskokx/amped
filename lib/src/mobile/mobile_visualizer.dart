@@ -208,7 +208,7 @@ class MobileVisWindow extends StatelessWidget {
       listenable: vis,
       builder: (context, _) => VisWindow(
         host: shell,
-        content: VisWindowContent(host: vis, fullscreen: false),
+        content: VisFlow(host: vis, fullscreen: false),
         title: text.visualizerTitle,
         labels: (
           previous: text.previous,
@@ -298,7 +298,7 @@ class _FullscreenVisState extends State<_FullscreenVis> {
           children: [
             GestureDetector(
               onTap: _toggleControls,
-              child: VisWindowContent(host: shell.vis, fullscreen: true),
+              child: VisFlow(host: shell.vis, fullscreen: true),
             ),
             IgnorePointer(
               ignoring: !_controlsShown,

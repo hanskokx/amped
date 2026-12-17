@@ -9,13 +9,13 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 
-import "../packages/amped_wasabi/test/wasabi_view_test.dart" show FakeHost;
+import "../packages/core/amped_wasabi/test/wasabi_view_test.dart" show FakeHost;
 import "registered_dialogs.dart";
 
 Directory _extractAmpedModern() {
   final directory = Directory.systemTemp.createTempSync("about_window");
   final archive = ZipDecoder().decodeBytes(
-    File("packages/amped_wasabi/assets/skins/Amped-Modern.wal")
+    File("packages/core/amped_wasabi/assets/skins/Amped-Modern.wal")
         .readAsBytesSync(),
   );
   for (final entry in archive) {

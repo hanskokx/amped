@@ -53,6 +53,9 @@ class ShellHarness {
       player: player,
       skins: skins,
       localizations: lookupAppLocalizations(const Locale("en")),
+      // A silent cast controller: building the menus must not open the
+      // mDNS socket the real one looks for devices with.
+      cast: SilentCast(),
       platform: WindowPlatform(
         nativeOf: host.nativeOf,
         createWindow: host.create,

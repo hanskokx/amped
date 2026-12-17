@@ -1,0 +1,50 @@
+# Errors and logging
+
+## Results
+
+Every API call returns a `Result<T, E>` and never throws. Errors are values:
+each API has a sealed error type, and exceptions from the network or the
+platform are mapped to it at the API boundary. Nothing above the API catches
+exceptions to learn what went wrong.
+
+`AppError` (`amped_core`) covers what every API can run into: a server that
+could not be reached or timed out (`NetworkError`), refused the sign-in or the
+token (`AuthError`), did not have what was asked for (`NotFoundError`), work
+the caller stopped (`CancelledError`), and anything else
+(`UnexpectedError`). An API that needs more declares its own sealed error
+type. `guard` runs a body and returns its value or an `AppError`; it is the
+boundary where exceptions end, and it classifies sockets, TLS failures, HTTP
+errors and timeouts as `NetworkError`. Errors (bugs) are not caught.
+
+## Server messages
+
+When a server says why it refused, the user sees that, unchanged.
+`serverMessage` and `readServerMessage` (`amped_media_source`) read a message
+from a JSON body or short plain text; when there is none, the client says what
+it knows. A server's message is never wrapped in a localized sentence.
+
+## What our own code has to say
+
+What our own code has to say about a source is never English text in an
+exception. A source type throws a `SourceException` (every type's own
+exception extends it, as do `RemoteAuthException` and
+`BrowserSignInException`): `SourceException(message)` for words that were
+someone else's, `SourceException.problem(SourceProblem.notAServer, subject:
+"Plex")` for what the app found out. Its `failure` is a `SourceFailure`, which
+the library keeps as a source's error and the form keeps in its state. A
+screen words it with `failure.describe(localizations)` (`amped_shared_ui`), so
+every problem has one wording, in the user's language, in `app_en.arb`.
+`message` is the English for the log. A new problem is a new `SourceProblem`
+and a new pair of strings, not a sentence in a client. The network-share file
+systems (`RemoteFileException`) follow the same rule. Tags follow it with
+`TagFailure`: `TagWriteException.problem(TagProblem.flacPictureTooLarge)`,
+`FileTags.error` and `FilePictures.error` are `TagFailure`s, and
+`failure.describe(localizations)` words them.
+
+## Logging
+
+All logging goes through `Arcane.log`. Log what the user did, what the Bloc
+started and what the API returned, at an honest severity. The message is a
+constant: values go in `metadata:`, never into the string
+(`test/log_messages_test.dart` fails otherwise). Tokens and secrets are masked
+by the redacting interceptor before any interface sees them.

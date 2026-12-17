@@ -67,7 +67,7 @@ jobs:
           fi
           # Notes cover what Google Play lacks: everything since its release on
           # this track.
-          PLAY_SERVICE_ACCOUNT_JSON="$KEY" tool/play_notes.py \
+          PLAY_SERVICE_ACCOUNT_JSON="$KEY" tool/release/play_notes.py \
             "${{ steps.read.outputs.version }}" "$RUNNER_TEMP/whatsnew" \
             --track "${{ inputs.play_track }}" --package com.ampedplayer.amped
 
@@ -92,7 +92,7 @@ jobs:
         run: flutter test
       - name: Package tests
         run: |
-          for package in packages/*/; do
+          for package in packages/*/*/; do
             [ -d "$package/test" ] || continue
             echo "::group::$package"
             (cd "$package" && flutter test)
@@ -134,7 +134,7 @@ jobs:
         run: dart run build_runner build --workspace
       - name: Build
         run: |
-          tool/retry.sh flutter build windows --release \
+          tool/release/retry.sh flutter build windows --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: Inno Setup
@@ -193,7 +193,7 @@ jobs:
           fi
       - name: Build (universal)
         run: |
-          tool/retry.sh flutter build macos --release \
+          tool/release/retry.sh flutter build macos --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: Disk images
@@ -276,22 +276,22 @@ jobs:
         run: dart run build_runner build --workspace
       - name: Build
         run: |
-          tool/retry.sh flutter build linux --release \
+          tool/release/retry.sh flutter build linux --release \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
       - name: DEB and RPM
         run: |
-          tool/package_linux.sh \
+          tool/release/package_linux.sh \
             ${{ needs.version.outputs.version }} \
             ${{ needs.version.outputs.build }} \
             build/linux/${{ matrix.label }}/release/bundle dist
       - name: AppImage
         run: |
-          tool/package_appimage.sh \
+          tool/release/package_appimage.sh \
             ${{ needs.version.outputs.version }} \
             build/linux/${{ matrix.label }}/release/bundle dist
       - name: Flatpak
-        run: tool/package_flatpak.sh ${{ needs.version.outputs.version }} dist
+        run: tool/release/package_flatpak.sh ${{ needs.version.outputs.version }} dist
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.label }}
@@ -356,7 +356,7 @@ jobs:
           # The APK is for the GitHub release, the app bundle for Google Play.
           for target in apk appbundle; do
             # The version code Android compares releases by: it only ever rises.
-            tool/retry.sh flutter build "$target" --release \
+            tool/release/retry.sh flutter build "$target" --release \
               --build-number=${{ github.run_number }} \
               --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
               --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
@@ -394,7 +394,7 @@ jobs:
         run: dart run build_runner build --workspace
       - name: Build
         run: |
-          tool/retry.sh flutter build ios --release --no-codesign \
+          tool/release/retry.sh flutter build ios --release --no-codesign \
             --build-number=${{ github.run_number }} \
             --dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=ACOUSTID_API_KEY="$ACOUSTID_API_KEY"
@@ -468,7 +468,7 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          tool/play_notes.py "${{ needs.version.outputs.version }}" whatsnew \
+          tool/release/play_notes.py "${{ needs.version.outputs.version }}" whatsnew \
             --track "${{ inputs.play_track }}" --package com.ampedplayer.amped
       # v1.1.5, pinned to its commit: this step is handed the account's key.
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5

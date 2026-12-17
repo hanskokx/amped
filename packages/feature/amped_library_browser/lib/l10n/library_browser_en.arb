@@ -1,0 +1,866 @@
+{
+  "@@locale": "en",
+  "skinBrowserRetry": "Retry",
+  "@skinBrowserRetry": {
+    "description": "Button that retries loading the online skin library after a failure."
+  },
+  "mlNewPlaylist": "New playlist",
+  "@mlNewPlaylist": {
+    "description": "Media Library menu entry that creates an empty playlist."
+  },
+  "mlImportPlaylist": "Import playlist from file...",
+  "@mlImportPlaylist": {
+    "description": "Media Library menu entry that imports a playlist file. The trailing ellipsis marks that a dialog opens."
+  },
+  "mlExportPlaylist": "Export playlist...",
+  "@mlExportPlaylist": {
+    "description": "Media Library menu entry that exports a playlist to a file. The trailing ellipsis marks that a dialog opens."
+  },
+  "mlAddMedia": "Add media to Library...",
+  "@mlAddMedia": {
+    "description": "Media Library menu entry that adds folders to the library. The trailing ellipsis marks that a dialog opens."
+  },
+  "mlAddPlaylist": "Add current playlist to Library",
+  "@mlAddPlaylist": {
+    "description": "Media Library menu entry that adds the tracks of the current playlist to the library."
+  },
+  "mlSearch": "Search",
+  "@mlSearch": {
+    "description": "Label of the Media Library search field."
+  },
+  "mlEnqueue": "Enqueue",
+  "@mlEnqueue": {
+    "description": "Media Library button that appends the selected tracks to the playlist."
+  },
+  "mlEnqueueAll": "Enqueue All",
+  "@mlEnqueueAll": {
+    "description": "Media Library button that appends every track shown to the playlist, when none is selected."
+  },
+  "mlEnqueueSelected": "Enqueue Selected",
+  "@mlEnqueueSelected": {
+    "description": "Media Library button that appends the selected tracks to the playlist."
+  },
+  "mlPlayAll": "Play All",
+  "@mlPlayAll": {
+    "description": "Media Library button that plays every track shown, when none is selected."
+  },
+  "mlPlaySelected": "Play Selected",
+  "@mlPlaySelected": {
+    "description": "Media Library button that plays the selected tracks."
+  },
+  "mlCancelPrompt": "Press again to cancel",
+  "@mlCancelPrompt": {
+    "description": "Hint shown on the Add media button while a scan runs: pressing it again cancels the scan."
+  },
+  "mlAddMediaButton": "Add media...",
+  "@mlAddMediaButton": {
+    "description": "Label of the Media Library button that adds folders. The trailing ellipsis marks that a dialog opens."
+  },
+  "mlAllAlbums": "All Albums",
+  "@mlAllAlbums": {
+    "description": "First entry of the album list in the Media Library; selecting it shows every album."
+  },
+  "mlAllPodcasts": "All Podcasts",
+  "@mlAllPodcasts": {
+    "description": "First entry of the podcast list in the Media Library's podcast view; selecting it shows the episodes of every podcast."
+  },
+  "mlSectionAudiobooks": "Audiobooks",
+  "@mlSectionAudiobooks": {
+    "description": "Heading of the Media Library's source tree section with the audiobooks of servers."
+  },
+  "mlAllWithCount": "All ({count})",
+  "@mlAllWithCount": {
+    "description": "First row of a split panel, standing for everything in it; the count is such as '3 artists'.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mlHideWatched": "Hide watched",
+  "@mlHideWatched": {
+    "description": "Toggle in the Media Library that leaves out the movies, episodes, seasons and shows that were watched."
+  },
+  "mlHideWatchedTip": "Leave out movies and episodes that were watched, and the seasons and shows made of them",
+  "@mlHideWatchedTip": {
+    "description": "Tooltip of the toggle that hides what was watched."
+  },
+  "mlHideListened": "Hide listened to",
+  "@mlHideListened": {
+    "description": "Toggle in the Media Library that leaves out the podcast episodes and audiobook parts that were listened to."
+  },
+  "mlHideListenedTip": "Leave out episodes and parts that were listened to, and the podcasts and books made of them",
+  "@mlHideListenedTip": {
+    "description": "Tooltip of the toggle that hides what was listened to."
+  },
+  "mlCoverSize": "Cover size",
+  "@mlCoverSize": {
+    "description": "Tooltip of the arrow beside the covers button of the Media Library, which opens a slider for how big the covers are."
+  },
+  "mlLayoutCovers": "Artist and album covers beside the tracks",
+  "@mlLayoutCovers": {
+    "description": "Tooltip of the button that shows the Media Library as a grid of covers above the tracks."
+  },
+  "mlLayoutBooksList": "Books beside the parts",
+  "@mlLayoutBooksList": {
+    "description": "Tooltip of the Media Library button that lists the audiobooks beside their parts."
+  },
+  "mlLayoutBooksSplit": "Author, series and book panels above the parts",
+  "@mlLayoutBooksSplit": {
+    "description": "Tooltip of the Media Library button that shows panels of authors, series and books above the parts."
+  },
+  "mlLayoutPodcastsList": "Podcasts beside the episodes",
+  "@mlLayoutPodcastsList": {
+    "description": "Tooltip of the Media Library button that lists the podcasts beside their episodes."
+  },
+  "mlLayoutShowsList": "Shows and seasons beside the episodes",
+  "@mlLayoutShowsList": {
+    "description": "Tooltip of the Media Library button that lists TV shows and seasons beside the episodes."
+  },
+  "mlLayoutShowsSplit": "Show and season panels above the episodes",
+  "@mlLayoutShowsSplit": {
+    "description": "Tooltip of the Media Library button that shows panels of TV shows and seasons above the episodes."
+  },
+  "mlLayoutMovies": "Movies only",
+  "@mlLayoutMovies": {
+    "description": "Tooltip of the Media Library button that lists only the movies."
+  },
+  "mlLayoutMovieCategories": "Category and playlist panels above the movies",
+  "@mlLayoutMovieCategories": {
+    "description": "Tooltip of the Media Library button that shows a server's categories and playlists beside its movies."
+  },
+  "mlColumnAired": "Aired",
+  "@mlColumnAired": {
+    "description": "Heading of the column with when a movie or episode came out, in the Media Library."
+  },
+  "mlColumnAdded": "Added",
+  "@mlColumnAdded": {
+    "description": "Heading of the column with when an item was added to its server, in the Media Library."
+  },
+  "mlColumnLastWatched": "Last watched",
+  "@mlColumnLastWatched": {
+    "description": "Heading of the column with when a movie or episode was last watched, in the Media Library."
+  },
+  "mlVideoSortName": "Name",
+  "@mlVideoSortName": {
+    "description": "Choice of how movies and shows are ordered: by name."
+  },
+  "mlVideoSortWatched": "Recently watched",
+  "@mlVideoSortWatched": {
+    "description": "Choice of how movies and shows are ordered: the last watched first."
+  },
+  "mlVideoSortAired": "Recently aired",
+  "@mlVideoSortAired": {
+    "description": "Choice of how movies and shows are ordered: the newest first."
+  },
+  "mlVideoSortAdded": "Recently added",
+  "@mlVideoSortAdded": {
+    "description": "Choice of how movies and shows are ordered: the last added to the server first."
+  },
+  "mlVideoSortTip": "Order by (click for the next)",
+  "@mlVideoSortTip": {
+    "description": "Tooltip of the button that changes how movies and shows are ordered."
+  },
+  "mlVideoFilterAll": "All",
+  "@mlVideoFilterAll": {
+    "description": "Choice of which movies and shows are listed: all of them."
+  },
+  "mlVideoFilterWatching": "Watching",
+  "@mlVideoFilterWatching": {
+    "description": "Choice of which shows are listed: those with episodes watched and others still to watch."
+  },
+  "mlVideoFilterInProgress": "In progress",
+  "@mlVideoFilterInProgress": {
+    "description": "Choice of which movies are listed: those started and not finished."
+  },
+  "mlVideoFilterUnwatched": "Unwatched",
+  "@mlVideoFilterUnwatched": {
+    "description": "Choice of which movies and shows are listed: those with something not watched yet."
+  },
+  "mlVideoFilterTip": "Show (click for the next)",
+  "@mlVideoFilterTip": {
+    "description": "Tooltip of the button that changes which movies and shows are listed."
+  },
+  "mlColumnCategory": "Category",
+  "@mlColumnCategory": {
+    "description": "Heading of the panel of categories (genres) of movies in the Media Library."
+  },
+  "mlColumnPlaylist": "Playlist",
+  "@mlColumnPlaylist": {
+    "description": "Heading of the panel of a server's playlists in the Media Library."
+  },
+  "mlColumnMovies": "Movies",
+  "@mlColumnMovies": {
+    "description": "Heading of the count of movies in a panel of the Media Library."
+  },
+  "mlCategoryCount": "{count, plural, =1{1 category} other{{count} categories}}",
+  "@mlCategoryCount": {
+    "description": "How many categories.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlPlaylistCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@mlPlaylistCount": {
+    "description": "How many playlists.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlLayoutBookCovers": "Book covers above the parts",
+  "@mlLayoutBookCovers": {
+    "description": "Tooltip of the Media Library button that shows the audiobooks as a grid of covers above their parts."
+  },
+  "mlLayoutPodcastCovers": "Podcast covers above the episodes",
+  "@mlLayoutPodcastCovers": {
+    "description": "Tooltip of the Media Library button that shows the podcasts as a grid of covers above their episodes."
+  },
+  "mlLayoutMovieCovers": "Category and playlist panels above the movie covers",
+  "@mlLayoutMovieCovers": {
+    "description": "Tooltip of the Media Library button that shows movies as a grid of covers under the category and playlist panels."
+  },
+  "mlLayoutShowCovers": "Covers of the shows, seasons and episodes",
+  "@mlLayoutShowCovers": {
+    "description": "Tooltip of the Media Library button that shows TV shows, their seasons and their episodes as grids of covers."
+  },
+  "mlLayoutEpisodes": "Episodes only",
+  "@mlLayoutEpisodes": {
+    "description": "Tooltip of the Media Library button that lists only the episodes of TV shows."
+  },
+  "mlLayoutDrill": "Artists, then albums, then tracks",
+  "@mlLayoutDrill": {
+    "description": "Tooltip of the Media Library button that lists the artists, then the albums of the artist picked, then the tracks of the album picked."
+  },
+  "mlColumnBooks": "Books",
+  "@mlColumnBooks": {
+    "description": "Heading of the column with how many books an author or series has."
+  },
+  "mlColumnParts": "Parts",
+  "@mlColumnParts": {
+    "description": "Heading of the column with how many parts (audio files) an author or book has."
+  },
+  "mlAuthorCount": "{count, plural, =1{1 author} other{{count} authors}}",
+  "@mlAuthorCount": {
+    "description": "How many authors, in the first row of the authors panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlSeriesCount": "{count, plural, =1{1 series} other{{count} series}}",
+  "@mlSeriesCount": {
+    "description": "How many series, in the first row of the series panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlBookCount": "{count, plural, =1{1 book} other{{count} books}}",
+  "@mlBookCount": {
+    "description": "How many books, in the first row of the books panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlColumnPodcast": "Podcast",
+  "@mlColumnPodcast": {
+    "description": "Heading of the column with the podcast an episode belongs to, in the Media Library's podcast view when episodes of several podcasts are listed."
+  },
+  "mlColumnEpisode": "Episode",
+  "@mlColumnEpisode": {
+    "description": "Heading of the episode title column in the Media Library's podcast view."
+  },
+  "audiobooksAndPodcasts": "Audiobooks and Podcasts",
+  "@audiobooksAndPodcasts": {
+    "description": "Heading of the group of resume settings on the Audio preferences page, and of the Media Library's section for podcasts and audiobooks."
+  },
+  "mlSectionStatistics": "Statistics",
+  "@mlSectionStatistics": {
+    "description": "Heading of the Media Library's source tree section with the play statistics."
+  },
+  "mlStatsMostPlayedVideos": "Most played videos",
+  "@mlStatsMostPlayedVideos": {
+    "description": "Media Library source that lists the videos played most often."
+  },
+  "mlStatsMostPlayedPodcasts": "Most played podcasts",
+  "@mlStatsMostPlayedPodcasts": {
+    "description": "Media Library source that lists the podcasts played most often (episodes counted per podcast)."
+  },
+  "mlStatsRecentlyPlayed": "Recently played",
+  "@mlStatsRecentlyPlayed": {
+    "description": "Media Library source that lists the songs played last."
+  },
+  "mlStatsNothingPlayed": "Nothing played yet.",
+  "@mlStatsNothingPlayed": {
+    "description": "Shown in a play statistics list when nothing was played yet."
+  },
+  "mlStatsPlays": "{count, plural, =1{1 play} other{{count} plays}}",
+  "@mlStatsPlays": {
+    "description": "How often an item was played, in a play statistics list. {count} is the number of plays.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlSavePlaylistRow": "Save current playlist...",
+  "@mlSavePlaylistRow": {
+    "description": "Row under the saved playlists in the Media Library's source tree; saves the player's playlist as a new saved playlist."
+  },
+  "mlNewPlaylistShort": "New",
+  "@mlNewPlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist."
+  },
+  "mlSavePlaylistShort": "Save queue",
+  "@mlSavePlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that saves the player's playlist as a new saved playlist."
+  },
+  "mlImportPlaylistShort": "Import",
+  "@mlImportPlaylistShort": {
+    "description": "Short label of the button under the saved playlists on a phone or tablet that reads playlist files into new saved playlists."
+  },
+  "mlImportPlaylistRow": "Import playlist...",
+  "@mlImportPlaylistRow": {
+    "description": "Row under the saved playlists in the Media Library's source tree; reads playlist files into new saved playlists."
+  },
+  "mlMenuExportPlaylist": "Export...",
+  "@mlMenuExportPlaylist": {
+    "description": "Context menu item of a saved playlist in the Media Library that writes it to a file."
+  },
+  "mlSavePlaylistButton": "Save current playlist",
+  "@mlSavePlaylistButton": {
+    "description": "Button in the Media Library that saves the player's playlist as a saved playlist."
+  },
+  "mlSectionLocal": "Library",
+  "@mlSectionLocal": {
+    "description": "Heading of the Media Library's source tree section with the local source."
+  },
+  "mlSectionVideos": "Videos",
+  "@mlSectionVideos": {
+    "description": "Heading of the Media Library's source tree section with the videos of each source."
+  },
+  "mlColumnShow": "Show",
+  "@mlColumnShow": {
+    "description": "Heading of the panel of TV shows in the Media Library."
+  },
+  "mlColumnSeason": "Season",
+  "@mlColumnSeason": {
+    "description": "Heading of the panel of seasons in the Media Library."
+  },
+  "mlColumnSeasons": "Seasons",
+  "@mlColumnSeasons": {
+    "description": "Heading of the count of a show's seasons."
+  },
+  "mlColumnEpisodes": "Episodes",
+  "@mlColumnEpisodes": {
+    "description": "Heading of the count of a season's episodes."
+  },
+  "mlShowCount": "{count, plural, =1{1 show} other{{count} shows}}",
+  "@mlShowCount": {
+    "description": "How many TV shows.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlSeasonCount": "{count, plural, =1{1 season} other{{count} seasons}}",
+  "@mlSeasonCount": {
+    "description": "How many seasons.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlSectionRemote": "Remote",
+  "@mlSectionRemote": {
+    "description": "Heading of the Media Library's source tree section with the remote sources that were added."
+  },
+  "mlSectionPodcasts": "Podcasts",
+  "@mlSectionPodcasts": {
+    "description": "Heading of the Media Library's source tree section with the podcasts that were added."
+  },
+  "mlSectionNoSources": "None added",
+  "@mlSectionNoSources": {
+    "description": "Shown under a Media Library source tree section that has no sources yet."
+  },
+  "mlSourceSignInAgain": "Sign in again",
+  "@mlSourceSignInAgain": {
+    "description": "Button under a remote source's error in the Media Library when its login was lost or refused; it signs the source in again."
+  },
+  "mlSourceFix": "Fix...",
+  "@mlSourceFix": {
+    "description": "Button under a remote source's error in the Media Library; it opens the source's settings, where the address or login can be corrected."
+  },
+  "mlSourceUnavailable": "This source can't be browsed yet.",
+  "@mlSourceUnavailable": {
+    "description": "Message in the Media Library's track pane when the selected source has no tracks to list."
+  },
+  "mlScanning": "Scanning{dots} {count} files",
+  "@mlScanning": {
+    "description": "Status shown while the library scans folders. {dots} is an animated trailing dot string, {count} the files found so far.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dots": {
+        "type": "String"
+      }
+    }
+  },
+  "mlMenuRemove": "{count, plural, =1{Remove item from Library} other{Remove items from Library}}",
+  "@mlMenuRemove": {
+    "description": "Media Library context menu entry that removes the selected tracks from the library without deleting files. {count} is how many tracks are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlMenuBookmark": "{count, plural, =1{Bookmark item} other{Bookmark items}}",
+  "@mlMenuBookmark": {
+    "description": "Media Library context menu entry that bookmarks the selected tracks. {count} is how many tracks are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlMenuExplore": "{count, plural, =1{Explore item folder} other{Explore items folders}}",
+  "@mlMenuExplore": {
+    "description": "Media Library context menu entry that shows the selected tracks in the system file manager. {count} is how many tracks are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlMenuEditMetadata": "{count, plural, =1{Edit metadata for item...} other{Edit metadata for items...}}",
+  "@mlMenuEditMetadata": {
+    "description": "Media Library context menu entry that opens the metadata editor for the selected tracks. The trailing ellipsis marks that a dialog opens. {count} is how many tracks are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlMenuFileInfo": "{count, plural, =1{View file info...} other{View file info for items...}}",
+  "@mlMenuFileInfo": {
+    "description": "Media Library context menu entry that opens the file info dialog for each selected track in turn. The trailing ellipsis marks that a dialog opens. {count} is how many tracks are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlArtistCount": "{count, plural, =1{1 artist} other{{count} artists}}",
+  "@mlArtistCount": {
+    "description": "Part of the Media Library status line: how many artists are selected, shown before the album and track counts, e.g. \"1 artist, 3 albums, 16 tracks\". {count} is the number of selected artists.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlAlbumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@mlAlbumCount": {
+    "description": "Part of the Media Library status line: how many albums are selected, e.g. \"1 artist, 3 albums, 16 tracks\". {count} is the number of selected albums.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlOpenLibrary": "Open Media Library",
+  "@mlOpenLibrary": {
+    "description": "Menu entry that opens the Media Library window."
+  },
+  "mlCloseLibrary": "Close Media Library",
+  "@mlCloseLibrary": {
+    "description": "Menu entry that closes the Media Library window."
+  },
+  "mlTouchClearSearch": "Clear search",
+  "@mlTouchClearSearch": {
+    "description": "Phone and tablet app: Media Library button that empties the search field."
+  },
+  "mlTouchView": "View",
+  "@mlTouchView": {
+    "description": "Phone app: Media Library button, beside the search field, that opens the sheet with the layout, sort and filters."
+  },
+  "mlTouchViewFilters": "Filters",
+  "@mlTouchViewFilters": {
+    "description": "Phone app: heading in the Media Library's View sheet above the filters."
+  },
+  "mlDetailsPage": "{index} of {count}",
+  "@mlDetailsPage": {
+    "description": "Phone app: Media Library Details sheet with several tracks selected: which of them is shown, as in 2 of 3.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlPlaylistAddShort": "Add tracks",
+  "@mlPlaylistAddShort": {
+    "description": "Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it."
+  },
+  "mlPlaylistRemoveShort": "Remove",
+  "@mlPlaylistRemoveShort": {
+    "description": "Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it."
+  },
+  "mlPlaylistPickTitle": "Add to {name}",
+  "@mlPlaylistPickTitle": {
+    "description": "Phone and tablet app: heading of the sheet that picks tracks to add to a saved playlist.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlPlaylistPickAdd": "{count, plural, =0{Add} =1{Add 1 track} other{Add {count} tracks}}",
+  "@mlPlaylistPickAdd": {
+    "description": "Phone and tablet app: button of the track picker that adds the tracks picked; with none picked it only says Add and does nothing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlPlaylistPickQueue": "From the player's queue",
+  "@mlPlaylistPickQueue": {
+    "description": "Phone and tablet app: button of the track picker that adds the player's playlist to the saved playlist."
+  },
+  "mlPlaylistPickInPlaylist": "In playlist",
+  "@mlPlaylistPickInPlaylist": {
+    "description": "Phone and tablet app: marks a track in the picker that the saved playlist has already."
+  },
+  "mlPlaylistPickShown": "Pick shown",
+  "@mlPlaylistPickShown": {
+    "description": "Phone and tablet app: button of the track picker that picks every track the search shows."
+  },
+  "mlPlaylistPickNone": "No tracks to pick from.",
+  "@mlPlaylistPickNone": {
+    "description": "Phone and tablet app: what the track picker says when the library has no track that matches."
+  },
+  "mediaLibraryPrefsVideos": "Movies and TV shows",
+  "@mediaLibraryPrefsVideos": {
+    "description": "Heading of the video sorting and filtering preferences."
+  },
+  "mediaLibraryPrefsMusic": "Music",
+  "@mediaLibraryPrefsMusic": {
+    "description": "Heading of the music sorting preferences."
+  },
+  "mediaLibraryPrefsParseCollaborators": "Parse collaborators",
+  "@mediaLibraryPrefsParseCollaborators": {
+    "description": "Switch: split artist tags such as 'Artist feat. Guest' into separate artist entries."
+  },
+  "mediaLibraryPrefsAlbumArtwork": "Show music artwork in lists",
+  "@mediaLibraryPrefsAlbumArtwork": {
+    "description": "Switch: show each track's album artwork before its row in the music lists of the Media Library."
+  },
+  "mediaLibraryPrefsAlbumArtworkHint": "A small picture before each item",
+  "@mediaLibraryPrefsAlbumArtworkHint": {
+    "description": "Subtitle of the switch that shows album artwork in the Media Library's music lists."
+  },
+  "mediaLibraryPrefsPodcastArtwork": "Show podcast artwork in lists",
+  "@mediaLibraryPrefsPodcastArtwork": {
+    "description": "Switch: show the podcast's artwork before each episode's row in the podcast lists of the Media Library."
+  },
+  "mediaLibraryPrefsPodcastArtworkHint": "A small picture before each item",
+  "@mediaLibraryPrefsPodcastArtworkHint": {
+    "description": "Subtitle of the switch that shows podcast artwork in the Media Library's podcast lists."
+  },
+  "mediaLibraryPrefsBookArtwork": "Show audiobook artwork in lists",
+  "@mediaLibraryPrefsBookArtwork": {
+    "description": "Switch: show the audiobook's artwork before each part's row in the audiobook lists of the Media Library."
+  },
+  "mediaLibraryPrefsBookArtworkHint": "A small picture before each item",
+  "@mediaLibraryPrefsBookArtworkHint": {
+    "description": "Subtitle of the switch that shows book artwork in the Media Library's audiobook lists."
+  },
+  "mediaLibraryPrefsNames": "Names",
+  "@mediaLibraryPrefsNames": {
+    "description": "Heading of the Media Library preferences group that applies to every source: how artist, album and title names are sorted and listed."
+  },
+  "mediaLibraryPrefsIgnoreArticles": "Ignore leading articles when sorting",
+  "@mediaLibraryPrefsIgnoreArticles": {
+    "description": "Switch, for every media source: sort artist, album and title names without a leading article such as 'The', so 'The xx' sorts under X."
+  },
+  "mediaLibraryPrefsIgnoreArticlesHint": "Names are shown unchanged; only the sort order skips \"The\", \"A\" and \"An\".",
+  "@mediaLibraryPrefsIgnoreArticlesHint": {
+    "description": "Hint under the ignore-articles switch. The quoted words are the articles from mediaLibrarySortArticles; translate them to match."
+  },
+  "mediaLibraryPrefsArticlesAtEnd": "Show articles at the end",
+  "@mediaLibraryPrefsArticlesAtEnd": {
+    "description": "Switch under 'Ignore leading articles when sorting': list names with the leading article moved to the end, so 'The XX' appears as 'XX, The'."
+  },
+  "mediaLibraryPrefsArticlesAtEndHint": "Lists \"The XX\" as \"XX, The\" wherever names are listed.",
+  "@mediaLibraryPrefsArticlesAtEndHint": {
+    "description": "Hint under the switch that moves leading articles to the end of names. The example name and article should read naturally in the language."
+  },
+  "mediaLibrarySortArticles": "the, a, an",
+  "@mediaLibrarySortArticles": {
+    "description": "Comma-separated leading articles that sorting skips when 'Ignore leading articles' is on. Lowercase; localize to the language's articles, e.g. 'der, die, das, ein, eine' in German."
+  },
+  "mediaLibraryPrefsSplitAmpersands": "Split on &",
+  "@mediaLibraryPrefsSplitAmpersands": {
+    "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
+  },
+  "mediaLibraryPrefsParseCollaboratorsHint": "Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.",
+  "@mediaLibraryPrefsParseCollaboratorsHint": {
+    "description": "Subtitle of the switch that splits artist tags into separate artists: what turning it on does."
+  },
+  "mediaLibraryPrefsSplitAmpersandsHint": "Also treats \"Artist & Artist\" as two artists. Leave off for names that contain an &.",
+  "@mediaLibraryPrefsSplitAmpersandsHint": {
+    "description": "Subtitle of the switch that splits artist names at ampersands: what it does, and when to leave it off."
+  },
+  "mediaLibraryPrefsSortPodcasts": "Sort podcasts by",
+  "@mediaLibraryPrefsSortPodcasts": {
+    "description": "Preferences label over the radios that pick how podcast episodes are sorted in the Media Library."
+  },
+  "mediaLibraryPrefsSortAudiobooks": "Sort audiobooks by",
+  "@mediaLibraryPrefsSortAudiobooks": {
+    "description": "Preferences label over the radios that pick how audiobooks are sorted in the Media Library."
+  },
+  "mediaLibraryPrefsSortBy": "Sort by",
+  "@mediaLibraryPrefsSortBy": {
+    "description": "Label of a choice of how a list is sorted."
+  },
+  "mediaLibraryPrefsShow": "Show",
+  "@mediaLibraryPrefsShow": {
+    "description": "Label of a choice of which movies and shows are listed."
+  },
+  "mediaLibraryPrefsAscending": "Ascending",
+  "@mediaLibraryPrefsAscending": {
+    "description": "Segment of the sort order control: sorts a list from first to last."
+  },
+  "mediaLibraryPrefsDescending": "Descending",
+  "@mediaLibraryPrefsDescending": {
+    "description": "Segment of the sort order control: sorts a list from last to first."
+  },
+  "mediaLibraryPrefsSortOrder": "Order",
+  "@mediaLibraryPrefsSortOrder": {
+    "description": "Label of the control that picks whether a list is sorted ascending or descending."
+  },
+  "mediaLibraryPrefsAsLibrary": "Use the Media Library's sort order",
+  "@mediaLibraryPrefsAsLibrary": {
+    "description": "Choice of sorting music: in the order the library has it."
+  },
+  "mediaLibraryPrefsBookDefault": "By book, then part",
+  "@mediaLibraryPrefsBookDefault": {
+    "description": "Choice of sorting audiobooks: by book, then by part."
+  },
+  "mlLayoutParts": "Parts only",
+  "@mlLayoutParts": {
+    "description": "Media Library layout button for audiobooks: the parts of all the books in one list."
+  },
+  "mlMenuDownloadSized": "{count, plural, =1{Download ({size})} other{Download {count} items ({size})}}",
+  "@mlMenuDownloadSized": {
+    "description": "Media Library context menu entry that saves the selected remote items for offline listening, with the space they will take. {size} is a size such as 12.4 MB.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsRetry": "Retry",
+  "@downloadsRetry": {
+    "description": "Downloads screen: tooltip of the button that tries a failed download again."
+  },
+  "downloadsFailed": "Failed",
+  "@downloadsFailed": {
+    "description": "Downloads screen: status of a download that failed."
+  },
+  "downloadsPause": "Pause download",
+  "@downloadsPause": {
+    "description": "Tooltip of the button that pauses a download in progress."
+  },
+  "downloadsResume": "Resume download",
+  "@downloadsResume": {
+    "description": "Tooltip of the button that continues a paused download."
+  },
+  "downloadsRemove": "Remove",
+  "@downloadsRemove": {
+    "description": "Button that removes a failed download from the queue."
+  },
+  "downloadsFailedTitle": "Download failed",
+  "@downloadsFailedTitle": {
+    "description": "Title of the dialog that tells a download failed."
+  },
+  "downloadsFailedBody": "{title} could not be downloaded.\n\n{error}\n\nTry again?",
+  "@downloadsFailedBody": {
+    "description": "Body of the dialog that tells a download failed and asks to retry it.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadedBadge": "Available offline",
+  "@downloadedBadge": {
+    "description": "Tooltip of the badge on an item that has a copy on this device."
+  },
+  "mediaLibraryPreferences": "Media Library",
+  "@mediaLibraryPreferences": {
+    "description": "Preferences page for the Media Library."
+  },
+  "mlAllArtists": "All Artists",
+  "@mlAllArtists": {
+    "description": "First entry of the artist list in the Media Library; selecting it shows every artist."
+  },
+  "mlAllAudiobooks": "All Audiobooks",
+  "@mlAllAudiobooks": {
+    "description": "First entry of the book list in the Media Library's audiobook view; selecting it shows the parts of every book."
+  },
+  "mlColumnAlbum": "Album",
+  "@mlColumnAlbum": {
+    "description": "Heading of the album column in the Media Library's list of music."
+  },
+  "mlColumnAlbums": "Albums",
+  "@mlColumnAlbums": {
+    "description": "Heading of the column with how many albums an artist has, in the Media Library's split panels."
+  },
+  "mlColumnArtist": "Artist",
+  "@mlColumnArtist": {
+    "description": "Heading of the artist column in the Media Library's list of music."
+  },
+  "mlColumnAuthor": "Author",
+  "@mlColumnAuthor": {
+    "description": "Heading of the authors panel of the Media Library's audiobooks."
+  },
+  "mlColumnBook": "Book",
+  "@mlColumnBook": {
+    "description": "Heading of the column with the audiobook a part belongs to."
+  },
+  "mlColumnGenre": "Genre",
+  "@mlColumnGenre": {
+    "description": "Heading of the genre column in the Media Library's list of music."
+  },
+  "mlColumnNumber": "#",
+  "@mlColumnNumber": {
+    "description": "Heading of the episode number column in the Media Library's podcast view."
+  },
+  "mlColumnProgress": "Played",
+  "@mlColumnProgress": {
+    "description": "Heading of the column with how much of an episode was played, in the Media Library's podcast view."
+  },
+  "mlColumnPublished": "Published",
+  "@mlColumnPublished": {
+    "description": "Heading of the release date column in the Media Library's podcast view."
+  },
+  "mlColumnRating": "Rating",
+  "@mlColumnRating": {
+    "description": "Heading of the column with the stars the user gave a song, video or episode, in the Media Library."
+  },
+  "mlColumnSeries": "Series",
+  "@mlColumnSeries": {
+    "description": "Heading of the series panel of the Media Library's audiobooks."
+  },
+  "mlColumnTitle": "Title",
+  "@mlColumnTitle": {
+    "description": "Heading of the title column in the Media Library's list of music."
+  },
+  "mlColumnTracks": "Tracks",
+  "@mlColumnTracks": {
+    "description": "Heading of the column with how many tracks an artist or album has, in the Media Library's split panels."
+  },
+  "mlColumnYear": "Year",
+  "@mlColumnYear": {
+    "description": "Heading of the column with the year an album or book came out, in the Media Library's panels."
+  },
+  "mlDetails": "Details",
+  "@mlDetails": {
+    "description": "Heading of the panel with the picture and description of a podcast or episode in the Media Library's podcast view; clicking it folds the panel away or shows it again."
+  },
+  "mlEmpty": "The library is empty. Click Add media... to add folders.",
+  "@mlEmpty": {
+    "description": "Message shown on desktop when the local library has no tracks yet."
+  },
+  "mlLayoutBrowser": "Artists and albums beside the tracks",
+  "@mlLayoutBrowser": {
+    "description": "Tooltip of the Media Library button that lists the artists and their albums beside the tracks."
+  },
+  "mlLayoutSplit": "Artist and album panels above the tracks",
+  "@mlLayoutSplit": {
+    "description": "Tooltip of the Media Library button that shows the artists and the albums in two panels above the tracks."
+  },
+  "mlLayoutTracks": "Tracks only",
+  "@mlLayoutTracks": {
+    "description": "Tooltip of the Media Library button that shows the tracks with no artists or albums beside them."
+  },
+  "mlNewPlaylistRow": "New playlist...",
+  "@mlNewPlaylistRow": {
+    "description": "Media Library source tree entry that creates an empty playlist."
+  },
+  "mlSectionPlaylists": "Playlists",
+  "@mlSectionPlaylists": {
+    "description": "Heading of the Media Library's source tree section with the saved playlists."
+  },
+  "mlSourceConnecting": "Connecting...",
+  "@mlSourceConnecting": {
+    "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
+  },
+  "mlSourceEmpty": "There's nothing in this source yet.",
+  "@mlSourceEmpty": {
+    "description": "Message in the Media Library's track pane when a source other than the desktop's local library has no tracks."
+  },
+  "mlStatsMostPlayed": "Most played",
+  "@mlStatsMostPlayed": {
+    "description": "Media Library source that lists the songs played most often."
+  },
+  "mlTouchAll": "All",
+  "@mlTouchAll": {
+    "description": "Phone and tablet app: Media Library button that selects every track listed."
+  },
+  "mlTouchDone": "Done",
+  "@mlTouchDone": {
+    "description": "Phone app: Media Library button that ends selecting several rows."
+  },
+  "mlTouchNone": "None",
+  "@mlTouchNone": {
+    "description": "Phone and tablet app: Media Library button that clears the selection, shown in place of All once every track listed is selected."
+  },
+  "mlTouchSelect": "Select",
+  "@mlTouchSelect": {
+    "description": "Phone and tablet app: Media Library switch that makes taps select several rows."
+  },
+  "mlTouchSelectedCount": "{count} selected",
+  "@mlTouchSelectedCount": {
+    "description": "Phone app: Media Library bar that says how many rows are selected while selecting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mlTouchViewLayout": "Layout",
+  "@mlTouchViewLayout": {
+    "description": "Phone app: heading in the Media Library's View sheet above the ways to lay the library out."
+  },
+  "mlTouchViewSort": "Sort by",
+  "@mlTouchViewSort": {
+    "description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."
+  },
+  "noRating": "No rating",
+  "@noRating": {
+    "description": "Entry in the rating menu that clears an item's rating."
+  }
+}

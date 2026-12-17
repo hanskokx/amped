@@ -1,0 +1,349 @@
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
+import "package:flutter/foundation.dart" show ValueListenable;
+import "package:material_ui/material_ui.dart";
+
+import "../classes/library_view_settings.dart";
+import "../generated/library_browser_localizations.dart";
+import "library_view.dart";
+
+/// The Media Library page of the Preferences dialog.
+const PreferencesPage mediaLibraryPage = PreferencesPage("mediaLibrary");
+
+/// The Media Library page's groups: how the library sorts and filters each
+/// kind of content. The library remembers what is picked in them, and what
+/// is picked changes that, the library taking it up at once. The videos
+/// group is desktop-only: a phone has no video library to filter.
+List<PreferenceGroup> mediaLibraryPreferences({
+  required LibraryViewSettings Function() settings,
+  required void Function(
+    LibraryViewSettings Function(LibraryViewSettings settings) edit,
+  )
+  onChange,
+  required AppLocalizations localizations,
+  required PreferencePlatform platform,
+}) {
+  final l = localizations;
+  // Some labels live in the feature's own strings, apart from the shared
+  // preferences ones; the groups contract hands us the app's receiver, so
+  // the feature's is found by name.
+  final l10n = lookupLibraryBrowserLocalizations(
+    Locale(l.localeName.split("_").first),
+  );
+  final current = settings();
+  void change(
+    LibraryViewSettings Function(LibraryViewSettings settings) edit,
+  ) => onChange(edit);
+
+  String videoSort(VideoSort sort) => switch (sort) {
+    VideoSort.name => l10n.mlVideoSortName,
+    VideoSort.watched => l10n.mlVideoSortWatched,
+    VideoSort.aired => l10n.mlVideoSortAired,
+    VideoSort.added => l10n.mlVideoSortAdded,
+  };
+  String videoFilter(VideoFilter filter) => switch (filter) {
+    VideoFilter.all => l10n.mlVideoFilterAll,
+    VideoFilter.watching => l10n.mlVideoFilterInProgress,
+    VideoFilter.unwatched => l10n.mlVideoFilterUnwatched,
+  };
+
+  // Music sorts by its own columns, or as the library has it (null).
+  const musicSorts = <LibraryColumn?>[
+    null,
+    LibraryColumn.artist,
+    LibraryColumn.album,
+    LibraryColumn.title,
+    LibraryColumn.length,
+    LibraryColumn.genre,
+    LibraryColumn.rating,
+  ];
+  const bookSorts = <LibraryColumn?>[
+    null,
+    LibraryColumn.album,
+    LibraryColumn.title,
+    LibraryColumn.length,
+    LibraryColumn.progress,
+    LibraryColumn.rating,
+  ];
+  const episodeSorts = <LibraryColumn>[
+    LibraryColumn.album,
+    LibraryColumn.title,
+    LibraryColumn.published,
+    LibraryColumn.length,
+    LibraryColumn.progress,
+    LibraryColumn.rating,
+  ];
+
+  return [
+    PreferenceGroup(
+      id: "names",
+      title: l10n.mediaLibraryPrefsNames,
+      icon: Icons.label_outline,
+      items: [
+        PreferenceToggle(
+          id: "ignoreArticles",
+          label: l10n.mediaLibraryPrefsIgnoreArticles,
+          subtitle: l10n.mediaLibraryPrefsIgnoreArticlesHint,
+          icon: Icons.sort_by_alpha,
+          value: current.ignoreArticles,
+          onChanged: (on) => change((s) => s.copyWith(ignoreArticles: on)),
+        ),
+        if (current.ignoreArticles)
+          PreferenceToggle(
+            id: "articlesAtEnd",
+            label: l10n.mediaLibraryPrefsArticlesAtEnd,
+            subtitle: l10n.mediaLibraryPrefsArticlesAtEndHint,
+            icon: Icons.swap_horiz,
+            indented: true,
+            value: current.articlesAtEnd,
+            onChanged: (on) => change((s) => s.copyWith(articlesAtEnd: on)),
+          ),
+      ],
+    ),
+    if (platform == PreferencePlatform.desktop)
+      PreferenceGroup(
+        id: "videos",
+        title: l10n.mediaLibraryPrefsVideos,
+        icon: Icons.movie_outlined,
+        items: [
+          PreferenceChoice<VideoSort>(
+            id: "videoSort",
+            label: l10n.mediaLibraryPrefsSortBy,
+            value: current.videoSort,
+            values: VideoSort.values,
+            labelOf: videoSort,
+            onChanged: (sort) => change((s) => s.copyWith(videoSort: sort)),
+          ),
+          PreferenceChoice<VideoFilter>(
+            id: "videoFilter",
+            label: l10n.mediaLibraryPrefsShow,
+            value: current.videoFilter,
+            values: VideoFilter.values,
+            labelOf: videoFilter,
+            onChanged: (filter) =>
+                change((s) => s.copyWith(videoFilter: filter)),
+          ),
+          PreferenceToggle(
+            id: "hideWatched",
+            label: l10n.mlHideWatched,
+            icon: Icons.visibility_off,
+            value: current.hideWatched,
+            onChanged: (on) => change((s) => s.copyWith(hideWatched: on)),
+          ),
+        ],
+      ),
+    PreferenceGroup(
+      id: "music",
+      title: l10n.mediaLibraryPrefsMusic,
+      icon: Icons.music_note_outlined,
+      items: [
+        PreferenceToggle(
+          id: "parseCollaborators",
+          label: l10n.mediaLibraryPrefsParseCollaborators,
+          subtitle: l10n.mediaLibraryPrefsParseCollaboratorsHint,
+          icon: Icons.group,
+          value: current.parseCollaborators,
+          onChanged: (on) => change((s) => s.copyWith(parseCollaborators: on)),
+        ),
+        if (current.parseCollaborators)
+          PreferenceToggle(
+            id: "splitAmpersands",
+            label: l10n.mediaLibraryPrefsSplitAmpersands,
+            subtitle: l10n.mediaLibraryPrefsSplitAmpersandsHint,
+            icon: Icons.text_fields,
+            indented: true,
+            value: current.splitAmpersands,
+            onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
+          ),
+        PreferenceToggle(
+          id: "albumArtwork",
+          label: l10n.mediaLibraryPrefsAlbumArtwork,
+          subtitle: l10n.mediaLibraryPrefsAlbumArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.albumArtwork,
+          onChanged: (on) => change((s) => s.copyWith(albumArtwork: on)),
+        ),
+        PreferenceChoice<LibraryColumn?>(
+          id: "musicSort",
+          label: l10n.mediaLibraryPrefsSortBy,
+          value: current.musicSortColumn,
+          values: musicSorts,
+          labelOf: (column) => column == null
+              ? l10n.mediaLibraryPrefsAsLibrary
+              : libraryColumnLabel(l, column, music: true),
+          onChanged: (column) => change(
+            (s) => column == null
+                ? s.copyWith(clearMusicSort: true)
+                : s.copyWith(musicSortColumn: column),
+          ),
+        ),
+        PreferenceSegmented<bool>(
+          id: "musicSortAscending",
+          label: l10n.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
+          value: current.musicSortAscending,
+          values: const [true, false],
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
+          onChanged: (on) => change((s) => s.copyWith(musicSortAscending: on)),
+        ),
+      ],
+    ),
+    PreferenceGroup(
+      id: "audiobooksAndPodcasts",
+      title: l10n.audiobooksAndPodcasts,
+      icon: Icons.headphones_outlined,
+      items: [
+        PreferenceToggle(
+          id: "podcastArtwork",
+          label: l10n.mediaLibraryPrefsPodcastArtwork,
+          subtitle: l10n.mediaLibraryPrefsPodcastArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.podcastArtwork,
+          onChanged: (on) => change((s) => s.copyWith(podcastArtwork: on)),
+        ),
+        PreferenceToggle(
+          id: "bookArtwork",
+          label: l10n.mediaLibraryPrefsBookArtwork,
+          subtitle: l10n.mediaLibraryPrefsBookArtworkHint,
+          icon: Icons.image_outlined,
+          value: current.bookArtwork,
+          onChanged: (on) => change((s) => s.copyWith(bookArtwork: on)),
+        ),
+        PreferenceChoice<LibraryColumn>(
+          id: "episodeSort",
+          label: l10n.mediaLibraryPrefsSortPodcasts,
+          value: episodeSorts.contains(current.sortColumn)
+              ? current.sortColumn
+              : LibraryColumn.published,
+          values: episodeSorts,
+          labelOf: (column) => libraryColumnLabel(l, column),
+          onChanged: (column) => change((s) => s.copyWith(sortColumn: column)),
+        ),
+        PreferenceSegmented<bool>(
+          id: "episodeSortAscending",
+          label: l10n.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
+          value: current.sortAscending,
+          values: const [true, false],
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
+          onChanged: (on) => change((s) => s.copyWith(sortAscending: on)),
+        ),
+        PreferenceChoice<LibraryColumn?>(
+          id: "bookSort",
+          label: l10n.mediaLibraryPrefsSortAudiobooks,
+          value: bookSorts.contains(current.bookSortColumn)
+              ? current.bookSortColumn
+              : null,
+          values: bookSorts,
+          labelOf: (column) => column == null
+              ? l10n.mediaLibraryPrefsBookDefault
+              : libraryColumnLabel(l, column, audiobooks: true),
+          onChanged: (column) => change(
+            (s) => column == null
+                ? s.copyWith(clearBookSort: true)
+                : s.copyWith(bookSortColumn: column),
+          ),
+        ),
+        PreferenceSegmented<bool>(
+          id: "bookSortAscending",
+          label: l10n.mediaLibraryPrefsSortOrder,
+          icon: Icons.swap_vert,
+          value: current.bookSortAscending,
+          values: const [true, false],
+          labelOf: (up) => up
+              ? l10n.mediaLibraryPrefsAscending
+              : l10n.mediaLibraryPrefsDescending,
+          iconOf: (up) => up ? Icons.arrow_upward : Icons.arrow_downward,
+          onChanged: (on) => change((s) => s.copyWith(bookSortAscending: on)),
+        ),
+        PreferenceToggle(
+          id: "hideListened",
+          label: l10n.mlHideListened,
+          icon: Icons.done_all,
+          value: current.hideListened,
+          onChanged: (on) => change((s) => s.copyWith(hideListened: on)),
+        ),
+      ],
+    ),
+  ];
+}
+
+/// The Media Library page as the Preferences dialog lists it.
+PreferencesPageSpec mediaLibraryPageSpec({
+  required ValueListenable<int> changes,
+  required LibraryViewSettings Function() settings,
+  required void Function(
+    LibraryViewSettings Function(LibraryViewSettings current) change,
+  )
+  onChange,
+  PreferencePlatform platform = PreferencePlatform.desktop,
+}) => PreferencesPageSpec(
+  page: mediaLibraryPage,
+  title: (localizations) => lookupLibraryBrowserLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).mediaLibraryPreferences,
+  icon: Icons.library_music_outlined,
+  builder: (context, {required active}) => MediaLibraryPage(
+    changes: changes,
+    settings: settings,
+    onChange: onChange,
+    platform: platform,
+  ),
+);
+
+/// Preferences > Media Library: how the library sorts and filters what it
+/// lists. The library remembers what is picked in it, and what is picked here
+/// changes that, the library taking it up at once.
+class MediaLibraryPage extends StatelessWidget {
+  const MediaLibraryPage({
+    required this.changes,
+    required this.settings,
+    required this.onChange,
+    this.platform = PreferencePlatform.desktop,
+    super.key,
+  });
+
+  /// Notifies when the library's settings are changed from elsewhere.
+  final ValueListenable<int> changes;
+
+  /// The settings now.
+  final LibraryViewSettings Function() settings;
+
+  /// Changes the settings: what [edit] makes of them is kept, and the library
+  /// takes it up.
+  final void Function(
+    LibraryViewSettings Function(LibraryViewSettings settings) edit,
+  )
+  onChange;
+
+  /// Which platform's groups the page shows; the videos group is desktop's.
+  final PreferencePlatform platform;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: changes,
+    builder: (context, _, _) {
+      final localizations = AppLocalizations.of(context);
+      final l10n = lookupLibraryBrowserLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      );
+      return PreferencesGroupsPage(
+        icon: Icons.library_music_outlined,
+        title: l10n.mediaLibraryPreferences,
+        hint: localizations.mediaLibraryPrefsHint,
+        groups: mediaLibraryPreferences(
+          settings: settings,
+          onChange: onChange,
+          localizations: localizations,
+          platform: platform,
+        ),
+      );
+    },
+  );
+}

@@ -18,7 +18,7 @@ void main() {
   test("a skin archive is installed and worn", () async {
     final skin = File("${h.dir.path}/Mine.wsz")
       ..writeAsBytesSync(
-        File("packages/amped_classic_skin/assets/skins/Amped-Classic.wsz")
+        File("packages/core/amped_classic_skin/assets/skins/Amped-Classic.wsz")
             .readAsBytesSync(),
       );
     await h.shell.skinInstaller.install(skin.path);

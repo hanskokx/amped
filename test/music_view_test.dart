@@ -16,6 +16,7 @@ import "registered_dialogs.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   const tracks = [
     TrackTags(
@@ -66,29 +67,36 @@ void main() {
         ? child
         : Focus(canRequestFocus: false, onKeyEvent: parentKeys, child: child);
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: wrap(
-          MediaQuery(
-            data: const MediaQueryData(size: Size(1000, 400)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 1000,
-                height: 600,
-                child: LibraryView(
-                  library: library,
-                  settings: settings,
-                  onSettingsChanged: onChanged,
-                  coverLoader: covers,
-                  onOpenArtwork: onArtwork,
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: onPlay ?? (_) {},
-                  onEnqueue: onEnqueue ?? (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: onMenu ?? (_) {},
-                  onShowChoices: onChoices,
+      Localizations(
+        locale: const Locale("en"),
+        delegates: const [
+          LibraryBrowserLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: wrap(
+            MediaQuery(
+              data: const MediaQueryData(size: Size(1000, 400)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 1000,
+                  height: 600,
+                  child: LibraryView(
+                    library: library,
+                    settings: settings,
+                    onSettingsChanged: onChanged,
+                    coverLoader: covers,
+                    onOpenArtwork: onArtwork,
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: onPlay ?? (_) {},
+                    onEnqueue: onEnqueue ?? (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: onMenu ?? (_) {},
+                    onShowChoices: onChoices,
+                  ),
                 ),
               ),
             ),
@@ -125,28 +133,28 @@ void main() {
       onChanged: (s) => saved = s,
     );
     await tester.tapAt(
-      tester.getCenter(find.textContaining(l.mlColumnGenre).first),
+      tester.getCenter(find.textContaining(l10n.mlColumnGenre).first),
       buttons: kSecondaryButton,
     );
     await tester.pump();
     expect(menu, isNotNull);
-    final genre = menu!.firstWhere((i) => i.label == l.mlColumnGenre);
+    final genre = menu!.firstWhere((i) => i.label == l10n.mlColumnGenre);
     expect(genre.checked, isTrue);
     // The title is always there.
     expect(
-      menu!.firstWhere((i) => i.label == l.mlColumnTitle).enabled,
+      menu!.firstWhere((i) => i.label == l10n.mlColumnTitle).enabled,
       isFalse,
     );
 
     genre.onSelected!();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+    expect(find.textContaining(l10n.mlColumnGenre), findsNothing);
     expect(find.text("Folk, Rock"), findsNothing);
     expect(saved?.hiddenColumns, {LibraryColumn.genre});
 
     // And back, from the settings it was left with.
     await show(tester, await filled(), settings: saved!, onChoices: (_) {});
-    expect(find.textContaining(l.mlColumnGenre), findsNothing);
+    expect(find.textContaining(l10n.mlColumnGenre), findsNothing);
   });
 
   testWidgets("music is listed in columns under their headings", (
@@ -154,12 +162,12 @@ void main() {
   ) async {
     await show(tester, await filled());
     for (final heading in [
-      l.mlColumnArtist,
-      l.mlColumnAlbum,
-      l.mlColumnNumber,
-      l.mlColumnTitle,
+      l10n.mlColumnArtist,
+      l10n.mlColumnAlbum,
+      l10n.mlColumnNumber,
+      l10n.mlColumnTitle,
       l.mlColumnLength,
-      l.mlColumnGenre,
+      l10n.mlColumnGenre,
     ]) {
       expect(find.textContaining(heading), findsWidgets, reason: heading);
     }
@@ -171,11 +179,11 @@ void main() {
     // The headings are in the usual order, and the columns of podcasts are
     // not among them.
     double x(String text) => tester.getTopLeft(find.text(text).first).dx;
-    expect(x(l.mlColumnArtist), lessThan(x(l.mlColumnAlbum)));
-    expect(x(l.mlColumnAlbum), lessThan(x(l.mlColumnNumber)));
-    expect(x(l.mlColumnNumber), lessThan(x(l.mlColumnTitle)));
-    expect(find.textContaining(l.mlColumnPublished), findsNothing);
-    expect(find.textContaining(l.mlColumnProgress), findsNothing);
+    expect(x(l10n.mlColumnArtist), lessThan(x(l10n.mlColumnAlbum)));
+    expect(x(l10n.mlColumnAlbum), lessThan(x(l10n.mlColumnNumber)));
+    expect(x(l10n.mlColumnNumber), lessThan(x(l10n.mlColumnTitle)));
+    expect(find.textContaining(l10n.mlColumnPublished), findsNothing);
+    expect(find.textContaining(l10n.mlColumnProgress), findsNothing);
   });
 
   testWidgets("the widths of the tree and the artists list are remembered", (
@@ -206,13 +214,13 @@ void main() {
     await show(tester, await filled(), onChanged: saved.add);
     // As the library has them (by artist, album...): Alpha before Beta.
     final before = y(tester, "Sunrise") < y(tester, "Moonset");
-    await tester.tap(find.text(l.mlColumnTitle));
+    await tester.tap(find.text(l10n.mlColumnTitle));
     await tester.pump(const Duration(milliseconds: 400));
     // By title ascending: Moonset, Sunrise.
     expect(y(tester, "Moonset"), lessThan(y(tester, "Sunrise")));
     expect(saved.last.musicSortColumn, LibraryColumn.title);
     expect(saved.last.musicSortAscending, isTrue);
-    await tester.tap(find.text(l.mlColumnTitle));
+    await tester.tap(find.text(l10n.mlColumnTitle));
     await tester.pump(const Duration(milliseconds: 400));
     expect(y(tester, "Sunrise"), lessThan(y(tester, "Moonset")));
     expect(saved.last.musicSortAscending, isFalse);
@@ -223,13 +231,13 @@ void main() {
     final saved = <LibraryViewSettings>[];
     await show(tester, await filled(), onChanged: saved.add);
     double x(String text) => tester.getTopLeft(find.text(text).first).dx;
-    final genre = find.text(l.mlColumnGenre);
+    final genre = find.text(l10n.mlColumnGenre);
     await tester.drag(
       genre,
-      Offset(x(l.mlColumnArtist) - x(l.mlColumnGenre), 0),
+      Offset(x(l10n.mlColumnArtist) - x(l10n.mlColumnGenre), 0),
     );
     await tester.pump();
-    expect(x(l.mlColumnGenre), lessThan(x(l.mlColumnArtist)));
+    expect(x(l10n.mlColumnGenre), lessThan(x(l10n.mlColumnArtist)));
     expect(saved.last.musicColumns.first, LibraryColumn.genre);
     // The podcast columns are another list, unchanged.
     expect(saved.last.columns, LibraryColumn.podcast);
@@ -249,7 +257,7 @@ void main() {
       },
     );
     // Nothing selected, nothing picked: nothing to say.
-    expect(find.textContaining(l.mlDetails), findsNothing);
+    expect(find.textContaining(l10n.mlDetails), findsNothing);
     await tester.tap(find.text("Moonset"));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.runAsync(
@@ -257,7 +265,7 @@ void main() {
     );
     await tester.pump();
     expect(asked, ["/m/1.mp3"]);
-    expect(find.textContaining(l.mlDetails), findsOneWidget);
+    expect(find.textContaining(l10n.mlDetails), findsOneWidget);
     expect(find.text("Beta  ·  Second  ·  3:05"), findsOneWidget);
     expect(find.text("Rock  ·  320 kbps  ·  44.1 kHz"), findsOneWidget);
     // The picture at the panel's width in its own shape (2:1).
@@ -399,8 +407,8 @@ void main() {
     testWidgets("starts with the list of artists and albums beside the "
         "tracks", (tester) async {
       await show(tester, await three());
-      expect(find.text(l.mlAllArtists), findsOneWidget);
-      expect(find.text(l.mlColumnAlbums), findsNothing);
+      expect(find.text(l10n.mlAllArtists), findsOneWidget);
+      expect(find.text(l10n.mlColumnAlbums), findsNothing);
     });
 
     testWidgets("the split layout has an artist and an album panel above the "
@@ -410,12 +418,12 @@ void main() {
       await tapKey(tester, "layout-button:split");
       expect(saved.last.musicLayout, MusicLayout.split);
       // Artists: Albums and Tracks counts; albums: Tracks.
-      expect(find.text(l.mlColumnAlbums), findsOneWidget);
-      expect(find.text(l.mlColumnTracks), findsNWidgets(2));
+      expect(find.text(l10n.mlColumnAlbums), findsOneWidget);
+      expect(find.text(l10n.mlColumnTracks), findsNWidgets(2));
       expect(find.text("All (2 artists)"), findsOneWidget);
       expect(find.text("All (2 albums)"), findsOneWidget);
       // The panels are above the tracks, the artists left of the albums.
-      expect(find.text(l.mlAllArtists), findsNothing);
+      expect(find.text(l10n.mlAllArtists), findsNothing);
       final alpha = tester.getTopLeft(find.text("Alpha").first);
       final first = tester.getTopLeft(find.text("First").first);
       expect(alpha.dx, lessThan(first.dx));
@@ -573,7 +581,7 @@ void main() {
           await dated(),
           settings: const LibraryViewSettings(musicLayout: MusicLayout.split),
         );
-        expect(find.text(l.mlColumnYear), findsOneWidget);
+        expect(find.text(l10n.mlColumnYear), findsOneWidget);
         expect(find.text("2016"), findsOneWidget);
         expect(find.text("2020"), findsOneWidget);
         // The 2018 track is the same album's later one.
@@ -594,28 +602,28 @@ void main() {
         expect(y(tester, "Second"), lessThan(y(tester, "Third")));
         // Year: the newest first, and the one without a year last whichever
         // way.
-        await tap(tester, l.mlColumnYear);
+        await tap(tester, l10n.mlColumnYear);
         expect(y(tester, "Second"), lessThan(y(tester, "First")));
         expect(y(tester, "First"), lessThan(y(tester, "Third")));
         expect(
-          find.byKey(ValueKey("sorted:${l.mlColumnYear}:down")),
+          find.byKey(ValueKey("sorted:${l10n.mlColumnYear}:down")),
           findsOneWidget,
         );
         expect(saved.last.panelSorts["albums"], (1, false));
-        await tapKey(tester, "sorted:${l.mlColumnYear}:down");
+        await tapKey(tester, "sorted:${l10n.mlColumnYear}:down");
         expect(y(tester, "First"), lessThan(y(tester, "Second")));
         expect(y(tester, "Second"), lessThan(y(tester, "Third")));
         // The artists by track count.
-        await tap(tester, l.mlColumnAlbums);
+        await tap(tester, l10n.mlColumnAlbums);
         expect(saved.last.panelSorts["artists"], (1, false));
         expect(y(tester, "Alpha"), lessThan(y(tester, "Beta")));
-        await tapKey(tester, "sorted:${l.mlColumnAlbums}:down");
+        await tapKey(tester, "sorted:${l10n.mlColumnAlbums}:down");
         expect(y(tester, "Beta"), lessThan(y(tester, "Alpha")));
         // Back to the names.
-        await tap(tester, l.mlColumnArtist);
+        await tap(tester, l10n.mlColumnArtist);
         expect(saved.last.panelSorts["artists"], (0, true));
         expect(y(tester, "Alpha"), lessThan(y(tester, "Beta")));
-        await tapKey(tester, "sorted:${l.mlColumnArtist}:up");
+        await tapKey(tester, "sorted:${l10n.mlColumnArtist}:up");
         expect(saved.last.panelSorts["artists"], (0, false));
         expect(y(tester, "Beta"), lessThan(y(tester, "Alpha")));
       });
@@ -627,7 +635,7 @@ void main() {
           await dated(),
           settings: const LibraryViewSettings(musicLayout: MusicLayout.split),
         );
-        await tap(tester, l.mlColumnYear);
+        await tap(tester, l10n.mlColumnYear);
         // Second, First, Third. Shift-clicking Second then Third picks all 3.
         await tap(tester, "Second");
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -672,7 +680,9 @@ void main() {
         await tester.dragFrom(panelBar(tester), const Offset(3000, 0));
         await tester.pump();
         expect(tester.takeException(), isNull);
-        final right = tester.getTopRight(find.text(l.mlColumnTracks).last).dx;
+        final right = tester
+            .getTopRight(find.text(l10n.mlColumnTracks).last)
+            .dx;
         expect(right - panelBar(tester).dx, greaterThanOrEqualTo(90));
         // (Year and Tracks, and a little of the names.)
         // And all the way to the left: the artists keep theirs.
@@ -680,7 +690,7 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         final left = tester.getTopLeft(
-          find.textContaining(l.mlColumnArtist).first,
+          find.textContaining(l10n.mlColumnArtist).first,
         );
         expect(panelBar(tester).dx - left.dx, greaterThanOrEqualTo(90));
       });
@@ -699,13 +709,13 @@ void main() {
         await tester.dragFrom(tester.getCenter(bar), const Offset(0, 2000));
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.text(l.mlColumnTitle), findsOneWidget);
+        expect(find.text(l10n.mlColumnTitle), findsOneWidget);
         expect(find.text("One"), findsOneWidget);
         // Up: the panels keep their headings.
         await tester.dragFrom(tester.getCenter(bar), const Offset(0, -2000));
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.textContaining(l.mlColumnArtist), findsWidgets);
+        expect(find.textContaining(l10n.mlColumnArtist), findsWidgets);
       });
 
       testWidgets("a window too short for both still lays out", (
@@ -726,7 +736,7 @@ void main() {
     testWidgets("the layout buttons say what they do when the pointer rests "
         "on them", (tester) async {
       await show(tester, await three());
-      expect(find.text(l.mlLayoutSplit), findsNothing);
+      expect(find.text(l10n.mlLayoutSplit), findsNothing);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
       addTearDown(mouse.removePointer);
@@ -734,12 +744,12 @@ void main() {
         tester.getCenter(find.byKey(const ValueKey("layout-button:split"))),
       );
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text(l.mlLayoutSplit), findsNothing);
+      expect(find.text(l10n.mlLayoutSplit), findsNothing);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(l.mlLayoutSplit), findsOneWidget);
+      expect(find.text(l10n.mlLayoutSplit), findsOneWidget);
       await mouse.moveTo(const Offset(500, 300));
       await tester.pump();
-      expect(find.text(l.mlLayoutSplit), findsNothing);
+      expect(find.text(l10n.mlLayoutSplit), findsNothing);
     });
 
     testWidgets("right-clicking an artist or an album opens the menu for "
@@ -820,7 +830,7 @@ void main() {
         await press(tester, LogicalKeyboardKey.arrowRight);
         // On the tracks again: Down selects the first one.
         await press(tester, LogicalKeyboardKey.arrowDown);
-        expect(find.textContaining(l.mlDetails), findsOneWidget);
+        expect(find.textContaining(l10n.mlDetails), findsOneWidget);
       });
 
       testWidgets("the panel that has the focus is outlined, and a press "
@@ -907,12 +917,12 @@ void main() {
     testWidgets("tracks only has no panels at all", (tester) async {
       await show(tester, await three());
       await tapKey(tester, "layout-button:tracks");
-      expect(find.text(l.mlAllArtists), findsNothing);
+      expect(find.text(l10n.mlAllArtists), findsNothing);
       expect(find.textContaining("All ("), findsNothing);
       expect(find.text("Moonset"), findsOneWidget);
       // And back.
       await tapKey(tester, "layout-button:browser");
-      expect(find.text(l.mlAllArtists), findsOneWidget);
+      expect(find.text(l10n.mlAllArtists), findsOneWidget);
     });
 
     testWidgets("is as it was left", (tester) async {
@@ -1029,7 +1039,7 @@ void main() {
       await tester.pump();
       await press(tester, LogicalKeyboardKey.arrowDown);
       // Not a track move: nothing was selected.
-      expect(find.textContaining(l.mlDetails), findsNothing);
+      expect(find.textContaining(l10n.mlDetails), findsNothing);
     });
   });
 
@@ -1076,39 +1086,46 @@ void main() {
       final library = MediaLibrary();
       await library.fill((add, _) async => add(parts));
       await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(1000, 400)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 1000,
-                height: 400,
-                child: LibraryView(
-                  library: MediaLibrary(),
-                  settings: settings.copyWith(sourceId: "books"),
-                  sections: [
-                    LibrarySourceSection(
-                      id: audiobooksSectionId,
-                      kind: LibrarySourceKind.audiobooks,
-                      sources: [
-                        LibrarySource(
-                          id: "books",
-                          label: "Shelf",
-                          library: library,
-                          podcast: true,
-                          audiobooks: true,
-                        ),
-                      ],
-                    ),
-                  ],
-                  colors: const PlEditConfig(),
-                  localizations: l,
-                  onPlay: (_) {},
-                  onEnqueue: (_) {},
-                  onAddMedia: () {},
-                  onContextMenu: onMenu ?? (_) {},
+        Localizations(
+          locale: const Locale("en"),
+          delegates: const [
+            LibraryBrowserLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(1000, 400)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 1000,
+                  height: 400,
+                  child: LibraryView(
+                    library: MediaLibrary(),
+                    settings: settings.copyWith(sourceId: "books"),
+                    sections: [
+                      LibrarySourceSection(
+                        id: audiobooksSectionId,
+                        kind: LibrarySourceKind.audiobooks,
+                        sources: [
+                          LibrarySource(
+                            id: "books",
+                            label: "Shelf",
+                            library: library,
+                            podcast: true,
+                            audiobooks: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: (_) {},
+                    onEnqueue: (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: onMenu ?? (_) {},
+                  ),
                 ),
               ),
             ),
@@ -1134,21 +1151,21 @@ void main() {
       await showBooks(tester);
       // (Each panel is sorted by its names to begin with, as the arrow says.)
       expect(
-        find.byKey(ValueKey("sorted:${l.mlColumnAuthor}:up")),
+        find.byKey(ValueKey("sorted:${l10n.mlColumnAuthor}:up")),
         findsOneWidget,
       );
       expect(
-        find.byKey(ValueKey("sorted:${l.mlColumnSeries}:up")),
+        find.byKey(ValueKey("sorted:${l10n.mlColumnSeries}:up")),
         findsOneWidget,
       );
-      expect(find.textContaining(l.mlColumnBook), findsWidgets);
+      expect(find.textContaining(l10n.mlColumnBook), findsWidgets);
       expect(find.text("All (2 authors)"), findsOneWidget);
       expect(find.text("All (1 series)"), findsOneWidget);
       expect(find.text("All (3 books)"), findsOneWidget);
       // Left to right, and above the parts.
       double x(String t) => tester.getTopLeft(find.textContaining(t).first).dx;
-      expect(x(l.mlColumnAuthor), lessThan(x(l.mlColumnSeries)));
-      expect(x(l.mlColumnSeries), lessThan(x("Saga One")));
+      expect(x(l10n.mlColumnAuthor), lessThan(x(l10n.mlColumnSeries)));
+      expect(x(l10n.mlColumnSeries), lessThan(x("Saga One")));
       expect(
         tester.getTopLeft(find.text("Ann").first).dy,
         lessThan(tester.getTopLeft(find.text("Part 1")).dy),
@@ -1190,12 +1207,12 @@ void main() {
       await showBooks(tester);
       // The parts alone: the list of books is gone.
       await tapKey(tester, "layout-button:tracks");
-      expect(find.text(l.mlAllAudiobooks), findsNothing);
+      expect(find.text(l10n.mlAllAudiobooks), findsNothing);
       await tapKey(tester, "layout-button:browser");
-      expect(find.text(l.mlAllAudiobooks), findsOneWidget);
-      expect(find.textContaining(l.mlColumnAuthor), findsNothing);
+      expect(find.text(l10n.mlAllAudiobooks), findsOneWidget);
+      expect(find.textContaining(l10n.mlColumnAuthor), findsNothing);
       await tapKey(tester, "layout-button:split");
-      expect(find.textContaining(l.mlColumnAuthor), findsOneWidget);
+      expect(find.textContaining(l10n.mlColumnAuthor), findsOneWidget);
     });
 
     testWidgets("with several books the Book column comes first and the "
@@ -1204,15 +1221,18 @@ void main() {
       await showBooks(tester);
       double x(String t) => tester.getTopLeft(find.text(t).first).dx;
       // The Book heading (sorted, as the arrow says) before the others.
-      expect(find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")), findsWidgets);
-      final book = find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")).last;
+      expect(
+        find.byKey(ValueKey("sorted:${l10n.mlColumnBook}:up")),
+        findsWidgets,
+      );
+      final book = find.byKey(ValueKey("sorted:${l10n.mlColumnBook}:up")).last;
       expect(
         tester.getTopLeft(book).dx,
-        lessThan(tester.getTopLeft(find.text(l.mlColumnNumber)).dx),
+        lessThan(tester.getTopLeft(find.text(l10n.mlColumnNumber)).dx),
       );
       expect(
-        tester.getTopLeft(find.text(l.mlColumnNumber)).dx,
-        lessThan(x(l.mlColumnTitle)),
+        tester.getTopLeft(find.text(l10n.mlColumnNumber)).dx,
+        lessThan(x(l10n.mlColumnTitle)),
       );
       // Grouped: Alone, then Saga One's parts together, then Saga Two.
       double y(String t) => tester.getTopLeft(find.text(t).first).dy;
@@ -1220,10 +1240,10 @@ void main() {
       expect(y("Part 1"), lessThan(y("Part 2")));
       expect(y("Part 2"), lessThan(y("Only part")));
       // Another heading takes over, and is remembered.
-      await tester.tap(find.text(l.mlColumnTitle));
+      await tester.tap(find.text(l10n.mlColumnTitle));
       await tester.pump(const Duration(milliseconds: 400));
       expect(
-        find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")),
+        find.byKey(ValueKey("sorted:${l10n.mlColumnBook}:up")),
         findsNWidgets(1),
       );
       expect(saved, isEmpty);
@@ -1235,7 +1255,7 @@ void main() {
       // The table has no Book column now (the books panel still says Book,
       // and its first row "All (3 books)" and the details of the book).
       expect(
-        find.byKey(ValueKey("sorted:${l.mlColumnBook}:up")),
+        find.byKey(ValueKey("sorted:${l10n.mlColumnBook}:up")),
         findsOneWidget,
       );
     });
@@ -1268,7 +1288,7 @@ void main() {
         tester,
         settings: const LibraryViewSettings(bookLayout: MusicLayout.browser),
       );
-      expect(find.text(l.mlAllAudiobooks), findsOneWidget);
+      expect(find.text(l10n.mlAllAudiobooks), findsOneWidget);
     });
   });
 

@@ -66,6 +66,10 @@ add_executable(amped-skin-thumbnailer
   "${SKIN_PREVIEW_DIR}/skin_thumbnailer.c"
   "${SKIN_PREVIEW_DIR}/skin_preview.c"
 )
+# skin_preview.c includes stb_image.h, which the build hooks fetch (as
+# stb_image.json pins it) while flutter_assemble runs; compile the
+# thumbnailer only after the hooks have.
+add_dependencies(amped-skin-thumbnailer flutter_assemble)
 target_compile_options(amped-skin-thumbnailer PRIVATE -Wall -O2)
 add_dependencies(${BINARY_NAME} amped-skin-thumbnailer)
 

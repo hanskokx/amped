@@ -1,0 +1,512 @@
+{
+  "@@locale": "en",
+  "tagLookupRetry": "Retry",
+  "@tagLookupRetry": {
+    "description": "Button in the tag lookup dialog that repeats a failed lookup."
+  },
+  "tagLookupPrivacy": "Looking up a song sends its fingerprint and length to AcoustID and the matching recording's ID to MusicBrainz. Nothing else about you or your files is sent.",
+  "@tagLookupPrivacy": {
+    "description": "Privacy notice in the tag lookup dialog. It lists exactly what is sent to AcoustID and MusicBrainz."
+  },
+  "metadataGroup": "Metadata",
+  "@metadataGroup": {
+    "description": "Group heading in the file info dialog for tags."
+  },
+  "formatInfoGroup": "Format Info",
+  "@formatInfoGroup": {
+    "description": "Group heading in the file info dialog for technical format details."
+  },
+  "replayGainGroup": "Replay Gain",
+  "@replayGainGroup": {
+    "description": "Group heading in the file info dialog for ReplayGain loudness values."
+  },
+  "genreListTooltip": "Genres",
+  "@genreListTooltip": {
+    "description": "Tooltip of the button that opens the list of standard genres."
+  },
+  "formatMp3": "MPEG audio",
+  "@formatMp3": {
+    "description": "Name of the MP3 container shown in the file info format details."
+  },
+  "formatFlac": "FLAC",
+  "@formatFlac": {
+    "description": "Name of the FLAC format shown in the file info format details."
+  },
+  "formatOggVorbis": "Ogg Vorbis",
+  "@formatOggVorbis": {
+    "description": "Name of the Ogg Vorbis format shown in the file info format details."
+  },
+  "formatOggOpus": "Ogg Opus",
+  "@formatOggOpus": {
+    "description": "Name of the Ogg Opus format shown in the file info format details."
+  },
+  "formatOggSpeex": "Ogg Speex",
+  "@formatOggSpeex": {
+    "description": "Name of the Ogg Speex format shown in the file info format details."
+  },
+  "formatOggFlac": "Ogg FLAC",
+  "@formatOggFlac": {
+    "description": "Name of the Ogg FLAC format shown in the file info format details."
+  },
+  "formatApeTagged": "APE-tagged audio",
+  "@formatApeTagged": {
+    "description": "Name shown in the file info format details for Monkey's Audio, Musepack, WavPack, TTA and TAK files, whose tags are APEv2."
+  },
+  "formatWav": "WAV",
+  "@formatWav": {
+    "description": "Name of the WAV format shown in the file info format details."
+  },
+  "formatUnknown": "Unknown format",
+  "@formatUnknown": {
+    "description": "Shown in the file info format details when the file's format is not recognized."
+  },
+  "formatInfoTags": "Tags: {tags}",
+  "@formatInfoTags": {
+    "description": "Format details line listing the tag formats in the file. {tags} is a comma-separated list such as ID3v2.",
+    "placeholders": {
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "formatInfoNoTags": "Tags: none",
+  "@formatInfoNoTags": {
+    "description": "Format details line shown when the file has no tags."
+  },
+  "formatInfoSize": "Size: {bytes} bytes",
+  "@formatInfoSize": {
+    "description": "Format details line with the file size. {bytes} is the size in bytes.",
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "formatInfoLength": "Length: {seconds} seconds",
+  "@formatInfoLength": {
+    "description": "Format details line with the track length. {seconds} is the length in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "formatInfoBitrate": "Bitrate: {kbps} kbps",
+  "@formatInfoBitrate": {
+    "description": "Format details line with the bitrate. {kbps} is kilobits per second.",
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
+  },
+  "formatInfoSampleRate": "Sample rate: {hz} Hz",
+  "@formatInfoSampleRate": {
+    "description": "Format details line with the sample rate. {hz} is hertz.",
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "channelsMono": "Mono",
+  "@channelsMono": {
+    "description": "Format details value for a one-channel file."
+  },
+  "channelsStereo": "Stereo",
+  "@channelsStereo": {
+    "description": "Format details value for a two-channel file."
+  },
+  "channelsCount": "{count} channels",
+  "@channelsCount": {
+    "description": "Format details value for a file with another number of channels. {count} is the channel count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replayGainTrack": "Track gain: {gain}",
+  "@replayGainTrack": {
+    "description": "Format details line with the track's ReplayGain value. {gain} is the formatted gain, such as -6.2 dB.",
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "replayGainAlbum": "Album gain: {gain}",
+  "@replayGainAlbum": {
+    "description": "Format details line with the album's ReplayGain value. {gain} is the formatted gain, such as -6.2 dB.",
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "fileInfoReadError": "Can't read this file's tags: {error}",
+  "@fileInfoReadError": {
+    "description": "Error shown when a file's tags can't be read. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fileInfoWriteError": "Couldn't save the tags: {error}",
+  "@fileInfoWriteError": {
+    "description": "Error shown when tags can't be saved to a file. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fileInfoNoRawTags": "This file has no tags.",
+  "@fileInfoNoRawTags": {
+    "description": "Message shown in the advanced tab when the file has no tags to list."
+  },
+  "includeId3v1": "Include ID3v1 tag in file",
+  "@includeId3v1": {
+    "description": "Checkbox that writes an ID3v1 tag into the file when saving."
+  },
+  "includeId3v2": "Include ID3v2 tag in file",
+  "@includeId3v2": {
+    "description": "Checkbox that writes an ID3v2 tag into the file when saving."
+  },
+  "copyToId3v1": "Copy to ID3v1",
+  "@copyToId3v1": {
+    "description": "Button that copies the current fields into the ID3v1 tag."
+  },
+  "copyToId3v2": "Copy to ID3v2",
+  "@copyToId3v2": {
+    "description": "Button that copies the current fields into the ID3v2 tag."
+  },
+  "artworkEditorGroup": "Artwork editor",
+  "@artworkEditorGroup": {
+    "description": "Group heading of the artwork editor in the file info dialog."
+  },
+  "artworkTypeLabel": "Artwork type:",
+  "@artworkTypeLabel": {
+    "description": "Label of the selector that chooses what kind of picture an artwork is."
+  },
+  "downloadArtwork": "Download",
+  "@downloadArtwork": {
+    "description": "Button that downloads artwork for the file."
+  },
+  "artworkStoredInDatabase": "This file can't hold artwork, so the cover was kept in Amped's database.",
+  "@artworkStoredInDatabase": {
+    "description": "Notice shown when the file format can't hold artwork, so the cover is stored in Amped's own database instead."
+  },
+  "artworkNotFound": "No artwork found. Check the Artist and Album fields.",
+  "@artworkNotFound": {
+    "description": "Message shown when an artwork search finds nothing."
+  },
+  "changeArtwork": "Change...",
+  "@changeArtwork": {
+    "description": "Button that replaces the current artwork. The trailing ellipsis marks that a dialog opens."
+  },
+  "deleteArtwork": "Delete",
+  "@deleteArtwork": {
+    "description": "Button that removes the artwork."
+  },
+  "noImage": "(no image)",
+  "@noImage": {
+    "description": "Placeholder shown where artwork would be when there is none."
+  },
+  "artworkDetails": "{type}: {width}x{height}, origin: {origin}, type: {format}",
+  "@artworkDetails": {
+    "description": "Details line under an artwork. {type} is the artwork type, {width} and {height} are pixel sizes, {origin} says where it is stored and {format} is the image format.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      },
+      "origin": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkOriginEmbedded": "embedded",
+  "@artworkOriginEmbedded": {
+    "description": "Artwork origin value meaning the picture is embedded in the file."
+  },
+  "unknownMime": "unknown",
+  "@unknownMime": {
+    "description": "Shown in artwork details when the image format is unknown."
+  },
+  "artworkNotAnImage": "That file isn't an image amped can embed.",
+  "@artworkNotAnImage": {
+    "description": "Error shown when the chosen file isn't an image Amped can embed."
+  },
+  "artworkNotEditable": "Pictures can't be stored in this file.",
+  "@artworkNotEditable": {
+    "description": "Error shown when the file's format can't store pictures."
+  },
+  "fileInfoPicturesReadError": "Couldn't read the pictures: {error}",
+  "@fileInfoPicturesReadError": {
+    "description": "Error shown when a file's pictures can't be read. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "artworkTypeOther": "Other",
+  "@artworkTypeOther": {
+    "description": "Artwork type choice: other. Matches the ID3v2 picture types."
+  },
+  "artworkTypeFileIcon": "File icon (32x32 PNG)",
+  "@artworkTypeFileIcon": {
+    "description": "Artwork type choice: file icon, a 32x32 PNG. Matches the ID3v2 picture types."
+  },
+  "artworkTypeOtherFileIcon": "Other file icon",
+  "@artworkTypeOtherFileIcon": {
+    "description": "Artwork type choice: other file icon. Matches the ID3v2 picture types."
+  },
+  "artworkTypeFrontCover": "Front cover",
+  "@artworkTypeFrontCover": {
+    "description": "Artwork type choice: front cover. Matches the ID3v2 picture types."
+  },
+  "artworkTypeBackCover": "Back cover",
+  "@artworkTypeBackCover": {
+    "description": "Artwork type choice: back cover. Matches the ID3v2 picture types."
+  },
+  "artworkTypeLeaflet": "Leaflet page",
+  "@artworkTypeLeaflet": {
+    "description": "Artwork type choice: leaflet page. Matches the ID3v2 picture types."
+  },
+  "artworkTypeMedia": "Media (label side)",
+  "@artworkTypeMedia": {
+    "description": "Artwork type choice: media label side. Matches the ID3v2 picture types."
+  },
+  "artworkTypeLeadArtist": "Lead artist",
+  "@artworkTypeLeadArtist": {
+    "description": "Artwork type choice: lead artist. Matches the ID3v2 picture types."
+  },
+  "artworkTypeArtist": "Artist",
+  "@artworkTypeArtist": {
+    "description": "Artwork type choice: artist. Matches the ID3v2 picture types."
+  },
+  "artworkTypeConductor": "Conductor",
+  "@artworkTypeConductor": {
+    "description": "Artwork type choice: conductor. Matches the ID3v2 picture types."
+  },
+  "artworkTypeBand": "Band",
+  "@artworkTypeBand": {
+    "description": "Artwork type choice: band. Matches the ID3v2 picture types."
+  },
+  "artworkTypeComposer": "Composer",
+  "@artworkTypeComposer": {
+    "description": "Artwork type choice: composer. Matches the ID3v2 picture types."
+  },
+  "artworkTypeLyricist": "Lyricist",
+  "@artworkTypeLyricist": {
+    "description": "Artwork type choice: lyricist. Matches the ID3v2 picture types."
+  },
+  "artworkTypeRecordingLocation": "Recording location",
+  "@artworkTypeRecordingLocation": {
+    "description": "Artwork type choice: recording location. Matches the ID3v2 picture types."
+  },
+  "artworkTypeDuringRecording": "During recording",
+  "@artworkTypeDuringRecording": {
+    "description": "Artwork type choice: taken during recording. Matches the ID3v2 picture types."
+  },
+  "artworkTypeDuringPerformance": "During performance",
+  "@artworkTypeDuringPerformance": {
+    "description": "Artwork type choice: taken during performance. Matches the ID3v2 picture types."
+  },
+  "artworkTypeVideoCapture": "Video screen capture",
+  "@artworkTypeVideoCapture": {
+    "description": "Artwork type choice: video screen capture. Matches the ID3v2 picture types."
+  },
+  "artworkTypeBrightFish": "A bright colored fish",
+  "@artworkTypeBrightFish": {
+    "description": "Artwork type choice: a bright colored fish (an ID3 standard picture type). Matches the ID3v2 picture types."
+  },
+  "artworkTypeIllustration": "Illustration",
+  "@artworkTypeIllustration": {
+    "description": "Artwork type choice: illustration. Matches the ID3v2 picture types."
+  },
+  "artworkTypeBandLogo": "Band logo",
+  "@artworkTypeBandLogo": {
+    "description": "Artwork type choice: band logo. Matches the ID3v2 picture types."
+  },
+  "artworkTypePublisherLogo": "Publisher logo",
+  "@artworkTypePublisherLogo": {
+    "description": "Artwork type choice: publisher logo. Matches the ID3v2 picture types."
+  },
+  "fileInfoNotEditable": "This field can't be stored in this file type.",
+  "@fileInfoNotEditable": {
+    "description": "Tooltip on a field that the file's format can't store."
+  },
+  "tagNameColumn": "Name",
+  "@tagNameColumn": {
+    "description": "Column heading for the tag name in the advanced tag list."
+  },
+  "tagValueColumn": "Value",
+  "@tagValueColumn": {
+    "description": "Column heading for the tag value in the advanced tag list."
+  },
+  "lookUpTagsEllipsis": "Look up tags...",
+  "@lookUpTagsEllipsis": {
+    "description": "Button that starts a tag lookup. The trailing ellipsis marks that a dialog opens."
+  },
+  "lookUpTagsTooltip": "Identify this song by its sound (AcoustID) and fetch its tags from MusicBrainz.",
+  "@lookUpTagsTooltip": {
+    "description": "Tooltip of the tag lookup button, explaining what it does."
+  },
+  "tagLookupTitle": "Look Up Tags",
+  "@tagLookupTitle": {
+    "description": "Title of the tag lookup dialog."
+  },
+  "tagLookupSearching": "Fingerprinting the song and searching MusicBrainz...",
+  "@tagLookupSearching": {
+    "description": "Progress message while the song is fingerprinted and searched."
+  },
+  "tagLookupNoMatch": "AcoustID doesn't know this recording, so there are no tags to suggest.",
+  "@tagLookupNoMatch": {
+    "description": "Message shown when AcoustID doesn't recognize the recording."
+  },
+  "tagLookupMissingKey": "Tag lookup isn't available in this build of Amped: it has no AcoustID API key.",
+  "@tagLookupMissingKey": {
+    "description": "Message shown when this build has no AcoustID API key, so lookup can't work."
+  },
+  "tagLookupInvalidKey": "AcoustID didn't accept this build's API key, so tags can't be looked up.",
+  "@tagLookupInvalidKey": {
+    "description": "Message shown when AcoustID rejects this build's API key."
+  },
+  "tagLookupFingerprintFailed": "This file couldn't be fingerprinted: {error}",
+  "@tagLookupFingerprintFailed": {
+    "description": "Message shown when the file couldn't be fingerprinted. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupBusy": "The lookup service is busy right now. Wait a moment, then try again.",
+  "@tagLookupBusy": {
+    "description": "Message shown when the lookup service is rate-limited or overloaded."
+  },
+  "tagLookupUnreachable": "Couldn't reach the lookup service. Check your internet connection, then try again.",
+  "@tagLookupUnreachable": {
+    "description": "Message shown when the lookup service can't be reached over the network."
+  },
+  "tagLookupPickHint": "Pick the release this file is from. Its tags go into the fields; nothing is saved until you press OK.",
+  "@tagLookupPickHint": {
+    "description": "Instruction above the list of candidate releases in the tag lookup dialog."
+  },
+  "tagLookupUse": "Use these tags",
+  "@tagLookupUse": {
+    "description": "Button that fills the editor fields with the chosen candidate's tags."
+  },
+  "tagLookupMatchLabel": "match",
+  "@tagLookupMatchLabel": {
+    "description": "Small label under the match percentage of a candidate, as in '87% match'. The number is shown separately."
+  },
+  "tagLookupAlbum": "Album: {album}",
+  "@tagLookupAlbum": {
+    "description": "Candidate detail line with the album name. {album} is the album title.",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupReleasedOn": "Released {date}",
+  "@tagLookupReleasedOn": {
+    "description": "Candidate detail line with a full release date. {date} is a date.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      }
+    }
+  },
+  "tagLookupReleasedMonth": "Released {date}",
+  "@tagLookupReleasedMonth": {
+    "description": "Candidate detail line with a release month. {date} is a month and year.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMM"
+      }
+    }
+  },
+  "tagLookupReleasedYear": "Released {year}",
+  "@tagLookupReleasedYear": {
+    "description": "Candidate detail line with only a release year. {year} is the year.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupTrackOf": "Track {track} of {total}",
+  "@tagLookupTrackOf": {
+    "description": "Candidate detail line with track position and count. {track} is the track number, {total} the number of tracks.",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupTrack": "Track {track}",
+  "@tagLookupTrack": {
+    "description": "Candidate detail line with only the track number. {track} is the track number.",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupDisc": "Disc {disc}",
+  "@tagLookupDisc": {
+    "description": "Candidate detail line with the disc number. {disc} is the disc number.",
+    "placeholders": {
+      "disc": {
+        "type": "String"
+      }
+    }
+  },
+  "tagLookupApplied": "Filled in from MusicBrainz. Press OK to save them.",
+  "@tagLookupApplied": {
+    "description": "Message shown after a candidate's tags were filled into the editor."
+  },
+  "advancedTab": "Advanced",
+  "@advancedTab": {
+    "description": "Tab of the file info dialog with raw tag details."
+  },
+  "artworkTab": "Artwork",
+  "@artworkTab": {
+    "description": "Tab of the file info dialog for cover art."
+  },
+  "basicInfo": "Basic Info",
+  "@basicInfo": {
+    "description": "Tab of the file info dialog with the common tags."
+  },
+  "id3v1Tab": "ID3v1",
+  "@id3v1Tab": {
+    "description": "Tab of the file info dialog for the ID3v1 tag. ID3v1 is a format name."
+  },
+  "id3v2Tab": "ID3v2",
+  "@id3v2Tab": {
+    "description": "Tab of the file info dialog for the ID3v2 tag. ID3v2 is a format name."
+  },
+  "uploadArtwork": "Choose...",
+  "@uploadArtwork": {
+    "description": "Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens."
+  }
+}

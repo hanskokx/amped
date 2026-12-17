@@ -1,0 +1,64 @@
+name: amped_skins
+description: >-
+  Skins: the installed ones and the active choice, their color themes and
+  settings, previews, and the online skin browser.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_audacious_skin:
+    path: ../../core/amped_audacious_skin
+  amped_bamp_skin:
+    path: ../../core/amped_bamp_skin
+  amped_classic_skin:
+    path: ../../core/amped_classic_skin
+  amped_core:
+    path: ../../core/amped_core
+  amped_l10n:
+    path: ../../core/amped_l10n
+  amped_logging:
+    path: ../../core/amped_logging
+  amped_preferences:
+    path: ../../core/amped_preferences
+  amped_shared_ui:
+    path: ../../core/amped_shared_ui
+  amped_skin:
+    path: ../../core/amped_skin
+  amped_storage:
+    path: ../../core/amped_storage
+  amped_wasabi:
+    path: ../../core/amped_wasabi
+  archive: ^4.7.1
+  crypto: ^3.0.8
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  intl: any
+  material_ui: ^1.0.0
+  path_provider: ^2.1.5
+  skin_preview:
+    path: ../../core/skin_preview
+  url_launcher: ^6.3.1
+  window_dock:
+    path: ../../core/window_dock
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8
+
+flutter:
+  generate: true
+  assets:
+    - assets/plugins/

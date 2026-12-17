@@ -46,7 +46,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       shell.libraryViewSettings ?? phoneLibrarySettings;
   return [
     MobilePreferencePage(
-      spec: AudioPage.spec(settings: shell.player),
+      spec: audioPageSpec(settings: shell.player),
       hint: (localizations) => localizations.audioPreferencesHint,
       summary: (localizations) => localizations.mobilePreferencesAudioSummary,
       groups: (localizations) => audioPreferences(
@@ -103,7 +103,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
         ],
       ),
     MobilePreferencePage(
-      spec: MediaLibraryPage.spec(
+      spec: mediaLibraryPageSpec(
         changes: shell.libraryPreferencesChanged,
         settings: librarySettings,
         onChange: shell.changeLibraryViewSettings,

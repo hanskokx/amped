@@ -1,6 +1,6 @@
 # Keeps the bundled Noto Emoji up to date. New emoji reach the font a few
 # months after each Unicode release; this checks monthly and opens a pull
-# request when the pin in packages/amped_fallback_fonts/lib/fonts.json moves.
+# request when the pin in packages/core/amped_fallback_fonts/lib/fonts.json moves.
 name: Fallback fonts
 
 on:
@@ -23,7 +23,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Update the pin
-        run: dart run tool/update_emoji_font.dart
+        run: dart run tool/dev/update_emoji_font.dart
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Open a pull request
@@ -49,7 +49,7 @@ jobs:
               text = text.replace("## Unreleased\n\n", "## Unreleased\n\n" + entry, 1)
               open("CHANGELOG.md", "w").write(text)
           PY
-          git add packages/amped_fallback_fonts/lib/fonts.json CHANGELOG.md
+          git add packages/core/amped_fallback_fonts/lib/fonts.json CHANGELOG.md
           git commit -m "chore: update the bundled emoji font"
           git push --force origin "$branch"
           if [ -z "$(gh pr list --head "$branch" --state open --json number -q '.[].number')" ]; then

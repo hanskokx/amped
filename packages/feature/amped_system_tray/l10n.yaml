@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: system_tray_en.arb
+output-localization-file: system_tray_localizations.dart
+output-class: SystemTrayLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

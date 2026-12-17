@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: skins_en.arb
+output-localization-file: skins_localizations.dart
+output-class: SkinsLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: video_cast_en.arb
+output-localization-file: video_cast_localizations.dart
+output-class: VideoCastLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

@@ -9,6 +9,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -85,6 +86,7 @@ void main() {
   late MobileShell shell;
   late LibrarySourceManager sources;
   late AppLocalizations text;
+  final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   setUp(() async {
     if (injector.isRegistered<KeyValueStore>()) {
@@ -174,13 +176,13 @@ void main() {
   testWidgets("a source being read says it is connecting", (tester) async {
     await pump(tester);
     await addSource(tester);
-    expect(find.text(text.mlSourceConnecting), findsOneWidget);
+    expect(find.text(libraryText.mlSourceConnecting), findsOneWidget);
     // The status fills the pane, in place of its empty artists and tracks.
     expect(find.text("All Artists"), findsNothing);
     _Server.gate.complete();
     await tester.runAsync(pumpEventQueue);
     await tester.pumpAndSettle();
-    expect(find.text(text.mlSourceConnecting), findsNothing);
+    expect(find.text(libraryText.mlSourceConnecting), findsNothing);
     expect(find.text("Anthem"), findsWidgets);
   });
 

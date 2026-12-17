@@ -9,9 +9,9 @@ environment:
 
 dependencies:
   amped_preset:
-    path: ../../packages/amped_preset
+    path: ../../packages/core/amped_preset
   amped_vis_studio:
-    path: ../../packages/amped_vis_studio
+    path: ../../packages/feature/amped_vis_studio
   flutter:
     sdk: flutter
   web: ^1.1.0

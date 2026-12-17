@@ -1,0 +1,19 @@
+name: amped_native_fetch
+description: >-
+  Fetches the native sources Amped compiles but does not change, each pinned
+  to an upstream commit and a checksum by its JSON pin, so a clean checkout
+  fetches the pinned file once at build time.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  crypto: ^3.0.6
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.31.1

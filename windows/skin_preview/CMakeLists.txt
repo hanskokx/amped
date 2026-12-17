@@ -10,6 +10,10 @@ add_library(amped_skin_preview SHARED
   "${SKIN_PREVIEW_DIR}/skin_preview.c"
 )
 target_include_directories(amped_skin_preview PRIVATE "${SKIN_PREVIEW_DIR}")
+# skin_preview.c includes stb_image.h, which the build hooks fetch (as
+# stb_image.json pins it) while flutter_assemble runs; build the DLL only
+# after the hooks have.
+add_dependencies(amped_skin_preview flutter_assemble)
 # Explorer loads the DLL into dllhost.exe and prevhost.exe, which have neither
 # the app's directory nor Visual Studio's debug runtime on their search path, so
 # a DLL linked to the dynamic CRT (vcruntime140d.dll in Debug builds) fails to

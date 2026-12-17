@@ -1,0 +1,34 @@
+# Storage and settings
+
+## The stores
+
+Settings go through `KeyValueStore` and credentials through `SecureStore`
+(`amped_storage`), both registered in the injector, so tests use the in-memory
+fakes. Code reaches stored values only through these two: the settings plugin
+and the secure storage plugin stay behind them.
+
+## Settings migrations
+
+When a release changes how a setting is kept (a key renamed, a value reshaped,
+a key dropped), the feature that owns the setting says so in a
+`SettingsMigrations`:
+
+- It has an `id` and a list of `SettingsMigration` steps, each with a
+  `version` (1, 2, 3, without gaps), a `name` for the log and a
+  `run(KeyValueStore)`. Versions belong to the feature; two features never
+  share a numbering.
+- Each entry point passes the features' migrations to
+  `AppInjector.init(migrations: ...)`. The phone app lists its own in
+  `mobileSettingsMigrations`. The list cannot live in `AppInjector`, because
+  `app` would import `mobile`.
+- The migrator saves the version a feature has reached after every step, in
+  `amped.settings_version.<id>`. A step that throws stops that feature, is
+  logged and is tried again at the next start; the app still starts.
+- A first start runs no steps and saves the latest versions. Settings saved by
+  a newer release are left alone.
+- A step must be safe to run twice and on settings that never had the old
+  shape.
+- Never change or reuse the version of a released step. Add a new one.
+- The system's background refresh opens its own store and does not run the
+  migrator. A step that changes a key it reads (`amped.library_sources`,
+  `amped.library_refreshed`) must be added there as well.

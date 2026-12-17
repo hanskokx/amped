@@ -61,14 +61,15 @@ Future<VisHost> showPage(WidgetTester tester) async {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: VisPage(
-          vis: vis,
-          source: PlayerVisSource(vis.player),
-          onOpenStudio: ([preset]) {},
-          onImport: () async {},
-          onExport: (_) async {},
-          onRemove: (_) async {},
-          active: false,
+        body: Builder(
+          builder: (context) => visPageSpec(
+            vis: vis,
+            source: PlayerVisSource(vis.player),
+            onOpenStudio: ([preset]) {},
+            onImport: () async {},
+            onExport: (_) async {},
+            onRemove: (_) async {},
+          ).builder(context, active: false),
         ),
       ),
     ),
@@ -97,14 +98,14 @@ void main() {
   testWidgets("the page opens with the Visualizers header", (tester) async {
     await showPage(tester);
 
-    final l = lookupAppLocalizations(const Locale("en"));
+    final l10n = lookupVisualizationLocalizations(const Locale("en"));
     final header = tester.widget<PreferencesPageHeader>(
       find.byType(PreferencesPageHeader),
     );
     expect(header.icon, Icons.graphic_eq);
-    expect(header.text, l.visualizers);
+    expect(header.text, l10n.visualizers);
     // The header is above everything else, the studio button beside it.
-    expect(find.text(l.launchVisStudio), findsOneWidget);
+    expect(find.text(l10n.launchVisStudio), findsOneWidget);
     await settle(tester);
   });
 

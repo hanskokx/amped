@@ -4,7 +4,7 @@ import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
-import "package:amped_vis_studio/amped_vis_studio.dart" show StudioView;
+import "package:amped_vis_studio/amped_vis_studio.dart" show StudioFlow;
 import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -85,7 +85,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(640, 480),
         title: (text) => text.ampedVisualizationWindow,
         themed: false,
-        body: (shell, _) => VisWindowContent(host: shell.vis, fullscreen: true),
+        body: (shell, _) => VisFlow(host: shell.vis, fullscreen: true),
       ),
     )
     ..register(
@@ -104,7 +104,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         minSize: const Size(1000, 600),
         title: (text) => text.visStudioTitle,
         body: (shell, _) => switch (shell.studio) {
-          final studio? => StudioView(
+          final studio? => StudioFlow(
             key: ObjectKey(studio),
             controller: studio,
           ),

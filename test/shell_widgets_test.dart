@@ -3,12 +3,14 @@ import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
+import "fake_windows.dart";
 import "shell_fakes.dart";
 import "shell_harness.dart";
 
@@ -114,7 +116,27 @@ void main() {
     await tester.pumpWidget(localized(NotificationView(shell: h.shell)));
     await tester.pump();
     expect(find.byType(NotificationDetails), findsOneWidget);
-    await tester.tap(find.byType(NotificationView));
+    // A track starting pops the notification up. The shell was made in the
+    // harness's real-async run, so its bloc reads the event off the real
+    // event loop.
+    await tester.runAsync(() async {
+      h.shell.notifications.add(
+        const NotificationsPlaybackChanged(item: "a track", playing: true),
+      );
+      await pumpEventQueue();
+    });
+    // The slide starts and it finishes.
     await tester.pump();
+    await tester.pump(h.shell.notifications.slide);
+    // The popup's own content ignores pointers; the opaque detector around
+    // it takes the click and brings the player's window forward.
+    final main =
+        h.shell.windowState.controllers[SkinWindow.main]! as FakeWindow;
+    final before = main.activations;
+    await tester.tapAt(
+      tester.getRect(find.byType(NotificationDetails)).center,
+    );
+    await tester.pump();
+    expect(main.activations, before + 1);
   });
 }

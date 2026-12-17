@@ -112,7 +112,12 @@ class _AboutPageState extends State<AboutPage> {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text("Version ${info.version} (${info.buildNumber})"),
+                      Text(
+                        localizations.aboutVersion(
+                          info.version,
+                          info.buildNumber,
+                        ),
+                      ),
                       if (gitCommit.isNotEmpty) const Text(gitCommit),
                     ],
                   );

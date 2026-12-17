@@ -1,6 +1,28 @@
 #!/bin/sh
-# Runs the checks that take under a second, when Dart files are staged.
-# Turn on with: git config core.hooksPath .githooks
-if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.dart$'; then
-  dart tool/check_widget_methods.dart || exit 1
+# Keeps committed Dart code format- and analyzer-clean. Turn on with:
+# git config core.hooksPath .githooks
+#
+# When Dart files are staged: format and fix them, re-stage the results, then
+# run the fast checks and the analyzer. The agent-facing docs tell agents to
+# run these themselves before committing; the hook is the backstop, not the
+# workflow.
+#
+# `dart fix` edits every Dart file in the tree, not just the staged ones, and
+# it has no way to scope it to files. It runs only when no other Dart file is
+# unstaged or untracked; otherwise the hook says so and skips it.
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart')
+if [ -n "$staged" ]; then
+  dirty=$(git diff --name-only -- '*.dart'; git ls-files --others --exclude-standard -- '*.dart')
+  printf '%s\n' "$staged" | xargs dart format || exit 1
+  # Re-stage so the commit contains the formatted and fixed versions.
+  printf '%s\n' "$staged" | xargs git add --
+  if [ -z "$dirty" ]; then
+    dart fix --apply || exit 1
+    printf '%s\n' "$staged" | xargs git add --
+  else
+    echo "pre-commit: unstaged or untracked Dart files; skipped 'dart fix'."
+    echo "pre-commit: run 'dart fix --apply' yourself, then amend."
+  fi
+  dart tool/ci/check_widget_methods.dart || exit 1
+  dart analyze || exit 1
 fi

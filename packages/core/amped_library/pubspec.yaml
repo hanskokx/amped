@@ -1,0 +1,61 @@
+name: amped_library
+description: >-
+  The user's library: local and remote sources, the tag cache they share,
+  ratings, play counts and saved playlists.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_audiobookshelf:
+    path: ../../core/amped_audiobookshelf
+  amped_core:
+    path: ../../core/amped_core
+  amped_downloads:
+    path: ../../core/amped_downloads
+  amped_jellyfin:
+    path: ../../core/amped_jellyfin
+  amped_l10n:
+    path: ../../core/amped_l10n
+  amped_logging:
+    path: ../../core/amped_logging
+  amped_media_source:
+    path: ../../core/amped_media_source
+  amped_plex:
+    path: ../../core/amped_plex
+  amped_podcast:
+    path: ../../core/amped_podcast
+  amped_soundcloud:
+    path: ../../core/amped_soundcloud
+  amped_storage:
+    path: ../../core/amped_storage
+  amped_subsonic:
+    path: ../../core/amped_subsonic
+  amped_tags:
+    path: ../../core/amped_tags
+  audio_metadata_reader: ^1.8.1
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+  smb_connect: ^0.0.9
+  sqlite3: ^3.9.1
+  svg_flutter: ^0.0.1
+  url_launcher: ^6.3.3
+  xml: ^6.6.1
+
+dev_dependencies:
+  amped_playlist:
+    path: ../../feature/amped_playlist
+  arcane_analysis: ^1.0.5
+  crypto: ^3.0.8
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/images/logos/

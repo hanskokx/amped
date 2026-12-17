@@ -12,6 +12,8 @@ name: Tests
 on:
   pull_request:
 
+permissions:
+  contents: read
 # A newer push to the same PR replaces the run in progress, so old runs do
 # not hold a runner or the queue.
 concurrency:
@@ -31,6 +33,7 @@ jobs:
       website: ${{ steps.filter.outputs.website }}
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
+      macos: ${{ steps.filter.outputs.macos }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -55,18 +58,24 @@ jobs:
             website:
               - .github/workflows/ci.yml
               - website/**
-              - packages/amped_preset/**
-              - packages/amped_vis_api/**
-              - packages/amped_vis_studio/**
-              - packages/amped_theme/**
+              - packages/core/amped_preset/**
+              - packages/core/amped_vis_api/**
+              - packages/feature/amped_vis_studio/**
+              - packages/core/amped_theme/**
             android:
               - *shared
               - android/**
-              - tool/retry.sh
+              - tool/release/retry.sh
             ios:
               - *shared
               - ios/**
-              - tool/retry.sh
+              - tool/release/retry.sh
+            # Only the cursor previewer's Objective-C has its own tests, and
+            # only the Mac code can affect them.
+            macos:
+              - .github/workflows/ci.yml
+              - macos/**
+              - tool/dev/test_cursor_preview.sh
 
   test:
     needs: changes
@@ -81,7 +90,7 @@ jobs:
       # First, before anything is installed or built: it reads the source and
       # takes under a second.
       - name: No widgets from methods
-        run: dart tool/check_widget_methods.dart
+        run: dart tool/ci/check_widget_methods.dart
       - name: Linux build packages
         run: |
           sudo apt-get update
@@ -92,19 +101,23 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --workspace
       - name: Dependency rules
-        run: dart run tool/check_dependencies.dart
+        run: dart run tool/ci/check_dependencies.dart
+      # Resolves the workspace with the analyzer package, so it runs after
+      # `flutter pub get`.
+      - name: Localization rules
+        run: dart run tool/ci/check_localizations.dart
       - name: Analyze
         run: |
           flutter analyze
-          for package in packages/*/; do
+          for package in packages/*/*/; do
             echo "::group::$package"
             (cd "$package" && flutter analyze)
             echo "::endgroup::"
           done
       # Runs the app's tests and every package's, merges their coverage, and
-      # fails below the floor in tool/coverage_threshold.txt.
+      # fails below the floor in tool/ci/coverage_threshold.txt.
       - name: Tests and coverage gate
-        run: dart run tool/coverage.dart --check
+        run: dart run tool/ci/coverage.dart --check
 
   # The website's studio is a Flutter web app, built into the site. A change to
   # the website alone is built when it is deployed.
@@ -160,7 +173,7 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --workspace
       # Signed with the debug key: pull requests are not given the real one.
-      - run: tool/retry.sh flutter build apk --release
+      - run: tool/release/retry.sh flutter build apk --release
 
   ios:
     needs: changes
@@ -178,4 +191,15 @@ jobs:
       - run: flutter pub get
       - name: Generate code
         run: dart run build_runner build --workspace
-      - run: tool/retry.sh flutter build ios --release --no-codesign
+      - run: tool/release/retry.sh flutter build ios --release --no-codesign
+
+  # The cursor previewer's parser tests compile and run on their own, with
+  # nothing from Flutter; tool/dev/test_cursor_preview.sh builds them. They
+  # had no runner until now.
+  cursor_preview:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tool/dev/test_cursor_preview.sh

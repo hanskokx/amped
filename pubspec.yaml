@@ -8,110 +8,111 @@ environment:
   flutter: ^3.50.3
 
 workspace:
-  - packages/amped_audacious_skin
-  - packages/amped_audiobookshelf
-  - packages/amped_bamp_skin
-  - packages/amped_classic_skin
-  - packages/amped_core
-  - packages/amped_downloads
-  - packages/amped_fallback_fonts
-  - packages/amped_file_info
-  - packages/amped_font_builder
-  - packages/amped_jellyfin
-  - packages/amped_l10n
-  - packages/amped_library
-  - packages/amped_library_browser
-  - packages/amped_logging
-  - packages/amped_maki
-  - packages/amped_media_source
-  - packages/amped_notifications
-  - packages/amped_playback_preferences
-  - packages/amped_playlist
-  - packages/amped_plex
-  - packages/amped_podcast
-  - packages/amped_preferences
-  - packages/amped_preset
-  - packages/amped_remote_sources
-  - packages/amped_shared_ui
-  - packages/amped_skin
-  - packages/amped_skins
-  - packages/amped_soundcloud
-  - packages/amped_storage
-  - packages/amped_subsonic
-  - packages/amped_system_tray
-  - packages/amped_tags
-  - packages/amped_theme
-  - packages/amped_tray
-  - packages/amped_updates
-  - packages/amped_video_cast
-  - packages/amped_vis
-  - packages/amped_vis_api
-  - packages/amped_vis_studio
-  - packages/amped_visualization
-  - packages/amped_wasabi
-  - packages/dart_cast
-  - packages/file_drop
-  - packages/pcm_decoder
-  - packages/skin_preview
-  - packages/window_dock
+  - packages/core/amped_audacious_skin
+  - packages/core/amped_audiobookshelf
+  - packages/core/amped_bamp_skin
+  - packages/core/amped_classic_skin
+  - packages/core/amped_core
+  - packages/core/amped_downloads
+  - packages/core/amped_fallback_fonts
+  - packages/feature/amped_file_info
+  - packages/core/amped_font_builder
+  - packages/core/amped_jellyfin
+  - packages/core/amped_l10n
+  - packages/core/amped_library
+  - packages/feature/amped_library_browser
+  - packages/core/amped_logging
+  - packages/core/amped_maki
+  - packages/core/amped_media_source
+  - packages/core/amped_native_fetch
+  - packages/feature/amped_notifications
+  - packages/feature/amped_playback_preferences
+  - packages/feature/amped_playlist
+  - packages/core/amped_plex
+  - packages/core/amped_podcast
+  - packages/core/amped_preferences
+  - packages/core/amped_preset
+  - packages/feature/amped_remote_sources
+  - packages/core/amped_shared_ui
+  - packages/core/amped_skin
+  - packages/feature/amped_skins
+  - packages/core/amped_soundcloud
+  - packages/core/amped_storage
+  - packages/core/amped_subsonic
+  - packages/feature/amped_system_tray
+  - packages/core/amped_tags
+  - packages/core/amped_theme
+  - packages/core/amped_tray
+  - packages/feature/amped_updates
+  - packages/feature/amped_video_cast
+  - packages/core/amped_vis
+  - packages/core/amped_vis_api
+  - packages/feature/amped_vis_studio
+  - packages/feature/amped_visualization
+  - packages/core/amped_wasabi
+  - packages/core/dart_cast
+  - packages/core/file_drop
+  - packages/core/pcm_decoder
+  - packages/core/skin_preview
+  - packages/core/window_dock
 
 dependencies:
   amped_audiobookshelf:
-    path: packages/amped_audiobookshelf
+    path: packages/core/amped_audiobookshelf
   amped_classic_skin:
-    path: packages/amped_classic_skin
+    path: packages/core/amped_classic_skin
   amped_core:
-    path: packages/amped_core
+    path: packages/core/amped_core
   amped_downloads:
-    path: packages/amped_downloads
+    path: packages/core/amped_downloads
   amped_file_info:
-    path: packages/amped_file_info
+    path: packages/feature/amped_file_info
   amped_l10n:
-    path: packages/amped_l10n
+    path: packages/core/amped_l10n
   amped_library:
-    path: packages/amped_library
+    path: packages/core/amped_library
   amped_library_browser:
-    path: packages/amped_library_browser
+    path: packages/feature/amped_library_browser
   amped_logging:
-    path: packages/amped_logging
+    path: packages/core/amped_logging
   amped_media_source:
-    path: packages/amped_media_source
+    path: packages/core/amped_media_source
   amped_notifications:
-    path: packages/amped_notifications
+    path: packages/feature/amped_notifications
   amped_playback_preferences:
-    path: packages/amped_playback_preferences
+    path: packages/feature/amped_playback_preferences
   amped_playlist:
-    path: packages/amped_playlist
+    path: packages/feature/amped_playlist
   amped_preferences:
-    path: packages/amped_preferences
+    path: packages/core/amped_preferences
   amped_remote_sources:
-    path: packages/amped_remote_sources
+    path: packages/feature/amped_remote_sources
   amped_shared_ui:
-    path: packages/amped_shared_ui
+    path: packages/core/amped_shared_ui
   amped_skin:
-    path: packages/amped_skin
+    path: packages/core/amped_skin
   amped_skins:
-    path: packages/amped_skins
+    path: packages/feature/amped_skins
   amped_storage:
-    path: packages/amped_storage
+    path: packages/core/amped_storage
   amped_system_tray:
-    path: packages/amped_system_tray
+    path: packages/feature/amped_system_tray
   amped_tags:
-    path: packages/amped_tags
+    path: packages/core/amped_tags
   amped_theme:
-    path: packages/amped_theme
+    path: packages/core/amped_theme
   amped_updates:
-    path: packages/amped_updates
+    path: packages/feature/amped_updates
   amped_video_cast:
-    path: packages/amped_video_cast
+    path: packages/feature/amped_video_cast
   amped_vis:
-    path: packages/amped_vis
+    path: packages/core/amped_vis
   amped_vis_studio:
-    path: packages/amped_vis_studio
+    path: packages/feature/amped_vis_studio
   amped_visualization:
-    path: packages/amped_visualization
+    path: packages/feature/amped_visualization
   amped_wasabi:
-    path: packages/amped_wasabi
+    path: packages/core/amped_wasabi
   archive: ^4.7.1
   audio_service: ^0.18.19
   audio_session: ^0.2.4
@@ -120,11 +121,11 @@ dependencies:
     git:
       url: https://github.com/hanskokx/flutter_custom_cursor.git
   dart_cast:
-    path: packages/dart_cast
+    path: packages/core/dart_cast
   dbus: ^0.8.0
   ffi: ^2.2.0
   file_drop:
-    path: packages/file_drop
+    path: packages/core/file_drop
   file_selector: ^1.0.0
   flutter:
     sdk: flutter
@@ -138,22 +139,24 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.5
   pcm_decoder:
-    path: packages/pcm_decoder
+    path: packages/core/pcm_decoder
   skin_preview:
-    path: packages/skin_preview
+    path: packages/core/skin_preview
   sqlite3: ^3.9.1
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
   volume_controller: ^3.7.1
   window_dock:
-    path: packages/window_dock
+    path: packages/core/window_dock
   workmanager: ^0.10.10
 
 dev_dependencies:
   amped_font_builder:
-    path: packages/amped_font_builder
+    path: packages/core/amped_font_builder
   amped_plex:
-    path: packages/amped_plex
+    path: packages/core/amped_plex
+  # tool/ci/check_localizations.dart resolves the sources with it.
+  analyzer: ^14.7.0
   arcane_analysis: ^1.0.5
   build_runner: ^2.15.1
   flutter_driver:

@@ -100,6 +100,7 @@ class AmpedShell extends ChangeNotifier
     this._launch,
     this._instance,
     this._thingerOpen,
+    this._cast,
     this._albumArtLockAspect = true,
     this._platform = const WindowPlatform(),
     double? mainScale,
@@ -157,6 +158,7 @@ class AmpedShell extends ChangeNotifier
     LaunchRequest? launch,
     SingleInstance? instance,
     WindowPlatform platform = const WindowPlatform(),
+    VideoCastController? cast,
   }) async {
     final KeyValueStore store = injector<KeyValueStore>();
     final saved = await WindowState.loadSaved(store);
@@ -173,6 +175,7 @@ class AmpedShell extends ChangeNotifier
       launch: launch,
       instance: instance,
       thingerOpen: store.getBool(WindowOpenness.thingerOpenKey),
+      cast: cast,
       albumArtLockAspect: store.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
       platform: platform,
@@ -260,6 +263,9 @@ class AmpedShell extends ChangeNotifier
   /// Whether the Thinger was left open, or null to follow the skin's
   /// `default_visible`.
   final bool? _thingerOpen;
+
+  /// The cast controller to use, or null to make one on first use.
+  final VideoCastController? _cast;
 
   /// What modern skins' controls act on.
   @override
@@ -432,11 +438,13 @@ class AmpedShell extends ChangeNotifier
 
   /// Plays the video on a Chromecast.
   @override
-  late final VideoCastController chromecast = VideoCastController(
-    onStarted: player.castStarted,
-    onEnded: player.castEnded,
-    onFinished: player.castFinished,
-  );
+  late final VideoCastController chromecast =
+      _cast ??
+      VideoCastController(
+        onStarted: player.castStarted,
+        onEnded: player.castEnded,
+        onFinished: player.castFinished,
+      );
 
   /// Hands what is playing to a cast device.
   @override

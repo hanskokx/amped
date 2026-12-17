@@ -1,0 +1,69 @@
+{
+  "@@locale": "en",
+  "startStopPlugin": "Start/Stop plug-in",
+  "@startStopPlugin": {
+    "description": "Menu entry that starts or stops the selected visualization plug-in."
+  },
+  "selectPlugin": "Visualizers...",
+  "@selectPlugin": {
+    "description": "Menu entry that chooses the visualization plug-in. The trailing ellipsis marks that a window opens."
+  },
+  "visActive": "Active",
+  "@visActive": {
+    "description": "What a screen reader says for the check mark by the visualizer in use."
+  },
+  "visPresetAuthor": "By {author}",
+  "@visPresetAuthor": {
+    "description": "Who made a visualizer.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "copyVisPreset": "Copy",
+  "@copyVisPreset": {
+    "description": "Button that makes an editable copy of a built-in visualizer."
+  },
+  "visPresetCopyName": "{name} copy",
+  "@visPresetCopyName": {
+    "description": "The name a copy of a visualizer is given.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editVisPreset": "Edit in the studio",
+  "@editVisPreset": {
+    "description": "Tooltip of the button, by a visualizer in the list, that opens it in the studio window."
+  },
+  "importVisPreset": "Import preset...",
+  "@importVisPreset": {
+    "description": "Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens."
+  },
+  "pluginNoConfiguration": "This plug-in has no configuration.",
+  "@pluginNoConfiguration": {
+    "description": "Message shown when a plug-in has no configuration dialog."
+  },
+  "applyAction": "Apply",
+  "@applyAction": {
+    "description": "Button that applies the chosen setting, such as a skin."
+  },
+  "visualizersHint": "Pick the visualizer that plays, tune its settings, or make your own in the studio.",
+  "@visualizersHint": {
+    "description": "Line under the Visualizers page title."
+  },
+  "visualizers": "Visualizers",
+  "@visualizers": {
+    "description": "Heading and Preferences page of the visualizer presets."
+  },
+  "launchVisStudio": "Launch Visualization Studio",
+  "@launchVisStudio": {
+    "description": "Button that opens the visualizer studio window."
+  },
+  "visShowSongTitle": "Show song title",
+  "@visShowSongTitle": {
+    "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
+  }
+}

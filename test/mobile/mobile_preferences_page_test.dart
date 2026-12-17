@@ -56,6 +56,10 @@ class _Credentials implements RemoteCredentialStore {
 }
 
 void main() {
+  final playbackText = lookupPlaybackPreferencesLocalizations(
+    const Locale("en"),
+  );
+  final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
   late MobileShell shell;
   late AppLocalizations text;
 
@@ -161,7 +165,7 @@ void main() {
     expect(find.byType(PreferencesSidebar), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
     // Audio's section is first, and its header is the one pinned.
-    expect(header(text.audio), findsOneWidget);
+    expect(header(playbackText.audio), findsOneWidget);
     expect(find.text(text.crossfade), findsOneWidget);
     expect(find.text(text.audioPreferencesHint), findsOneWidget);
   });
@@ -172,11 +176,11 @@ void main() {
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
     await tester.pumpAndSettle();
-    expect(pinned(tester), text.mediaLibraryPreferences);
+    expect(pinned(tester), libraryText.mediaLibraryPreferences);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 6000));
     await tester.pumpAndSettle();
-    expect(pinned(tester), text.audio);
+    expect(pinned(tester), playbackText.audio);
   });
 
   Finder entry(String title) => find.widgetWithText(
@@ -190,7 +194,7 @@ void main() {
 
     // Audio's, over the list. Media Sources' is further down, in the flow.
     expect(button, findsOneWidget);
-    expect(header(text.audio), findsOneWidget);
+    expect(header(playbackText.audio), findsOneWidget);
     expect(header(text.libraryMediaSources), findsNothing);
     expect(find.text(text.libraryMediaSources), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
@@ -220,9 +224,9 @@ void main() {
     await tester.pump();
     // Both names are in the header while the change is made, and the old
     // one has gone up and out as far as the new one has come up.
-    expect(header(text.audio), findsOneWidget);
+    expect(header(playbackText.audio), findsOneWidget);
     expect(header(text.libraryMediaSources), findsOneWidget);
-    final old = tester.getTopLeft(header(text.audio)).dy;
+    final old = tester.getTopLeft(header(playbackText.audio)).dy;
     final arriving = tester.getTopLeft(header(text.libraryMediaSources)).dy;
     expect(old, lessThan(arriving));
     expect(arriving - old, closeTo(56, 1));
@@ -249,7 +253,7 @@ void main() {
 
     final top = tester.getTopLeft(overlay).dy;
     final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
-    final rest = tester.getTopLeft(header(text.audio));
+    final rest = tester.getTopLeft(header(playbackText.audio));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -258,7 +262,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(header(text.libraryMediaSources), findsOneWidget);
-    expect(tester.getTopLeft(header(text.audio)), rest);
+    expect(tester.getTopLeft(header(playbackText.audio)), rest);
   });
 
   testWidgets("the header takes the next name up exactly where the list had "
@@ -292,11 +296,11 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     // Not the section the header is for: it is already the title.
-    expect(entry(text.audio), findsNothing);
-    expect(entry(text.mediaLibraryPreferences), findsOneWidget);
+    expect(entry(playbackText.audio), findsNothing);
+    expect(entry(libraryText.mediaLibraryPreferences), findsOneWidget);
     expect(entry(text.libraryMediaSources), findsOneWidget);
     for (final title in [
-      text.mediaLibraryPreferences,
+      libraryText.mediaLibraryPreferences,
       text.libraryMediaSources,
     ]) {
       expect(
@@ -343,14 +347,14 @@ void main() {
 
     await tester.tap(button);
     await tester.pumpAndSettle();
-    await tester.tap(entry(text.mediaLibraryPreferences));
+    await tester.tap(entry(libraryText.mediaLibraryPreferences));
     await tester.pumpAndSettle();
 
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
     expect(position.pixels, lessThanOrEqualTo(position.maxScrollExtent));
-    expect(pinned(tester), text.mediaLibraryPreferences);
+    expect(pinned(tester), libraryText.mediaLibraryPreferences);
   });
 
   testWidgets("the sidebar layout starts at 840, not before", (tester) async {

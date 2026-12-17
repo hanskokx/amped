@@ -128,6 +128,8 @@ const _phone = Size(390, 700);
 const _tablet = Size(1000, 700);
 
 void main() {
+  final l10n = lookupRemoteSourcesLocalizations(const Locale("en"));
+  final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
   late MobileShell shell;
   late LibrarySourceManager sources;
   late AppLocalizations text;
@@ -256,7 +258,7 @@ void main() {
     // have no headings on a phone: each is a row of two lines.
     expect(key("library-page-browse"), findsOneWidget);
     expect(key("library-page-tracks"), findsOneWidget);
-    expect(find.text(text.mlColumnTitle), findsNothing);
+    expect(find.text(libraryText.mlColumnTitle), findsNothing);
     expect(find.textContaining("Band"), findsWidgets);
   });
 
@@ -265,7 +267,7 @@ void main() {
     expect(chip(home), findsOneWidget);
     expect(chip(other), findsOneWidget);
     expect(key("library-view"), findsOneWidget);
-    expect(find.text(text.mlColumnTitle), findsNothing);
+    expect(find.text(libraryText.mlColumnTitle), findsNothing);
   });
 
   testWidgets("a box of any size has the same layout", (tester) async {
@@ -299,11 +301,11 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, key("library-view"));
-    expect(find.text(text.mlTouchViewLayout), findsOneWidget);
-    expect(find.text(text.mlLayoutTracks), findsOneWidget);
-    expect(find.text(text.mlLayoutBrowser), findsOneWidget);
-    expect(find.text(text.mlTouchViewSort), findsOneWidget);
-    expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
+    expect(find.text(libraryText.mlTouchViewLayout), findsOneWidget);
+    expect(find.text(libraryText.mlLayoutTracks), findsOneWidget);
+    expect(find.text(libraryText.mlLayoutBrowser), findsOneWidget);
+    expect(find.text(libraryText.mlTouchViewSort), findsOneWidget);
+    expect(key("view-sort:${libraryText.mlColumnRating}"), findsOneWidget);
     expect(key("view-refresh"), findsNothing);
   });
 
@@ -358,7 +360,7 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
-    expect(key("action:${text.mlNewPlaylistRow}"), findsOneWidget);
+    expect(key("action:${libraryText.mlNewPlaylistRow}"), findsOneWidget);
     expect(chip(home), findsNothing);
     // Not the tracks of the Remote tab, which it was opened from.
     expect(find.text("Anthem"), findsNothing);
@@ -385,7 +387,7 @@ void main() {
     await pump(tester);
     await tap(tester, key("section:$deviceSectionId"));
     expect(find.text(text.mobileMusicLibraryEmpty), findsOneWidget);
-    expect(find.text(text.mlEmpty), findsNothing);
+    expect(find.text(libraryText.mlEmpty), findsNothing);
   });
 
   testWidgets("the chip that asks for the Music library is read in full", (
@@ -417,8 +419,8 @@ void main() {
     addTearDown(() => _Server.empty = false);
     await pump(tester);
     await tap(tester, chip(other));
-    expect(find.text(text.mlSourceEmpty), findsOneWidget);
-    expect(find.text(text.mlEmpty), findsNothing);
+    expect(find.text(libraryText.mlSourceEmpty), findsOneWidget);
+    expect(find.text(libraryText.mlEmpty), findsNothing);
   });
 
   testWidgets("Add source ends the servers, and opens their kinds", (
@@ -432,7 +434,7 @@ void main() {
     );
     await tester.ensureVisible(add);
     await tap(tester, add);
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     expect(key("source:$home"), findsNothing);
   });
 
@@ -447,7 +449,7 @@ void main() {
     final add = key("action:${text.mobileAddSourceRow}");
     await tester.ensureVisible(add);
     await tap(tester, add);
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     expect(inHeader, findsNothing);
     // On to a form, which has no arrow either; back goes to the kinds first.
@@ -455,9 +457,9 @@ void main() {
     expect(inHeader, findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text(text.libraryChooseSourceType), findsOneWidget);
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text(text.libraryChooseSourceType), findsNothing);
+    expect(find.text(l10n.libraryChooseSourceType), findsNothing);
   });
 
   testWidgets("with no server, the Remote tab still adds one", (tester) async {
@@ -495,7 +497,7 @@ void main() {
       await wait(tester);
       await tap(tester, find.text(text.libraryRemoveSource));
       expect(
-        find.text(text.libraryRemoveConfirm("Away")),
+        find.text(l10n.libraryRemoveConfirm("Away")),
         findsOneWidget,
       );
     }
@@ -588,7 +590,7 @@ void main() {
     expect(find.text(text.mobileMusicLibrary), findsOneWidget);
     expect(find.text("Home"), findsOneWidget);
     expect(find.text("Away"), findsOneWidget);
-    expect(find.text(text.libraryAddSource), findsOneWidget);
+    expect(find.text(l10n.libraryAddSource), findsOneWidget);
   });
 
   testWidgets("a long press removes a folder, once confirmed", (
@@ -748,14 +750,14 @@ void main() {
     await pump(tester);
     expect(key("check:${trackPath("a")}"), findsNothing);
     await tap(tester, key("library-select"));
-    expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
+    expect(find.text(libraryText.mlTouchSelectedCount(0)), findsOneWidget);
     expect(key("check:${trackPath("a")}"), findsOneWidget);
     await tap(tester, track("Anthem"));
     await tap(tester, track("Chorale"));
-    expect(find.text(text.mlTouchSelectedCount(2)), findsOneWidget);
-    await tap(tester, find.text(text.mlTouchDone));
+    expect(find.text(libraryText.mlTouchSelectedCount(2)), findsOneWidget);
+    await tap(tester, find.text(libraryText.mlTouchDone));
     expect(key("check:${trackPath("a")}"), findsNothing);
-    expect(find.text(text.mlTouchSelect), findsOneWidget);
+    expect(find.text(libraryText.mlTouchSelect), findsOneWidget);
   });
 
   testWidgets("while selecting, taps pick several", (tester) async {
@@ -784,13 +786,13 @@ void main() {
       matching: find.text(label),
     );
     await tap(tester, key("library-select"));
-    expect(inButton(text.mlTouchAll), findsOneWidget);
+    expect(inButton(libraryText.mlTouchAll), findsOneWidget);
     await tap(tester, key("library-select-all"));
-    expect(inButton(text.mlTouchNone), findsOneWidget);
-    expect(inButton(text.mlTouchAll), findsNothing);
+    expect(inButton(libraryText.mlTouchNone), findsOneWidget);
+    expect(inButton(libraryText.mlTouchAll), findsNothing);
     await tap(tester, key("library-select-all"));
-    expect(find.text(text.mlTouchSelectedCount(0)), findsOneWidget);
-    expect(inButton(text.mlTouchAll), findsOneWidget);
+    expect(find.text(libraryText.mlTouchSelectedCount(0)), findsOneWidget);
+    expect(inButton(libraryText.mlTouchAll), findsOneWidget);
   });
 
   testWidgets("while selecting, a long press selects up to there", (
@@ -875,7 +877,7 @@ void main() {
     expect(tester.getTopLeft(track("Anthem")).dx, lessThan(_phone.width));
     await tester.drag(track("Anthem"), const Offset(300, 0));
     await wait(tester);
-    expect(find.text(text.mlAllArtists), findsWidgets);
+    expect(find.text(libraryText.mlAllArtists), findsWidgets);
     expect(
       tester.getTopLeft(find.text("Choir").first).dx,
       lessThan(_phone.width),
@@ -935,7 +937,7 @@ void main() {
   testWidgets("a tablet keeps the artists beside the tracks", (tester) async {
     await pump(tester, size: _tablet);
     expect(key("library-page-browse"), findsNothing);
-    expect(find.text(text.mlAllArtists), findsOneWidget);
+    expect(find.text(libraryText.mlAllArtists), findsOneWidget);
     expect(track("Anthem"), findsOneWidget);
   });
 
@@ -956,7 +958,7 @@ void main() {
   ) async {
     await pump(tester);
     await tap(tester, key("library-view"));
-    await tap(tester, key("view-sort:${text.mlColumnRating}"));
+    await tap(tester, key("view-sort:${libraryText.mlColumnRating}"));
     expect(
       tester.getTopLeft(track("Chorale")).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
@@ -967,13 +969,13 @@ void main() {
   testWidgets("tapping the sort in use reverses it", (tester) async {
     await pump(tester);
     await tap(tester, key("library-view"));
-    await tap(tester, key("view-sort:${text.mlColumnRating}"));
+    await tap(tester, key("view-sort:${libraryText.mlColumnRating}"));
     expect(shell.libraryViewSettings?.musicSortAscending, isFalse);
     await tap(tester, key("library-view"));
-    await tap(tester, key("view-sort:${text.mlColumnRating}"));
+    await tap(tester, key("view-sort:${libraryText.mlColumnRating}"));
     expect(shell.libraryViewSettings?.musicSortAscending, isTrue);
     // The sheet stays open, with the arrow turned round.
-    expect(key("view-sort:${text.mlColumnRating}"), findsOneWidget);
+    expect(key("view-sort:${libraryText.mlColumnRating}"), findsOneWidget);
   });
 
   testWidgets("pulling the list down reads the source anew", (tester) async {
@@ -1093,7 +1095,7 @@ void main() {
   testWidgets("the statistics are among the sources", (tester) async {
     await pump(tester);
     await tap(tester, key("section:$statisticsSectionId"));
-    expect(find.text(text.mlStatsMostPlayed), findsOneWidget);
+    expect(find.text(libraryText.mlStatsMostPlayed), findsOneWidget);
   });
 
   testWidgets("with nothing to show it offers to add a source", (
@@ -1184,7 +1186,7 @@ void main() {
     );
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
-    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    await tap(tester, find.text(libraryText.mlSectionPlaylists).last);
     await tester.longPress(find.text("Mine").last);
     await wait(tester);
     expect(find.text(text.mlMenuDuplicatePlaylist), findsOneWidget);
@@ -1208,7 +1210,7 @@ void main() {
     );
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
-    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    await tap(tester, find.text(libraryText.mlSectionPlaylists).last);
     // New names the playlist in the list itself.
     await tap(tester, find.text("New"));
     await tester.enterText(find.byType(EditableText).last, "Fresh");
@@ -1225,6 +1227,9 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
+    // The action strip scrolls sideways where its buttons do not fit.
+    await tester.ensureVisible(find.text("Import"));
+    await tester.pump();
     await tester.tap(find.text("Import"));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -1243,7 +1248,7 @@ void main() {
     );
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
-    await tap(tester, find.text(text.mlSectionPlaylists).last);
+    await tap(tester, find.text(libraryText.mlSectionPlaylists).last);
     await tester.longPress(find.text("Mine").last);
     await wait(tester);
     await tester.tap(find.text(text.mlMenuEnqueue(2)));
