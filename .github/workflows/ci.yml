@@ -19,6 +19,7 @@ jobs:
       website: ${{ steps.filter.outputs.website }}
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
+      macos: ${{ steps.filter.outputs.macos }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -54,6 +55,12 @@ jobs:
               - *shared
               - ios/**
               - tool/release/retry.sh
+            # Only the cursor previewer's Objective-C has its own tests, and
+            # only the Mac code can affect them.
+            macos:
+              - .github/workflows/ci.yml
+              - macos/**
+              - tool/dev/test_cursor_preview.sh
 
   test:
     needs: changes
@@ -174,3 +181,14 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --workspace
       - run: tool/release/retry.sh flutter build ios --release --no-codesign
+
+  # The cursor previewer's parser tests compile and run on their own, with
+  # nothing from Flutter; tool/dev/test_cursor_preview.sh builds them. They
+  # had no runner until now.
+  cursor_preview:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tool/dev/test_cursor_preview.sh

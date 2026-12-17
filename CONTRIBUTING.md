@@ -68,8 +68,8 @@ hooks directory, when you have any, so turning this on doesn't switch those off.
 `tool/` is sorted by who runs it: `ci/` on every pull request, `release/` from
 the release and website workflows, and `dev/` by hand — `android_icons.py`
 (the Android icons, from the macOS artwork), `test_cursor_preview.sh` (the
-cursor previewer's parser tests) and `update_emoji_font.dart` (the emoji font
-pin, monthly too).
+cursor previewer's parser tests; CI runs them when Mac code changes) and
+`update_emoji_font.dart` (the emoji font pin, monthly too).
 
 Each package has its own analysis and tests too:
 

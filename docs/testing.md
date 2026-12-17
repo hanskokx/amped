@@ -8,6 +8,11 @@ the shells and their pieces, the menus, windows and dialogs, the bundled
 platform files. The test folder mirrors `lib/src`: `test/api/`, `test/bloc/`,
 `test/screens/`; `test/ci/` mirrors `tool/ci/`, holding the checks' own tests.
 
+The cursor previewer's Objective-C parser tests are the exception to the
+first rule: they live with the code they test, in `macos/CursorPreviewTests/`,
+and `tool/dev/test_cursor_preview.sh` builds and runs them. CI's
+`cursor_preview` job runs them whenever Mac code changes.
+
 ## What a test does
 
 Tests describe the requirements of a package's public entry point and use the
