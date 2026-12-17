@@ -1,13 +1,24 @@
 name: Tests
 
+# Runs on pull requests only: the repo is squash-merged, so the tree that
+# lands on main is already the tree this workflow validated on the PR, and a
+# push trigger would re-run every check on identical code.
+#
 # Each job runs only when something it covers changed (see the changes job).
+# All five job names are required status checks on main. A job skipped by an
+# `if:` reports as successful, so the `changes` job must be required too:
+# if it failed, every job below it would skip, and without it required the
+# PR would be mergeable with nothing checked.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+# A newer push to the same PR replaces the run in progress, so old runs do
+# not hold a runner or the queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Decides which of the jobs below have anything to check. Skipped jobs count
@@ -34,6 +45,7 @@ jobs:
               - pubspec.yaml
               - pubspec.lock
               - analysis_options.yaml
+              - l10n.yaml
               - lib/**
               - packages/**
               - assets/**
@@ -139,11 +151,6 @@ jobs:
     # A hung build fails after this long, as a failure that can be rerun, not
     # as a cancellation. The time spent waiting for a runner does not count.
     timeout-minutes: 45
-    # A newer push to the same branch replaces the run in progress, so old
-    # builds do not hold a runner or the queue.
-    concurrency:
-      group: android-${{ github.ref }}
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -172,12 +179,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
-    # See the android job: a hung build fails after this long, and a newer push
-    # to the same branch replaces the run in progress.
+    # See the android job: a hung build fails after this long, as a failure
+    # that can be rerun, not as a cancellation.
     timeout-minutes: 60
-    concurrency:
-      group: ios-${{ github.ref }}
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
