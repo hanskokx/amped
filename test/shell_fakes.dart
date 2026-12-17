@@ -28,6 +28,13 @@ class QuietEngine extends AudioEngine {
   Future<void> stop() async {}
 }
 
+/// A cast controller that finds no devices, so the menus a test builds open
+/// no network socket of their own.
+class SilentCast extends VideoCastController {
+  @override
+  void discover() {}
+}
+
 /// A video engine with tracks to choose from.
 class FakeVideoEngine extends VideoEngine {
   bool _active = false;
