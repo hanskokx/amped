@@ -1226,6 +1226,9 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
+    // The action strip scrolls sideways where its buttons do not fit.
+    await tester.ensureVisible(find.text("Import"));
+    await tester.pump();
     await tester.tap(find.text("Import"));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
