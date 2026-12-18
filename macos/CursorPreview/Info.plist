@@ -33,6 +33,7 @@
 			<key>QLSupportedContentTypes</key>
 			<array>
 				<string>com.ampedplayer.amped.cursor</string>
+				<string>public.data</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

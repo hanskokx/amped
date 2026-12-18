@@ -47,6 +47,11 @@ list each, such as `[macos] [linux]`.
   sheets, in its theme, instead of the skin's colors.
 - [mobile] The menu of a podcast episode has icons for Download and View episode
   information.
+- [macos] Quick Look previews more cursor files: an animated `.ani` plays as
+  an animation instead of only its first frame, a `.crs` cursor scheme shows
+  the cursors it names, and an Xcursor file without an extension previews
+  like the others. Cursor files that used to preview blank or with wrong
+  colors now render correctly.
 
 ## 0.5.0
 
