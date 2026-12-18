@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [linux] Fixed an error when the app closed while a track's cover was still
+  being published to the media session that GNOME, KDE and the media keys
+  use: the session now stays quiet once disposed, instead of signaling on a
+  connection it has closed.
 - [desktop] The list of podcasts or books beside the episodes in the Media
   Library shows a small picture before each name when "Show podcast artwork in
   lists" or "Show audiobook artwork in lists" is on. It showed none before.
