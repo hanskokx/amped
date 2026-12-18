@@ -1,6 +1,7 @@
 #import <QuickLookUI/QuickLookUI.h>
 
-/// The Quick Look preview of a mouse cursor: the biggest image of a `.cur`,
-/// `.ani` (its first frame) or Xcursor file, enlarged to be seen.
+/// The Quick Look preview of a mouse cursor: a `.cur` or Xcursor file as its
+/// biggest image, an animated `.ani` as a looping GIF, and a `.crs` cursor
+/// scheme as a grid of the cursors it names, enlarged to be seen.
 @interface PreviewProvider : QLPreviewProvider <QLPreviewingController>
 @end

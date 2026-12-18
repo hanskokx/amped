@@ -239,6 +239,7 @@
 				<array>
 					<string>cur</string>
 					<string>ani</string>
+					<string>crs</string>
 					<string>xcursor</string>
 				</array>
 			</dict>

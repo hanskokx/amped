@@ -12,6 +12,19 @@
                                        options:NSDataReadingMappedIfSafe
                                          error:nil];
   CGImageRef image = data == nil ? NULL : AmpedCreateCursorImage(data);
+  if (image == NULL && data != nil) {
+    // A cursor-scheme file: the first cursor file it names that can be read.
+    NSArray<NSArray<NSString*>*>* entries = AmpedParseCursorScheme(data);
+    NSURL* folder = [request.fileURL URLByDeletingLastPathComponent];
+    for (NSArray<NSString*>* entry in entries) {
+      NSURL* cursorURL = [folder URLByAppendingPathComponent:entry[1]];
+      NSData* cursorData = [NSData dataWithContentsOfURL:cursorURL
+                                                 options:NSDataReadingMappedIfSafe
+                                                   error:nil];
+      image = cursorData == nil ? NULL : AmpedCreateCursorImage(cursorData);
+      if (image != NULL) break;
+    }
+  }
   if (image == NULL) {
     handler(nil, [NSError errorWithDomain:NSCocoaErrorDomain
                                      code:NSFileReadCorruptFileError

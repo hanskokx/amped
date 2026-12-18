@@ -8,8 +8,21 @@ static uint32_t Read32(const uint8_t* p) {
          (uint32_t)p[3] << 24;
 }
 
+/// Reads the XOR pixel index of a bottom-up DIB row at [x], for 1, 4 or 8
+/// bits per pixel.
+static uint32_t ReadIndexedPixel(const uint8_t* row, NSUInteger x,
+                                 uint32_t bpp) {
+  if (bpp == 8) return row[x];
+  if (bpp == 4) return (row[x / 2] >> (x % 2 ? 0 : 4)) & 15;
+  return (row[x / 8] >> (7 - x % 8)) & 1;
+}
+
 /// A device-independent bitmap of an icon or cursor entry: pixels bottom-up,
-/// then a 1-bit transparency mask when the pixels carry no alpha.
+/// then a 1-bit transparency mask. The mask always wins — a set bit makes the
+/// pixel transparent — and a 32-bit bitmap's own alpha fills the rest, with
+/// an all-zero alpha read through the mask instead. A palette bitmap whose
+/// mask is solid encodes an invert-video cursor: palette index 0 is the only
+/// transparent pixel and every other pixel is opaque.
 static CGImageRef CreateFromDib(const uint8_t* dib, NSUInteger length) {
   if (length < 40 || Read32(dib) < 40) return NULL;
   uint32_t headerSize = Read32(dib);
@@ -33,41 +46,64 @@ static CGImageRef CreateFromDib(const uint8_t* dib, NSUInteger length) {
   if (maskAt > length) return NULL;
   BOOL hasMask = maskAt + maskRow * height <= length;
 
-  uint8_t* out = calloc((size_t)width * height, 4);
-  if (out == NULL) return NULL;
-  BOOL anyAlpha = NO;
-  for (int y = 0; y < height; y++) {
-    const uint8_t* row = dib + pixelsAt + rowBytes * (height - 1 - y);
-    const uint8_t* mask = dib + maskAt + maskRow * (height - 1 - y);
-    for (int x = 0; x < width; x++) {
-      uint8_t b, g, r, a = 255;
-      if (bpp == 32 || bpp == 24) {
-        const uint8_t* px = row + x * (bpp / 8);
-        b = px[0]; g = px[1]; r = px[2];
-        if (bpp == 32) { a = px[3]; if (a != 0) anyAlpha = YES; }
-      } else {
-        uint32_t index = bpp == 8 ? row[x]
-                       : bpp == 4 ? (row[x / 2] >> (x % 2 ? 0 : 4)) & 15
-                                  : (row[x / 8] >> (7 - x % 8)) & 1;
-        if (index >= colors) index = 0;
-        const uint8_t* c = dib + paletteAt + index * 4;
-        b = c[0]; g = c[1]; r = c[2];
+  // An invert-video cursor keeps its whole shape in the XOR image while its
+  // AND mask stays solid.
+  BOOL invertVideo = NO;
+  if (bpp <= 8 && hasMask) {
+    invertVideo = YES;
+    for (int y = 0; y < height && invertVideo; y++) {
+      const uint8_t* mask = dib + maskAt + maskRow * (height - 1 - y);
+      for (int x = 0; x < width; x++) {
+        if (!(mask[x / 8] >> (7 - x % 8) & 1)) {
+          invertVideo = NO;
+          break;
+        }
       }
-      uint8_t* o = out + ((size_t)y * width + x) * 4;
-      o[0] = b; o[1] = g; o[2] = r; o[3] = a;
-      if (bpp != 32 && hasMask && (mask[x / 8] >> (7 - x % 8) & 1)) o[3] = 0;
     }
   }
-  // A 32-bit bitmap whose alpha is all zero relies on the mask instead.
-  BOOL useMask = bpp == 32 && !anyAlpha;
+
+  uint8_t* out = calloc((size_t)width * height, 4);
+  if (out == NULL) return NULL;
+  for (int y = 0; y < height; y++) {
+    const uint8_t* row = dib + pixelsAt + rowBytes * (height - 1 - y);
+    const uint8_t* mask =
+        hasMask ? dib + maskAt + maskRow * (height - 1 - y) : NULL;
+    for (int x = 0; x < width; x++) {
+      uint8_t b = 0, g = 0, r = 0, a = 255;
+      if (invertVideo) {
+        uint32_t index = ReadIndexedPixel(row, x, bpp);
+        a = index != 0 && index < colors ? 255 : 0;
+      } else {
+        BOOL transparent = mask != NULL && (mask[x / 8] >> (7 - x % 8) & 1);
+        if (transparent) {
+          a = 0;
+        } else if (bpp >= 24) {
+          const uint8_t* px = row + x * (bpp / 8);
+          b = px[0];
+          g = px[1];
+          r = px[2];
+          if (bpp == 32) a = px[3] == 0 ? 255 : px[3];
+        } else {
+          uint32_t index = ReadIndexedPixel(row, x, bpp);
+          if (index < colors) {
+            const uint8_t* c = dib + paletteAt + index * 4;
+            b = c[0];
+            g = c[1];
+            r = c[2];
+          }
+          // An out-of-range palette index reads as opaque black.
+        }
+      }
+      uint8_t* o = out + ((size_t)y * width + x) * 4;
+      o[0] = b;
+      o[1] = g;
+      o[2] = r;
+      o[3] = a;
+    }
+  }
+  // Premultiply.
   for (int i = 0; i < width * height; i++) {
     uint8_t* o = out + (size_t)i * 4;
-    if (useMask) {
-      int y = i / width, x = i % width;
-      const uint8_t* mask = dib + maskAt + maskRow * (height - 1 - y);
-      o[3] = hasMask && (mask[x / 8] >> (7 - x % 8) & 1) ? 0 : 255;
-    }
-    // Premultiply.
     for (int c = 0; c < 3; c++) o[c] = (uint8_t)(o[c] * o[3] / 255);
   }
   CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
@@ -95,7 +131,10 @@ static CGImageRef CreateFromIcon(NSData* data) {
   NSUInteger bestWidth = 0;
   for (NSUInteger i = 0; i < count; i++) {
     NSUInteger width = bytes[6 + i * 16] ?: 256;
-    if (width > bestWidth) { bestWidth = width; best = i; }
+    if (width > bestWidth) {
+      bestWidth = width;
+      best = i;
+    }
   }
   const uint8_t* entry = bytes + 6 + best * 16;
   NSUInteger size = Read32(entry + 8);
@@ -114,30 +153,134 @@ static CGImageRef CreateFromIcon(NSData* data) {
   return CreateFromDib(image, size);
 }
 
-/// A RIFF `ACON` file: the first `icon` chunk holds a complete cursor file.
-static CGImageRef CreateFromAni(NSData* data) {
+/// Reads `count` little-endian 32-bit words from [data] at [range], or NULL
+/// when the range is outside the data, empty or not a whole number of words.
+static uint32_t* _Nullable CopyLE32s(NSData* data, NSRange range,
+                                     size_t* count) {
+  if (range.length == 0 || range.length % 4 != 0 ||
+      range.location + range.length > data.length) {
+    return NULL;
+  }
+  size_t n = range.length / 4;
+  uint32_t* out = malloc(n * sizeof(uint32_t));
+  if (out == NULL) return NULL;
+  const uint8_t* p = data.bytes + range.location;
+  for (size_t i = 0; i < n; i++) out[i] = Read32(p + i * 4);
+  *count = n;
+  return out;
+}
+
+/// Decodes every frame of a RIFF `ACON` file in play order. The `icon`
+/// subchunks of the `fram` list are the frames, each a single-frame cursor
+/// file; the `anih` header gives the default duration in 1/60ths of a second
+/// (16ms when it reads 0); the `seq ` chunk the play order and the `rate`
+/// chunk each play step's duration, also in 1/60ths.
+static AmpedCursorFrame* _Nullable CreateAniFrames(NSData* data,
+                                                   size_t* count) {
   const uint8_t* bytes = data.bytes;
   NSUInteger length = data.length;
   if (length < 12 || memcmp(bytes, "RIFF", 4) != 0 ||
       memcmp(bytes + 8, "ACON", 4) != 0) {
     return NULL;
   }
-  CGImageRef found = NULL;
+  NSTimeInterval base = 0.016;
+  NSMutableArray<NSValue*>* ranges = [NSMutableArray array];
+  uint32_t* seq = NULL;
+  size_t seqCount = 0;
+  uint32_t* rates = NULL;
+  size_t rateCount = 0;
+
   NSUInteger pos = 12;
-  while (found == NULL && pos + 8 <= length) {
+  while (pos + 8 <= length) {
     uint32_t size = Read32(bytes + pos + 4);
     NSUInteger body = pos + 8;
-    if (memcmp(bytes + pos, "LIST", 4) == 0 && body + 4 <= length) {
-      // Descend into the list, past its type.
-      pos = body + 4;
-      continue;
-    }
-    if (memcmp(bytes + pos, "icon", 4) == 0 && body + size <= length) {
-      found = CreateFromIcon([data subdataWithRange:NSMakeRange(body, size)]);
+    if (body + size > length) break;
+    if (memcmp(bytes + pos, "anih", 4) == 0) {
+      if (size >= 36) {
+        uint32_t dispRate = Read32(bytes + body + 28);
+        if (dispRate > 0) base = dispRate / 60.0;
+      }
+    } else if (memcmp(bytes + pos, "LIST", 4) == 0 && size >= 4 &&
+               memcmp(bytes + body, "fram", 4) == 0) {
+      NSUInteger inner = body + 4;
+      NSUInteger end = body + size;
+      while (inner + 8 <= end) {
+        uint32_t isize = Read32(bytes + inner + 4);
+        NSUInteger ibody = inner + 8;
+        if (ibody + isize > end) break;
+        if (memcmp(bytes + inner, "icon", 4) == 0) {
+          [ranges addObject:[NSValue valueWithRange:
+                                    NSMakeRange(ibody, isize)]];
+        }
+        inner = ibody + isize + (isize & 1);
+      }
+    } else if (memcmp(bytes + pos, "icon", 4) == 0) {
+      [ranges addObject:[NSValue valueWithRange:NSMakeRange(body, size)]];
+    } else if (seq == NULL && memcmp(bytes + pos, "seq ", 4) == 0) {
+      seq = CopyLE32s(data, NSMakeRange(body, size), &seqCount);
+    } else if (rates == NULL && memcmp(bytes + pos, "rate", 4) == 0) {
+      rates = CopyLE32s(data, NSMakeRange(body, size), &rateCount);
     }
     pos = body + size + (size & 1);
   }
-  return found;
+
+  size_t frameCount = ranges.count;
+  AmpedCursorFrame* frames =
+      frameCount ? calloc(frameCount, sizeof(*frames)) : NULL;
+  if (frameCount && frames == NULL) {
+    free(seq);
+    free(rates);
+    return NULL;
+  }
+  size_t decoded = 0;
+  for (; decoded < frameCount; decoded++) {
+    NSRange range = [ranges[decoded] rangeValue];
+    CGImageRef image = CreateFromIcon([data subdataWithRange:range]);
+    if (image == NULL) break;
+    frames[decoded] = (AmpedCursorFrame){image, 0};
+  }
+  if (decoded != frameCount) {
+    for (size_t i = 0; i < decoded; i++) CGImageRelease(frames[i].image);
+    free(frames);
+    free(seq);
+    free(rates);
+    return NULL;
+  }
+
+  // Play step by step: step s shows frame seq[s] (or frame s without a seq
+  // chunk) for rates[s] 1/60ths of a second. A step may show a frame another
+  // step already showed, so each occurrence holds its own reference.
+  BOOL useSeq = seq != NULL && seqCount > 0;
+  size_t steps = useSeq ? seqCount : frameCount;
+  AmpedCursorFrame* out = steps ? calloc(steps, sizeof(*out)) : NULL;
+  if (steps && out == NULL) {
+    for (size_t i = 0; i < frameCount; i++) CGImageRelease(frames[i].image);
+    free(frames);
+    free(seq);
+    free(rates);
+    return NULL;
+  }
+  size_t outCount = 0;
+  for (size_t step = 0; step < steps; step++) {
+    uint32_t index = useSeq ? seq[step] : (uint32_t)step;
+    if (index >= frameCount) continue;
+    NSTimeInterval duration = base;
+    if (rates != NULL && step < rateCount && rates[step] > 0) {
+      duration = rates[step] / 60.0;
+    }
+    CGImageRetain(frames[index].image);
+    out[outCount++] = (AmpedCursorFrame){frames[index].image, duration};
+  }
+  for (size_t i = 0; i < frameCount; i++) CGImageRelease(frames[i].image);
+  free(frames);
+  free(seq);
+  free(rates);
+  if (outCount == 0) {
+    free(out);
+    return NULL;
+  }
+  if (count != NULL) *count = outCount;
+  return out;
 }
 
 /// An Xcursor file: the image chunk of the biggest nominal size.
@@ -180,15 +323,38 @@ static CGImageRef CreateFromXcursor(NSData* data) {
   return image;
 }
 
-CGImageRef AmpedCreateCursorImage(NSData* data) {
+AmpedCursorFrame* _Nullable AmpedCreateCursorFrames(NSData* _Nonnull data,
+                                                    size_t* _Nullable count) {
   if (data.length < 4) return NULL;
   const uint8_t* bytes = data.bytes;
-  if (memcmp(bytes, "Xcur", 4) == 0) return CreateFromXcursor(data);
-  if (memcmp(bytes, "RIFF", 4) == 0) return CreateFromAni(data);
-  return CreateFromIcon(data);
+  if (memcmp(bytes, "RIFF", 4) == 0) return CreateAniFrames(data, count);
+  CGImageRef image = memcmp(bytes, "Xcur", 4) == 0
+                         ? CreateFromXcursor(data)
+                         : CreateFromIcon(data);
+  if (image == NULL) return NULL;
+  AmpedCursorFrame* frames = calloc(1, sizeof(*frames));
+  if (frames == NULL) {
+    CGImageRelease(image);
+    return NULL;
+  }
+  frames[0] = (AmpedCursorFrame){image, 0};
+  if (count != NULL) *count = 1;
+  return frames;
 }
 
-NSData* AmpedCreateCursorPNG(NSData* data, CGSize* size) {
+CGImageRef _Nullable AmpedCreateCursorImage(NSData* _Nonnull data) {
+  size_t count = 0;
+  AmpedCursorFrame* frames = AmpedCreateCursorFrames(data, &count);
+  if (frames == NULL) return NULL;
+  // The first frame's image passes to the caller; the rest are released.
+  CGImageRef image = frames[0].image;
+  for (size_t i = 1; i < count; i++) CGImageRelease(frames[i].image);
+  free(frames);
+  return image;
+}
+
+NSData* _Nullable AmpedCreateCursorPNG(NSData* _Nonnull data,
+                                       CGSize* _Nullable size) {
   CGImageRef image = AmpedCreateCursorImage(data);
   if (image == NULL) return nil;
   if (size != NULL) {
@@ -203,4 +369,47 @@ NSData* AmpedCreateCursorPNG(NSData* data, CGSize* size) {
   CFRelease(destination);
   CGImageRelease(image);
   return ok ? out : nil;
+}
+
+NSArray<NSArray<NSString*>*>* _Nullable AmpedParseCursorScheme(
+    NSData* _Nonnull data) {
+  if (data.length == 0) return nil;
+  NSString* text =
+      [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+  if (text == nil) return nil;
+  if ([text hasPrefix:@"\u{FEFF}"]) text = [text substringFromIndex:1];
+  NSCharacterSet* spaces =
+      [NSCharacterSet whitespaceAndNewlineCharacterSet];
+  NSMutableArray<NSArray<NSString*>*>* entries = [NSMutableArray array];
+  NSString* role = nil;
+  for (NSString* raw in
+       [text componentsSeparatedByCharactersInSet:
+           [NSCharacterSet newlineCharacterSet]]) {
+    NSString* line = [raw stringByTrimmingCharactersInSet:spaces];
+    if (line.length == 0) continue;
+    if ([line hasPrefix:@"["] && [line hasSuffix:@"]"]) {
+      role = [[line substringWithRange:NSMakeRange(1, line.length - 2)]
+          stringByTrimmingCharactersInSet:spaces];
+      continue;
+    }
+    NSRange equals = [line rangeOfString:@"="];
+    if (equals.location == NSNotFound || role.length == 0) continue;
+    NSString* key = [[line substringToIndex:equals.location]
+        stringByTrimmingCharactersInSet:spaces];
+    if ([key caseInsensitiveCompare:@"Path"] != NSOrderedSame) continue;
+    NSString* path = [[line substringFromIndex:equals.location + 1]
+        stringByTrimmingCharactersInSet:spaces];
+    if (path.length == 0) continue;
+    NSUInteger at = [entries indexOfObjectPassingTest:
+        ^BOOL(NSArray<NSString*>* entry, NSUInteger i, BOOL* stop) {
+          return [entry[0] isEqualToString:role];
+        }];
+    NSArray<NSString*>* pair = @[ role, path ];
+    if (at == NSNotFound) {
+      [entries addObject:pair];
+    } else {
+      entries[at] = pair;
+    }
+  }
+  return entries.count > 0 ? entries : nil;
 }
