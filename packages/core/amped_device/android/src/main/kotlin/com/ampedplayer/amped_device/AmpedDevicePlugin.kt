@@ -1,0 +1,424 @@
+package com.ampedplayer.amped_device
+
+import android.Manifest
+import android.app.Activity
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.DocumentsContract
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry
+import java.io.File
+import java.util.UUID
+
+/// Answers the `amped/device` channel on Android: audio access, the copies of
+/// the files other apps asked Amped to open, staging tag writes and sharing.
+///
+/// The generated plugin registrar registers this with every engine, so the
+/// channel also answers on the headless engine the playback service makes when
+/// the app restarts from a media button, a notification or the service itself.
+/// Where no activity is around, the calls that need a window answer with an
+/// error or an empty result instead of failing as unimplemented.
+class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
+    private lateinit var context: Context
+    private var activity: Activity? = null
+    private var audioAccessResult: MethodChannel.Result? = null
+    private var tagWriteResult: MethodChannel.Result? = null
+    private var tagWritePath: String? = null
+    private var attachedChannel: MethodChannel? = null
+
+    // What reading the audio in shared storage takes.
+    private val audioPermission =
+        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
+        else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    private val permissionListener =
+        PluginRegistry.RequestPermissionsResultListener { requestCode, _, grantResults ->
+            if (requestCode != AUDIO_REQUEST) {
+                return@RequestPermissionsResultListener false
+            }
+            audioAccessResult?.success(
+                grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED,
+            )
+            audioAccessResult = null
+            true
+        }
+
+    private val documentTreeListener =
+        PluginRegistry.ActivityResultListener { requestCode, resultCode, data ->
+            if (requestCode != TAG_WRITE_REQUEST) return@ActivityResultListener false
+            onDocumentTreePicked(resultCode, data)
+            true
+        }
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context = binding.applicationContext
+        val attached = MethodChannel(binding.binaryMessenger, CHANNEL)
+        attached.setMethodCallHandler { call, result -> onMethodCall(call, result) }
+        attachedChannel = attached
+        channel = attached
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        attachedChannel?.setMethodCallHandler(null)
+        if (channel === attachedChannel) channel = null
+        attachedChannel = null
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activity = binding.activity
+        binding.addRequestPermissionsResultListener(permissionListener)
+        binding.addActivityResultListener(documentTreeListener)
+    }
+
+    override fun onDetachedFromActivity() {
+        activity = null
+        // Nothing is left to answer a question that waited on this window.
+        audioAccessResult?.success(false)
+        audioAccessResult = null
+        tagWriteResult?.error(
+            "tag_write_cancelled",
+            "Folder access was not granted.",
+            null,
+        )
+        tagWriteResult = null
+        tagWritePath = null
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        activity = binding.activity
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        activity = null
+    }
+
+    private fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "audioAccess" -> audioAccess(result)
+            "prepareTagWrite" ->
+                prepareTagWrite(call.argument<String>("path")!!, result)
+            "commitTagWrite" ->
+                commitTagWrite(
+                    call.argument<String>("path")!!,
+                    call.argument<String>("stagedPath")!!,
+                    result,
+                )
+            "cancelTagWrite" ->
+                cancelTagWrite(call.argument<String>("stagedPath")!!, result)
+            "takeOpenedFiles" -> {
+                result.success(openedFiles.toList())
+                openedFiles.clear()
+            }
+            "shareFile" -> shareFile(File(call.argument<String>("path")!!), result)
+            "openSettings" -> openSettings(result)
+            else -> result.notImplemented()
+        }
+    }
+
+    /// Whether reading audio in shared storage is allowed, asking the first
+    /// time. Without a window there is nothing to ask through, so the answer
+    /// is no.
+    private fun audioAccess(result: MethodChannel.Result) {
+        if (context.checkSelfPermission(audioPermission) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        val current = activity
+        if (current == null || audioAccessResult != null) {
+            result.success(false)
+            return
+        }
+        audioAccessResult = result
+        current.requestPermissions(arrayOf(audioPermission), AUDIO_REQUEST)
+    }
+
+    private fun prepareTagWrite(path: String, result: MethodChannel.Result) {
+        try {
+            val file = File(path).canonicalFile
+            if (isAppOwned(file)) {
+                result.success(mapOf("path" to file.path, "needsCommit" to false))
+                return
+            }
+            val document = writableDocument(file)
+            if (document != null) {
+                stageTagWrite(file, document, result)
+                return
+            }
+            val current = activity
+            if (current == null) {
+                result.error(
+                    "tag_write_no_window",
+                    "Choosing a folder to write to needs the app's window.",
+                    path,
+                )
+                return
+            }
+            if (tagWriteResult != null) {
+                result.error("tag_write_busy", "Another folder request is open.", null)
+                return
+            }
+            tagWriteResult = result
+            tagWritePath = file.path
+            current.startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    .addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                    )
+                    .putExtra(
+                        Intent.EXTRA_TITLE,
+                        "Allow Amped to edit this audio file",
+                    ),
+                TAG_WRITE_REQUEST,
+            )
+        } catch (error: Exception) {
+            if (tagWriteResult === result) {
+                tagWriteResult = null
+                tagWritePath = null
+            }
+            result.error("tag_write_access", error.message, path)
+        }
+    }
+
+    /// The folder the user picked for a tag write.
+    private fun onDocumentTreePicked(resultCode: Int, data: Intent?) {
+        val result = tagWriteResult ?: return
+        val path = tagWritePath
+        tagWriteResult = null
+        tagWritePath = null
+        if (resultCode != Activity.RESULT_OK || data?.data == null || path == null) {
+            result.error("tag_write_cancelled", "Folder access was not granted.", null)
+            return
+        }
+
+        val uri = data.data!!
+        try {
+            val flags = data.flags and
+                (Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            if (uri.authority != EXTERNAL_STORAGE_AUTHORITY ||
+                flags and Intent.FLAG_GRANT_READ_URI_PERMISSION == 0 ||
+                flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION == 0
+            ) {
+                result.error(
+                    "tag_write_access",
+                    "Choose a readable and writable folder in shared storage.",
+                    null,
+                )
+                return
+            }
+            val rootId = DocumentsContract.getTreeDocumentId(uri)
+            val root = pathForDocumentId(rootId)
+            val target = File(path).canonicalFile
+            if (root == null || !isUnder(target, root)) {
+                result.error(
+                    "tag_write_folder",
+                    "Choose a folder that contains this audio file.",
+                    path,
+                )
+                return
+            }
+            context.contentResolver.takePersistableUriPermission(uri, flags)
+            stageTagWrite(target, documentUri(uri, rootId, target, root), result)
+        } catch (error: Exception) {
+            result.error("tag_write_access", error.message, path)
+        }
+    }
+
+    private fun commitTagWrite(path: String, stagedPath: String, result: MethodChannel.Result) {
+        Thread {
+            try {
+                val target = File(path).canonicalFile
+                val staged = checkedStagedFile(stagedPath)
+                val document = writableDocument(target)
+                    ?: throw SecurityException("Folder write access is no longer available.")
+                val output = context.contentResolver.openOutputStream(document, "wt")
+                    ?: throw IllegalStateException(
+                        "Could not open the audio file for writing.",
+                    )
+                staged.inputStream().use { input ->
+                    output.use { input.copyTo(it) }
+                }
+                Handler(Looper.getMainLooper()).post { result.success(null) }
+            } catch (error: Exception) {
+                Handler(Looper.getMainLooper()).post {
+                    result.error("tag_write_failed", error.message, path)
+                }
+            }
+        }.start()
+    }
+
+    private fun cancelTagWrite(stagedPath: String, result: MethodChannel.Result) {
+        try {
+            if (!checkedStagedFile(stagedPath).delete()) {
+                throw IllegalStateException("Could not remove the temporary tag file.")
+            }
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("tag_write_cleanup", error.message, null)
+        }
+    }
+
+    private fun shareFile(file: File, result: MethodChannel.Result) {
+        val current = activity
+        if (current == null) {
+            result.error("no_window", "Sharing needs the app's window.", null)
+            return
+        }
+        val uri = FileProvider.getUriForFile(current, "${current.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Lets the share sheet itself read the name.
+        send.clipData = ClipData.newRawUri(file.name, uri)
+        current.startActivity(Intent.createChooser(send, null))
+        result.success(null)
+    }
+
+    private fun openSettings(result: MethodChannel.Result) {
+        val current = activity
+        if (current == null) {
+            result.error("no_window", "Settings need the app's window.", null)
+            return
+        }
+        current.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", current.packageName, null),
+            ),
+        )
+        result.success(null)
+    }
+
+    private fun stageTagWrite(
+        file: File,
+        document: Uri,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            try {
+                val staged = stageTagWrite(file, document)
+                Handler(Looper.getMainLooper()).post { result.success(staged) }
+            } catch (error: Exception) {
+                Handler(Looper.getMainLooper()).post {
+                    result.error("tag_write_access", error.message, file.path)
+                }
+            }
+        }.start()
+    }
+
+    private fun stageTagWrite(file: File, document: Uri): Map<String, Any> {
+        val folder = File(context.cacheDir, "tag-writes")
+        if (!folder.exists() && !folder.mkdirs()) {
+            throw IllegalStateException("Could not create a temporary tag file.")
+        }
+        val extension = file.name.substringAfterLast('.', "")
+        val suffix = if (extension.isEmpty()) "" else ".$extension"
+        val staged = File(folder, "${UUID.randomUUID()}$suffix")
+        try {
+            val input = context.contentResolver.openInputStream(document)
+                ?: throw IllegalStateException("Could not read the audio file.")
+            input.use { source -> staged.outputStream().use { source.copyTo(it) } }
+        } catch (error: Exception) {
+            staged.delete()
+            throw error
+        }
+        return mapOf("path" to staged.path, "needsCommit" to true)
+    }
+
+    private fun writableDocument(file: File): Uri? {
+        val grants = context.contentResolver.persistedUriPermissions
+            .filter {
+                it.isWritePermission && it.uri.authority == EXTERNAL_STORAGE_AUTHORITY
+            }
+            .mapNotNull { uri ->
+                try {
+                    val rootId = DocumentsContract.getTreeDocumentId(uri.uri)
+                    val root = pathForDocumentId(rootId) ?: return@mapNotNull null
+                    if (isUnder(file, root)) Triple(uri.uri, rootId, root) else null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }
+            .sortedByDescending { it.third.path.length }
+        val (tree, rootId, root) = grants.firstOrNull() ?: return null
+        return documentUri(tree, rootId, file, root)
+    }
+
+    private fun documentUri(tree: Uri, rootId: String, file: File, root: File): Uri {
+        val relative = file.path.removePrefix(root.path).trimStart('/')
+        val documentId = if (relative.isEmpty()) rootId else "$rootId/$relative"
+        return DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
+    }
+
+    private fun pathForDocumentId(documentId: String): File? {
+        val separator = documentId.indexOf(':')
+        if (separator <= 0) return null
+        val volume = documentId.substring(0, separator)
+        val relative = documentId.substring(separator + 1)
+        val root = if (volume == "primary") {
+            Environment.getExternalStorageDirectory()
+        } else {
+            File("/storage", volume)
+        }
+        return File(root, relative).canonicalFile
+    }
+
+    private fun isUnder(file: File, root: File): Boolean =
+        file.path == root.path || file.path.startsWith(root.path.trimEnd('/') + "/")
+
+    private fun isAppOwned(file: File): Boolean {
+        val roots = listOfNotNull(
+            context.filesDir,
+            context.cacheDir,
+            context.noBackupFilesDir,
+            context.getExternalFilesDir(null),
+            context.externalCacheDir,
+        ).map { it.canonicalFile }
+        return roots.any { isUnder(file, it) }
+    }
+
+    private fun checkedStagedFile(path: String): File {
+        val root = File(context.cacheDir, "tag-writes").canonicalFile
+        val staged = File(path).canonicalFile
+        if (!isUnder(staged, root) || !staged.isFile) {
+            throw SecurityException("Invalid temporary tag file.")
+        }
+        return staged
+    }
+
+    companion object {
+        /// The channel the app's Dart side and both runners share.
+        const val CHANNEL = "amped/device"
+
+        /// The copies of the files other apps asked Amped to open, waiting for
+        /// Dart to take them. Kept here while the engine comes and goes.
+        val openedFiles = mutableListOf<String>()
+
+        /// The channel of the engine that runs, so the activity can tell Dart
+        /// that a file arrived. Null while no engine runs.
+        var channel: MethodChannel? = null
+
+        private const val AUDIO_REQUEST = 7401
+        private const val TAG_WRITE_REQUEST = 7402
+        private const val EXTERNAL_STORAGE_AUTHORITY =
+            "com.android.externalstorage.documents"
+    }
+}

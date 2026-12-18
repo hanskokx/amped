@@ -1,0 +1,26 @@
+name: amped_device
+description: >-
+  The phone's own system behind one platform channel: audio access, the files
+  other apps opened, staging tag writes and sharing.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.ampedplayer.amped_device
+        pluginClass: AmpedDevicePlugin

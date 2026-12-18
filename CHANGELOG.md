@@ -14,6 +14,13 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Unreleased
+
+- [android] Fixed opening files from other apps not working when the app
+  starts through the playback service instead of its window: the channel to
+  the phone's system is now registered with every engine, so the opened
+  files arrive and the audio-access question no longer fails there.
+
 ## 0.5.1
 
 - [all] When a refresh finds new podcast episodes but no notification is shown,
