@@ -31,6 +31,10 @@ list each, such as `[macos] [linux]`.
   the log now says why (notifications off, a skin notifier set to never show, or
   the source set not to notify). Added tests for refreshing Audiobookshelf
   podcasts in the background.
+- [desktop] The Modern skin's EQ drawer slider shows playback speed instead of
+  balance: its ticks, speed labels, tooltip and the ticker text while dragging
+  all say speed, matching what the slider sets, and like the Classic skin's the
+  thumb now rests on the speed ticks instead of between them.
 
 ## 0.5.1
 

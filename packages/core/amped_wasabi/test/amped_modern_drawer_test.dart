@@ -410,4 +410,54 @@ void main() {
 
     scripts.dispose();
   });
+
+  testWidgets("the EQ drawer's balance slider is the playback speed", (
+    tester,
+  ) async {
+    final skin = (await tester.runAsync(() => WasabiSkinData.load(_modern)))!;
+    final host = FakeHost();
+    final scripts = WasabiScriptRuntime(skin: skin, host: host, log: (_) {})
+      ..start();
+    final layout = skin.container("main")!.layout("normal")!;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: WasabiLayoutView(
+            skin: skin,
+            layout: layout,
+            host: host,
+            container: "main",
+            scripts: scripts,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    // The PAN slider sets the playback speed (modern_host), and the skin
+    // labels it as such.
+    final slider = _byId(layout.root, "Balance")!;
+    expect(slider["tooltip"], "Playback speed");
+
+    // Dragging it posts the slider's position; display.m names the speed
+    // the player snaps to in the info ticker.
+    final ticker = _byId(layout.root, "Infoticker")!;
+    String text() => ticker["#text"] ?? "";
+    scripts.sliderPosted(slider, 0);
+    expect(text(), "Playback speed: 0.5x");
+    scripts.sliderPosted(slider, 22 / 255);
+    expect(text(), "Playback speed: 1x");
+    scripts.sliderPosted(slider, 64 / 255);
+    expect(text(), "Playback speed: 1.2x");
+    scripts.sliderPosted(slider, 127 / 255);
+    expect(text(), "Playback speed: 1.5x");
+    scripts.sliderPosted(slider, 192 / 255);
+    expect(text(), "Playback speed: 2x");
+    scripts.sliderPosted(slider, 1);
+    expect(text(), "Playback speed: 3x");
+
+    scripts.dispose();
+  });
 }
