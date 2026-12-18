@@ -18,6 +18,7 @@ import "library_view_chrome.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
+import "library_view_music_body.dart";
 import "library_view_split.dart";
 import "library_view_toolbar.dart";
 import "library_view_touch.dart";
@@ -110,8 +111,8 @@ class PodcastBrowser extends StatelessWidget {
   /// Whether only the episodes are listed, each with its podcast's picture.
   final bool episodesOnly;
 
-  /// Whether the parts of an audiobook have its picture before them, as an
-  /// episode does when only the episodes are listed.
+  /// Whether the rows have pictures before them: the episodes and parts in
+  /// the list, and the podcasts or books of the list beside it.
   final bool rowArtwork;
   final List<String> podcasts;
 
@@ -205,6 +206,8 @@ class PodcastBrowser extends StatelessWidget {
     String? pictureOf(TrackTags track) =>
         track.imageUrl ??
         pictures.putIfAbsent(track.album, () => _podcastCover(track.album));
+    String? panePictureOf(String title) =>
+        pictures.putIfAbsent(title, () => _podcastCover(title));
     final Widget episodes = PaneFocus(
       id: "tracks",
       focus: focus,
@@ -270,6 +273,21 @@ class PodcastBrowser extends StatelessWidget {
           trailing: audiobooks || counts[title] == null
               ? null
               : count(counts[title]!),
+          // The picture of the podcast or book, as the music panes have
+          // one, when the artwork option is on.
+          leading: rowArtwork
+              ? PaneCover(
+                  key: ValueKey(
+                    "pane-cover:${audiobooks ? "book" : "podcast"}:$title",
+                  ),
+                  colors: colors,
+                  icon: audiobooks ? Icons.menu_book : Icons.podcasts,
+                  load: switch (panePictureOf(title)) {
+                    final url? => () async => coverProvider(url),
+                    null => null,
+                  },
+                )
+              : null,
         ),
     ];
     onListRows(rows);

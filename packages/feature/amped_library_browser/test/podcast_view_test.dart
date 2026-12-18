@@ -1138,4 +1138,83 @@ void main() {
     expect(weight(l10n.mlAllPodcasts), FontWeight.bold);
     expect(weight("Other"), isNull);
   });
+
+  testWidgets("the podcasts beside the list have a picture of their own "
+      "when the artwork option is on", (tester) async {
+    final library = MediaLibrary();
+    await library.fill(
+      (add, _) async => add(const [
+        TrackTags("a", album: "Show", title: "Alpha"),
+        TrackTags("b", album: "Show", title: "Bravo"),
+        TrackTags("z", album: "Other", title: "Zulu"),
+      ]),
+    );
+    // A key of its own per run, so the view starts anew each time.
+    Future<void> shown(bool artwork) async {
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale("en"),
+          delegates: _delegates,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(800, 300)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 800,
+                  height: 300,
+                  child: LibraryView(
+                    key: ValueKey("library-$artwork"),
+                    library: MediaLibrary(),
+                    settings: LibraryViewSettings(
+                      sourceId: "p",
+                      podcastArtwork: artwork,
+                    ),
+                    coverProvider: (url) => MemoryImage(Uint8List(0)),
+                    sections: [
+                      LibrarySourceSection(
+                        id: "podcasts",
+                        kind: LibrarySourceKind.podcasts,
+                        sources: [
+                          LibrarySource(
+                            id: "p",
+                            label: "Server",
+                            library: library,
+                            podcast: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                    colors: const PlEditConfig(),
+                    localizations: l,
+                    onPlay: (_) {},
+                    onEnqueue: (_) {},
+                    onAddMedia: () {},
+                    onContextMenu: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Finder paneCover(String title) =>
+        find.byKey(ValueKey("pane-cover:podcast:$title"));
+    await shown(true);
+    // Every podcast of the list has its picture, before its name.
+    expect(paneCover("Show"), findsOneWidget);
+    expect(paneCover("Other"), findsOneWidget);
+    expect(
+      tester.getTopLeft(paneCover("Show")).dx,
+      lessThan(tester.getTopLeft(find.text("Show").first).dx),
+    );
+    // The option off hides them, as it hides the rows'.
+    await shown(false);
+    expect(paneCover("Show"), findsNothing);
+    expect(paneCover("Other"), findsNothing);
+  });
 }
