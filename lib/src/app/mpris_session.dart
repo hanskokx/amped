@@ -40,6 +40,7 @@ class MprisSession implements MediaSession {
   DateTime _sentAt = DateTime.now();
   int _trackNumber = 0;
   File? _artFile;
+  bool _disposed = false;
 
   Future<bool> _register() async {
     try {
@@ -104,6 +105,7 @@ class MprisSession implements MediaSession {
 
   @override
   Future<void> setNowPlaying(Map<String, Object?> info) async {
+    if (_disposed) return;
     final title = info["title"] as String?;
     final artist = info["artist"] as String?;
     final album = info["album"] as String?;
@@ -126,26 +128,31 @@ class MprisSession implements MediaSession {
     _elapsed = elapsed;
     _sentAt = DateTime.now();
     if (!await _ready) return;
-    await _object.emitPropertiesChanged(
-      _playerInterface,
-      changedProperties: {
-        if (trackChanged) "Metadata": metadata,
-        if (stateChanged) "PlaybackStatus": DBusString(playbackStatus),
-        if (trackChanged || stateChanged) ..._capabilities,
-      },
+    await _signal(
+      () => _object.emitPropertiesChanged(
+        _playerInterface,
+        changedProperties: {
+          if (trackChanged) "Metadata": metadata,
+          if (stateChanged) "PlaybackStatus": DBusString(playbackStatus),
+          if (trackChanged || stateChanged) ..._capabilities,
+        },
+      ),
     );
     // Clients extrapolate Position from the rate, so only jumps are signaled.
     final jumped =
         (position - expected).abs() > 2 * Duration.microsecondsPerSecond;
     if (!trackChanged && jumped) {
-      await _object.emitSignal(_playerInterface, "Seeked", [
-        DBusInt64(position),
-      ]);
+      await _signal(
+        () => _object.emitSignal(_playerInterface, "Seeked", [
+          DBusInt64(position),
+        ]),
+      );
     }
   }
 
   @override
   Future<void> setArtwork(Uint8List? bytes) async {
+    if (_disposed) return;
     final previous = _artFile;
     _artFile = null;
     if (bytes != null) {
@@ -168,18 +175,42 @@ class MprisSession implements MediaSession {
     if (previous != null && previous.path != _artFile?.path) {
       await _delete(previous);
     }
+    final art = _artFile;
+    if (_disposed) {
+      // Disposed while the picture was being written: it belongs to no
+      // session now, and no signal can reach the bus anymore.
+      if (art != null) await _delete(art);
+      return;
+    }
     if (!await _ready) return;
-    await _object.emitPropertiesChanged(
-      _playerInterface,
-      changedProperties: {"Metadata": metadata},
+    await _signal(
+      () => _object.emitPropertiesChanged(
+        _playerInterface,
+        changedProperties: {"Metadata": metadata},
+      ),
     );
   }
 
   @override
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     final art = _artFile;
     if (art != null) await _delete(art);
     await _client.close();
+  }
+
+  /// Sends a signal unless the session has been disposed in the meantime:
+  /// a disposed session writes to a closed connection, which throws. The
+  /// connection can close between the check and the send, so a signal that
+  /// meets a closed connection is dropped — nobody is left to hear it.
+  Future<void> _signal(Future<void> Function() signal) async {
+    if (_disposed) return;
+    try {
+      await signal();
+    } on DBusClosedException {
+      // Disposed while the signal was in flight.
+    }
   }
 
   Future<void> _delete(File file) async {

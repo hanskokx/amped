@@ -50,6 +50,10 @@ void main() {
   Future<DBusValue> property(String name) =>
       player.getProperty("org.mpris.MediaPlayer2.Player", name);
 
+  // Where the session keeps the cover of track [track].
+  File artFile(int track) =>
+      File("${Directory.systemTemp.path}/amped-art-$pid-$track");
+
   test("publishes the current track", () async {
     expect(await property("PlaybackStatus"), const DBusString("Playing"));
     final metadata = (await property("Metadata")).asStringVariantDict();
@@ -272,5 +276,21 @@ void main() {
     await lonely.setNowPlaying({"state": "playing", "title": "A"});
     await lonely.setArtwork(Uint8List.fromList([1]));
     await lonely.dispose();
+  });
+
+  test("says nothing once disposed", () async {
+    await session.dispose();
+    await session.setArtwork(Uint8List.fromList([1, 2, 3]));
+    await session.setNowPlaying({"state": "playing", "title": "Ghost"});
+    expect(artFile(1).existsSync(), isFalse);
+  });
+
+  test("cleans up when disposed while a picture is on its way", () async {
+    // The write is in flight when the session goes away, the way closing
+    // the app raced a cover read on its way to the media session.
+    final art = session.setArtwork(Uint8List.fromList([1, 2, 3]));
+    await session.dispose();
+    await art;
+    expect(artFile(1).existsSync(), isFalse);
   });
 }
