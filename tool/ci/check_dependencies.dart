@@ -27,6 +27,7 @@ enum Layer { core, feature, app }
 const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
   "amped_core": Layer.core,
+  "amped_device": Layer.core,
   "amped_downloads": Layer.core,
   "amped_fallback_fonts": Layer.core,
   "amped_font_builder": Layer.core,

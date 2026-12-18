@@ -14,12 +14,19 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
-## 0.5.1
+## Unreleased
 
+- [android] Fixed opening files from other apps not working when the app
+  starts through the playback service instead of its window: the channel to
+  the phone's system is now registered with every engine, so the opened
+  files arrive and the audio-access question no longer fails there.
 - [all] When a refresh finds new podcast episodes but no notification is shown,
   the log now says why (notifications off, a skin notifier set to never show, or
   the source set not to notify). Added tests for refreshing Audiobookshelf
   podcasts in the background.
+
+## 0.5.1
+
 - [desktop] The artist and album panes of the Media Library show a small picture
   before each name when "Show music artwork in lists" is on, as the phone does.
   They showed none before.

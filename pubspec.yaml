@@ -13,6 +13,7 @@ workspace:
   - packages/core/amped_bamp_skin
   - packages/core/amped_classic_skin
   - packages/core/amped_core
+  - packages/core/amped_device
   - packages/core/amped_downloads
   - packages/core/amped_fallback_fonts
   - packages/feature/amped_file_info
@@ -63,6 +64,8 @@ dependencies:
     path: packages/core/amped_classic_skin
   amped_core:
     path: packages/core/amped_core
+  amped_device:
+    path: packages/core/amped_device
   amped_downloads:
     path: packages/core/amped_downloads
   amped_file_info:
