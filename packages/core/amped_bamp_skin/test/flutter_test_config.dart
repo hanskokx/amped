@@ -9,6 +9,10 @@ import "package:flutter_test/flutter_test.dart";
 /// Serves the base skin archive the classic loader needs from this package's
 /// tests: it is the classic skin package's `Amped-Classic.wsz`.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  // Taps that would miss their widget fail the test, as they do everywhere
+  // else; see the other packages' configs.
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final base = File(

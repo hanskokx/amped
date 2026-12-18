@@ -165,6 +165,10 @@ void main() {
       for (final heading in ["Title", "Artist", "Album", "Year", "Genre"]) {
         final h = find.text(heading);
         if (h.evaluate().isNotEmpty) {
+          // The table scrolls sideways; a column past the fold needs
+          // scrolling into view, and the scroll to land, before a tap.
+          await tester.ensureVisible(h.first);
+          await tester.pump();
           await tester.tap(h.first);
           await tester.pump();
           await tester.tap(h.first);

@@ -208,7 +208,12 @@ void main() {
 
   testWidgets("a preset's settings can be reset", (tester) async {
     await show(tester);
-    await tester.tap(find.text(l.visResetSettings));
+    // The button sits below the fold of the details list: scroll it into
+    // view, and let the scroll land, so the tap hits it where it now is.
+    final reset = find.text(l.visResetSettings);
+    await tester.ensureVisible(reset);
+    await tester.pump();
+    await tester.tap(reset);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(l.visResetSettings), findsOneWidget);
   });

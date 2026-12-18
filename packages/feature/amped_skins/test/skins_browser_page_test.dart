@@ -273,6 +273,13 @@ void main() {
       // Options: switch one on and off.
       final options = find.byType(CheckboxListTile);
       if (options.evaluate().isNotEmpty) {
+        // The page is still sliding in from the tab view, and a viewport
+        // does not route taps into a page that is still moving: wait until
+        // the tiles are hit-testable, or the taps below miss them.
+        for (var i = 0; i < 40; i++) {
+          if (options.hitTestable().evaluate().isNotEmpty) break;
+          await tick(1);
+        }
         await tester.tap(options.first);
         await tick();
         await tester.tap(options.first);
@@ -381,10 +388,19 @@ void main() {
         await tester.tap(options.first);
         await tick();
         expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+        // The Apply button sits below the fold of the page's list: scroll
+        // it into view, and let the scroll land, before tapping it.
+        await tester.ensureVisible(apply);
+        await tick(1);
         await tester.tap(apply);
         await tick(5);
       }
-      await tester.tap(find.text(l10n.modernSettingsColorThemes));
+      // The scroll left the tab labels above the fold: bring the first one
+      // back into view, and let the scroll land, before tapping it.
+      final themes = find.text(l10n.modernSettingsColorThemes);
+      await tester.ensureVisible(themes);
+      await tick(1);
+      await tester.tap(themes);
       await tick(5);
       expect(find.byType(ColorThemeTile), findsWidgets);
       final windows = find.text(l10n.modernSettingsWindows);
