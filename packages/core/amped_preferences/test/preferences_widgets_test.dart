@@ -778,12 +778,16 @@ void main() {
       );
       expect(find.text("Toggle 0"), findsOneWidget);
 
-      await tester.tap(find.text("Playback"));
+      // The heading's text sits behind an IgnorePointer, so the fold button
+      // is the InkWell filling the heading behind it — the first one on the
+      // page, the heading coming before the card.
+      final fold = find.byType(InkWell).first;
+      await tester.tap(fold);
       await tester.pumpAndSettle();
       expect(find.text("Toggle 0"), findsNothing);
       expect(find.text("Playback"), findsOneWidget);
 
-      await tester.tap(find.text("Playback"));
+      await tester.tap(fold);
       await tester.pumpAndSettle();
       expect(find.text("Toggle 0"), findsOneWidget);
     });

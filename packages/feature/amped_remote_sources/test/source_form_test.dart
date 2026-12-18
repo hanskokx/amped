@@ -328,7 +328,15 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(DropdownButton<Duration>).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuItem<Duration>).last);
+      // The item's own box never hit-tests at its centre: the label sits at
+      // the start, so the middle is empty space and the hit stops at the
+      // InkWell behind the item. Tap the label, which does hit-test.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DropdownMenuItem<Duration>).last,
+          matching: find.byType(Text),
+        ),
+      );
       await tester.pumpAndSettle();
       await type(tester, 3, "Renamed");
       await press(tester, l10n.librarySourceSave);

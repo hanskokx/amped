@@ -13,6 +13,10 @@ import "test_assets.dart";
 /// asset manifest and archives are served from test fixtures. Other assets
 /// keep using `flutter test`'s own asset handler.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  // Taps that would miss their widget fail the test, as they do everywhere
+  // else; see the other packages' configs.
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final manifest = <Object?, Object?>{

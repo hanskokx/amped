@@ -26,6 +26,21 @@ packages, the network, the platform.
 - Fakes are written by hand. There is no mocking library.
 - A fix to a bug comes with a test that fails without the fix.
 
+## Taps that miss fail
+
+The application's `test/` and every package with `flutter_test` carry a
+`flutter_test_config.dart` that sets
+`WidgetController.hitTestWarningShouldBeFatal`. A tap whose point does not
+reach the widget its finder names fails the test instead of only warning, so
+a widget hidden behind another, scrolled out of sight, or covered by an
+overlay cannot pass silently.
+
+When a tap misses, give it a target that owns the hit: the InkWell behind a
+folding heading rather than the heading's text, a dropdown item's label
+rather than the middle of the item. Or scroll the target into view with
+`ensureVisible`, a pump, then the tap. A tap that means to tap through a
+widget passes `warnIfMissed: false`; the few that do are deliberate.
+
 ## Generated code
 
 Generated code (`*.mapper.dart`) is never committed; `.gitignore` lists it.

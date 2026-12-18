@@ -380,7 +380,12 @@ void main() {
     await tester.pump();
     expect(enqueued.last, unorderedEquals(["a1", "a2", "a3", "b1"]));
     // All are picked now: the button reads None, and empties the picks.
-    await tester.tap(find.byKey(const ValueKey("library-select-all")));
+    // The strip scrolls sideways; bring the button back into view, and let
+    // the scroll land, so the tap hits it where it now is.
+    final selectAll = find.byKey(const ValueKey("library-select-all"));
+    await tester.ensureVisible(selectAll);
+    await tester.pump();
+    await tester.tap(selectAll);
     await tester.pump(const Duration(seconds: 1));
     // Nothing is picked now: the tracks (all of them) are what is enqueued.
     final before = enqueued.length;
