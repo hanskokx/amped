@@ -24,6 +24,26 @@ list each, such as `[macos] [linux]`.
   the log now says why (notifications off, a skin notifier set to never show, or
   the source set not to notify). Added tests for refreshing Audiobookshelf
   podcasts in the background.
+- [macos] Quick Look previews more cursor files: an animated `.ani` plays as
+  an animation instead of only its first frame, a `.crs` cursor scheme shows
+  the cursors it names, and an Xcursor file without an extension previews
+  like the others. Cursor files that used to preview blank or with wrong
+  colors now render correctly.
+- [macos] An Xcursor file that holds more than one image of a size, like the
+  animated cursors of some games, plays its images as an animation instead of
+  only one.
+- [macos] The grid of a `.crs` cursor scheme shows the cursors it names: the
+  preview and the icon could not read the cursor files beside the scheme and
+  showed the scheme's text instead.
+- [macos] Quick Look previews of cursor files are sharp: a still cursor is
+  cropped from the empty margins of its canvas and grown pixel for pixel, an
+  animation is grown too, and the grid of a `.crs` scheme is drawn at full
+  resolution, instead of one small image smoothed over the preview.
+- [macos] The icon of a cursor file shows the cursor's content in Finder, not
+  the empty margins of its canvas, so the cursor fills the icon.
+- [macos] The icon of a cursor file in Finder is sharp and shows the cursor
+  itself, not a blurry copy on a white card, and an animated preview plays on
+  a transparent background instead of a white one.
 
 ## 0.5.1
 
@@ -54,11 +74,6 @@ list each, such as `[macos] [linux]`.
   sheets, in its theme, instead of the skin's colors.
 - [mobile] The menu of a podcast episode has icons for Download and View episode
   information.
-- [macos] Quick Look previews more cursor files: an animated `.ani` plays as
-  an animation instead of only its first frame, a `.crs` cursor scheme shows
-  the cursors it names, and an Xcursor file without an extension previews
-  like the others. Cursor files that used to preview blank or with wrong
-  colors now render correctly.
 
 ## 0.5.0
 

@@ -6,6 +6,12 @@
 /// caller releases, or NULL when the data is not a cursor.
 CGImageRef _Nullable AmpedCreateCursorImage(NSData* _Nonnull data);
 
+/// The content of a cursor image: its opaque pixels, cropped away from the
+/// transparent margins a cursor canvas often carries. Returns a retained
+/// image the caller releases — a crop of [image], or [image] itself when it
+/// has no margins to crop — or NULL when it has no pixels to read.
+CGImageRef _Nullable AmpedCreateCursorContentImage(CGImageRef _Nonnull image);
+
 /// The same as PNG data, with the image's size in [size].
 NSData* _Nullable AmpedCreateCursorPNG(NSData* _Nonnull data,
                                        CGSize* _Nullable size);
@@ -18,7 +24,8 @@ typedef struct {
 } AmpedCursorFrame;
 
 /// Decodes every frame of a cursor file in play order: an animated `.ani`
-/// yields one frame per animation step, while `.cur`, `.ico` and Xcursor
+/// yields one frame per animation step, an Xcursor file that repeats an
+/// image size yields those images in file order, while `.cur` and `.ico`
 /// files yield a single frame. Returns a malloc'd array of [count] frames,
 /// or NULL when the data is not a cursor. The caller releases every frame's
 /// image and frees the array.

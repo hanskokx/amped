@@ -30,6 +30,40 @@ static NSData* Xcursor(void) {
   return d;
 }
 
+/// An Xcursor file: one image chunk per entry in [images], each
+/// `@[nominal, side, argb]` — a [side]x[side] image filled with one color.
+static NSData* MakeXcursor(NSArray<NSArray<NSNumber*>*>* images) {
+  NSMutableData* d = [NSMutableData dataWithBytes:"Xcur" length:4];
+  Put32(d, 16);
+  Put32(d, 0x10000);
+  Put32(d, (uint32_t)images.count);
+  NSUInteger offset = 16 + images.count * 12;
+  for (NSArray<NSNumber*>* image in images) {
+    uint32_t side = image[1].unsignedIntValue;
+    Put32(d, 0xfffd0002);
+    Put32(d, image[0].unsignedIntValue);
+    Put32(d, (uint32_t)offset);
+    offset += 36 + side * side * 4;
+  }
+  for (NSArray<NSNumber*>* image in images) {
+    uint32_t nominal = image[0].unsignedIntValue;
+    uint32_t side = image[1].unsignedIntValue;
+    Put32(d, 36);
+    Put32(d, 0xfffd0002);
+    Put32(d, nominal);
+    Put32(d, 0);
+    Put32(d, side);
+    Put32(d, side);
+    Put32(d, 0);
+    Put32(d, 0);
+    Put32(d, 0);
+    for (uint32_t p = 0; p < side * side; p++) {
+      Put32(d, image[2].unsignedIntValue);
+    }
+  }
+  return d;
+}
+
 /// A 1x1 32-bit DIB cursor of one BGRA pixel plus its AND mask row.
 static NSData* CurWithPixel(uint32_t bgra) {
   NSMutableData* d = [NSMutableData data];
@@ -184,12 +218,46 @@ int main(void) {
       }
     }
 
+    size_t count = 0;
+    AmpedCursorFrame* frames = NULL;
+
+    // An Xcursor file that repeats a size animates: the largest repeated
+    // size plays its images in file order, a tenth of a second each.
+    NSData* repeated = MakeXcursor(@[
+      @[@16, @2, @0xffff0000],
+      @[@16, @2, @0xff0000ff],
+      @[@8, @1, @0xff00ff00],
+    ]);
+    frames = AmpedCreateCursorFrames(repeated, &count);
+    CHECK(frames != NULL && count == 2);
+    if (frames != NULL) {
+      CHECK(frames[0].duration == 0.1 && frames[1].duration == 0.1);
+      CHECK(PixelIs(frames[0].image, 0, 0, 0xff, 0, 0, 0xff));
+      CHECK(PixelIs(frames[1].image, 0, 0, 0, 0, 0xff, 0xff));
+      for (size_t i = 0; i < count; i++) CGImageRelease(frames[i].image);
+      free(frames);
+    }
+
+    // A repeated smaller size beats a single bigger one: animation wins.
+    NSData* smallerRepeated = MakeXcursor(@[
+      @[@32, @4, @0xffff0000],
+      @[@16, @2, @0xff0000ff],
+      @[@16, @2, @0xff00ff00],
+    ]);
+    frames = AmpedCreateCursorFrames(smallerRepeated, &count);
+    CHECK(frames != NULL && count == 2);
+    if (frames != NULL) {
+      CHECK(frames[0].image != NULL &&
+            CGImageGetWidth(frames[0].image) == 2);
+      for (size_t i = 0; i < count; i++) CGImageRelease(frames[i].image);
+      free(frames);
+    }
+
     // An animation without a seq chunk plays its frames in file order at the
     // 16ms default duration.
     NSData* blue = CurWithPixel(0xff0000ff);
     NSData* red = CurWithPixel(0xffff0000);
-    size_t count = 0;
-    AmpedCursorFrame* frames =
+    frames =
         AmpedCreateCursorFrames(MakeAni(@[blue, red], NULL, NULL, NULL), &count);
     CHECK(frames != NULL && count == 2);
     if (frames != NULL) {
@@ -272,6 +340,39 @@ int main(void) {
       CHECK(PixelIs(image, 0, 0, 0xff, 0, 0, 0xff));
       CGImageRelease(image);
     }
+
+    // The content crop cuts a canvas down to its opaque pixels.
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    uint32_t canvasBuf[16] = {0};
+    canvasBuf[1 * 4 + 1] = canvasBuf[1 * 4 + 2] = 0xffff0000;
+    canvasBuf[2 * 4 + 1] = canvasBuf[2 * 4 + 2] = 0xffff0000;
+    CGContextRef context = CGBitmapContextCreate(
+        canvasBuf, 4, 4, 8, 4 * 4, space,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGImageRef canvas = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    CHECK(canvas != NULL);
+    CGImageRef content = AmpedCreateCursorContentImage(canvas);
+    CHECK(content != NULL);
+    if (content != NULL) {
+      CHECK(CGImageGetWidth(content) == 2 && CGImageGetHeight(content) == 2);
+      CHECK(PixelIs(content, 0, 0, 0xff, 0, 0, 0xff));
+      CGImageRelease(content);
+    }
+    CGImageRelease(canvas);
+    // A canvas with no empty margins comes back as itself.
+    memset(canvasBuf, 0xff, sizeof(canvasBuf));
+    context = CGBitmapContextCreate(
+        canvasBuf, 4, 4, 8, 4 * 4, space,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGImageRef full = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    CGColorSpaceRelease(space);
+    CHECK(full != NULL);
+    content = AmpedCreateCursorContentImage(full);
+    CHECK(content == full);
+    if (content != NULL) CGImageRelease(content);
+    CGImageRelease(full);
   }
   if (failures == 0) printf("all cursor tests passed\n");
   return failures == 0 ? 0 : 1;

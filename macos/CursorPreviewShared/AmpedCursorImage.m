@@ -283,44 +283,138 @@ static AmpedCursorFrame* _Nullable CreateAniFrames(NSData* data,
   return out;
 }
 
-/// An Xcursor file: the image chunk of the biggest nominal size.
-static CGImageRef CreateFromXcursor(NSData* data) {
+/// The seconds each frame of an animated Xcursor is shown. The format
+/// carries no timing, so a tenth of a second keeps a spinner readable.
+static const NSTimeInterval kXcursorFrameDuration = 0.1;
+
+/// The most frames an animated Xcursor contributes, a guard against
+/// pathological files.
+static const NSUInteger kXcursorMaxFrames = 256;
+
+/// An Xcursor file: its image chunks grouped by nominal size. The largest
+/// size that holds more than one image is an animation and plays its images
+/// in file order; a file without a repeated size plays its biggest image.
+static AmpedCursorFrame* _Nullable CreateXcursorFrames(NSData* data,
+                                                       size_t* count) {
   const uint8_t* bytes = data.bytes;
   NSUInteger length = data.length;
   if (length < 16 || memcmp(bytes, "Xcur", 4) != 0) return NULL;
-  uint32_t count = Read32(bytes + 12);
-  if (count > (length - 16) / 12) return NULL;
-  uint32_t bestSize = 0;
-  uint32_t bestPos = 0;
-  for (uint32_t i = 0; i < count; i++) {
-    const uint8_t* entry = bytes + 16 + i * 12;
+  uint32_t entries = Read32(bytes + 12);
+  if (entries > (length - 16) / 12) return NULL;
+
+  NSMutableDictionary<NSNumber*, NSMutableArray<NSNumber*>*>* bySize =
+      [NSMutableDictionary dictionary];
+  for (uint32_t i = 0; i < entries; i++) {
+    const uint8_t* entry = bytes + 16 + (NSUInteger)i * 12;
     if (Read32(entry) != 0xfffd0002) continue;
-    uint32_t nominal = Read32(entry + 4);
-    if (bestPos == 0 || nominal > bestSize) {
-      bestSize = nominal;
-      bestPos = Read32(entry + 8);
+    NSNumber* size = @(Read32(entry + 4));
+    NSMutableArray<NSNumber*>* offsets = bySize[size];
+    if (offsets == nil) {
+      offsets = [NSMutableArray array];
+      bySize[size] = offsets;
+    }
+    [offsets addObject:@(Read32(entry + 8))];
+  }
+
+  NSNumber* animated = nil;
+  NSNumber* biggest = nil;
+  for (NSNumber* size in bySize) {
+    if (biggest == nil || [size compare:biggest] == NSOrderedDescending) {
+      biggest = size;
+    }
+    if (bySize[size].count > 1 &&
+        (animated == nil || [size compare:animated] == NSOrderedDescending)) {
+      animated = size;
     }
   }
-  if (bestPos == 0 || (NSUInteger)bestPos + 36 > length) return NULL;
-  const uint8_t* chunk = bytes + bestPos;
-  uint32_t width = Read32(chunk + 16);
-  uint32_t height = Read32(chunk + 20);
-  if (width == 0 || height == 0 || width > 2048 || height > 2048) return NULL;
-  if ((NSUInteger)bestPos + 36 + (NSUInteger)width * height * 4 > length) {
+  NSNumber* chosen = animated ?: biggest;
+  if (chosen == nil) return NULL;
+  NSArray<NSNumber*>* offsets = bySize[chosen];
+  if (offsets.count > kXcursorMaxFrames) {
+    offsets = [offsets subarrayWithRange:NSMakeRange(0, kXcursorMaxFrames)];
+  }
+
+  size_t frameCount = offsets.count;
+  AmpedCursorFrame* frames = calloc(frameCount, sizeof(*frames));
+  if (frames == NULL) return NULL;
+  size_t decoded = 0;
+  for (NSNumber* offsetValue in offsets) {
+    NSUInteger offset = offsetValue.unsignedIntegerValue;
+    if (offset + 36 > length) break;
+    const uint8_t* chunk = bytes + offset;
+    uint32_t width = Read32(chunk + 16);
+    uint32_t height = Read32(chunk + 20);
+    if (width == 0 || height == 0 || width > 2048 || height > 2048 ||
+        offset + 36 + (NSUInteger)width * height * 4 > length) {
+      break;
+    }
+    // ARGB, premultiplied, little endian: BGRA in memory.
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(
+        NULL, width, height, 8, width * 4, space,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGColorSpaceRelease(space);
+    if (context == NULL) break;
+    memcpy(CGBitmapContextGetData(context), chunk + 36,
+           (size_t)width * height * 4);
+    CGImageRef image = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    if (image == NULL) break;
+    frames[decoded++] = (AmpedCursorFrame){
+        image, frameCount > 1 ? kXcursorFrameDuration : 0};
+  }
+  if (decoded != frameCount) {
+    for (size_t i = 0; i < decoded; i++) CGImageRelease(frames[i].image);
+    free(frames);
     return NULL;
   }
-  // ARGB, premultiplied, little endian: BGRA in memory.
+  if (count != NULL) *count = frameCount;
+  return frames;
+}
+
+CGImageRef _Nullable AmpedCreateCursorContentImage(
+    CGImageRef _Nonnull image) {
+  size_t width = CGImageGetWidth(image);
+  size_t height = CGImageGetHeight(image);
+  if (width == 0 || height == 0) return NULL;
+  uint32_t* buf = calloc(width * height, 4);
+  if (buf == NULL) return NULL;
   CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
   CGContextRef context = CGBitmapContextCreate(
-      NULL, width, height, 8, width * 4, space,
+      buf, width, height, 8, width * 4, space,
       kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
   CGColorSpaceRelease(space);
-  if (context == NULL) return NULL;
-  memcpy(CGBitmapContextGetData(context), chunk + 36,
-         (size_t)width * height * 4);
-  CGImageRef image = CGBitmapContextCreateImage(context);
+  if (context == NULL) {
+    free(buf);
+    return NULL;
+  }
+  CGContextDrawImage(context, CGRectMake(0, 0, width, height), image);
   CGContextRelease(context);
-  return image;
+  size_t minX = width;
+  size_t minY = height;
+  size_t maxX = 0;
+  size_t maxY = 0;
+  BOOL found = NO;
+  for (size_t y = 0; y < height; y++) {
+    for (size_t x = 0; x < width; x++) {
+      if ((buf[y * width + x] >> 24) == 0) continue;
+      found = YES;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  free(buf);
+  if (!found || (minX == 0 && minY == 0 && maxX == width - 1 &&
+                 maxY == height - 1)) {
+    // Nothing to crop: keep the whole canvas.
+    return (CGImageRef)CFRetain(image);
+  }
+  return CGImageCreateWithImageInRect(
+      image,
+      CGRectMake((CGFloat)minX, (CGFloat)minY, (CGFloat)(maxX - minX + 1),
+                 (CGFloat)(maxY - minY + 1)));
 }
 
 AmpedCursorFrame* _Nullable AmpedCreateCursorFrames(NSData* _Nonnull data,
@@ -328,9 +422,8 @@ AmpedCursorFrame* _Nullable AmpedCreateCursorFrames(NSData* _Nonnull data,
   if (data.length < 4) return NULL;
   const uint8_t* bytes = data.bytes;
   if (memcmp(bytes, "RIFF", 4) == 0) return CreateAniFrames(data, count);
-  CGImageRef image = memcmp(bytes, "Xcur", 4) == 0
-                         ? CreateFromXcursor(data)
-                         : CreateFromIcon(data);
+  if (memcmp(bytes, "Xcur", 4) == 0) return CreateXcursorFrames(data, count);
+  CGImageRef image = CreateFromIcon(data);
   if (image == NULL) return NULL;
   AmpedCursorFrame* frames = calloc(1, sizeof(*frames));
   if (frames == NULL) {
