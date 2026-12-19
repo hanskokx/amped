@@ -21,22 +21,40 @@ class _FakeClassicHost implements ShellClassicHost {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Only what running the logo's action reads.
+/// Only what running the skin's actions reads.
 class _FakeShell implements ModernShell {
+  _FakeShell({PlayerState? player})
+    : player =
+          player ??
+          PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+
   @override
   final _FakeClassicHost classic = _FakeClassicHost();
 
   @override
-  final PlayerState player = PlayerState(
-    store: MemoryKeyValueStore(),
-    engine: AudioEngine(),
-  );
+  final PlayerState player;
 
   @override
   final Skin skin = _FakeSkin();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Records the transport calls a skin's buttons make, without playing.
+class _SpyPlayer extends PlayerState {
+  _SpyPlayer() : super(store: MemoryKeyValueStore(), engine: AudioEngine());
+
+  final List<String> calls = [];
+
+  @override
+  void prev() => calls.add("prev");
+
+  @override
+  void next() => calls.add("next");
+
+  @override
+  void seekBy(Duration delta) => calls.add("seekBy ${delta.inSeconds}");
 }
 
 /// Not a modern skin, so no container of its own is looked up.
@@ -105,5 +123,60 @@ void main() {
     vis.stop();
     expect(vis.fullscreen, isFalse);
     vis.dispose();
+  });
+
+  testWidgets("a double click on Previous skips back instead of changing "
+      "the track", (tester) async {
+    final player = _SpyPlayer();
+    final host = ShellWasabiHost(_FakeShell(player: player));
+    const prev = WasabiAction("PREV", "", container: "main");
+    host.runAction(prev);
+    host.runAction(prev);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(player.calls, ["seekBy -15"]);
+  });
+
+  testWidgets("a double click on Next skips forward instead of changing "
+      "the track", (tester) async {
+    final player = _SpyPlayer();
+    final host = ShellWasabiHost(_FakeShell(player: player));
+    const next = WasabiAction("NEXT", "", container: "main");
+    host.runAction(next);
+    host.runAction(next);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(player.calls, ["seekBy 15"]);
+  });
+
+  testWidgets("a lone click changes the track after the double click "
+      "window", (tester) async {
+    final player = _SpyPlayer();
+    final host = ShellWasabiHost(_FakeShell(player: player));
+    host.runAction(const WasabiAction("PREV", "", container: "main"));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(player.calls, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(player.calls, ["prev"]);
+  });
+
+  testWidgets("clicks further apart than the double click window each "
+      "change the track", (tester) async {
+    final player = _SpyPlayer();
+    final host = ShellWasabiHost(_FakeShell(player: player));
+    const prev = WasabiAction("PREV", "", container: "main");
+    host.runAction(prev);
+    await tester.pump(const Duration(milliseconds: 300));
+    host.runAction(prev);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(player.calls, ["prev", "prev"]);
+  });
+
+  testWidgets("Previous and Next within one window each act on their own "
+      "button", (tester) async {
+    final player = _SpyPlayer();
+    final host = ShellWasabiHost(_FakeShell(player: player));
+    host.runAction(const WasabiAction("PREV", "", container: "main"));
+    host.runAction(const WasabiAction("NEXT", "", container: "main"));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(player.calls, ["prev", "next"]);
   });
 }
