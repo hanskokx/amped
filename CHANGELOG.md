@@ -23,6 +23,10 @@ list each, such as `[macos] [linux]`.
   highlight color was darkened to near-black to read on the pale
   selection, and checked toggles' checkmarks then drew near-black on the
   dark list background.
+- [desktop] Double-clicking the Modern skin's Previous or Next button now
+  skips 15 seconds back or forward, like a double tap does in the Classic skin
+  on a phone, instead of changing the track. A single click waits a moment to
+  tell the two apart before changing the track.
 - [all] When a track's stream fails to play — the server drops the
   connection, the network stumbles — the player falls back to the track's
   downloaded copy when one exists, instead of skipping the track. A copy
