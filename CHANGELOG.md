@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Double-clicking the Modern skin's Previous or Next button now
+  skips 15 seconds back or forward, like a double tap does in the Classic skin
+  on a phone, instead of changing the track. A single click waits a moment to
+  tell the two apart before changing the track.
 - [linux] Fixed an error when the app closed while a track's cover was still
   being published to the media session that GNOME, KDE and the media keys
   use: the session now stays quiet once disposed, instead of signaling on a

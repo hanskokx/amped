@@ -3,7 +3,7 @@ import "dart:io" show File;
 import "dart:ui" as ui;
 
 import "package:amped_classic_skin/amped_classic_skin.dart"
-    show ClassicMenu, SkinSecondaryClaim;
+    show ClassicMenu, SkinSecondaryClaim, skipJump;
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
@@ -324,16 +324,15 @@ class ShellWasabiHost implements WasabiHost {
     final player = shell.player;
     final window = shell.skin.modern?.windowForContainer(action.container);
     switch (action.action) {
-      case "PREV":
-        player.prev();
+      // A double click skips instead of changing the track.
+      case "PREV" || "NEXT":
+        _skipOrTrackChange(action);
       case "PLAY":
         player.togglePlay();
       case "PAUSE":
         player.pause();
       case "STOP":
         player.stop();
-      case "NEXT":
-        player.next();
       case "EJECT":
         unawaited(shell.files.openFiles());
       case "SWITCH":
@@ -447,6 +446,40 @@ class ShellWasabiHost implements WasabiHost {
           module: "ModernHost",
         );
     }
+  }
+
+  /// How long after a click a second one still counts as a double click,
+  /// as in the classic skin's main window on a phone.
+  static const Duration _doubleClickWindow = Duration(milliseconds: 300);
+
+  /// Previous and Next clicks waiting to see whether a second one follows,
+  /// each with the timer that turns a lone click into the track change. A
+  /// click whose window has passed has no timer left, so the next one is a
+  /// new click, not a double click.
+  final Map<String, Timer> _skipPendings = {};
+
+  /// Runs a Previous or Next click: the first waits for a second one on the
+  /// same button, alone it changes the track, and a second click within
+  /// [_doubleClickWindow] skips [skipJump] back or forward instead, the way
+  /// a double tap on a phone does in the classic skin.
+  void _skipOrTrackChange(WasabiAction action) {
+    final key = "${action.action} ${action.container}";
+    final pending = _skipPendings.remove(key);
+    if (pending != null) {
+      pending.cancel();
+      shell.player.seekBy(
+        action.action == "PREV" ? -skipJump : skipJump,
+      );
+      return;
+    }
+    _skipPendings[key] = Timer(_doubleClickWindow, () {
+      _skipPendings.remove(key);
+      if (action.action == "PREV") {
+        shell.player.prev();
+      } else {
+        shell.player.next();
+      }
+    });
   }
 
   @override
