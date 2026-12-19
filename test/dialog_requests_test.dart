@@ -154,6 +154,24 @@ void main() {
     });
   });
 
+  group("clear library", () {
+    test("answers whether to clear", () async {
+      final answer = requests.promptClearLibrary(watchFolders: true);
+      expect(requests.clearLibraryRequest!.watchFolders, isTrue);
+      requests.answerClearLibrary(clear: true);
+      expect(await answer, isTrue);
+      expect(dialogs.windows.containsKey(AmpedDialog.clearLibrary), isFalse);
+    });
+
+    test("a newer question answers the older one with a keep", () async {
+      final first = requests.promptClearLibrary(watchFolders: false);
+      final second = requests.promptClearLibrary(watchFolders: false);
+      expect(await first, isFalse);
+      requests.answerClearLibrary(clear: false);
+      expect(await second, isFalse);
+    });
+  });
+
   group("artwork", () {
     test("takes the picture's shape once it is known", () async {
       final image = MemoryImage(_png);

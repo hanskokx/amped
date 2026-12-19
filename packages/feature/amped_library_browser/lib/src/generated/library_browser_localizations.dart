@@ -1096,11 +1096,17 @@ abstract class LibraryBrowserLocalizations {
   /// **'Details'**
   String get mlDetails;
 
-  /// Message shown on desktop when the local library has no tracks yet.
+  /// Message shown on desktop when the local library has no tracks yet and the command bar shows its Add media... button.
   ///
   /// In en, this message translates to:
   /// **'The library is empty. Click Add media... to add folders.'**
   String get mlEmpty;
+
+  /// Message shown on desktop when the local library has no tracks yet and the skin hides the command bar, so there is no Add media... button to name.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is empty. Choose File → Add media to Library... to add folders.'**
+  String get mlEmptyNoCommandBar;
 
   /// Tooltip of the Media Library button that lists the artists and their albums beside the tracks.
   ///

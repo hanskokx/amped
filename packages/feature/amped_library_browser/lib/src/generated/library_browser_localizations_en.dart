@@ -676,6 +676,10 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
       'The library is empty. Click Add media... to add folders.';
 
   @override
+  String get mlEmptyNoCommandBar =>
+      'The library is empty. Choose File → Add media to Library... to add folders.';
+
+  @override
   String get mlLayoutBrowser => 'Artists and albums beside the tracks';
 
   @override

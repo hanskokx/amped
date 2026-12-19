@@ -12,6 +12,7 @@ import "../common/amped_dialog.dart";
 import "../common/item_info.dart";
 import "../dialogs/about_window.dart";
 import "../dialogs/bug_report_page.dart";
+import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
 import "../dialogs/resume_page.dart";
@@ -149,6 +150,19 @@ void registerAmpedDialogs(DialogRegistry registry) {
           title: shell.requests.resumeRequest?.title ?? "",
           position: shell.requests.resumeRequest?.position ?? Duration.zero,
           onAnswer: (resume) => shell.requests.answerResume(resume: resume),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.clearLibrary,
+      DialogSpec(
+        size: const Size(420, 200),
+        title: (text) => text.mlClearLibraryConfirmTitle,
+        body: (shell, _) => ClearLibraryPage(
+          key: ObjectKey(shell.requests.clearLibraryRequest),
+          watchFolders:
+              shell.requests.clearLibraryRequest?.watchFolders ?? false,
+          onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
         ),
       ),
     )

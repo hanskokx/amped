@@ -78,6 +78,8 @@ class _LibraryActions implements LibraryActions {
   @override
   Future<void> addPlaylistToLibrary() async => calls.add("addPlaylist");
   @override
+  Future<void> clearLibrary() async => calls.add("clearLibrary");
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -225,7 +227,11 @@ void main() {
     test("View clears the library, enabled only when it has tracks", () {
       final items = AmpedMenus.mediaLibraryView(shell);
       expect(items.first.enabled, isFalse);
-      items.first.onSelected!();
+      shell.library.replaceWith([const TrackTags("/a.mp3")]);
+      final filled = AmpedMenus.mediaLibraryView(shell);
+      expect(filled.first.enabled, isTrue);
+      filled.first.onSelected!();
+      expect(shell.libraryActions.calls, ["clearLibrary"]);
     });
   });
 

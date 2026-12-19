@@ -1063,6 +1063,24 @@ abstract class AppLocalizations {
   /// **'Clear Library'**
   String get mlClearLibrary;
 
+  /// Title of the dialog that asks whether to clear the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Library?'**
+  String get mlClearLibraryConfirmTitle;
+
+  /// The dialog that asks whether to clear the library: what clearing does, and that the files are not touched.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes every track from the library. The files stay on disk.'**
+  String get mlClearLibraryConfirm;
+
+  /// The clear-library dialog's second line, shown when the library watches folders: their tracks come back when the folders are scanned again.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks in watched folders are added again when those folders are next scanned.'**
+  String get mlClearLibraryConfirmWatchFolders;
+
   /// Menu entry that opens the Media Library preferences. The trailing ellipsis marks that a window opens.
   ///
   /// In en, this message translates to:

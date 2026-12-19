@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:flutter/rendering.dart" show OverflowBoxFit;
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
@@ -12,7 +13,6 @@ import "../generated/library_browser_localizations.dart";
 import "../widgets/description_text.dart";
 
 import "../widgets/empty_note.dart";
-import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -352,7 +352,7 @@ class PodcastBrowser extends StatelessWidget {
                   ),
                 ),
               ),
-              PaneDivider(color: colors.normal.withAlpha(90), onDrag: (_) {}),
+              PaneDivider(color: colors.normal, onDrag: (_) {}),
               Expanded(child: episodes),
             ],
           );
@@ -607,7 +607,7 @@ class DetailsPanelState extends State<DetailsPanel> {
         // never shorter than it usually is.
         if (!widget.collapsed)
           HorizontalDivider(
-            color: colors.normal.withAlpha(90),
+            color: colors.normal,
             onDrag: (dy) => widget.onGrow(-dy, most),
           ),
         Tap(
@@ -615,8 +615,15 @@ class DetailsPanelState extends State<DetailsPanel> {
           onTap: widget.onToggle,
           child: DecoratedBox(
             decoration: BoxDecoration(
+              // The same clear line the divider draws when the panel is open,
+              // so the top of the panel is outlined either way.
               border: widget.collapsed
-                  ? Border(top: BorderSide(color: colors.normal.withAlpha(90)))
+                  ? Border(
+                      top: BorderSide(
+                        color: colors.normal.withAlpha(215),
+                        width: dividerLine,
+                      ),
+                    )
                   : null,
             ),
             child: Padding(
@@ -655,93 +662,102 @@ class DetailsPanelState extends State<DetailsPanel> {
             // extra, and the picture stays where it is, at the top left.
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: widget.totalMax),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: extra),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // As tall as the picture (at least [minHeight]), which
-                    // sets the panel's height.
-                    Align(
-                      alignment: Alignment.topLeft,
-                      heightFactor: 1,
-                      child: SizedBox(
-                        width: cover ? DetailsPanel.coverWidth : 0,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: min(
-                              DetailsPanel.minHeight,
-                              widget.maxHeight,
-                            ),
-                            maxHeight: widget.maxHeight,
-                          ),
-                          child: cover
-                              ? MouseRegion(
-                                  cursor: widget.onOpenArtwork == null
-                                      ? MouseCursor.defer
-                                      : SystemMouseCursors.click,
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    // In a window of its own.
-                                    onTap: widget.onOpenArtwork == null
-                                        ? null
-                                        : () => widget.onOpenArtwork!(image),
-                                    child: Image(
-                                      image: image,
-                                      width: double.infinity,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.topCenter,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                            WidgetsBinding.instance
-                                                .addPostFrameCallback((_) {
-                                                  if (mounted) {
-                                                    setState(
-                                                      () => coverFailed = true,
-                                                    );
-                                                  }
-                                                });
-                                            return const SizedBox.shrink();
-                                          },
-                                    ),
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: cover ? DetailsPanel.coverWidth : 0,
-                      right: 0,
-                      top: 0,
-                      bottom: -extra,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(details.title, style: style(bold: true)),
-                            if (details.meta.isNotEmpty)
-                              Text(details.meta, style: style()),
-                            if (details.text case final text?) ...[
-                              const SizedBox(height: 6),
-                              DescriptionText(
-                                text: text,
-                                style: style(),
-                                linkColor: libraryLinkColor(colors),
-                                selectionColor: colors.selectedBg.withAlpha(
-                                  160,
-                                ),
-                                length: details.length,
-                                onSeek: widget.onSeek,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // The picture with the extra below it, laid out at their
+                  // full height: the picture keeps its size when the pane is
+                  // dragged past the point where it stops growing, and the
+                  // pair sets the panel's height, at most [totalMax].
+                  OverflowBox(
+                    alignment: Alignment.topLeft,
+                    maxHeight: double.infinity,
+                    fit: OverflowBoxFit.deferToChild,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: extra),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        heightFactor: 1,
+                        // As tall as the picture (at least [minHeight]).
+                        child: SizedBox(
+                          width: cover ? DetailsPanel.coverWidth : 0,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: min(
+                                DetailsPanel.minHeight,
+                                widget.maxHeight,
                               ),
-                            ],
-                          ],
+                              maxHeight: widget.maxHeight,
+                            ),
+                            child: cover
+                                ? MouseRegion(
+                                    cursor: widget.onOpenArtwork == null
+                                        ? MouseCursor.defer
+                                        : SystemMouseCursors.click,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      // In a window of its own.
+                                      onTap: widget.onOpenArtwork == null
+                                          ? null
+                                          : () => widget.onOpenArtwork!(image),
+                                      child: Image(
+                                        image: image,
+                                        width: double.infinity,
+                                        fit: BoxFit.contain,
+                                        alignment: Alignment.topCenter,
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              WidgetsBinding.instance
+                                                  .addPostFrameCallback((_) {
+                                                    if (mounted) {
+                                                      setState(
+                                                        () =>
+                                                            coverFailed = true,
+                                                      );
+                                                    }
+                                                  });
+                                              return const SizedBox.shrink();
+                                            },
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Positioned(
+                    left: cover ? DetailsPanel.coverWidth : 0,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(details.title, style: style(bold: true)),
+                          if (details.meta.isNotEmpty)
+                            Text(details.meta, style: style()),
+                          if (details.text case final text?) ...[
+                            const SizedBox(height: 6),
+                            DescriptionText(
+                              text: text,
+                              style: style(),
+                              linkColor: libraryLinkColor(colors),
+                              selectionColor: colors.selectedBg.withAlpha(
+                                160,
+                              ),
+                              length: details.length,
+                              onSeek: widget.onSeek,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

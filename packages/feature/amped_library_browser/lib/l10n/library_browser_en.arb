@@ -792,7 +792,11 @@
   },
   "mlEmpty": "The library is empty. Click Add media... to add folders.",
   "@mlEmpty": {
-    "description": "Message shown on desktop when the local library has no tracks yet."
+    "description": "Message shown on desktop when the local library has no tracks yet and the command bar shows its Add media... button."
+  },
+  "mlEmptyNoCommandBar": "The library is empty. Choose File → Add media to Library... to add folders.",
+  "@mlEmptyNoCommandBar": {
+    "description": "Message shown on desktop when the local library has no tracks yet and the skin hides the command bar, so there is no Add media... button to name."
   },
   "mlLayoutBrowser": "Artists and albums beside the tracks",
   "@mlLayoutBrowser": {

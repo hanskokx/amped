@@ -35,6 +35,9 @@ final class AmpedDialog {
   /// Whether to continue an episode where it was left off.
   static const resume = AmpedDialog("resume");
 
+  /// Whether to remove every track from the library.
+  static const clearLibrary = AmpedDialog("clearLibrary");
+
   /// Where the log went after Report a bug in the Help menu.
   static const bugReport = AmpedDialog("bugReport");
 

@@ -463,6 +463,7 @@ class AmpedShell extends ChangeNotifier
     player: player,
     localizations: localizations,
     files: files,
+    requests: requests,
     library: library,
     videoLibrary: videoLibrary,
     savedPlaylists: savedPlaylists,
@@ -723,6 +724,9 @@ class AmpedShell extends ChangeNotifier
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
     if (dialog == AmpedDialog.resume) requests.answerResume(resume: false);
+    if (dialog == AmpedDialog.clearLibrary) {
+      requests.answerClearLibrary(clear: false);
+    }
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
   }
 

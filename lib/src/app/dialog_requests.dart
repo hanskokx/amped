@@ -188,6 +188,36 @@ class DialogRequests {
     }
   }
 
+  /// What the clear-library confirmation asks, while it is open.
+  ({bool watchFolders})? clearLibraryRequest;
+  Completer<bool>? _clearLibraryAnswer;
+
+  /// Asks whether to remove every track from the library; false when it
+  /// should be kept, which is also what closing the window means.
+  /// [watchFolders] says whether the library watches folders, whose tracks
+  /// come back when those folders are next scanned.
+  Future<bool> promptClearLibrary({required bool watchFolders}) {
+    final answer = _clearLibraryAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(false);
+    final next = _clearLibraryAnswer = Completer<bool>();
+    clearLibraryRequest = (watchFolders: watchFolders);
+    if (_dialogs.windows.containsKey(AmpedDialog.clearLibrary)) {
+      _dialogs.close(AmpedDialog.clearLibrary);
+    }
+    _dialogs.open(AmpedDialog.clearLibrary);
+    return next.future;
+  }
+
+  /// The clear-library confirmation was answered: [clear] or keep the
+  /// library.
+  void answerClearLibrary({required bool clear}) {
+    final answer = _clearLibraryAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(clear);
+    if (_dialogs.windows.containsKey(AmpedDialog.clearLibrary)) {
+      _dialogs.close(AmpedDialog.clearLibrary);
+    }
+  }
+
   /// Whether the issue page opened, for the bug report dialog.
   bool bugReportOpened = false;
 

@@ -303,7 +303,7 @@ class SplitPanels extends StatelessWidget {
                           for (final (i, panel) in panels.indexed) ...[
                             if (i > 0)
                               PaneDivider(
-                                color: colors.normal.withAlpha(90),
+                                color: colors.normal,
                                 // By how far it moved, not to where it is now:
                                 // several moves can arrive before the next build.
                                 onDrag: (dx) =>
@@ -333,7 +333,7 @@ class SplitPanels extends StatelessWidget {
                   ),
             ),
             HorizontalDivider(
-              color: colors.normal.withAlpha(90),
+              color: colors.normal,
               // A height of a few rows is not dragged.
               onDrag: (dy) {
                 if (fixed == null) onMoved(dy / height);

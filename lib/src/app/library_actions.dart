@@ -3,16 +3,18 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 
 import "../player/player_state.dart";
+import "dialog_requests.dart";
 import "file_actions.dart";
 
 /// What the Media Library asks of the app: keeping the player's playlist,
-/// importing and exporting saved playlists, and adding files and folders to
-/// the library.
+/// importing and exporting saved playlists, adding files and folders to the
+/// library, and clearing it.
 class LibraryActions {
   LibraryActions({
     required this.player,
     required this.localizations,
     required this._files,
+    required this._requests,
     required this.library,
     required this.videoLibrary,
     required this.savedPlaylists,
@@ -22,6 +24,7 @@ class LibraryActions {
   final PlayerState player;
   final AppLocalizations localizations;
   final FileActions _files;
+  final DialogRequests _requests;
   final MediaLibrary library;
   final MediaLibrary videoLibrary;
   final SavedPlaylists savedPlaylists;
@@ -175,5 +178,17 @@ class LibraryActions {
     ];
     await library.add(paths);
     await videoLibrary.add(paths);
+  }
+
+  /// Media Library > View > Clear Library: asks first, then removes every
+  /// track from the library. The files on disk stay, and tracks in watched
+  /// folders come back when those folders are next scanned, which the
+  /// question says when there are any.
+  Future<void> clearLibrary() async {
+    final confirmed = await _requests.promptClearLibrary(
+      watchFolders: watchFolders.folders.isNotEmpty,
+    );
+    if (!confirmed) return;
+    await library.clear();
   }
 }
