@@ -1939,6 +1939,12 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get remoteLoginSignIn;
 
+  /// Shown in the song title while a track that is not on this machine loads before it plays, when no progress of it is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffering...'**
+  String get buffering;
+
   /// Shown in the song title while a track is copied from a network share before it plays, when its size is known. The speed includes its unit, for example 3.1 MB.
   ///
   /// In en, this message translates to:

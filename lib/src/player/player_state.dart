@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -92,6 +93,8 @@ class PlayerState extends ArcaneService
        _engine = engine ?? AudioEngine() {
     this.playlist.addListener(notifyListeners);
     _engine.streamInfo.addListener(_streamInfoChanged);
+    _engine.loading.addListener(_engineLoadingChanged);
+    buffering.addListener(_bufferingChanged);
   }
 
   /// Where the player's settings are saved.
@@ -109,6 +112,30 @@ class PlayerState extends ArcaneService
 
   /// When [buffering] was last updated, so it changes a few times a second.
   final Stopwatch _bufferingClock = Stopwatch();
+
+  /// Whether a track that is not on this machine is still loading — a URL
+  /// downloading, a live stream connecting — so a simple notice can say the
+  /// audio has not started yet. False while casting, while one track
+  /// crosses over into the next, and while [buffering] tells how a copy
+  /// from a network share is coming along, which says more.
+  final ValueNotifier<bool> streamLoading = ValueNotifier(false);
+
+  /// Merges the engine's [AudioEngine.loading] with what the player knows:
+  /// a cast, a crossfade and the detailed [buffering] progress each take
+  /// the place of the simple notice.
+  void _engineLoadingChanged() {
+    streamLoading.value =
+        _engine.loading.value &&
+        !casting &&
+        !_engine.crossfading &&
+        buffering.value == null;
+  }
+
+  /// The detailed progress of a network-share copy takes the place of the
+  /// simple notice while it runs.
+  void _bufferingChanged() {
+    if (buffering.value != null) streamLoading.value = false;
+  }
 
   /// The entry of the station whose song title is shown, if any.
   PlaylistEntry? _streamEntry;
@@ -430,6 +457,11 @@ class PlayerState extends ArcaneService
   /// the previous track's position against the new track's length.
   int _startingRequest = -1;
 
+  /// The location whose stream failed and fell back to its downloaded copy
+  /// once already, so a copy that will not play either does not send the
+  /// track round in a circle. Cleared when a track starts.
+  String? _fellBackTo;
+
   /// Asked before a track of a remote source plays: where to start it
   /// instead of at the beginning (an episode the user left off), or null.
   /// Set by the app, which asks the user whether to continue there.
@@ -456,6 +488,11 @@ class PlayerState extends ArcaneService
   /// half of it, or [playCountCap] of it, or all of it. Set by the app,
   /// which keeps the play counts. Never told twice for one start of a track.
   void Function(PlaylistEntry entry)? playCounter;
+
+  /// The offline downloads, to fall back to a downloaded copy when a
+  /// streamed track fails to play. Set by the app once the downloads exist;
+  /// null until then, and then nothing falls back.
+  DownloadService? downloads;
 
   /// The most that is played of a track before it counts as played.
   static const Duration playCountCap = Duration(minutes: 4);
@@ -730,6 +767,7 @@ class PlayerState extends ArcaneService
   /// Shows [entry] as playing, [length] long.
   void _startedPlaying(PlaylistEntry entry, Duration length) {
     _ended = false;
+    _fellBackTo = null;
     _lastReported = Duration.zero;
     playlist.updateEntry(entry, duration: length);
     // Pick up tags changed since the file was cached.
@@ -751,8 +789,24 @@ class PlayerState extends ArcaneService
   }
 
   /// Stops at entry [index], which could not be played, and moves on to
-  /// the one after it.
+  /// the one after it — unless the stream that failed has a downloaded
+  /// copy by now, which then plays from its file instead.
   void _skipUnplayable(int index) {
+    if (index >= 0 && index < playlist.length) {
+      final entry = playlist.entryAt(index);
+      if (_fellBackTo != entry.location &&
+          downloads?.localPathOf(entry.location) != null) {
+        _fellBackTo = entry.location;
+        Arcane.log(
+          "The stream failed; playing the downloaded copy instead",
+          level: Level.info,
+          module: "PlayerState",
+          metadata: {"location": entry.location},
+        );
+        unawaited(playIndex(index));
+        return;
+      }
+    }
     stop();
     final handler = onUnreadable;
     if (handler != null && index >= 0 && index < playlist.length) {
@@ -1005,6 +1059,7 @@ class PlayerState extends ArcaneService
   void stop() {
     if (playing || paused) _reportProgress();
     _playRequest++;
+    _fellBackTo = null;
     buffering.value = null;
     _castFollow = false;
     unawaited(cast?.stop(silent: true));
@@ -1659,11 +1714,14 @@ class PlayerState extends ArcaneService
     if (playing || paused) _reportProgress();
     _stopTicker();
     _engine.streamInfo.removeListener(_streamInfoChanged);
+    _engine.loading.removeListener(_engineLoadingChanged);
     unawaited(_engine.stop());
     video?.dispose();
     playlist.removeListener(notifyListeners);
     playlist.dispose();
+    buffering.removeListener(_bufferingChanged);
     buffering.dispose();
+    streamLoading.dispose();
     super.dispose();
   }
 }
