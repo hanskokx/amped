@@ -860,7 +860,9 @@ class AmpedShell extends ChangeNotifier
     sources.downloads?.inUse = (location) =>
         (player.playing || player.paused) &&
         player.playlist.currentEntry?.location == location;
+    player.downloads = sources.downloads;
     player.buffering.addListener(titleNotices.bufferingChanged);
+    player.streamLoading.addListener(titleNotices.bufferingChanged);
     // The main window always exists (it anchors the others), hidden when
     // closed.
     skinnedWindows.create(SkinWindow.main);
@@ -962,6 +964,7 @@ class AmpedShell extends ChangeNotifier
     player.removeListener(_onPlayerChanged);
     player.video?.removeListener(videoWindow.fit);
     player.buffering.removeListener(titleNotices.bufferingChanged);
+    player.streamLoading.removeListener(titleNotices.bufferingChanged);
     player.playlist.removeListener(_onPlaylistChanged);
     watchFolders.removeListener(_refreshAvailability);
     titleNotices.dispose();

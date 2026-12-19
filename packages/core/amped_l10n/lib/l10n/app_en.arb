@@ -1379,6 +1379,10 @@
   "@remoteLoginSignIn": {
     "description": "Confirmation button of the network share sign-in window."
   },
+  "buffering": "Buffering...",
+  "@buffering": {
+    "description": "Shown in the song title while a track that is not on this machine loads before it plays, when no progress of it is known."
+  },
   "remoteBuffering": "Buffering {percent}% - {speed}/s - {elapsed} elapsed, {remaining} left",
   "@remoteBuffering": {
     "description": "Shown in the song title while a track is copied from a network share before it plays, when its size is known. The speed includes its unit, for example 3.1 MB.",

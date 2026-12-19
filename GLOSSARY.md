@@ -83,6 +83,13 @@ _Avoid_: remote, server — as a name for the thing itself.
 The reason a server gave for refusing a request, shown to the user unchanged.
 The client says what it knows only when there is none.
 
+### Playback
+
+**Download**:
+An offline copy of a track from a Source, stored on this machine. Playback uses
+the copy when one exists, and falls back to it when the stream fails. A
+download that is playing is not removed until it is no longer playing.
+
 ### Skins
 
 **Skin**:

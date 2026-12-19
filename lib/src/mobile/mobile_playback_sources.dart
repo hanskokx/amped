@@ -123,6 +123,7 @@ class MobilePlaybackSources {
     sources.downloads?.inUse = (location) =>
         (player.playing || player.paused) &&
         player.playlist.currentEntry?.location == location;
+    player.downloads = sources.downloads;
     player.progressReporter = (entry, position, length, {required finished}) {
       // The Music library keeps no place in its songs for us.
       if (_isDeviceSong(entry.location)) return;

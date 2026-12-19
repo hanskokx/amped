@@ -20,6 +20,14 @@ list each, such as `[macos] [linux]`.
   skips 15 seconds back or forward, like a double tap does in the Classic skin
   on a phone, instead of changing the track. A single click waits a moment to
   tell the two apart before changing the track.
+- [all] When a track's stream fails to play — the server drops the
+  connection, the network stumbles — the player falls back to the track's
+  downloaded copy when one exists, instead of skipping the track. A copy
+  that will not play either moves on to the next track.
+- [desktop] The song title says "Buffering..." while a track that is not on
+  this machine loads — a URL downloading, a live stream connecting — where it
+  showed nothing before. A network share copy's detailed progress takes the
+  title's place while it runs, as before.
 - [linux] Fixed an error when the app closed while a track's cover was still
   being published to the media session that GNOME, KDE and the media keys
   use: the session now stays quiet once disposed, instead of signaling on a

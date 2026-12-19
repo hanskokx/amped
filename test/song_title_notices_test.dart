@@ -58,6 +58,37 @@ void main() {
     expect(title.value, isNotNull);
   });
 
+  test("a track that is not on this machine loading says so simply", () {
+    player.engine.loading.value = true;
+    notices.bufferingChanged();
+
+    expect(title.value, notices.localizations.buffering);
+
+    player.engine.loading.value = false;
+    notices.bufferingChanged();
+
+    expect(title.value, isNull);
+  });
+
+  test("the copy's progress takes the place of the simple notice", () {
+    player.engine.loading.value = true;
+    player.buffering.value = const RemoteProgress(
+      500,
+      1000,
+      Duration(seconds: 2),
+    );
+    notices.bufferingChanged();
+
+    expect(title.value, isNotNull);
+    expect(title.value, isNot(notices.localizations.buffering));
+
+    player.buffering.value = null;
+    player.engine.loading.value = false;
+    notices.bufferingChanged();
+
+    expect(title.value, isNull);
+  });
+
   test("a control that shows its own text keeps the title", () {
     title.value = "Volume: 50%";
     player.buffering.value = const RemoteProgress(

@@ -65,29 +65,36 @@ class SongTitleNotices {
     title.value = text;
   }
 
-  /// Shows how the copy of a track on a network share is coming along, until
-  /// the track starts.
+  /// Shows how the copy of a track on a network share is coming along, or
+  /// that a track that is not on this machine is loading, until the track
+  /// starts. The copy's progress says more, so it takes the title from the
+  /// simple notice while it runs.
   void bufferingChanged() {
     final progress = player.buffering.value;
-    if (progress == null) {
+    if (progress == null && !player.streamLoading.value) {
       if (title.value == _bufferingNotice) title.value = null;
       _bufferingNotice = null;
       return;
     }
-    final percent = progress.percent;
-    final remaining = progress.remainingText;
-    final text = percent != null && remaining != null
-        ? localizations.remoteBuffering(
-            percent,
-            progress.speedText,
-            progress.elapsedText,
-            remaining,
-          )
-        : localizations.remoteBufferingUnknown(
-            progress.receivedText,
-            progress.speedText,
-            progress.elapsedText,
-          );
+    final String text;
+    if (progress == null) {
+      text = localizations.buffering;
+    } else {
+      final percent = progress.percent;
+      final remaining = progress.remainingText;
+      text = percent != null && remaining != null
+          ? localizations.remoteBuffering(
+              percent,
+              progress.speedText,
+              progress.elapsedText,
+              remaining,
+            )
+          : localizations.remoteBufferingUnknown(
+              progress.receivedText,
+              progress.speedText,
+              progress.elapsedText,
+            );
+    }
     final current = title.value;
     if (current != null && current != _bufferingNotice) return;
     _bufferingNotice = text;
