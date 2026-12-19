@@ -75,27 +75,30 @@ class LibraryContent extends StatelessWidget {
       "pledit.text.selected.background",
       "studio.list.item.selected",
     ], base.pledit.selectedBg);
-    final selectedBackground =
+    final accentChosen =
         accent != null && HSLColor.fromColor(chosen).saturation < 0.15
         ? accent
         : chosen;
+    // The library paints this highlight text on the selection and on the
+    // list background alike (checkmarks, tints, borders), so it must read
+    // on both. It reads on the list background first, and then the
+    // selection background gives way until the text reads on it too.
+    final current = wasabiLegible(
+      pick([
+        "wasabi.list.text.selected",
+        "studio.list.item.selected.fg",
+        "wasabi.list.text.current",
+        "pledit.text.current",
+      ], base.pledit.current),
+      background,
+    );
     return base.pledit.copyWith(
       // A skin's own list colours can be too close to each other to read
       // in a list this size.
       normal: wasabiLegible(text, background),
-      // The library paints highlighted rows in `selectedBg` with `current`,
-      // so that is the skin's selected-text color, which must read on it.
-      current: wasabiLegible(
-        pick([
-          "wasabi.list.text.selected",
-          "studio.list.item.selected.fg",
-          "wasabi.list.text.current",
-          "pledit.text.current",
-        ], base.pledit.current),
-        selectedBackground,
-      ),
+      current: current,
       normalBg: background,
-      selectedBg: selectedBackground,
+      selectedBg: wasabiLegibleSurface(current, accentChosen),
       // The skin's default list font (`arial`); the system Arial when the
       // skin defines none of its own.
       fontName: modern.fontFamily("arial"),

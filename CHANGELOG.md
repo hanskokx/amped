@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The color theme generated from a modern skin reads well
+  throughout: its highlight color now reads on both the list's
+  background and the selected row's background, the selection's
+  background giving way to make room. On a skin like "Amped Modern" the
+  highlight color was darkened to near-black to read on the pale
+  selection, and checked toggles' checkmarks then drew near-black on the
+  dark list background.
 - [desktop] Double-clicking the Modern skin's Previous or Next button now
   skips 15 seconds back or forward, like a double tap does in the Classic skin
   on a phone, instead of changing the track. A single click waits a moment to
