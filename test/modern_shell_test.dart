@@ -24,6 +24,12 @@ import "package:window_dock/window_dock.dart";
 import "shell_fakes.dart";
 import "shell_harness.dart";
 
+double _contrast(Color a, Color b) {
+  final hi = a.computeLuminance() > b.computeLuminance() ? a : b;
+  final lo = identical(hi, a) ? b : a;
+  return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
+}
+
 void main() {
   late ShellHarness h;
 
@@ -70,6 +76,17 @@ void main() {
       classicFrame: true,
     );
     expect(view.colors, isNot(classic));
+    // The highlight text reads on the selection and on the list background
+    // alike: the library paints checkmarks and tints with it on the list's
+    // own background, and highlighted rows with it on the selection.
+    expect(
+      _contrast(view.colors.current, view.colors.normalBg),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(view.colors.current, view.colors.selectedBg),
+      greaterThanOrEqualTo(4.5),
+    );
     await tester.pump(const Duration(seconds: 4));
   });
 

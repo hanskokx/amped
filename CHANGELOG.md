@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The color theme generated from a modern skin reads well
+  throughout: its highlight color now reads on both the list's
+  background and the selected row's background, the selection's
+  background giving way to make room. On a skin like "Amped Modern" the
+  highlight color was darkened to near-black to read on the pale
+  selection, and checked toggles' checkmarks then drew near-black on the
+  dark list background.
 - [all] When a track's stream fails to play — the server drops the
   connection, the network stumbles — the player falls back to the track's
   downloaded copy when one exists, instead of skipping the track. A copy

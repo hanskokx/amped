@@ -31,6 +31,41 @@ Color wasabiLegible(Color text, Color background, {double minContrast = 4.5}) {
   return best.withValues(alpha: text.a);
 }
 
+/// [background] if [text] can be read on it, else the nearest color that
+/// can: moved toward white or black, whichever reaches [minContrast] (WCAG's
+/// 4.5:1 for normal text) in fewer steps.
+///
+/// Where [wasabiLegible] moves the text when a pair cannot read together,
+/// this moves the surface: a list paints one highlight text on more than one
+/// background, and when the skin's background cannot carry it the background
+/// gives way, as close to what the skin drew as reading allows.
+Color wasabiLegibleSurface(
+  Color text,
+  Color background, {
+  double minContrast = 4.5,
+}) {
+  final bg = background.a < 1
+      ? Color.alphaBlend(background, const Color(0xFF000000))
+      : background;
+  if (_contrast(text, bg) >= minContrast) return background;
+  Color? best;
+  var bestSteps = 21;
+  for (final target in const [Color(0xFFFFFFFF), Color(0xFF000000)]) {
+    // The smallest step toward this end that reads well.
+    for (var step = 1; step <= 20; step++) {
+      if (_contrast(text, Color.lerp(bg, target, step / 20)!) < minContrast) {
+        continue;
+      }
+      if (step < bestSteps) {
+        bestSteps = step;
+        best = Color.lerp(background, target, step / 20);
+      }
+      break;
+    }
+  }
+  return (best ?? background).withValues(alpha: background.a);
+}
+
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();
   final lb = b.computeLuminance();
