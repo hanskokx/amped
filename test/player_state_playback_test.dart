@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -120,4 +121,111 @@ void main() {
     player.dispose();
     expect(engine.stops, greaterThan(before));
   });
+
+  group("a stream that fails", () {
+    test("falls back to the downloaded copy", () async {
+      final failing = _FailingEngine(1);
+      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      await state.playlist.add([
+        (File("${dir.path}/a.mp3")..createSync()).path,
+        (File("${dir.path}/b.mp3")..createSync()).path,
+      ]);
+      state.downloads = _FakeDownloads(
+        state.playlist.entryAt(0).location,
+        "${dir.path}/copy.mp3",
+      );
+      await state.playIndex(0);
+      // The retry runs in the background.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final location = state.playlist.entryAt(0).location;
+      // The same track was asked for twice: the stream, then its copy.
+      expect(failing.locations, [location, location]);
+      expect(state.playing, isTrue);
+    });
+
+    test(
+      "a copy that will not play either does not try a third time",
+      () async {
+        final failing = _FailingEngine(99);
+        final state = PlayerState(
+          store: MemoryKeyValueStore(),
+          engine: failing,
+        );
+        await state.playlist.add([
+          (File("${dir.path}/a.mp3")..createSync()).path,
+          (File("${dir.path}/b.mp3")..createSync()).path,
+        ]);
+        state.downloads = _FakeDownloads(
+          state.playlist.entryAt(0).location,
+          "${dir.path}/copy.mp3",
+        );
+        await state.playIndex(0);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        // The stream and its copy were tried, then playback moved on to
+        // the next track, which fails too and has no copy.
+        expect(failing.locations, [
+          state.playlist.entryAt(0).location,
+          state.playlist.entryAt(0).location,
+          state.playlist.entryAt(1).location,
+        ]);
+        expect(state.playing, isFalse);
+      },
+    );
+
+    test("is moved on from when there is no download", () async {
+      final failing = _FailingEngine(1);
+      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      await state.playlist.add([
+        (File("${dir.path}/a.mp3")..createSync()).path,
+        (File("${dir.path}/b.mp3")..createSync()).path,
+      ]);
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // No copy to fall back to: the next track plays.
+      expect(failing.locations, [
+        state.playlist.entryAt(0).location,
+        state.playlist.entryAt(1).location,
+      ]);
+      expect(state.playing, isTrue);
+    });
+  });
+}
+
+/// "Plays" tracks that fail the first [failures] times, recording the
+/// locations it was asked for.
+class _FailingEngine extends AudioEngine {
+  _FailingEngine(this.failures);
+
+  int failures;
+  final List<String> locations = [];
+
+  @override
+  Future<Duration?> play(
+    String location, {
+    required double volume,
+    required double speed,
+    required VoidCallback onFinished,
+    Duration? crossfade,
+  }) async {
+    locations.add(location);
+    if (failures-- > 0) return null;
+    return const Duration(seconds: 100);
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// Has a finished copy of [location] at [path], and of nothing else.
+class _FakeDownloads extends ChangeNotifier implements DownloadService {
+  _FakeDownloads(this.location, this.path);
+
+  final String location;
+  final String path;
+
+  @override
+  String? localPathOf(String asked) => asked == location ? path : null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

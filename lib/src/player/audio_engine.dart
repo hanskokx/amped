@@ -64,6 +64,12 @@ class AudioEngine {
   /// stream plays.
   final ValueNotifier<StreamInfo?> streamInfo = ValueNotifier(null);
 
+  /// Whether a track that is not on this machine is being loaded — a URL
+  /// downloading, a live stream connecting — so its audio has not started
+  /// yet. False for files on this disk, and once the audio starts, errors
+  /// or stops.
+  final ValueNotifier<bool> loading = ValueNotifier(false);
+
   /// The track fading out under the current one while crossfading.
   AudioSource? _outgoingSource;
   SoundHandle? _outgoingHandle;
@@ -125,6 +131,8 @@ class AudioEngine {
     // Taken before anything is awaited: a later play or stop supersedes
     // this one, which then leaves nothing of its own playing.
     final token = ++_playToken;
+    // Any track still loading belongs to a play this one supersedes.
+    loading.value = false;
     if (!await init()) return null;
     if (token != _playToken) return null;
     if (crossfade != null && crossfade > Duration.zero && _playing) {
@@ -136,26 +144,15 @@ class AudioEngine {
     final AudioSource source;
     NetworkStream? stream;
     try {
-      // A station link is often a .pls/.m3u that names the actual stream.
-      // A track of a remote source is signed just now.
-      location = await SourceLocation.resolve(location);
-      location = await NetworkStream.resolvePlaylist(location);
-      if (NetworkStream.isHttp(location)) {
-        stream = await NetworkStream.open(location);
-        if (!stream.isLive) {
-          // A file with a length: download it, as before.
-          stream.close();
-          stream = null;
-        }
-      }
-      source = stream != null
-          ? _openLiveStream(location, stream)
-          : location.contains("://")
-          ? await _soloud.loadUrl(location, mode: LoadMode.disk)
-          : await _soloud.loadFile(location, mode: LoadMode.disk);
+      final opened = await _openSource(
+        location,
+        onWaiting: () => loading.value = true,
+      );
+      source = opened.source;
+      stream = opened.stream;
     } on Object catch (error) {
-      stream?.close();
       if (token != _playToken) return null;
+      loading.value = false;
       Arcane.log(
         "Could not open the stream",
         level: Level.warning,
@@ -170,6 +167,7 @@ class AudioEngine {
       await _closeLoaded(source, stream);
       return null;
     }
+    loading.value = false;
     _source = source;
     unawaited(
       source.allInstancesFinished.first.then((_) {
@@ -194,6 +192,48 @@ class AudioEngine {
     }
     // A live stream has no length; the player then shows no seek position.
     return stream != null ? Duration.zero : _soloud.getLength(source);
+  }
+
+  /// Opens [location] for playback: resolves it (a source location is
+  /// signed just now, a downloaded copy resolves to its file), expands a
+  /// playlist link, then loads it — a live stream connects and plays as it
+  /// arrives, other URLs download first, a file on this disk opens from
+  /// disk. Calls [onWaiting] once the location is known to be fetched over
+  /// the network, before the fetch starts. Throws when it cannot be
+  /// opened; a stream opened along the way is closed then.
+  Future<({AudioSource source, NetworkStream? stream})> _openSource(
+    String location, {
+    required void Function() onWaiting,
+  }) async {
+    // A station link is often a .pls/.m3u that names the actual stream.
+    location = await SourceLocation.resolve(location);
+    // A URL is fetched over the network: its audio has not started yet.
+    if (location.contains("://")) onWaiting();
+    location = await NetworkStream.resolvePlaylist(location);
+    NetworkStream? stream;
+    try {
+      if (NetworkStream.isHttp(location)) {
+        final opened = await NetworkStream.open(location);
+        if (opened.isLive) {
+          stream = opened;
+        } else {
+          // A file with a length: download it, as before.
+          opened.close();
+        }
+      }
+      final AudioSource source;
+      if (stream != null) {
+        source = _openLiveStream(location, stream);
+      } else if (location.contains("://")) {
+        source = await _soloud.loadUrl(location, mode: LoadMode.disk);
+      } else {
+        source = await _soloud.loadFile(location, mode: LoadMode.disk);
+      }
+      return (source: source, stream: stream);
+    } on Object {
+      stream?.close();
+      rethrow;
+    }
   }
 
   /// Incremented by every [play] and [stop]; a [play] whose number is no
@@ -359,6 +399,7 @@ class AudioEngine {
   /// Stops playback and releases the track (both tracks while crossfading).
   Future<void> stop() async {
     _playToken++;
+    loading.value = false;
     await _release();
   }
 

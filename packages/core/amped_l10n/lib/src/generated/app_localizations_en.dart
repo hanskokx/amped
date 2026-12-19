@@ -1091,6 +1091,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteLoginSignIn => 'Sign in';
 
   @override
+  String get buffering => 'Buffering...';
+
+  @override
   String remoteBuffering(
     int percent,
     String speed,
