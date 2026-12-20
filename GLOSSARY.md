@@ -100,6 +100,12 @@ skins (`.wal`).
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
 
+**Command bar**:
+The strip of buttons at the bottom of the Media Library window — Add media,
+Enqueue, Play. A modern skin's component holder can hide it by setting
+`noshowcmdbar="1"`, the skin drawing its own; words that name a command bar
+button then point at the menu instead.
+
 ### Settings
 
 **Preference group**:

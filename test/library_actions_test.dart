@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/library_actions.dart";
 import "package:amped/src/player/player_state.dart";
@@ -13,6 +14,22 @@ import "package:flutter_test/flutter_test.dart";
 
 import "shell_fakes.dart";
 
+/// The clear-library question, answered with [answer] and remembered by what
+/// it was asked about.
+class _Requests implements DialogRequests {
+  final List<bool> askedWatchFolders = [];
+  bool answer = true;
+
+  @override
+  Future<bool> promptClearLibrary({required bool watchFolders}) async {
+    askedWatchFolders.add(watchFolders);
+    return answer;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -20,6 +37,7 @@ void main() {
   late Directory dir;
   late PlayerState player;
   late SavedPlaylists saved;
+  late _Requests requests;
   late LibraryActions actions;
   Object? Function(MethodCall call) reply = (_) => null;
 
@@ -49,10 +67,12 @@ void main() {
       viaChannel: true,
     );
     final library = MediaLibrary();
+    requests = _Requests();
     actions = LibraryActions(
       player: player,
       localizations: localizations,
       files: files,
+      requests: requests,
       library: library,
       videoLibrary: MediaLibrary(),
       savedPlaylists: saved,
@@ -166,5 +186,23 @@ void main() {
     await actions.addToLibrary();
     reply = (_) => <String>[];
     await actions.addToLibrary();
+  });
+
+  test("Clear Library empties it once the question is answered yes", () async {
+    actions.library.replaceWith([const TrackTags("/a.mp3")]);
+    requests.answer = true;
+    await actions.clearLibrary();
+    expect(requests.askedWatchFolders, [false]);
+    expect(actions.library.isEmpty, isTrue);
+  });
+
+  test("a kept library stays, and watched folders are mentioned", () async {
+    final folder = Directory("${dir.path}/watched")..createSync();
+    await actions.watchFolders.add(folder.path);
+    actions.library.replaceWith([const TrackTags("/a.mp3")]);
+    requests.answer = false;
+    await actions.clearLibrary();
+    expect(requests.askedWatchFolders, [true]);
+    expect(actions.library.isEmpty, isFalse);
   });
 }

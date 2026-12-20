@@ -150,13 +150,13 @@ abstract final class AmpedMenus {
         onToggleLibrary: () => shell.windowOpenness.toggle(SkinWindow.library),
       );
 
-  /// The Media Library's View menu (`ML_View`): clearing the library and
-  /// its preferences.
+  /// The Media Library's View menu (`ML_View`): clearing the library, which
+  /// asks first, and its preferences.
   static List<NativeMenuItem> mediaLibraryView(AppLibraryMenus shell) => [
     NativeMenuItem(
       label: shell.localizations.mlClearLibrary,
       enabled: !shell.library.isEmpty,
-      onSelected: () => unawaited(shell.library.clear()),
+      onSelected: () => unawaited(shell.libraryActions.clearLibrary()),
     ),
     const NativeMenuItem.separator(),
     NativeMenuItem(

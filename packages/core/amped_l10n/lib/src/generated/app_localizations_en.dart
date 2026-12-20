@@ -603,6 +603,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlClearLibrary => 'Clear Library';
 
   @override
+  String get mlClearLibraryConfirmTitle => 'Clear Library?';
+
+  @override
+  String get mlClearLibraryConfirm =>
+      'This removes every track from the library. The files stay on disk.';
+
+  @override
+  String get mlClearLibraryConfirmWatchFolders =>
+      'Tracks in watched folders are added again when those folders are next scanned.';
+
+  @override
   String get mlPreferences => 'Media Library Preferences...';
 
   @override

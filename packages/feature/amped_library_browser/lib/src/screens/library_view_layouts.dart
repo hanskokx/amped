@@ -372,9 +372,7 @@ class BrowserLayout extends StatelessWidget {
                 child: browserPane,
               ),
               PaneDivider(
-                color: colors.normal.withAlpha(
-                  90,
-                ),
+                color: colors.normal,
                 onDrag: (dx) => host.dragBrowser(dx, widest),
               ),
               Expanded(child: content),

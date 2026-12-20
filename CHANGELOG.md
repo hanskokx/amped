@@ -16,6 +16,21 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The Media Library's Clear Library entry asks before clearing: the
+  question says every track goes while the files on disk stay, and, when the
+  library watches folders, that tracks in watched folders come back when those
+  folders are next scanned. It cleared without asking before.
+- [desktop] The message of an empty library names a way to add folders that is
+  there: the Add media... button when the command bar shows it, and File →
+  Add media to Library... when the skin hides the command bar. It named the
+  button before, which a skin that hides the command bar does not show.
+- [desktop] Fixed the Media Library squeezing a podcast's picture when the
+  details pane is dragged taller than it can grow: the picture keeps its size
+  at the top of the pane, and the pane grows upward around it. The picture was
+  squeezed to the pane's leftover room before.
+- [desktop] The collapsed details pane of the Media Library is outlined at its
+  top like the open one: the clear line the open pane's divider draws, where a
+  faint thin one was before.
 - [desktop] The color theme generated from a modern skin reads well
   throughout: its highlight color now reads on both the list's
   background and the selected row's background, the selection's

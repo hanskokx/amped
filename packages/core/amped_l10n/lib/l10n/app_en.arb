@@ -726,6 +726,18 @@
   "@mlClearLibrary": {
     "description": "Media Library menu entry that removes every track from the library."
   },
+  "mlClearLibraryConfirmTitle": "Clear Library?",
+  "@mlClearLibraryConfirmTitle": {
+    "description": "Title of the dialog that asks whether to clear the library."
+  },
+  "mlClearLibraryConfirm": "This removes every track from the library. The files stay on disk.",
+  "@mlClearLibraryConfirm": {
+    "description": "The dialog that asks whether to clear the library: what clearing does, and that the files are not touched."
+  },
+  "mlClearLibraryConfirmWatchFolders": "Tracks in watched folders are added again when those folders are next scanned.",
+  "@mlClearLibraryConfirmWatchFolders": {
+    "description": "The clear-library dialog's second line, shown when the library watches folders: their tracks come back when the folders are scanned again."
+  },
   "mlPreferences": "Media Library Preferences...",
   "@mlPreferences": {
     "description": "Menu entry that opens the Media Library preferences. The trailing ellipsis marks that a window opens."

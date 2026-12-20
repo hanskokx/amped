@@ -8,6 +8,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_library_browser/src/screens/library_view_tracks.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
@@ -145,6 +146,20 @@ void main() {
   testWidgets("says so when the library is empty", (tester) async {
     await tester.pumpWidget(host(MediaLibrary()));
     expect(find.text(l10n.mlEmpty), findsOneWidget);
+  });
+
+  testWidgets("says so when the library is empty and the skin hides the "
+      "command bar", (tester) async {
+    await tester.pumpWidget(
+      WasabiComponentOptions(
+        noCommandBar: true,
+        child: host(MediaLibrary()),
+      ),
+    );
+    // No Add media... button to name, so the text points at the File menu.
+    expect(find.text(l10n.mlAddMediaButton), findsNothing);
+    expect(find.text(l10n.mlEmptyNoCommandBar), findsOneWidget);
+    expect(find.text(l10n.mlEmpty), findsNothing);
   });
 
   testWidgets("the Add media button asks for folders", (tester) async {

@@ -1,13 +1,15 @@
 import "dart:async";
 
-import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_podcast.dart";
+import "package:amped_library_browser/src/screens/library_view_split.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
@@ -449,6 +451,8 @@ void main() {
       LibraryViewSettings settings = const LibraryViewSettings(),
       ValueChanged<LibraryViewSettings>? onChanged,
       ImageProvider Function(String url)? cover,
+      double height = 300,
+      void Function(String title, ImageProvider image)? onOpenArtwork,
     }) async {
       await tester.pumpWidget(
         Localizations(
@@ -457,16 +461,17 @@ void main() {
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: MediaQuery(
-              data: const MediaQueryData(size: Size(800, 300)),
+              data: MediaQueryData(size: Size(800, height)),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: SizedBox(
                   width: 800,
-                  height: 300,
+                  height: height,
                   child: LibraryView(
                     library: MediaLibrary(),
                     settings: settings,
                     onSettingsChanged: onChanged,
+                    onOpenArtwork: onOpenArtwork,
                     coverProvider: cover ?? (url) => MemoryImage(Uint8List(0)),
                     sections: [
                       LibrarySourceSection(
@@ -535,17 +540,23 @@ void main() {
     });
 
     group("cover", () {
-      Future<Uint8List> png(WidgetTester tester) async =>
-          (await tester.runAsync(() async {
-            final recorder = ui.PictureRecorder();
-            ui.Canvas(recorder).drawRect(
-              const ui.Rect.fromLTWH(0, 0, 40, 20),
-              ui.Paint(),
-            );
-            final image = await recorder.endRecording().toImage(40, 20);
-            final data = await image.toByteData(format: ui.ImageByteFormat.png);
-            return data!.buffer.asUint8List();
-          }))!;
+      Future<Uint8List> png(
+        WidgetTester tester, {
+        int width = 40,
+        int height = 20,
+      }) async => (await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder).drawRect(
+          ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+          ui.Paint(),
+        );
+        final image = await recorder.endRecording().toImage(
+          width,
+          height,
+        );
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      }))!;
 
       Future<void> settle(WidgetTester tester) async {
         // A single tap on a row waits out the double-tap window.
@@ -555,6 +566,23 @@ void main() {
         );
         await tester.pump();
       }
+
+      // A picture already decoded, for a test that needs to know how tall it
+      // lays out: a `MemoryImage` only finishes decoding on the real event
+      // loop, which a fake-async test never runs, so its box stays at the
+      // floor size no matter what is in it.
+      Future<ui.Image> decoded(
+        WidgetTester tester, {
+        int width = 40,
+        int height = 40,
+      }) async => (await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder).drawRect(
+          ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+          ui.Paint(),
+        );
+        return recorder.endRecording().toImage(width, height);
+      }))!;
 
       final covered = [
         const TrackTags(
@@ -615,6 +643,69 @@ void main() {
         expect(shown(), allOf(greaterThan(0), lessThan(96)));
         await tester.pump(const Duration(milliseconds: 300));
         expect(shown(), 96);
+      });
+
+      testWidgets("keeps the picture's size when the panel is dragged past "
+          "its stop", (tester) async {
+        // A square picture, taller than the two-to-one one above: dragging
+        // the panel would squeeze it were the pane to give it less room than
+        // it needs.
+        final art = await decoded(tester, width: 40, height: 40);
+        final provider = _DecodedImageProvider(art);
+        final library = MediaLibrary();
+        await library.fill((add, _) async => add(covered));
+        final opened = <String>[];
+        await show(
+          tester,
+          library,
+          settings: const LibraryViewSettings(sourceId: "p"),
+          cover: (_) => provider,
+          height: 500,
+          onOpenArtwork: (title, _) => opened.add(title),
+        );
+        await tester.tap(find.text("Alpha"));
+        await tester.pump();
+        await settle(tester);
+        final pane = find.byType(AnimatedAlign);
+        final picture = find.descendant(
+          of: pane,
+          matching: find.byType(Image),
+        );
+        final text = find.descendant(
+          of: pane,
+          matching: find.byType(SingleChildScrollView),
+        );
+        // The picture at its full size, and the pane as tall as the picture.
+        final size = tester.getSize(picture);
+        expect(size.height, greaterThan(DetailsPanel.minHeight));
+        expect(tester.getSize(pane).height, size.height);
+        // Dragged up, past the point where the pane stops growing.
+        await tester.drag(
+          find.byType(HorizontalDivider),
+          const Offset(0, -300),
+        );
+        await tester.pump();
+        // The picture keeps its size, at the top left of the pane, which
+        // grew upward around it.
+        expect(tester.getSize(picture), size);
+        expect(tester.getTopLeft(picture), tester.getTopLeft(pane));
+        final grown = tester.getSize(pane).height;
+        expect(grown, greaterThan(size.height));
+        // And no further: another drag changes nothing.
+        await tester.drag(
+          find.byType(HorizontalDivider),
+          const Offset(0, -300),
+        );
+        await tester.pump();
+        expect(tester.getSize(pane).height, grown);
+        // The text fills the pane down to its bottom, and the picture is
+        // still clickable to its last row of pixels.
+        expect(tester.getRect(text).height, grown);
+        await tester.tapAt(
+          tester.getTopLeft(picture) + Offset(size.width / 2, size.height - 1),
+        );
+        await tester.pump();
+        expect(opened, ["Alpha"]);
       });
 
       testWidgets("shows only the text when the picture can't be loaded", (
@@ -1217,4 +1308,29 @@ void main() {
     expect(paneCover("Show"), findsNothing);
     expect(paneCover("Other"), findsNothing);
   });
+}
+
+/// An [ImageProvider] that resolves at once with a picture that is already
+/// decoded. A `MemoryImage` only finishes decoding on the real event loop,
+/// which a fake-async test never runs, so its box would stay at the floor
+/// size and a test could not tell a squeezed picture from a full one.
+class _DecodedImageProvider extends ImageProvider<_DecodedImageProvider> {
+  const _DecodedImageProvider(this.image);
+
+  final ui.Image image;
+
+  @override
+  Future<_DecodedImageProvider> obtainKey(ImageConfiguration configuration) {
+    return SynchronousFuture<_DecodedImageProvider>(this);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(
+    _DecodedImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
+    return OneFrameImageStreamCompleter(
+      SynchronousFuture<ImageInfo>(ImageInfo(image: image.clone())),
+    );
+  }
 }

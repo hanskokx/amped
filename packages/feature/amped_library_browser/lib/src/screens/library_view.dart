@@ -6,6 +6,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
@@ -777,11 +778,17 @@ class LibraryViewState extends State<LibraryView> {
 
   /// What an empty [source] says. Only the desktop's local library is filled
   /// with its Add media button.
-  String _emptyText(LibrarySource? source) =>
-      source?.emptyMessage ??
-      (!widget.touch && source?.id == localSourceId
-          ? _featureStrings.mlEmpty
-          : _featureStrings.mlSourceEmpty);
+  String _emptyText(LibrarySource? source) {
+    if (source?.emptyMessage case final message?) return message;
+    if (widget.touch || source?.id != localSourceId) {
+      return _featureStrings.mlSourceEmpty;
+    }
+    // A skin that hides the command bar has no Add media... button to name;
+    // the File menu item is there in every skin.
+    return (WasabiComponentOptions.maybeOf(context)?.noCommandBar ?? false)
+        ? _featureStrings.mlEmptyNoCommandBar
+        : _featureStrings.mlEmpty;
+  }
 
   void _toggleSection(String id) => setState(() {
     if (!_collapsed.remove(id)) _collapsed.add(id);
@@ -932,7 +939,7 @@ class LibraryViewState extends State<LibraryView> {
                         final Widget treeDivider = compact
                             ? const SizedBox.shrink()
                             : PaneDivider(
-                                color: colors.normal.withAlpha(90),
+                                color: colors.normal,
                                 onDrag: (dx) => setState(() {
                                   _treeWidth = (treeWidth + dx).clamp(
                                     minTree,

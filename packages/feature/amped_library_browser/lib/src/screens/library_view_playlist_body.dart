@@ -235,7 +235,7 @@ class PlaylistBody extends StatelessWidget {
               children: [
                 SizedBox(width: 200, child: panel),
                 PaneDivider(
-                  color: colors.normal.withAlpha(90),
+                  color: colors.normal,
                   onDrag: (_) {},
                 ),
                 Expanded(child: content),
