@@ -23,6 +23,21 @@ class AddPodcast extends SourceSave {
   final String feed;
 }
 
+/// A podcast added to a remote source's server, instead of to this device.
+class SubscribePodcast extends SourceSave {
+  const SubscribePodcast({
+    required super.name,
+    required super.settings,
+    required this.feed,
+    required this.sourceId,
+  });
+
+  final String feed;
+
+  /// The remote source whose server subscribes to the podcast.
+  final String sourceId;
+}
+
 class AddAudiobookshelf extends SourceSave {
   const AddAudiobookshelf({
     required super.name,
@@ -148,6 +163,11 @@ class RemoteSourcesApi {
         feed: request.feed,
         settings: request.settings,
       ),
+      SubscribePodcast() => _sources.subscribePodcast(
+        id: request.sourceId,
+        name: request.name,
+        feed: request.feed,
+      ),
       AddAudiobookshelf() => _sources.addAudiobookshelf(
         name: request.name,
         server: request.server,
@@ -235,6 +255,11 @@ class RemoteSourcesApi {
 
   Future<Result<void, AppError>> remove(String id) =>
       guard(() => _sources.remove(id), map: _mapException);
+
+  /// The remote sources whose servers can subscribe to a podcast, for the
+  /// podcast form to offer next to this device.
+  Future<Result<List<RemoteSourceConfig>, AppError>> podcastSubscribers() =>
+      guard(_sources.podcastSubscribers, map: _mapException);
 
   /// The source types' own exceptions say why in words the user can read.
   static AppError? _mapException(Exception exception) => switch (exception) {

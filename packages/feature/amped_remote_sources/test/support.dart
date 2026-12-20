@@ -33,6 +33,16 @@ class _Remote extends RemoteLibrarySource {
   void close() {}
 }
 
+/// A remote whose server can subscribe to podcasts, as Audiobookshelf's
+/// does: what it was told to subscribe is recorded, not done.
+class _PodcastSubscriber extends _Remote implements SubscribesToPodcasts {
+  _PodcastSubscriber(super.failure);
+
+  @override
+  Future<void> subscribePodcast(String title, String feedUrl) async =>
+      subscriptions.add((title: title, feed: feedUrl));
+}
+
 class _Pkce extends PkceSignIn {
   _Pkce()
     : super(
@@ -109,11 +119,15 @@ String? searchBase;
 bool pkceFails = true;
 int done = 0;
 
+/// What the fake remotes were told to subscribe to, in order.
+List<({String title, String feed})> subscriptions = [];
+
 LibrarySourceManager newManager() {
   credentials = _Credentials();
   checkFailure = null;
   searchBase = null;
   pkceFails = true;
+  subscriptions = [];
   plexUsers = const [
     PlexUser(uuid: "1", name: "Owner"),
     PlexUser(uuid: "2", name: "Kid", protected: true),
@@ -123,7 +137,10 @@ LibrarySourceManager newManager() {
     store: MemoryKeyValueStore(),
     local: MediaLibrary(readTags: (files) async => const []),
     credentials: credentials,
-    remoteFactory: (config, password) => _Remote(checkFailure),
+    remoteFactory: (config, password) =>
+        config.type == RemoteSourceType.audiobookshelf
+        ? _PodcastSubscriber(checkFailure)
+        : _Remote(checkFailure),
     plexSignIn: () => plexSignIn,
     browserOpener: (url) async {},
     pkceFor: (id, secret) => _Pkce(),

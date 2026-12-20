@@ -4,7 +4,12 @@ import "audiobookshelf_client.dart";
 
 /// An Audiobookshelf server's podcasts; the "password" is its API token.
 class AudiobookshelfRemote
-    implements RemoteLibrarySource, ResumesPlayback, ReportsProgress, HasBooks {
+    implements
+        RemoteLibrarySource,
+        ResumesPlayback,
+        ReportsProgress,
+        HasBooks,
+        SubscribesToPodcasts {
   AudiobookshelfRemote(SourceConnection config, String token)
     : _client = AudiobookshelfClient(server: config.server, token: token),
       _id = config.id;
@@ -51,6 +56,10 @@ class AudiobookshelfRemote
     Duration duration, {
     required bool finished,
   }) => _client.reportProgress(id, position, duration, finished: finished);
+
+  @override
+  Future<void> subscribePodcast(String title, String feedUrl) =>
+      _client.subscribePodcast(title, feedUrl);
 
   @override
   String coverUrl(String id) => _client.coverUrl(id.split("|").first);

@@ -1668,6 +1668,14 @@
       "service": {"type": "String"}
     }
   },
+  "sourceNoPodcastLibrary": "The server has no library for podcasts.",
+  "@sourceNoPodcastLibrary": {
+    "description": "Why subscribing a podcast to a remote source failed: the server has no podcast library."
+  },
+  "sourceCannotSubscribe": "That source can't subscribe to podcasts.",
+  "@sourceCannotSubscribe": {
+    "description": "Why subscribing a podcast failed: the source's server does not offer it."
+  },
   "sourceNoAccessToken": "The server sent no access token.",
   "@sourceNoAccessToken": {
     "description": "Why signing in to a source failed: the answer held no access token."

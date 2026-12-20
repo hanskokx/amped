@@ -1492,6 +1492,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sourceNoPodcastLibrary =>
+      'The server has no library for podcasts.';
+
+  @override
+  String get sourceCannotSubscribe =>
+      'That source can\'t subscribe to podcasts.';
+
+  @override
   String get sourceNoAccessToken => 'The server sent no access token.';
 
   @override

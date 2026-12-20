@@ -718,6 +718,73 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return config;
   }
 
+  /// The remote sources whose servers can subscribe to a podcast: those
+  /// with a saved sign-in whose remote can, in the order they were added.
+  Future<List<RemoteSourceConfig>> podcastSubscribers() async {
+    final subscribers = <RemoteSourceConfig>[];
+    for (final remote in _remotes) {
+      final config = remote.config;
+      final login = await _login(config.id);
+      if (login == null) continue;
+      final candidate = remoteFactory(config, login.password);
+      try {
+        if (candidate is SubscribesToPodcasts) subscribers.add(config);
+      } finally {
+        candidate.close();
+      }
+    }
+    return subscribers;
+  }
+
+  /// Subscribes the server of the source with [id] to the podcast at the RSS
+  /// feed [feed], which must be one of [podcastSubscribers]. The name
+  /// defaults to the podcast's title, as in [addPodcast]. Throws when the
+  /// source was removed, has no saved sign-in, or its server can't or won't
+  /// subscribe.
+  Future<void> subscribePodcast({
+    required String id,
+    required String name,
+    required String feed,
+  }) async {
+    final remote = _find(id);
+    if (remote == null) {
+      throw SourceException.problem(
+        SourceProblem.sourceRemoved,
+        subject: id,
+      );
+    }
+    final login = await _login(id);
+    if (login == null) {
+      throw SourceException.problem(
+        SourceProblem.noSavedPassword,
+        subject: remote.config.name,
+      );
+    }
+    final connection = remoteFactory(remote.config, login.password);
+    try {
+      if (connection case final SubscribesToPodcasts subscriber) {
+        final normalized = RssClient.normalizeFeed(feed);
+        var title = name.trim();
+        if (title.isEmpty) {
+          final client = RssClient(feed: normalized);
+          try {
+            title = (await client.podcast()).title;
+          } finally {
+            client.close();
+          }
+        }
+        await subscriber.subscribePodcast(title, normalized);
+      } else {
+        throw SourceException.problem(
+          SourceProblem.cannotSubscribe,
+          subject: remote.config.name,
+        );
+      }
+    } finally {
+      connection.close();
+    }
+  }
+
   /// The "user" of a Plex source, which signs in with a token alone.
   static const plexUser = "token";
 

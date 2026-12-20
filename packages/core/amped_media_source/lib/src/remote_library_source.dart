@@ -120,3 +120,11 @@ abstract interface class RefreshesCredentials {
   /// The new text for the saved password, or null when nothing changed.
   String? get refreshedPassword;
 }
+
+/// A [RemoteLibrarySource] whose server can subscribe to a podcast feed.
+abstract interface class SubscribesToPodcasts {
+  /// Subscribes the server to the podcast [title] from the feed at
+  /// [feedUrl]. Throws when the server has no place for podcasts, already
+  /// has the feed, or can't subscribe.
+  Future<void> subscribePodcast(String title, String feedUrl);
+}

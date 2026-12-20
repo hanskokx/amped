@@ -305,6 +305,41 @@ class AudiobookshelfClient {
     }
   }
 
+  /// Subscribes the server to the podcast [title] from the feed at
+  /// [feedUrl]: it goes into the first folder of the first podcast library,
+  /// and new episodes download on their own. Throws when the server has no
+  /// podcast library, already has the podcast at that place, or refuses.
+  Future<void> subscribePodcast(String title, String feedUrl) async {
+    final libraries = (await _get("/api/libraries")) as Map<String, dynamic>;
+    for (final library in libraries["libraries"] as List<dynamic>? ?? []) {
+      if (library is! Map<String, dynamic> ||
+          library["mediaType"] != "podcast") {
+        continue;
+      }
+      for (final folder in library["folders"] as List<dynamic>? ?? []) {
+        if (folder is! Map<String, dynamic> || folder["fullPath"] is! String) {
+          continue;
+        }
+        await sendJson(
+          "POST",
+          _uri("/api/podcasts"),
+          {
+            "libraryId": library["id"],
+            "folderId": folder["id"],
+            "path": "${folder["fullPath"]}/${_folderName(title)}",
+            "media": {
+              "metadata": {"feedUrl": feedUrl, "title": title},
+              "autoDownloadEpisodes": true,
+            },
+          },
+          headers: {"Authorization": "Bearer $_token"},
+        );
+        return;
+      }
+    }
+    throw const PodcastException.problem(SourceProblem.noPodcastLibrary);
+  }
+
   /// The episodes of the library item [item] (the `/api/items/<id>` body).
   List<TrackTags> podcastTracks(
     Map<String, dynamic> item,
@@ -527,6 +562,13 @@ class AudiobookshelfClient {
   }
 
   void close() => _client.close(force: true);
+
+  /// The [title] as a folder name the server's file system can hold: without
+  /// the characters a path can't carry, and never empty.
+  static String _folderName(String title) {
+    final name = title.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), "").trim();
+    return name.isEmpty ? "Podcast" : name;
+  }
 }
 
 /// What an Audiobookshelf library item is: a book (with its audio files and

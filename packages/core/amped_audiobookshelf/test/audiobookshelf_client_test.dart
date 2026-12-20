@@ -240,4 +240,100 @@ void main() {
       ),
     );
   });
+
+  group("subscribing a podcast", () {
+    /// A fake server with [podcastFolders]; records what it was told to
+    /// subscribe.
+    Future<({HttpServer server, List<Map<String, dynamic>> posts})> fake({
+      required List<Map<String, dynamic>> podcastFolders,
+    }) async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final posts = <Map<String, dynamic>>[];
+      server.listen((request) {
+        final response = request.response;
+        if (request.uri.path == "/api/libraries") {
+          response
+            ..write(
+              jsonEncode({
+                "libraries": [
+                  {
+                    "id": "b",
+                    "mediaType": "book",
+                    "folders": [
+                      {"id": "bf", "fullPath": "/books"},
+                    ],
+                  },
+                  {
+                    "id": "p",
+                    "mediaType": "podcast",
+                    "folders": podcastFolders,
+                  },
+                ],
+              }),
+            )
+            ..close();
+        } else if (request.method == "POST" &&
+            request.uri.path == "/api/podcasts") {
+          utf8.decoder.bind(request).join().then((body) {
+            posts.add(jsonDecode(body) as Map<String, dynamic>);
+            response.close();
+          });
+        } else {
+          response
+            ..statusCode = HttpStatus.notFound
+            ..close();
+        }
+      });
+      return (server: server, posts: posts);
+    }
+
+    test("it lands in the first folder of the first podcast library", () async {
+      final captured = await fake(
+        podcastFolders: [
+          {"id": "pf", "fullPath": "/podcasts"},
+        ],
+      );
+      addTearDown(() => captured.server.close(force: true));
+      final client = AudiobookshelfClient(
+        server: "http://127.0.0.1:${captured.server.port}",
+        token: "abs-token",
+      );
+      addTearDown(client.close);
+
+      await client.subscribePodcast("My: Show", "https://example.com/a.xml");
+
+      expect(captured.posts, hasLength(1));
+      final post = captured.posts.single;
+      expect(post["libraryId"], "p");
+      expect(post["folderId"], "pf");
+      expect(post["path"], "/podcasts/My Show");
+      final media = post["media"] as Map<String, dynamic>;
+      expect(media["autoDownloadEpisodes"], isTrue);
+      final metadata = media["metadata"] as Map<String, dynamic>;
+      expect(metadata["feedUrl"], "https://example.com/a.xml");
+      expect(metadata["title"], "My: Show");
+    });
+
+    test("a server with no podcast library cannot be subscribed to", () async {
+      final captured = await fake(podcastFolders: <Map<String, dynamic>>[]);
+      addTearDown(() => captured.server.close(force: true));
+      final client = AudiobookshelfClient(
+        server: "http://127.0.0.1:${captured.server.port}",
+        token: "abs-token",
+      );
+      addTearDown(client.close);
+
+      await expectLater(
+        client.subscribePodcast("Show", "https://example.com/a.xml"),
+        throwsA(
+          isA<PodcastException>().having(
+            (e) => e.failure.problem,
+            "problem",
+            SourceProblem.noPodcastLibrary,
+          ),
+        ),
+      );
+      expect(captured.posts, isEmpty);
+    });
+  });
 }

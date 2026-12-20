@@ -37,6 +37,14 @@ enum SourceProblem {
   /// What was asked for is not on [SourceFailure.subject].
   notFound,
 
+  /// The server has no library for podcasts, so it can't be subscribed to
+  /// one. [SourceFailure.subject] names the service.
+  noPodcastLibrary,
+
+  /// The source named [SourceFailure.subject] can't be subscribed to
+  /// podcasts: its server does not offer it.
+  cannotSubscribe,
+
   /// [SourceFailure.subject] is asking for less than it is being sent.
   rateLimited,
 
@@ -179,6 +187,8 @@ String _english(SourceFailure failure) {
       subject == null ? "The server reported an error." : "Error $subject",
     SourceProblem.wrongPin => "Wrong PIN for that user.",
     SourceProblem.notFound => "Not found on $service.",
+    SourceProblem.noPodcastLibrary => "The server has no library for podcasts.",
+    SourceProblem.cannotSubscribe => "The source can't subscribe to podcasts.",
     SourceProblem.rateLimited =>
       "$service's rate limit was reached. Try again later.",
     SourceProblem.tooManyRedirects => "Too many redirects.",
