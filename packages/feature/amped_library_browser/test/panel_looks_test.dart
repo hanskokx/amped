@@ -3,7 +3,6 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_library_browser/src/screens/library_view_columns.dart";
-import "package:amped_library_browser/src/screens/media_library_page.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
