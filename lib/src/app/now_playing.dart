@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/services.dart";
 
@@ -109,6 +110,14 @@ class NowPlaying {
   /// Handles a command from the OS media session (media keys, Control
   /// Center, headphones).
   void handleCommand(String command, {double? position}) {
+    Arcane.log(
+      "A media command from the system",
+      module: "NowPlaying",
+      metadata: {
+        "command": command,
+        if (position != null) "position": position,
+      },
+    );
     switch (command) {
       case "play":
         if (!player.playing) player.togglePlay();

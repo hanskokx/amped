@@ -1716,6 +1716,7 @@ class PlayerState extends ArcaneService
     _engine.streamInfo.removeListener(_streamInfoChanged);
     _engine.loading.removeListener(_engineLoadingChanged);
     unawaited(_engine.stop());
+    _engine.dispose();
     video?.dispose();
     playlist.removeListener(notifyListeners);
     playlist.dispose();
