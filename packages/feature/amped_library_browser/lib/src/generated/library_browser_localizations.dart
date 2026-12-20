@@ -772,6 +772,72 @@ abstract class LibraryBrowserLocalizations {
   /// **'Movies and TV shows'**
   String get mediaLibraryPrefsVideos;
 
+  /// Heading of the preferences group that sets, per panel of the Media Library, whether it shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers in panels'**
+  String get mediaLibraryPrefsCovers;
+
+  /// Hint under the heading of the per-panel covers preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.'**
+  String get mediaLibraryPrefsCoversHint;
+
+  /// Label of the choice of how the list of movies shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get mediaLibraryPrefsPanelMovies;
+
+  /// Label of the choice of how the panel of TV shows shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'TV shows'**
+  String get mediaLibraryPrefsPanelShows;
+
+  /// Label of the choice of how the panel of seasons shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons'**
+  String get mediaLibraryPrefsPanelSeasons;
+
+  /// Label of the choice of how the list of episodes shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get mediaLibraryPrefsPanelEpisodes;
+
+  /// Label of the choice of how the panel of music artists shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Music artists'**
+  String get mediaLibraryPrefsPanelArtists;
+
+  /// Label of the choice of how the panel of music albums shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Music albums'**
+  String get mediaLibraryPrefsPanelAlbums;
+
+  /// Choice: a panel is a plain list.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mediaLibraryPrefsLookList;
+
+  /// Choice: a panel is a list with a small cover before each row.
+  ///
+  /// In en, this message translates to:
+  /// **'List with covers'**
+  String get mediaLibraryPrefsLookListCovers;
+
+  /// Choice: a panel is a grid of covers in place of a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers only'**
+  String get mediaLibraryPrefsLookCovers;
+
   /// Heading of the music sorting preferences.
   ///
   /// In en, this message translates to:

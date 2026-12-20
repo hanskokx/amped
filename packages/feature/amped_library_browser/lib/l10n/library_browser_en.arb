@@ -558,6 +558,50 @@
   "@mediaLibraryPrefsVideos": {
     "description": "Heading of the video sorting and filtering preferences."
   },
+  "mediaLibraryPrefsCovers": "Covers in panels",
+  "@mediaLibraryPrefsCovers": {
+    "description": "Heading of the preferences group that sets, per panel of the Media Library, whether it shows covers."
+  },
+  "mediaLibraryPrefsCoversHint": "Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.",
+  "@mediaLibraryPrefsCoversHint": {
+    "description": "Hint under the heading of the per-panel covers preferences."
+  },
+  "mediaLibraryPrefsPanelMovies": "Movies",
+  "@mediaLibraryPrefsPanelMovies": {
+    "description": "Label of the choice of how the list of movies shows covers."
+  },
+  "mediaLibraryPrefsPanelShows": "TV shows",
+  "@mediaLibraryPrefsPanelShows": {
+    "description": "Label of the choice of how the panel of TV shows shows covers."
+  },
+  "mediaLibraryPrefsPanelSeasons": "Seasons",
+  "@mediaLibraryPrefsPanelSeasons": {
+    "description": "Label of the choice of how the panel of seasons shows covers."
+  },
+  "mediaLibraryPrefsPanelEpisodes": "Episodes",
+  "@mediaLibraryPrefsPanelEpisodes": {
+    "description": "Label of the choice of how the list of episodes shows covers."
+  },
+  "mediaLibraryPrefsPanelArtists": "Music artists",
+  "@mediaLibraryPrefsPanelArtists": {
+    "description": "Label of the choice of how the panel of music artists shows covers."
+  },
+  "mediaLibraryPrefsPanelAlbums": "Music albums",
+  "@mediaLibraryPrefsPanelAlbums": {
+    "description": "Label of the choice of how the panel of music albums shows covers."
+  },
+  "mediaLibraryPrefsLookList": "List",
+  "@mediaLibraryPrefsLookList": {
+    "description": "Choice: a panel is a plain list."
+  },
+  "mediaLibraryPrefsLookListCovers": "List with covers",
+  "@mediaLibraryPrefsLookListCovers": {
+    "description": "Choice: a panel is a list with a small cover before each row."
+  },
+  "mediaLibraryPrefsLookCovers": "Covers only",
+  "@mediaLibraryPrefsLookCovers": {
+    "description": "Choice: a panel is a grid of covers in place of a list."
+  },
   "mediaLibraryPrefsMusic": "Music",
   "@mediaLibraryPrefsMusic": {
     "description": "Heading of the music sorting preferences."

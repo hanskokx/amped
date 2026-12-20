@@ -491,6 +491,40 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsVideos => 'Movies and TV shows';
 
   @override
+  String get mediaLibraryPrefsCovers => 'Covers in panels';
+
+  @override
+  String get mediaLibraryPrefsCoversHint =>
+      'Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.';
+
+  @override
+  String get mediaLibraryPrefsPanelMovies => 'Movies';
+
+  @override
+  String get mediaLibraryPrefsPanelShows => 'TV shows';
+
+  @override
+  String get mediaLibraryPrefsPanelSeasons => 'Seasons';
+
+  @override
+  String get mediaLibraryPrefsPanelEpisodes => 'Episodes';
+
+  @override
+  String get mediaLibraryPrefsPanelArtists => 'Music artists';
+
+  @override
+  String get mediaLibraryPrefsPanelAlbums => 'Music albums';
+
+  @override
+  String get mediaLibraryPrefsLookList => 'List';
+
+  @override
+  String get mediaLibraryPrefsLookListCovers => 'List with covers';
+
+  @override
+  String get mediaLibraryPrefsLookCovers => 'Covers only';
+
+  @override
   String get mediaLibraryPrefsMusic => 'Music';
 
   @override

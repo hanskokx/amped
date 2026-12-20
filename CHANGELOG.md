@@ -16,6 +16,15 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The Media Library can show covers panel by panel. A new Covers
+  in panels group in the Media Library preferences sets, for movies, TV
+  shows, seasons, episodes and the artists and albums of music, whether the
+  panel is a plain list, a list with a cover before each row, or a grid of
+  covers. Movies can now be only a grid of covers with no panels above, and
+  in the three-panel TV view the show panel can be covers while the season
+  panel stays a list, or both can be covers. A missing picture shows a
+  placeholder, and the arrow keys and selection work in the grids as in the
+  lists. Every panel stays a list until chosen.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

@@ -271,6 +271,52 @@ List<PreferenceGroup> mediaLibraryPreferences({
         ),
       ],
     ),
+    if (platform == PreferencePlatform.desktop)
+      PreferenceGroup(
+        id: "covers",
+        title: l10n.mediaLibraryPrefsCovers,
+        hint: l10n.mediaLibraryPrefsCoversHint,
+        icon: Icons.grid_view,
+        items: [
+          for (final (key, label, icon) in [
+            (PanelKeys.movies, l10n.mediaLibraryPrefsPanelMovies, Icons.movie),
+            (PanelKeys.shows, l10n.mediaLibraryPrefsPanelShows, Icons.tv),
+            (
+              PanelKeys.seasons,
+              l10n.mediaLibraryPrefsPanelSeasons,
+              Icons.video_library_outlined,
+            ),
+            (
+              PanelKeys.episodes,
+              l10n.mediaLibraryPrefsPanelEpisodes,
+              Icons.live_tv,
+            ),
+            (
+              PanelKeys.musicArtists,
+              l10n.mediaLibraryPrefsPanelArtists,
+              Icons.person,
+            ),
+            (
+              PanelKeys.musicAlbums,
+              l10n.mediaLibraryPrefsPanelAlbums,
+              Icons.album,
+            ),
+          ])
+            PreferenceChoice<PanelLook>(
+              id: "panelLook.$key",
+              label: label,
+              icon: icon,
+              value: current.lookOf(key),
+              values: PanelLook.values,
+              labelOf: (look) => switch (look) {
+                PanelLook.list => l10n.mediaLibraryPrefsLookList,
+                PanelLook.listCovers => l10n.mediaLibraryPrefsLookListCovers,
+                PanelLook.covers => l10n.mediaLibraryPrefsLookCovers,
+              },
+              onChanged: (look) => change((s) => s.withPanelLook(key, look)),
+            ),
+        ],
+      ),
   ];
 }
 

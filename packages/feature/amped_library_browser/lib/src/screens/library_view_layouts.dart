@@ -238,7 +238,9 @@ class DrillLayout extends StatelessWidget {
                 host.picks.pickArtist(name, drillArtists);
                 host.nextBrowsePage();
               },
-              leading: covers == null ? null : PaneCover.artist(covers, name),
+              leading: covers == null || !covers.artistPanel
+                  ? null
+                  : PaneCover.artist(covers, name),
               onSecondaryTap: () {
                 if (!host.picks.artists.contains(name)) {
                   host.picks.pickArtist(
@@ -282,7 +284,9 @@ class DrillLayout extends StatelessWidget {
                   );
                   host.nextBrowsePage();
                 },
-                leading: covers == null ? null : PaneCover.album(covers, title),
+                leading: covers == null || !covers.albumPanel
+                    ? null
+                    : PaneCover.album(covers, title),
                 onSecondaryTap: () {
                   if (!host.picks.albums.contains(
                     title,

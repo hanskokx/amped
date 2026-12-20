@@ -34,7 +34,13 @@ import "library_view_tracks.dart";
 import "library_view_view_settings.dart";
 
 export "library_view_columns.dart"
-    show LibraryColumn, MusicLayout, VideoFilter, VideoSort;
+    show
+        LibraryColumn,
+        MusicLayout,
+        PanelKeys,
+        PanelLook,
+        VideoFilter,
+        VideoSort;
 export "library_view_tracks.dart" show ScanningText, libraryColumnLabel;
 
 part "library_view_covers.dart";
@@ -493,6 +499,7 @@ class LibraryViewState extends State<LibraryView> {
       albumArtwork: widget.settings.albumArtwork,
       bookArtwork: widget.settings.bookArtwork,
       podcastArtwork: widget.settings.podcastArtwork,
+      panelLooks: widget.settings.panelLooks,
     ),
   );
 
