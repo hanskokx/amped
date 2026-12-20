@@ -11,8 +11,8 @@ The request: make classic and modern skins (modern ones with Maki scripts) and
 custom cursors, including animated ones, in a studio that runs on the website
 and, on the desktop only, inside the app. Writing, debugging and compiling Maki
 is part of it, with the editor features people expect from a code editor and a
-reference guide beside it. One studio switches between classic and modern, and
-what one kind cannot carry does not follow.
+reference guide beside it. One studio holds both kinds, and a project can
+be converted between them where that is safe.
 
 ## What exists
 
@@ -54,7 +54,7 @@ never depends on another feature.
 | Package | Layer | Holds |
 | --- | --- | --- |
 | `amped_maki` (exists) | core | The language: compiler, tables. Gains structured diagnostics, an in-memory source provider and a language-service API (below). Stays pure Dart and web-safe. |
-| `amped_skin_project` (new) | core | The project model and the archive writers: what a skin project is, how it is read from an existing skin, validated, converted between kinds and exported to `.wsz` / `.wal`. Pure Dart, web-safe, no Flutter. |
+| `amped_skin_project` (new) | core | The project model and the archive writers: what a skin project is, how it is read from an existing skin, validated, converted between kinds where safe and exported to `.wsz` / `.wal`. Pure Dart, web-safe, no Flutter. |
 | `amped_cursor` (new) | core | Reading and writing `.cur` and `.ani`, frame model and hotspots, PNG import. Pure Dart, web-safe. |
 | `amped_skin_studio` (new) | feature | The UI: project shell, code editor, asset and cursor editors, console, reference, preview. A `StudioFlow` for the app, the same widgets for the website. |
 | `amped_wasabi`, `amped_classic_skin` (exist) | core | Renderers used for live preview. `amped_wasabi` gains the debugger hooks in the VM. |
@@ -104,21 +104,51 @@ binaries. A script is attached to a group through a `script` element that
 names a compiled file, so the project keeps source and binary in step: the
 compile step writes `scripts/<name>.maki` beside `<name>.m`.
 
-**Switching kind.** The studio has one project open at a time, and a kind
-switch creates a *new* project from the old one; it never edits in place.
+**Switching kind.** The studio has one project open at a time, and a
+conversion always makes a *new* project from the old one; it never edits in
+place and the original stays open in its own tab.
 
-| From → to | Carried | Dropped |
-| --- | --- | --- |
-| modern → classic | Images that map onto a classic sprite sheet by name; the skin's name and author; cursor files; color-theme values that a classic text file can hold | All Maki scripts and compiled scripts; all XML (layouts, groups, drawers, containers); images with no classic place; anything with alpha beyond what a classic bitmap holds (flattened onto a background the user picks) |
-| classic → modern | Every bitmap, as an image; cursors; name and author; the classic window layouts as a starting `skin.xml` using the same sprites | Nothing is lost, but there is no script: the new project starts with none |
+Classic to modern always works: every classic bitmap becomes an image, and the
+classic windows become a starting `skin.xml` that uses the same sprites. Nothing
+is lost; the new project starts with no script.
 
-Before either switch the studio shows a confirmation dialog listing the
-categories that will be dropped with counts ("3 scripts, 12 images, 4 XML
-files"), says the original project stays open in its own tab, and offers
-**Switch** and **Cancel**. The count comes from a dry-run of the converter
-(`SkinProject.convertTo(kind)` returns the new project and a `ConversionReport`
-the dialog shows), so the dialog and the result cannot disagree. Converting
-back does not restore dropped files; the original tab does.
+Modern to classic is allowed only when a strict check passes, because a
+modern skin can be any shape and most have no classic equivalent. The check
+(`ClassicEligibility`, a pure function over the project) returns a list of
+**blockers** and a list of **warnings**. Any blocker disables the conversion,
+and the dialog lists each one with the file or element at fault. A skin passes
+only if all of these hold:
+
+- The windows are the classic set: a main window, optionally an equalizer, a
+  playlist window and a mini browser, and nothing else. No extra containers or
+  extra layouts of the same window (the windowshade layout is the one
+  exception).
+- Each window is rectangular at the classic size (the playlist and mini
+  browser may be resizable, as in classic skins) and has no custom region,
+  transparency map or alpha cutout: classic bitmaps have none.
+- Every control is one the classic window has, in a place and size a classic
+  sprite sheet can hold, with the states a classic sheet has (normal and
+  pressed; on and off). A free-form element (an extra button, a second
+  slider, a text field, a layer that moves) is a blocker.
+- The images a sheet needs exist at the sizes the loader expects, or can be
+  cut from the modern images without resampling.
+- Nothing in the skin depends on layout at run time: no relative-position
+  tricks that change the geometry, no drawers, no snap points.
+
+Passing skins are in practice those made on the classic window set (most
+often skins produced from a classic one). Scripts are not a blocker, because a
+classic skin simply has no scripting, but they are a **warning**: the dialog
+counts the scripts, says that they are removed. Other warnings: color themes a
+classic text file cannot hold, and anything with partial alpha, which is
+flattened onto a background the user picks.
+
+The converter is `SkinProject.toClassic()`; it first runs `ClassicEligibility`
+and returns a failure with the blockers instead of a project when any exist, so
+no screen can skip the check. It returns the new project and a
+`ConversionReport` (which images became which sprites, what was dropped).
+Both directions are tested against the bundled skins, and the eligibility check
+is tested with one skin per blocker. A skin that fails is never converted
+approximately; the studio offers to start a blank classic project instead.
 
 Classic skins from Bamp and Audacious already convert into the classic file
 set on import (`SkinFileConverter`); the studio opens them as classic
@@ -374,7 +404,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 1. Language service | Source provider, structured multi-error diagnostics, tokenizer, symbol table, completion/hover/definition/format APIs, web-safe `amped_maki`; tests; `makic` output unchanged | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (load from folder, installed skin, archive), validation, `.wsz`/`.wal` writers, kind conversion with `ConversionReport`; round-trip tests against the bundled skins | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | Extract `amped_studio_ui` (tabs, split panes); `amped_skin_studio` with project open/save/export, tabbed workspace with resizable split panes, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
-| 4. Classic editing and kind switching | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, switch dialog with counts and the converter; XML editor service | studio |
+| 4. Classic editing and kind switching | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | `amped_cursor` (`.cur`, `.ani` read and write), cursor editor, slots for classic and modern projects, player `.ani` support check | `amped_cursor`, studio |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
