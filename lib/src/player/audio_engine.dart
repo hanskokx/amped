@@ -53,6 +53,10 @@ class AudioEngine {
   SoundHandle? _handle;
   bool _ready = false;
 
+  /// Whether [setPaused] has paused playback. A deliberately paused engine is
+  /// skipped by the device watch, whose device stops by design while paused.
+  bool _paused = false;
+
   /// The connection feeding the playing live stream, if one is playing.
   NetworkStream? _stream;
   StreamSubscription<Uint8List>? _streamData;
@@ -93,12 +97,21 @@ class AudioEngine {
   /// The last EQ settings, applied again once the device starts.
   ({bool enabled, int preamp, List<int> bands})? _eq;
 
+  /// Diagnostics for the output device: what the backend reports about it,
+  /// and a watch on its state while a voice plays, so a stop the backend
+  /// does not report is logged too (see [_startDeviceDiagnostics]).
+  StreamSubscription<AudioDeviceNotification>? _deviceEvents;
+  StreamSubscription<AudioDeviceStartFailure>? _deviceFailures;
+  Timer? _deviceWatch;
+  AudioDeviceState? _watchedStop;
+
   /// Starts the audio device. Returns whether audio is available.
   Future<bool> init() async {
     if (_ready) return true;
     try {
       await _soloud.init();
       _ready = true;
+      _startDeviceDiagnostics();
       final eq = _eq;
       if (eq != null) {
         setEqualizer(enabled: eq.enabled, preamp: eq.preamp, bands: eq.bands);
@@ -113,6 +126,68 @@ class AudioEngine {
       );
     }
     return _ready;
+  }
+
+  /// Logs what the output device does, so a silence can be traced back:
+  /// every notification the backend sends about the device, every automatic
+  /// start that failed, and — while a voice plays and is not paused — the
+  /// device state every two seconds. The watch catches a device that stops
+  /// without a notification, which happens on macOS when the backend cannot
+  /// switch the output over to another device.
+  void _startDeviceDiagnostics() {
+    _deviceEvents ??= _soloud.audioDeviceNotifications.listen((event) {
+      Arcane.log(
+        "Output device notification",
+        module: "AudioEngine",
+        metadata: {
+          "notification": event.name,
+          "deviceState": _deviceState.name,
+          "playing": _playing,
+        },
+      );
+    });
+    _deviceFailures ??= _soloud.audioDeviceStartFailures.listen((failure) {
+      Arcane.log(
+        "The output device could not start",
+        level: Level.warning,
+        module: "AudioEngine",
+        metadata: {"failure": failure.name, "playing": _playing},
+      );
+    });
+    _deviceWatch ??= Timer.periodic(const Duration(seconds: 2), (_) {
+      // A paused engine is meant to idle-stop, so that is not a silence.
+      if (!_playing || _paused) return;
+      final state = _deviceState;
+      if (state == AudioDeviceState.started) {
+        _watchedStop = null;
+        return;
+      }
+      // Only a settled stop is the anomaly; starting and stopping pass by.
+      if (state != AudioDeviceState.stopped) return;
+      // Log a stop once, not every tick it lasts.
+      if (state == _watchedStop) return;
+      _watchedStop = state;
+      Arcane.log(
+        "The output device stopped while playing",
+        level: Level.warning,
+        module: "AudioEngine",
+        metadata: {"deviceState": state.name},
+      );
+    });
+  }
+
+  /// The state of the output device, as the backend reports it.
+  AudioDeviceState get _deviceState => _soloud.getAudioDeviceState();
+
+  /// Cancels the device diagnostics, so nothing listens to the engine once
+  /// it is done with.
+  void dispose() {
+    unawaited(_deviceEvents?.cancel());
+    unawaited(_deviceFailures?.cancel());
+    _deviceWatch?.cancel();
+    _deviceWatch = null;
+    _deviceEvents = null;
+    _deviceFailures = null;
   }
 
   /// Plays [location] (a path or URL) from the start, replacing whatever was
@@ -169,6 +244,8 @@ class AudioEngine {
     }
     loading.value = false;
     _source = source;
+    // This track starts unpaused, whatever paused the one before it.
+    _paused = false;
     unawaited(
       source.allInstancesFinished.first.then((_) {
         // Stopping clears _source first, so only a natural end gets here.
@@ -392,8 +469,16 @@ class AudioEngine {
   }
 
   void setPaused(bool paused) {
+    _paused = paused;
     if (_playing) _soloud.setPause(_handle!, paused);
     if (crossfading) _soloud.setPause(_outgoingHandle!, paused);
+    Arcane.log(
+      paused ? "Playback paused" : "Playback resumed",
+      module: "AudioEngine",
+      metadata: {
+        if (_ready) "deviceState": _deviceState.name,
+      },
+    );
   }
 
   /// Stops playback and releases the track (both tracks while crossfading).

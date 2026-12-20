@@ -16,8 +16,11 @@ class MobileAudioFocus {
 
   final List<StreamSubscription<Object?>> _subscriptions = [];
 
-  /// Whether the player was paused by an interruption that will end.
-  bool _resume = false;
+  /// Whether an interruption paused the player. A begin event does not always
+  /// say whether the interruption will pass -- iOS reports it as
+  /// [AudioInterruptionType.unknown] there -- so the begin only records that
+  /// an interruption paused the music; the end event decides whether to go on.
+  bool _pausedByInterruption = false;
   bool _wasPlaying = false;
 
   Future<void> start() async {
@@ -56,18 +59,19 @@ class MobileAudioFocus {
     if (event.type == AudioInterruptionType.duck) return;
     if (event.begin) {
       if (player.playing) {
-        _resume = event.type == AudioInterruptionType.pause;
+        _pausedByInterruption = true;
         player.pause();
       }
       return;
     }
-    final resume = _resume && event.type == AudioInterruptionType.pause;
-    _resume = false;
+    final resume =
+        _pausedByInterruption && event.type == AudioInterruptionType.pause;
+    _pausedByInterruption = false;
     if (resume && player.paused) player.togglePlay();
   }
 
   void unplugged() {
-    _resume = false;
+    _pausedByInterruption = false;
     if (player.playing) player.pause();
   }
 
