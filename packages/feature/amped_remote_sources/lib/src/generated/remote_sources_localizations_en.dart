@@ -169,6 +169,12 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String get libraryPodcastOrFeed => 'Or enter the feed address yourself:';
 
   @override
+  String get libraryPodcastWhereTitle => 'Where should this podcast go?';
+
+  @override
+  String get libraryPodcastLocal => 'Amped keeps the episodes on this device.';
+
+  @override
   String get libraryPlexSignedIn =>
       'Signed in to Plex. Check the server address, then connect.';
 

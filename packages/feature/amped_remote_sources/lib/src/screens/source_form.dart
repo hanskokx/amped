@@ -15,6 +15,7 @@ import "package:material_ui/material_ui.dart";
 import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
 import "../generated/remote_sources_localizations.dart";
+import "../widgets/podcast_subscription_target.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/source_cover.dart";
 import "../widgets/source_panel.dart";
@@ -123,9 +124,10 @@ class _SourceFormState extends State<SourceForm> {
 
   /// What the last search found; null when there is none to show.
 
-  late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(
-    widget.api ?? RemoteSourcesApi(widget.sources),
-  );
+  late final RemoteSourcesApi _api =
+      widget.api ?? RemoteSourcesApi(widget.sources);
+
+  late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(_api);
 
   bool get _busy => _bloc.state.saving;
   bool get _searching => _bloc.state.searching;
@@ -204,66 +206,96 @@ class _SourceFormState extends State<SourceForm> {
     }
     final name = _name.text;
     final settings = _settings;
-    _bloc.add(
-      RemoteSourceFormSaved(
-        editing != null
-            ? EditSource(
-                id: editing.id,
-                name: name.trim().isEmpty ? editing.name : name,
-                server: _server.text,
-                user: _podcast
-                    ? LibrarySourceManager.podcastUser
-                    : _tokenOnly
-                    ? LibrarySourceManager.plexUser
-                    : _user.text,
-                account: account,
-                password: _password.text.isEmpty ? null : _password.text,
-                settings: settings,
-                browserSignIn: _soundCloud && _browserSignIn,
-              )
-            : _podcast
-            ? AddPodcast(name: name, feed: _server.text, settings: settings)
-            : _audiobookshelf
-            ? AddAudiobookshelf(
-                name: name,
-                server: _server.text,
-                token: _password.text,
-                settings: settings,
-              )
-            : _plex
-            ? AddPlex(
-                name: name,
-                server: _server.text,
-                token: _password.text,
-                account: account,
-                settings: settings,
-              )
-            : _jellyfin
-            ? AddJellyfin(
-                name: name,
-                server: _server.text,
-                user: _user.text,
-                password: _password.text,
-                settings: settings,
-              )
-            : _soundCloud
-            ? AddSoundCloud(
-                name: name,
-                profile: _server.text,
-                clientId: _user.text,
-                clientSecret: _password.text,
-                browserSignIn: _browserSignIn,
-                settings: settings,
-              )
-            : AddNavidrome(
-                name: name,
-                server: _server.text,
-                user: _user.text,
-                password: _password.text,
-                settings: settings,
-              ),
-      ),
+    final SourceSave? request = editing != null
+        ? EditSource(
+            id: editing.id,
+            name: name.trim().isEmpty ? editing.name : name,
+            server: _server.text,
+            user: _podcast
+                ? LibrarySourceManager.podcastUser
+                : _tokenOnly
+                ? LibrarySourceManager.plexUser
+                : _user.text,
+            account: account,
+            password: _password.text.isEmpty ? null : _password.text,
+            settings: settings,
+            browserSignIn: _soundCloud && _browserSignIn,
+          )
+        : _podcast
+        ? await _podcastRequest(name, settings)
+        : _audiobookshelf
+        ? AddAudiobookshelf(
+            name: name,
+            server: _server.text,
+            token: _password.text,
+            settings: settings,
+          )
+        : _plex
+        ? AddPlex(
+            name: name,
+            server: _server.text,
+            token: _password.text,
+            account: account,
+            settings: settings,
+          )
+        : _jellyfin
+        ? AddJellyfin(
+            name: name,
+            server: _server.text,
+            user: _user.text,
+            password: _password.text,
+            settings: settings,
+          )
+        : _soundCloud
+        ? AddSoundCloud(
+            name: name,
+            profile: _server.text,
+            clientId: _user.text,
+            clientSecret: _password.text,
+            browserSignIn: _browserSignIn,
+            settings: settings,
+          )
+        : AddNavidrome(
+            name: name,
+            server: _server.text,
+            user: _user.text,
+            password: _password.text,
+            settings: settings,
+          );
+    if (request == null) return;
+    _bloc.add(RemoteSourceFormSaved(request));
+  }
+
+  /// What adding a podcast becomes: a local source, or a subscription on
+  /// the server of one of the remote sources whose servers can subscribe.
+  /// Null when the user cancels, or when asking the servers failed.
+  Future<SourceSave?> _podcastRequest(
+    String name,
+    SourceSettings settings,
+  ) async {
+    final local = AddPodcast(
+      name: name,
+      feed: _server.text,
+      settings: settings,
     );
+    final result = await _api.podcastSubscribers();
+    if (!mounted) return null;
+    if (result.isFailure) {
+      _showError(context, RemoteSourceFormBloc.failureOf(result.error));
+      return null;
+    }
+    final subscribers = result.value;
+    if (subscribers.isEmpty) return local;
+    return switch (await showPodcastSubscriptionTarget(context, subscribers)) {
+      null => null,
+      LocalPodcastTarget() => local,
+      RemotePodcastTarget(:final source) => SubscribePodcast(
+        name: name,
+        feed: _server.text,
+        settings: settings,
+        sourceId: source.id,
+      ),
+    };
   }
 
   @override

@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Adding a podcast asks where the subscription goes when a connected
+  server can hold it: with an Audiobookshelf source saved, the form offers
+  this device or that server, each by its name and icon, and the podcast
+  goes where the answer points — the server keeping the episodes when it is
+  picked. Without a server that can subscribe, the podcast is added to this
+  device as before.
 - [desktop] The update dialog's release notes list only the entries of this
   computer: entries tagged for phones, tablets or the website are left out,
   and the platform tags are stripped from the entries that stay. Untagged

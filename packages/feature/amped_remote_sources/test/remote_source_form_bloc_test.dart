@@ -11,6 +11,7 @@ class _Api implements RemoteSourcesApi {
   final List<SourceSave> saved = [];
   final List<String> removed = [];
   final List<String> searches = [];
+  final List<RemoteSourceConfig> subscribers = [];
   AppError? failure;
 
   Result<T, AppError> _result<T>(T value) =>
@@ -21,6 +22,10 @@ class _Api implements RemoteSourcesApi {
     saved.add(request);
     return _result<void>(null);
   }
+
+  @override
+  Future<Result<List<RemoteSourceConfig>, AppError>>
+  podcastSubscribers() async => _result<List<RemoteSourceConfig>>(subscribers);
 
   @override
   Future<Result<PlexSignInResult, AppError>> signInToPlex() async =>
@@ -78,6 +83,33 @@ void main() {
     expect(state.saving, isFalse);
     expect(state.error, isNull);
     expect(api.saved, [request]);
+  });
+
+  test("a podcast subscription is saved to its source", () async {
+    const subscription = SubscribePodcast(
+      name: "Jazz Now",
+      feed: "https://example.com/jazz.xml",
+      sourceId: "abs-1",
+      settings: settings,
+    );
+    bloc.add(const RemoteSourceFormSaved(subscription));
+    final state = await bloc.stream.firstWhere((s) => s.saved);
+    expect(state.error, isNull);
+    expect(api.saved, [subscription]);
+  });
+
+  test("podcastSubscribers hands over the qualifying sources", () async {
+    api.subscribers.add(
+      RemoteSourceConfig(
+        id: "abs-1",
+        type: RemoteSourceType.audiobookshelf,
+        name: "Shelf",
+        server: "https://abs.example.com",
+        user: LibrarySourceManager.podcastUser,
+      ),
+    );
+    final result = await api.podcastSubscribers();
+    expect(result.value.map((c) => c.id), ["abs-1"]);
   });
 
   test("a failed save shows why and stays open", () async {

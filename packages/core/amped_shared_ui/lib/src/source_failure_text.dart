@@ -34,6 +34,8 @@ extension SourceFailureText on SourceFailure {
             : l10n.sourceReportedErrorCode(service),
       SourceProblem.wrongPin => l10n.sourceWrongPin,
       SourceProblem.notFound => l10n.sourceNotFound(service ?? ""),
+      SourceProblem.noPodcastLibrary => l10n.sourceNoPodcastLibrary,
+      SourceProblem.cannotSubscribe => l10n.sourceCannotSubscribe,
       SourceProblem.rateLimited => l10n.sourceRateLimited(service ?? ""),
       SourceProblem.tooManyRedirects => l10n.sourceTooManyRedirects,
       SourceProblem.unexpectedRedirect => l10n.sourceUnexpectedRedirect,

@@ -200,6 +200,96 @@ void main() {
       expect(manager.remotes, isEmpty);
     });
 
+    testWidgets("asks where it goes when a server can subscribe", (
+      tester,
+    ) async {
+      final abs = await manager.addAudiobookshelf(
+        name: "Books",
+        server: "abs.local",
+        token: "tok",
+      );
+      await showForm(tester, RemoteSourceType.podcast);
+      await type(tester, 1, "https://example.com/feed.xml");
+      await type(tester, 2, "Show");
+      await press(tester, l10n.librarySourceSubscribe);
+      // This device and the server are each offered.
+      expect(find.text(l10n.libraryPodcastWhereTitle), findsOneWidget);
+      expect(find.text(l.sourceChoiceThisDevice), findsOneWidget);
+      expect(find.text(l10n.libraryPodcastLocal), findsOneWidget);
+      expect(find.text("Books"), findsOneWidget);
+      expect(find.text("http://abs.local"), findsOneWidget);
+      await press(tester, "Books");
+      // The server subscribes; this device adds nothing.
+      expect(subscriptions, [
+        (title: "Show", feed: "https://example.com/feed.xml"),
+      ]);
+      expect(done, 1);
+      expect(manager.remotes.map((config) => config.id), [abs.id]);
+    });
+
+    testWidgets("cancelling the choice subscribes nothing", (tester) async {
+      await manager.addAudiobookshelf(
+        name: "Books",
+        server: "abs.local",
+        token: "tok",
+      );
+      await showForm(tester, RemoteSourceType.podcast);
+      await type(tester, 1, "https://example.com/feed.xml");
+      await type(tester, 2, "Show");
+      await press(tester, l10n.librarySourceSubscribe);
+      expect(find.text(l10n.libraryPodcastWhereTitle), findsOneWidget);
+      // The form behind the dialog has a Cancel of its own; this is the
+      // dialog's.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(l.cancel),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.libraryPodcastWhereTitle), findsNothing);
+      expect(subscriptions, isEmpty);
+      expect(done, 0);
+      expect(manager.remotes, hasLength(1));
+    });
+
+    testWidgets("this device in the choice keeps the podcast local", (
+      tester,
+    ) async {
+      final server = await tester.runAsync(
+        () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+      );
+      addTearDown(() => server!.close(force: true));
+      const feed = """
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Show</title>
+<item><title>One</title>
+<enclosure url="http://audio/one.mp3" type="audio/mpeg"/>
+</item></channel></rss>""";
+      server!.listen((request) {
+        request.response
+          ..write(feed)
+          ..close();
+      });
+      HttpOverrides.global = null;
+      await manager.addAudiobookshelf(
+        name: "Books",
+        server: "abs.local",
+        token: "tok",
+      );
+      await showForm(tester, RemoteSourceType.podcast);
+      await type(tester, 1, "http://127.0.0.1:${server.port}/feed.xml");
+      await press(tester, l10n.librarySourceSubscribe);
+      await press(tester, l.sourceChoiceThisDevice);
+      // The local source reads the feed, which takes real time.
+      await settle(tester);
+      await tester.pump();
+      expect(done, 1);
+      expect(subscriptions, isEmpty);
+      expect(manager.remotes, hasLength(2));
+      expect(manager.remotes.last.name, "Show");
+    });
+
     testWidgets("is found by searching", (tester) async {
       final server = await tester.runAsync(
         () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),

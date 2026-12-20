@@ -58,9 +58,13 @@ void main() {
   /// The bodies of the progress updates the Audiobookshelf fake received.
   late List<Map<String, dynamic>> patches;
 
+  /// The bodies of the podcast subscriptions the Audiobookshelf fake got.
+  late List<Map<String, dynamic>> subscriptions;
+
   setUp(() async {
     settings = MemoryKeyValueStore();
     patches = [];
+    subscriptions = [];
     feedBody = _feed;
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     http.listen((request) {
@@ -82,11 +86,22 @@ void main() {
             jsonEncode({
               "libraries": [
                 {"id": "b", "mediaType": "book"},
-                {"id": "p", "mediaType": "podcast"},
+                {
+                  "id": "p",
+                  "mediaType": "podcast",
+                  "folders": [
+                    {"id": "pf", "fullPath": "/podcasts"},
+                  ],
+                },
               ],
             }),
           )
           ..close();
+      } else if (request.method == "POST" && path == "/api/podcasts") {
+        utf8.decoder.bind(request).join().then((body) {
+          subscriptions.add(jsonDecode(body) as Map<String, dynamic>);
+          response.close();
+        });
       } else if (path == "/api/libraries/p/items") {
         response
           ..write(
@@ -242,6 +257,97 @@ void main() {
       throwsA(isA<RemoteAuthException>()),
     );
     expect(manager.remotes, hasLength(2));
+  });
+
+  group("choosing where a podcast subscription goes", () {
+    late _MemoryStore store;
+    late LibrarySourceManager manager;
+
+    setUp(() {
+      store = _MemoryStore();
+      manager = LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(readTags: (files) async => const []),
+        credentials: store,
+      );
+      addTearDown(manager.dispose);
+    });
+
+    test(
+      "only remotes with a saved sign-in that can subscribe are offered",
+      () async {
+        // A podcast feed cannot subscribe others: it is not a subscriber.
+        await manager.addPodcast(name: "Show", feed: "${address()}/feed.xml");
+        expect(await manager.podcastSubscribers(), isEmpty);
+        final abs = await manager.addAudiobookshelf(
+          name: "Books",
+          server: address(),
+          token: "abs-token",
+        );
+        expect(await manager.podcastSubscribers(), [abs]);
+      },
+    );
+
+    test("a subscription goes to the server's podcast library", () async {
+      final abs = await manager.addAudiobookshelf(
+        name: "Books",
+        server: address(),
+        token: "abs-token",
+      );
+      // No name: the title comes from the feed itself.
+      await manager.subscribePodcast(
+        id: abs.id,
+        name: "",
+        feed: "${address()}/feed.xml",
+      );
+      expect(subscriptions, hasLength(1));
+      final post = subscriptions.single;
+      expect(post["libraryId"], "p");
+      expect(post["folderId"], "pf");
+      expect(post["path"], "/podcasts/Show");
+      final media = post["media"] as Map<String, dynamic>;
+      final metadata = media["metadata"] as Map<String, dynamic>;
+      expect(metadata["feedUrl"], "${address()}/feed.xml");
+      expect(metadata["title"], "Show");
+    });
+
+    test("a missing source or a lost sign-in stops the subscription", () async {
+      final abs = await manager.addAudiobookshelf(
+        name: "Books",
+        server: address(),
+        token: "abs-token",
+      );
+      await expectLater(
+        manager.subscribePodcast(
+          id: "gone",
+          name: "Show",
+          feed: "${address()}/feed.xml",
+        ),
+        throwsA(
+          isA<SourceException>().having(
+            (e) => e.failure.problem,
+            "problem",
+            SourceProblem.sourceRemoved,
+          ),
+        ),
+      );
+      store.logins.remove("source:${abs.id}");
+      await expectLater(
+        manager.subscribePodcast(
+          id: abs.id,
+          name: "Show",
+          feed: "${address()}/feed.xml",
+        ),
+        throwsA(
+          isA<SourceException>().having(
+            (e) => e.failure.problem,
+            "problem",
+            SourceProblem.noSavedPassword,
+          ),
+        ),
+      );
+      expect(subscriptions, isEmpty);
+    });
   });
 
   group("playback progress", () {

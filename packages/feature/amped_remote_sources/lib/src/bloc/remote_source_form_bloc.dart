@@ -31,7 +31,7 @@ class RemoteSourceFormBloc
 
   /// What the form shows of a failed call: the words of the source type's
   /// own exception, or what the error says.
-  static SourceFailure _failure(AppError error) => switch (error.cause) {
+  static SourceFailure failureOf(AppError error) => switch (error.cause) {
     final Object cause => sourceFailureOf(cause),
     null => SourceFailure.text(error.message),
   };
@@ -45,7 +45,7 @@ class RemoteSourceFormBloc
     final result = await _api.save(event.request);
     emit(
       result.isFailure
-          ? state.copyWith(saving: false, error: _failure(result.error))
+          ? state.copyWith(saving: false, error: failureOf(result.error))
           : state.copyWith(saving: false, saved: true),
     );
   }
@@ -58,7 +58,7 @@ class RemoteSourceFormBloc
     final result = await _api.signInToPlex();
     emit(
       result.isFailure
-          ? state.copyWith(signingIn: false, error: _failure(result.error))
+          ? state.copyWith(signingIn: false, error: failureOf(result.error))
           : state.copyWith(
               signingIn: false,
               plexSignIn: result.value,
@@ -77,7 +77,7 @@ class RemoteSourceFormBloc
       result.isFailure
           ? state.copyWith(
               signingIn: false,
-              error: event.silent ? state.error : _failure(result.error),
+              error: event.silent ? state.error : failureOf(result.error),
             )
           : state.copyWith(
               signingIn: false,
@@ -99,7 +99,7 @@ class RemoteSourceFormBloc
     );
     emit(
       result.isFailure
-          ? state.copyWith(saving: false, error: _failure(result.error))
+          ? state.copyWith(saving: false, error: failureOf(result.error))
           : state.copyWith(
               saving: false,
               plexToken: result.value,
@@ -116,7 +116,7 @@ class RemoteSourceFormBloc
     final result = await _api.searchPodcasts(event.term);
     emit(
       result.isFailure
-          ? state.copyWith(searching: false, error: _failure(result.error))
+          ? state.copyWith(searching: false, error: failureOf(result.error))
           : state.copyWith(searching: false, results: result.value),
     );
   }

@@ -2544,6 +2544,18 @@ abstract class AppLocalizations {
   /// **'{service} did not answer.'**
   String sourceNoAnswerFrom(String service);
 
+  /// Why subscribing a podcast to a remote source failed: the server has no podcast library.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no library for podcasts.'**
+  String get sourceNoPodcastLibrary;
+
+  /// Why subscribing a podcast failed: the source's server does not offer it.
+  ///
+  /// In en, this message translates to:
+  /// **'That source can\'t subscribe to podcasts.'**
+  String get sourceCannotSubscribe;
+
   /// Why signing in to a source failed: the answer held no access token.
   ///
   /// In en, this message translates to:

@@ -79,6 +79,11 @@ Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
 
+**Podcast subscriber**:
+A Source whose server can subscribe to a podcast on the user's behalf —
+Audiobookshelf, for now. Adding a podcast with one connected asks whether
+the subscription goes to this device or to the server.
+
 **Server message**:
 The reason a server gave for refusing a request, shown to the user unchanged.
 The client says what it knows only when there is none.

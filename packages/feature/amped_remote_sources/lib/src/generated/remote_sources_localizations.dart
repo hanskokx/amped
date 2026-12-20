@@ -340,6 +340,18 @@ abstract class RemoteSourcesLocalizations {
   /// **'Or enter the feed address yourself:'**
   String get libraryPodcastOrFeed;
 
+  /// Preferences > Remote sources: title of the dialog that asks whether a new podcast is added to this device or to a connected server.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should this podcast go?'**
+  String get libraryPodcastWhereTitle;
+
+  /// Preferences > Remote sources: description of the "this device" choice in the dialog that asks where a new podcast goes.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped keeps the episodes on this device.'**
+  String get libraryPodcastLocal;
+
   /// Preferences > Remote sources: shown after signing in at plex.tv.
   ///
   /// In en, this message translates to:
