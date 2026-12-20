@@ -105,6 +105,16 @@ skins (`.wal`).
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
 
+**Skin project**:
+A skin being made in the skin studio: its kind, its name and its files, held in
+memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
+`.wal` archive or from a folder, checked, and packed again; it is not the
+installed skin.
+
+**Skin kind**:
+Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
+scripts). The studio edits one kind at a time.
+
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,
 Enqueue, Play. A modern skin's component holder can hide it by setting
