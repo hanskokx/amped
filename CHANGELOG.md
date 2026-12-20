@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The About window and the update dialog have a Buy Me a Coffee button,
+  the official artwork, that opens the developer's page in the browser. It
+  looks the same on a light and a dark theme, and screen readers read it as
+  a button labeled "Buy me a coffee".
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

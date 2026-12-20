@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -72,6 +73,14 @@ class UpdateScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: BuyMeACoffeeButton(
+                  height: 36,
+                  onPressed: () => onOpenLink(buyMeACoffeeUrl),
+                ),
+              ),
+              const SizedBox(height: 12),
               OverflowBar(
                 alignment: MainAxisAlignment.end,
                 overflowAlignment: OverflowBarAlignment.end,

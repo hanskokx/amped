@@ -726,6 +726,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get buyMeACoffee => 'Buy me a coffee';
+
+  @override
   String get aboutReportBug => 'Report a bug';
 
   @override
