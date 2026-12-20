@@ -36,6 +36,7 @@ workspace:
   - packages/feature/amped_remote_sources
   - packages/core/amped_shared_ui
   - packages/core/amped_skin
+  - packages/feature/amped_shoutcast
   - packages/feature/amped_skins
   - packages/core/amped_soundcloud
   - packages/core/amped_storage
@@ -92,6 +93,8 @@ dependencies:
     path: packages/feature/amped_remote_sources
   amped_shared_ui:
     path: packages/core/amped_shared_ui
+  amped_shoutcast:
+    path: packages/feature/amped_shoutcast
   amped_skin:
     path: packages/core/amped_skin
   amped_skins:

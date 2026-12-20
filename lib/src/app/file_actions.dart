@@ -100,6 +100,13 @@ class FileActions {
     if (url != null) await _play([url]);
   }
 
+  /// Plays [location], a stream or a playlist file, in place of the playlist.
+  Future<void> playLocation(String location) => _play([location]);
+
+  /// Adds [location], a stream or a playlist file, to the playlist.
+  Future<void> addLocation(String location) async =>
+      player.playlist.add([location]);
+
   /// Playlist ADD > Add file(s) (`IDC_PLAYLIST_ADDMP3`).
   Future<void> addFiles() async => player.playlist.add(
     await openPanel(

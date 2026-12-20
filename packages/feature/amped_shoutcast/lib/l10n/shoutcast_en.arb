@@ -1,0 +1,113 @@
+{
+  "@@locale": "en",
+  "shoutcastTitle": "Shoutcast Explorer",
+  "@shoutcastTitle": {
+    "description": "Title of the window that browses the Shoutcast station directory, and of its menu entry."
+  },
+  "shoutcastKeyHeading": "A Shoutcast developer key is needed",
+  "@shoutcastKeyHeading": {
+    "description": "Heading over the field where the user gives their Shoutcast developer key."
+  },
+  "shoutcastKeyExplanation": "The Shoutcast directory only answers to a developer key. Ask for yours at https://www.shoutcast.com/Developer and paste it here. Amped keeps it in your system's secure storage and sends it only to the directory.",
+  "@shoutcastKeyExplanation": {
+    "description": "Explains why the Shoutcast explorer asks for a key and where to get one."
+  },
+  "shoutcastKeyLabel": "Developer key",
+  "@shoutcastKeyLabel": {
+    "description": "Label of the field for the Shoutcast developer key."
+  },
+  "shoutcastKeySave": "Use this key",
+  "@shoutcastKeySave": {
+    "description": "Button that saves the Shoutcast developer key."
+  },
+  "shoutcastKeyForget": "Remove key",
+  "@shoutcastKeyForget": {
+    "description": "Button that removes the saved Shoutcast developer key."
+  },
+  "shoutcastKeyRefused": "The directory did not accept this key. Check it and try again.",
+  "@shoutcastKeyRefused": {
+    "description": "Shown when the Shoutcast directory refuses the developer key."
+  },
+  "shoutcastOffline": "Can't reach the Shoutcast directory. Check your connection and try again.",
+  "@shoutcastOffline": {
+    "description": "Shown when the Shoutcast directory can't be reached."
+  },
+  "shoutcastFailed": "The Shoutcast directory's answer could not be read.",
+  "@shoutcastFailed": {
+    "description": "Shown when the Shoutcast directory answers with something Amped can't read."
+  },
+  "shoutcastRetry": "Try again",
+  "@shoutcastRetry": {
+    "description": "Button that asks the Shoutcast directory for the list again."
+  },
+  "shoutcastSearchHint": "Search a station, artist or genre",
+  "@shoutcastSearchHint": {
+    "description": "Hint of the search field of the Shoutcast explorer."
+  },
+  "shoutcastTopStations": "Top stations",
+  "@shoutcastTopStations": {
+    "description": "List of the Shoutcast stations with the most listeners."
+  },
+  "shoutcastFavorites": "Favorites",
+  "@shoutcastFavorites": {
+    "description": "List of the stations the user kept in the Shoutcast explorer."
+  },
+  "shoutcastGenres": "Genres",
+  "@shoutcastGenres": {
+    "description": "Heading over the list of genres of the Shoutcast explorer."
+  },
+  "shoutcastNoStations": "No stations found.",
+  "@shoutcastNoStations": {
+    "description": "Shown when a list of Shoutcast stations is empty."
+  },
+  "shoutcastNoFavorites": "No favorites yet. Press the heart on a station to keep it here.",
+  "@shoutcastNoFavorites": {
+    "description": "Shown when the user has kept no Shoutcast station."
+  },
+  "shoutcastListeners": "{count, plural, =1{1 listener} other{{count} listeners}}",
+  "@shoutcastListeners": {
+    "description": "How many people listen to a Shoutcast station.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoutcastQuality": "{codec} {bitrate} kbps",
+  "@shoutcastQuality": {
+    "description": "A station's format and bitrate, such as MP3 128 kbps.",
+    "placeholders": {
+      "codec": {
+        "type": "String"
+      },
+      "bitrate": {
+        "type": "int"
+      }
+    }
+  },
+  "shoutcastNowPlaying": "Now playing: {track}",
+  "@shoutcastNowPlaying": {
+    "description": "The track a Shoutcast station is playing now.",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "shoutcastPlay": "Play",
+  "@shoutcastPlay": {
+    "description": "Tooltip of the button that plays a Shoutcast station."
+  },
+  "shoutcastAddToPlaylist": "Add to playlist",
+  "@shoutcastAddToPlaylist": {
+    "description": "Tooltip of the button that adds a Shoutcast station to the playlist."
+  },
+  "shoutcastAddFavorite": "Keep as a favorite",
+  "@shoutcastAddFavorite": {
+    "description": "Tooltip of the button that keeps a Shoutcast station."
+  },
+  "shoutcastRemoveFavorite": "Remove from favorites",
+  "@shoutcastRemoveFavorite": {
+    "description": "Tooltip of the button that lets go of a favorite Shoutcast station."
+  }
+}

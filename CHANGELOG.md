@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Play > Shoutcast Explorer... opens a window that browses the
+  Shoutcast station directory: search it, pick a genre or the top stations,
+  see each station's genre, format and bitrate, listener count, picture and
+  what is playing, then play it, add it to the playlist or keep it as a
+  favorite. The directory only answers to a developer key, so the window asks
+  for yours the first time and keeps it in the system's secure storage.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast
