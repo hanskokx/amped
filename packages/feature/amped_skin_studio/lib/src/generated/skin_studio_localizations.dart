@@ -1,0 +1,298 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'skin_studio_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of SkinStudioLocalizations
+/// returned by `SkinStudioLocalizations.of(context)`.
+///
+/// Applications need to include `SkinStudioLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/skin_studio_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: SkinStudioLocalizations.localizationsDelegates,
+///   supportedLocales: SkinStudioLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the SkinStudioLocalizations.supportedLocales
+/// property.
+abstract class SkinStudioLocalizations {
+  SkinStudioLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static SkinStudioLocalizations of(BuildContext context) {
+    return Localizations.of<SkinStudioLocalizations>(
+      context,
+      SkinStudioLocalizations,
+    )!;
+  }
+
+  static const LocalizationsDelegate<SkinStudioLocalizations> delegate =
+      _SkinStudioLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// Title of the skin studio window.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin Studio'**
+  String get skinStudioTitle;
+
+  /// Heading of the list of a skin's files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get skinStudioFiles;
+
+  /// Heading of the list of problems found in a script.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems'**
+  String get skinStudioProblems;
+
+  /// Shown in the problems list when the open script has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems'**
+  String get skinStudioNoProblems;
+
+  /// Where a problem is: the file and line.
+  ///
+  /// In en, this message translates to:
+  /// **'{path}, line {line}'**
+  String skinStudioProblemPlace(String path, int line);
+
+  /// Label of a problem that does not stop a script from compiling.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get skinStudioWarning;
+
+  /// Heading and button for the Maki language reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get skinStudioReference;
+
+  /// Hint in the reference's search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the reference'**
+  String get skinStudioSearchReference;
+
+  /// Heading of the events a Maki class has.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get skinStudioEvents;
+
+  /// Heading of the functions a Maki class has.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get skinStudioFunctions;
+
+  /// Says which class a Maki class extends.
+  ///
+  /// In en, this message translates to:
+  /// **'extends {parent}'**
+  String skinStudioExtends(String parent);
+
+  /// Shown when the reference search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the reference matches.'**
+  String get skinStudioNoReferenceMatches;
+
+  /// Button that saves the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get skinStudioSave;
+
+  /// Button that compiles the open Maki script.
+  ///
+  /// In en, this message translates to:
+  /// **'Compile'**
+  String get skinStudioCompile;
+
+  /// Button that sets out the open script neatly.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get skinStudioFormat;
+
+  /// Button that packs the skin into a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get skinStudioExport;
+
+  /// Message after a script compiled, with the file written.
+  ///
+  /// In en, this message translates to:
+  /// **'Compiled {file}'**
+  String skinStudioCompiled(String file);
+
+  /// Message after a script failed to compile, with the number of errors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 error} other{{count} errors}}'**
+  String skinStudioCompileFailed(int count);
+
+  /// Message when Compile is used on a file that is not a script.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a Maki script (.m) to compile it.'**
+  String get skinStudioNotAScript;
+
+  /// Tooltip of the mark on a tab with changes that are not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get skinStudioUnsaved;
+
+  /// Tooltip of a tab's close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {name}'**
+  String skinStudioCloseTab(String name);
+
+  /// Names the kind of skin being edited: a set of bitmaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic skin'**
+  String get skinStudioKindClassic;
+
+  /// Names the kind of skin being edited: XML and scripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern skin'**
+  String get skinStudioKindModern;
+
+  /// Shown in the editor area when no file is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file from the list to open it.'**
+  String get skinStudioNothingOpen;
+
+  /// Shown when a file is neither text nor an image.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can\'t be shown here.'**
+  String get skinStudioCannotShow;
+
+  /// Size of an image shown in the studio.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {height} pixels'**
+  String skinStudioImageSize(int width, int height);
+
+  /// Accessibility label of the code editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Code editor'**
+  String get skinStudioEditor;
+
+  /// Accessibility label of the list of completions.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get skinStudioSuggestions;
+}
+
+class _SkinStudioLocalizationsDelegate
+    extends LocalizationsDelegate<SkinStudioLocalizations> {
+  const _SkinStudioLocalizationsDelegate();
+
+  @override
+  Future<SkinStudioLocalizations> load(Locale locale) {
+    return SynchronousFuture<SkinStudioLocalizations>(
+      lookupSkinStudioLocalizations(locale),
+    );
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_SkinStudioLocalizationsDelegate old) => false;
+}
+
+SkinStudioLocalizations lookupSkinStudioLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return SkinStudioLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'SkinStudioLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

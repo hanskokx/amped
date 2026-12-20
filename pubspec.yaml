@@ -37,6 +37,7 @@ workspace:
   - packages/core/amped_shared_ui
   - packages/core/amped_skin
   - packages/core/amped_skin_project
+  - packages/feature/amped_skin_studio
   - packages/feature/amped_skins
   - packages/core/amped_soundcloud
   - packages/core/amped_storage

@@ -75,6 +75,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_updates": Layer.feature,
   "amped_video_cast": Layer.feature,
   "amped_vis_studio": Layer.feature,
+  "amped_skin_studio": Layer.feature,
   "amped_visualization": Layer.feature,
 };
 

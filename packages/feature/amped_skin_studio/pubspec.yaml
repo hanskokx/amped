@@ -1,0 +1,34 @@
+name: amped_skin_studio
+description: >-
+  The skin studio: a skin project's files in tabs beside a code editor for
+  Maki scripts, with problems from the compiler, completion and a reference
+  guide. Flutter on the desktop, where it is a window of the app, and later
+  on the web.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_maki:
+    path: ../../core/amped_maki
+  amped_skin_project:
+    path: ../../core/amped_skin_project
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true
