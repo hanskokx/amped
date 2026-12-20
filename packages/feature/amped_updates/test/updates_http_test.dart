@@ -370,5 +370,73 @@ void main() {
       expect(info.assets.single.name, "ok.dmg");
       expect(info.assets.single.sha256, "a" * 64);
     });
+
+    test("notes keep the entries of the platform, without their tags", () {
+      String notes(String platform, String body) => UpdateInfo.parse({
+        "version": "1.0.0",
+        "body": body,
+      }, platform: platform)!.notes;
+      const changelog =
+          "\n"
+          "- [desktop] A desktop entry.\n"
+          "  Wrapped over a second line.\n"
+          "- [mobile] A phone entry.\n"
+          "  Wrapped as well.\n"
+          "- [all] An entry for every platform.\n"
+          "- [macos] [linux] An entry for two computers.\n"
+          "- [web] An entry for the website.\n";
+      expect(
+        notes("macos", changelog),
+        "- A desktop entry.\n"
+        "  Wrapped over a second line.\n"
+        "- An entry for every platform.\n"
+        "- An entry for two computers.",
+      );
+      expect(
+        notes("windows", changelog),
+        "- A desktop entry.\n"
+        "  Wrapped over a second line.\n"
+        "- An entry for every platform.",
+      );
+    });
+
+    test("notes keep untagged content and entries with an unknown tag", () {
+      String notes(String platform, String body) => UpdateInfo.parse({
+        "version": "1.0.0",
+        "body": body,
+      }, platform: platform)!.notes;
+      // What GitHub's --generate-notes adds under a changelog body.
+      const generated =
+          "\n"
+          "## What's Changed\n"
+          "* **A change** in #123 by @someone\n"
+          "\n"
+          "- [mobile] A phone entry.\n";
+      expect(
+        notes("linux", generated),
+        "## What's Changed\n* **A change** in #123 by @someone",
+      );
+      // A `[word]` that is not a platform tag keeps the entry, as it is.
+      expect(
+        notes("macos", "- [feat] An entry with a bracketed word."),
+        "- [feat] An entry with a bracketed word.",
+      );
+    });
+
+    test("history entries are filtered to the platform as well", () {
+      final info = UpdateInfo.parse({
+        "version": "1.0.0",
+        "releases": [
+          {
+            "version": "0.9.0",
+            "body":
+                "- [mobile] An old phone entry.\n"
+                "  With a continuation.\n"
+                "- [linux] An old Linux entry.",
+          },
+        ],
+      }, platform: "linux")!;
+      expect(info.history.single.notes, "- An old Linux entry.");
+    });
   });
 }

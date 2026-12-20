@@ -66,6 +66,10 @@ class UpdateInfo {
   /// `summary` with `sections`) or desktop_updater's app-archive.json, a
   /// list of `items` of which the newest stable one for [platform] counts.
   /// Null when there is no release in it.
+  ///
+  /// The notes come out filtered to [platform]: an entry tagged for other
+  /// platforms is left out and the tags are stripped from the rest (see
+  /// [_forPlatform]).
   static UpdateInfo? parse(Object? json, {required String platform}) {
     if (json is! Map) return null;
     final items = json["items"];
@@ -76,17 +80,17 @@ class UpdateInfo {
         if (item["platform"] != platform) continue;
         final channel = item["channel"];
         if (channel != null && channel != "stable") continue;
-        final info = _release(item);
+        final info = _release(item, platform);
         if (info != null && (best == null || info.isNewerThanInfo(best))) {
           best = info;
         }
       }
       return best;
     }
-    return _release(json);
+    return _release(json, platform);
   }
 
-  static UpdateInfo? _release(Map json) {
+  static UpdateInfo? _release(Map json, String platform) {
     final raw = json["version"];
     if (raw is! String) return null;
     final plus = raw.indexOf("+");
@@ -104,22 +108,26 @@ class UpdateInfo {
     return UpdateInfo(
       version: version,
       buildNumber: build is int ? build : int.tryParse("${build ?? ""}"),
-      notes: _notes(json),
+      notes: _forPlatform(_notes(json), platform),
       downloadUrl: url is String ? Uri.tryParse(url) : null,
-      history: _history(json["releases"]),
+      history: _history(json["releases"], platform),
       assets: _assets(json["assets"]),
     );
   }
 
   /// The `{version, body}` maps of [releases]; anything else is left out.
-  static List<ReleaseNotes> _history(Object? releases) => [
+  /// The bodies are filtered to [platform] as the release's own notes are.
+  static List<ReleaseNotes> _history(Object? releases, String platform) => [
     if (releases is List)
       for (final release in releases)
         if (release case {
           "version": final String version,
           "body": final String body,
         })
-          (version: version, notes: body.replaceAll("\r\n", "\n").trim()),
+          (
+            version: version,
+            notes: _forPlatform(body.replaceAll("\r\n", "\n").trim(), platform),
+          ),
   ];
 
   /// The files of [assets] that can be checked once downloaded: those with
@@ -147,6 +155,72 @@ class UpdateInfo {
   ];
 
   static final RegExp _digest = RegExp(r"^[0-9a-f]{64}$");
+
+  /// The platform tags CHANGELOG.md knows, as the table at its top lists
+  /// them. An entry whose tags are all known but none for the platform being
+  /// filtered is the one left out of that platform's notes.
+  static const Set<String> _knownTags = {
+    "all",
+    "mobile",
+    "desktop",
+    "web",
+    "macos",
+    "windows",
+    "linux",
+    "android",
+    "ios",
+  };
+
+  /// A list entry that starts with platform tags: its indent, marker and the
+  /// space after it, the run of tags, and the entry's text.
+  static final RegExp _taggedEntry = RegExp(
+    r"^(\s*(?:[-*+]|\d+\.)\s+)((?:\[[a-z]+\] )+)(.*)$",
+  );
+
+  /// One `[tag]` within a run of leading tags.
+  static final RegExp _oneTag = RegExp(r"\[([a-z]+)\]");
+
+  /// The [notes] with the entries of other platforms taken out: an entry's
+  /// leading tags (`[desktop]`, `[macos]`, …) say which platforms it is for.
+  /// `[all]` and `[desktop]` stay on every computer, a system's own tag stays
+  /// there, and an entry whose tags are all known but none of these goes,
+  /// with its indented continuation lines. The tags are stripped from the
+  /// entries that stay. Lines without a known tag — headings, paragraphs,
+  /// the notes GitHub generates — stay as they are.
+  static String _forPlatform(String notes, String platform) {
+    final kept = StringBuffer();
+    var dropping = false;
+    for (final line in notes.split("\n")) {
+      final entry = _taggedEntry.firstMatch(line);
+      if (entry != null) {
+        final tags = entry.group(2)!;
+        final names = [
+          for (final tag in _oneTag.allMatches(tags)) tag.group(1)!,
+        ];
+        // A `[word]` the app does not know is not a platform tag: the entry
+        // stays, tags and all, rather than risk dropping real content.
+        final known = names.every(_knownTags.contains);
+        dropping =
+            known &&
+            !names.any(
+              (name) => name == "all" || name == "desktop" || name == platform,
+            );
+        if (dropping) continue;
+        // The tags go from the entries that stay; an entry with a tag the
+        // app does not know stays as it is, tags and all.
+        kept.writeln(known ? "${entry.group(1)}${entry.group(3)}" : line);
+        continue;
+      }
+      final blank = line.trim().isEmpty;
+      final indented = line.startsWith(" ") || line.startsWith("\t");
+      // The lines of an entry being dropped: its continuation lines and the
+      // blank line after it.
+      if (dropping && (blank || indented)) continue;
+      dropping = false;
+      kept.writeln(line);
+    }
+    return kept.toString().trim();
+  }
 
   static String _notes(Map json) {
     for (final key in const ["body", "notes", "releaseNotes", "changes"]) {

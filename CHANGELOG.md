@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] The update dialog's release notes list only the entries of this
+  computer: entries tagged for phones, tablets or the website are left out,
+  and the platform tags are stripped from the entries that stay. Untagged
+  notes, such as the ones GitHub generates, stay. The dialog listed every
+  entry of every platform, tags and all, before.
 - [ios] Music goes on after a call or a notification ends: the player resumes
   it when iOS says the interruption is over. The music stayed paused after it
   before: the player looked for the go-ahead at the start of the interruption,
