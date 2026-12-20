@@ -19,6 +19,7 @@ not yet follow the rules.
 | write or change an API, an error or a log line | [errors-and-logging.md](errors-and-logging.md) |
 | touch stored settings | [storage.md](storage.md) |
 | write tests or run the checks | [testing.md](testing.md) |
+| plan or build the skin studio (a design, not yet built) | [skin-studio.md](skin-studio.md) |
 | meet a word the code uses | [../GLOSSARY.md](../GLOSSARY.md) |
 
 ## Layers
