@@ -3,6 +3,8 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show RemoteSourcesApi;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
@@ -215,6 +217,12 @@ class LibraryContent extends StatelessWidget {
                 onContextMenu: (paths) => shell.showMenu(
                   LibraryMenu.context(shell.libraryMenus, paths),
                   null,
+                ),
+                podcasts: PodcastDiscovery(
+                  search: RemoteSourcesApi(shell.sources).searchPodcasts,
+                  onSubscribe: (podcast) =>
+                      shell.requests.showAddPodcast(initial: podcast),
+                  onAdd: shell.requests.showAddPodcast,
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:collection";
 
 import "package:amped_library/amped_library.dart";
+import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:flutter/widgets.dart"
     show ImageConfiguration, ImageProvider, ImageStream, ImageStreamListener;
 import "package:url_launcher/url_launcher.dart";
@@ -216,6 +217,20 @@ class DialogRequests {
     if (_dialogs.windows.containsKey(AmpedDialog.clearLibrary)) {
       _dialogs.close(AmpedDialog.clearLibrary);
     }
+  }
+
+  /// What the add-podcast dialog was opened for, while it is open: the
+  /// podcast to subscribe to at once, or none to search for one.
+  ({PodcastSearchResult? initial})? addPodcastRequest;
+
+  /// Opens the dialog that searches for podcasts and subscribes to them, or
+  /// that subscribes to [initial], a podcast the library's search found.
+  void showAddPodcast({PodcastSearchResult? initial}) {
+    addPodcastRequest = (initial: initial);
+    if (_dialogs.windows.containsKey(AmpedDialog.addPodcast)) {
+      _dialogs.close(AmpedDialog.addPodcast);
+    }
+    _dialogs.open(AmpedDialog.addPodcast);
   }
 
   /// Whether the issue page opened, for the bug report dialog.

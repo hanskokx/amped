@@ -16,6 +16,14 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Podcasts are easier to add and remove in the Media Library. A
+  right-click (a long press on a phone) on a podcast offers Check for new
+  episodes, which was called Refresh podcast, and Unsubscribe, which removes
+  a podcast kept on this device. A search that matches nothing in the
+  library looks for podcasts too, and lists the matches under the search
+  field with a Subscribe button each. A plus button beside the search field
+  opens a dialog for searching podcasts and subscribing to them. Both ask
+  where the subscription goes when a connected server can hold it.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

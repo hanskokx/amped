@@ -15,6 +15,7 @@ import "package:material_ui/material_ui.dart";
 import "../api/remote_sources_api.dart";
 import "../bloc/remote_source_form_bloc.dart";
 import "../generated/remote_sources_localizations.dart";
+import "../widgets/podcast_cover.dart";
 import "../widgets/podcast_subscription_target.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/source_cover.dart";
@@ -266,37 +267,16 @@ class _SourceFormState extends State<SourceForm> {
     _bloc.add(RemoteSourceFormSaved(request));
   }
 
-  /// What adding a podcast becomes: a local source, or a subscription on
-  /// the server of one of the remote sources whose servers can subscribe.
-  /// Null when the user cancels, or when asking the servers failed.
-  Future<SourceSave?> _podcastRequest(
-    String name,
-    SourceSettings settings,
-  ) async {
-    final local = AddPodcast(
-      name: name,
-      feed: _server.text,
-      settings: settings,
-    );
-    final result = await _api.podcastSubscribers();
-    if (!mounted) return null;
-    if (result.isFailure) {
-      _showError(context, RemoteSourceFormBloc.failureOf(result.error));
-      return null;
-    }
-    final subscribers = result.value;
-    if (subscribers.isEmpty) return local;
-    return switch (await showPodcastSubscriptionTarget(context, subscribers)) {
-      null => null,
-      LocalPodcastTarget() => local,
-      RemotePodcastTarget(:final source) => SubscribePodcast(
+  /// What adding a podcast becomes (see [podcastSubscriptionRequest]).
+  Future<SourceSave?> _podcastRequest(String name, SourceSettings settings) =>
+      podcastSubscriptionRequest(
+        context,
+        _api,
         name: name,
         feed: _server.text,
         settings: settings,
-        sourceId: source.id,
-      ),
-    };
-  }
+        onError: (error) => _showError(context, error),
+      );
 
   @override
   Widget build(
@@ -816,7 +796,7 @@ class _PodcastSearch extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final result = results[index];
                     return ListTile(
-                      leading: _PodcastCover(result.image),
+                      leading: PodcastCover(result.image),
                       title: Text(
                         result.name,
                         maxLines: 2,
@@ -835,32 +815,6 @@ class _PodcastSearch extends StatelessWidget {
         _gap,
       ],
     );
-  }
-}
-
-class _PodcastCover extends StatelessWidget {
-  const _PodcastCover(this.url);
-
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    const placeholder = SizedBox.square(
-      dimension: 40,
-      child: Icon(Icons.podcasts),
-    );
-    return url == null
-        ? placeholder
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.network(
-              url!,
-              width: 40,
-              height: 40,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => placeholder,
-            ),
-          );
   }
 }
 

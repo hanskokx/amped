@@ -560,7 +560,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuRefreshBooks => 'Refresh audiobooks';
 
   @override
-  String get mlMenuRefreshPodcast => 'Refresh podcast';
+  String get podcastAddTitle => 'Add a podcast';
+
+  @override
+  String get mlMenuUnsubscribe => 'Unsubscribe';
+
+  @override
+  String get mlMenuRefreshPodcast => 'Check for new episodes';
 
   @override
   String mlMenuRate(int count) {

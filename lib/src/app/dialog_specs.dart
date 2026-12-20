@@ -1,6 +1,8 @@
 import "dart:async";
 
 import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show AddPodcastFlow;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
@@ -163,6 +165,20 @@ void registerAmpedDialogs(DialogRegistry registry) {
           watchFolders:
               shell.requests.clearLibraryRequest?.watchFolders ?? false,
           onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.addPodcast,
+      DialogSpec(
+        size: const Size(520, 480),
+        minSize: const Size(400, 320),
+        title: (text) => text.podcastAddTitle,
+        body: (shell, _) => AddPodcastFlow(
+          key: ObjectKey(shell.requests.addPodcastRequest),
+          sources: shell.sources,
+          initial: shell.requests.addPodcastRequest?.initial,
+          onClose: () => shell.dialogManager.close(AmpedDialog.addPodcast),
         ),
       ),
     )

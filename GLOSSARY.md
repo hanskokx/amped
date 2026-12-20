@@ -84,6 +84,17 @@ A Source whose server can subscribe to a podcast on the user's behalf —
 Audiobookshelf, for now. Adding a podcast with one connected asks whether
 the subscription goes to this device or to the server.
 
+**Podcast discovery**:
+What the Media Library does to find and add podcasts: the matches of a
+search the library itself has no answer to, listed under the search field,
+and the plus button beside the field that opens the Add podcast dialog.
+Subscribing from either asks where it goes, as a Podcast subscriber asks.
+
+**Subscription**:
+A podcast kept on this device: a Source of its own, with one feed. Unsubscribe
+removes it, with its downloaded episodes. A server's podcasts are not
+subscriptions of this device.
+
 **Server message**:
 The reason a server gave for refusing a request, shown to the user unchanged.
 The client says what it knows only when there is none.

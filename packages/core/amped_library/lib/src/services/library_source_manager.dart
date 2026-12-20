@@ -449,6 +449,17 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return null;
   }
 
+  /// The podcast subscribed to on this device that [paths] are episodes of,
+  /// or null when they are of none, of several, or of a source that is not
+  /// one feed (an Audiobookshelf server holds many podcasts, and has no
+  /// subscription here to take away).
+  RemoteSourceConfig? subscriptionOf(Iterable<String> paths) {
+    final ids = sourcesOf(paths.toSet());
+    if (ids.length != 1) return null;
+    final config = _find(ids.single)?.config;
+    return config?.type == RemoteSourceType.podcast ? config : null;
+  }
+
   /// The picture of [collection]: its show's or book's own, where the server
   /// has one, else its first track's. Null when it has none or can't be got.
   Future<Uint8List?> collectionCover(SourceCollection collection) async {
