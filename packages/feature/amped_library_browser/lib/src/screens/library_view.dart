@@ -14,9 +14,11 @@ import "package:window_dock/window_dock.dart";
 
 import "../classes/library_view_controller.dart";
 import "../classes/library_view_settings.dart";
+import "../classes/refresh_scope.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
+import "../widgets/empty_space_menu.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -91,6 +93,7 @@ class LibraryView extends StatefulWidget {
     this.sourcesOnTop = false,
     this.onShowChoices,
     this.onRefresh,
+    this.canRefresh,
     this.onFixSource,
     this.onPlaylistTrackMenu,
     super.key,
@@ -118,6 +121,11 @@ class LibraryView extends StatefulWidget {
   /// Reads the source with this id anew: offered when it failed to load, and
   /// by touch when the list is pulled down.
   final Future<void> Function(String sourceId)? onRefresh;
+
+  /// Whether the source with this id can be read anew by [onRefresh]; null
+  /// for every source. A view of sources that can't has no Refresh in the
+  /// menu of its empty space.
+  final bool Function(String sourceId)? canRefresh;
 
   /// Opens the settings of the source with this id, offered when it failed
   /// to load: where its login is signed in again or its address corrected.
@@ -856,6 +864,35 @@ class LibraryViewState extends State<LibraryView> {
     ]);
   }
 
+  /// The menu of the empty space of what the view lists: Refresh, reading
+  /// again what the view shows (see [refreshScope]). Empty when there is
+  /// nothing to read again.
+  List<NativeMenuItem> _emptySpaceItems(
+    LibrarySource? source,
+    MediaLibrary? browsed,
+    bool playlist,
+  ) {
+    final refresh = widget.onRefresh;
+    if (refresh == null || playlist || browsed == null) return const [];
+    final scope = refreshScope(
+      source: source,
+      tracks: browsed.tracks,
+      pickedPodcasts: _picks.albums,
+      canRefresh: widget.canRefresh,
+    );
+    if (scope.isEmpty) return const [];
+    return [
+      NativeMenuItem(
+        label: _featureStrings.mlMenuRefresh,
+        onSelected: () {
+          for (final id in scope) {
+            unawaited(refresh(id));
+          }
+        },
+      ),
+    ];
+  }
+
   /// How artist, album and title names are listed (see
   /// `Show articles at the end`).
   String Function(String name) get _nameDisplay => nameDisplay(
@@ -1032,6 +1069,20 @@ class LibraryViewState extends State<LibraryView> {
                             ? widget.onRefresh
                             : null;
                         final refresh = playlist == null ? onRefresh : null;
+                        // Refresh, from the empty space of what is listed.
+                        final emptySpace = browsed == null
+                            ? const <NativeMenuItem>[]
+                            : _emptySpaceItems(
+                                source,
+                                browsed,
+                                playlist != null,
+                              );
+                        final listed = EmptySpaceMenu(
+                          items: emptySpace,
+                          show: widget.onShowChoices,
+                          touch: widget.touch,
+                          child: content,
+                        );
                         final body = Expanded(
                           child: Stack(
                             fit: StackFit.expand,
@@ -1041,7 +1092,7 @@ class LibraryViewState extends State<LibraryView> {
                                 child: KeyedSubtree(
                                   key: _contentKey,
                                   child: onRefresh == null
-                                      ? content
+                                      ? listed
                                       : RefreshIndicator(
                                           color: colors.current,
                                           backgroundColor: colors.normalBg,
@@ -1052,7 +1103,7 @@ class LibraryViewState extends State<LibraryView> {
                                           onRefresh: () =>
                                               refresh?.call(_sourceId) ??
                                               Future.value(),
-                                          child: content,
+                                          child: listed,
                                         ),
                                 ),
                               ),

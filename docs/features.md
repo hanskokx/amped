@@ -233,3 +233,13 @@ A feature's menu is a static builder in its own package that takes what it
 shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
+
+**The empty space of a library view.** The Media Library's body wraps what it
+lists in `EmptySpaceMenu`: a right-click (a long press by touch) where no row,
+cover or heading takes it opens a menu with Refresh. A press on an item
+reaches the item's own menu first. What Refresh reads anew is declared in
+`refreshScope` (`amped_library_browser`): the source shown, or for a combined
+source (All podcasts) the sources of the episodes listed, narrowed to the
+podcasts picked. A saved playlist, a statistics list and a source the app's
+`canRefresh` rejects (the desktop's local library) have no menu. A new kind of
+view that has something to read again extends `refreshScope`.

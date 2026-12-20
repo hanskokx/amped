@@ -79,6 +79,11 @@ Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
 
+**Refresh scope**:
+The sources a Refresh from the empty space of a Media Library view reads anew:
+the source shown, or the sources of the episodes a combined source lists. A
+view with none shows no menu.
+
 **Podcast subscriber**:
 A Source whose server can subscribe to a podcast on the user's behalf —
 Audiobookshelf, for now. Adding a podcast with one connected asks whether

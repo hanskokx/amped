@@ -179,6 +179,7 @@ class LibraryContent extends StatelessWidget {
                 onShowChoices: (items) => shell.showMenu(items, null),
                 localizations: shell.localizations,
                 onRefresh: _refresh,
+                canRefresh: (id) => shell.sources.remoteOf(id) != null,
                 onFixSource: _editSource,
                 onPlay: (paths) =>
                     unawaited(shell.files.openPaths(paths, play: true)),

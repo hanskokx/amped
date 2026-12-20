@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
+  Media Library view opens a menu with Refresh, which reads the view anew
+  from its server: in the podcast list it refreshes the podcasts shown and
+  fetches new episodes, and in one podcast's episodes it refreshes that
+  podcast. Music, video, podcast and audiobook sources of a server have it;
+  playlists, statistics and the desktop's local library do not. An item's own
+  menu still opens on an item.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

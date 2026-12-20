@@ -695,6 +695,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlSectionPlaylists => 'Playlists';
 
   @override
+  String get mlMenuRefresh => 'Refresh';
+
+  @override
   String get mlSourceConnecting => 'Connecting...';
 
   @override
