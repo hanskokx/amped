@@ -20,6 +20,11 @@ list each, such as `[macos] [linux]`.
   it when iOS says the interruption is over. The music stayed paused after it
   before: the player looked for the go-ahead at the start of the interruption,
   and iOS only gives it at the end.
+- [macos] The player logs its output device and the system's media commands,
+  and watches the device while a track plays, so an unexpected pause or a
+  silence can be traced back to its source. The "output device stopped while
+  playing" watch no longer reports a deliberate pause as a problem: the device
+  stops by design while paused, and the watch called that stop a fault before.
 - [desktop] The Media Library's Clear Library entry asks before clearing: the
   question says every track goes while the files on disk stay, and, when the
   library watches folders, that tracks in watched folders come back when those

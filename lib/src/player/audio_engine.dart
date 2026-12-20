@@ -53,6 +53,10 @@ class AudioEngine {
   SoundHandle? _handle;
   bool _ready = false;
 
+  /// Whether [setPaused] has paused playback. A deliberately paused engine is
+  /// skipped by the device watch, whose device stops by design while paused.
+  bool _paused = false;
+
   /// The connection feeding the playing live stream, if one is playing.
   NetworkStream? _stream;
   StreamSubscription<Uint8List>? _streamData;
@@ -126,10 +130,10 @@ class AudioEngine {
 
   /// Logs what the output device does, so a silence can be traced back:
   /// every notification the backend sends about the device, every automatic
-  /// start that failed, and — while a voice plays — the device state every
-  /// two seconds. The watch catches a device that stops without a
-  /// notification, which happens on macOS when the backend cannot switch
-  /// the output over to another device.
+  /// start that failed, and — while a voice plays and is not paused — the
+  /// device state every two seconds. The watch catches a device that stops
+  /// without a notification, which happens on macOS when the backend cannot
+  /// switch the output over to another device.
   void _startDeviceDiagnostics() {
     _deviceEvents ??= _soloud.audioDeviceNotifications.listen((event) {
       Arcane.log(
@@ -151,12 +155,15 @@ class AudioEngine {
       );
     });
     _deviceWatch ??= Timer.periodic(const Duration(seconds: 2), (_) {
-      if (!_playing) return;
+      // A paused engine is meant to idle-stop, so that is not a silence.
+      if (!_playing || _paused) return;
       final state = _deviceState;
       if (state == AudioDeviceState.started) {
         _watchedStop = null;
         return;
       }
+      // Only a settled stop is the anomaly; starting and stopping pass by.
+      if (state != AudioDeviceState.stopped) return;
       // Log a stop once, not every tick it lasts.
       if (state == _watchedStop) return;
       _watchedStop = state;
@@ -237,6 +244,8 @@ class AudioEngine {
     }
     loading.value = false;
     _source = source;
+    // This track starts unpaused, whatever paused the one before it.
+    _paused = false;
     unawaited(
       source.allInstancesFinished.first.then((_) {
         // Stopping clears _source first, so only a natural end gets here.
@@ -460,6 +469,7 @@ class AudioEngine {
   }
 
   void setPaused(bool paused) {
+    _paused = paused;
     if (_playing) _soloud.setPause(_handle!, paused);
     if (crossfading) _soloud.setPause(_outgoingHandle!, paused);
     Arcane.log(
