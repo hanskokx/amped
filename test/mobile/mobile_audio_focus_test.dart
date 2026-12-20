@@ -91,6 +91,15 @@ void main() {
     expect(player.playing, isTrue);
   });
 
+  test("iOS signals the resume on the end, not the start", () {
+    // iOS reports an interruption's begin as unknown and names the type only
+    // on the end, so a resume decided at the start never happens.
+    interrupt(true, AudioInterruptionType.unknown);
+    expect(player.paused, isTrue);
+    interrupt(false, AudioInterruptionType.pause);
+    expect(player.playing, isTrue);
+  });
+
   test("music that was paused stays paused after a call", () {
     player.pause();
     interrupt(true, AudioInterruptionType.pause);

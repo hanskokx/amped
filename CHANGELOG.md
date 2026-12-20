@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [ios] Music goes on after a call or a notification ends: the player resumes
+  it when iOS says the interruption is over. The music stayed paused after it
+  before: the player looked for the go-ahead at the start of the interruption,
+  and iOS only gives it at the end.
 - [desktop] The Media Library's Clear Library entry asks before clearing: the
   question says every track goes while the files on disk stay, and, when the
   library watches folders, that tracks in watched folders come back when those
