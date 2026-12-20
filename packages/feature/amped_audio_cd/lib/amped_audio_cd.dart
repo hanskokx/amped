@@ -12,4 +12,7 @@ export "src/flow/rip_flow.dart";
 export "src/generated/audio_cd_localizations.dart";
 export "src/rip/mp3_encoder.dart";
 export "src/rip/rip_api.dart";
+export "src/screens/rip_preferences_page.dart"
+    show ripPage, ripPageSpec, ripPreferences;
 export "src/services/audio_cd_service.dart";
+export "src/settings/rip_settings.dart";

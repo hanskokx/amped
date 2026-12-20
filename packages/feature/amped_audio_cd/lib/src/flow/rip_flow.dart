@@ -4,6 +4,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "../bloc/rip_bloc.dart";
 import "../generated/audio_cd_localizations.dart";
 import "../screens/rip_screen.dart";
+import "../settings/rip_settings.dart";
 
 /// The way into the window that rips a disc. The host owns [bloc] (one per
 /// disc it opens the window for), asks the user for a folder with
@@ -11,6 +12,7 @@ import "../screens/rip_screen.dart";
 class RipFlow extends StatelessWidget {
   const RipFlow({
     required this.bloc,
+    required this.settings,
     required this.title,
     required this.chooseFolder,
     required this.onClose,
@@ -18,6 +20,9 @@ class RipFlow extends StatelessWidget {
   });
 
   final RipBloc bloc;
+
+  /// What the quality is now, which the window says.
+  final RipSettings settings;
 
   /// What the disc is called.
   final String title;
@@ -37,6 +42,7 @@ class RipFlow extends StatelessWidget {
         value: bloc,
         child: RipScreen(
           title: title,
+          settings: settings,
           chooseFolder: chooseFolder,
           onClose: onClose,
         ),

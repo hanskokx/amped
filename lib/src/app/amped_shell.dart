@@ -742,6 +742,9 @@ class AmpedShell extends ChangeNotifier
     return service;
   }
 
+  /// How discs are ripped: the MP3 quality and what goes into the files.
+  late final RipSettings ripSettings = RipSettings(injector<KeyValueStore>());
+
   /// Opens the window that rips [disc] to MP3 files.
   void ripDisc(AudioDisc disc) {
     final service = audioCd;
@@ -754,7 +757,8 @@ class AmpedShell extends ChangeNotifier
         disc: disc,
         api: RipApi(
           reader: DiscAudioReader.forPlatform()!,
-          encoder: LameEncoder.new,
+          encoder: LameMp3Encoder.new,
+          settings: ripSettings,
           trackName: text.discTrack,
           fallbackAlbumName: text.discTitle,
         ),

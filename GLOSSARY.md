@@ -82,7 +82,8 @@ locations, read from the disc into a WAV file the first time they play.
 
 **Rip**:
 Copying an audio CD to tagged MP3 files in a folder the user picks (`RipApi`,
-`RipBloc`). For discs the user owns, for their own use.
+`RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
+their own use.
 
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs

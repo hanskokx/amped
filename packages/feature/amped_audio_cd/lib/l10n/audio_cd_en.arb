@@ -40,9 +40,15 @@
   "@ripNotice": {
     "description": "Said in the rip window before anything is copied."
   },
-  "ripFormat": "Each track becomes an MP3 file (192 kbps), tagged with the album, artist, track names and cover found for the disc.",
+  "ripFormat": "Each track becomes an MP3 file ({quality}), tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.",
   "@ripFormat": {
-    "description": "What the rip window makes of a disc."
+    "description": "What the rip window makes of a disc. The quality is described by the quality strings.",
+    "placeholders": {
+      "quality": {
+        "type": "String",
+        "example": "variable bitrate, high"
+      }
+    }
   },
   "ripDestination": "Save to",
   "@ripDestination": {
@@ -125,5 +131,119 @@
   "ripFolderFailed": "Amped could not write to that folder. Choose another one.",
   "@ripFolderFailed": {
     "description": "Said when the folder to rip to can't be written to."
+  },
+  "ripPrefsTitle": "Disc ripping",
+  "@ripPrefsTitle": {
+    "description": "The Preferences page about copying audio CDs to files."
+  },
+  "ripPrefsHint": "How audio CDs are copied to MP3 files.",
+  "@ripPrefsHint": {
+    "description": "Explains the Disc ripping preferences page."
+  },
+  "ripQualityGroup": "MP3 quality",
+  "@ripQualityGroup": {
+    "description": "Heading of the quality options on the Disc ripping page."
+  },
+  "ripQualityGroupHint": "Better quality makes bigger files. All of these sound good on most music.",
+  "@ripQualityGroupHint": {
+    "description": "Explains the quality options."
+  },
+  "ripModeLabel": "Bitrate",
+  "@ripModeLabel": {
+    "description": "Label of the choice between a variable and a constant bitrate."
+  },
+  "ripModeVariable": "Variable",
+  "@ripModeVariable": {
+    "description": "Choice for a variable bitrate."
+  },
+  "ripModeVariableHint": "Follows the music: smaller files at the same quality. Recommended.",
+  "@ripModeVariableHint": {
+    "description": "Explains the variable bitrate choice."
+  },
+  "ripModeConstant": "Constant",
+  "@ripModeConstant": {
+    "description": "Choice for a constant bitrate."
+  },
+  "ripModeConstantHint": "Every second takes the same space, which the oldest players need.",
+  "@ripModeConstantHint": {
+    "description": "Explains the constant bitrate choice."
+  },
+  "ripBitrateLabel": "Constant bitrate",
+  "@ripBitrateLabel": {
+    "description": "Label of the choice of a constant bitrate."
+  },
+  "ripBitrate": "{kbps} kbps",
+  "@ripBitrate": {
+    "description": "A constant bitrate.",
+    "placeholders": {
+      "kbps": {
+        "type": "int",
+        "example": "192"
+      }
+    }
+  },
+  "ripBitrate128Hint": "Smallest files.",
+  "@ripBitrate128Hint": {
+    "description": "Explains the 128 kbps choice."
+  },
+  "ripBitrate192Hint": "A good balance for most music.",
+  "@ripBitrate192Hint": {
+    "description": "Explains the 192 kbps choice."
+  },
+  "ripBitrate320Hint": "The highest quality MP3 makes, with the biggest files.",
+  "@ripBitrate320Hint": {
+    "description": "Explains the 320 kbps choice."
+  },
+  "ripVbrQualityLabel": "Variable quality",
+  "@ripVbrQualityLabel": {
+    "description": "Label of the choice of a variable-bitrate quality."
+  },
+  "ripVbr0": "Best (about 245 kbps)",
+  "@ripVbr0": {
+    "description": "The best variable-bitrate quality."
+  },
+  "ripVbr2": "High (about 190 kbps)",
+  "@ripVbr2": {
+    "description": "A high variable-bitrate quality."
+  },
+  "ripVbr4": "Standard (about 165 kbps)",
+  "@ripVbr4": {
+    "description": "A standard variable-bitrate quality."
+  },
+  "ripVbr6": "Small (about 115 kbps)",
+  "@ripVbr6": {
+    "description": "A variable-bitrate quality for small files."
+  },
+  "ripFilesGroup": "Files",
+  "@ripFilesGroup": {
+    "description": "Heading of the file options on the Disc ripping page."
+  },
+  "ripEmbedCover": "Put the cover in each file",
+  "@ripEmbedCover": {
+    "description": "Whether ripped files carry the album cover."
+  },
+  "ripEmbedCoverHint": "When the cover is found online.",
+  "@ripEmbedCoverHint": {
+    "description": "Explains the cover option."
+  },
+  "ripQualityConstant": "constant {kbps} kbps",
+  "@ripQualityConstant": {
+    "description": "Describes a constant bitrate in the rip window.",
+    "placeholders": {
+      "kbps": {
+        "type": "int",
+        "example": "192"
+      }
+    }
+  },
+  "ripQualityVariable": "variable bitrate, {quality}",
+  "@ripQualityVariable": {
+    "description": "Describes a variable bitrate in the rip window.",
+    "placeholders": {
+      "quality": {
+        "type": "String",
+        "example": "high (about 190 kbps)"
+      }
+    }
   }
 }

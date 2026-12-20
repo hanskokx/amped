@@ -1,3 +1,4 @@
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
@@ -16,7 +17,7 @@ import "amped_shell.dart";
 /// what it shows.
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
-  return PreferencesRegistry()
+  final registry = PreferencesRegistry()
     ..add(audioPageSpec(settings: shell.player))
     ..add(videoPageSpec(settings: shell.player))
     ..add(
@@ -83,4 +84,9 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ),
     )
     ..add(updatePreferencesPageSpec(updates: shell.updates));
+  // Only where discs can be read is there anything to rip.
+  if (shell.audioCd != null) {
+    registry.add(ripPageSpec(settings: shell.ripSettings));
+  }
+  return registry;
 }

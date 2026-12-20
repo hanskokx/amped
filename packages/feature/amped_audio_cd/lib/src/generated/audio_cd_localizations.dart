@@ -136,11 +136,11 @@ abstract class AudioCdLocalizations {
   /// **'Ripping is for discs you own, for your own use. What you may copy is decided by the copyright law where you live.'**
   String get ripNotice;
 
-  /// What the rip window makes of a disc.
+  /// What the rip window makes of a disc. The quality is described by the quality strings.
   ///
   /// In en, this message translates to:
-  /// **'Each track becomes an MP3 file (192 kbps), tagged with the album, artist, track names and cover found for the disc.'**
-  String get ripFormat;
+  /// **'Each track becomes an MP3 file ({quality}), tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.'**
+  String ripFormat(String quality);
 
   /// Label of the folder the ripped tracks are put in.
   ///
@@ -207,6 +207,150 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'Amped could not write to that folder. Choose another one.'**
   String get ripFolderFailed;
+
+  /// The Preferences page about copying audio CDs to files.
+  ///
+  /// In en, this message translates to:
+  /// **'Disc ripping'**
+  String get ripPrefsTitle;
+
+  /// Explains the Disc ripping preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'How audio CDs are copied to MP3 files.'**
+  String get ripPrefsHint;
+
+  /// Heading of the quality options on the Disc ripping page.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3 quality'**
+  String get ripQualityGroup;
+
+  /// Explains the quality options.
+  ///
+  /// In en, this message translates to:
+  /// **'Better quality makes bigger files. All of these sound good on most music.'**
+  String get ripQualityGroupHint;
+
+  /// Label of the choice between a variable and a constant bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitrate'**
+  String get ripModeLabel;
+
+  /// Choice for a variable bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable'**
+  String get ripModeVariable;
+
+  /// Explains the variable bitrate choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the music: smaller files at the same quality. Recommended.'**
+  String get ripModeVariableHint;
+
+  /// Choice for a constant bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Constant'**
+  String get ripModeConstant;
+
+  /// Explains the constant bitrate choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every second takes the same space, which the oldest players need.'**
+  String get ripModeConstantHint;
+
+  /// Label of the choice of a constant bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Constant bitrate'**
+  String get ripBitrateLabel;
+
+  /// A constant bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'{kbps} kbps'**
+  String ripBitrate(int kbps);
+
+  /// Explains the 128 kbps choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest files.'**
+  String get ripBitrate128Hint;
+
+  /// Explains the 192 kbps choice.
+  ///
+  /// In en, this message translates to:
+  /// **'A good balance for most music.'**
+  String get ripBitrate192Hint;
+
+  /// Explains the 320 kbps choice.
+  ///
+  /// In en, this message translates to:
+  /// **'The highest quality MP3 makes, with the biggest files.'**
+  String get ripBitrate320Hint;
+
+  /// Label of the choice of a variable-bitrate quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable quality'**
+  String get ripVbrQualityLabel;
+
+  /// The best variable-bitrate quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Best (about 245 kbps)'**
+  String get ripVbr0;
+
+  /// A high variable-bitrate quality.
+  ///
+  /// In en, this message translates to:
+  /// **'High (about 190 kbps)'**
+  String get ripVbr2;
+
+  /// A standard variable-bitrate quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard (about 165 kbps)'**
+  String get ripVbr4;
+
+  /// A variable-bitrate quality for small files.
+  ///
+  /// In en, this message translates to:
+  /// **'Small (about 115 kbps)'**
+  String get ripVbr6;
+
+  /// Heading of the file options on the Disc ripping page.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get ripFilesGroup;
+
+  /// Whether ripped files carry the album cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the cover in each file'**
+  String get ripEmbedCover;
+
+  /// Explains the cover option.
+  ///
+  /// In en, this message translates to:
+  /// **'When the cover is found online.'**
+  String get ripEmbedCoverHint;
+
+  /// Describes a constant bitrate in the rip window.
+  ///
+  /// In en, this message translates to:
+  /// **'constant {kbps} kbps'**
+  String ripQualityConstant(int kbps);
+
+  /// Describes a variable bitrate in the rip window.
+  ///
+  /// In en, this message translates to:
+  /// **'variable bitrate, {quality}'**
+  String ripQualityVariable(String quality);
 }
 
 class _AudioCdLocalizationsDelegate

@@ -4,6 +4,7 @@ import "dart:typed_data";
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_disc/amped_disc.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:path/path.dart" as p;
@@ -24,17 +25,20 @@ void main() {
   late Directory folder;
   late List<(String, Map<TagField, String>, List<EmbeddedPicture>)> tagged;
   late List<FakeEncoder> encoders;
+  late RipSettings settings;
 
   setUp(() {
     folder = tempFolder("rips");
     tagged = [];
     encoders = [];
+    settings = RipSettings(MemoryKeyValueStore());
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
   RipApi api(FakeReader reader) => RipApi(
     reader: reader,
-    encoder: () => FakeEncoder().also(encoders.add),
+    encoder: (quality) => FakeEncoder(quality).also(encoders.add),
+    settings: settings,
     trackName: (n) => "Track $n",
     fallbackAlbumName: "Audio CD",
     writeTags: (path, changes, pictures) async =>

@@ -252,4 +252,13 @@ the cover lookup treat them as any source track; the shell's
 ones it `owns`, and its `resolve` reads the track into a WAV file under the
 temp folder (emptied when the disc leaves and at start). A phone has no
 monitor, so no service and no section. The rip window (`RipFlow`) takes a
-folder from the app (`chooseFolder`) and shows the personal-use notice.
+folder from the app (`chooseFolder`) and shows the personal-use notice and the
+quality in force.
+
+`RipSettings` (kept in `KeyValueStore`) holds the MP3 quality (variable or
+constant bitrate, the quality or the kbps) and whether the cover goes into the
+files; `ripPageSpec` is the Disc ripping page of Preferences, which the app
+registers only where there is a disc monitor. A rip reads the settings once,
+when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
+hook from the pinned release (`hook/lame.json`) on macOS only; the other
+systems and the phones build nothing, and no CocoaPods plugin is involved.

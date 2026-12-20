@@ -9,6 +9,7 @@ import "package:amped_tags/amped_tags.dart";
 import "package:path/path.dart" as p;
 
 import "../classes/audio_disc.dart";
+import "../settings/rip_settings.dart";
 import "mp3_encoder.dart";
 
 /// Where the ripping is.
@@ -62,6 +63,7 @@ class RipApi {
   RipApi({
     required this.reader,
     required this.encoder,
+    required this.settings,
     required this.trackName,
     required this.fallbackAlbumName,
     RipTagWriter? writeTags,
@@ -69,6 +71,9 @@ class RipApi {
 
   final DiscAudioReader reader;
   final Mp3EncoderFactory encoder;
+
+  /// The quality, and whether the cover goes in; read when each rip starts.
+  final RipSettings settings;
 
   /// What a track nothing named is called.
   final String Function(int number) trackName;
@@ -92,6 +97,9 @@ class RipApi {
   }) => guard(
     () async {
       final metadata = disc.metadata;
+      // What was chosen when the rip began holds for all of it.
+      final quality = settings.quality;
+      final embedCover = settings.embedCover;
       final folder = Directory(
         p.join(
           destination.path,
@@ -125,6 +133,8 @@ class RipApi {
           folder,
           report,
           isCancelled,
+          quality,
+          embedCover,
         );
         if (file == null) {
           failed.add(number);
@@ -145,6 +155,8 @@ class RipApi {
     Directory folder,
     void Function(double) report,
     bool Function() isCancelled,
+    Mp3Quality quality,
+    bool embedCover,
   ) async {
     final info = disc.metadata.track(number);
     final title = info?.title ?? trackName(number);
@@ -155,9 +167,9 @@ class RipApi {
     final part = File("${target.path}.part");
     for (var attempt = 1; attempt <= attempts; attempt++) {
       try {
-        await _encode(disc, number, part, report, isCancelled);
+        await _encode(disc, number, part, report, isCancelled, quality);
         await part.rename(target.path);
-        await _tag(disc, number, target, total, title);
+        await _tag(disc, number, target, total, title, embedCover: embedCover);
         return target;
       } on DiscReadException catch (error) {
         await _discard(part);
@@ -185,9 +197,10 @@ class RipApi {
     File part,
     void Function(double) report,
     bool Function() isCancelled,
+    Mp3Quality quality,
   ) async {
     final pcm = await reader.open(disc.disc, number);
-    final mp3 = encoder();
+    final mp3 = encoder(quality);
     final sink = part.openWrite();
     try {
       var read = 0;
@@ -211,6 +224,8 @@ class RipApi {
       }
       sink.add(await mp3.flush());
       await sink.close();
+      final header = await mp3.header();
+      if (header.isNotEmpty) await _overwriteStart(part, header);
     } on Object {
       await sink.close().catchError((Object _) {});
       rethrow;
@@ -236,11 +251,12 @@ class RipApi {
     int number,
     File file,
     int total,
-    String title,
-  ) async {
+    String title, {
+    required bool embedCover,
+  }) async {
     final metadata = disc.metadata;
     final info = metadata.track(number);
-    final cover = disc.cover;
+    final cover = embedCover ? disc.cover : null;
     try {
       await _writeTags(
         file.path,
@@ -273,6 +289,15 @@ class RipApi {
         metadata: {"track": "$number", "error": "$error"},
       );
     }
+  }
+
+  /// Writes [bytes] over the start of [file]: a few megabytes, read and
+  /// written back, because a file can't be opened for changing in place.
+  Future<void> _overwriteStart(File file, Uint8List bytes) async {
+    final all = await file.readAsBytes();
+    if (all.length < bytes.length) return;
+    all.setRange(0, bytes.length, bytes);
+    await file.writeAsBytes(all);
   }
 
   Future<void> _discard(File part) async {

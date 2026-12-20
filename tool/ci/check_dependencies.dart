@@ -60,6 +60,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_vis_api": Layer.core,
   "dart_cast": Layer.core,
   "file_drop": Layer.core,
+  "amped_lame": Layer.core,
   "pcm_decoder": Layer.core,
   "skin_preview": Layer.core,
   "window_dock": Layer.core,

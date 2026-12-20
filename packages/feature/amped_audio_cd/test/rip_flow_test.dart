@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_disc/amped_disc.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -16,11 +17,14 @@ AudioDisc _album() => AudioDisc(
   ),
 );
 
+final _settings = RipSettings(MemoryKeyValueStore());
+
 RipBloc _bloc(FakeReader reader) => RipBloc(
   disc: _album(),
   api: RipApi(
     reader: reader,
     encoder: FakeEncoder.new,
+    settings: _settings,
     trackName: (n) => "Track $n",
     fallbackAlbumName: "Audio CD",
     writeTags: (path, changes, pictures) async {},
@@ -36,6 +40,7 @@ Widget _host(RipBloc bloc, {Future<String?> Function()? choose}) => MaterialApp(
     body: RipFlow(
       bloc: bloc,
       title: "Kind of Blue",
+      settings: _settings,
       chooseFolder: choose ?? () async => null,
       onClose: () {},
     ),
@@ -122,6 +127,7 @@ void main() {
         api: RipApi(
           reader: _SlowReader(gate.future),
           encoder: FakeEncoder.new,
+          settings: _settings,
           trackName: (n) => "Track $n",
           fallbackAlbumName: "Audio CD",
           writeTags: (path, changes, pictures) async {},

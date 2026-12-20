@@ -37,10 +37,11 @@ to them.
 
 Ripping an audio CD to MP3 uses [LAME](https://lame.sourceforge.io), which is
 under the [GNU LGPL 2.0 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html).
-It comes with the `flutter_lame` package, which builds LAME from the source
-that package ships and links it as a library of its own beside the app, so the
-copy can be replaced with another build of LAME. Its source is at
-<https://github.com/BestOwl/flutter_lame> and <https://lame.sourceforge.io>.
+Amped builds it from the pinned release, `lame-3.100.tar.gz` (see
+`packages/core/amped_lame/hook/lame.json`), as a library of its own beside
+the app, so the copy can be replaced with another build of LAME. Its source is
+at <https://lame.sourceforge.io>. Only the builds that can rip a disc include
+it.
 
 The packages and native libraries Amped depends on, among them libmpv and
 FFmpeg, are under their own licenses.

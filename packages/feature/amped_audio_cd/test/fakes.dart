@@ -80,6 +80,9 @@ class FakeReader implements DiscAudioReader {
 }
 
 class FakeEncoder implements Mp3Encoder {
+  FakeEncoder([this.quality]);
+
+  final Mp3Quality? quality;
   int frames = 0;
   bool closed = false;
 
@@ -91,6 +94,9 @@ class FakeEncoder implements Mp3Encoder {
 
   @override
   Future<Uint8List> flush() async => Uint8List.fromList([0x54, 0x41, 0x47]);
+
+  @override
+  Future<Uint8List> header() async => Uint8List(0);
 
   @override
   void close() => closed = true;

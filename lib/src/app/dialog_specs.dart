@@ -204,6 +204,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
             key: ObjectKey(bloc),
             bloc: bloc,
             title: shell.requests.ripTitle,
+            settings: shell.ripSettings,
             chooseFolder: shell.chooseRipFolder,
             onClose: shell.requests.closeRip,
           ),
