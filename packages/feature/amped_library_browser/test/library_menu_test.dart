@@ -75,6 +75,14 @@ class _Actions implements LibraryMenuActions {
       calls.add("collection ${collection.title}");
 
   @override
+  void editSource(RemoteSourceConfig source) =>
+      calls.add("editSource ${source.id}");
+
+  @override
+  Future<void> removeSource(RemoteSourceConfig source) async =>
+      calls.add("removeSource ${source.id}");
+
+  @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>
       calls.add("add $id");
 
@@ -131,6 +139,47 @@ void main() {
   tearDown(() {
     sources.dispose();
     playlists.dispose();
+  });
+
+  group("a remote source's menu", () {
+    late RemoteSourceConfig config;
+
+    setUp(() async {
+      config = await sources.addNavidrome(
+        name: "Home",
+        server: "http://127.0.0.1:1",
+        user: "hans",
+        password: "secret",
+      );
+    });
+
+    test("offers Refresh, Edit and Remove and runs them", () async {
+      final items = LibraryMenu.sourceContext(shell, config.id);
+      final labels = [
+        for (final item in items)
+          if (item.onSelected != null) item.label,
+      ];
+      expect(labels, ["Refresh", "Edit", "Remove"]);
+      for (final item in _leaves(items).skip(1)) {
+        item.onSelected!();
+      }
+      expect(shell.calls, [
+        "editSource ${config.id}",
+        "removeSource ${config.id}",
+      ]);
+    });
+
+    test("is the same for the audiobooks of a server", () async {
+      final items = LibraryMenu.sourceContext(
+        shell,
+        "$bookSourcePrefix${config.id}",
+      );
+      expect(_leaves(items), hasLength(3));
+    });
+
+    test("is empty for a source that is no server", () {
+      expect(LibraryMenu.sourceContext(shell, localSourceId), isEmpty);
+    });
   });
 
   test("a local track's menu offers everything and runs it", () {
