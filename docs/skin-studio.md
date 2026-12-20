@@ -124,6 +124,43 @@ Classic skins from Bamp and Audacious already convert into the classic file
 set on import (`SkinFileConverter`); the studio opens them as classic
 projects, converted, and says so.
 
+### Workspace layout
+
+The studio's main area is a tabbed workspace, and each tab is one open file
+of the project, whatever its kind: a Maki or XML file in the code editor, an
+image in the graphics editor, a cursor in the cursor editor, the reference in
+its own tab.
+
+- **Tabs.** Any number of files stay open at once. Tabs can be reordered,
+  closed (a middle click or a close button), and show a dot for unsaved
+  changes and an error mark for a file with problems. Opening a file from the
+  tree reuses its tab; a preview tab (italic title) is replaced by the next
+  single click, as in code editors. Open tabs and their positions are
+  restored with the project.
+- **Quick switching.** Each file that has both a graphic and a code side
+  (a modern skin's XML and the images it names, a classic sprite sheet and
+  its text file) offers a one-key switch between its graphics view and its
+  code view, plus a command palette and `Ctrl/Cmd+P` to jump to any file or
+  symbol. Switching keeps scroll position and selection on each side.
+- **Side by side.** The workspace can split into two panes, each with its own
+  tab strip: vertically (left and right) or horizontally (top and bottom).
+  The divider is dragged to resize, double-click resets it to half, and the
+  sizes are remembered. A tab can be dragged to the other pane or to a pane
+  edge to create a split. The common case is the graphics editor beside the
+  code editor, so the layout menu offers "Graphics | Code" and "Graphics /
+  Code" as presets next to a single pane. The live preview, the console and
+  the reference are panes of the same kind and can be docked in the split
+  as well.
+- **Linked panes.** Beside each other, a graphics pane and a code pane act
+  on the same project: selecting an element in a graphic reveals its XML,
+  and the caret in an XML element selects its graphic.
+
+The layout is a small tree (a pane holds tabs; a split holds two panes, an
+axis and a ratio) kept in the project's studio state, so it is the same
+model on the desktop and the web. A narrow window collapses a split to
+tabs, since the website can be small. This tree and the tab bar live in
+`amped_studio_ui` (phase 3), where the visualizer studio can also use them.
+
 ### Editor
 
 The editor is one new widget for Maki, built on the visual studio's
@@ -336,8 +373,8 @@ Each phase is a pull request that is green and shippable on its own.
 | 0. This document | Design | `docs/` |
 | 1. Language service | Source provider, structured multi-error diagnostics, tokenizer, symbol table, completion/hover/definition/format APIs, web-safe `amped_maki`; tests; `makic` output unchanged | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (load from folder, installed skin, archive), validation, `.wsz`/`.wal` writers, kind conversion with `ConversionReport`; round-trip tests against the bundled skins | `amped_skin_project` |
-| 3. Studio, first slice (desktop) | Extract `amped_studio_ui`; `amped_skin_studio` with project open/save/export, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
-| 4. Classic editing and kind switching | Sprite-sheet editor with the sheet beside its window, classic preview, switch dialog with counts and the converter; XML editor service | studio |
+| 3. Studio, first slice (desktop) | Extract `amped_studio_ui` (tabs, split panes); `amped_skin_studio` with project open/save/export, tabbed workspace with resizable split panes, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
+| 4. Classic editing and kind switching | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, switch dialog with counts and the converter; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | `amped_cursor` (`.cur`, `.ani` read and write), cursor editor, slots for classic and modern projects, player `.ani` support check | `amped_cursor`, studio |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
