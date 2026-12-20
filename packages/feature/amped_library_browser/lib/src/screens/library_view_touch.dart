@@ -368,6 +368,7 @@ IconData sectionIcon(LibrarySourceKind kind) => switch (kind) {
   LibrarySourceKind.podcasts => Icons.podcasts,
   LibrarySourceKind.audiobooks => Icons.menu_book,
   LibrarySourceKind.statistics => Icons.bar_chart,
+  LibrarySourceKind.discs => Icons.album,
 };
 
 /// The icon of a source that is of no server.

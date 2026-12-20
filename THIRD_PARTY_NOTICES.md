@@ -18,6 +18,15 @@ limit the terms of third-party material, which stays under its owners' terms.
 | Noto Sans scripts (Arabic, Hebrew, Thai, Indic and others), © The Noto Project Authors | fetched into `packages/core/amped_fallback_fonts/lib/fonts/`, not committed | SIL OFL 1.1, in `NotoSans-OFL.txt` beside them |
 | Noto Emoji, © Google Inc. | fetched into `packages/core/amped_fallback_fonts/lib/fonts/`, not committed | SIL OFL 1.1, in `NotoEmoji-OFL.txt` beside them |
 
+## Services
+
+Audio CDs are named by [MusicBrainz](https://musicbrainz.org), whose core data
+is in the public domain (CC0), and their covers come from the
+[Cover Art Archive](https://coverartarchive.org), whose images belong to the
+people who uploaded them and are shown, and put in ripped files, for the disc's
+owner only. Amped asks both with a User-Agent that names the app and nothing
+about the user, and asks MusicBrainz for one request a second.
+
 ## Names and logos
 
 The names and logos of Audiobookshelf, Jellyfin, Navidrome, Plex and SoundCloud
@@ -25,6 +34,13 @@ The names and logos of Audiobookshelf, Jellyfin, Navidrome, Plex and SoundCloud
 to them.
 
 ## Dependencies
+
+Ripping an audio CD to MP3 uses [LAME](https://lame.sourceforge.io), which is
+under the [GNU LGPL 2.0 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html).
+It comes with the `flutter_lame` package, which builds LAME from the source
+that package ships and links it as a library of its own beside the app, so the
+copy can be replaced with another build of LAME. Its source is at
+<https://github.com/BestOwl/flutter_lame> and <https://lame.sourceforge.io>.
 
 The packages and native libraries Amped depends on, among them libmpv and
 FFmpeg, are under their own licenses.

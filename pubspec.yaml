@@ -14,6 +14,8 @@ workspace:
   - packages/core/amped_classic_skin
   - packages/core/amped_core
   - packages/core/amped_device
+  - packages/core/amped_disc
+  - packages/feature/amped_audio_cd
   - packages/core/amped_downloads
   - packages/core/amped_fallback_fonts
   - packages/feature/amped_file_info
@@ -58,6 +60,8 @@ workspace:
   - packages/core/window_dock
 
 dependencies:
+  amped_audio_cd:
+    path: packages/feature/amped_audio_cd
   amped_audiobookshelf:
     path: packages/core/amped_audiobookshelf
   amped_classic_skin:
@@ -66,6 +70,8 @@ dependencies:
     path: packages/core/amped_core
   amped_device:
     path: packages/core/amped_device
+  amped_disc:
+    path: packages/core/amped_disc
   amped_downloads:
     path: packages/core/amped_downloads
   amped_file_info:

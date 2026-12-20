@@ -1,9 +1,11 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
+import "package:amped_disc/amped_disc.dart";
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -26,6 +28,7 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart" show Locale;
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -37,6 +40,7 @@ import "../platform/single_instance.dart";
 import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
+import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
@@ -713,6 +717,63 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
   );
 
+  /// The audio CDs in the drives: sources of the Media Library that play from
+  /// the disc. Null where Amped cannot read discs.
+  late final AudioCdService? audioCd = _openAudioCd();
+
+  AudioCdService? _openAudioCd() {
+    final monitor = DiscMonitor.forPlatform();
+    final reader = DiscAudioReader.forPlatform();
+    if (monitor == null || reader == null) return null;
+    // What an earlier run read off a disc is of no use now.
+    final cache = Directory("${Directory.systemTemp.path}/amped_discs");
+    if (cache.existsSync()) cache.deleteSync(recursive: true);
+    final service = AudioCdService(
+      monitor: monitor,
+      reader: reader,
+      lookup: DiscLookupApi(),
+      cacheFolder: cache,
+      strings: () => lookupAudioCdLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ),
+      onTracks: player.keepSourceTags,
+    );
+    monitor.start();
+    return service;
+  }
+
+  /// Opens the window that rips [disc] to MP3 files.
+  void ripDisc(AudioDisc disc) {
+    final service = audioCd;
+    if (service == null) return;
+    final text = lookupAudioCdLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    requests.showRip(
+      RipBloc(
+        disc: disc,
+        api: RipApi(
+          reader: DiscAudioReader.forPlatform()!,
+          encoder: LameEncoder.new,
+          trackName: text.discTrack,
+          fallbackAlbumName: text.discTitle,
+        ),
+      ),
+      service.labelOf(disc),
+    );
+  }
+
+  /// Asks for the folder to rip to; null when the user declines.
+  Future<String?> chooseRipFolder() async {
+    final folders = await files.openPanel(
+      lookupAudioCdLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ).ripDestination,
+      folders: true,
+    );
+    return folders.firstOrNull;
+  }
+
   /// A dialog's window went away: what it was for ends with it.
   void _onDialogClosed(AmpedDialog dialog, {required bool current}) {
     // Closed from its title bar, or by the app, and not opened again since.
@@ -728,6 +789,7 @@ class AmpedShell extends ChangeNotifier
       requests.answerClearLibrary(clear: false);
     }
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
+    if (dialog == AmpedDialog.ripDisc) requests.ripDismissed();
   }
 
   /// Whether the user may close [dialog]'s window now: the studio's stays
@@ -840,9 +902,16 @@ class AmpedShell extends ChangeNotifier
         unawaited(_announceEpisodes(source, episodes));
     skins.followShades(isShaded);
     RemoteFiles.shared.prompt = requests.promptRemoteLogin;
-    SourceLocation.resolver = sources.resolve;
+    final discs = audioCd;
+    SourceLocation.resolver = (location) =>
+        discs != null && discs.owns(location)
+        ? discs.resolve(location)
+        : sources.resolve(location);
     sources.startRefreshing();
-    SourceLocation.artworkResolver = sources.artwork;
+    SourceLocation.artworkResolver = (location) =>
+        discs != null && discs.owns(location)
+        ? discs.artwork(location)
+        : sources.artwork(location);
     player.resumeOffer = _offerResume;
     if (Platform.isMacOS)
       player.onUnreadable = titleNotices.explainRefusedFolder;
@@ -977,6 +1046,7 @@ class AmpedShell extends ChangeNotifier
     onlineArt.dispose();
     watchFolders.dispose();
     unawaited(updates.close());
+    audioCd?.dispose();
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();

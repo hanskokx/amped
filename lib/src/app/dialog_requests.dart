@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:collection";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart"
     show ImageConfiguration, ImageProvider, ImageStream, ImageStreamListener;
@@ -235,6 +236,37 @@ class DialogRequests {
   void showUpdate() {
     closeUpdate();
     _dialogs.open(AmpedDialog.update);
+  }
+
+  /// The Bloc of the disc the Rip dialog is about.
+  RipBloc? ripBloc;
+
+  /// What that disc is called.
+  String ripTitle = "";
+
+  /// Opens the Rip dialog on [bloc], or opens it again for another disc.
+  void showRip(RipBloc bloc, String title) {
+    closeRip();
+    ripBloc = bloc;
+    ripTitle = title;
+    _dialogs.open(AmpedDialog.ripDisc);
+  }
+
+  /// Closes the Rip dialog; what it was doing stops with it.
+  void closeRip() {
+    ripDismissed();
+    if (_dialogs.windows.containsKey(AmpedDialog.ripDisc)) {
+      _dialogs.close(AmpedDialog.ripDisc);
+    }
+  }
+
+  /// The Rip dialog's window went away: a rip that was running is stopped.
+  void ripDismissed() {
+    final bloc = ripBloc;
+    ripBloc = null;
+    if (bloc == null) return;
+    bloc.add(const RipStopped());
+    unawaited(bloc.close());
   }
 
   /// Opens a web address from the release notes in the browser.

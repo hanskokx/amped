@@ -16,6 +16,13 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [macos] An audio CD in the drive appears in the Media Library, in a Discs
+  section with a disc icon. Its album, artist, track names and cover are
+  found on MusicBrainz and the Cover Art Archive; a disc they don't know
+  keeps its own title, then "Track 1…". The tracks play from the disc, and
+  "Rip…" copies the disc to tagged MP3 files in a folder you pick, with
+  progress, a Stop button and a note on any track a scratch made unreadable.
+  Windows and Linux can't read audio CDs yet.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

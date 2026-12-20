@@ -1,0 +1,129 @@
+{
+  "@@locale": "en",
+  "discTitle": "Audio CD",
+  "@discTitle": {
+    "description": "What an audio CD is called when nothing says its title."
+  },
+  "discTrack": "Track {number}",
+  "@discTrack": {
+    "description": "The title of a CD track nothing has named.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "discEmpty": "This disc has no audio tracks.",
+  "@discEmpty": {
+    "description": "Shown in the library for a disc whose tracks are not there."
+  },
+  "ripRow": "Rip “{title}”…",
+  "@ripRow": {
+    "description": "A row under the discs in the library that opens the window to copy a disc to files.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripShort": "Rip…",
+  "@ripShort": {
+    "description": "The same row where there is room for little."
+  },
+  "ripTitle": "Rip audio CD",
+  "@ripTitle": {
+    "description": "Title of the window that copies an audio CD to MP3 files."
+  },
+  "ripNotice": "Ripping is for discs you own, for your own use. What you may copy is decided by the copyright law where you live.",
+  "@ripNotice": {
+    "description": "Said in the rip window before anything is copied."
+  },
+  "ripFormat": "Each track becomes an MP3 file (192 kbps), tagged with the album, artist, track names and cover found for the disc.",
+  "@ripFormat": {
+    "description": "What the rip window makes of a disc."
+  },
+  "ripDestination": "Save to",
+  "@ripDestination": {
+    "description": "Label of the folder the ripped tracks are put in."
+  },
+  "ripNoFolder": "No folder chosen",
+  "@ripNoFolder": {
+    "description": "Shown where the destination folder is, before one is chosen."
+  },
+  "ripChooseFolder": "Choose folder…",
+  "@ripChooseFolder": {
+    "description": "Button that picks the folder to rip to."
+  },
+  "ripStart": "Rip",
+  "@ripStart": {
+    "description": "Button that starts copying the disc."
+  },
+  "ripStop": "Stop",
+  "@ripStop": {
+    "description": "Button that stops the copying."
+  },
+  "ripClose": "Close",
+  "@ripClose": {
+    "description": "Button that closes the rip window."
+  },
+  "ripProgress": "Track {number} of {total}",
+  "@ripProgress": {
+    "description": "Which track is being copied.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "ripDone": "{count, plural, =1{1 track} other{{count} tracks}} saved to {folder}.",
+  "@ripDone": {
+    "description": "Said when the whole disc was copied.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Rips"
+      }
+    }
+  },
+  "ripDoneWithErrors": "{ok} of {total} tracks saved to {folder}. These could not be read from the disc, which may be scratched or dirty: {failed}.",
+  "@ripDoneWithErrors": {
+    "description": "Said when some tracks of the disc could not be read. The failed tracks are listed by number.",
+    "placeholders": {
+      "ok": {
+        "type": "int",
+        "example": "10"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Rips"
+      },
+      "failed": {
+        "type": "String",
+        "example": "4, 9"
+      }
+    }
+  },
+  "ripStopped": "Stopped. The tracks that were done are kept.",
+  "@ripStopped": {
+    "description": "Said after the user stopped the copying."
+  },
+  "ripFolderFailed": "Amped could not write to that folder. Choose another one.",
+  "@ripFolderFailed": {
+    "description": "Said when the folder to rip to can't be written to."
+  }
+}

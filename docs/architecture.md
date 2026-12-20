@@ -104,9 +104,9 @@ the installers use, and the About window's icon.
 
 | Package group | Layer |
 | --- | --- |
-| `amped_core`, `amped_storage`, `amped_device`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
+| `amped_core`, `amped_storage`, `amped_device`, `amped_disc`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | the source adapters `amped_plex`, `amped_jellyfin`, `amped_subsonic`, `amped_soundcloud`, `amped_podcast`, `amped_audiobookshelf`; the skin formats `amped_classic_skin`, `amped_bamp_skin`, `amped_audacious_skin`, `amped_wasabi` | core |
-| `amped_file_info`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences` | feature |
+| `amped_file_info`, `amped_audio_cd`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences` | feature |
 | the `amped` application in `lib/` | app |
 
 What each feature owns:
@@ -114,6 +114,7 @@ What each feature owns:
 | Feature | Owns |
 | --- | --- |
 | `amped_file_info` | reading and editing a file's tags and pictures (`FileInfoFlow`) |
+| `amped_audio_cd` | audio CDs as a Media Library source, their MusicBrainz lookup and playback from the disc, and the rip window (`RipBloc`); `AudioCdService` is a service |
 | `amped_updates` | the release check, the downloader, the update dialog (`UpdatesBloc`) |
 | `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |

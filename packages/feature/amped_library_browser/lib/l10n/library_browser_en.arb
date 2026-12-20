@@ -286,6 +286,10 @@
   "@mlSectionStatistics": {
     "description": "Heading of the Media Library's source tree section with the play statistics."
   },
+  "mlSectionDiscs": "Discs",
+  "@mlSectionDiscs": {
+    "description": "Heading of the Media Library's source tree section with the discs in the drives."
+  },
   "mlStatsMostPlayedVideos": "Most played videos",
   "@mlStatsMostPlayedVideos": {
     "description": "Media Library source that lists the videos played most often."

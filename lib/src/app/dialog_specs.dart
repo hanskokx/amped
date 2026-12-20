@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -188,6 +189,26 @@ void registerAmpedDialogs(DialogRegistry registry) {
           canReset: shell.skippedSkinHasSettings,
           onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
         ),
+      ),
+    )
+    ..register(
+      AmpedDialog.ripDisc,
+      DialogSpec(
+        size: const Size(520, 330),
+        resizable: false,
+        title: (text) => lookupAudioCdLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).ripTitle,
+        body: (shell, _) => switch (shell.requests.ripBloc) {
+          final bloc? => RipFlow(
+            key: ObjectKey(bloc),
+            bloc: bloc,
+            title: shell.requests.ripTitle,
+            chooseFolder: shell.chooseRipFolder,
+            onClose: shell.requests.closeRip,
+          ),
+          null => const SizedBox(),
+        },
       ),
     )
     ..register(

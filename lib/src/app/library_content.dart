@@ -146,6 +146,7 @@ class LibraryContent extends StatelessWidget {
         // A modern skin's color theme changes the colors it is drawn in.
         listenable: Listenable.merge([
           shell.sources,
+          ?shell.audioCd,
           shell.libraryPreferencesChanged,
           ?shell.skin.wasabi?.colorThemes,
         ]),
@@ -164,13 +165,16 @@ class LibraryContent extends StatelessWidget {
               dragOut: shell.trackDragOut,
               child: LibraryView(
                 library: shell.library,
-                sections: shell.sources.sections(
-                  localLabel: shell.localizations.mlSourceLocal,
-                  allVideosLabel: shell.localizations.mlSourceAllVideos,
-                  allLabel: shell.localizations.mlSourceAll,
-                  moviesLabel: shell.localizations.mlSourceMovies,
-                  showsLabel: shell.localizations.mlSourceShows,
-                ),
+                sections: [
+                  ...shell.sources.sections(
+                    localLabel: shell.localizations.mlSourceLocal,
+                    allVideosLabel: shell.localizations.mlSourceAllVideos,
+                    allLabel: shell.localizations.mlSourceAll,
+                    moviesLabel: shell.localizations.mlSourceMovies,
+                    showsLabel: shell.localizations.mlSourceShows,
+                  ),
+                  ?shell.audioCd?.section(onRip: shell.ripDisc),
+                ],
                 colors: _colors(skin),
                 buttonBuilder: _buttonBuilder(),
                 // A modern skin has no scrollbar bitmaps: the list draws its own.

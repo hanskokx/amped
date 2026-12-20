@@ -478,6 +478,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Statistics'**
   String get mlSectionStatistics;
 
+  /// Heading of the Media Library's source tree section with the discs in the drives.
+  ///
+  /// In en, this message translates to:
+  /// **'Discs'**
+  String get mlSectionDiscs;
+
   /// Media Library source that lists the videos played most often.
   ///
   /// In en, this message translates to:

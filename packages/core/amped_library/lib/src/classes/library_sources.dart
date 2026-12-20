@@ -15,6 +15,9 @@ enum LibrarySourceKind {
   podcasts,
   audiobooks,
   statistics,
+
+  /// The optical discs in the drives.
+  discs,
 }
 
 /// Which play statistics list a source of the "Statistics" section shows.

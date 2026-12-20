@@ -1,0 +1,27 @@
+name: amped_disc
+description: >-
+  Optical discs in the drive: which are inserted, what an audio disc's table
+  of contents says, its MusicBrainz disc ID and the raw audio of its tracks.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_logging:
+    path: ../amped_logging
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  meta: ^1.16.0
+  path: ^1.9.1
+  xml: ^6.5.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

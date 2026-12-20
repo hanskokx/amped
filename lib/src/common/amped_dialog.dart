@@ -44,6 +44,9 @@ final class AmpedDialog {
   /// What to do after a start that didn't finish.
   static const startupRecovery = AmpedDialog("startupRecovery");
 
+  /// Copying an audio CD to MP3 files.
+  static const ripDisc = AmpedDialog("ripDisc");
+
   /// A new release of Amped, with its release notes.
   static const update = AmpedDialog("update");
 

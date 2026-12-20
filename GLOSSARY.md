@@ -64,6 +64,26 @@ into both.
 
 ### Errors
 
+**Inserted disc**:
+A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
+it is mounted, what the volume is called and, for an audio CD, its table of
+contents. `DiscMonitor` lists them and tells when that changes. Every kind of
+disc is found this way, so a feature for another kind (a video DVD) reads the
+same list and takes the discs that are its own.
+
+**Disc ID**:
+The MusicBrainz name of an audio CD, worked out from its table of contents
+(`AudioToc.musicBrainzDiscId`). It finds the album, its tracks and its cover.
+
+**Audio CD source**:
+An inserted audio CD shown as a source in the Media Library's "Discs" section
+(`AudioCdService`). Its tracks are `amped-source://disc-<id>/<track>`
+locations, read from the disc into a WAV file the first time they play.
+
+**Rip**:
+Copying an audio CD to tagged MP3 files in a folder the user picks (`RipApi`,
+`RipBloc`). For discs the user owns, for their own use.
+
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs
 never throw; exceptions end at the API boundary.

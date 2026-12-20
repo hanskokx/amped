@@ -233,3 +233,23 @@ A feature's menu is a static builder in its own package that takes what it
 shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
+## Discs
+
+`amped_disc` (core) knows which discs are in the drives: `DiscMonitor` lists
+`InsertedDisc`s (macOS only for now; `forPlatform()` is null elsewhere),
+`AudioToc` is an audio CD's table of contents with its MusicBrainz disc ID,
+and `DiscAudioReader` opens a track's samples. It knows no feature, so the
+feature for another kind of disc (a video DVD) reads the same list and takes
+the discs that are its own.
+
+`amped_audio_cd` turns an audio CD into a Media Library source without
+touching the source manager: `AudioCdService` offers a
+`LibrarySourceSection` (kind `discs`) with a `MediaLibrary` per disc, and the
+shell adds it after the sections of `LibrarySourceManager`. Its tracks are
+`amped-source://disc-<id>/<n>` locations, so the playlist, the tag cache and
+the cover lookup treat them as any source track; the shell's
+`SourceLocation.resolver` and `artworkResolver` ask the service first for the
+ones it `owns`, and its `resolve` reads the track into a WAV file under the
+temp folder (emptied when the disc leaves and at start). A phone has no
+monitor, so no service and no section. The rip window (`RipFlow`) takes a
+folder from the app (`chooseFolder`) and shows the personal-use notice.
