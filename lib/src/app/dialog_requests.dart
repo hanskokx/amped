@@ -233,6 +233,34 @@ class DialogRequests {
     _dialogs.open(AmpedDialog.addPodcast);
   }
 
+  /// What the unsubscribe confirmation asks, while it is open.
+  ({String question})? unsubscribeRequest;
+  Completer<bool>? _unsubscribeAnswer;
+
+  /// Asks [question] about unsubscribing from a podcast; false when it
+  /// should be kept, which is also what closing the window means.
+  Future<bool> promptUnsubscribe(String question) {
+    final answer = _unsubscribeAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(false);
+    final next = _unsubscribeAnswer = Completer<bool>();
+    unsubscribeRequest = (question: question);
+    if (_dialogs.windows.containsKey(AmpedDialog.unsubscribePodcast)) {
+      _dialogs.close(AmpedDialog.unsubscribePodcast);
+    }
+    _dialogs.open(AmpedDialog.unsubscribePodcast);
+    return next.future;
+  }
+
+  /// The unsubscribe confirmation was answered: [unsubscribe] or keep the
+  /// podcast.
+  void answerUnsubscribe({required bool unsubscribe}) {
+    final answer = _unsubscribeAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(unsubscribe);
+    if (_dialogs.windows.containsKey(AmpedDialog.unsubscribePodcast)) {
+      _dialogs.close(AmpedDialog.unsubscribePodcast);
+    }
+  }
+
   /// Whether the issue page opened, for the bug report dialog.
   bool bugReportOpened = false;
 

@@ -60,6 +60,15 @@ class _Actions implements LibraryMenuActions {
       lookupAppLocalizations(const Locale("en"));
 
   @override
+  Future<bool> confirmUnsubscribe(RemoteSourceConfig subscription) async {
+    calls.add("confirm ${subscription.name}");
+    return confirmation;
+  }
+
+  /// What the user answers when asked about unsubscribing.
+  bool confirmation = true;
+
+  @override
   Future<void> openPaths(List<String> paths, {required bool play}) async =>
       calls.add("open $play ${paths.length}");
 
@@ -213,6 +222,12 @@ void main() {
       final unsubscribe = items.firstWhere(
         (item) => item.label == shell.localizations.mlMenuUnsubscribe,
       );
+      shell.confirmation = false;
+      unsubscribe.onSelected!();
+      await Future<void>.delayed(Duration.zero);
+      expect(shell.calls, contains("confirm Show"));
+      expect(sources.remoteOf(config.id), isNotNull);
+      shell.confirmation = true;
       unsubscribe.onSelected!();
       await Future<void>.delayed(Duration.zero);
       expect(sources.remoteOf(config.id), isNull);

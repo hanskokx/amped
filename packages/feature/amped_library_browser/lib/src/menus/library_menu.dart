@@ -27,6 +27,10 @@ abstract interface class LibraryMenuActions {
   void showEditMetadata(List<String> paths);
   void showFileInfo(List<String> paths);
 
+  /// Asks whether to unsubscribe from [subscription], a podcast kept on
+  /// this device; true when the user says so.
+  Future<bool> confirmUnsubscribe(RemoteSourceConfig subscription);
+
   /// Opens the information window of a podcast, audiobook or TV show.
   void showCollectionInfo(SourceCollection collection);
 
@@ -220,7 +224,11 @@ abstract final class LibraryMenu {
         if (shell.sources.subscriptionOf(paths) case final subscription?)
           NativeMenuItem(
             label: localizations.mlMenuUnsubscribe,
-            onSelected: () => unawaited(shell.sources.remove(subscription.id)),
+            onSelected: () => unawaited(
+              shell.confirmUnsubscribe(subscription).then((confirmed) async {
+                if (confirmed) await shell.sources.remove(subscription.id);
+              }),
+            ),
           ),
       ],
       const NativeMenuItem.separator(),

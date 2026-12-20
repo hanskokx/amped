@@ -19,6 +19,7 @@ import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
+import "../dialogs/unsubscribe_page.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
 import "fullscreen_video.dart";
@@ -165,6 +166,19 @@ void registerAmpedDialogs(DialogRegistry registry) {
           watchFolders:
               shell.requests.clearLibraryRequest?.watchFolders ?? false,
           onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.unsubscribePodcast,
+      DialogSpec(
+        size: const Size(420, 200),
+        title: (text) => text.mlMenuUnsubscribe,
+        body: (shell, _) => UnsubscribePage(
+          key: ObjectKey(shell.requests.unsubscribeRequest),
+          question: shell.requests.unsubscribeRequest?.question ?? "",
+          onAnswer: (unsubscribe) =>
+              shell.requests.answerUnsubscribe(unsubscribe: unsubscribe),
         ),
       ),
     )

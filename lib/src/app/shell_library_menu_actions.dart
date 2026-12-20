@@ -3,6 +3,8 @@ import "dart:async";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show removeConfirmation;
 
 import "amped_shell.dart";
 
@@ -25,6 +27,12 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
 
   @override
   int playsOf(String location) => _shell.playStats.playsOf(location);
+
+  @override
+  Future<bool> confirmUnsubscribe(RemoteSourceConfig subscription) =>
+      _shell.requests.promptUnsubscribe(
+        removeConfirmation(localizations, sources, subscription),
+      );
 
   @override
   Future<void> openPaths(List<String> paths, {required bool play}) =>

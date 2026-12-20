@@ -19,7 +19,7 @@ list each, such as `[macos] [linux]`.
 - [all] Podcasts are easier to add and remove in the Media Library. A
   right-click (a long press on a phone) on a podcast offers Check for new
   episodes, which was called Refresh podcast, and Unsubscribe, which removes
-  a podcast kept on this device. A search that matches nothing in the
+  a podcast kept on this device, after asking. A search that matches nothing in the
   library looks for podcasts too, and lists the matches under the search
   field with a Subscribe button each. A plus button beside the search field
   opens a dialog for searching podcasts and subscribing to them. Both ask
