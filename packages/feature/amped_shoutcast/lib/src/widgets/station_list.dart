@@ -3,7 +3,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/shoutcast_bloc.dart";
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 import "../generated/shoutcast_localizations.dart";
 import "station_tile.dart";
 
@@ -18,8 +18,8 @@ class StationList extends StatelessWidget {
   });
 
   final ShoutcastState state;
-  final ValueChanged<ShoutcastStation> onPlay;
-  final ValueChanged<ShoutcastStation> onAdd;
+  final ValueChanged<RadioStation> onPlay;
+  final ValueChanged<RadioStation> onAdd;
 
   @override
   Widget build(BuildContext context) {

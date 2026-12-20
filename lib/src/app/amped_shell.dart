@@ -840,6 +840,7 @@ class AmpedShell extends ChangeNotifier
   /// the secure store.
   ShoutcastBloc get shoutcast => _shoutcast ??= ShoutcastBloc(
     api: ShoutcastApi(),
+    radioBrowser: RadioBrowserApi(),
     store: injector<KeyValueStore>(),
     secrets: injector<SecureStore>(),
   );

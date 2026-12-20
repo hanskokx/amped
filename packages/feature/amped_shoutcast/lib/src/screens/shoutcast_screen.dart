@@ -3,11 +3,10 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../bloc/shoutcast_bloc.dart";
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 import "../generated/shoutcast_localizations.dart";
+import "../widgets/shoutcast_explorer.dart";
 import "../widgets/shoutcast_key_form.dart";
-import "../widgets/shoutcast_sidebar.dart";
-import "../widgets/station_list.dart";
 
 /// The explorer: asks for the developer key until there is one, then shows
 /// the search, the genres and the list of stations.
@@ -18,8 +17,8 @@ class ShoutcastScreen extends StatefulWidget {
     super.key,
   });
 
-  final ValueChanged<ShoutcastStation> onPlay;
-  final ValueChanged<ShoutcastStation> onAdd;
+  final ValueChanged<RadioStation> onPlay;
+  final ValueChanged<RadioStation> onAdd;
 
   @override
   State<ShoutcastScreen> createState() => _ShoutcastScreenState();
@@ -50,70 +49,64 @@ class _ShoutcastScreenState extends State<ShoutcastScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         final refused = state.error is AuthError;
-        if (!state.hasKey || refused) {
-          return ShoutcastKeyForm(
-            error: refused ? l10n.shoutcastKeyRefused : null,
-            onSave: (key) =>
-                context.read<ShoutcastBloc>().add(ShoutcastKeySaved(key)),
-          );
-        }
+        final asksKey =
+            state.source == ShoutcastSource.shoutcast &&
+            (!state.hasKey || refused);
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _search,
-                      decoration: InputDecoration(
-                        hintText: l10n.shoutcastSearchHint,
-                        prefixIcon: const Icon(Icons.search),
-                        isDense: true,
-                        border: const OutlineInputBorder(),
+                  SegmentedButton<ShoutcastSource>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: ShoutcastSource.radioBrowser,
+                        label: Text(l10n.shoutcastSourceRadioBrowser),
                       ),
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (query) => context.read<ShoutcastBloc>().add(
-                        ShoutcastSearched(query),
+                      ButtonSegment(
+                        value: ShoutcastSource.shoutcast,
+                        label: Text(l10n.shoutcastSourceShoutcast),
                       ),
-                    ),
+                    ],
+                    selected: {state.source},
+                    onSelectionChanged: (picked) {
+                      _search.clear();
+                      context.read<ShoutcastBloc>().add(
+                        ShoutcastSourceChosen(picked.single),
+                      );
+                    },
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => context.read<ShoutcastBloc>().add(
-                      const ShoutcastKeyForgotten(),
+                  const Spacer(),
+                  if (state.source == ShoutcastSource.shoutcast && state.hasKey)
+                    TextButton(
+                      onPressed: () => context.read<ShoutcastBloc>().add(
+                        const ShoutcastKeyForgotten(),
+                      ),
+                      child: Text(l10n.shoutcastKeyForget),
                     ),
-                    child: Text(l10n.shoutcastKeyForget),
-                  ),
                 ],
               ),
             ),
             Expanded(
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 190,
-                    child: ShoutcastSidebar(
+              child: asksKey
+                  ? ShoutcastKeyForm(
+                      error: refused ? l10n.shoutcastKeyRefused : null,
+                      onSave: (key) => context.read<ShoutcastBloc>().add(
+                        ShoutcastKeySaved(key),
+                      ),
+                    )
+                  : ShoutcastExplorer(
                       state: state,
-                      onPick: _clearSearch,
-                    ),
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: StationList(
-                      state: state,
+                      search: _search,
                       onPlay: widget.onPlay,
                       onAdd: widget.onAdd,
                     ),
-                  ),
-                ],
-              ),
             ),
           ],
         );
       },
     );
   }
-
-  void _clearSearch() => _search.clear();
 }

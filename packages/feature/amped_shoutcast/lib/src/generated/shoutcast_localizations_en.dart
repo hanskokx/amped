@@ -10,7 +10,13 @@ class ShoutcastLocalizationsEn extends ShoutcastLocalizations {
   ShoutcastLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get shoutcastTitle => 'Shoutcast Explorer';
+  String get shoutcastTitle => 'Radio Explorer';
+
+  @override
+  String get shoutcastSourceRadioBrowser => 'Radio Browser';
+
+  @override
+  String get shoutcastSourceShoutcast => 'Shoutcast';
 
   @override
   String get shoutcastKeyHeading => 'A Shoutcast developer key is needed';
@@ -34,11 +40,10 @@ class ShoutcastLocalizationsEn extends ShoutcastLocalizations {
 
   @override
   String get shoutcastOffline =>
-      'Can\'t reach the Shoutcast directory. Check your connection and try again.';
+      'Can\'t reach the directory. Check your connection and try again.';
 
   @override
-  String get shoutcastFailed =>
-      'The Shoutcast directory\'s answer could not be read.';
+  String get shoutcastFailed => 'The directory\'s answer could not be read.';
 
   @override
   String get shoutcastRetry => 'Try again';

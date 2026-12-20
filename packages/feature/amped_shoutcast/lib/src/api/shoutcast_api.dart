@@ -6,7 +6,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:xml/xml.dart";
 
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 
 /// The Shoutcast directory's own API, which answers only to a developer key.
 /// Every call returns a `Result`: a key the directory refuses is an
@@ -44,11 +44,11 @@ class ShoutcastApi {
   );
 
   /// The most listened-to stations.
-  Future<Result<List<ShoutcastStation>, AppError>> top(String key) =>
+  Future<Result<List<RadioStation>, AppError>> top(String key) =>
       _call("Top500", key, {"limit": "$limit"}, _stations);
 
   /// The stations of [genre].
-  Future<Result<List<ShoutcastStation>, AppError>> byGenre(
+  Future<Result<List<RadioStation>, AppError>> byGenre(
     String key,
     String genre,
   ) => _call(
@@ -59,7 +59,7 @@ class ShoutcastApi {
   );
 
   /// The stations whose name, genre or track matches [query].
-  Future<Result<List<ShoutcastStation>, AppError>> search(
+  Future<Result<List<RadioStation>, AppError>> search(
     String key,
     String query,
   ) => _call(
@@ -69,14 +69,16 @@ class ShoutcastApi {
     _stations,
   );
 
-  static List<ShoutcastStation> _stations(XmlDocument doc) => [
+  static List<RadioStation> _stations(XmlDocument doc) => [
     for (final element in doc.findAllElements("station"))
       if (int.tryParse(element.getAttribute("id") ?? "") case final id?)
-        ShoutcastStation(
-          id: id,
+        RadioStation(
+          id: "shoutcast:$id",
+          streamUrl:
+              "${Uri.https("yp.shoutcast.com", "/sbin/tunein-station.pls", {"id": "$id"})}",
           name: element.getAttribute("name") ?? "",
           genre: element.getAttribute("genre") ?? "",
-          mimeType: element.getAttribute("mt") ?? "",
+          codec: RadioStation.codecOf(element.getAttribute("mt") ?? ""),
           bitrate: int.tryParse(element.getAttribute("br") ?? "") ?? 0,
           listeners: int.tryParse(element.getAttribute("lc") ?? "") ?? 0,
           logo: _logo(element.getAttribute("logo")),

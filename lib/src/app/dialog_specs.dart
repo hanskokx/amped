@@ -219,9 +219,9 @@ void registerAmpedDialogs(DialogRegistry registry) {
         body: (shell, _) => ShoutcastFlow(
           bloc: shell.shoutcast,
           onPlay: (station) =>
-              unawaited(shell.files.playLocation("${station.tuneInUrl}")),
+              unawaited(shell.files.playLocation(station.streamUrl)),
           onAdd: (station) =>
-              unawaited(shell.files.addLocation("${station.tuneInUrl}")),
+              unawaited(shell.files.addLocation(station.streamUrl)),
         ),
       ),
     )

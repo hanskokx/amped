@@ -4,7 +4,17 @@ part of "shoutcast_bloc.dart";
 @MappableEnum()
 enum ShoutcastList { top, genre, search, favorites }
 
-/// The key, the genres, the list on show and the favorites.
+/// The directories the explorer can ask.
+@MappableEnum()
+enum ShoutcastSource {
+  /// radio-browser.info: open, needs no key.
+  radioBrowser,
+
+  /// The Shoutcast directory: needs the user's developer key.
+  shoutcast,
+}
+
+/// The directory, the key, the genres, the list on show and the favorites.
 @MappableClass(
   generateMethods:
       GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
@@ -12,6 +22,7 @@ enum ShoutcastList { top, genre, search, favorites }
 class ShoutcastState with ShoutcastStateMappable {
   const ShoutcastState({
     this.ready = false,
+    this.source = ShoutcastSource.radioBrowser,
     this.key = "",
     this.genres = const [],
     this.list = ShoutcastList.top,
@@ -26,7 +37,10 @@ class ShoutcastState with ShoutcastStateMappable {
   /// Whether the saved key and favorites have been read.
   final bool ready;
 
-  /// The developer key; empty when there is none.
+  /// The directory being asked.
+  final ShoutcastSource source;
+
+  /// The Shoutcast developer key; empty when there is none.
   final String key;
 
   final List<String> genres;
@@ -40,7 +54,7 @@ class ShoutcastState with ShoutcastStateMappable {
   final String query;
 
   /// The stations of the list on show, unless that is the favorites.
-  final List<ShoutcastStation> stations;
+  final List<RadioStation> stations;
 
   final bool loading;
 
@@ -48,13 +62,16 @@ class ShoutcastState with ShoutcastStateMappable {
   /// refused, a `NetworkError` when it could not be reached.
   final AppError? error;
 
-  final List<ShoutcastStation> favorites;
+  final List<RadioStation> favorites;
 
   bool get hasKey => key.isNotEmpty;
 
+  /// Whether the directory can be asked: Shoutcast needs the key.
+  bool get usable => source == ShoutcastSource.radioBrowser || hasKey;
+
   /// The stations the list on show holds.
-  List<ShoutcastStation> get shown =>
+  List<RadioStation> get shown =>
       list == ShoutcastList.favorites ? favorites : stations;
 
-  bool isFavorite(ShoutcastStation station) => favorites.contains(station);
+  bool isFavorite(RadioStation station) => favorites.contains(station);
 }

@@ -2,7 +2,7 @@ import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../bloc/shoutcast_bloc.dart";
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 import "../generated/shoutcast_localizations.dart";
 import "../screens/shoutcast_screen.dart";
 
@@ -20,10 +20,10 @@ class ShoutcastFlow extends StatelessWidget {
   final ShoutcastBloc bloc;
 
   /// The user chose to listen to [station] now.
-  final ValueChanged<ShoutcastStation> onPlay;
+  final ValueChanged<RadioStation> onPlay;
 
   /// The user chose to add [station] to the playlist.
-  final ValueChanged<ShoutcastStation> onAdd;
+  final ValueChanged<RadioStation> onAdd;
 
   @override
   Widget build(BuildContext context) => Localizations.override(

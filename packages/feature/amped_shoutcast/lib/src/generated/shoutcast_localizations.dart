@@ -94,11 +94,23 @@ abstract class ShoutcastLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// Title of the window that browses the Shoutcast station directory, and of its menu entry.
+  /// Title of the window that browses internet radio station directories, and of its menu entry.
   ///
   /// In en, this message translates to:
-  /// **'Shoutcast Explorer'**
+  /// **'Radio Explorer'**
   String get shoutcastTitle;
+
+  /// Name of the open radio station directory at radio-browser.info, a choice of the radio explorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio Browser'**
+  String get shoutcastSourceRadioBrowser;
+
+  /// Name of the Shoutcast station directory, a choice of the radio explorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoutcast'**
+  String get shoutcastSourceShoutcast;
 
   /// Heading over the field where the user gives their Shoutcast developer key.
   ///
@@ -136,16 +148,16 @@ abstract class ShoutcastLocalizations {
   /// **'The directory did not accept this key. Check it and try again.'**
   String get shoutcastKeyRefused;
 
-  /// Shown when the Shoutcast directory can't be reached.
+  /// Shown when a radio directory can't be reached.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t reach the Shoutcast directory. Check your connection and try again.'**
+  /// **'Can\'t reach the directory. Check your connection and try again.'**
   String get shoutcastOffline;
 
-  /// Shown when the Shoutcast directory answers with something Amped can't read.
+  /// Shown when a radio directory answers with something Amped can't read.
   ///
   /// In en, this message translates to:
-  /// **'The Shoutcast directory\'s answer could not be read.'**
+  /// **'The directory\'s answer could not be read.'**
   String get shoutcastFailed;
 
   /// Button that asks the Shoutcast directory for the list again.

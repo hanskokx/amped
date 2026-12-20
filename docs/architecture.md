@@ -119,7 +119,7 @@ What each feature owns:
 | `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |
 | `amped_skins` | `SkinManager`, color themes, per-skin settings, the online skin browser (`SkinBrowserBloc`) |
-| `amped_shoutcast` | the Shoutcast explorer: the directory API with the user's own developer key, search, genres, favorites (`ShoutcastBloc`) |
+| `amped_shoutcast` | the radio explorer: the Radio Browser directory and the Shoutcast directory (with the user's own developer key), search, genres, favorites (`ShoutcastBloc`) |
 | `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`) |
 | `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`) |
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |

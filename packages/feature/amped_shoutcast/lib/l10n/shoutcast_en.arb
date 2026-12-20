@@ -1,8 +1,16 @@
 {
   "@@locale": "en",
-  "shoutcastTitle": "Shoutcast Explorer",
+  "shoutcastTitle": "Radio Explorer",
   "@shoutcastTitle": {
-    "description": "Title of the window that browses the Shoutcast station directory, and of its menu entry."
+    "description": "Title of the window that browses internet radio station directories, and of its menu entry."
+  },
+  "shoutcastSourceRadioBrowser": "Radio Browser",
+  "@shoutcastSourceRadioBrowser": {
+    "description": "Name of the open radio station directory at radio-browser.info, a choice of the radio explorer."
+  },
+  "shoutcastSourceShoutcast": "Shoutcast",
+  "@shoutcastSourceShoutcast": {
+    "description": "Name of the Shoutcast station directory, a choice of the radio explorer."
   },
   "shoutcastKeyHeading": "A Shoutcast developer key is needed",
   "@shoutcastKeyHeading": {
@@ -28,13 +36,13 @@
   "@shoutcastKeyRefused": {
     "description": "Shown when the Shoutcast directory refuses the developer key."
   },
-  "shoutcastOffline": "Can't reach the Shoutcast directory. Check your connection and try again.",
+  "shoutcastOffline": "Can't reach the directory. Check your connection and try again.",
   "@shoutcastOffline": {
-    "description": "Shown when the Shoutcast directory can't be reached."
+    "description": "Shown when a radio directory can't be reached."
   },
-  "shoutcastFailed": "The Shoutcast directory's answer could not be read.",
+  "shoutcastFailed": "The directory's answer could not be read.",
   "@shoutcastFailed": {
-    "description": "Shown when the Shoutcast directory answers with something Amped can't read."
+    "description": "Shown when a radio directory answers with something Amped can't read."
   },
   "shoutcastRetry": "Try again",
   "@shoutcastRetry": {

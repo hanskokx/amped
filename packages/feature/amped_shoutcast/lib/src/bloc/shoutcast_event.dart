@@ -20,6 +20,18 @@ class ShoutcastStarted extends ShoutcastEvent with ShoutcastStartedMappable {
   const ShoutcastStarted();
 }
 
+/// The user chose which directory to browse.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class ShoutcastSourceChosen extends ShoutcastEvent
+    with ShoutcastSourceChosenMappable {
+  const ShoutcastSourceChosen(this.source);
+
+  final ShoutcastSource source;
+}
+
 /// The user gave a developer key.
 @MappableClass(
   generateMethods:
@@ -103,5 +115,5 @@ class ShoutcastFavoriteToggled extends ShoutcastEvent
     with ShoutcastFavoriteToggledMappable {
   const ShoutcastFavoriteToggled(this.station);
 
-  final ShoutcastStation station;
+  final RadioStation station;
 }

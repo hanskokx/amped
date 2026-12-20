@@ -97,11 +97,12 @@ download that is playing is not removed until it is no longer playing.
 
 ### Skins
 
-**Shoutcast explorer**:
-The window, in the `amped_shoutcast` feature, that browses and searches the
-Shoutcast station directory and plays a station or keeps it as a favorite. The
-directory's API answers only to a developer key, so the user gives their own;
-it is kept in the `SecureStore` and sent only to the directory.
+**Radio explorer**:
+The window, in the `amped_shoutcast` feature, that browses and searches an
+internet radio directory and plays a station or keeps it as a favorite. It asks
+the Radio Browser directory (open, no key) or the Shoutcast directory, whose API
+answers only to a developer key: the user gives their own, and it is kept in the
+`SecureStore` and sent only to Shoutcast.
 
 **Skin**:
 The app's look, worn from a file. Three families: classic bitmap skins

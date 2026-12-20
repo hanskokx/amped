@@ -6,24 +6,27 @@ import "package:amped_storage/amped_storage.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
+import "../api/radio_browser_api.dart";
 import "../api/shoutcast_api.dart";
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 
 part "shoutcast_bloc.mapper.dart";
 part "shoutcast_event.dart";
 part "shoutcast_state.dart";
 
-/// The Shoutcast explorer: the developer key, the genres, the list on show
+/// The radio explorer: which directory is asked, the Shoutcast developer key, the genres, the list on show
 /// (the top stations, a genre, a search or the favorites) and the favorites.
 /// The directory is asked only for the list the user looks at, so what is
 /// playing now comes with it and nothing is polled.
 class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
   ShoutcastBloc({
     required this.api,
+    required this.radioBrowser,
     required this.store,
     required this.secrets,
   }) : super(const ShoutcastState()) {
     on<ShoutcastStarted>(_onStarted);
+    on<ShoutcastSourceChosen>(_onSourceChosen);
     on<ShoutcastKeySaved>(_onKeySaved);
     on<ShoutcastKeyForgotten>(_onKeyForgotten);
     on<ShoutcastTopChosen>((event, emit) => _show(emit, ShoutcastList.top));
@@ -40,10 +43,15 @@ class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
     on<ShoutcastFavoriteToggled>(_onFavoriteToggled);
   }
 
+  static const _sourceKey = "amped.radio_source";
   static const _keyName = "amped.shoutcast_key";
   static const _favoritesKey = "amped.shoutcast_favorites";
 
+  /// The Shoutcast directory, which answers to the user's key.
   final ShoutcastApi api;
+
+  /// The Radio Browser directory, which needs no key.
+  final RadioBrowserApi radioBrowser;
   final KeyValueStore store;
   final SecureStore secrets;
 
@@ -65,11 +73,47 @@ class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
       // The system's storage is not there; the user is asked for a key.
     }
     if (emit.isDone) return;
-    emit(state.copyWith(favorites: favorites, key: key ?? "", ready: true));
-    if (key != null && key.isNotEmpty) {
-      await _loadGenres(emit);
-      await _load(emit);
-    }
+    final source =
+        ShoutcastSource.values.asNameMap()[store.getString(
+          _sourceKey,
+        )];
+    emit(
+      state.copyWith(
+        favorites: favorites,
+        key: key ?? "",
+        source: source ?? ShoutcastSource.radioBrowser,
+        ready: true,
+      ),
+    );
+    await _loadAll(emit);
+  }
+
+  Future<void> _loadAll(Emitter<ShoutcastState> emit) async {
+    if (!state.usable) return;
+    await _loadGenres(emit);
+    await _load(emit);
+  }
+
+  Future<void> _onSourceChosen(
+    ShoutcastSourceChosen event,
+    Emitter<ShoutcastState> emit,
+  ) async {
+    if (event.source == state.source) return;
+    _request++;
+    await store.setString(_sourceKey, event.source.name);
+    emit(
+      state.copyWith(
+        source: event.source,
+        genres: const [],
+        stations: const [],
+        list: ShoutcastList.top,
+        genre: null,
+        query: "",
+        error: null,
+        loading: false,
+      ),
+    );
+    await _loadAll(emit);
   }
 
   Future<void> _onKeySaved(
@@ -84,8 +128,7 @@ class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
       // Not kept; it still works until the window closes.
     }
     emit(state.copyWith(key: key, error: null, genres: const []));
-    await _loadGenres(emit);
-    await _load(emit);
+    await _loadAll(emit);
   }
 
   Future<void> _onKeyForgotten(
@@ -140,20 +183,35 @@ class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
   }
 
   Future<void> _loadGenres(Emitter<ShoutcastState> emit) async {
-    final result = await api.genres(state.key);
+    final result = switch (state.source) {
+      ShoutcastSource.shoutcast => await api.genres(state.key),
+      ShoutcastSource.radioBrowser => await radioBrowser.genres(),
+    };
     if (emit.isDone || result.isFailure) return;
     emit(state.copyWith(genres: result.value));
   }
 
   Future<void> _load(Emitter<ShoutcastState> emit) async {
     final key = state.key;
-    if (key.isEmpty || state.list == ShoutcastList.favorites) return;
+    if (!state.usable || state.list == ShoutcastList.favorites) return;
     final request = ++_request;
     emit(state.copyWith(loading: true, error: null));
-    final result = switch (state.list) {
-      ShoutcastList.genre => await api.byGenre(key, state.genre ?? ""),
-      ShoutcastList.search => await api.search(key, state.query),
-      _ => await api.top(key),
+    final genre = state.genre ?? "";
+    final result = switch ((state.source, state.list)) {
+      (ShoutcastSource.shoutcast, ShoutcastList.genre) => await api.byGenre(
+        key,
+        genre,
+      ),
+      (ShoutcastSource.shoutcast, ShoutcastList.search) => await api.search(
+        key,
+        state.query,
+      ),
+      (ShoutcastSource.shoutcast, _) => await api.top(key),
+      (ShoutcastSource.radioBrowser, ShoutcastList.genre) =>
+        await radioBrowser.byGenre(genre),
+      (ShoutcastSource.radioBrowser, ShoutcastList.search) =>
+        await radioBrowser.search(state.query),
+      (ShoutcastSource.radioBrowser, _) => await radioBrowser.top(),
     };
     if (emit.isDone || request != _request) return;
     if (result.isFailure) {
@@ -186,9 +244,9 @@ class ShoutcastBloc extends Bloc<ShoutcastEvent, ShoutcastState> {
     ]);
   }
 
-  static ShoutcastStation? _decode(String line) {
+  static RadioStation? _decode(String line) {
     try {
-      return ShoutcastStation.fromJson(jsonDecode(line));
+      return RadioStation.fromJson(jsonDecode(line));
     } on FormatException {
       return null;
     }

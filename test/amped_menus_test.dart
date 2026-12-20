@@ -185,7 +185,7 @@ void main() {
       "File...",
       "URL...",
       "Folder...",
-      "Shoutcast Explorer",
+      "Radio Explorer",
     ]);
     for (final item in items) {
       item.onSelected!();

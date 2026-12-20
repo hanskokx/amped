@@ -1,6 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
-import "../classes/shoutcast_station.dart";
+import "../classes/radio_station.dart";
 import "../generated/shoutcast_localizations.dart";
 
 /// One station: its picture, name, genre, quality, listeners and, when the
@@ -16,11 +16,11 @@ class StationTile extends StatelessWidget {
     super.key,
   });
 
-  final ShoutcastStation station;
+  final RadioStation station;
   final bool favorite;
-  final ValueChanged<ShoutcastStation> onPlay;
-  final ValueChanged<ShoutcastStation> onAdd;
-  final ValueChanged<ShoutcastStation> onFavorite;
+  final ValueChanged<RadioStation> onPlay;
+  final ValueChanged<RadioStation> onAdd;
+  final ValueChanged<RadioStation> onFavorite;
 
   @override
   Widget build(BuildContext context) {
