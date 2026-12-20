@@ -1,11 +1,11 @@
 import "dart:convert";
-import "dart:io";
 import "dart:typed_data";
 
 import "header_table.dart";
 import "maki_class_info.dart";
 import "maki_classes.g.dart";
 import "runtime_members.g.dart";
+import "source_provider.dart";
 import "wasabi_headers.g.dart";
 
 /// A compiler for MAKI scripts (`.m` to `.maki`).
@@ -38,49 +38,178 @@ import "wasabi_headers.g.dart";
 /// used when a script includes none. Functions called without an object are members of `System`.
 /// Recursion is not supported (locals are static, as in every MAKI binary).
 class MakiCompileError implements Exception {
-  MakiCompileError(this.message);
+  MakiCompileError(
+    this.message, {
+    this.path,
+    this.line,
+    this.column,
+    this.length,
+    String? text,
+  }) : text = text ?? message;
 
+  /// The error as the command line prints it: `file:line: text`.
   final String message;
+
+  /// The error without the place in front of it.
+  final String text;
+
+  /// The file the error is in, when it is known.
+  final String? path;
+
+  /// The line (from 1) and column (from 1) of the error, and how many
+  /// characters it spans, when they are known.
+  final int? line;
+  final int? column;
+  final int? length;
 
   @override
   String toString() => message;
 }
 
-/// Compiles the script at [path] and returns the `.maki` binary.
+/// How serious a [MakiDiagnostic] is.
+enum MakiSeverity { error, warning }
+
+/// A problem found in a script: where it is and what it says.
+class MakiDiagnostic {
+  const MakiDiagnostic({
+    required this.severity,
+    required this.message,
+    this.path,
+    this.line,
+    this.column,
+    this.length,
+  });
+
+  factory MakiDiagnostic.fromError(MakiCompileError error) => MakiDiagnostic(
+    severity: MakiSeverity.error,
+    message: error.text,
+    path: error.path,
+    line: error.line,
+    column: error.column,
+    length: error.length,
+  );
+
+  final MakiSeverity severity;
+  final String message;
+  final String? path;
+  final int? line;
+  final int? column;
+  final int? length;
+
+  @override
+  String toString() => "${path ?? ""}:${line ?? 0}:${column ?? 0}: $message";
+}
+
+/// What compiling a script gave: the binary when there is no error, and
+/// every problem found, in the order of the source.
+class MakiCompilation {
+  const MakiCompilation(this.binary, this.diagnostics);
+
+  /// The `.maki` bytes, or null when a script has an error.
+  final Uint8List? binary;
+  final List<MakiDiagnostic> diagnostics;
+
+  /// Whether the script compiled.
+  bool get ok => binary != null;
+
+  Iterable<MakiDiagnostic> get errors =>
+      diagnostics.where((d) => d.severity == MakiSeverity.error);
+}
+
+/// Compiles the script at [entry] in [sources], and reports every problem it
+/// finds instead of stopping at the first: after an error in a statement or
+/// declaration the compiler goes on with the next, so a script with several
+/// mistakes shows them together. The binary is only made when there is none.
 ///
-/// An include (`"x.m"` or `<lib/std.mi>`, which the original compiler treats
-/// alike) is looked for next to the including file, then in
-/// [includeDirectories], then in the folders of the `MAKI_INCLUDE`
-/// environment variable, and finally among the Wasabi headers built in
-/// ([wasabiHeaders]), so a script needs no setup. A
-/// header found first replaces the built-in one of the same name, which is
-/// how newer headers are used.
-///
-/// A script that calls a function, or handles an event, which Amped's
-/// runtime does not name is still compiled; [onWarning] is told about each
-/// such member (once), since the call will do nothing or the handler never
-/// run.
-Uint8List compileMaki(
-  String path, {
+/// Includes are looked for as [compileMaki] describes, with [sources]
+/// deciding what a path is. Nothing here touches the file system, so it runs
+/// wherever Dart does, on the web as well.
+MakiCompilation analyzeMaki(
+  MakiSourceProvider sources,
+  String entry, {
+  List<String> includeDirectories = const [],
+}) {
+  final run = _run(sources, entry, includeDirectories);
+  // The lexer finds its errors before the parser finds its own, so they
+  // are put in the order of the source.
+  final errors = [...run.errors]
+    ..sort((a, b) {
+      final file = (a.path ?? "").compareTo(b.path ?? "");
+      if (file != 0) return file;
+      final line = (a.line ?? 0).compareTo(b.line ?? 0);
+      return line != 0 ? line : (a.column ?? 0).compareTo(b.column ?? 0);
+    });
+  return MakiCompilation(run.binary, [
+    for (final error in errors) MakiDiagnostic.fromError(error),
+    for (final warning in run.warnings)
+      MakiDiagnostic(severity: MakiSeverity.warning, message: warning),
+  ]);
+}
+
+/// Compiles the script at [entry] in [sources] and returns the `.maki`
+/// binary, or throws the first [MakiCompileError]. [onWarning] is told about
+/// each member the runtime does not name, once.
+Uint8List compileMakiSources(
+  MakiSourceProvider sources,
+  String entry, {
   List<String> includeDirectories = const [],
   void Function(String warning)? onWarning,
 }) {
+  final run = _run(sources, entry, includeDirectories);
+  if (run.errors.isNotEmpty) throw run.errors.first;
+  run.warnings.forEach(onWarning ?? (_) {});
+  return run.binary!;
+}
+
+({Uint8List? binary, List<MakiCompileError> errors, List<String> warnings})
+_run(
+  MakiSourceProvider sources,
+  String entry,
+  List<String> includeDirectories,
+) {
+  final errors = <MakiCompileError>[];
+  final text = sources.read(entry);
+  if (text == null) {
+    errors.add(
+      MakiCompileError("$entry: cannot read the script", path: entry),
+    );
+    return (binary: null, errors: errors, warnings: const <String>[]);
+  }
   final headers = HeaderTable();
   final lines = _preprocess(
-    path,
-    _readSource(File(path)),
+    sources,
+    entry,
+    text,
     includeDirectories,
     _Defines(),
-    {File(path).absolute.path},
+    {sources.key(entry)},
     headers,
+    errors,
   );
+  // A missing include or an #error leaves the rest to be read wrongly, so
+  // only these are reported, and the script is looked at again once they
+  // are fixed.
+  if (errors.isNotEmpty) {
+    return (binary: null, errors: errors, warnings: const <String>[]);
+  }
   // The headers a script includes define the classes it can use; the table
   // built in serves a script that includes none.
   final classes = headers.isEmpty ? makiClasses : headers.build();
-  final compiler = _Compiler(_lex(lines), classes);
-  final binary = compiler.compile();
-  if (onWarning != null) compiler.unimplemented().forEach(onWarning);
-  return binary;
+  final compiler = _Compiler(_lex(lines, errors), classes, errors);
+  Uint8List? binary;
+  try {
+    binary = compiler.compile();
+  } on Object {
+    // A script with errors can leave the compiler in a state it did not
+    // expect after it recovered; the errors found are what counts.
+    if (errors.isEmpty) rethrow;
+  }
+  if (errors.isNotEmpty) binary = null;
+  return (
+    binary: binary,
+    errors: errors,
+    warnings: binary == null ? const <String>[] : compiler.unimplemented(),
+  );
 }
 
 // --- Preprocessor ------------------------------------------------------------------
@@ -120,7 +249,7 @@ class _Defines {
       _snapshot ??= {..._values}..remove("included");
 }
 
-/// [line] with its block comments replaced by a space, and whether one is
+/// [line] with its block comments replaced by spaces, and whether one is
 /// still open at its end. [inComment] says whether one was open at its start.
 /// Strings and `//` comments are kept, and open no block comment.
 (String, bool) _stripBlockComments(String line, bool inComment) {
@@ -130,11 +259,14 @@ class _Defines {
   var i = 0;
   while (i < line.length) {
     if (open) {
+      // The comment is blanked out character by character, so what follows
+      // it on the line keeps its column.
       if (line.startsWith("*/", i)) {
         open = false;
-        out.write(" ");
+        out.write("  ");
         i += 2;
       } else {
+        out.write(" ");
         i++;
       }
       continue;
@@ -154,6 +286,7 @@ class _Defines {
       break;
     } else if (line.startsWith("/*", i)) {
       open = true;
+      out.write("  ");
       i += 2;
       continue;
     }
@@ -161,43 +294,6 @@ class _Defines {
     i++;
   }
   return (out.toString(), open);
-}
-
-/// The text of a source file: UTF-8, or else Windows-1252-ish (Latin-1),
-/// which old skins' sources are in.
-String _readSource(File file) {
-  final bytes = file.readAsBytesSync();
-  try {
-    return utf8.decode(bytes);
-  } on FormatException {
-    return latin1.decode(bytes);
-  }
-}
-
-/// The folders an include named `scripts/helper.mi` can be relative to when
-/// the including file is itself inside a folder called `scripts`: the folder
-/// that holds that one. Only a folder above [includer] whose name is the
-/// include's first segment counts, so the path says where it means, and the
-/// search does not wander (`<lib/std.mi>` is not looked for in every folder
-/// above the script).
-List<String> _enclosingBases(String includer, String name) {
-  final segments = name.replaceAll("\\", "/").split("/");
-  if (segments.length < 2 || segments.first == "." || segments.first == "..") {
-    return const [];
-  }
-  final first = segments.first.toLowerCase();
-  final bases = <String>[];
-  var folder = File(includer).absolute.parent;
-  while (true) {
-    final names = folder.uri.pathSegments.where((e) => e.isNotEmpty);
-    if (names.isNotEmpty && names.last.toLowerCase() == first) {
-      bases.add(folder.parent.path);
-    }
-    final up = folder.parent;
-    if (up.path == folder.path) break;
-    folder = up;
-  }
-  return bases;
 }
 
 /// The built-in headers by lower-cased name, as `(name, text)`: includes are
@@ -211,13 +307,26 @@ final Map<String, (String, String)> _builtInHeaders = {
 const String _builtIn = "<built-in>/";
 
 List<_Line> _preprocess(
+  MakiSourceProvider sources,
   String path,
   String text,
   List<String> includeDirectories,
   _Defines defines,
   Set<String> seen,
   HeaderTable table,
+  List<MakiCompileError> errors,
 ) {
+  // Records a problem with the line being read.
+  void report(int line, String message, int length) => errors.add(
+    MakiCompileError(
+      "$path:$line: $message",
+      path: path,
+      line: line,
+      column: 1,
+      length: length,
+      text: message,
+    ),
+  );
   final lines = <_Line>[];
   // (active, taken) per open conditional.
   final stack = <(bool, bool)>[];
@@ -269,15 +378,17 @@ List<_Line> _preprocess(
           String? found;
           String? source;
           for (final base in [
-            if (!path.startsWith(_builtIn)) File(path).parent.path,
-            if (!path.startsWith(_builtIn)) ..._enclosingBases(path, name),
+            if (!path.startsWith(_builtIn)) sources.parent(path),
+            if (!path.startsWith(_builtIn))
+              ...sources.enclosingBases(path, name),
             ...includeDirectories,
-            ..._environmentDirectories(),
+            ...sources.fallbackDirectories,
           ]) {
-            final candidate = "$base/$name";
-            if (File(candidate).existsSync()) {
+            final candidate = sources.join(base, name);
+            final contents = sources.read(candidate);
+            if (contents != null) {
               found = candidate;
-              source = _readSource(File(candidate));
+              source = contents;
               break;
             }
           }
@@ -295,11 +406,10 @@ List<_Line> _preprocess(
             source = builtIn.$2;
           }
           if (found == null || source == null) {
-            throw MakiCompileError("$path:$number: cannot find include $name");
+            report(number, "cannot find include $name", raw.length);
+            continue;
           }
-          final key = found.startsWith(_builtIn)
-              ? found
-              : File(found).absolute.path;
+          final key = found.startsWith(_builtIn) ? found : sources.key(found);
           // A file is read once, except a template, whose `##` names differ
           // each time. It is only skipped while it is still being read.
           if (!seen.add(key)) continue;
@@ -309,18 +419,20 @@ List<_Line> _preprocess(
           defines.define("included", "");
           lines.addAll(
             _preprocess(
+              sources,
               found,
               source,
               includeDirectories,
               defines,
               seen,
               table,
+              errors,
             ),
           );
           if (!had) defines.undefine("included");
           if (_templateName.hasMatch(source)) seen.remove(key);
         case "error":
-          throw MakiCompileError("$path:$number: #error $rest");
+          report(number, "#error $rest", raw.length);
       }
       continue;
     }
@@ -330,18 +442,10 @@ List<_Line> _preprocess(
     }
   }
   if (inComment) {
-    throw MakiCompileError("$path:$commentLine: comment is never closed");
+    report(commentLine, "comment is never closed", 2);
   }
   return lines;
 }
-
-/// The folders of the `MAKI_INCLUDE` environment variable (separated like
-/// `PATH`), where headers that replace the built-in ones can be kept.
-List<String> _environmentDirectories() => [
-  ...?Platform.environment["MAKI_INCLUDE"]?.split(
-    Platform.isWindows ? ";" : ":",
-  ),
-].where((d) => d.isNotEmpty).toList();
 
 /// A name with a part to be filled in by a define.
 final RegExp _templateName = RegExp(r"\w##|##\w");
@@ -370,11 +474,29 @@ String _stripComment(String text) {
 enum _Kind { int, hex, float, string, id, op, eof }
 
 class _Tok {
-  const _Tok(this.kind, this.value, this.where);
+  const _Tok(
+    this.kind,
+    this.value, {
+    this.file = "",
+    this.line = 0,
+    this.column = 0,
+    this.length = 0,
+  });
 
   final _Kind kind;
   final String value;
-  final String where;
+
+  /// Where the token is written: the file, the line and column (both from 1)
+  /// and the number of characters. A token a define made is placed where the
+  /// define's name is.
+  final String file;
+  final int line;
+  final int column;
+  final int length;
+
+  /// The place as a message gives it: the file's name and the line.
+  String get where =>
+      kind == _Kind.eof ? "end of file" : "${file.split("/").last}:$line";
 
   @override
   String toString() => "$kind:$value";
@@ -407,13 +529,12 @@ String _paste(String text, Map<String, String> defines) {
   }).join();
 }
 
-List<_Tok> _lex(List<_Line> lines) {
+List<_Tok> _lex(List<_Line> lines, List<MakiCompileError> errors) {
   final text = lines.map((l) => l.text).join("\n");
-  final marks = <(int, String)>[];
+  final marks = <(int, int)>[];
   var offset = 0;
   for (final line in lines) {
-    final name = line.file.split("/").last;
-    marks.add((offset, "$name:${line.number}"));
+    marks.add((offset, line.number));
     offset += line.text.length + 1;
   }
   // The index of the line holding [pos].
@@ -431,16 +552,38 @@ List<_Tok> _lex(List<_Line> lines) {
     return low;
   }
 
-  String where(int pos) => marks.isEmpty ? "" : marks[lineAt(pos)].$2;
+  // A token of [length] characters starting at [pos].
+  _Tok token(_Kind kind, String value, int pos, int length) {
+    if (marks.isEmpty) return _Tok(kind, value);
+    final at = lineAt(pos);
+    return _Tok(
+      kind,
+      value,
+      file: lines[at].file,
+      line: lines[at].number,
+      column: pos - marks[at].$1 + 1,
+      length: length,
+    );
+  }
 
   final tokens = <_Tok>[];
   var pos = 0;
   while (pos < text.length) {
     final match = _token.matchAsPrefix(text, pos) as RegExpMatch?;
     if (match == null) {
-      throw MakiCompileError(
-        "${where(pos)}: unexpected character ${text[pos]}",
+      final bad = token(_Kind.id, text[pos], pos, 1);
+      errors.add(
+        MakiCompileError(
+          "${bad.where}: unexpected character ${text[pos]}",
+          path: bad.file,
+          line: bad.line,
+          column: bad.column,
+          length: 1,
+          text: "unexpected character ${text[pos]}",
+        ),
       );
+      pos++;
+      continue;
     }
     var value = match[0]!;
     final kind = const {
@@ -467,16 +610,21 @@ List<_Tok> _lex(List<_Line> lines) {
     } else if (replacement != null) {
       if (replacement.isNotEmpty) {
         final body = _Line("<define>", 0, replacement, defines);
-        for (final t in _lex([body])) {
-          if (t.kind != _Kind.eof)
-            tokens.add(_Tok(t.kind, t.value, where(pos)));
+        for (final t in _lex([body], errors)) {
+          if (t.kind != _Kind.eof) {
+            tokens.add(token(t.kind, t.value, start, value.length));
+          }
         }
       }
     } else {
-      tokens.add(_Tok(kind, value, where(start)));
+      tokens.add(token(kind, value, start, match[0]!.length));
     }
   }
-  tokens.add(const _Tok(_Kind.eof, "", "end of file"));
+  tokens.add(
+    marks.isEmpty
+        ? const _Tok(_Kind.eof, "")
+        : token(_Kind.eof, "", text.length, 0),
+  );
   return tokens;
 }
 
@@ -627,7 +775,7 @@ const Set<String> _basicTypes = {
 
 /// Compiles a token stream into a `.maki` binary; see [compileMaki].
 class _Compiler {
-  _Compiler(this._tokens, this._classes) {
+  _Compiler(this._tokens, this._classes, this._errors) {
     _system = _newVar("object", "system")
       ..isGlobal = true
       ..isStatic = true;
@@ -638,6 +786,9 @@ class _Compiler {
 
   final List<_Tok> _tokens;
   final Map<String, MakiClassInfo> _classes;
+
+  /// The errors found; the compiler goes on after one to find the next.
+  final List<MakiCompileError> _errors;
   int _pos = 0;
   final List<_Var> _variables = [];
   final List<(String, String)> _imports = [];
@@ -732,10 +883,21 @@ class _Compiler {
     return found;
   }
 
-  Uint8List compile() {
+  Uint8List? compile() {
     while (_peek().kind != _Kind.eof) {
-      _topLevel();
+      try {
+        _topLevel();
+      } on MakiCompileError catch (error) {
+        _errors.add(error);
+        _loops.clear();
+        _current = null;
+        _handlerObject = null;
+        _skipDeclaration();
+      }
     }
+    // What is declared and never defined follows from what the errors left
+    // out, so it is only said of a script that has none.
+    if (_errors.isNotEmpty) return null;
     for (final func in _functions.values) {
       if (func.address == null) {
         if (func.calls.isNotEmpty) {
@@ -758,8 +920,57 @@ class _Compiler {
 
   _Tok _next() => _tokens[_pos++];
 
-  Never _error(String message, [_Tok? tok]) =>
-      throw MakiCompileError("${(tok ?? _peek()).where}: $message");
+  Never _error(String message, [_Tok? tok]) {
+    final at = tok ?? _peek();
+    throw MakiCompileError(
+      "${at.where}: $message",
+      path: at.file.isEmpty ? null : at.file,
+      line: at.line == 0 ? null : at.line,
+      column: at.column == 0 ? null : at.column,
+      length: at.length,
+      text: message,
+    );
+  }
+
+  /// After an error in a declaration: skips to the end of it, a `;` or the
+  /// `}` that closes its body, and always moves past at least one token.
+  void _skipDeclaration() {
+    var depth = 0;
+    while (_peek().kind != _Kind.eof) {
+      final tok = _next();
+      if (tok.kind != _Kind.op) continue;
+      if (tok.value == "{") {
+        depth++;
+      } else if (tok.value == "}") {
+        depth--;
+        if (depth <= 0) return;
+      } else if (tok.value == ";" && depth == 0) {
+        return;
+      }
+    }
+  }
+
+  /// After an error in a statement: skips to the end of it, past a `;`, or
+  /// up to the `}` that closes the block it is in, and moves past at least
+  /// one token unless that is the `}`.
+  void _skipStatement() {
+    var depth = 0;
+    while (_peek().kind != _Kind.eof) {
+      final tok = _peek();
+      if (tok.kind == _Kind.op) {
+        if (tok.value == "{") {
+          depth++;
+        } else if (tok.value == "}") {
+          if (depth == 0) return;
+          depth--;
+        } else if (tok.value == ";" && depth == 0) {
+          _next();
+          return;
+        }
+      }
+      _next();
+    }
+  }
 
   bool _accept(String value) {
     final tok = _peek();
@@ -1212,7 +1423,14 @@ class _Compiler {
     _expect("{");
     while (_peek().value != "}") {
       if (_peek().kind == _Kind.eof) _error("missing '}'");
-      _statement();
+      final loops = _loops.length;
+      try {
+        _statement();
+      } on MakiCompileError catch (error) {
+        _errors.add(error);
+        _loops.length = loops;
+        _skipStatement();
+      }
     }
     _expect("}");
   }
@@ -1700,6 +1918,12 @@ class _Compiler {
     while (true) {
       final tok = _next();
       if (tok.kind == _Kind.eof) _error("unterminated call");
+      // A call ends before a `;` or a brace: the `)` is missing, and the
+      // statement or block it is in goes on from there.
+      if (tok.kind == _Kind.op && const {";", "{", "}"}.contains(tok.value)) {
+        _pos--;
+        _error("missing ')'", tok);
+      }
       if (tok.kind == _Kind.op && (tok.value == "(" || tok.value == "[")) {
         depth++;
       } else if (tok.kind == _Kind.op &&
