@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:convert";
 import "dart:io";
 
 import "package:amped_media_source/amped_media_source.dart";
@@ -32,11 +33,14 @@ class AudiobookshelfClient {
   Uri _uri(String path, [Map<String, String> parameters = const {}]) =>
       Uri.parse("$server$path").replace(queryParameters: parameters);
 
-  Future<Object?> _get(String path) async {
+  Future<Object?> _get(
+    String path, [
+    Map<String, String> parameters = const {},
+  ]) async {
     try {
       final text = await fetchText(
         _client,
-        _uri(path),
+        _uri(path, parameters),
         headers: {"Authorization": "Bearer $_token"},
       );
       return await decodeJson(text);
@@ -307,8 +311,10 @@ class AudiobookshelfClient {
 
   /// Subscribes the server to the podcast [title] from the feed at
   /// [feedUrl]: it goes into the first folder of the first podcast library,
-  /// and new episodes download on their own. Throws when the server has no
-  /// podcast library, already has the podcast at that place, or refuses.
+  /// and new episodes download on their own. The server is then asked to
+  /// fetch the latest episodes at once, as a new podcast has none and shows
+  /// nowhere until it does. Throws when the server has no podcast library,
+  /// already has the podcast at that place, or refuses.
   Future<void> subscribePodcast(String title, String feedUrl) async {
     final libraries = (await _get("/api/libraries")) as Map<String, dynamic>;
     for (final library in libraries["libraries"] as List<dynamic>? ?? []) {
@@ -320,7 +326,7 @@ class AudiobookshelfClient {
         if (folder is! Map<String, dynamic> || folder["fullPath"] is! String) {
           continue;
         }
-        await sendJson(
+        final answer = await sendJson(
           "POST",
           _uri("/api/podcasts"),
           {
@@ -334,10 +340,25 @@ class AudiobookshelfClient {
           },
           headers: {"Authorization": "Bearer $_token"},
         );
+        await _fetchLatestEpisodes(answer);
         return;
       }
     }
     throw const PodcastException.problem(SourceProblem.noPodcastLibrary);
+  }
+
+  /// Asks the server to download the latest episodes of the podcast it
+  /// answered [created] for. The subscription stands without them, so a
+  /// failure here is left to the server's own schedule.
+  Future<void> _fetchLatestEpisodes(String created) async {
+    try {
+      final item = jsonDecode(created);
+      final id = item is Map<String, dynamic> ? item["id"] : null;
+      if (id is String)
+        await _get("/api/podcasts/$id/checknew", {"limit": "3"});
+    } on Object {
+      // Episodes then arrive when the server next checks the feed.
+    }
   }
 
   /// The episodes of the library item [item] (the `/api/items/<id>` body).
