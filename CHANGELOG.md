@@ -33,6 +33,14 @@ list each, such as `[macos] [linux]`.
   tracks rips or edits just those. What a disc is known as, including what you
   typed, is kept, so it is recognized when you put it back. A disc that carries
   its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
+- [desktop] Play > Radio Explorer... opens a window that browses internet
+  radio stations: search, pick a genre or the top stations, see each
+  station's genre, format and bitrate and picture, then play it, add it to
+  the playlist or keep it as a favorite. It opens on the Radio Browser
+  directory, which needs no key. The Shoutcast directory is one click away;
+  it only answers to a developer key, so the window asks for yours the first
+  time and keeps it in the system's secure storage. Shoutcast also shows
+  listener counts and what is playing.
 - [all] A podcast subscribed on an Audiobookshelf server shows in the Media
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
