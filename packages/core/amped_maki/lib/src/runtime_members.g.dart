@@ -662,6 +662,8 @@ const Set<String> makiRuntimeNames = {
   "november",
   "nstates",
   "nstatesbutton",
+  "null",
+  "object",
   "october",
   "off",
   "offset",

@@ -37,6 +37,11 @@ package holds what is needed to work with them:
   class table, so it works on a script that is half typed.
 - `formatMaki`: sets out a script (indentation, spacing, blank lines) without
   changing a token or a line, so the compiled script is the same.
+- Debug info: `analyzeMaki(..., debugInfo: true)` also returns a
+  `MakiDebugInfo`, a sidecar with the line, column and file of each statement
+  by code offset, the functions and handlers, and the variable names, for a
+  debugger (see `MakiDebugger` in [amped_wasabi](../amped_wasabi)). It has
+  `toJson` and `fromJson`. The `.maki` binary is the same with or without it.
 - `makic`, the command line front end:
 
 ```sh

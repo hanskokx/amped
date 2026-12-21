@@ -109,6 +109,51 @@ class MakiScript {
   }();
 
   bool unloaded = false;
+
+  /// The line table and names the compiler made for a debugger
+  /// (`analyzeMaki(debugInfo: true)`), if the script has them. Without it a
+  /// debugger can still stop in the script but cannot name places.
+  MakiDebugInfo? debugInfo;
+}
+
+/// What a debugger plugs into the VM. With none set the VM does no extra
+/// work per instruction.
+abstract interface class MakiDebugHook {
+  /// Asked before the instruction at [ip] of [script] runs, with [depth]
+  /// script calls open in the handler: whether to pause there.
+  bool shouldPause(MakiScript script, int ip, int depth);
+
+  /// The VM has stopped a handler before an instruction; [run] says where.
+  void paused(MakiSuspendedRun run);
+
+  /// A handler that had paused has run to its end (or failed).
+  void finished(MakiSuspendedRun run);
+}
+
+/// A handler stopped by a debugger, waiting to be continued with
+/// [MakiVm.continueSuspended].
+class MakiSuspendedRun {
+  MakiSuspendedRun._(this.script, this.base, this.ip)
+    : _calls = [],
+      _budget = MakiVm.instructionBudget;
+
+  final MakiScript script;
+
+  /// The instruction that runs next.
+  int ip;
+
+  /// Where the handler's values start on the VM's stack.
+  final int base;
+
+  final List<int> _calls;
+  int _budget;
+  bool _paused = false;
+
+  /// The addresses the open script calls return to, the outermost first.
+  List<int> get returnAddresses => List.unmodifiable(_calls);
+
+  /// How many script calls are open.
+  int get depth => _calls.length;
 }
 
 class _Slot {
@@ -151,7 +196,35 @@ class MakiVm {
   final List<MakiScript> scripts = [];
 
   /// Debugging: called before each instruction.
-  void Function(String script, int ip, int opcode, int depth)? trace;
+  void Function(String script, int ip, int opcode, int depth)? get trace =>
+      _trace;
+  set trace(void Function(String script, int ip, int opcode, int depth)? v) {
+    _trace = v;
+    _hooked = v != null || _hook != null;
+  }
+
+  void Function(String script, int ip, int opcode, int depth)? _trace;
+
+  /// A debugger, if one is attached; see `MakiDebugger`.
+  MakiDebugHook? get debugHook => _hook;
+  set debugHook(MakiDebugHook? v) {
+    _hook = v;
+    _hooked = v != null || _trace != null;
+  }
+
+  MakiDebugHook? _hook;
+
+  // Whether the instruction loop has anything to call before an
+  // instruction: one flag read is all a VM without a debugger pays.
+  bool _hooked = false;
+
+  MakiSuspendedRun? _suspended;
+
+  /// The handler a debugger stopped, until it is continued.
+  MakiSuspendedRun? get suspended => _suspended;
+
+  // Skips the pause check for the instruction a stopped handler resumes at.
+  bool _resuming = false;
   final List<_Slot> _stack = [];
   final Set<String> _reported = {};
 
@@ -293,8 +366,33 @@ class MakiVm {
     for (final arg in args.reversed) {
       _stack.add(_slotOf(arg));
     }
+    return _continue(MakiSuspendedRun._(script, base, address), false);
+  }
+
+  /// Continues the handler a debugger stopped, until it ends or the debugger
+  /// stops it again. Does nothing when no handler is stopped. A handler that
+  /// ends here has nobody to take its answer, so it is dropped.
+  void continueSuspended() {
+    final run = _suspended;
+    if (run == null) return;
+    _suspended = null;
+    _resuming = true;
+    _runDepth++;
     try {
-      _execute(script, address);
+      _continue(run, true);
+    } finally {
+      _resuming = false;
+      _runDepth--;
+    }
+  }
+
+  Object? _continue(MakiSuspendedRun run, bool resumed) {
+    final script = run.script;
+    final base = run.base;
+    var paused = false;
+    try {
+      paused = _execute(run);
+      if (paused) return null;
       if (_stack.length > base) return _stack.removeLast().value;
       return null;
     } on MakiError catch (error) {
@@ -303,16 +401,29 @@ class MakiVm {
       );
       return null;
     } finally {
-      if (_stack.length > base) _stack.length = base;
+      if (paused) {
+        _suspended = run;
+        _hook?.paused(run);
+      } else {
+        if (_stack.length > base) _stack.length = base;
+        if (resumed || run._paused) _hook?.finished(run);
+      }
     }
   }
 
-  void _execute(MakiScript script, int address) {
+  /// Runs [run] from its [MakiSuspendedRun.ip]; true when a debugger stopped
+  /// it before an instruction.
+  bool _execute(MakiSuspendedRun run) {
+    final script = run.script;
     final code = script.binary.code;
     final data = ByteData.sublistView(code);
-    final calls = <int>[];
-    var ip = address;
-    var budget = instructionBudget;
+    final calls = run._calls;
+    var ip = run.ip;
+    var budget = run._budget;
+    // A debugger only stops the outermost handler: one that a native call
+    // runs inside another cannot be suspended, as the host's own calls are
+    // above it on the Dart stack.
+    final debugging = _runDepth == 1;
 
     int operand() {
       final v = data.getInt32(ip, Endian.little);
@@ -336,7 +447,20 @@ class MakiVm {
       if (ip < 0 || ip >= code.length)
         throw MakiError("Jumped outside the code");
       _ip = ip;
-      trace?.call(script.name, ip, code[ip], _stack.length);
+      if (_hooked) {
+        _trace?.call(script.name, ip, code[ip], _stack.length);
+        final hook = _hook;
+        if (hook != null && debugging) {
+          if (_resuming) {
+            _resuming = false;
+          } else if (hook.shouldPause(script, ip, calls.length)) {
+            run.ip = ip;
+            run._budget = budget;
+            run._paused = true;
+            return true;
+          }
+        }
+      }
       final opcode = code[ip++];
       switch (opcode) {
         case 0x01: // PUSH
@@ -380,7 +504,7 @@ class MakiVm {
           calls.add(ip);
           ip += shift;
         case 0x20 || 0x21: // RET, RETF
-          if (calls.isEmpty) return;
+          if (calls.isEmpty) return false;
           ip = calls.removeLast();
         case 0x28: // CMPLT
           _complete = true;

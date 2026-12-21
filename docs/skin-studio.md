@@ -20,7 +20,7 @@ be converted between them where that is safe.
 | --- | --- |
 | Maki compiler | `amped_maki` (core): `compileMaki(path, includeDirectories, onWarning)` turns `.m` source into `.maki` bytes; `makic` is its command line. A full compiler, not only a runtime. The skin headers are embedded (`wasabi_headers.g.dart`), so a script needs no setup. |
 | Maki language tables | `amped_maki`: `makiClasses` (class, GUID, parent, members with parameter types and return type), the members Amped's runtime implements (`runtime_members.g.dart`), and `MakiClassInfo` / `MakiMemberInfo`. |
-| Maki runtime | `amped_wasabi/lib/src/maki`: `MakiVm` runs `.maki` binaries. It has a `log` sink, an instruction budget against runaway handlers and a `trace(script, ip, opcode, depth)` hook called before each instruction. No breakpoints, stepping or variable inspection. |
+| Maki runtime | `amped_wasabi/lib/src/maki`: `MakiVm` runs `.maki` binaries. It has a `log` sink, an instruction budget against runaway handlers and a `trace(script, ip, opcode, depth)` hook called before each instruction, and (phase 5) a `MakiDebugger` with breakpoints, stepping, the call stack and variables. |
 | Modern skin loading | `amped_wasabi`: `WasabiArchive` (a `.wal` zip with `skin.xml`), a forgiving XML reader, `WasabiSkinData`, `WasabiView` (the renderer) and `WasabiPreview`. |
 | Classic skin loading | `amped_classic_skin`: the loader, `ClassicSkinData`, `SkinFormats`/`SkinArchiveDecoder`/`SkinFileConverter` (Bamp and Audacious skins convert into the classic file set), and the renderer. |
 | Cursors | Classic skins: the `SkinCursor` enum names the 29 slots and their file names (`normal.cur`, `posbar.cur`, ...); the loader decodes a skin's cursor files through the `custom_cursor` fork. Modern skins: `WasabiSkinData` reads `cursor` elements and `WasabiView` asks the skin for a named cursor. The macOS Quick Look extension (`macos/CursorPreview`) reads `.cur`, animated `.ani`, Xcursor and `.crs`, but in Objective-C, not in Dart. `amped_cursor` is the Dart reader and writer of `.cur` and `.ani`. |
@@ -280,8 +280,33 @@ String formatMaki(String source);
   script, line) and compiled output carries a line table (`ip → line`), written
   as a separate sidecar so `.maki` files stay byte-compatible with other
   players. The UI shows the call stack, globals and locals by name, and a
-  watch list. Until then the trace hook is available as a "log every handler
-  call" toggle in the console.
+  watch list. Until the panel exists the trace hook is available as a "log
+  every handler call" toggle in the console.
+
+  The core is built (no studio UI yet):
+  - `analyzeMaki(..., debugInfo: true)` returns a `MakiDebugInfo` beside the
+    binary: the source files, an entry for the start of each statement (file,
+    line, column per code offset), the functions and handlers with their code
+    ranges, and the names of globals, arguments and locals. It has `toJson`
+    and `fromJson` for saving it next to the `.maki`. The binary is the same
+    with or without it (a test compares them).
+  - `MakiDebugger` (`amped_wasabi`) attaches to a `MakiVm`: breakpoints by
+    file and line (a line without code moves to the next one with code),
+    pause, resume, step over, step into, step out, the call stack with
+    function names and source positions, the globals and the locals and
+    arguments of any frame with their values as text, and a watch of a
+    variable name (no expressions). `MakiDebugController` wraps it for a UI:
+    a state (`MakiDebugRunning`, `MakiDebugPaused` with the position,
+    `MakiDebugFinished`), a stream of events, a watch list and the commands.
+    Pure Dart.
+  - Without a debugger the VM does no extra work: the loop reads one flag it
+    already read for the trace hook.
+  - The VM is synchronous, so a stop suspends the handler instead of blocking:
+    the call that ran it returns, and a command continues it. Limits: only the
+    outermost handler of an event can stop (a handler that a script's native
+    call runs inside another runs through), a stopped handler's answer to its
+    event is lost, and locals are static in MAKI, so a function open twice
+    shows one set of values.
 
 ### Reference guide
 
@@ -431,7 +456,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. To do: the studio UI. Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
-| 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
+| 5. Debugger | Core done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm` (breakpoints, step, call stack, variables, watch). Later: the studio's debugger panel (gutter breakpoints, current line, stack, variables, watch list) | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
 | 8. Outside editors | A Maki language server (`makils`, stdio, built on `MakiLanguageService`: diagnostics, completion, hover, definition, references, symbols, formatting) so people can use their own editor, and an XML schema (XSD) for modern skin files (`skin.xml` and its includes), generated from the element table the loader reads so the two cannot drift; both ship with the skin studio docs | `amped_maki`, `amped_wasabi` |
