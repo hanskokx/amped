@@ -226,7 +226,7 @@ jobs:
           cache-dependency-path: editors/vscode-maki/package-lock.json
       - run: npm ci
       - run: npm run check
-      - run: npx vsce package --allow-missing-repository --skip-license
+      - run: npx vsce package --skip-license
       - uses: actions/upload-artifact@v4
         with:
           name: maki-vscode-extension
