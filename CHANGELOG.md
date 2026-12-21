@@ -16,7 +16,7 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
-- [macos] An audio CD in the drive appears in the Media Library, in a Discs
+- [desktop] An audio CD in the drive appears in the Media Library, in a Discs
   section with a disc icon. Its album, artist, track names and cover are
   found on MusicBrainz and the Cover Art Archive; a disc they don't know
   keeps its own title, then "Track 1…". The tracks play from the disc, and
@@ -31,8 +31,8 @@ list each, such as `[macos] [linux]`.
   the rip is, and a notification says how it ended.
   Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
   tracks rips or edits just those. What a disc is known as, including what you
-  typed, is kept, so it is recognized when you put it back. Windows and Linux can't
-  read audio CDs yet.
+  typed, is kept, so it is recognized when you put it back. A disc that carries
+  its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

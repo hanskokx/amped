@@ -31,6 +31,9 @@ enum DiscMetadataSource {
   /// MusicBrainz knew the disc.
   musicBrainz,
 
+  /// What the disc says of itself (CD-TEXT): album, artist and track names.
+  cdText,
+
   /// The disc's own title, as the system reports it for the volume.
   volumeName,
 

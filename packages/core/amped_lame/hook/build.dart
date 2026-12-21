@@ -9,13 +9,14 @@ import "package:native_toolchain_c/native_toolchain_c.dart";
 /// of its own that is linked beside the app (LGPL: the user can replace it).
 ///
 /// The source is not committed: the hook fetches the release once and
-/// unpacks it into the build's shared folder. Only macOS builds it for now,
-/// because that is the only system that reads discs; phones never do, and
-/// the other desktops get it with their disc readers.
+/// unpacks it into the build's shared folder. It builds on the desktops that
+/// read discs (macOS, Linux and Windows); phones never do.
 Future<void> main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
-    if (input.config.code.targetOS != OS.macOS) return;
+    final os = input.config.code.targetOS;
+    // The systems that read discs; phones never do.
+    if (os != OS.macOS && os != OS.linux && os != OS.windows) return;
     final pin = input.packageRoot.resolve("hook/lame.json");
     output.dependencies.add(pin);
     final shared = input.outputDirectoryShared;
@@ -56,8 +57,8 @@ Future<void> main(List<String> args) async {
         "TAKEHIRO_IEEE754_HACK": null,
         "ieee754_float32_t": "float",
       },
-      flags: const ["-fvisibility=hidden"],
-      libraries: const ["m"],
+      flags: os == OS.windows ? const [] : const ["-fvisibility=hidden"],
+      libraries: os == OS.windows ? const [] : const ["m"],
       optimizationLevel: OptimizationLevel.o2,
     ).run(input: input, output: output);
   });

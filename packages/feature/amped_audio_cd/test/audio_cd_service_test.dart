@@ -75,6 +75,35 @@ void main() {
   );
 
   test(
+    "a disc that names its own tracks (CD-TEXT) is shown with them",
+    () async {
+      final cd = service(FakeHttp({}));
+      addTearDown(cd.dispose);
+      final withText = InsertedDisc(
+        mountPath: "/dev/sr0",
+        volumeName: "Audio CD",
+        audio: twoTrackToc(),
+        text: const CdText(
+          album: "Synthetic",
+          artist: "Tester",
+          tracks: {
+            1: (title: "Tone 1", artist: "A"),
+            2: (title: "Tone 2", artist: null),
+          },
+        ),
+      );
+      monitor.insert([withText]);
+      await settle();
+      final shown = cd.discs.single.metadata;
+      expect(shown.source, DiscMetadataSource.cdText);
+      expect(cd.labelOf(cd.discs.single), "Tester – Synthetic");
+      expect(shown.track(1)!.title, "Tone 1");
+      expect(shown.track(1)!.artist, "A");
+      expect(shown.track(2)!.title, "Tone 2");
+    },
+  );
+
+  test(
     "MusicBrainz names the album, its tracks and brings the cover",
     () async {
       final http = FakeHttp({

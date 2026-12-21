@@ -118,9 +118,25 @@ class AudioCdService extends ArcaneService {
     if (changed) notifyListeners();
   }
 
-  /// What the disc itself says: its title as the system reports it (CD-TEXT
-  /// shows up as the volume's name), and nothing of its tracks.
+  /// What the disc itself says: its CD-TEXT where the system gives it, else its
+  /// title as the system reports it for the volume, and nothing of its tracks.
   DiscMetadata _fallback(InsertedDisc disc) {
+    final text = disc.text;
+    if (text != null && !text.isEmpty) {
+      return DiscMetadata(
+        source: DiscMetadataSource.cdText,
+        album: text.album,
+        artist: text.artist,
+        tracks: [
+          for (final MapEntry(:key, :value) in text.tracks.entries)
+            DiscTrackInfo(
+              number: key,
+              title: value.title,
+              artist: value.artist,
+            ),
+        ],
+      );
+    }
     final name = disc.volumeName.trim();
     final titled = name.isNotEmpty && name != _genericVolumeName;
     return DiscMetadata(

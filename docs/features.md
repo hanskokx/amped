@@ -238,9 +238,17 @@ together.
 ## Discs
 
 `amped_disc` (core) knows which discs are in the drives: `DiscMonitor` lists
-`InsertedDisc`s (macOS only for now; `forPlatform()` is null elsewhere),
+`InsertedDisc`s (macOS, Linux and Windows; `forPlatform()` is null on the
+phones),
 `AudioToc` is an audio CD's table of contents with its MusicBrainz disc ID,
-and `DiscAudioReader` opens a track's samples. It knows no feature, so the
+and `DiscAudioReader` opens a track's samples. macOS reads the AIFF files the
+system mounts. Linux and Windows talk to the drive through the `CdDrive`
+interface (`LinuxCdDrive`: the cdrom `ioctl`s and one SCSI command;
+`WindowsCdDrive`: `DeviceIoControl`), which `CdDriveMonitor` and
+`CdDriveReader` use, so both are tested with fake drives. A drive that can give
+CD-TEXT (`CdText`, parsed from its 18-byte packs) puts the album, artist and
+track names on the `InsertedDisc`, and they name the disc when MusicBrainz does
+not know it. It knows no feature, so the
 feature for another kind of disc (a video DVD) reads the same list and takes
 the discs that are its own.
 
@@ -263,11 +271,11 @@ the kbps; the page hides it for the lossless formats) and whether the cover
 goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
 registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
-hook from the pinned release (`hook/lame.json`) on macOS only. FLAC and WAV are
+hook from the pinned release (`hook/lame.json`) on macOS, Linux and Windows. FLAC and WAV are
 written by `FlacEncoder` and `WavEncoder` in plain Dart (`lossless_encoders.dart`,
 fixed predictors and Rice coding for FLAC; a test decodes the output with the
-`flac` tool where it is installed); `encoderFor` picks the encoder; the other
-systems and the phones build nothing, and no CocoaPods plugin is involved.
+`flac` tool where it is installed); `encoderFor` picks the encoder; the
+phones build nothing, and no CocoaPods plugin is involved.
 
 While a disc is ripped the library shows it. `RipProgress` and `RipState`
 carry the `RipStep` (ripping and encoding, or tagging); the shell follows the
