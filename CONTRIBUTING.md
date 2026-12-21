@@ -111,16 +111,29 @@ and is the one place they are defined.
 - When one change differs enough between platforms to need separate
   explanations, write separate entries, each with its own tags.
 
+Place a new entry:
+
+1. Under `## Unreleased`. A release renames the section to a version
+   heading, so right after one it is gone: add it back below the header and
+   above the first released version.
+2. In the group of its first tag, under that `### [tag]` heading. A platform
+   without a group yet gets one; the groups sit in alphabetical order.
+3. At the end of the group. The newest entry sits at the bottom, so the new
+   entry goes below the ones already there.
+
 A change behind a feature flag (see `AmpedFeature`) has its entry under
 `## Future`, not under Unreleased, so release notes only list what people can
-use. The entry moves to Unreleased in the pull request that removes the flag.
-Entries under Future carry platform tags like any other.
+use. The entry moves to Unreleased, into the group of its first tag, in the
+pull request that removes the flag. Entries under Future carry platform tags
+like any other.
 
 Two things depend on the tags:
 
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
-  unknown or repeated tag, and on tags that a single one could replace. It
-  can't tell whether a tag is the right one.
+  unknown or repeated tag, on tags that a single one could replace, and on an
+  Unreleased entry that is not in its platform's group, on a group out of
+  alphabetical order or on an empty one. It can't tell whether a tag is the
+  right one.
 - [tool/release/play_notes.py](tool/release/play_notes.py) writes Google Play's release notes
   from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
   tags. The first sentence of each should make sense on its own to an Android

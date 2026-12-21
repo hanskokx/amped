@@ -107,6 +107,14 @@ class GatedReader implements DiscAudioReader {
     _poke();
   }
 
+  /// Ends the stream where it is, short of the track's length.
+  void endShort() {
+    _short = true;
+    _poke();
+  }
+
+  bool _short = false;
+
   void _poke() {
     final wake = _wake;
     _wake = Completer<void>();
@@ -135,10 +143,11 @@ class _GatedPcm implements TrackPcm {
     var sent = 0;
     try {
       while (sent < bytes.length) {
-        while (sent >= reader._released && !reader._failed) {
+        while (sent >= reader._released && !reader._failed && !reader._short) {
           await reader._wake.future;
         }
         if (reader._failed) throw const DiscReadException("scratch");
+        if (reader._short) return;
         final to = reader._released.clamp(0, bytes.length);
         yield bytes.sublist(sent, to);
         sent = to;
@@ -147,6 +156,7 @@ class _GatedPcm implements TrackPcm {
       if (sent < bytes.length && !reader._failed) reader.cancelled = true;
       reader
         .._failed = false
+        .._short = false
         .._released = 0;
       if (!reader._done.isCompleted) reader._done.complete();
     }

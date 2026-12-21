@@ -125,4 +125,18 @@ void main() {
       expect(opened, 0);
     },
   );
+
+  test("a closed database logs and gives nothing instead of failing", () async {
+    final store = SqliteDiscMetadataStore.tryOpen(":memory:")!..close();
+    expect(await store.load("x"), isNull);
+    await store.saveFound("x", found);
+    await store.saveEdits("x", const DiscEdits(album: "Mine"));
+  });
+
+  test("a database that cannot be opened is no store", () {
+    expect(
+      SqliteDiscMetadataStore.tryOpen("/nonexistent-folder/amped/discs.db"),
+      isNull,
+    );
+  });
 }
