@@ -64,6 +64,20 @@ void main() {
     items[1].onSelected!();
     expect(browser, 1);
     expect(online, 1);
+    // The studio's entry is only there when the host offers it.
+    expect(items.map((i) => i.label), isNot(contains(l.skinStudioMenu)));
+    var studio = 0;
+    final withStudio = SkinsMenu.items(
+      localizations: l,
+      skins: manager,
+      skin: manager.current,
+      wasabi: storage,
+      onOpenBrowser: () {},
+      onOpenOnlineBrowser: () {},
+      onOpenStudio: () => studio++,
+    );
+    withStudio.firstWhere((i) => i.label == l.skinStudioMenu).onSelected!();
+    expect(studio, 1);
     final names = items.map((i) => i.label);
     for (final skin in manager.skins) {
       expect(names, contains(skin.name));

@@ -72,6 +72,9 @@ abstract interface class SkinMenus implements MenuBase {
 
   void openSkinBrowser();
   void openOnlineSkinBrowser();
+
+  /// Skins > Skin Studio...: the studio's window.
+  void openSkinStudio();
 }
 
 abstract interface class VisMenus implements MenuBase {

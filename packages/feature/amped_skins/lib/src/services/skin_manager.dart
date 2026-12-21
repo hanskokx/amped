@@ -416,6 +416,37 @@ class SkinManager extends ArcaneService {
     await _reload(info);
   }
 
+  bool _previewing = false;
+
+  // The skin that was on when a preview began.
+  Skin? _beforePreview;
+
+  /// Whether a skin is on only to be looked at: it is not the chosen skin,
+  /// and the app starts with the chosen one again.
+  bool get isPreviewing => _previewing;
+
+  /// Puts [info] on without choosing it: the saved choice stays, so the app
+  /// starts with that skin again. [info] need not be installed.
+  Future<void> preview(SkinInfo info) async {
+    if (!_previewing) _beforePreview = _current;
+    _previewing = true;
+    await _reload(info);
+  }
+
+  /// Puts the chosen skin back after a [preview].
+  Future<void> endPreview() async {
+    if (!_previewing) return;
+    _previewing = false;
+    final before = _beforePreview;
+    _beforePreview = null;
+    if (before == null) {
+      await _reload(_registry.skins.first);
+      return;
+    }
+    _current = before..followShades(_isShaded);
+    notifyListeners();
+  }
+
   /// Deletes the imported skin [info]. Removing the active skin switches back
   /// to the bundled base skin first.
   Future<void> remove(SkinInfo info) async {

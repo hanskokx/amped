@@ -1,0 +1,200 @@
+{
+  "@@locale": "en",
+  "skinStudioFiles": "Files",
+  "@skinStudioFiles": {
+    "description": "Heading of the list of a skin's files."
+  },
+  "skinStudioProblems": "Problems",
+  "@skinStudioProblems": {
+    "description": "Heading of the list of problems found in a script."
+  },
+  "skinStudioNoProblems": "No problems",
+  "@skinStudioNoProblems": {
+    "description": "Shown in the problems list when the open script has none."
+  },
+  "skinStudioProblemPlace": "{path}, line {line}",
+  "@skinStudioProblemPlace": {
+    "description": "Where a problem is: the file and line.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioWarning": "Warning",
+  "@skinStudioWarning": {
+    "description": "Label of a problem that does not stop a script from compiling."
+  },
+  "skinStudioReference": "Reference",
+  "@skinStudioReference": {
+    "description": "Heading and button for the Maki language reference."
+  },
+  "skinStudioSearchReference": "Search the reference",
+  "@skinStudioSearchReference": {
+    "description": "Hint in the reference's search box."
+  },
+  "skinStudioEvents": "Events",
+  "@skinStudioEvents": {
+    "description": "Heading of the events a Maki class has."
+  },
+  "skinStudioFunctions": "Functions",
+  "@skinStudioFunctions": {
+    "description": "Heading of the functions a Maki class has."
+  },
+  "skinStudioExtends": "extends {parent}",
+  "@skinStudioExtends": {
+    "description": "Says which class a Maki class extends.",
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioNoReferenceMatches": "Nothing in the reference matches.",
+  "@skinStudioNoReferenceMatches": {
+    "description": "Shown when the reference search finds nothing."
+  },
+  "skinStudioSave": "Save",
+  "@skinStudioSave": {
+    "description": "Button that saves the skin."
+  },
+  "skinStudioCompile": "Compile",
+  "@skinStudioCompile": {
+    "description": "Button that compiles the open Maki script."
+  },
+  "skinStudioFormat": "Format",
+  "@skinStudioFormat": {
+    "description": "Button that sets out the open script neatly."
+  },
+  "skinStudioExport": "Export",
+  "@skinStudioExport": {
+    "description": "Button that packs the skin into a file."
+  },
+  "skinStudioCompiled": "Compiled {file}",
+  "@skinStudioCompiled": {
+    "description": "Message after a script compiled, with the file written.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioCompileFailed": "{count, plural, =1{1 error} other{{count} errors}}",
+  "@skinStudioCompileFailed": {
+    "description": "Message after a script failed to compile, with the number of errors.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioNotAScript": "Open a Maki script (.m) to compile it.",
+  "@skinStudioNotAScript": {
+    "description": "Message when Compile is used on a file that is not a script."
+  },
+  "skinStudioUnsaved": "Unsaved changes",
+  "@skinStudioUnsaved": {
+    "description": "Tooltip of the mark on a tab with changes that are not saved."
+  },
+  "skinStudioCloseTab": "Close {name}",
+  "@skinStudioCloseTab": {
+    "description": "Tooltip of a tab's close button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioKindClassic": "Classic skin",
+  "@skinStudioKindClassic": {
+    "description": "Names the kind of skin being edited: a set of bitmaps."
+  },
+  "skinStudioKindModern": "Modern skin",
+  "@skinStudioKindModern": {
+    "description": "Names the kind of skin being edited: XML and scripts."
+  },
+  "skinStudioNothingOpen": "Choose a file from the list to open it.",
+  "@skinStudioNothingOpen": {
+    "description": "Shown in the editor area when no file is open."
+  },
+  "skinStudioCannotShow": "This file can't be shown here.",
+  "@skinStudioCannotShow": {
+    "description": "Shown when a file is neither text nor an image."
+  },
+  "skinStudioImageSize": "{width} × {height} pixels",
+  "@skinStudioImageSize": {
+    "description": "Size of an image shown in the studio.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioEditor": "Code editor",
+  "@skinStudioEditor": {
+    "description": "Accessibility label of the code editor."
+  },
+  "skinStudioSuggestions": "Suggestions",
+  "@skinStudioSuggestions": {
+    "description": "Accessibility label of the list of completions."
+  },
+  "skinStudioOpen": "Open...",
+  "@skinStudioOpen": {
+    "description": "Button that opens a skin from a file or folder."
+  },
+  "skinStudioNew": "New",
+  "@skinStudioNew": {
+    "description": "Button that starts a new, empty modern skin."
+  },
+  "skinStudioSplitRight": "Split side by side",
+  "@skinStudioSplitRight": {
+    "description": "Button that shows a second open file beside the first."
+  },
+  "skinStudioSplitDown": "Split top and bottom",
+  "@skinStudioSplitDown": {
+    "description": "Button that shows a second open file below the first."
+  },
+  "skinStudioUnsplit": "Close the split",
+  "@skinStudioUnsplit": {
+    "description": "Button that goes back to showing one file."
+  },
+  "skinStudioResizeSplit": "Resize the split",
+  "@skinStudioResizeSplit": {
+    "description": "Accessibility label of the bar that is dragged to resize the two files shown at once."
+  },
+  "skinStudioLeaveTitle": "Save your changes?",
+  "@skinStudioLeaveTitle": {
+    "description": "Question shown when the skin studio would close or open another skin while a skin has changes that are not saved."
+  },
+  "skinStudioLeaveBody": "{count, plural, =1{1 file has changes that aren’t saved.} other{{count} files have changes that aren’t saved.}}",
+  "@skinStudioLeaveBody": {
+    "description": "Says how many files have changes that are not saved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioDontSave": "Don’t save",
+  "@skinStudioDontSave": {
+    "description": "Answer that leaves the changes unsaved."
+  },
+  "skinStudioCancel": "Cancel",
+  "@skinStudioCancel": {
+    "description": "Answer that keeps the studio as it is."
+  },
+  "skinStudioPreview": "Preview",
+  "@skinStudioPreview": {
+    "description": "Button that puts the skin being edited on in the player, to see it work."
+  },
+  "skinStudioStopPreview": "Stop preview",
+  "@skinStudioStopPreview": {
+    "description": "Button that puts the player's own skin back."
+  }
+}

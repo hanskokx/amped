@@ -62,8 +62,9 @@ never depends on another feature.
 `amped_skin_studio` must not depend on `amped_vis_studio`. What the two share
 (panel chrome, tab bar, fields, toasts, the Markdown reference view, the
 `StudioBackend` idea) is a copy today inside `amped_vis_studio/lib/src/ui`.
-Phase 0 extracts it into a core package, `amped_studio_ui`, and both studios
-use it; the visualizer studio's behavior does not change. Copying it a second
+Extracting it into a core package, `amped_studio_ui`, that both studios use
+was approved (decided); it follows the first studio slice, and the visualizer
+studio's behavior does not change. Copying it a second
 time is the other option and is rejected: architecture rule 5.
 
 Every new package gets a layer in `tool/ci/check_dependencies.dart` and adopts
@@ -354,8 +355,8 @@ points below).
   downloads.
 - Open from: a folder (desktop), an installed skin, a dropped archive, or a
   blank starter. Starters are original skins written for the studio, the
-  smallest valid classic and modern skin; the bundled base skins are *not*
-  copied as templates unless their license allows it (check before phase 3).
+  smallest valid classic and modern skin. The bundled base skins can be
+  offered as editable templates (decided).
 
 ### Hosts
 
@@ -396,9 +397,10 @@ version previews with a simplified renderer and says so.
   as the headers; includes from the project's own `lib/` folder are supported
   through the source provider.
 - **Licenses**: example scripts and starter skins are original; third-party
-  documentation is not redistributed. The base skins in `assets/skins` need a
-  license check before being offered as editable templates.
-- **Animated cursors in classic skins**: the `custom_cursor` fork decodes
+  documentation is not redistributed. The base skins in `assets/skins` may be
+  offered as editable templates (decided).
+- **Animated cursors in classic skins**: the player should animate them
+  (decided), and the code now does: the `custom_cursor` fork decodes
   `.ani` and plays its frames, choosing the decoder by the bytes. The classic
   loader (`skin_loader.dart`) looks for each slot's `<slot>.ani` before its
   `.cur` (`SkinCursor.animatedFileName`), so an animated cursor in a skin is
@@ -417,11 +419,12 @@ Each phase is a pull request that is green and shippable on its own.
 | 1a. Language service, foundation | Source provider and a web-safe `amped_maki_core` library, structured multi-error diagnostics with line, column and length, a tokenizer for highlighting; `makic` output unchanged | `amped_maki` |
 | 1b. Language service, editing | `MakiLanguageService` (symbols, completion, hover, go to definition, references, outline) and `formatMaki`; heuristic on tokens, no compile | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
-| 3. Studio, first slice (desktop) | Extract `amped_studio_ui` (tabs, split panes); `amped_skin_studio` with project open/save/export, tabbed workspace with resizable split panes, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
+| 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. Left for later: extracting the tabs and split panes into `amped_studio_ui` shared with the visualizer studio, the console, and the web build | `amped_skin_studio`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
+| 8. Outside editors | A Maki language server (`makils`, stdio, built on `MakiLanguageService`: diagnostics, completion, hover, definition, references, symbols, formatting) so people can use their own editor, and an XML schema (XSD) for modern skin files (`skin.xml` and its includes), generated from the element table the loader reads so the two cannot drift; both ship with the skin studio docs | `amped_maki`, `amped_wasabi` |
 
 The first deliverable that a user can try is phase 3. Phases 1 and 2 land
 first because the editor, the preview and the converter all depend on them.
