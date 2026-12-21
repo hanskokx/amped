@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Classic skins can now have animated cursors. A skin that ships an
+  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
+  `normal.cur`, shows the animation; when it has both, the animated one is
+  used.
 - [desktop] Play > Radio Explorer... opens a window that browses internet
   radio stations: search, pick a genre or the top stations, see each
   station's genre, format and bitrate and picture, then play it, add it to

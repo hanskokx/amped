@@ -359,10 +359,15 @@ Future<ClassicSkinData> _buildSkin(
   final cursorFiles = <String, CustomMouseCursor>{};
   final cursors = <SkinCursor, CustomMouseCursor>{};
   for (final slot in SkinCursor.values) {
-    final bytes = files[slot.fileName];
+    // An animated cursor wins over the static one; the cursor decoder picks
+    // the format from the bytes, so both go the same way.
+    final name = files.containsKey(slot.animatedFileName)
+        ? slot.animatedFileName
+        : slot.fileName;
+    final bytes = files[name];
     if (bytes == null) continue;
     cursors[slot] = cursorFiles.putIfAbsent(
-      slot.fileName,
+      name,
       () => CustomMouseCursor.memory(Uint8List.fromList(bytes)),
     );
   }
