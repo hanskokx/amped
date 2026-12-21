@@ -1351,6 +1351,12 @@ abstract class AppLocalizations {
   /// **'Version {version} ({buildNumber})'**
   String aboutVersion(String version, String buildNumber);
 
+  /// Label and tooltip of the button, in the About and update windows, that opens the developer's Buy Me a Coffee page in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy me a coffee'**
+  String get buyMeACoffee;
+
   /// Button in the About dialog that opens a new issue on the issue tracker, with the log filled in.
   ///
   /// In en, this message translates to:
