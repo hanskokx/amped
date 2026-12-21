@@ -24,6 +24,23 @@ list each, such as `[macos] [linux]`.
   as they are, while a Chromecast still cannot. The list's empty message now
   reads "No devices found" instead of "No Chromecast found", as the list holds
   both kinds of device.
+- [desktop] An audio CD in the drive appears in the Media Library, in a Discs
+  section with a disc icon. Its album, artist, track names and cover are
+  found on MusicBrainz and the Cover Art Archive; a disc they don't know
+  keeps its own title, then "Track 1…". The tracks play from the disc, and
+  "Rip…" copies the disc to tagged MP3 files in a folder you pick, with
+  progress, a Stop button and a note on any track a scratch made unreadable.
+  Preferences > Disc ripping sets the file format (MP3, FLAC or WAV), the MP3
+  quality (variable or constant bitrate), whether the cover goes into the files, and whether the ripped album is
+  added to the Media Library. A Rip Disc button beside the search field rips
+  with those settings, and its arrow changes them for just that rip.
+  While a disc is ripped, each of its tracks shows its step (ripping and
+  encoding, tagging, done) with a progress bar, the disc in the sidebar shows how far
+  the rip is, and a notification says how it ended.
+  Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
+  tracks rips or edits just those. What a disc is known as, including what you
+  typed, is kept, so it is recognized when you put it back. A disc that carries
+  its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
 - [desktop] Classic skins can now have animated cursors. A skin that ships an
   `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
   `normal.cur`, shows the animation; when it has both, the animated one is

@@ -866,6 +866,7 @@ class TrackItem extends StatelessWidget {
         ? shown.withAlpha(110)
         : shown;
     final order = columns;
+    final work = RowWorkScope.of(context, track.path);
     if (Touch.maybeOf(context) case final touch? when touch.compact) {
       return CompactTrackRow(
         track: track,
@@ -908,6 +909,14 @@ class TrackItem extends StatelessWidget {
               ),
             ],
           );
+    final worked = work == null
+        ? row
+        : TrackWorkRow(
+            work: work,
+            colors: colors,
+            background: selected ? colors.selectedBg : colors.normalBg,
+            child: row,
+          );
     final tap = Tap(
       behavior: HitTestBehavior.opaque,
       onTap: onSelect,
@@ -919,7 +928,7 @@ class TrackItem extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: row,
+          child: worked,
         ),
       ),
     );
@@ -978,7 +987,7 @@ class TrackItem extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: row,
+              child: worked,
             ),
           ),
         ),
@@ -1412,4 +1421,49 @@ class ScanningTextState extends State<ScanningText> {
       overflow: TextOverflow.ellipsis,
     );
   }
+}
+
+/// [child], a track's row, with the work being done to the track: its label at
+/// the end, on the row's own [background], and a bar along its foot.
+class TrackWorkRow extends StatelessWidget {
+  const TrackWorkRow({
+    super.key,
+    required this.work,
+    required this.colors,
+    required this.background,
+    required this.child,
+  });
+
+  final SourceWork work;
+  final PlEditConfig colors;
+  final Color background;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => WorkBar(
+    work: work,
+    color: colors.current,
+    child: Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        child,
+        ColoredBox(
+          color: background,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 6, right: 3),
+            child: Text(
+              work.label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: colors.current,
+                fontSize: 11,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

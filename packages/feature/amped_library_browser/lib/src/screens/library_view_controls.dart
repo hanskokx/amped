@@ -989,6 +989,7 @@ String sectionHeading(AppLocalizations l, LibrarySourceSection section) {
         LibrarySourceKind.podcasts => l10n.mlSectionPodcasts,
         LibrarySourceKind.audiobooks => l10n.mlSectionAudiobooks,
         LibrarySourceKind.statistics => l10n.mlSectionStatistics,
+        LibrarySourceKind.discs => l10n.mlSectionDiscs,
       };
 }
 

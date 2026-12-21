@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -8,8 +9,10 @@ import "package:amped_remote_sources/amped_remote_sources.dart"
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
+import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
+import "disc_menus.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
 /// skin's library window and in a modern skin's `guid:ml` component, in the
@@ -148,6 +151,7 @@ class LibraryContent extends StatelessWidget {
         // A modern skin's color theme changes the colors it is drawn in.
         listenable: Listenable.merge([
           shell.sources,
+          ?shell.audioCd,
           shell.libraryPreferencesChanged,
           ?shell.skin.wasabi?.colorThemes,
         ]),
@@ -166,13 +170,16 @@ class LibraryContent extends StatelessWidget {
               dragOut: shell.trackDragOut,
               child: LibraryView(
                 library: shell.library,
-                sections: shell.sources.sections(
-                  localLabel: shell.localizations.mlSourceLocal,
-                  allVideosLabel: shell.localizations.mlSourceAllVideos,
-                  allLabel: shell.localizations.mlSourceAll,
-                  moviesLabel: shell.localizations.mlSourceMovies,
-                  showsLabel: shell.localizations.mlSourceShows,
-                ),
+                sections: [
+                  ...shell.sources.sections(
+                    localLabel: shell.localizations.mlSourceLocal,
+                    allVideosLabel: shell.localizations.mlSourceAllVideos,
+                    allLabel: shell.localizations.mlSourceAll,
+                    moviesLabel: shell.localizations.mlSourceMovies,
+                    showsLabel: shell.localizations.mlSourceShows,
+                  ),
+                  ?shell.audioCd?.section(onRip: shell.ripDisc),
+                ],
                 colors: _colors(skin),
                 buttonBuilder: _buttonBuilder(),
                 // A modern skin has no scrollbar bitmaps: the list draws its own.
@@ -215,14 +222,40 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                   null,
                 ),
-                onSourceMenu: (source) => shell.showMenu(
-                  LibraryMenu.sourceContext(shell.libraryMenus, source.id),
-                  null,
-                ),
-                onContextMenu: (paths) => shell.showMenu(
-                  LibraryMenu.context(shell.libraryMenus, paths),
-                  null,
-                ),
+                trackWork: shell.audioCd?.trackWork,
+                searchTrailing: (context, source) {
+                  final discs = shell.audioCd?.discs ?? const [];
+                  if (discs.isEmpty) return null;
+                  // The disc that is picked in the tree, else the first.
+                  final target =
+                      shell.audioCd?.discOf(source?.id ?? "") ?? discs.first;
+                  return RipButton(
+                    settings: shell.ripSettings,
+                    onRip: (options) => shell.ripDisc(target, options: options),
+                  );
+                },
+                onSourceMenu: (source) {
+                  final disc = shell.audioCd?.discOf(source.id);
+                  shell.showMenu(
+                    disc != null
+                        ? DiscMenus.disc(shell, disc)
+                        : LibraryMenu.sourceContext(
+                            shell.libraryMenus,
+                            source.id,
+                          ),
+                    null,
+                  );
+                },
+                onContextMenu: (paths) {
+                  final discTracks = shell.audioCd?.selectionOf(paths);
+                  shell.showMenu([
+                    ...LibraryMenu.context(shell.libraryMenus, paths),
+                    if (discTracks != null) ...[
+                      const NativeMenuItem.separator(),
+                      ...DiscMenus.tracks(shell, discTracks),
+                    ],
+                  ], null);
+                },
                 podcasts: PodcastDiscovery(
                   search: RemoteSourcesApi(shell.sources).searchPodcasts,
                   onSubscribe: (podcast) =>

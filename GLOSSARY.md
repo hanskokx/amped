@@ -64,6 +64,39 @@ into both.
 
 ### Errors
 
+**Inserted disc**:
+A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
+it is mounted, what the volume is called and, for an audio CD, its table of
+contents. `DiscMonitor` lists them and tells when that changes. Every kind of
+disc is found this way, so a feature for another kind (a video DVD) reads the
+same list and takes the discs that are its own.
+
+**Disc ID**:
+The MusicBrainz name of an audio CD, worked out from its table of contents
+(`AudioToc.musicBrainzDiscId`). It finds the album, its tracks and its cover.
+
+**Audio CD source**:
+An inserted audio CD shown as a source in the Media Library's "Discs" section
+(`AudioCdService`). Its tracks are `amped-source://disc-<id>/<track>`
+locations, read from the disc into a WAV file the first time they play.
+
+**Disc edits**:
+The album, artist, year and track names the user typed for a disc
+(`DiscEdits`). They are kept by disc ID with what a lookup found
+(`DiscMetadataStore`), and win over it, so a disc is known again when it is
+put back.
+
+**Source work**:
+What is being done to a library source or one of its tracks, with its label
+and how far it is (`SourceWork`): a disc being ripped shows it on its row in
+the sources tree and on each track.
+
+**Rip**:
+Copying an audio CD to tagged MP3, FLAC or WAV files in a folder the user picks (`RipApi`,
+`RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
+their own use. The options of one rip (`RipOptions`) start as the settings and
+can be changed for that rip from the Rip Disc button.
+
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs
 never throw; exceptions end at the API boundary.

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:collection";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:flutter/widgets.dart"
@@ -278,6 +279,59 @@ class DialogRequests {
   void showUpdate() {
     closeUpdate();
     _dialogs.open(AmpedDialog.update);
+  }
+
+  /// The Bloc of the disc the Rip dialog is about.
+  RipBloc? ripBloc;
+
+  /// What that disc is called.
+  String ripTitle = "";
+
+  /// Opens the Rip dialog on [bloc], or opens it again for another disc.
+  void showRip(RipBloc bloc, String title) {
+    closeRip();
+    ripBloc = bloc;
+    ripTitle = title;
+    _dialogs.open(AmpedDialog.ripDisc);
+  }
+
+  /// Closes the Rip dialog; what it was doing stops with it.
+  void closeRip() {
+    ripDismissed();
+    if (_dialogs.windows.containsKey(AmpedDialog.ripDisc)) {
+      _dialogs.close(AmpedDialog.ripDisc);
+    }
+  }
+
+  /// The Rip dialog's window went away: a rip that was running is stopped.
+  void ripDismissed() {
+    final bloc = ripBloc;
+    ripBloc = null;
+    if (bloc == null) return;
+    bloc.add(const RipStopped());
+    unawaited(bloc.close());
+  }
+
+  /// The disc the Edit disc metadata dialog is about, and the tracks of it that
+  /// it edits (null for the whole disc).
+  AudioDisc? editedDisc;
+  Set<int>? editedTracks;
+
+  /// Opens the dialog that edits [disc], or some [tracks] of it.
+  void showEditDisc(AudioDisc disc, {Set<int>? tracks}) {
+    closeEditDisc();
+    editedDisc = disc;
+    editedTracks = tracks;
+    _dialogs.open(AmpedDialog.editDisc);
+  }
+
+  /// Closes the Edit disc metadata dialog.
+  void closeEditDisc() {
+    editedDisc = null;
+    editedTracks = null;
+    if (_dialogs.windows.containsKey(AmpedDialog.editDisc)) {
+      _dialogs.close(AmpedDialog.editDisc);
+    }
   }
 
   /// Opens a web address from the release notes in the browser.
