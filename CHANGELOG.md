@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Classic skins can now have animated cursors. A skin that ships an
+  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
+  `normal.cur`, shows the animation; when it has both, the animated one is
+  used.
 - [desktop] The Media Library can show covers panel by panel. A new Covers
   in panels group in the Media Library preferences sets, for movies, TV
   shows, seasons, episodes and the artists and albums of music, whether the

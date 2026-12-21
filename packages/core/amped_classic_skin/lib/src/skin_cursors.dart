@@ -45,4 +45,9 @@ enum SkinCursor {
 
   /// The lower-cased file name the skin may provide.
   final String fileName;
+
+  /// The lower-cased name of an animated cursor for this slot, the file name
+  /// with `.ani` in place of `.cur`. A skin that has both uses the animated one.
+  String get animatedFileName =>
+      "${fileName.substring(0, fileName.length - 4)}.ani";
 }

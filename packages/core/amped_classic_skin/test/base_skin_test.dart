@@ -1,4 +1,5 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_cursor/amped_cursor.dart";
 import "package:archive/archive.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -55,6 +56,38 @@ void main() {
       }
     },
   );
+
+  test("a skin's .ani file fills its slot, and wins over the .cur", () async {
+    final animated = writeAni(
+      AnimatedCursor.uniform([
+        CursorFrame.single(CursorImage.blank(8, 8)),
+        CursorFrame.single(CursorImage.blank(8, 8)),
+      ]),
+    );
+    final still = writeCur(
+      CursorFrame.single(CursorImage.blank(8, 8)),
+    );
+    final archive = Archive()
+      ..addFile(ArchiveFile("normal.ani", animated.length, animated))
+      ..addFile(ArchiveFile("posbar.ani", animated.length, animated))
+      ..addFile(ArchiveFile("posbar.cur", still.length, still))
+      ..addFile(ArchiveFile("close.cur", still.length, still));
+    final skin = await loadSkinFromArchive(
+      await loadBaseSkin(),
+      Uint8List.fromList(ZipEncoder().encode(archive)),
+      name: "Animated",
+    );
+
+    expect(skin.cursor(SkinCursor.normal), isA<CustomMouseCursor>());
+    expect(skin.cursor(SkinCursor.close), isA<CustomMouseCursor>());
+    // The slots share one decoded cursor per file; the .ani file of posbar is
+    // the one used, so it is not the .cur's cursor.
+    expect(skin.cursor(SkinCursor.posbar), isA<CustomMouseCursor>());
+    expect(
+      skin.cursor(SkinCursor.posbar),
+      isNot(same(skin.cursor(SkinCursor.close))),
+    );
+  });
 }
 
 Uint8List _cursorlessSkin() {

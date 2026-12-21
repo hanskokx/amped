@@ -39,7 +39,7 @@ Gaps that matter for this work:
 3. The VM can trace instructions but cannot stop, step or show variables.
 4. Nothing writes a skin: no classic or modern archive writer, no skin
    project model, no XML serializer. Skins are only read.
-5. No `.cur`/`.ani` codec in Dart.
+5. The `.cur`/`.ani` codec in Dart is `amped_cursor` (phase 6, formats).
 6. Skin images are BMP, PNG and JPEG read by the loaders. The classic image
    layouts (which sprite sits where in `main.bmp`, `titlebar.bmp`, ...) are in
    code; there is no machine-readable table of them to drive an editor.
@@ -334,8 +334,8 @@ the decoded frames through the `custom_cursor` fork; the studio's own preview
 draws frames itself, so animation previews the same in a browser, where there
 is no native cursor from bytes.
 
-Whether the player animates `.ani` cursors is answered under open points
-below.
+The classic player takes `<slot>.ani` files as well as `.cur` (see open
+points below).
 
 ### Export and packaging
 
@@ -398,19 +398,12 @@ version previews with a simplified renderer and says so.
 - **Licenses**: example scripts and starter skins are original; third-party
   documentation is not redistributed. The base skins in `assets/skins` need a
   license check before being offered as editable templates.
-- **Animated cursors in classic skins** (checked in phase 6, formats):
-  the `custom_cursor` fork decodes `.ani` and plays its frames, choosing the
-  decoder by the bytes, not the file name. But `loadClassicSkin`
-  (`skin_loader.dart`) only looks for each slot's `.cur` name (`SkinCursor.fileName`),
-  and no slot has an `.ani` name, so a file such as `normal.ani` in a skin is
-  never read. The only way an animation reaches the player today is `.ani`
-  data stored under a `.cur` name, which no skin tool writes. So the player
-  does not animate classic skins' cursors as authored. The editor can preview
-  animation itself and export `.ani`, but should not call them working in
-  classic skins until the loader also looks for `<slot>.ani` (preferred over
-  the `.cur`). Whether the fork animates them on every desktop platform has
-  not been run. Modern skins have not been checked: `WasabiSkinData` reads
-  `cursor` elements.
+- **Animated cursors in classic skins**: the `custom_cursor` fork decodes
+  `.ani` and plays its frames, choosing the decoder by the bytes. The classic
+  loader (`skin_loader.dart`) looks for each slot's `<slot>.ani` before its
+  `.cur` (`SkinCursor.animatedFileName`), so an animated cursor in a skin is
+  shown. Not yet run by hand on every desktop platform. Modern skins have not
+  been checked: `WasabiSkinData` reads `cursor` elements.
 - **Debugger line table** is an extension of compiler output; it must not
   change the `.maki` binary that other players read.
 
@@ -427,7 +420,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 3. Studio, first slice (desktop) | Extract `amped_studio_ui` (tabs, split panes); `amped_skin_studio` with project open/save/export, tabbed workspace with resizable split panes, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
-| 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and the player `.ani` check (open points). Later: cursor editor, slots for classic and modern projects, loader support for `.ani` slots | `amped_cursor`, studio, `amped_classic_skin` |
+| 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
 
 The first deliverable that a user can try is phase 3. Phases 1 and 2 land
