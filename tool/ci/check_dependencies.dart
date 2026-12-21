@@ -28,6 +28,7 @@ const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
   "amped_core": Layer.core,
   "amped_device": Layer.core,
+  "amped_disc": Layer.core,
   "amped_downloads": Layer.core,
   "amped_fallback_fonts": Layer.core,
   "amped_font_builder": Layer.core,
@@ -61,6 +62,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_vis_api": Layer.core,
   "dart_cast": Layer.core,
   "file_drop": Layer.core,
+  "amped_lame": Layer.core,
   "pcm_decoder": Layer.core,
   "skin_preview": Layer.core,
   "window_dock": Layer.core,
@@ -75,6 +77,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_skins": Layer.feature,
   "amped_system_tray": Layer.feature,
   "amped_updates": Layer.feature,
+  "amped_audio_cd": Layer.feature,
   "amped_video_cast": Layer.feature,
   "amped_vis_studio": Layer.feature,
   "amped_visualization": Layer.feature,

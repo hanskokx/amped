@@ -685,7 +685,7 @@ class MusicSearchRow extends StatelessWidget {
               onFilter: host.setVideoFilter,
               onShowChoices: view.onShowChoices,
             )
-          : null,
+          : view.searchTrailing?.call(context, rows.source),
       leading: LayoutButtons(
         colors: colors,
         localizations: view.localizations,

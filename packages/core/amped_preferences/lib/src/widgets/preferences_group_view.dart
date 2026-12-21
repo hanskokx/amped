@@ -52,6 +52,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceToggle item => _ToggleRow(item),
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),
+    final PreferenceSlider item => PreferenceStopSlider(item),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : Icon(item.icon),
@@ -98,13 +99,53 @@ class _SegmentedRow extends StatelessWidget {
   final PreferenceSegmented<Object?> item;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    dense: true,
-    leading: item.icon == null ? null : Icon(item.icon),
-    title: Text(item.label),
-    subtitle: item.subtitle == null ? null : Text(item.subtitle!),
-    trailing: PreferenceSegments(item),
-  );
+  Widget build(BuildContext context) {
+    if (!item.pill) {
+      return ListTile(
+        dense: true,
+        leading: item.icon == null ? null : Icon(item.icon),
+        title: Text(item.label),
+        subtitle: item.subtitle == null ? null : Text(item.subtitle!),
+        trailing: PreferenceSegments(item),
+      );
+    }
+    // A pill is wide, so it takes what it needs and the words wrap in the
+    // rest, instead of fitting a tile's trailing slot.
+    final theme = Theme.of(context);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(item.label, style: theme.textTheme.titleSmall),
+        if (item.subtitle != null)
+          Text(
+            item.subtitle!,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      // Beside its words when there is room, under them when there is not.
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= 480
+            ? Row(
+                children: [
+                  Expanded(child: words),
+                  const SizedBox(width: 16),
+                  PreferenceSegments(item),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  words,
+                  const SizedBox(height: 8),
+                  PreferenceSegments(item),
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// The segmented control of a [PreferenceSegmented].
@@ -117,27 +158,232 @@ class PreferenceSegments extends StatelessWidget {
   final bool icons;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<Object?>(
-    showSelectedIcon: false,
-    style: const ButtonStyle(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    segments: [
-      for (final value in item.values)
-        ButtonSegment<Object?>(
-          value: value,
-          icon: !icons || item.iconFor(value) == null
-              ? null
-              : Icon(item.iconFor(value)),
-          label: Text(item.nameOf(value)),
+  Widget build(BuildContext context) => item.pill
+      ? _Pill(item)
+      : SegmentedButton<Object?>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          segments: [
+            for (final value in item.values)
+              ButtonSegment<Object?>(
+                value: value,
+                icon: !icons || item.iconFor(value) == null
+                    ? null
+                    : Icon(item.iconFor(value)),
+                label: Text(item.nameOf(value)),
+              ),
+          ],
+          selected: {item.value},
+          onSelectionChanged: item.canPick
+              ? (picked) => item.pick(picked.first)
+              : null,
+        );
+}
+
+/// A [PreferenceSegmented] drawn as one rounded pill with the picked segment
+/// raised.
+class _Pill extends StatelessWidget {
+  const _Pill(this.item);
+
+  final PreferenceSegmented<Object?> item;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final value in item.values)
+              Semantics(
+                button: true,
+                selected: value == item.value,
+                child: Material(
+                  color: value == item.value
+                      ? scheme.surface
+                      : Colors.transparent,
+                  shape: StadiumBorder(
+                    side: value == item.value
+                        ? BorderSide(color: scheme.outline)
+                        : BorderSide.none,
+                  ),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: item.canPick ? () => item.pick(value) : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 7,
+                      ),
+                      child: Text(
+                        item.nameOf(value),
+                        style: TextStyle(
+                          fontWeight: value == item.value
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: value == item.value
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-    ],
-    selected: {item.value},
-    onSelectionChanged: item.canPick
-        ? (picked) => item.pick(picked.first)
-        : null,
-  );
+      ),
+    );
+  }
+}
+
+/// A [PreferenceSlider]: the label and the picked stop's name over a slider
+/// that snaps to the stops, each labeled under its place. A label that does
+/// not fit wraps within its stop's share of the width, so none overflows.
+class PreferenceStopSlider extends StatelessWidget {
+  const PreferenceStopSlider(this.item, {super.key});
+
+  final PreferenceSlider item;
+
+  /// How far the slider's track starts in from its edge (half of the 24
+  /// logical pixels its thumb and overlay take).
+  static const _trackInset = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final stops = item.stops;
+    final picked = item.index.clamp(0, stops.length - 1);
+    final hint = stops[picked].hint;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(item.label, style: theme.textTheme.titleSmall),
+              ),
+              if (item.valueLabel != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    item.valueLabel!,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (item.subtitle != null)
+            Text(
+              item.subtitle!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.hintColor,
+              ),
+            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Each label is centered in its share of the width, and the
+              // track is set in so the stops fall under their labels.
+              final inset =
+                  (constraints.maxWidth / (2 * stops.length) - _trackInset)
+                      .clamp(0.0, double.infinity);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: _trackInset,
+                        ),
+                        showValueIndicator: ShowValueIndicator.never,
+                      ),
+                      child: Slider(
+                        value: picked.toDouble(),
+                        max: (stops.length - 1).toDouble(),
+                        divisions: stops.length - 1,
+                        label: stops[picked].label,
+                        onChanged: item.onChanged == null
+                            ? null
+                            : (value) => item.onChanged!(value.round()),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (index, stop) in stops.indexed)
+                        Expanded(
+                          child: InkWell(
+                            onTap: item.onChanged == null
+                                ? null
+                                : () => item.onChanged!(index),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 2,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    stop.label,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: index == picked
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: index == picked
+                                          ? theme.colorScheme.onSurface
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (stop.detail != null)
+                                    Text(
+                                      stop.detail!,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: theme.hintColor),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                hint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.hintColor,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A [PreferenceChoice] as the desktop shows it: its label over one radio row

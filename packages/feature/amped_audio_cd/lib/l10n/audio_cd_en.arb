@@ -1,0 +1,559 @@
+{
+  "@@locale": "en",
+  "discTitle": "Audio CD",
+  "@discTitle": {
+    "description": "What an audio CD is called when nothing says its title."
+  },
+  "discTrack": "Track {number}",
+  "@discTrack": {
+    "description": "The title of a CD track nothing has named.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "discEmpty": "This disc has no audio tracks.",
+  "@discEmpty": {
+    "description": "Shown in the library for a disc whose tracks are not there."
+  },
+  "ripRow": "Rip “{title}”…",
+  "@ripRow": {
+    "description": "A row under the discs in the library that opens the window to copy a disc to files.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripShort": "Rip…",
+  "@ripShort": {
+    "description": "The same row where there is room for little."
+  },
+  "ripTitle": "Rip audio CD",
+  "@ripTitle": {
+    "description": "Title of the window that copies an audio CD to MP3 files."
+  },
+  "ripNotice": "Ripping is for discs you own, for your own use. What you may copy is decided by the copyright law where you live.",
+  "@ripNotice": {
+    "description": "Said in the rip window before anything is copied."
+  },
+  "ripFormat": "Each track becomes {format}, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.",
+  "@ripFormat": {
+    "description": "What the rip window makes of a disc. The format is one of the summary strings.",
+    "placeholders": {
+      "format": {
+        "type": "String",
+        "example": "an MP3 file (variable bitrate, high)"
+      }
+    }
+  },
+  "ripDestination": "Save to",
+  "@ripDestination": {
+    "description": "Label of the folder the ripped tracks are put in."
+  },
+  "ripNoFolder": "No folder chosen",
+  "@ripNoFolder": {
+    "description": "Shown where the destination folder is, before one is chosen."
+  },
+  "ripChooseFolder": "Choose folder…",
+  "@ripChooseFolder": {
+    "description": "Button that picks the folder to rip to."
+  },
+  "ripStart": "Rip",
+  "@ripStart": {
+    "description": "Button that starts copying the disc."
+  },
+  "ripStop": "Stop",
+  "@ripStop": {
+    "description": "Button that stops the copying."
+  },
+  "ripClose": "Close",
+  "@ripClose": {
+    "description": "Button that closes the rip window."
+  },
+  "ripProgress": "Track {number} of {total}",
+  "@ripProgress": {
+    "description": "Which track is being copied.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "ripDone": "{count, plural, =1{1 track} other{{count} tracks}} saved to {folder}.",
+  "@ripDone": {
+    "description": "Said when the whole disc was copied.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Rips"
+      }
+    }
+  },
+  "ripDoneWithErrors": "{ok} of {total} tracks saved to {folder}. These could not be read from the disc, which may be scratched or dirty: {failed}.",
+  "@ripDoneWithErrors": {
+    "description": "Said when some tracks of the disc could not be read. The failed tracks are listed by number.",
+    "placeholders": {
+      "ok": {
+        "type": "int",
+        "example": "10"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Rips"
+      },
+      "failed": {
+        "type": "String",
+        "example": "4, 9"
+      }
+    }
+  },
+  "ripStopped": "Stopped. The tracks that were done are kept.",
+  "@ripStopped": {
+    "description": "Said after the user stopped the copying."
+  },
+  "ripFolderFailed": "Amped could not write to that folder. Choose another one.",
+  "@ripFolderFailed": {
+    "description": "Said when the folder to rip to can't be written to."
+  },
+  "ripPrefsTitle": "Disc ripping",
+  "@ripPrefsTitle": {
+    "description": "The Preferences page about copying audio CDs to files."
+  },
+  "ripPrefsHint": "How audio CDs are copied to files.",
+  "@ripPrefsHint": {
+    "description": "Explains the Disc ripping preferences page."
+  },
+  "ripQualityGroup": "MP3 quality",
+  "@ripQualityGroup": {
+    "description": "Heading of the quality options on the Disc ripping page."
+  },
+  "ripQualityGroupHint": "Better quality makes bigger files. All of these sound good on most music.",
+  "@ripQualityGroupHint": {
+    "description": "Explains the quality options."
+  },
+  "ripModeLabel": "Bitrate",
+  "@ripModeLabel": {
+    "description": "Label of the choice between a variable and a constant bitrate."
+  },
+  "ripModeVariable": "Variable",
+  "@ripModeVariable": {
+    "description": "Choice for a variable bitrate."
+  },
+  "ripModeConstant": "Constant",
+  "@ripModeConstant": {
+    "description": "Choice for a constant bitrate."
+  },
+  "ripFilesGroup": "Files",
+  "@ripFilesGroup": {
+    "description": "Heading of the file options on the Disc ripping page."
+  },
+  "ripEmbedCover": "Put the cover in each file",
+  "@ripEmbedCover": {
+    "description": "Whether ripped files carry the album cover."
+  },
+  "ripEmbedCoverHint": "When the cover is found online.",
+  "@ripEmbedCoverHint": {
+    "description": "Explains the cover option."
+  },
+  "ripQualityConstant": "constant {kbps} kbps",
+  "@ripQualityConstant": {
+    "description": "Describes a constant bitrate in the rip window.",
+    "placeholders": {
+      "kbps": {
+        "type": "int",
+        "example": "192"
+      }
+    }
+  },
+  "ripQualityVariable": "variable bitrate, {quality}",
+  "@ripQualityVariable": {
+    "description": "Describes a variable bitrate in the rip window.",
+    "placeholders": {
+      "quality": {
+        "type": "String",
+        "example": "high (about 190 kbps)"
+      }
+    }
+  },
+  "ripModeVariableHint": "Follows the music: smaller files at the same quality. Recommended.",
+  "@ripModeVariableHint": {
+    "description": "Explains the variable bitrate mode."
+  },
+  "ripModeConstantHint": "Every second takes the same space, which the oldest players need.",
+  "@ripModeConstantHint": {
+    "description": "Explains the constant bitrate mode."
+  },
+  "ripQualityLabel": "Quality",
+  "@ripQualityLabel": {
+    "description": "Label of the slider that picks the variable-bitrate quality."
+  },
+  "ripConstantLabel": "Constant bitrate",
+  "@ripConstantLabel": {
+    "description": "Label of the slider that picks a constant bitrate."
+  },
+  "ripBitrate": "{kbps} kbps",
+  "@ripBitrate": {
+    "description": "The value of the constant bitrate slider.",
+    "placeholders": {
+      "kbps": {
+        "type": "int",
+        "example": "192"
+      }
+    }
+  },
+  "ripKbps": "kbps",
+  "@ripKbps": {
+    "description": "Unit shown under a constant bitrate stop."
+  },
+  "ripVbrSmall": "Small",
+  "@ripVbrSmall": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrStandard": "Standard",
+  "@ripVbrStandard": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrHigh": "High",
+  "@ripVbrHigh": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrBest": "Best",
+  "@ripVbrBest": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrSmallDetail": "about 115 kbps",
+  "@ripVbrSmallDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrStandardDetail": "about 165 kbps",
+  "@ripVbrStandardDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrHighDetail": "about 190 kbps",
+  "@ripVbrHighDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrBestDetail": "up to 320 kbps",
+  "@ripVbrBestDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrSmallHint": "Smallest files; fine for casual listening.",
+  "@ripVbrSmallHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrStandardHint": "A good balance of size and sound.",
+  "@ripVbrStandardHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrHighHint": "Hard to tell from the CD on most equipment.",
+  "@ripVbrHighHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrBestHint": "The largest variable-bitrate files.",
+  "@ripVbrBestHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripBitrate128Hint": "Smallest files.",
+  "@ripBitrate128Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate160Hint": "Small files, fine for casual listening.",
+  "@ripBitrate160Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate192Hint": "A good balance for most music.",
+  "@ripBitrate192Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate256Hint": "Close to transparent on most music.",
+  "@ripBitrate256Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate320Hint": "The highest quality MP3 makes, with the biggest files.",
+  "@ripBitrate320Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripAddToLibrary": "Add the ripped files to the Media Library",
+  "@ripAddToLibrary": {
+    "description": "Whether a finished rip is added to the Media Library."
+  },
+  "ripAddToLibraryHint": "Adds the album folder when the rip is done.",
+  "@ripAddToLibraryHint": {
+    "description": "Explains the add to library option."
+  },
+  "discMenuRip": "Rip…",
+  "@discMenuRip": {
+    "description": "Context menu of a disc: copy it to MP3 files."
+  },
+  "discMenuFetch": "Fetch metadata",
+  "@discMenuFetch": {
+    "description": "Context menu of a disc: look the disc up again online."
+  },
+  "discMenuEdit": "Edit metadata…",
+  "@discMenuEdit": {
+    "description": "Context menu of a disc: change its album, artist and track names."
+  },
+  "discMenuReset": "Discard my edits",
+  "@discMenuReset": {
+    "description": "Context menu of a disc: forget what was typed and use what was found."
+  },
+  "trackMenuRip": "{count, plural, =1{Rip track…} other{Rip {count} tracks…}}",
+  "@trackMenuRip": {
+    "description": "Context menu of tracks of a disc: copy them to MP3 files.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "trackMenuEdit": "{count, plural, =1{Edit track…} other{Edit {count} tracks…}}",
+  "@trackMenuEdit": {
+    "description": "Context menu of tracks of a disc: change their names.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editDiscTitle": "Edit metadata",
+  "@editDiscTitle": {
+    "description": "Title of the window that edits a disc's album, artist and tracks."
+  },
+  "editHint": "What you type here is kept for this disc, and wins over what is found online.",
+  "@editHint": {
+    "description": "Explains the edit window."
+  },
+  "editAlbum": "Album",
+  "@editAlbum": {
+    "description": "Label of the album field."
+  },
+  "editArtist": "Artist",
+  "@editArtist": {
+    "description": "Label of the artist field."
+  },
+  "editYear": "Year",
+  "@editYear": {
+    "description": "Label of the year field."
+  },
+  "editTrackTitle": "Title",
+  "@editTrackTitle": {
+    "description": "Label of a track's title field."
+  },
+  "editTrackArtist": "Artist",
+  "@editTrackArtist": {
+    "description": "Label of a track's artist field."
+  },
+  "editTracksHeading": "Tracks",
+  "@editTracksHeading": {
+    "description": "Heading of the list of tracks in the edit window."
+  },
+  "editSave": "Save",
+  "@editSave": {
+    "description": "Button that keeps the edits."
+  },
+  "editCancel": "Cancel",
+  "@editCancel": {
+    "description": "Button that closes the edit window without keeping anything."
+  },
+  "ripButton": "Rip Disc",
+  "@ripButton": {
+    "description": "The button next to the search field that rips the disc."
+  },
+  "ripButtonOptions": "Options for this rip",
+  "@ripButtonOptions": {
+    "description": "Tooltip of the arrow of the Rip Disc button, which opens the options of one rip."
+  },
+  "ripOptionsNote": "Only for this rip; Preferences > Disc ripping keeps your usual settings.",
+  "@ripOptionsNote": {
+    "description": "Explains the options of the Rip Disc button."
+  },
+  "ripFormatGroup": "File format",
+  "@ripFormatGroup": {
+    "description": "Heading of the file format choice on the Disc ripping page."
+  },
+  "ripFormatLabel": "Format",
+  "@ripFormatLabel": {
+    "description": "Label of the choice between MP3, FLAC and WAV."
+  },
+  "ripFormatMp3": "MP3",
+  "@ripFormatMp3": {
+    "description": "Name of the MP3 format."
+  },
+  "ripFormatFlac": "FLAC",
+  "@ripFormatFlac": {
+    "description": "Name of the FLAC format."
+  },
+  "ripFormatWav": "WAV",
+  "@ripFormatWav": {
+    "description": "Name of the WAV format."
+  },
+  "ripFormatMp3Hint": "Small files that play everywhere. Choose the quality below.",
+  "@ripFormatMp3Hint": {
+    "description": "Explains the MP3 format."
+  },
+  "ripFormatFlacHint": "Lossless: exactly what is on the disc, in about half the space of WAV.",
+  "@ripFormatFlacHint": {
+    "description": "Explains the FLAC format."
+  },
+  "ripFormatWavHint": "Lossless and uncompressed: exactly what is on the disc, in the largest files.",
+  "@ripFormatWavHint": {
+    "description": "Explains the WAV format."
+  },
+  "ripSummaryMp3": "an MP3 file ({quality})",
+  "@ripSummaryMp3": {
+    "description": "Part of the rip window's sentence: MP3 with its quality.",
+    "placeholders": {
+      "quality": {
+        "type": "String",
+        "example": "variable bitrate, high"
+      }
+    }
+  },
+  "ripSummaryFlac": "a FLAC file (lossless)",
+  "@ripSummaryFlac": {
+    "description": "Part of the rip window's sentence."
+  },
+  "ripSummaryWav": "a WAV file (uncompressed)",
+  "@ripSummaryWav": {
+    "description": "Part of the rip window's sentence."
+  },
+  "ripWaiting": "Waiting",
+  "@ripWaiting": {
+    "description": "Shown on a track of a disc that is being ripped before its turn."
+  },
+  "ripWorkRipping": "Ripping and encoding {percent}%",
+  "@ripWorkRipping": {
+    "description": "Shown on the track being ripped.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "43"
+      }
+    }
+  },
+  "ripWorkTagging": "Tagging",
+  "@ripWorkTagging": {
+    "description": "Shown on a track whose file is getting its tags."
+  },
+  "ripWorkDone": "Done",
+  "@ripWorkDone": {
+    "description": "Shown on a track that was ripped."
+  },
+  "ripWorkFailed": "Could not read",
+  "@ripWorkFailed": {
+    "description": "Shown on a track the disc could not give."
+  },
+  "ripWorkStopped": "Stopped",
+  "@ripWorkStopped": {
+    "description": "Shown on a track that was not ripped because the rip was stopped."
+  },
+  "ripWorkDisc": "Ripping {track}/{total}",
+  "@ripWorkDisc": {
+    "description": "Shown beside the disc in the library while it is ripped.",
+    "placeholders": {
+      "track": {
+        "type": "int",
+        "example": "3"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "ripWorkDiscDone": "Ripped",
+  "@ripWorkDiscDone": {
+    "description": "Shown beside a disc that was ripped."
+  },
+  "ripWorkDiscStopped": "Stopped",
+  "@ripWorkDiscStopped": {
+    "description": "Shown beside a disc whose rip was stopped."
+  },
+  "ripNoticeDoneTitle": "Finished ripping {album}",
+  "@ripNoticeDoneTitle": {
+    "description": "Title of the notification when a rip is done.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeDoneBody": "{count, plural, one{1 track saved to {folder}.} other{{count} tracks saved to {folder}.}}",
+  "@ripNoticeDoneBody": {
+    "description": "Body of the notification when a rip is done.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Miles Davis - Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeFailedTracks": "{count, plural, one{1 track could not be read.} other{{count} tracks could not be read.}}",
+  "@ripNoticeFailedTracks": {
+    "description": "Added to the notification when tracks were scratched.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "ripNoticeStoppedTitle": "Stopped ripping {album}",
+  "@ripNoticeStoppedTitle": {
+    "description": "Title of the notification when a rip is stopped.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeStoppedBody": "{count, plural, =0{Nothing was saved.} one{1 track was saved before it stopped.} other{{count} tracks were saved before it stopped.}}",
+  "@ripNoticeStoppedBody": {
+    "description": "Body of the notification when a rip is stopped.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "ripNoticeFolderTitle": "Could not rip {album}",
+  "@ripNoticeFolderTitle": {
+    "description": "Title of the notification when the folder can't be written.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeFolderBody": "The folder could not be written to. Pick another one and try again.",
+  "@ripNoticeFolderBody": {
+    "description": "Body of the notification when the folder can't be written."
+  }
+}

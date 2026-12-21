@@ -3,7 +3,8 @@ import "package:material_ui/material_ui.dart";
 import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
-import "preferences_group_view.dart" show PreferenceSegments;
+import "preferences_group_view.dart"
+    show PreferenceSegments, PreferenceStopSlider;
 import "preferences_widgets.dart";
 
 /// One [PreferenceGroup] as the phone shows it: the section heading over a
@@ -165,6 +166,9 @@ class _MobilePreferencesGroupViewState
                                   ),
                                 ],
                               ),
+                            ),
+                            final PreferenceSlider item => PreferenceStopSlider(
+                              item,
                             ),
                             final PreferenceAction item => ListTile(
                               enabled: item.onPressed != null,
