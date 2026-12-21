@@ -20,6 +20,7 @@ import "src/app/amped_shell.dart";
 import "src/app/app_injector.dart";
 import "src/app/desktop_services.dart";
 import "src/app/dialog_windows.dart";
+import "src/app/feature_flags.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
@@ -54,6 +55,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
   await AppInjector.init(migrations: desktopSettingsMigrations);
+  configureFeatureFlags();
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,

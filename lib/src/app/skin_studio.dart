@@ -11,6 +11,7 @@ import "package:flutter/widgets.dart" show WidgetsBinding;
 
 import "../common/amped_dialog.dart";
 import "dialog_manager.dart";
+import "feature_flags.dart";
 import "file_actions.dart";
 
 /// The skin studio: opening its window, the project it edits, and reading and
@@ -38,6 +39,7 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the studio window, or brings it forward, on a new modern skin when
   /// nothing is open yet.
   void openWindow() {
+    if (!skinStudioAvailable) return;
     controller ??= SkinStudioController(
       SkinProject.blank(
         SkinKind.modern,
