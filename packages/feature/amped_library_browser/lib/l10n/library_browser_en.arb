@@ -870,5 +870,29 @@
   "noRating": "No rating",
   "@noRating": {
     "description": "Entry in the rating menu that clears an item's rating."
+  },
+  "mlAddPodcast": "Add a podcast",
+  "@mlAddPodcast": {
+    "description": "Media Library: tooltip of the button beside the search field that opens the dialog for finding and subscribing to podcasts."
+  },
+  "mlPodcastSearchHeading": "Nothing in your library matches. Podcasts that do:",
+  "@mlPodcastSearchHeading": {
+    "description": "Media Library: heading of the podcasts found below the search field when the library itself has no match."
+  },
+  "mlPodcastSearching": "Searching for podcasts…",
+  "@mlPodcastSearching": {
+    "description": "Media Library: shown below the search field while the podcast directory is searched."
+  },
+  "mlPodcastSearchNone": "Nothing in your library matches, and no podcast does either.",
+  "@mlPodcastSearchNone": {
+    "description": "Media Library: shown below the search field when neither the library nor the podcast directory has a match."
+  },
+  "mlPodcastSearchFailed": "Nothing in your library matches. The podcasts could not be searched.",
+  "@mlPodcastSearchFailed": {
+    "description": "Media Library: shown below the search field when the podcast directory could not be searched."
+  },
+  "mlPodcastSubscribe": "Subscribe",
+  "@mlPodcastSubscribe": {
+    "description": "Media Library: button of a podcast found below the search field that subscribes to it."
   }
 }

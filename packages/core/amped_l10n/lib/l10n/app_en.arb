@@ -680,11 +680,19 @@
   "@mlMenuRefreshBooks": {
     "description": "Media Library context menu entry that loads an audiobook server's books again."
   },
+  "podcastAddTitle": "Add a podcast",
+  "@podcastAddTitle": {
+    "description": "Title of the dialog that searches for podcasts and subscribes to them."
+  },
+  "mlMenuUnsubscribe": "Unsubscribe",
+  "@mlMenuUnsubscribe": {
+    "description": "Media Library context menu entry that removes a podcast subscribed to on this device."
+  },
   "mlMenuRefreshSource": "Refresh",
   "@mlMenuRefreshSource": {
     "description": "Context menu entry of a remote source in the Media Library's list of sources that loads it from its server again."
   },
-  "mlMenuRefreshPodcast": "Refresh podcast",
+  "mlMenuRefreshPodcast": "Check for new episodes",
   "@mlMenuRefreshPodcast": {
     "description": "Media Library context menu entry that loads a podcast's episodes from its server again."
   },

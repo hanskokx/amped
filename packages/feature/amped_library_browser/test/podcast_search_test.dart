@@ -1,0 +1,203 @@
+import "dart:async";
+import "dart:typed_data";
+import "dart:ui" as ui;
+
+import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_podcast_search.dart";
+import "package:amped_podcast/amped_podcast.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+
+void main() {
+  final localizations = lookupAppLocalizations(const Locale("en"));
+  final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
+  late ClassicSkinData skin;
+
+  setUpAll(() async {
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      Uint8List(280 * 186 * 4),
+      280,
+      186,
+      ui.PixelFormat.rgba8888,
+      completer.complete,
+    );
+    skin = ClassicSkinData(
+      name: "test",
+      images: {"pledit.bmp": await completer.future},
+    );
+  });
+
+  late List<String> searched;
+  late List<String> subscribed;
+  late int added;
+  late Result<List<PodcastSearchResult>, AppError> answer;
+
+  setUp(() {
+    searched = [];
+    subscribed = [];
+    added = 0;
+    answer = const Result.ok([
+      PodcastSearchResult(name: "Quiet Hours", feed: "http://quiet/feed"),
+      PodcastSearchResult(name: "Quiet Minds", feed: "http://minds/feed"),
+    ]);
+  });
+
+  Future<MediaLibrary> pumpView(
+    WidgetTester tester, {
+    bool discovery = true,
+    bool touch = false,
+  }) async {
+    final library = MediaLibrary(readTags: (files) async => const []);
+    await library.fill(
+      (add, _) async => add([const TrackTags("/a.mp3", title: "Alpha")]),
+    );
+    await tester.pumpWidget(
+      Localizations(
+        locale: const Locale("en"),
+        delegates: LibraryBrowserLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(900, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 900,
+                height: 450,
+                child: LibraryView(
+                  library: library,
+                  settings: const LibraryViewSettings(
+                    musicLayout: MusicLayout.browser,
+                    treeWidth: 80,
+                  ),
+                  skin: skin,
+                  colors: skin.pledit,
+                  localizations: localizations,
+                  touch: touch,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                  podcasts: discovery
+                      ? PodcastDiscovery(
+                          search: (term) async {
+                            searched.add(term);
+                            return answer;
+                          },
+                          onSubscribe: (podcast) =>
+                              subscribed.add(podcast.feed),
+                          onAdd: () => added++,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return library;
+  }
+
+  Future<void> type(WidgetTester tester, String text) async {
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), text);
+    await tester.pump();
+  }
+
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pump(PodcastSearchResults.delay);
+    await tester.pump();
+  }
+
+  const addButton = ValueKey("add-podcast-button");
+
+  testWidgets("the plus button beside the search field opens the dialog", (
+    tester,
+  ) async {
+    await pumpView(tester);
+    await tester.tap(find.byKey(addButton));
+    expect(added, 1);
+  });
+
+  testWidgets("there is no plus button where podcasts can't be added", (
+    tester,
+  ) async {
+    await pumpView(tester, discovery: false);
+    expect(find.byKey(addButton), findsNothing);
+  });
+
+  testWidgets("a search the library answers does not look for podcasts", (
+    tester,
+  ) async {
+    await pumpView(tester);
+    await type(tester, "alp");
+    await rest(tester);
+    expect(searched, isEmpty);
+    expect(find.text(l10n.mlPodcastSearchHeading), findsNothing);
+  });
+
+  testWidgets("a search with no local result lists the podcasts that match", (
+    tester,
+  ) async {
+    await pumpView(tester);
+    await type(tester, "quiet");
+    expect(find.text(l10n.mlPodcastSearching), findsOneWidget);
+    await rest(tester);
+    expect(searched, ["quiet"]);
+    expect(find.text(l10n.mlPodcastSearchHeading), findsOneWidget);
+    expect(find.text("Quiet Hours"), findsOneWidget);
+    expect(find.text("Quiet Minds"), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey("podcast-subscribe:http://minds/feed")),
+    );
+    expect(subscribed, ["http://minds/feed"]);
+  });
+
+  testWidgets("a term that is too short is not searched for", (tester) async {
+    await pumpView(tester);
+    await type(tester, "q");
+    await rest(tester);
+    expect(searched, isEmpty);
+    expect(find.text(l10n.mlPodcastSearching), findsNothing);
+  });
+
+  testWidgets("typing on searches for the last term only", (tester) async {
+    await pumpView(tester);
+    await type(tester, "qui");
+    await tester.pump(PodcastSearchResults.delay ~/ 2);
+    await tester.enterText(find.byType(EditableText), "quiet");
+    await rest(tester);
+    expect(searched, ["quiet"]);
+  });
+
+  testWidgets("a search that finds nothing, or fails, says so", (tester) async {
+    answer = const Result.ok([]);
+    await pumpView(tester);
+    await type(tester, "zzz");
+    await rest(tester);
+    expect(find.text(l10n.mlPodcastSearchNone), findsOneWidget);
+
+    answer = const Result.error(NetworkError("offline"));
+    await tester.enterText(find.byType(EditableText), "zzzz");
+    await rest(tester);
+    expect(find.text(l10n.mlPodcastSearchFailed), findsOneWidget);
+  });
+
+  testWidgets("by touch the plus button and the results are there too", (
+    tester,
+  ) async {
+    await pumpView(tester, touch: true);
+    expect(find.byKey(addButton), findsOneWidget);
+    await type(tester, "quiet");
+    await rest(tester);
+    expect(find.text("Quiet Hours"), findsOneWidget);
+  });
+}
