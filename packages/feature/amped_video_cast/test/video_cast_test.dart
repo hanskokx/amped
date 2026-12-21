@@ -29,7 +29,7 @@ void main() {
       }
     });
 
-    test("not Matroska, other containers, or a local playlist", () {
+    test("not Matroska for a Chromecast, other containers, or a playlist", () {
       for (final path in [
         "/v/a.mkv",
         "/v/a.avi",
@@ -41,6 +41,46 @@ void main() {
         "/v/a.xyz",
       ]) {
         expect(VideoCastController.mediaType(path), isNull, reason: path);
+      }
+    });
+
+    test("an FCast receiver takes Matroska and transport stream", () {
+      expect(
+        VideoCastController.mediaType("/v/a.mkv", protocol: CastProtocol.fcast),
+        CastMediaType.mkv,
+        reason: "a local Matroska file",
+      );
+      expect(
+        VideoCastController.mediaType(
+          "https://e.com/a.mkv",
+          protocol: CastProtocol.fcast,
+        ),
+        CastMediaType.mkv,
+        reason: "a Matroska address",
+      );
+      expect(
+        VideoCastController.mediaType(
+          "/v/a.ts",
+          protocol: CastProtocol.fcast,
+        ),
+        CastMediaType.mpegTs,
+        reason: "a transport stream file",
+      );
+      expect(
+        VideoCastController.mediaType(
+          "/v/a.m2ts",
+          protocol: CastProtocol.fcast,
+        ),
+        CastMediaType.mpegTs,
+        reason: "a transport stream file",
+      );
+      // What no container type describes stays out, for every device.
+      for (final path in ["/v/a.avi", "/m/a.wma", "/m/a.pls", "/v/a.xyz"]) {
+        expect(
+          VideoCastController.mediaType(path, protocol: CastProtocol.fcast),
+          isNull,
+          reason: path,
+        );
       }
     });
 
@@ -75,9 +115,14 @@ void main() {
       );
     });
 
-    test("canCast takes what mediaType takes", () {
+    test("canCast takes what any device takes", () {
       expect(VideoCastController.canCast("/v/a.mp4"), isTrue);
-      expect(VideoCastController.canCast("/v/a.mkv"), isFalse);
+      // A Chromecast cannot play Matroska; an FCast receiver can, so the
+      // cast may start and the device chosen decides.
+      expect(VideoCastController.canCast("/v/a.mkv"), isTrue);
+      expect(VideoCastController.canCast("/v/a.ts"), isTrue);
+      expect(VideoCastController.canCast("/v/a.avi"), isFalse);
+      expect(VideoCastController.canCast("/m/a.pls"), isFalse);
     });
   });
 

@@ -20,8 +20,10 @@ list each, such as `[macos] [linux]`.
   FUTO's open casting protocol. Its devices are found on the network like
   Chromecasts, join the same list, and play the same controls; the connection
   is encrypted with TLS and pins the receiver's key from its network
-  announcement. The list's empty message now reads "No devices found" instead
-  of "No Chromecast found", as the list holds both kinds of device.
+  announcement. Matroska videos cast to an FCast receiver, which plays them
+  as they are, while a Chromecast still cannot. The list's empty message now
+  reads "No devices found" instead of "No Chromecast found", as the list holds
+  both kinds of device.
 - [macos] An animated Xcursor file previews at the speed its images name:
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
