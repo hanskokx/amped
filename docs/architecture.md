@@ -120,7 +120,7 @@ What each feature owns:
 | `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |
 | `amped_skins` | `SkinManager`, color themes, per-skin settings, the online skin browser (`SkinBrowserBloc`) |
-| `amped_radio` | the radio explorer: the Radio Browser directory, search, genres, favorites (`RadioBloc`) |
+| `amped_radio` | the radio explorer and the Media Library's Radio section: the Radio Browser directory, search, genres, favorites (`RadioBloc`, `RadioFlow`, `RadioLibraryFlow`) |
 | `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`); the Add podcast dialog: searching and subscribing (`AddPodcastBloc`, `AddPodcastFlow`) |
 | `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`); the podcast matches under its search field and the plus button beside it, which reach the app through `PodcastDiscovery` |
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |

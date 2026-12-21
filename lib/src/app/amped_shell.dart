@@ -64,6 +64,7 @@ import "now_playing.dart";
 import "playlist_persistence.dart";
 import "preferences_pages.dart";
 import "quit_sequence.dart";
+import "radio_favorite_items.dart";
 import "shell_classic_host.dart";
 import "shell_library_menu_actions.dart";
 import "shell_menu_bar.dart";
@@ -985,6 +986,10 @@ class AmpedShell extends ChangeNotifier
 
   @override
   void showRadio() => dialogManager.open(AmpedDialog.radio);
+
+  @override
+  List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries) =>
+      radioFavoriteMenuItems(radio, localizations.localeName, entries);
 
   void _init() {
     updates.add(const UpdatesStarted());

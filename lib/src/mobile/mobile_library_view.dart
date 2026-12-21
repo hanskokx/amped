@@ -5,6 +5,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow, RemoteSourcesApi, removeConfirmation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -82,7 +83,55 @@ List<LibrarySourceSection> mobileSections(
         ],
       ),
     ..._serverSections(shell, onAddSource),
+    _radioSection(shell),
   ];
+}
+
+/// The radio: the directory to browse and the stations kept as favorites,
+/// wearing the skin's colors.
+LibrarySourceSection _radioSection(MobileShell shell) {
+  final colors = shell.skin?.pledit ?? const PlEditConfig();
+  final text = lookupRadioLocalizations(
+    Locale(shell.localizations.localeName.split("_").first),
+  );
+  void play(RadioStation station) =>
+      unawaited(shell.playTracks([station.streamUrl]));
+  void add(RadioStation station) =>
+      unawaited(shell.addToPlaylist([station.streamUrl]));
+  return LibrarySourceSection(
+    id: radioSectionId,
+    kind: LibrarySourceKind.radio,
+    sources: [
+      LibrarySource(
+        id: radioBrowseSourceId,
+        label: text.radioBrowse,
+        icon: Icons.travel_explore,
+        page: (_) => RadioLibraryFlow(
+          bloc: shell.radio,
+          favorites: false,
+          onPlay: play,
+          onAdd: add,
+          foreground: colors.normal,
+          background: colors.normalBg,
+          accent: colors.current,
+        ),
+      ),
+      LibrarySource(
+        id: radioFavoritesSourceId,
+        label: text.radioFavorites,
+        icon: Icons.favorite_border,
+        page: (_) => RadioLibraryFlow(
+          bloc: shell.radio,
+          favorites: true,
+          onPlay: play,
+          onAdd: add,
+          foreground: colors.normal,
+          background: colors.normalBg,
+          accent: colors.current,
+        ),
+      ),
+    ],
+  );
 }
 
 List<LibrarySourceSection> _serverSections(
@@ -558,7 +607,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         ),
                       ),
                     );
-                    if (sections.every((section) => section.sources.isEmpty) &&
+                    // The radio is always there, so it is no sign of a source.
+                    if (sections.every(
+                          (section) =>
+                              section.sources.isEmpty ||
+                              section.kind == LibrarySourceKind.radio,
+                        ) &&
                         shell.savedPlaylists.playlists.isEmpty) {
                       return Column(
                         children: [

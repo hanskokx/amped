@@ -783,6 +783,9 @@ abstract final class AmpedMenus {
           for (final index in selected) playlist.entries[index].location,
         ]),
       ),
+      ...shell.radioFavoriteItems([
+        for (final index in selected) playlist.entries[index],
+      ]),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.exploreItemsFolder,

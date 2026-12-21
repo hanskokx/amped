@@ -82,6 +82,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
   new podcast has none and showed nowhere until its next check of the feed.
+- [all] The Media Library has a Radio section, on the phone as well, with
+  the radio stations of the Radio Browser directory to browse and search by
+  genre, and the stations you kept as favorites. Play a station, add it to
+  the playlist, or keep it from the list, from its buttons or from its menu,
+  on a right click or a long press. A radio stream in the playlist has the
+  same choice in its menu, so a station you opened some other way can be kept
+  too.
 
 ### [android]
 

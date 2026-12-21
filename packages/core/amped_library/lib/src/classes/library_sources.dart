@@ -18,6 +18,9 @@ enum LibrarySourceKind {
 
   /// The optical discs in the drives.
   discs,
+
+  /// Internet radio stations.
+  radio,
 }
 
 /// Which play statistics list a source of the "Statistics" section shows.
@@ -71,6 +74,7 @@ class LibrarySource {
     this.emptyMessage,
     this.hasMenu = false,
     this.work,
+    this.page,
   });
 
   /// Stable across runs and unique among all sources.
@@ -137,6 +141,10 @@ class LibrarySource {
   /// What is being done for the source now, shown in the tree; null when
   /// nothing is.
   final SourceWork? work;
+
+  /// What the pane shows in place of the artist, album and track panes, for
+  /// a source that is no list of tracks, such as the radio directory.
+  final WidgetBuilder? page;
 }
 
 /// A row under a section's sources that does something when clicked, such
@@ -235,6 +243,15 @@ const playlistsSectionId = "playlists";
 
 /// What the id of a saved playlist's source starts with.
 const playlistSourcePrefix = "playlist:";
+
+/// The id of the "Radio" section.
+const radioSectionId = "radio";
+
+/// The id of the radio source that browses the station directory.
+const radioBrowseSourceId = "radio:browse";
+
+/// The id of the radio source that lists the stations kept as favorites.
+const radioFavoritesSourceId = "radio:favorites";
 
 /// The id of the "Statistics" section.
 const statisticsSectionId = "statistics";

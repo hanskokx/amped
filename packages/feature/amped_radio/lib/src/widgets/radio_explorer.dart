@@ -15,6 +15,7 @@ class RadioExplorer extends StatelessWidget {
     required this.search,
     required this.onPlay,
     required this.onAdd,
+    this.showFavorites = true,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class RadioExplorer extends StatelessWidget {
   final TextEditingController search;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
+
+  /// Whether the favorites are one of the lists to pick from.
+  final bool showFavorites;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,11 @@ class RadioExplorer extends StatelessWidget {
             children: [
               SizedBox(
                 width: 190,
-                child: RadioSidebar(state: state, onPick: search.clear),
+                child: RadioSidebar(
+                  state: state,
+                  onPick: search.clear,
+                  showFavorites: showFavorites,
+                ),
               ),
               const VerticalDivider(width: 1),
               Expanded(

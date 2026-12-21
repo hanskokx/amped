@@ -5,6 +5,7 @@ import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/library_actions.dart";
 import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/quit_sequence.dart";
+import "package:amped/src/app/radio_favorite_items.dart";
 import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped/src/player/audio_engine.dart";
@@ -13,7 +14,9 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
 import "package:amped_preferences/amped_preferences.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
@@ -142,6 +145,13 @@ class _Menus implements AppLibraryMenus {
   int radioShown = 0;
   @override
   void showRadio() => radioShown++;
+  final RadioBloc radio = RadioBloc(
+    directory: RadioBrowserApi(),
+    store: MemoryKeyValueStore(),
+  );
+  @override
+  List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries) =>
+      radioFavoriteMenuItems(radio, "en", entries);
   @override
   final _Notifications notifications = _Notifications();
   @override
@@ -280,6 +290,34 @@ void main() {
     expect(shell.requests.calls, ["metadata", "info"]);
     expect(shell.files.calls, ["explore"]);
   });
+
+  test(
+    "the playlist context menu keeps a radio stream as a favorite",
+    () async {
+      await shell.player.playlist.add(["/a.mp3", "http://radio.test/live"]);
+      shell.player.playlist.select({0});
+      final local = AmpedMenus.playlistContext(shell);
+      expect(local.map((i) => i.label), isNot(contains("Keep as a favorite")));
+
+      shell.player.playlist.select({1});
+      _pick(
+        AmpedMenus.playlistContext(shell),
+        "Keep as a favorite",
+      ).onSelected!();
+      await pumpEventQueue();
+      expect(
+        shell.radio.state.favorites.single.streamUrl,
+        "http://radio.test/live",
+      );
+      // Kept, the menu offers to let it go.
+      _pick(
+        AmpedMenus.playlistContext(shell),
+        "Remove from favorites",
+      ).onSelected!();
+      await pumpEventQueue();
+      expect(shell.radio.state.favorites, isEmpty);
+    },
+  );
 
   test("the library view menu opens its preferences", () {
     AmpedMenus.mediaLibraryView(shell).last.onSelected!();

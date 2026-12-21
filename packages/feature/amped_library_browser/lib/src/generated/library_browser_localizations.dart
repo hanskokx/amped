@@ -484,6 +484,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Discs'**
   String get mlSectionDiscs;
 
+  /// Heading of the Media Library's source tree section with the internet radio stations.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get mlSectionRadio;
+
   /// Media Library source that lists the videos played most often.
   ///
   /// In en, this message translates to:

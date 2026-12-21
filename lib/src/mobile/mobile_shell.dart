@@ -10,6 +10,7 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show DownloadsPage, mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -23,6 +24,7 @@ import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/playlist_persistence.dart";
+import "../app/radio_favorite_items.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_registry.dart";
 import "../player/album_art.dart";
@@ -98,6 +100,15 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   final SkinManager skins;
   final AppLocalizations localizations;
   final PlaylistPersistence persistence;
+
+  /// The radio of the Media Library: the genres, the list on show and the
+  /// favorites. Built when its section is first opened.
+  RadioBloc get radio => _radio ??= RadioBloc(
+    directory: RadioBrowserApi(),
+    store: injector<KeyValueStore>(),
+  );
+
+  RadioBloc? _radio;
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
@@ -443,6 +454,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
     music?.dispose();
+    unawaited(_radio?.close());
     _albumArt?.dispose();
     libraryPreferencesChanged.dispose();
     preferences.dispose();
@@ -653,6 +665,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     picking: picking,
     saving: saving,
     ratingItems: ratingItems,
+    radioItems: (entries) =>
+        radioFavoriteMenuItems(radio, localizations.localeName, entries),
     showMessage: showMessage,
     showSkins: showSkins,
     showPreferences: showPreferences,
