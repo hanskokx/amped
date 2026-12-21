@@ -45,7 +45,7 @@ void main() {
     final t = _load(
       "System.onScriptLoaded() {"
       " f = 1.5; f = -f; f++; i = 3; i = -i; i--; b = true; b++;"
-      " s = \"1.5e1x\"; g = s; i2 = \"12abc\"; i3 = \"zzz\"; }",
+      ' s = "1.5e1x"; g = s; i2 = "12abc"; i3 = "zzz"; }',
       globals:
           "Global Float f; Global Float g; Global Int i; Global Int i2;"
           " Global Int i3; Global Boolean b; Global String s;",
