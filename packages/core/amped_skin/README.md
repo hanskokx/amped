@@ -4,13 +4,13 @@ What the skin packages and the app share: the windows a skin draws, the installe
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_skin`, and the
+This package is part of the Amped app repository, in `packages/core/amped_skin`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_skin:
-    path: packages/amped_skin
+    path: packages/core/amped_skin
 ```
 
 ## What it provides

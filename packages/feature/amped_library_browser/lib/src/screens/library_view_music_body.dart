@@ -232,47 +232,89 @@ class MusicRows {
 
 /// The pictures before the rows of the artists and albums panes: an artist's
 /// image (from the URL its tracks carry) and an album's cover (from its first
-/// track).
+/// track); for shows, a show's and a season's poster.
 class PaneCovers {
-  const PaneCovers._(this._host, this._artists, this._albums);
+  const PaneCovers._(
+    this._host,
+    this._artists,
+    this._albums, {
+    required this.artistPanel,
+    required this.albumPanel,
+    required this.shows,
+  });
 
   final LayoutHost _host;
   final Map<String, TrackTags> _artists;
   final Map<String, TrackTags> _albums;
 
-  /// The pictures for [rows], or null where they are not shown: for videos,
-  /// and when the settings leave artwork out of the lists.
+  /// Whether the rows of the artists (shows) panel, and of the albums
+  /// (seasons) panel, have a picture before them.
+  final bool artistPanel;
+  final bool albumPanel;
+
+  /// Whether the panels list shows and seasons, not artists and albums.
+  final bool shows;
+
+  /// The pictures for [rows], or null where no panel shows them: not for
+  /// movies, and for the panels the settings leave as plain lists.
   static PaneCovers? of(LayoutHost host, MusicRows rows) {
     final view = host.view;
-    if (!view.settings.albumArtwork || rows.video || rows.isMovies) {
-      return null;
-    }
+    if (rows.isMovies) return null;
+    final video = rows.video;
+    final artistPanel =
+        view.settings.lookOf(
+          video ? PanelKeys.shows : PanelKeys.musicArtists,
+        ) !=
+        PanelLook.list;
+    final albumPanel =
+        view.settings.lookOf(
+          video ? PanelKeys.seasons : PanelKeys.musicAlbums,
+        ) !=
+        PanelLook.list;
+    if (!artistPanel && !albumPanel) return null;
     final artists = <String, TrackTags>{};
     final albums = <String, TrackTags>{};
     for (final track in rows.everything) {
       if (track.artist case final artist?) {
         final known = artists[artist];
-        if (known == null ||
-            (known.artistImageUrl == null && track.artistImageUrl != null)) {
+        final has = video
+            ? (TrackTags t) => t.showImageUrl != null
+            : (TrackTags t) => t.artistImageUrl != null;
+        if (known == null || (!has(known) && has(track))) {
           artists[artist] = track;
         }
       }
       if (track.album case final album?) albums.putIfAbsent(album, () => track);
     }
-    return PaneCovers._(host, artists, albums);
+    return PaneCovers._(
+      host,
+      artists,
+      albums,
+      artistPanel: artistPanel,
+      albumPanel: albumPanel,
+      shows: video,
+    );
   }
 
-  /// How the image of the artist [name] is loaded, or null with none.
+  /// How the image of the artist or show [name] is loaded, or null with
+  /// none.
   Future<ImageProvider?> Function()? _artistLoader(String name) {
-    final url = _artists[name]?.artistImageUrl;
+    final track = _artists[name];
+    final url = shows ? track?.showImageUrl : track?.artistImageUrl;
     final view = _host.view;
     return url == null ? null : () async => view.coverProvider(url);
   }
 
-  /// How the cover of the album [title] is loaded, or null with none.
+  /// How the cover of the album or season [title] is loaded, or null with
+  /// none.
   Future<ImageProvider?> Function()? _albumLoader(String title) {
     final track = _albums[title];
-    final loader = _host.view.coverLoader;
+    final view = _host.view;
+    if (shows) {
+      final url = track?.seasonImageUrl;
+      return url == null ? null : () async => view.coverProvider(url);
+    }
+    final loader = view.coverLoader;
     return track == null || loader == null
         ? null
         : () async {
@@ -344,7 +386,7 @@ class PaneCover extends StatelessWidget {
     : this(
         key: ValueKey("pane-cover:artist:$name"),
         colors: covers._host.view.colors,
-        icon: Icons.person,
+        icon: covers.shows ? Icons.tv : Icons.person,
         load: covers._artistLoader(name),
       );
 
@@ -353,7 +395,7 @@ class PaneCover extends StatelessWidget {
     : this(
         key: ValueKey("pane-cover:album:$title"),
         colors: covers._host.view.colors,
-        icon: Icons.album,
+        icon: covers.shows ? Icons.video_library_outlined : Icons.album,
         load: covers._albumLoader(title),
       );
 
@@ -755,7 +797,31 @@ class MusicTrackTable extends StatelessWidget {
             onResetColumn: host.viewSettings.resetColumn,
           );
     // A picture before each row, where the settings ask for one.
-    return view.settings.albumArtwork && loader != null && !video
+    if ((isMovies || video) &&
+        view.settings.lookOf(
+              isMovies ? PanelKeys.movies : PanelKeys.episodes,
+            ) ==
+            PanelLook.listCovers) {
+      return RowCovers(
+        cover: (track) => RowCover(
+          key: ValueKey("row-cover:${track.path}"),
+          colors: colors,
+          icon: isMovies ? Icons.movie_outlined : Icons.tv,
+          load: isMovies
+              ? (loader == null
+                    ? null
+                    : () async {
+                        final bytes = await loader(track.path);
+                        return bytes == null ? null : MemoryImage(bytes);
+                      })
+              : track.imageUrl == null
+              ? null
+              : () async => view.coverProvider(track.imageUrl!),
+        ),
+        child: table,
+      );
+    }
+    return view.settings.albumArtwork && loader != null && !video && !isMovies
         ? RowCovers(
             cover: (track) => RowCover(
               key: ValueKey("row-cover:${track.path}"),
@@ -883,16 +949,50 @@ class MusicPanes extends StatelessWidget {
             LibraryViewState.minPaneWidth,
             widest,
           );
+          // Movies and episodes can be a grid of covers in place of the
+          // table, in every layout but the one that is a grid anyway.
+          final tracksGrid =
+              (isMovies || video) &&
+              layout != MusicLayout.covers &&
+              !library.isEmpty &&
+              view.settings.lookOf(
+                    isMovies ? PanelKeys.movies : PanelKeys.episodes,
+                  ) ==
+                  PanelLook.covers;
+          final gridId = isMovies ? "movieCovers" : "episodeCovers";
           final Widget plainContent = MusicTrackTable(host: host, rows: rows);
-          final Widget content = PaneFocus(
-            id: "tracks",
-            focus: host.panels.focus,
-            onFocus: host.panels.focusOn,
-            colors: colors,
-            child: plainContent,
-          );
+          final Widget content = tracksGrid
+              ? host.coverGrid(
+                  isMovies
+                      ? host.coverItems(
+                          rows.tracks,
+                          rows.paths,
+                          books: false,
+                          podcasts: false,
+                          movies: true,
+                          shows: false,
+                        )
+                      : host.episodeTiles(rows.tracks, rows.paths),
+                  colors,
+                  id: gridId,
+                  tileWidth: host.coverSize(
+                    isMovies ? "movies" : "shows",
+                    isMovies ? CoverGrid.defaultTileWidth : 92,
+                  ),
+                )
+              : PaneFocus(
+                  id: "tracks",
+                  focus: host.panels.focus,
+                  onFocus: host.panels.focusOn,
+                  colors: colors,
+                  child: plainContent,
+                );
           final covers = PaneCovers.of(host, rows);
-          final splitPanels = _splitPanels(rows, constraints, covers);
+          final splitPanels = _gridded(
+            _splitPanels(rows, constraints, covers),
+            rows,
+            colors,
+          );
           // The panels the arrow keys move between.
           // The drill-down's panels: the artists, the albums
           // of those picked (when there is more than one to
@@ -924,28 +1024,29 @@ class MusicPanes extends StatelessWidget {
                 ]
               : const <String>[];
           final drillHasAlbums = drillAlbums.toSet().length > 1;
+          final bottom = tracksGrid ? gridId : "tracks";
           host.panels.names = switch (layout) {
-            MusicLayout.tracks => const ["tracks"],
+            MusicLayout.tracks => [bottom],
             MusicLayout.drill => [
               "artists",
               if (drillHasAlbums) "albums",
-              "tracks",
+              bottom,
             ],
-            MusicLayout.browser => const [
+            MusicLayout.browser => [
               "browser",
-              "tracks",
+              bottom,
             ],
             MusicLayout.split =>
               isMovies
-                  ? const [
+                  ? [
                       "categories",
                       "lists",
-                      "tracks",
+                      bottom,
                     ]
-                  : const [
+                  : [
                       "artists",
                       "albums",
-                      "tracks",
+                      bottom,
                     ],
             MusicLayout.covers =>
               isMovies
@@ -981,8 +1082,8 @@ class MusicPanes extends StatelessWidget {
               ],
           };
           if (!host.panels.names.contains(host.panels.focus)) {
-            host.panels.focus = host.panels.names.contains("tracks")
-                ? "tracks"
+            host.panels.focus = host.panels.names.contains(bottom)
+                ? bottom
                 : host.panels.names.last;
           }
           List<String>? pagedLabels(
@@ -1144,6 +1245,48 @@ class MusicPanes extends StatelessWidget {
     );
   }
 
+  /// [panels] with a grid of covers in place of the list of each the
+  /// settings show as covers.
+  List<PanelSpec>? _gridded(
+    List<PanelSpec>? panels,
+    MusicRows rows,
+    PlEditConfig colors,
+  ) {
+    if (panels == null || rows.isMovies) return panels;
+    final view = host.view;
+    final video = rows.video;
+    final kind = video ? "shows" : "music";
+    final size = host.coverSize(kind, 92);
+    bool covers(String key) => view.settings.lookOf(key) == PanelLook.covers;
+    return [
+      for (final panel in panels)
+        if (panel.id == "artists" &&
+            covers(video ? PanelKeys.shows : PanelKeys.musicArtists))
+          panel.withGrid(
+            host.coverGrid(
+              host.artistTiles(rows.everything, shows: video),
+              colors,
+              id: "artists",
+              tileWidth: size,
+            ),
+          )
+        else if (panel.id == "albums" &&
+            covers(video ? PanelKeys.seasons : PanelKeys.musicAlbums))
+          switch (host.albumGrid(
+            colors,
+            all: rows.everything,
+            shows: video,
+            id: "albums",
+            size: size,
+          )) {
+            final grid? => panel.withGrid(grid),
+            null => panel,
+          }
+        else
+          panel,
+    ];
+  }
+
   /// The panels of the split layout, or none for the others.
   List<PanelSpec>? _splitPanels(
     MusicRows rows,
@@ -1232,10 +1375,10 @@ class MusicPanes extends StatelessWidget {
             showDates: video && host.viewSettings.videoSort != VideoSort.name
                 ? dates
                 : null,
-            artistCover: covers == null
+            artistCover: covers == null || !covers.artistPanel
                 ? null
                 : (name) => PaneCover.artist(covers, name),
-            albumCover: covers == null
+            albumCover: covers == null || !covers.albumPanel
                 ? null
                 : (title) => PaneCover.album(covers, title),
           )

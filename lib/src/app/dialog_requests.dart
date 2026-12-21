@@ -3,6 +3,7 @@ import "dart:collection";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:flutter/widgets.dart"
     show ImageConfiguration, ImageProvider, ImageStream, ImageStreamListener;
 import "package:url_launcher/url_launcher.dart";
@@ -216,6 +217,48 @@ class DialogRequests {
     if (answer != null && !answer.isCompleted) answer.complete(clear);
     if (_dialogs.windows.containsKey(AmpedDialog.clearLibrary)) {
       _dialogs.close(AmpedDialog.clearLibrary);
+    }
+  }
+
+  /// What the add-podcast dialog was opened for, while it is open: the
+  /// podcast to subscribe to at once, or none to search for one.
+  ({PodcastSearchResult? initial})? addPodcastRequest;
+
+  /// Opens the dialog that searches for podcasts and subscribes to them, or
+  /// that subscribes to [initial], a podcast the library's search found.
+  void showAddPodcast({PodcastSearchResult? initial}) {
+    addPodcastRequest = (initial: initial);
+    if (_dialogs.windows.containsKey(AmpedDialog.addPodcast)) {
+      _dialogs.close(AmpedDialog.addPodcast);
+    }
+    _dialogs.open(AmpedDialog.addPodcast);
+  }
+
+  /// What the remove-source confirmation asks, while it is open.
+  ({String question})? removeSourceRequest;
+  Completer<bool>? _removeSourceAnswer;
+
+  /// Asks [question] about removing a remote source; false when it should
+  /// stay, which is also what closing the window means.
+  Future<bool> promptRemoveSource({required String question}) {
+    final answer = _removeSourceAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(false);
+    final next = _removeSourceAnswer = Completer<bool>();
+    removeSourceRequest = (question: question);
+    if (_dialogs.windows.containsKey(AmpedDialog.removeSource)) {
+      _dialogs.close(AmpedDialog.removeSource);
+    }
+    _dialogs.open(AmpedDialog.removeSource);
+    return next.future;
+  }
+
+  /// The remove-source confirmation was answered: [remove] the source or
+  /// keep it.
+  void answerRemoveSource({required bool remove}) {
+    final answer = _removeSourceAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(remove);
+    if (_dialogs.windows.containsKey(AmpedDialog.removeSource)) {
+      _dialogs.close(AmpedDialog.removeSource);
     }
   }
 

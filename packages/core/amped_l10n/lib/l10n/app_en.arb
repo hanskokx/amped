@@ -680,7 +680,19 @@
   "@mlMenuRefreshBooks": {
     "description": "Media Library context menu entry that loads an audiobook server's books again."
   },
-  "mlMenuRefreshPodcast": "Refresh podcast",
+  "podcastAddTitle": "Add a podcast",
+  "@podcastAddTitle": {
+    "description": "Title of the dialog that searches for podcasts and subscribes to them."
+  },
+  "mlMenuUnsubscribe": "Unsubscribe",
+  "@mlMenuUnsubscribe": {
+    "description": "Media Library context menu entry that removes a podcast subscribed to on this device."
+  },
+  "mlMenuRefreshSource": "Refresh",
+  "@mlMenuRefreshSource": {
+    "description": "Context menu entry of a remote source in the Media Library's list of sources that loads it from its server again."
+  },
+  "mlMenuRefreshPodcast": "Check for new episodes",
   "@mlMenuRefreshPodcast": {
     "description": "Media Library context menu entry that loads a podcast's episodes from its server again."
   },
@@ -894,6 +906,10 @@
         "type": "String"
       }
     }
+  },
+  "buyMeACoffee": "Buy me a coffee",
+  "@buyMeACoffee": {
+    "description": "Label and tooltip of the button, in the About and update windows, that opens the developer's Buy Me a Coffee page in the browser."
   },
   "aboutReportBug": "Report a bug",
   "@aboutReportBug": {

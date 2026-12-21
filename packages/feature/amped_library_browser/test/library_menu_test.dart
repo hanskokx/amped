@@ -1,3 +1,4 @@
+import "dart:io";
 import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
@@ -75,6 +76,14 @@ class _Actions implements LibraryMenuActions {
       calls.add("collection ${collection.title}");
 
   @override
+  void editSource(RemoteSourceConfig source) =>
+      calls.add("editSource ${source.id}");
+
+  @override
+  Future<void> removeSource(RemoteSourceConfig source) async =>
+      calls.add("removeSource ${source.id}");
+
+  @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>
       calls.add("add $id");
 
@@ -133,6 +142,47 @@ void main() {
     playlists.dispose();
   });
 
+  group("a remote source's menu", () {
+    late RemoteSourceConfig config;
+
+    setUp(() async {
+      config = await sources.addNavidrome(
+        name: "Home",
+        server: "http://127.0.0.1:1",
+        user: "hans",
+        password: "secret",
+      );
+    });
+
+    test("offers Refresh, Edit and Remove and runs them", () async {
+      final items = LibraryMenu.sourceContext(shell, config.id);
+      final labels = [
+        for (final item in items)
+          if (item.onSelected != null) item.label,
+      ];
+      expect(labels, ["Refresh", "Edit", "Remove"]);
+      for (final item in _leaves(items).skip(1)) {
+        item.onSelected!();
+      }
+      expect(shell.calls, [
+        "editSource ${config.id}",
+        "removeSource ${config.id}",
+      ]);
+    });
+
+    test("is the same for the audiobooks of a server", () async {
+      final items = LibraryMenu.sourceContext(
+        shell,
+        "$bookSourcePrefix${config.id}",
+      );
+      expect(_leaves(items), hasLength(3));
+    });
+
+    test("is empty for a source that is no server", () {
+      expect(LibraryMenu.sourceContext(shell, localSourceId), isEmpty);
+    });
+  });
+
   test("a local track's menu offers everything and runs it", () {
     final items = LibraryMenu.context(shell, ["/a.mp3"]);
     for (final item in _leaves(items)) {
@@ -180,6 +230,58 @@ void main() {
     expect(before, greaterThan(5));
     expect(
       items.any((i) => i.label.toLowerCase().contains("played")),
+      isTrue,
+    );
+  });
+
+  test(
+    "a subscribed podcast is checked for episodes or unsubscribed",
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen(
+        (request) => request.response
+          ..write(
+            '<rss version="2.0"><channel><title>Show</title></channel></rss>',
+          )
+          ..close(),
+      );
+      final config = await sources.addPodcast(
+        name: "Show",
+        feed: "http://127.0.0.1:${server.port}/feed.xml",
+      );
+      final items = LibraryMenu.context(shell, [
+        SourceLocation.build(config.id, "ep1"),
+      ]);
+      final labels = [for (final item in items) item.label];
+      expect(labels, contains(shell.localizations.mlMenuRefreshPodcast));
+      expect(
+        shell.localizations.mlMenuRefreshPodcast,
+        "Check for new episodes",
+      );
+      final unsubscribe = items.firstWhere(
+        (item) => item.label == shell.localizations.mlMenuUnsubscribe,
+      );
+      unsubscribe.onSelected!();
+      expect(shell.calls, ["removeSource ${config.id}"]);
+    },
+  );
+
+  test("a server's podcast has no subscription to take away", () async {
+    final config = await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf",
+      token: "t",
+    );
+    final items = LibraryMenu.context(shell, [
+      SourceLocation.build(config.id, "ep1"),
+    ]);
+    expect(
+      items.any((i) => i.label == shell.localizations.mlMenuUnsubscribe),
+      isFalse,
+    );
+    expect(
+      items.any((i) => i.label == shell.localizations.mlMenuRefreshPodcast),
       isTrue,
     );
   });

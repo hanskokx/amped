@@ -4,6 +4,8 @@ import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show RemoteSourcesApi;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
@@ -186,6 +188,7 @@ class LibraryContent extends StatelessWidget {
                 onShowChoices: (items) => shell.showMenu(items, null),
                 localizations: shell.localizations,
                 onRefresh: _refresh,
+                canRefresh: (id) => shell.sources.remoteOf(id) != null,
                 onFixSource: _editSource,
                 onPlay: (paths) =>
                     unawaited(shell.files.openPaths(paths, play: true)),
@@ -233,9 +236,15 @@ class LibraryContent extends StatelessWidget {
                 },
                 onSourceMenu: (source) {
                   final disc = shell.audioCd?.discOf(source.id);
-                  if (disc != null) {
-                    shell.showMenu(DiscMenus.disc(shell, disc), null);
-                  }
+                  shell.showMenu(
+                    disc != null
+                        ? DiscMenus.disc(shell, disc)
+                        : LibraryMenu.sourceContext(
+                            shell.libraryMenus,
+                            source.id,
+                          ),
+                    null,
+                  );
                 },
                 onContextMenu: (paths) {
                   final discTracks = shell.audioCd?.selectionOf(paths);
@@ -247,6 +256,12 @@ class LibraryContent extends StatelessWidget {
                     ],
                   ], null);
                 },
+                podcasts: PodcastDiscovery(
+                  search: RemoteSourcesApi(shell.sources).searchPodcasts,
+                  onSubscribe: (podcast) =>
+                      shell.requests.showAddPodcast(initial: podcast),
+                  onAdd: shell.requests.showAddPodcast,
+                ),
               ),
             ),
           ),

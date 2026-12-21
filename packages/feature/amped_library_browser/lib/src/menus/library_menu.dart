@@ -30,6 +30,12 @@ abstract interface class LibraryMenuActions {
   /// Opens the information window of a podcast, audiobook or TV show.
   void showCollectionInfo(SourceCollection collection);
 
+  /// Opens the form where [source] is edited.
+  void editSource(RemoteSourceConfig source);
+
+  /// Asks whether to remove [source], and removes it when confirmed.
+  Future<void> removeSource(RemoteSourceConfig source);
+
   /// Adds [paths] to the saved playlist [id], or to a new one when null.
   Future<void> addToSavedPlaylist(int? id, List<String> paths);
   Future<void> openSavedPlaylist(int id, {required bool play});
@@ -93,6 +99,33 @@ abstract final class LibraryMenu {
         ),
     ],
   );
+
+  /// The menu of a remote source in the list of sources (a right click or a
+  /// long press): load it again, edit it, remove it. The same for every kind
+  /// of server. Empty when [id] is no remote source.
+  static List<NativeMenuItem> sourceContext(
+    LibraryMenuActions shell,
+    String id,
+  ) {
+    final server = shell.sources.remoteOf(id);
+    if (server == null) return const [];
+    final localizations = shell.localizations;
+    return [
+      NativeMenuItem(
+        label: localizations.mlMenuRefreshSource,
+        onSelected: () => unawaited(shell.sources.reload(server.id)),
+      ),
+      NativeMenuItem(
+        label: localizations.libraryEditSource,
+        onSelected: () => shell.editSource(server),
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.libraryRemoveSource,
+        onSelected: () => unawaited(shell.removeSource(server)),
+      ),
+    ];
+  }
 
   /// The entry that shows what is known of the single items at [paths]:
   /// episodes, movies or anything else.
@@ -217,6 +250,11 @@ abstract final class LibraryMenu {
             }
           },
         ),
+        if (shell.sources.subscriptionOf(paths) case final subscription?)
+          NativeMenuItem(
+            label: localizations.mlMenuUnsubscribe,
+            onSelected: () => unawaited(shell.removeSource(subscription)),
+          ),
       ],
       const NativeMenuItem.separator(),
       NativeMenuItem(

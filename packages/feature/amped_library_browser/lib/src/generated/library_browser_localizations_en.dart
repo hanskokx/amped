@@ -494,6 +494,40 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsVideos => 'Movies and TV shows';
 
   @override
+  String get mediaLibraryPrefsCovers => 'Covers in panels';
+
+  @override
+  String get mediaLibraryPrefsCoversHint =>
+      'Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.';
+
+  @override
+  String get mediaLibraryPrefsPanelMovies => 'Movies';
+
+  @override
+  String get mediaLibraryPrefsPanelShows => 'TV shows';
+
+  @override
+  String get mediaLibraryPrefsPanelSeasons => 'Seasons';
+
+  @override
+  String get mediaLibraryPrefsPanelEpisodes => 'Episodes';
+
+  @override
+  String get mediaLibraryPrefsPanelArtists => 'Music artists';
+
+  @override
+  String get mediaLibraryPrefsPanelAlbums => 'Music albums';
+
+  @override
+  String get mediaLibraryPrefsLookList => 'List';
+
+  @override
+  String get mediaLibraryPrefsLookListCovers => 'List with covers';
+
+  @override
+  String get mediaLibraryPrefsLookCovers => 'Covers only';
+
+  @override
   String get mediaLibraryPrefsMusic => 'Music';
 
   @override
@@ -698,6 +732,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlSectionPlaylists => 'Playlists';
 
   @override
+  String get mlMenuRefresh => 'Refresh';
+
+  @override
   String get mlSourceConnecting => 'Connecting...';
 
   @override
@@ -731,4 +768,25 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get noRating => 'No rating';
+
+  @override
+  String get mlAddPodcast => 'Add a podcast';
+
+  @override
+  String get mlPodcastSearchHeading =>
+      'Nothing in your library matches. Podcasts that do:';
+
+  @override
+  String get mlPodcastSearching => 'Searching for podcasts…';
+
+  @override
+  String get mlPodcastSearchNone =>
+      'Nothing in your library matches, and no podcast does either.';
+
+  @override
+  String get mlPodcastSearchFailed =>
+      'Nothing in your library matches. The podcasts could not be searched.';
+
+  @override
+  String get mlPodcastSubscribe => 'Subscribe';
 }

@@ -560,7 +560,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuRefreshBooks => 'Refresh audiobooks';
 
   @override
-  String get mlMenuRefreshPodcast => 'Refresh podcast';
+  String get podcastAddTitle => 'Add a podcast';
+
+  @override
+  String get mlMenuUnsubscribe => 'Unsubscribe';
+
+  @override
+  String get mlMenuRefreshSource => 'Refresh';
+
+  @override
+  String get mlMenuRefreshPodcast => 'Check for new episodes';
 
   @override
   String mlMenuRate(int count) {
@@ -724,6 +733,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutVersion(String version, String buildNumber) {
     return 'Version $version ($buildNumber)';
   }
+
+  @override
+  String get buyMeACoffee => 'Buy me a coffee';
 
   @override
   String get aboutReportBug => 'Report a bug';

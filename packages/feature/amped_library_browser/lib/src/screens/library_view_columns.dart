@@ -7,6 +7,31 @@ import "library_view_tracks.dart";
 /// beside the tracks, in two panels above the tracks, or the tracks alone.
 enum MusicLayout { drill, browser, split, tracks, covers }
 
+/// How one panel of the Media Library shows what it lists: as a plain list,
+/// as a list with a cover before each row, or as a grid of covers in place
+/// of the list.
+enum PanelLook { list, listCovers, covers }
+
+/// The panels whose [PanelLook] can be chosen, by the key it is kept under.
+abstract final class PanelKeys {
+  static const String musicArtists = "music.artists";
+  static const String musicAlbums = "music.albums";
+  static const String shows = "shows.shows";
+  static const String seasons = "shows.seasons";
+  static const String episodes = "shows.episodes";
+  static const String movies = "movies.movies";
+
+  /// Every panel with a choice, in the order the preferences list them.
+  static const List<String> all = [
+    movies,
+    shows,
+    seasons,
+    episodes,
+    musicArtists,
+    musicAlbums,
+  ];
+}
+
 /// How movies and shows are ordered: by name, or the most recent first by
 /// when they were last watched, came out or were added.
 enum VideoSort { name, watched, aired, added }

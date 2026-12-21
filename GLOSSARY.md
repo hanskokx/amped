@@ -111,11 +111,29 @@ A place the library gets music from: a remote server service (Plex, Jellyfin,
 Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
+A source in the Media Library's list has a menu — Refresh, Edit, Remove —
+on a right click or a long press.
+
+**Refresh scope**:
+The sources a Refresh from the empty space of a Media Library view reads anew:
+the source shown, or the sources of the episodes a combined source lists. A
+view with none shows no menu.
 
 **Podcast subscriber**:
 A Source whose server can subscribe to a podcast on the user's behalf —
 Audiobookshelf, for now. Adding a podcast with one connected asks whether
 the subscription goes to this device or to the server.
+
+**Podcast discovery**:
+What the Media Library does to find and add podcasts: the matches of a
+search the library itself has no answer to, listed under the search field,
+and the plus button beside the field that opens the Add podcast dialog.
+Subscribing from either asks where it goes, as a Podcast subscriber asks.
+
+**Subscription**:
+A podcast kept on this device: a Source of its own, with one feed. Unsubscribe
+removes it, with its downloaded episodes. A server's podcasts are not
+subscriptions of this device.
 
 **Server message**:
 The reason a server gave for refusing a request, shown to the user unchanged.
@@ -137,6 +155,16 @@ skins (`.wal`).
 
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
+
+**Skin project**:
+A skin being made in the skin studio: its kind, its name and its files, held in
+memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
+`.wal` archive or from a folder, checked, and packed again; it is not the
+installed skin.
+
+**Skin kind**:
+Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
+scripts). The studio edits one kind at a time.
 
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,
@@ -168,6 +196,13 @@ settings; the word "setting" is for the stored value.
 A versioned step that upgrades saved settings between releases, owned by the
 feature that owns the setting. A released step's version is never changed or
 reused.
+
+**Panel look**:
+How one panel of the Media Library shows what it lists: a plain list, a list
+with a cover before each row, or a grid of covers in place of the list. Each
+panel (movies, shows, seasons, episodes, music artists, music albums) has its
+own, kept in the library's settings and chosen in Preferences, so a show panel
+can be covers while the season panel stays a list.
 
 ### The app
 

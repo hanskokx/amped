@@ -1009,10 +1009,28 @@ abstract class AppLocalizations {
   /// **'Refresh audiobooks'**
   String get mlMenuRefreshBooks;
 
+  /// Title of the dialog that searches for podcasts and subscribes to them.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a podcast'**
+  String get podcastAddTitle;
+
+  /// Media Library context menu entry that removes a podcast subscribed to on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsubscribe'**
+  String get mlMenuUnsubscribe;
+
+  /// Context menu entry of a remote source in the Media Library's list of sources that loads it from its server again.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlMenuRefreshSource;
+
   /// Media Library context menu entry that loads a podcast's episodes from its server again.
   ///
   /// In en, this message translates to:
-  /// **'Refresh podcast'**
+  /// **'Check for new episodes'**
   String get mlMenuRefreshPodcast;
 
   /// Media Library context menu entry that opens the rating submenu for the selected tracks. {count} is how many tracks are selected.
@@ -1296,6 +1314,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version} ({buildNumber})'**
   String aboutVersion(String version, String buildNumber);
+
+  /// Label and tooltip of the button, in the About and update windows, that opens the developer's Buy Me a Coffee page in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy me a coffee'**
+  String get buyMeACoffee;
 
   /// Button in the About dialog that opens a new issue on the issue tracker, with the log filled in.
   ///

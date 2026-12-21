@@ -39,6 +39,7 @@ workspace:
   - packages/feature/amped_remote_sources
   - packages/core/amped_shared_ui
   - packages/core/amped_skin
+  - packages/core/amped_skin_project
   - packages/feature/amped_skins
   - packages/core/amped_soundcloud
   - packages/core/amped_storage
@@ -93,6 +94,8 @@ dependencies:
     path: packages/feature/amped_playback_preferences
   amped_playlist:
     path: packages/feature/amped_playlist
+  amped_podcast:
+    path: packages/core/amped_podcast
   amped_preferences:
     path: packages/core/amped_preferences
   amped_remote_sources:

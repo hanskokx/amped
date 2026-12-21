@@ -562,6 +562,50 @@
   "@mediaLibraryPrefsVideos": {
     "description": "Heading of the video sorting and filtering preferences."
   },
+  "mediaLibraryPrefsCovers": "Covers in panels",
+  "@mediaLibraryPrefsCovers": {
+    "description": "Heading of the preferences group that sets, per panel of the Media Library, whether it shows covers."
+  },
+  "mediaLibraryPrefsCoversHint": "Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.",
+  "@mediaLibraryPrefsCoversHint": {
+    "description": "Hint under the heading of the per-panel covers preferences."
+  },
+  "mediaLibraryPrefsPanelMovies": "Movies",
+  "@mediaLibraryPrefsPanelMovies": {
+    "description": "Label of the choice of how the list of movies shows covers."
+  },
+  "mediaLibraryPrefsPanelShows": "TV shows",
+  "@mediaLibraryPrefsPanelShows": {
+    "description": "Label of the choice of how the panel of TV shows shows covers."
+  },
+  "mediaLibraryPrefsPanelSeasons": "Seasons",
+  "@mediaLibraryPrefsPanelSeasons": {
+    "description": "Label of the choice of how the panel of seasons shows covers."
+  },
+  "mediaLibraryPrefsPanelEpisodes": "Episodes",
+  "@mediaLibraryPrefsPanelEpisodes": {
+    "description": "Label of the choice of how the list of episodes shows covers."
+  },
+  "mediaLibraryPrefsPanelArtists": "Music artists",
+  "@mediaLibraryPrefsPanelArtists": {
+    "description": "Label of the choice of how the panel of music artists shows covers."
+  },
+  "mediaLibraryPrefsPanelAlbums": "Music albums",
+  "@mediaLibraryPrefsPanelAlbums": {
+    "description": "Label of the choice of how the panel of music albums shows covers."
+  },
+  "mediaLibraryPrefsLookList": "List",
+  "@mediaLibraryPrefsLookList": {
+    "description": "Choice: a panel is a plain list."
+  },
+  "mediaLibraryPrefsLookListCovers": "List with covers",
+  "@mediaLibraryPrefsLookListCovers": {
+    "description": "Choice: a panel is a list with a small cover before each row."
+  },
+  "mediaLibraryPrefsLookCovers": "Covers only",
+  "@mediaLibraryPrefsLookCovers": {
+    "description": "Choice: a panel is a grid of covers in place of a list."
+  },
   "mediaLibraryPrefsMusic": "Music",
   "@mediaLibraryPrefsMusic": {
     "description": "Heading of the music sorting preferences."
@@ -822,6 +866,10 @@
   "@mlSectionPlaylists": {
     "description": "Heading of the Media Library's source tree section with the saved playlists."
   },
+  "mlMenuRefresh": "Refresh",
+  "@mlMenuRefresh": {
+    "description": "Item of the menu of the empty space of a Media Library view (right-click, or long press by touch): reads what the view lists anew from its server, such as fetching the new episodes of the podcasts shown."
+  },
   "mlSourceConnecting": "Connecting...",
   "@mlSourceConnecting": {
     "description": "Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet."
@@ -870,5 +918,29 @@
   "noRating": "No rating",
   "@noRating": {
     "description": "Entry in the rating menu that clears an item's rating."
+  },
+  "mlAddPodcast": "Add a podcast",
+  "@mlAddPodcast": {
+    "description": "Media Library: tooltip of the button beside the search field that opens the dialog for finding and subscribing to podcasts."
+  },
+  "mlPodcastSearchHeading": "Nothing in your library matches. Podcasts that do:",
+  "@mlPodcastSearchHeading": {
+    "description": "Media Library: heading of the podcasts found below the search field when the library itself has no match."
+  },
+  "mlPodcastSearching": "Searching for podcasts…",
+  "@mlPodcastSearching": {
+    "description": "Media Library: shown below the search field while the podcast directory is searched."
+  },
+  "mlPodcastSearchNone": "Nothing in your library matches, and no podcast does either.",
+  "@mlPodcastSearchNone": {
+    "description": "Media Library: shown below the search field when neither the library nor the podcast directory has a match."
+  },
+  "mlPodcastSearchFailed": "Nothing in your library matches. The podcasts could not be searched.",
+  "@mlPodcastSearchFailed": {
+    "description": "Media Library: shown below the search field when the podcast directory could not be searched."
+  },
+  "mlPodcastSubscribe": "Subscribe",
+  "@mlPodcastSubscribe": {
+    "description": "Media Library: button of a podcast found below the search field that subscribes to it."
   }
 }

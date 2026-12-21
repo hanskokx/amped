@@ -33,6 +33,47 @@ list each, such as `[macos] [linux]`.
   tracks rips or edits just those. What a disc is known as, including what you
   typed, is kept, so it is recognized when you put it back. A disc that carries
   its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
+- [all] A podcast subscribed on an Audiobookshelf server shows in the Media
+  Library at once: the source is loaded again when the server has taken the
+  subscription, and the server is asked to download the latest episodes, as a
+  new podcast has none and showed nowhere until its next check of the feed.
+- [desktop] The Media Library can show covers panel by panel. A new Covers
+  in panels group in the Media Library preferences sets, for movies, TV
+  shows, seasons, episodes and the artists and albums of music, whether the
+  panel is a plain list, a list with a cover before each row, or a grid of
+  covers. Movies can now be only a grid of covers with no panels above, and
+  in the three-panel TV view the show panel can be covers while the season
+  panel stays a list, or both can be covers. A missing picture shows a
+  placeholder, and the arrow keys and selection work in the grids as in the
+  lists. Every panel stays a list until chosen.
+- [all] The About window and the update dialog have a Buy Me a Coffee button,
+  the official artwork, that opens the developer's page in the browser. It
+  looks the same on a light and a dark theme, and screen readers read it as
+  a button labeled "Buy me a coffee".
+- [all] Podcasts are easier to add and remove in the Media Library. A
+  right-click (a long press on a phone) on a podcast offers Check for new
+  episodes, which was called Refresh podcast, and Unsubscribe, which removes
+  a podcast kept on this device, after asking. A search that matches nothing in the
+  library looks for podcasts too, and lists the matches under the search
+  field with a Subscribe button each. A plus button beside the search field
+  opens a dialog for searching podcasts and subscribing to them. Both ask
+  where the subscription goes when a connected server can hold it.
+- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
+  Media Library view opens a menu with Refresh, which reads the view anew
+  from its server: in the podcast list it refreshes the podcasts shown and
+  fetches new episodes, and in one podcast's episodes it refreshes that
+  podcast. Music, video, podcast and audiobook sources of a server have it;
+  playlists, statistics and the desktop's local library do not. An item's own
+  menu still opens on an item.
+- [macos] An animated Xcursor file previews at the speed its images name:
+  each image's own delay sets how long it shows, and a tenth of a second
+  stays for an image that names none. Every image showed for a tenth of a
+  second before.
+- [all] A server in the Media Library's list of sources has a menu, on a right
+  click or a long press: Refresh loads it again, Edit opens its settings and
+  Remove asks first, then takes it out. It is the same for every kind of
+  server, audiobook lists included. The phone's menu had Edit and Remove and
+  gains Refresh; the desktop had no menu there.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

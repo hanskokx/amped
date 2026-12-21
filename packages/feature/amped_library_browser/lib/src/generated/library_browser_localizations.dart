@@ -778,6 +778,72 @@ abstract class LibraryBrowserLocalizations {
   /// **'Movies and TV shows'**
   String get mediaLibraryPrefsVideos;
 
+  /// Heading of the preferences group that sets, per panel of the Media Library, whether it shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers in panels'**
+  String get mediaLibraryPrefsCovers;
+
+  /// Hint under the heading of the per-panel covers preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose for each panel whether it is a list, a list with a cover before each row, or a grid of covers.'**
+  String get mediaLibraryPrefsCoversHint;
+
+  /// Label of the choice of how the list of movies shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get mediaLibraryPrefsPanelMovies;
+
+  /// Label of the choice of how the panel of TV shows shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'TV shows'**
+  String get mediaLibraryPrefsPanelShows;
+
+  /// Label of the choice of how the panel of seasons shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons'**
+  String get mediaLibraryPrefsPanelSeasons;
+
+  /// Label of the choice of how the list of episodes shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get mediaLibraryPrefsPanelEpisodes;
+
+  /// Label of the choice of how the panel of music artists shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Music artists'**
+  String get mediaLibraryPrefsPanelArtists;
+
+  /// Label of the choice of how the panel of music albums shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Music albums'**
+  String get mediaLibraryPrefsPanelAlbums;
+
+  /// Choice: a panel is a plain list.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mediaLibraryPrefsLookList;
+
+  /// Choice: a panel is a list with a small cover before each row.
+  ///
+  /// In en, this message translates to:
+  /// **'List with covers'**
+  String get mediaLibraryPrefsLookListCovers;
+
+  /// Choice: a panel is a grid of covers in place of a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers only'**
+  String get mediaLibraryPrefsLookCovers;
+
   /// Heading of the music sorting preferences.
   ///
   /// In en, this message translates to:
@@ -1144,6 +1210,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Playlists'**
   String get mlSectionPlaylists;
 
+  /// Item of the menu of the empty space of a Media Library view (right-click, or long press by touch): reads what the view lists anew from its server, such as fetching the new episodes of the podcasts shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlMenuRefresh;
+
   /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
   ///
   /// In en, this message translates to:
@@ -1209,6 +1281,42 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'No rating'**
   String get noRating;
+
+  /// Media Library: tooltip of the button beside the search field that opens the dialog for finding and subscribing to podcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a podcast'**
+  String get mlAddPodcast;
+
+  /// Media Library: heading of the podcasts found below the search field when the library itself has no match.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches. Podcasts that do:'**
+  String get mlPodcastSearchHeading;
+
+  /// Media Library: shown below the search field while the podcast directory is searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for podcasts…'**
+  String get mlPodcastSearching;
+
+  /// Media Library: shown below the search field when neither the library nor the podcast directory has a match.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches, and no podcast does either.'**
+  String get mlPodcastSearchNone;
+
+  /// Media Library: shown below the search field when the podcast directory could not be searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches. The podcasts could not be searched.'**
+  String get mlPodcastSearchFailed;
+
+  /// Media Library: button of a podcast found below the search field that subscribes to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get mlPodcastSubscribe;
 }
 
 class _LibraryBrowserLocalizationsDelegate

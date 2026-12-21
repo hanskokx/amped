@@ -214,7 +214,12 @@ every entry. When either is off, Amped asks before continuing. The library's
 sorting and filtering is one `LibraryViewSettings` object
 (`amped.library_view`) shared by the Media Library window, the desktop page
 and the phone's page, and each notifies the other through the shell's
-`libraryPreferencesChanged`. Crossfade and the time-remaining display are
+`libraryPreferencesChanged`. Its `panelLooks` map keeps, per panel of the
+library (`PanelKeys`: movies, shows, seasons, episodes, music artists and
+albums), whether the panel is a list, a list with a cover before each row or
+a grid of covers; a panel not in the map is a list, and the music panels
+follow the older music-artwork switch until chosen. Desktop only, since a
+phone has no panels. Crossfade and the time-remaining display are
 `PlaybackSettings` on both platforms. How settings are stored and migrated is
 in [storage.md](storage.md).
 
@@ -305,3 +310,20 @@ Fetch metadata, Edit metadata and Discard my edits; on tracks of one disc
 (`AudioCdService.selectionOf`), Rip and Edit for those tracks only
 (`AudioDisc.limitedTo`). `DiscEditFlow` is the editor's window
 (`AmpedDialog.editDisc`).
+
+`LibraryMenu.sourceContext` is the menu of a server in the Media Library's
+list of sources — a right click on the desktop, a long press on a phone: Refresh,
+Edit and Remove, the same for every kind of server. The app answers its edit
+and remove through `LibraryMenuActions`; the desktop confirms a removal in
+the `removeSource` dialog, the phone in its own alert, both with the
+question `removeConfirmation` gives.
+
+**The empty space of a library view.** The Media Library's body wraps what it
+lists in `EmptySpaceMenu`: a right-click (a long press by touch) where no row,
+cover or heading takes it opens a menu with Refresh. A press on an item
+reaches the item's own menu first. What Refresh reads anew is declared in
+`refreshScope` (`amped_library_browser`): the source shown, or for a combined
+source (All podcasts) the sources of the episodes listed, narrowed to the
+podcasts picked. A saved playlist, a statistics list and a source the app's
+`canRefresh` rejects (the desktop's local library) have no menu. A new kind of
+view that has something to read again extends `refreshScope`.

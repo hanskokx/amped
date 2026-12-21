@@ -19,6 +19,7 @@ not yet follow the rules.
 | write or change an API, an error or a log line | [errors-and-logging.md](errors-and-logging.md) |
 | touch stored settings | [storage.md](storage.md) |
 | write tests or run the checks | [testing.md](testing.md) |
+| plan or build the skin studio (a design, not yet built) | [skin-studio.md](skin-studio.md) |
 | meet a word the code uses | [../GLOSSARY.md](../GLOSSARY.md) |
 
 ## Layers
@@ -104,7 +105,7 @@ the installers use, and the About window's icon.
 
 | Package group | Layer |
 | --- | --- |
-| `amped_core`, `amped_storage`, `amped_device`, `amped_disc`, `amped_lame`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
+| `amped_core`, `amped_storage`, `amped_device`, `amped_disc`, `amped_lame`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_skin_project`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | the source adapters `amped_plex`, `amped_jellyfin`, `amped_subsonic`, `amped_soundcloud`, `amped_podcast`, `amped_audiobookshelf`; the skin formats `amped_classic_skin`, `amped_bamp_skin`, `amped_audacious_skin`, `amped_wasabi` | core |
 | `amped_file_info`, `amped_audio_cd`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences` | feature |
 | the `amped` application in `lib/` | app |
@@ -119,8 +120,8 @@ What each feature owns:
 | `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |
 | `amped_skins` | `SkinManager`, color themes, per-skin settings, the online skin browser (`SkinBrowserBloc`) |
-| `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`) |
-| `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`) |
+| `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`); the Add podcast dialog: searching and subscribing (`AddPodcastBloc`, `AddPodcastFlow`) |
+| `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`); the podcast matches under its search field and the plus button beside it, which reach the app through `PodcastDiscovery` |
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
