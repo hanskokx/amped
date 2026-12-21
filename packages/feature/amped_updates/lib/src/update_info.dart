@@ -180,13 +180,21 @@ class UpdateInfo {
   /// One `[tag]` within a run of leading tags.
   static final RegExp _oneTag = RegExp(r"\[([a-z]+)\]");
 
+  /// A changelog group heading under `## Unreleased`: `### [all]`,
+  /// `### [macos]`, … — a heading whose text is only platform tags.
+  static final RegExp _groupHeading = RegExp(
+    r"^(#{1,6}) (\[[a-z]+\](?: \[[a-z]+\])*)$",
+  );
+
   /// The [notes] with the entries of other platforms taken out: an entry's
   /// leading tags (`[desktop]`, `[macos]`, …) say which platforms it is for.
   /// `[all]` and `[desktop]` stay on every computer, a system's own tag stays
   /// there, and an entry whose tags are all known but none of these goes,
   /// with its indented continuation lines. The tags are stripped from the
-  /// entries that stay. Lines without a known tag — headings, paragraphs,
-  /// the notes GitHub generates — stay as they are.
+  /// entries that stay. A group heading (`### [all]`, …) stays when the
+  /// platform it names is one the notes keep, and goes with its group when
+  /// none is. Lines without a known tag — other headings, paragraphs, the
+  /// notes GitHub generates — stay as they are.
   static String _forPlatform(String notes, String platform) {
     final kept = StringBuffer();
     var dropping = false;
@@ -209,6 +217,25 @@ class UpdateInfo {
         // The tags go from the entries that stay; an entry with a tag the
         // app does not know stays as it is, tags and all.
         kept.writeln(known ? "${entry.group(1)}${entry.group(3)}" : line);
+        continue;
+      }
+      // A group heading goes with the entries of its platform: it stays
+      // when the platform is one the notes keep, and when it goes, the
+      // blank line after it goes too, as under a dropped entry.
+      final heading = _groupHeading.firstMatch(line);
+      if (heading != null) {
+        final names = [
+          for (final tag in _oneTag.allMatches(heading.group(2)!))
+            tag.group(1)!,
+        ];
+        final known = names.every(_knownTags.contains);
+        dropping =
+            known &&
+            !names.any(
+              (name) => name == "all" || name == "desktop" || name == platform,
+            );
+        if (dropping) continue;
+        kept.writeln(line);
         continue;
       }
       final blank = line.trim().isEmpty;

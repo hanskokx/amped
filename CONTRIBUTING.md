@@ -110,12 +110,18 @@ and is the one place they are defined.
   each one.
 - When one change differs enough between platforms to need separate
   explanations, write separate entries, each with its own tags.
+- Under `## Unreleased`, an entry sits in the group of its platform, under a
+  `### [tag]` heading: the groups in alphabetical order, the newest entry at
+  the bottom of its group, so a new entry goes at the end of its group. An
+  entry with several tags goes under the group of its first tag.
 
 Two things depend on the tags:
 
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
-  unknown or repeated tag, and on tags that a single one could replace. It
-  can't tell whether a tag is the right one.
+  unknown or repeated tag, on tags that a single one could replace, and on an
+  Unreleased entry that is not in its platform's group, on a group out of
+  alphabetical order or on an empty one. It can't tell whether a tag is the
+  right one.
 - [tool/release/play_notes.py](tool/release/play_notes.py) writes Google Play's release notes
   from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
   tags. The first sentence of each should make sense on its own to an Android

@@ -14,24 +14,109 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+Under `## Unreleased`, entries sit in the group of their platform, under a
+`### [tag]` heading: the groups in alphabetical order, the newest entry at
+the bottom of its group, so a new entry goes at the end of its group. An
+entry with several tags goes under the group of its first tag.
+
 ## Unreleased
 
-- [desktop] Classic skins can now have animated cursors. A skin that ships an
-  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
-  `normal.cur`, shows the animation; when it has both, the animated one is
-  used.
-- [desktop] Play > Radio Explorer... opens a window that browses internet
-  radio stations: search, pick a genre or the top stations, see each
-  station's genre, format and bitrate and picture, then play it, add it to
-  the playlist or keep it as a favorite. It opens on the Radio Browser
-  directory, which needs no key. The Shoutcast directory is one click away;
-  it only answers to a developer key, so the window asks for yours the first
-  time and keeps it in the system's secure storage. Shoutcast also shows
-  listener counts and what is playing.
+### [all]
+
+- [all] When a refresh finds new podcast episodes but no notification is shown,
+  the log now says why (notifications off, a skin notifier set to never show, or
+  the source set not to notify). Added tests for refreshing Audiobookshelf
+  podcasts in the background.
+- [all] When a track's stream fails to play — the server drops the
+  connection, the network stumbles — the player falls back to the track's
+  downloaded copy when one exists, instead of skipping the track. A copy
+  that will not play either moves on to the next track.
+- [all] Adding a podcast asks where the subscription goes when a connected
+  server can hold it: with an Audiobookshelf source saved, the form offers
+  this device or that server, each by its name and icon, and the podcast
+  goes where the answer points — the server keeping the episodes when it is
+  picked. Without a server that can subscribe, the podcast is added to this
+  device as before.
+- [all] A server in the Media Library's list of sources has a menu, on a right
+  click or a long press: Refresh loads it again, Edit opens its settings and
+  Remove asks first, then takes it out. It is the same for every kind of
+  server, audiobook lists included. The phone's menu had Edit and Remove and
+  gains Refresh; the desktop had no menu there.
+- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
+  Media Library view opens a menu with Refresh, which reads the view anew
+  from its server: in the podcast list it refreshes the podcasts shown and
+  fetches new episodes, and in one podcast's episodes it refreshes that
+  podcast. Music, video, podcast and audiobook sources of a server have it;
+  playlists, statistics and the desktop's local library do not. An item's own
+  menu still opens on an item.
+- [all] Podcasts are easier to add and remove in the Media Library. A
+  right-click (a long press on a phone) on a podcast offers Check for new
+  episodes, which was called Refresh podcast, and Unsubscribe, which removes
+  a podcast kept on this device, after asking. A search that matches nothing in the
+  library looks for podcasts too, and lists the matches under the search
+  field with a Subscribe button each. A plus button beside the search field
+  opens a dialog for searching podcasts and subscribing to them. Both ask
+  where the subscription goes when a connected server can hold it.
+- [all] The About window and the update dialog have a Buy Me a Coffee button,
+  the official artwork, that opens the developer's page in the browser. It
+  looks the same on a light and a dark theme, and screen readers read it as
+  a button labeled "Buy me a coffee".
 - [all] A podcast subscribed on an Audiobookshelf server shows in the Media
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
   new podcast has none and showed nowhere until its next check of the feed.
+
+### [android]
+
+- [android] Fixed opening files from other apps not working when the app
+  starts through the playback service instead of its window: the channel to
+  the phone's system is now registered with every engine, so the opened
+  files arrive and the audio-access question no longer fails there.
+
+### [desktop]
+
+- [desktop] The Modern skin's EQ drawer slider shows playback speed instead of
+  balance: its ticks, speed labels, tooltip and the ticker text while dragging
+  all say speed, matching what the slider sets, and like the Classic skin's the
+  thumb now rests on the speed ticks instead of between them.
+- [desktop] The list of podcasts or books beside the episodes in the Media
+  Library shows a small picture before each name when "Show podcast artwork in
+  lists" or "Show audiobook artwork in lists" is on. It showed none before.
+- [desktop] The song title says "Buffering..." while a track that is not on
+  this machine loads — a URL downloading, a live stream connecting — where it
+  showed nothing before. A network share copy's detailed progress takes the
+  title's place while it runs, as before.
+- [desktop] Double-clicking the Modern skin's Previous or Next button now
+  skips 15 seconds back or forward, like a double tap does in the Classic skin
+  on a phone, instead of changing the track. A single click waits a moment to
+  tell the two apart before changing the track.
+- [desktop] The color theme generated from a modern skin reads well
+  throughout: its highlight color now reads on both the list's
+  background and the selected row's background, the selection's
+  background giving way to make room. On a skin like "Amped Modern" the
+  highlight color was darkened to near-black to read on the pale
+  selection, and checked toggles' checkmarks then drew near-black on the
+  dark list background.
+- [desktop] The collapsed details pane of the Media Library is outlined at its
+  top like the open one: the clear line the open pane's divider draws, where a
+  faint thin one was before.
+- [desktop] Fixed the Media Library squeezing a podcast's picture when the
+  details pane is dragged taller than it can grow: the picture keeps its size
+  at the top of the pane, and the pane grows upward around it. The picture was
+  squeezed to the pane's leftover room before.
+- [desktop] The message of an empty library names a way to add folders that is
+  there: the Add media... button when the command bar shows it, and File →
+  Add media to Library... when the skin hides the command bar. It named the
+  button before, which a skin that hides the command bar does not show.
+- [desktop] The Media Library's Clear Library entry asks before clearing: the
+  question says every track goes while the files on disk stay, and, when the
+  library watches folders, that tracks in watched folders come back when those
+  folders are next scanned. It cleared without asking before.
+- [desktop] The update dialog's release notes list only the entries of this
+  computer: entries tagged for phones, tablets or the website are left out,
+  and the platform tags are stripped from the entries that stay. Untagged
+  notes, such as the ones GitHub generates, stay. The dialog listed every
+  entry of every platform, tags and all, before.
 - [desktop] The Media Library can show covers panel by panel. A new Covers
   in panels group in the Media Library preferences sets, for movies, TV
   shows, seasons, episodes and the artists and albums of music, whether the
@@ -41,127 +126,64 @@ list each, such as `[macos] [linux]`.
   panel stays a list, or both can be covers. A missing picture shows a
   placeholder, and the arrow keys and selection work in the grids as in the
   lists. Every panel stays a list until chosen.
-- [all] The About window and the update dialog have a Buy Me a Coffee button,
-  the official artwork, that opens the developer's page in the browser. It
-  looks the same on a light and a dark theme, and screen readers read it as
-  a button labeled "Buy me a coffee".
-- [all] Podcasts are easier to add and remove in the Media Library. A
-  right-click (a long press on a phone) on a podcast offers Check for new
-  episodes, which was called Refresh podcast, and Unsubscribe, which removes
-  a podcast kept on this device, after asking. A search that matches nothing in the
-  library looks for podcasts too, and lists the matches under the search
-  field with a Subscribe button each. A plus button beside the search field
-  opens a dialog for searching podcasts and subscribing to them. Both ask
-  where the subscription goes when a connected server can hold it.
-- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
-  Media Library view opens a menu with Refresh, which reads the view anew
-  from its server: in the podcast list it refreshes the podcasts shown and
-  fetches new episodes, and in one podcast's episodes it refreshes that
-  podcast. Music, video, podcast and audiobook sources of a server have it;
-  playlists, statistics and the desktop's local library do not. An item's own
-  menu still opens on an item.
-- [macos] An animated Xcursor file previews at the speed its images name:
-  each image's own delay sets how long it shows, and a tenth of a second
-  stays for an image that names none. Every image showed for a tenth of a
-  second before.
-- [all] A server in the Media Library's list of sources has a menu, on a right
-  click or a long press: Refresh loads it again, Edit opens its settings and
-  Remove asks first, then takes it out. It is the same for every kind of
-  server, audiobook lists included. The phone's menu had Edit and Remove and
-  gains Refresh; the desktop had no menu there.
-- [all] Adding a podcast asks where the subscription goes when a connected
-  server can hold it: with an Audiobookshelf source saved, the form offers
-  this device or that server, each by its name and icon, and the podcast
-  goes where the answer points — the server keeping the episodes when it is
-  picked. Without a server that can subscribe, the podcast is added to this
-  device as before.
-- [desktop] The update dialog's release notes list only the entries of this
-  computer: entries tagged for phones, tablets or the website are left out,
-  and the platform tags are stripped from the entries that stay. Untagged
-  notes, such as the ones GitHub generates, stay. The dialog listed every
-  entry of every platform, tags and all, before.
+- [desktop] Play > Radio Explorer... opens a window that browses internet
+  radio stations: search, pick a genre or the top stations, see each
+  station's genre, format and bitrate and picture, then play it, add it to
+  the playlist or keep it as a favorite. It opens on the Radio Browser
+  directory, which needs no key. The Shoutcast directory is one click away;
+  it only answers to a developer key, so the window asks for yours the first
+  time and keeps it in the system's secure storage. Shoutcast also shows
+  listener counts and what is playing.
+- [desktop] Classic skins can now have animated cursors. A skin that ships an
+  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
+  `normal.cur`, shows the animation; when it has both, the animated one is
+  used.
+
+### [ios]
+
 - [ios] Music goes on after a call or a notification ends: the player resumes
   it when iOS says the interruption is over. The music stayed paused after it
   before: the player looked for the go-ahead at the start of the interruption,
   and iOS only gives it at the end.
-- [macos] The player logs its output device and the system's media commands,
-  and watches the device while a track plays, so an unexpected pause or a
-  silence can be traced back to its source. The "output device stopped while
-  playing" watch no longer reports a deliberate pause as a problem: the device
-  stops by design while paused, and the watch called that stop a fault before.
-- [desktop] The Media Library's Clear Library entry asks before clearing: the
-  question says every track goes while the files on disk stay, and, when the
-  library watches folders, that tracks in watched folders come back when those
-  folders are next scanned. It cleared without asking before.
-- [desktop] The message of an empty library names a way to add folders that is
-  there: the Add media... button when the command bar shows it, and File →
-  Add media to Library... when the skin hides the command bar. It named the
-  button before, which a skin that hides the command bar does not show.
-- [desktop] Fixed the Media Library squeezing a podcast's picture when the
-  details pane is dragged taller than it can grow: the picture keeps its size
-  at the top of the pane, and the pane grows upward around it. The picture was
-  squeezed to the pane's leftover room before.
-- [desktop] The collapsed details pane of the Media Library is outlined at its
-  top like the open one: the clear line the open pane's divider draws, where a
-  faint thin one was before.
-- [desktop] The color theme generated from a modern skin reads well
-  throughout: its highlight color now reads on both the list's
-  background and the selected row's background, the selection's
-  background giving way to make room. On a skin like "Amped Modern" the
-  highlight color was darkened to near-black to read on the pale
-  selection, and checked toggles' checkmarks then drew near-black on the
-  dark list background.
-- [desktop] Double-clicking the Modern skin's Previous or Next button now
-  skips 15 seconds back or forward, like a double tap does in the Classic skin
-  on a phone, instead of changing the track. A single click waits a moment to
-  tell the two apart before changing the track.
-- [all] When a track's stream fails to play — the server drops the
-  connection, the network stumbles — the player falls back to the track's
-  downloaded copy when one exists, instead of skipping the track. A copy
-  that will not play either moves on to the next track.
-- [desktop] The song title says "Buffering..." while a track that is not on
-  this machine loads — a URL downloading, a live stream connecting — where it
-  showed nothing before. A network share copy's detailed progress takes the
-  title's place while it runs, as before.
+
+### [linux]
+
 - [linux] Fixed an error when the app closed while a track's cover was still
   being published to the media session that GNOME, KDE and the media keys
   use: the session now stays quiet once disposed, instead of signaling on a
   connection it has closed.
-- [desktop] The list of podcasts or books beside the episodes in the Media
-  Library shows a small picture before each name when "Show podcast artwork in
-  lists" or "Show audiobook artwork in lists" is on. It showed none before.
-- [android] Fixed opening files from other apps not working when the app
-  starts through the playback service instead of its window: the channel to
-  the phone's system is now registered with every engine, so the opened
-  files arrive and the audio-access question no longer fails there.
-- [all] When a refresh finds new podcast episodes but no notification is shown,
-  the log now says why (notifications off, a skin notifier set to never show, or
-  the source set not to notify). Added tests for refreshing Audiobookshelf
-  podcasts in the background.
-- [desktop] The Modern skin's EQ drawer slider shows playback speed instead of
-  balance: its ticks, speed labels, tooltip and the ticker text while dragging
-  all say speed, matching what the slider sets, and like the Classic skin's the
-  thumb now rests on the speed ticks instead of between them.
+
+### [macos]
+
+- [macos] The icon of a cursor file in Finder is sharp and shows the cursor
+  itself, not a blurry copy on a white card, and an animated preview plays on
+  a transparent background instead of a white one.
+- [macos] The icon of a cursor file shows the cursor's content in Finder, not
+  the empty margins of its canvas, so the cursor fills the icon.
+- [macos] Quick Look previews of cursor files are sharp: a still cursor is
+  cropped from the empty margins of its canvas and grown pixel for pixel, an
+  animation is grown too, and the grid of a `.crs` scheme is drawn at full
+  resolution, instead of one small image smoothed over the preview.
+- [macos] The grid of a `.crs` cursor scheme shows the cursors it names: the
+  preview and the icon could not read the cursor files beside the scheme and
+  showed the scheme's text instead.
+- [macos] An Xcursor file that holds more than one image of a size, like the
+  animated cursors of some games, plays its images as an animation instead of
+  only one.
 - [macos] Quick Look previews more cursor files: an animated `.ani` plays as
   an animation instead of only its first frame, a `.crs` cursor scheme shows
   the cursors it names, and an Xcursor file without an extension previews
   like the others. Cursor files that used to preview blank or with wrong
   colors now render correctly.
-- [macos] An Xcursor file that holds more than one image of a size, like the
-  animated cursors of some games, plays its images as an animation instead of
-  only one.
-- [macos] The grid of a `.crs` cursor scheme shows the cursors it names: the
-  preview and the icon could not read the cursor files beside the scheme and
-  showed the scheme's text instead.
-- [macos] Quick Look previews of cursor files are sharp: a still cursor is
-  cropped from the empty margins of its canvas and grown pixel for pixel, an
-  animation is grown too, and the grid of a `.crs` scheme is drawn at full
-  resolution, instead of one small image smoothed over the preview.
-- [macos] The icon of a cursor file shows the cursor's content in Finder, not
-  the empty margins of its canvas, so the cursor fills the icon.
-- [macos] The icon of a cursor file in Finder is sharp and shows the cursor
-  itself, not a blurry copy on a white card, and an animated preview plays on
-  a transparent background instead of a white one.
+- [macos] The player logs its output device and the system's media commands,
+  and watches the device while a track plays, so an unexpected pause or a
+  silence can be traced back to its source. The "output device stopped while
+  playing" watch no longer reports a deliberate pause as a problem: the device
+  stops by design while paused, and the watch called that stop a fault before.
+- [macos] An animated Xcursor file previews at the speed its images name:
+  each image's own delay sets how long it shows, and a tenth of a second
+  stays for an image that names none. Every image showed for a tenth of a
+  second before.
 
 ## 0.5.1
 
