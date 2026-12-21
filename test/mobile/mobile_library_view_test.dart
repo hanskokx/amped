@@ -226,6 +226,8 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    // The tabs run past the edge of a narrow screen, which scrolls them.
+    await tester.ensureVisible(finder);
     await tester.tap(finder);
     await wait(tester);
   }
@@ -327,6 +329,24 @@ void main() {
     await tap(tester, chip(other));
     expect(_Server.loads, 2);
     expect(track("Anthem"), findsOneWidget);
+  });
+
+  testWidgets("the Radio tab has the directory and the stations kept, and "
+      "plays one of them", (tester) async {
+    await injector<KeyValueStore>().setStringList("amped.radio_favorites", [
+      '{"id":"x:7","name":"Kept FM","streamUrl":"http://radio.test/kept"}',
+    ]);
+    await pump(tester);
+    await tap(tester, key("section:$radioSectionId"));
+    expect(chip(radioBrowseSourceId), findsOneWidget);
+    expect(chip(radioFavoritesSourceId), findsOneWidget);
+    await tap(tester, chip(radioFavoritesSourceId));
+    expect(find.text("Kept FM"), findsOneWidget);
+    await tap(tester, find.byTooltip("Add to playlist"));
+    expect(
+      [for (final entry in shell.player.playlist.entries) entry.location],
+      contains("http://radio.test/kept"),
+    );
   });
 
   testWidgets("a tab shows its own sources below the tabs", (tester) async {

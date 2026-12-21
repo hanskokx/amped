@@ -82,6 +82,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
   new podcast has none and showed nowhere until its next check of the feed.
+- [all] The Media Library has a Radio section, on the phone as well, with
+  the radio stations of the Radio Browser directory to browse and search by
+  genre, and the stations you kept as favorites. Play a station, add it to
+  the playlist, or keep it from the list.
 
 ### [android]
 
@@ -148,10 +152,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
   station's genre, format and bitrate and picture, then play it, add it to
   the playlist or keep it as a favorite. It opens on the Radio Browser
   directory, which needs no key.
-- [desktop] The Media Library has a Radio section, with the radio stations of
-  the Radio Browser directory to browse and search by genre, and the
-  stations you kept as favorites. Play a station, add it to the playlist, or
-  keep it from the list.
 - [desktop] Classic skins can now have animated cursors. A skin that ships an
   `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
   `normal.cur`, shows the animation; when it has both, the animated one is

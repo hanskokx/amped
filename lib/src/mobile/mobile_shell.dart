@@ -10,6 +10,7 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show DownloadsPage, mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -98,6 +99,15 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   final SkinManager skins;
   final AppLocalizations localizations;
   final PlaylistPersistence persistence;
+
+  /// The radio of the Media Library: the genres, the list on show and the
+  /// favorites. Built when its section is first opened.
+  RadioBloc get radio => _radio ??= RadioBloc(
+    directory: RadioBrowserApi(),
+    store: injector<KeyValueStore>(),
+  );
+
+  RadioBloc? _radio;
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
@@ -443,6 +453,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
     music?.dispose();
+    unawaited(_radio?.close());
     _albumArt?.dispose();
     libraryPreferencesChanged.dispose();
     preferences.dispose();
