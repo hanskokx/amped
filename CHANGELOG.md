@@ -24,6 +24,15 @@ list each, such as `[macos] [linux]`.
   as they are, while a Chromecast still cannot. The list's empty message now
   reads "No devices found" instead of "No Chromecast found", as the list holds
   both kinds of device.
+- [desktop] The Media Library can show covers panel by panel. A new Covers
+  in panels group in the Media Library preferences sets, for movies, TV
+  shows, seasons, episodes and the artists and albums of music, whether the
+  panel is a plain list, a list with a cover before each row, or a grid of
+  covers. Movies can now be only a grid of covers with no panels above, and
+  in the three-panel TV view the show panel can be covers while the season
+  panel stays a list, or both can be covers. A missing picture shows a
+  placeholder, and the arrow keys and selection work in the grids as in the
+  lists. Every panel stays a list until chosen.
 - [all] The About window and the update dialog have a Buy Me a Coffee button,
   the official artwork, that opens the developer's page in the browser. It
   looks the same on a light and a dark theme, and screen readers read it as
