@@ -1,12 +1,14 @@
 import "dart:async";
 import "dart:io" show Platform;
 import "dart:math";
+import "dart:ui" show Locale;
 
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_shoutcast/amped_shoutcast.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
@@ -201,6 +203,12 @@ abstract final class AmpedMenus {
       label: shell.localizations.folder,
       shortcut: "Shift+L",
       onSelected: () => unawaited(shell.files.openFolder()),
+    ),
+    NativeMenuItem(
+      label: lookupShoutcastLocalizations(
+        Locale(shell.localizations.localeName.split("_").first),
+      ).shoutcastTitle,
+      onSelected: shell.showShoutcast,
     ),
   ];
 
