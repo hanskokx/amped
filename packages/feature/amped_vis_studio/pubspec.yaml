@@ -15,6 +15,8 @@ environment:
 dependencies:
   amped_preset:
     path: ../../core/amped_preset
+  amped_studio_ui:
+    path: ../../core/amped_studio_ui
   amped_theme:
     path: ../../core/amped_theme
   flutter:

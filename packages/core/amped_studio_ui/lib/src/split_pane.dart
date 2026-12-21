@@ -1,6 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
-import "../generated/skin_studio_localizations.dart";
+import "split_bar.dart";
 
 /// Two panes along [axis] with a bar between them that is dragged to resize
 /// them. [Axis.horizontal] puts [first] left of [second].
@@ -9,12 +9,16 @@ class SplitPane extends StatefulWidget {
     required this.axis,
     required this.first,
     required this.second,
+    required this.resizeLabel,
     super.key,
   });
 
   final Axis axis;
   final Widget first;
   final Widget second;
+
+  /// What a screen reader says of the bar.
+  final String resizeLabel;
 
   @override
   State<SplitPane> createState() => _SplitPaneState();
@@ -29,7 +33,6 @@ class _SplitPaneState extends State<SplitPane> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = SkinStudioLocalizations.of(context);
     final horizontal = widget.axis == Axis.horizontal;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -39,29 +42,19 @@ class _SplitPaneState extends State<SplitPane> {
           room < _least * 2 ? 0.0 : _least,
           room < _least * 2 ? room : room - _least,
         );
-        final bar = Semantics(
-          label: l10n.skinStudioResizeSplit,
-          child: MouseRegion(
-            cursor: horizontal
-                ? SystemMouseCursors.resizeColumn
-                : SystemMouseCursors.resizeRow,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanUpdate: (details) => setState(() {
-                final delta = horizontal ? details.delta.dx : details.delta.dy;
-                _ratio = room <= 0 ? 0.5 : ((first + delta) / room).clamp(0, 1);
-              }),
-              child: SizedBox(
-                width: horizontal ? _bar : null,
-                height: horizontal ? null : _bar,
-                child: Center(
-                  child: SizedBox(
-                    width: horizontal ? 1 : null,
-                    height: horizontal ? null : 1,
-                    child: ColoredBox(color: Theme.of(context).dividerColor),
-                  ),
-                ),
-              ),
+        final bar = SplitBar(
+          axis: widget.axis,
+          semanticLabel: widget.resizeLabel,
+          thickness: _bar,
+          onDrag: (delta) => setState(
+            () =>
+                _ratio = room <= 0 ? 0.5 : ((first + delta) / room).clamp(0, 1),
+          ),
+          builder: (context, lit) => Center(
+            child: SizedBox(
+              width: horizontal ? 1 : null,
+              height: horizontal ? null : 1,
+              child: ColoredBox(color: Theme.of(context).dividerColor),
             ),
           ),
         );

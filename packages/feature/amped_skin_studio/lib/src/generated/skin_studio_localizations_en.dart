@@ -152,4 +152,19 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioStopPreview => 'Stop preview';
+
+  @override
+  String get skinStudioConsole => 'Console';
+
+  @override
+  String get skinStudioClearConsole => 'Clear';
+
+  @override
+  String get skinStudioConsoleEmpty => 'Nothing reported yet';
+
+  @override
+  String get skinStudioPreviewStarted => 'Preview started';
+
+  @override
+  String get skinStudioPreviewStopped => 'Preview stopped';
 }

@@ -327,6 +327,36 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Stop preview'**
   String get skinStudioStopPreview;
+
+  /// Heading of the panel that lists what the studio reports as it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Console'**
+  String get skinStudioConsole;
+
+  /// Button that empties the console.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get skinStudioClearConsole;
+
+  /// Shown in the console before it has a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing reported yet'**
+  String get skinStudioConsoleEmpty;
+
+  /// Console line: the skin was put on in the player to be looked at.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview started'**
+  String get skinStudioPreviewStarted;
+
+  /// Console line: the skin was taken off again.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview stopped'**
+  String get skinStudioPreviewStopped;
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -1,18 +1,18 @@
 import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/skin_studio_host.dart";
 import "../controller/skin_studio_controller.dart";
 import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
+import "../panels/console_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
 import "../panels/reference_panel.dart";
-import "../panels/split_pane.dart";
-import "../panels/tab_strip.dart";
 
 /// The studio window: the skin's files, the open files in tabs, the editor,
 /// the problems, and the reference when it is asked for.
@@ -53,27 +53,37 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     if (_c.previewing) {
       await widget.host.stopPreview();
       _c.previewing = false;
+      _c.log(l10n.skinStudioPreviewStopped);
       return;
     }
     final errors = _c.compileAll();
     if (errors > 0) {
-      setState(() => _status = l10n.skinStudioCompileFailed(errors));
+      final message = l10n.skinStudioCompileFailed(errors);
+      _c.log(message, ConsoleSeverity.error);
+      setState(() => _status = message);
       return;
     }
     await widget.host.preview(_c.project);
     _c.previewing = true;
+    _c.log(l10n.skinStudioPreviewStarted);
     setState(() => _status = null);
   }
 
   void _compile(SkinStudioLocalizations l10n) {
     final outcome = _c.compileActive();
-    setState(
-      () => _status = switch (outcome) {
-        Compiled(:final file) => l10n.skinStudioCompiled(file.split("/").last),
-        CompileFailed(:final errors) => l10n.skinStudioCompileFailed(errors),
-        NotAScript() => l10n.skinStudioNotAScript,
-      },
-    );
+    final (message, severity) = switch (outcome) {
+      Compiled(:final file) => (
+        l10n.skinStudioCompiled(file.split("/").last),
+        ConsoleSeverity.info,
+      ),
+      CompileFailed(:final errors) => (
+        l10n.skinStudioCompileFailed(errors),
+        ConsoleSeverity.error,
+      ),
+      NotAScript() => (l10n.skinStudioNotAScript, ConsoleSeverity.warning),
+    };
+    _c.log(message, severity);
+    setState(() => _status = message);
   }
 
   @override
@@ -130,12 +140,20 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                         child: Column(
                           children: [
                             if (_c.openPaths.isNotEmpty)
-                              SkinTabStrip(
-                                paths: _c.openPaths,
-                                activePath: _c.activePath,
-                                isDirty: _c.isDirty,
+                              StudioTabStrip(
+                                tabs: [
+                                  for (final path in _c.openPaths)
+                                    StudioTab(
+                                      id: path,
+                                      title: path.split("/").last,
+                                      unsaved: _c.isDirty(path),
+                                    ),
+                                ],
+                                activeId: _c.activePath,
                                 onActivate: _c.activate,
                                 onClose: _c.close,
+                                unsavedLabel: l10n.skinStudioUnsaved,
+                                closeLabel: l10n.skinStudioCloseTab,
                               ),
                             Expanded(
                               child: _Workspace(
@@ -147,13 +165,26 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                             const Divider(height: 1),
                             SizedBox(
                               height: 140,
-                              child: ProblemsPanel(
-                                problems: _c.allProblems,
-                                onGoTo: (problem) => _c.revealAt(
-                                  problem.path ?? _c.activePath ?? "",
-                                  problem.line ?? 1,
-                                  problem.column ?? 1,
-                                ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: ProblemsPanel(
+                                      problems: _c.allProblems,
+                                      onGoTo: (problem) => _c.revealAt(
+                                        problem.path ?? _c.activePath ?? "",
+                                        problem.line ?? 1,
+                                        problem.column ?? 1,
+                                      ),
+                                    ),
+                                  ),
+                                  const VerticalDivider(width: 1),
+                                  Expanded(
+                                    child: ConsolePanel(
+                                      lines: _c.consoleLines,
+                                      onClear: _c.clearConsole,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -337,6 +368,7 @@ class _Workspace extends StatelessWidget {
     if (axis == null || second == null) return first;
     return SplitPane(
       axis: axis,
+      resizeLabel: SkinStudioLocalizations.of(context).skinStudioResizeSplit,
       first: first,
       second: Column(
         children: [

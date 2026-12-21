@@ -18,6 +18,8 @@ dependencies:
     path: ../../core/amped_maki
   amped_skin_project:
     path: ../../core/amped_skin_project
+  amped_studio_ui:
+    path: ../../core/amped_studio_ui
   flutter:
     sdk: flutter
   flutter_localizations:

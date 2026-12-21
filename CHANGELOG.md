@@ -34,7 +34,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   them. Compile writes the script's `.maki`, Preview puts the skin on in the
   player without choosing it, and Save and Export write the skin back as an
   archive. Closing the studio, or opening another skin, asks about changes that
-  are not saved.
+  are not saved. A Console beside the problems lists what the studio did:
+  compile results, and the preview starting and stopping.
 
 ## Unreleased
 

@@ -46,6 +46,7 @@ workspace:
   - packages/feature/amped_skins
   - packages/core/amped_soundcloud
   - packages/core/amped_storage
+  - packages/core/amped_studio_ui
   - packages/core/amped_subsonic
   - packages/feature/amped_system_tray
   - packages/core/amped_tags
@@ -117,6 +118,8 @@ dependencies:
     path: packages/feature/amped_skins
   amped_storage:
     path: packages/core/amped_storage
+  amped_studio_ui:
+    path: packages/core/amped_studio_ui
   amped_system_tray:
     path: packages/feature/amped_system_tray
   amped_tags:

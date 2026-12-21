@@ -1,6 +1,6 @@
 import "dart:math";
 
-import "package:flutter/services.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/widgets.dart";
 
 import "../editor/editor_pane.dart";
@@ -293,59 +293,24 @@ class _PanelsRow extends StatelessWidget {
 
 /// The divider between the editor and the preview, dragged or moved with the
 /// arrow keys to give one more room and the other less.
-class _Splitter extends StatefulWidget {
+class _Splitter extends StatelessWidget {
   const _Splitter({required this.controller, required this.width});
 
   final StudioController controller;
   final double width;
 
   @override
-  State<_Splitter> createState() => _SplitterState();
-}
-
-class _SplitterState extends State<_Splitter> {
-  bool _lit = false;
-  bool _focused = false;
-
-  @override
   Widget build(BuildContext context) {
-    final controller = widget.controller;
-    return Focus(
-      onFocusChange: (on) => setState(() => _focused = on),
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-          return KeyEventResult.ignored;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          controller.setEditorShare(controller.editorShare - 0.03);
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          controller.setEditorShare(controller.editorShare + 0.03);
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Semantics(
-        label: "Resize the editor and the preview",
-        child: MouseRegion(
-          cursor: SystemMouseCursors.resizeColumn,
-          onEnter: (_) => setState(() => _lit = true),
-          onExit: (_) => setState(() => _lit = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragUpdate: (d) => controller.setEditorShare(
-              controller.editorShare + d.delta.dx / widget.width,
-            ),
-            child: SizedBox(
-              width: 10,
-              child: CustomPaint(
-                painter: _SplitterPainter(lit: _lit || _focused),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return SplitBar(
+      axis: Axis.horizontal,
+      semanticLabel: "Resize the editor and the preview",
+      thickness: 10,
+      onDrag: (dx) =>
+          controller.setEditorShare(controller.editorShare + dx / width),
+      onNudge: (direction) =>
+          controller.setEditorShare(controller.editorShare + direction * 0.03),
+      builder: (context, lit) =>
+          CustomPaint(painter: _SplitterPainter(lit: lit)),
     );
   }
 }

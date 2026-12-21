@@ -1,24 +1,44 @@
 import "package:material_ui/material_ui.dart";
 
-import "../generated/skin_studio_localizations.dart";
+/// One tab of a [StudioTabStrip].
+class StudioTab {
+  const StudioTab({
+    required this.id,
+    required this.title,
+    this.unsaved = false,
+  });
 
-/// The tabs of the open files: a tab shows its file's name, a mark when it has
-/// changes that are not saved, and a button that closes it.
-class SkinTabStrip extends StatelessWidget {
-  const SkinTabStrip({
-    required this.paths,
-    required this.activePath,
-    required this.isDirty,
+  /// What [StudioTabStrip.onActivate] and [StudioTabStrip.onClose] report.
+  final String id;
+  final String title;
+
+  /// Whether the tab shows the mark for changes that are not saved.
+  final bool unsaved;
+}
+
+/// A strip of tabs: each shows its title, a mark when it has changes that are
+/// not saved, and a button that closes it.
+class StudioTabStrip extends StatelessWidget {
+  const StudioTabStrip({
+    required this.tabs,
+    required this.activeId,
     required this.onActivate,
     required this.onClose,
+    required this.unsavedLabel,
+    required this.closeLabel,
     super.key,
   });
 
-  final List<String> paths;
-  final String? activePath;
-  final bool Function(String path) isDirty;
+  final List<StudioTab> tabs;
+  final String? activeId;
   final ValueChanged<String> onActivate;
   final ValueChanged<String> onClose;
+
+  /// The tooltip of the mark on a tab with unsaved changes.
+  final String unsavedLabel;
+
+  /// The tooltip of a tab's close button, given the tab's title.
+  final String Function(String title) closeLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +52,14 @@ class SkinTabStrip extends StatelessWidget {
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          for (final path in paths)
+          for (final tab in tabs)
             _Tab(
-              name: path.split("/").last,
-              selected: path == activePath,
-              dirty: isDirty(path),
-              onTap: () => onActivate(path),
-              onClose: () => onClose(path),
+              tab: tab,
+              selected: tab.id == activeId,
+              unsavedLabel: unsavedLabel,
+              closeLabel: closeLabel(tab.title),
+              onTap: () => onActivate(tab.id),
+              onClose: () => onClose(tab.id),
             ),
         ],
       ),
@@ -48,23 +69,24 @@ class SkinTabStrip extends StatelessWidget {
 
 class _Tab extends StatelessWidget {
   const _Tab({
-    required this.name,
+    required this.tab,
     required this.selected,
-    required this.dirty,
+    required this.unsavedLabel,
+    required this.closeLabel,
     required this.onTap,
     required this.onClose,
   });
 
-  final String name;
+  final StudioTab tab;
   final bool selected;
-  final bool dirty;
+  final String unsavedLabel;
+  final String closeLabel;
   final VoidCallback onTap;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = SkinStudioLocalizations.of(context);
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -80,10 +102,10 @@ class _Tab extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(name),
-            if (dirty)
+            Text(tab.title),
+            if (tab.unsaved)
               Tooltip(
-                message: l10n.skinStudioUnsaved,
+                message: unsavedLabel,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 6),
                   child: Icon(
@@ -94,7 +116,7 @@ class _Tab extends StatelessWidget {
                 ),
               ),
             IconButton(
-              tooltip: l10n.skinStudioCloseTab(name),
+              tooltip: closeLabel,
               icon: const Icon(Icons.close, size: 14),
               visualDensity: VisualDensity.compact,
               onPressed: onClose,

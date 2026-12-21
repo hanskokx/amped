@@ -31,6 +31,18 @@ class NotAScript extends CompileOutcome {
   const NotAScript();
 }
 
+/// How serious a line of the console is.
+enum ConsoleSeverity { info, warning, error }
+
+/// One line of the console: what happened, how serious it is, and when.
+class ConsoleLine {
+  const ConsoleLine(this.text, this.severity, this.time);
+
+  final String text;
+  final ConsoleSeverity severity;
+  final DateTime time;
+}
+
 /// What the person answers when the studio asks about changes that are not
 /// saved.
 enum LeaveAnswer { save, discard, cancel }
@@ -251,6 +263,32 @@ class SkinStudioController extends ChangeNotifier {
   void format(String path) {
     if (!isScript(path)) return;
     setText(path, formatMaki(textOf(path)));
+  }
+
+  /// How many lines the console keeps; the oldest go first.
+  static const int consoleCapacity = 500;
+
+  final List<ConsoleLine> _console = [];
+
+  /// The console's lines, oldest first.
+  List<ConsoleLine> get consoleLines => List.unmodifiable(_console);
+
+  /// Adds a line to the console: compile results, the preview starting and
+  /// stopping, and later what the debugger says. The console keeps at most
+  /// [consoleCapacity] lines.
+  void log(String text, [ConsoleSeverity severity = ConsoleSeverity.info]) {
+    _console.add(ConsoleLine(text, severity, DateTime.now()));
+    if (_console.length > consoleCapacity) {
+      _console.removeRange(0, _console.length - consoleCapacity);
+    }
+    notifyListeners();
+  }
+
+  /// Empties the console.
+  void clearConsole() {
+    if (_console.isEmpty) return;
+    _console.clear();
+    notifyListeners();
   }
 
   bool _previewing = false;
