@@ -2,6 +2,7 @@ import "package:meta/meta.dart";
 
 import "audio_toc.dart";
 import "cd_text.dart";
+import "video_dvd.dart";
 
 /// A disc in a drive, mounted by the system.
 @immutable
@@ -11,6 +12,7 @@ class InsertedDisc {
     required this.volumeName,
     this.audio,
     this.text,
+    this.video,
   });
 
   /// The folder the system mounted the disc at. Names the disc while it is
@@ -27,6 +29,9 @@ class InsertedDisc {
   /// What the disc says about itself (CD-TEXT), where the system can read
   /// it and the disc has it.
   final CdText? text;
+
+  /// What a video DVD holds, null for any other disc.
+  final VideoDvd? video;
 
   @override
   bool operator ==(Object other) =>
