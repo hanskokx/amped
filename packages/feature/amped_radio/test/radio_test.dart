@@ -75,6 +75,17 @@ void main() {
       expect((await api().genres()).value, ["jazz"]);
     });
 
+    test("a station is told apart by its id", () {
+      const a = RadioStation(id: "a", name: "A", streamUrl: "http://a");
+      const renamed = RadioStation(id: "a", name: "B", streamUrl: "http://b");
+      expect(a, renamed);
+      expect({a, renamed}, hasLength(1));
+      expect(
+        a == const RadioStation(id: "b", name: "A", streamUrl: "http://a"),
+        isFalse,
+      );
+    });
+
     test("leaves out a station with no id and reads a saved one", () {
       const aac = RadioStation(id: "a", name: "A", streamUrl: "http://a");
       expect(RadioStation.fromJson({"id": "x"}), isNull);
@@ -206,6 +217,29 @@ void main() {
       await tester.pump();
       expect(find.textContaining("No favorites yet"), findsOneWidget);
       expect(store.getStringList("amped.radio_favorites"), isEmpty);
+    });
+
+    testWidgets("goes back to the top stations and plays a tapped station", (
+      tester,
+    ) async {
+      fake.stations = const [
+        RadioStation(
+          id: "radiobrowser:1",
+          name: "Alpha",
+          streamUrl: "http://a",
+          logo: "http://127.0.0.1:1/logo.png",
+        ),
+      ];
+      await open(tester);
+      await settle(tester);
+      await tester.tap(find.text("Jazz"));
+      await settle(tester);
+      expect(find.text("Alpha"), findsNothing);
+      await tester.tap(find.text("Top stations"));
+      await settle(tester);
+      await tester.tap(find.text("Alpha"));
+      await tester.pump();
+      expect(played, ["Alpha"]);
     });
 
     testWidgets("keeps favorites between visits", (tester) async {
