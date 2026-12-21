@@ -1,6 +1,7 @@
 /// Widgets that several features share.
 library;
 
+export "src/buy_me_a_coffee_button.dart";
 export "src/content_width.dart";
 export "src/ink_clip.dart";
 export "src/source_failure_text.dart";
