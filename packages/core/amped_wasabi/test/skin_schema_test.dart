@@ -6,6 +6,15 @@ import "package:flutter_test/flutter_test.dart";
 
 import "../tool/gen_skin_schema.dart";
 
+/// Whether `xmllint` can be run. Starting a missing program throws.
+bool _hasXmllint() {
+  try {
+    return Process.runSync("xmllint", ["--version"]).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}
+
 /// The elements Amped-Modern uses that the loader does not interpret: the
 /// original player's widgets Amped has no counterpart for, and extension tags
 /// that carry a prefix. The schema does not know them, and the test keeps
@@ -110,8 +119,7 @@ void main() {
     });
 
     test("an XSD validator accepts the skin as the schema describes it", () {
-      final which = Process.runSync("xmllint", ["--version"]);
-      if (which.exitCode != 0) {
+      if (!_hasXmllint()) {
         markTestSkipped("xmllint is not installed");
         return;
       }
@@ -159,7 +167,7 @@ void main() {
   });
 
   test("an XSD validator rejects an element the loader does not know", () {
-    if (Process.runSync("xmllint", ["--version"]).exitCode != 0) {
+    if (!_hasXmllint()) {
       markTestSkipped("xmllint is not installed");
       return;
     }
