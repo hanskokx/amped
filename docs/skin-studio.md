@@ -23,7 +23,7 @@ be converted between them where that is safe.
 | Maki runtime | `amped_wasabi/lib/src/maki`: `MakiVm` runs `.maki` binaries. It has a `log` sink, an instruction budget against runaway handlers and a `trace(script, ip, opcode, depth)` hook called before each instruction. No breakpoints, stepping or variable inspection. |
 | Modern skin loading | `amped_wasabi`: `WasabiArchive` (a `.wal` zip with `skin.xml`), a forgiving XML reader, `WasabiSkinData`, `WasabiView` (the renderer) and `WasabiPreview`. |
 | Classic skin loading | `amped_classic_skin`: the loader, `ClassicSkinData`, `SkinFormats`/`SkinArchiveDecoder`/`SkinFileConverter` (Bamp and Audacious skins convert into the classic file set), and the renderer. |
-| Cursors | Classic skins: the `SkinCursor` enum names the 29 slots and their file names (`normal.cur`, `posbar.cur`, ...); the loader decodes a skin's cursor files through the `custom_cursor` fork. Modern skins: `WasabiSkinData` reads `cursor` elements and `WasabiView` asks the skin for a named cursor. The macOS Quick Look extension (`macos/CursorPreview`) reads `.cur`, animated `.ani`, Xcursor and `.crs`, but in Objective-C, not in Dart. There is no Dart reader or writer of `.cur` or `.ani`. |
+| Cursors | Classic skins: the `SkinCursor` enum names the 29 slots and their file names (`normal.cur`, `posbar.cur`, ...); the loader decodes a skin's cursor files through the `custom_cursor` fork. Modern skins: `WasabiSkinData` reads `cursor` elements and `WasabiView` asks the skin for a named cursor. The macOS Quick Look extension (`macos/CursorPreview`) reads `.cur`, animated `.ani`, Xcursor and `.crs`, but in Objective-C, not in Dart. `amped_cursor` is the Dart reader and writer of `.cur` and `.ani`. |
 | A studio to copy | `amped_vis_studio` (feature) is the visualizer studio: a Flutter UI that is the website's studio page (a Flutter web app, `website/studio_app`, built by `website/tool/build_studio.sh`, embedded in a Jaspr page) and a window of the app (`StudioFlow`, mounted by `dialog_specs.dart`). A `StudioBackend` carries what only one host can do; `StudioFeatures` switches the UI per host. It has a code editor (`PresetCodeController`: syntax colors, error mark), tabs, a reference drawer rendered from Markdown, a preview renderer and a controller/session/document model. |
 | A website | `website/`: a Jaspr static site (home, privacy, terms, `/studio`) on App Engine static handlers, plus the studio Flutter web app. |
 
@@ -39,7 +39,7 @@ Gaps that matter for this work:
 3. The VM can trace instructions but cannot stop, step or show variables.
 4. Nothing writes a skin: no classic or modern archive writer, no skin
    project model, no XML serializer. Skins are only read.
-5. No `.cur`/`.ani` codec in Dart.
+5. The `.cur`/`.ani` codec in Dart is `amped_cursor` (phase 6, formats).
 6. Skin images are BMP, PNG and JPEG read by the loaders. The classic image
    layouts (which sprite sits where in `main.bmp`, `titlebar.bmp`, ...) are in
    code; there is no machine-readable table of them to drive an editor.
@@ -55,7 +55,7 @@ never depends on another feature.
 | --- | --- | --- |
 | `amped_maki` (exists) | core | The language: compiler, tables. Gains structured diagnostics, an in-memory source provider and a language-service API (below). Stays pure Dart and web-safe. |
 | `amped_skin_project` (new) | core | The project model and the archive writers: what a skin project is, how it is read from an existing skin, validated, converted between kinds where safe and exported to `.wsz` / `.wal`. Pure Dart, web-safe, no Flutter. |
-| `amped_cursor` (new) | core | Reading and writing `.cur` and `.ani`, frame model and hotspots, PNG import. Pure Dart, web-safe. |
+| `amped_cursor` | core | Reading and writing `.cur` and `.ani`, the frame model with hotspots and timing, PNG conversion. Pure Dart, web-safe. Exists; the editor is not built yet. |
 | `amped_skin_studio` (new) | feature | The UI: project shell, code editor, asset and cursor editors, console, reference, preview. A `StudioFlow` for the app, the same widgets for the website. |
 | `amped_wasabi`, `amped_classic_skin` (exist) | core | Renderers used for live preview. `amped_wasabi` gains the debugger hooks in the VM. |
 
@@ -298,16 +298,26 @@ and as its own tab, so it can stay open while working.
 
 ### Cursors
 
-`amped_cursor` models a cursor as a list of frames (RGBA image, hotspot,
-display time), a loop flag and a set of sizes. It reads and writes:
+`amped_cursor` (built) models a cursor as `CursorImage` (RGBA pixels, size,
+hotspot), `CursorFrame` (one picture in one or more sizes) and
+`AnimatedCursor` (frames plus steps; a step is a frame index and a time in
+jiffies, 1/60 s, so a frame can repeat with different times). It reads and
+writes:
 
-- `.cur`: an icon directory of images (BMP-in-ICO with AND mask, or PNG
-  payloads), each with a hotspot. Reading and writing both; writing emits PNG
-  payloads, with an AND-mask BMP fallback for readers that need it.
+- `.cur`: an icon directory of images (DIB with AND mask at 1, 4, 8, 24 and 32
+  bits, or PNG payloads), each with a hotspot. Both are read. Writing defaults
+  to a 32-bit DIB with an AND mask, which every reader takes, old ones
+  included; PNG payloads are an option.
 - `.ani`: a RIFF `ACON` container with an `anih` header, a `rate` chunk (per
-  frame display time in 1/60 s jiffies), an optional `seq ` chunk (frame
-  order) and a `LIST fram` of `icon` chunks that are `.cur` data, plus
-  `LIST INFO` for the name and author.
+  step display time in jiffies), an optional `seq ` chunk (frame order, left
+  out when the steps are the frames in order) and a `LIST fram` of `icon`
+  chunks that are `.cur` data, plus `LIST INFO` for the name and author.
+- Reading returns a sealed `CursorRead` and never throws; failures carry a
+  `CursorProblem` and no text. `CursorLimits` bounds sizes (256 pixels),
+  frames, steps and total pixels before memory is spent.
+- PNG: `cursorImageFromPng`, `cursorImageToPng` and
+  `animatedCursorFromPngs` convert single images and frame sets. Sprite strips
+  and GIF import are left to the editor.
 
 Authoring: a pixel editor sized for cursors (pencil, eraser, fill, line,
 rectangle, selection and move, palette, zoom, grid), hotspot placement, a
@@ -324,11 +334,8 @@ the decoded frames through the `custom_cursor` fork; the studio's own preview
 draws frames itself, so animation previews the same in a browser, where there
 is no native cursor from bytes.
 
-An open question for phase 6: whether the player itself animates `.ani`
-cursors (the loader passes a skin's cursor files to the `custom_cursor` fork, and
-whether that animates `.ani` files is not established in this review). The studio can author them
-either way; the player's support is checked, and fixed if needed, before the
-studio advertises animated cursors as working in skins.
+The classic player takes `<slot>.ani` files as well as `.cur` (see open
+points below).
 
 ### Export and packaging
 
@@ -391,6 +398,12 @@ version previews with a simplified renderer and says so.
 - **Licenses**: example scripts and starter skins are original; third-party
   documentation is not redistributed. The base skins in `assets/skins` need a
   license check before being offered as editable templates.
+- **Animated cursors in classic skins**: the `custom_cursor` fork decodes
+  `.ani` and plays its frames, choosing the decoder by the bytes. The classic
+  loader (`skin_loader.dart`) looks for each slot's `<slot>.ani` before its
+  `.cur` (`SkinCursor.animatedFileName`), so an animated cursor in a skin is
+  shown. Not yet run by hand on every desktop platform. Modern skins have not
+  been checked: `WasabiSkinData` reads `cursor` elements.
 - **Debugger line table** is an extension of compiler output; it must not
   change the `.maki` binary that other players read.
 
@@ -407,7 +420,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. Left for later: extracting the tabs and split panes into `amped_studio_ui` shared with the visualizer studio, the console, and the web build | `amped_skin_studio`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
-| 6. Cursors | `amped_cursor` (`.cur`, `.ani` read and write), cursor editor, slots for classic and modern projects, player `.ani` support check | `amped_cursor`, studio |
+| 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
 | 8. Outside editors | A Maki language server (`makils`, stdio, built on `MakiLanguageService`: diagnostics, completion, hover, definition, references, symbols, formatting) so people can use their own editor, and an XML schema (XSD) for modern skin files (`skin.xml` and its includes), generated from the element table the loader reads so the two cannot drift; both ship with the skin studio docs | `amped_maki`, `amped_wasabi` |
 

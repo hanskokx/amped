@@ -36,6 +36,7 @@ workspace:
   - packages/feature/amped_remote_sources
   - packages/core/amped_shared_ui
   - packages/core/amped_skin
+  - packages/core/amped_cursor
   - packages/feature/amped_shoutcast
   - packages/core/amped_skin_project
   - packages/feature/amped_skin_studio
