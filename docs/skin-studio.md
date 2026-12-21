@@ -401,7 +401,8 @@ Each phase is a pull request that is green and shippable on its own.
 | Phase | Delivers | Where |
 | --- | --- | --- |
 | 0. This document | Design | `docs/` |
-| 1. Language service | Source provider, structured multi-error diagnostics, tokenizer, symbol table, completion/hover/definition/format APIs, web-safe `amped_maki`; tests; `makic` output unchanged | `amped_maki` |
+| 1a. Language service, foundation | Source provider and a web-safe `amped_maki_core` library, structured multi-error diagnostics with line, column and length, a tokenizer for highlighting; `makic` output unchanged | `amped_maki` |
+| 1b. Language service, editing | Symbol table, completion, hover, go to definition, outline, formatter | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | Extract `amped_studio_ui` (tabs, split panes); `amped_skin_studio` with project open/save/export, tabbed workspace with resizable split panes, Maki editor (highlighting, diagnostics, completion, format), file tree, generated reference panel, console, "run in preview" for modern skins; menu item and window in the app (desktop only), localized | `amped_skin_studio`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |

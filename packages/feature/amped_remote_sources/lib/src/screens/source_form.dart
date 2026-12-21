@@ -130,6 +130,10 @@ class _SourceFormState extends State<SourceForm> {
   late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(_api);
 
   bool get _busy => _bloc.state.saving;
+
+  /// Whether a podcast's destination is being asked: a second Save then would
+  /// ask again.
+  bool _asking = false;
   bool get _searching => _bloc.state.searching;
   bool get _signingIn => _bloc.state.signingIn;
   List<PodcastSearchResult>? get _results => _bloc.state.results;
@@ -181,7 +185,7 @@ class _SourceFormState extends State<SourceForm> {
 
   Future<void> _save() async {
     final editing = widget.editing;
-    if (_busy || !_complete) return;
+    if (_busy || _asking || !_complete) return;
     final user = _plexUser;
     String? account;
     if (_plex && user != null) {
@@ -278,24 +282,32 @@ class _SourceFormState extends State<SourceForm> {
       feed: _server.text,
       settings: settings,
     );
-    final result = await _api.podcastSubscribers();
-    if (!mounted) return null;
-    if (result.isFailure) {
-      _showError(context, RemoteSourceFormBloc.failureOf(result.error));
-      return null;
+    _asking = true;
+    try {
+      final result = await _api.podcastSubscribers();
+      if (!mounted) return null;
+      if (result.isFailure) {
+        _showError(context, RemoteSourceFormBloc.failureOf(result.error));
+        return null;
+      }
+      final subscribers = result.value;
+      if (subscribers.isEmpty) return local;
+      return switch (await showPodcastSubscriptionTarget(
+        context,
+        subscribers,
+      )) {
+        null => null,
+        LocalPodcastTarget() => local,
+        RemotePodcastTarget(:final source) => SubscribePodcast(
+          name: name,
+          feed: _server.text,
+          settings: settings,
+          sourceId: source.id,
+        ),
+      };
+    } finally {
+      _asking = false;
     }
-    final subscribers = result.value;
-    if (subscribers.isEmpty) return local;
-    return switch (await showPodcastSubscriptionTarget(context, subscribers)) {
-      null => null,
-      LocalPodcastTarget() => local,
-      RemotePodcastTarget(:final source) => SubscribePodcast(
-        name: name,
-        feed: _server.text,
-        settings: settings,
-        sourceId: source.id,
-      ),
-    };
   }
 
   @override

@@ -4,13 +4,13 @@ Bamp skin support for Amped.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_bamp_skin`, and the
+This package is part of the Amped app repository, in `packages/core/amped_bamp_skin`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_bamp_skin:
-    path: packages/amped_bamp_skin
+    path: packages/core/amped_bamp_skin
 ```
 
 It depends on other Amped packages:

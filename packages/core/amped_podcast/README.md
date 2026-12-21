@@ -4,13 +4,13 @@ Podcast RSS feeds and iTunes search as an Amped source.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_podcast`, and the
+This package is part of the Amped app repository, in `packages/core/amped_podcast`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_podcast:
-    path: packages/amped_podcast
+    path: packages/core/amped_podcast
 ```
 
 It depends on other Amped packages:
