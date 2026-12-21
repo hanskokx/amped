@@ -39,7 +39,7 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the studio window, or brings it forward, on a new modern skin when
   /// nothing is open yet.
   void openWindow() {
-    if (!skinStudioAvailable) return;
+    if (!AmpedFeature.skinStudio.isAvailable) return;
     controller ??= SkinStudioController(
       SkinProject.blank(
         SkinKind.modern,

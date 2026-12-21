@@ -6,20 +6,20 @@ void main() {
   tearDown(() => Arcane.features.disableFeature(AmpedFeature.skinStudio));
 
   test("a debug build, as tests are, has every feature on", () {
-    configureFeatureFlags();
+    AmpedFeature.configure();
     expect(Arcane.features.isEnabled(AmpedFeature.skinStudio), isTrue);
   });
 
   test("a build names the features it has on, and no others", () {
-    configureFeatureFlags(defined: "other, skinStudio");
+    AmpedFeature.configure(defined: "other, skinStudio");
     // A debug build has them all on whatever it names.
     expect(Arcane.features.isEnabled(AmpedFeature.skinStudio), isTrue);
   });
 
   test("the skin studio is offered on the desktop with its flag on", () {
     Arcane.features.enableFeature(AmpedFeature.skinStudio);
-    expect(skinStudioAvailable, isTrue);
+    expect(AmpedFeature.skinStudio.isAvailable, isTrue);
     Arcane.features.disableFeature(AmpedFeature.skinStudio);
-    expect(skinStudioAvailable, isFalse);
+    expect(AmpedFeature.skinStudio.isAvailable, isFalse);
   });
 }

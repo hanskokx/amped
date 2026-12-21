@@ -432,7 +432,9 @@ abstract final class AmpedMenus {
     wasabi: shell.wasabiHost,
     onOpenBrowser: shell.openSkinBrowser,
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
-    onOpenStudio: skinStudioAvailable ? shell.openSkinStudio : null,
+    onOpenStudio: AmpedFeature.skinStudio.isAvailable
+        ? shell.openSkinStudio
+        : null,
   );
 
   static List<NativeMenuItem> colorThemes(SkinMenus shell) =>

@@ -52,7 +52,7 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 
 A part of the app that is built but not yet for everyone is behind a flag in
 `Arcane.features`: `AmpedFeature` in `feature_flags.dart` lists them, and
-`configureFeatureFlags` switches them on in a debug build and in a release
+`AmpedFeature.configure` switches them on in a debug build and in a release
 built with `--dart-define=AMPED_FEATURES=<name>,...`. The skin studio
 (`AmpedFeature.skinStudio`) is the one flag now. A flag is removed, with its
 check, when its feature is released; the changelog entry is written then.

@@ -55,7 +55,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
   await AppInjector.init(migrations: desktopSettingsMigrations);
-  configureFeatureFlags();
+  AmpedFeature.configure();
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
