@@ -24,6 +24,23 @@ list each, such as `[macos] [linux]`.
   it only answers to a developer key, so the window asks for yours the first
   time and keeps it in the system's secure storage. Shoutcast also shows
   listener counts and what is playing.
+- [all] Podcasts are easier to add and remove in the Media Library. A
+  right-click (a long press on a phone) on a podcast offers Check for new
+  episodes, which was called Refresh podcast, and Unsubscribe, which removes
+  a podcast kept on this device, after asking. A search that matches nothing in the
+  library looks for podcasts too, and lists the matches under the search
+  field with a Subscribe button each. A plus button beside the search field
+  opens a dialog for searching podcasts and subscribing to them. Both ask
+  where the subscription goes when a connected server can hold it.
+- [macos] An animated Xcursor file previews at the speed its images name:
+  each image's own delay sets how long it shows, and a tenth of a second
+  stays for an image that names none. Every image showed for a tenth of a
+  second before.
+- [all] A server in the Media Library's list of sources has a menu, on a right
+  click or a long press: Refresh loads it again, Edit opens its settings and
+  Remove asks first, then takes it out. It is the same for every kind of
+  server, audiobook lists included. The phone's menu had Edit and Remove and
+  gains Refresh; the desktop had no menu there.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers
   this device or that server, each by its name and icon, and the podcast

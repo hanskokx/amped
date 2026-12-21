@@ -4,13 +4,13 @@ Classic-style docking and snapping for multi-window Flutter desktop apps built o
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/window_dock`, and the
+This package is part of the Amped app repository, in `packages/core/window_dock`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   window_dock:
-    path: packages/window_dock
+    path: packages/core/window_dock
 ```
 
 It depends on other Amped packages:

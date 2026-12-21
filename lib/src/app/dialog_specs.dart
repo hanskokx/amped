@@ -1,6 +1,8 @@
 import "dart:async";
 
 import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show AddPodcastFlow;
 import "package:amped_shoutcast/amped_shoutcast.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -16,6 +18,7 @@ import "../dialogs/bug_report_page.dart";
 import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
+import "../dialogs/remove_source_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "dialog_registry.dart";
@@ -164,6 +167,33 @@ void registerAmpedDialogs(DialogRegistry registry) {
           watchFolders:
               shell.requests.clearLibraryRequest?.watchFolders ?? false,
           onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.removeSource,
+      DialogSpec(
+        size: const Size(420, 170),
+        title: (text) => text.libraryRemoveSource,
+        body: (shell, _) => RemoveSourcePage(
+          key: ObjectKey(shell.requests.removeSourceRequest),
+          question: shell.requests.removeSourceRequest?.question ?? "",
+          onAnswer: (remove) =>
+              shell.requests.answerRemoveSource(remove: remove),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.addPodcast,
+      DialogSpec(
+        size: const Size(520, 480),
+        minSize: const Size(400, 320),
+        title: (text) => text.podcastAddTitle,
+        body: (shell, _) => AddPodcastFlow(
+          key: ObjectKey(shell.requests.addPodcastRequest),
+          sources: shell.sources,
+          initial: shell.requests.addPodcastRequest?.initial,
+          onClose: () => shell.dialogManager.close(AmpedDialog.addPodcast),
         ),
       ),
     )

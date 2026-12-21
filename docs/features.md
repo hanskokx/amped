@@ -233,3 +233,10 @@ A feature's menu is a static builder in its own package that takes what it
 shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
+
+`LibraryMenu.sourceContext` is the menu of a server in the Media Library's
+list of sources — a right click on the desktop, a long press on a phone: Refresh,
+Edit and Remove, the same for every kind of server. The app answers its edit
+and remove through `LibraryMenuActions`; the desktop confirms a removal in
+the `removeSource` dialog, the phone in its own alert, both with the
+question `removeConfirmation` gives.

@@ -4,8 +4,9 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show removeConfirmation;
+    show AddPodcastFlow, RemoteSourcesApi, removeConfirmation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
@@ -211,6 +212,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     shell,
     tagsOf: _tagsOf,
     tracksNear: _tracksNear,
+    unsubscribe: (subscription) => _confirmRemove(
+      removeConfirmation(shell.localizations, shell.sources, subscription),
+      () => shell.sources.remove(subscription.id),
+    ),
   );
 
   @override
@@ -341,8 +346,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   void _openSources(MobileSourcesPage page) =>
       unawaited(shell.pushPage((_) => page));
 
-  /// The menu of [source] (a long press): removing a folder; editing and
-  /// removing the server a source is of.
+  /// The menu of [source] (a long press): removing a folder; refreshing, editing
+  /// and removing the server a source is of.
   void _sourceMenu(LibrarySource source) {
     final text = shell.localizations;
     final music = shell.music;
@@ -370,6 +375,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     _menu(
       [
         NativeMenuItem(
+          label: text.mlMenuRefreshSource,
+          onSelected: () => unawaited(_refresh(source.id)),
+        ),
+        NativeMenuItem(
           label: text.libraryEditSource,
           onSelected: () =>
               _openSources(MobileSourcesPage(shell: shell, editing: server)),
@@ -395,6 +404,25 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// The heading of a server source's menu: its logo and name, the kind of
   /// server, where it is and who it is signed in as, and why it failed when
   /// it has.
+
+  /// Opens the dialog that searches for podcasts and subscribes to them, or
+  /// that subscribes to [initial], a podcast the library's search found.
+  void _addPodcast([PodcastSearchResult? initial]) => unawaited(
+    showDialog<void>(
+      context: shell.dialogContext(context),
+      builder: (dialog) => Dialog(
+        child: SizedBox(
+          width: 480,
+          height: 520,
+          child: AddPodcastFlow(
+            sources: shell.sources,
+            initial: initial,
+            onClose: () => Navigator.of(dialog).pop(),
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Asks [question], and calls [remove] once it is confirmed.
   Future<void> _confirmRemove(
@@ -582,6 +610,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                                 ),
                         );
                       },
+                      podcasts: PodcastDiscovery(
+                        search: RemoteSourcesApi(shell.sources).searchPodcasts,
+                        onSubscribe: (podcast) => _addPodcast(podcast),
+                        onAdd: _addPodcast,
+                      ),
                       onShowChoices: _menu,
                       onRefresh: _refresh,
                       onFixSource: _editSource,
