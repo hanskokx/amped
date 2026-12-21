@@ -62,8 +62,9 @@ never depends on another feature.
 `amped_skin_studio` must not depend on `amped_vis_studio`. What the two share
 (panel chrome, tab bar, fields, toasts, the Markdown reference view, the
 `StudioBackend` idea) is a copy today inside `amped_vis_studio/lib/src/ui`.
-Phase 0 extracts it into a core package, `amped_studio_ui`, and both studios
-use it; the visualizer studio's behavior does not change. Copying it a second
+Extracting it into a core package, `amped_studio_ui`, that both studios use
+was approved (decided); it follows the first studio slice, and the visualizer
+studio's behavior does not change. Copying it a second
 time is the other option and is rejected: architecture rule 5.
 
 Every new package gets a layer in `tool/ci/check_dependencies.dart` and adopts
@@ -354,8 +355,8 @@ points below).
   downloads.
 - Open from: a folder (desktop), an installed skin, a dropped archive, or a
   blank starter. Starters are original skins written for the studio, the
-  smallest valid classic and modern skin; the bundled base skins are *not*
-  copied as templates unless their license allows it (check before phase 3).
+  smallest valid classic and modern skin. The bundled base skins can be
+  offered as editable templates (decided).
 
 ### Hosts
 
@@ -396,9 +397,10 @@ version previews with a simplified renderer and says so.
   as the headers; includes from the project's own `lib/` folder are supported
   through the source provider.
 - **Licenses**: example scripts and starter skins are original; third-party
-  documentation is not redistributed. The base skins in `assets/skins` need a
-  license check before being offered as editable templates.
-- **Animated cursors in classic skins**: the `custom_cursor` fork decodes
+  documentation is not redistributed. The base skins in `assets/skins` may be
+  offered as editable templates (decided).
+- **Animated cursors in classic skins**: the player should animate them
+  (decided), and the code now does: the `custom_cursor` fork decodes
   `.ani` and plays its frames, choosing the decoder by the bytes. The classic
   loader (`skin_loader.dart`) looks for each slot's `<slot>.ani` before its
   `.cur` (`SkinCursor.animatedFileName`), so an animated cursor in a skin is
