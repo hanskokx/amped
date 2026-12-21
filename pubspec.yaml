@@ -33,10 +33,10 @@ workspace:
   - packages/core/amped_podcast
   - packages/core/amped_preferences
   - packages/core/amped_preset
+  - packages/feature/amped_radio
   - packages/feature/amped_remote_sources
   - packages/core/amped_shared_ui
   - packages/core/amped_skin
-  - packages/feature/amped_shoutcast
   - packages/core/amped_skin_project
   - packages/feature/amped_skins
   - packages/core/amped_soundcloud
@@ -92,12 +92,12 @@ dependencies:
     path: packages/core/amped_podcast
   amped_preferences:
     path: packages/core/amped_preferences
+  amped_radio:
+    path: packages/feature/amped_radio
   amped_remote_sources:
     path: packages/feature/amped_remote_sources
   amped_shared_ui:
     path: packages/core/amped_shared_ui
-  amped_shoutcast:
-    path: packages/feature/amped_shoutcast
   amped_skin:
     path: packages/core/amped_skin
   amped_skins:

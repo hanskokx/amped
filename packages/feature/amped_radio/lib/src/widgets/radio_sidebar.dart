@@ -1,53 +1,53 @@
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../bloc/shoutcast_bloc.dart";
-import "../generated/shoutcast_localizations.dart";
+import "../bloc/radio_bloc.dart";
+import "../generated/radio_localizations.dart";
 
 /// The lists to pick from: the top stations, the favorites and the genres.
-class ShoutcastSidebar extends StatelessWidget {
-  const ShoutcastSidebar({
+class RadioSidebar extends StatelessWidget {
+  const RadioSidebar({
     required this.state,
     required this.onPick,
     super.key,
   });
 
-  final ShoutcastState state;
+  final RadioState state;
 
   /// A list was picked, so the search text no longer describes the list.
   final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = ShoutcastLocalizations.of(context);
-    final bloc = context.read<ShoutcastBloc>();
+    final l10n = RadioLocalizations.of(context);
+    final bloc = context.read<RadioBloc>();
     return ListView(
       children: [
         ListTile(
           dense: true,
           leading: const Icon(Icons.trending_up),
-          title: Text(l10n.shoutcastTopStations),
-          selected: state.list == ShoutcastList.top,
+          title: Text(l10n.radioTopStations),
+          selected: state.list == RadioList.top,
           onTap: () {
             onPick();
-            bloc.add(const ShoutcastTopChosen());
+            bloc.add(const RadioTopChosen());
           },
         ),
         ListTile(
           dense: true,
           leading: const Icon(Icons.favorite_border),
-          title: Text(l10n.shoutcastFavorites),
-          selected: state.list == ShoutcastList.favorites,
+          title: Text(l10n.radioFavorites),
+          selected: state.list == RadioList.favorites,
           onTap: () {
             onPick();
-            bloc.add(const ShoutcastFavoritesChosen());
+            bloc.add(const RadioFavoritesChosen());
           },
         ),
         if (state.genres.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Text(
-              l10n.shoutcastGenres,
+              l10n.radioGenres,
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
@@ -55,10 +55,10 @@ class ShoutcastSidebar extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text(genre),
-            selected: state.list == ShoutcastList.genre && state.genre == genre,
+            selected: state.list == RadioList.genre && state.genre == genre,
             onTap: () {
               onPick();
-              bloc.add(ShoutcastGenreChosen(genre));
+              bloc.add(RadioGenreChosen(genre));
             },
           ),
       ],

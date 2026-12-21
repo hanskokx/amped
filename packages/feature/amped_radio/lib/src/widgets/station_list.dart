@@ -2,9 +2,9 @@ import "package:amped_core/amped_core.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../bloc/shoutcast_bloc.dart";
+import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
-import "../generated/shoutcast_localizations.dart";
+import "../generated/radio_localizations.dart";
 import "station_tile.dart";
 
 /// The stations of the list on show, or what stands in for them: a spinner
@@ -17,13 +17,13 @@ class StationList extends StatelessWidget {
     super.key,
   });
 
-  final ShoutcastState state;
+  final RadioState state;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = ShoutcastLocalizations.of(context);
+    final l10n = RadioLocalizations.of(context);
     final error = state.error;
     if (state.loading) return const Center(child: CircularProgressIndicator());
     if (error != null) {
@@ -32,17 +32,15 @@ class StationList extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              error is NetworkError
-                  ? l10n.shoutcastOffline
-                  : l10n.shoutcastFailed,
+              error is NetworkError ? l10n.radioOffline : l10n.radioFailed,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: () => context.read<ShoutcastBloc>().add(
-                const ShoutcastRefreshed(),
+              onPressed: () => context.read<RadioBloc>().add(
+                const RadioRefreshed(),
               ),
-              child: Text(l10n.shoutcastRetry),
+              child: Text(l10n.radioRetry),
             ),
           ],
         ),
@@ -54,9 +52,9 @@ class StationList extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            state.list == ShoutcastList.favorites
-                ? l10n.shoutcastNoFavorites
-                : l10n.shoutcastNoStations,
+            state.list == RadioList.favorites
+                ? l10n.radioNoFavorites
+                : l10n.radioNoStations,
             textAlign: TextAlign.center,
           ),
         ),
@@ -69,8 +67,8 @@ class StationList extends StatelessWidget {
         favorite: state.isFavorite(stations[index]),
         onPlay: onPlay,
         onAdd: onAdd,
-        onFavorite: (station) => context.read<ShoutcastBloc>().add(
-          ShoutcastFavoriteToggled(station),
+        onFavorite: (station) => context.read<RadioBloc>().add(
+          RadioFavoriteToggled(station),
         ),
       ),
     );

@@ -1,0 +1,71 @@
+{
+  "@@locale": "en",
+  "radioTitle": "Radio Explorer",
+  "@radioTitle": {
+    "description": "Title of the window that browses internet radio station directories, and of its menu entry."
+  },
+  "radioOffline": "Can't reach the directory. Check your connection and try again.",
+  "@radioOffline": {
+    "description": "Shown when a radio directory can't be reached."
+  },
+  "radioFailed": "The directory's answer could not be read.",
+  "@radioFailed": {
+    "description": "Shown when a radio directory answers with something Amped can't read."
+  },
+  "radioRetry": "Try again",
+  "@radioRetry": {
+    "description": "Button that asks the radio directory for the list again."
+  },
+  "radioSearchHint": "Search a station, artist or genre",
+  "@radioSearchHint": {
+    "description": "Hint of the search field of the radio explorer."
+  },
+  "radioTopStations": "Top stations",
+  "@radioTopStations": {
+    "description": "List of the radio stations with the most listeners."
+  },
+  "radioFavorites": "Favorites",
+  "@radioFavorites": {
+    "description": "List of the stations the user kept in the radio explorer."
+  },
+  "radioGenres": "Genres",
+  "@radioGenres": {
+    "description": "Heading over the list of genres of the radio explorer."
+  },
+  "radioNoStations": "No stations found.",
+  "@radioNoStations": {
+    "description": "Shown when a list of radio stations is empty."
+  },
+  "radioNoFavorites": "No favorites yet. Press the heart on a station to keep it here.",
+  "@radioNoFavorites": {
+    "description": "Shown when the user has kept no radio station."
+  },
+  "radioQuality": "{codec} {bitrate} kbps",
+  "@radioQuality": {
+    "description": "A station's format and bitrate, such as MP3 128 kbps.",
+    "placeholders": {
+      "codec": {
+        "type": "String"
+      },
+      "bitrate": {
+        "type": "int"
+      }
+    }
+  },
+  "radioPlay": "Play",
+  "@radioPlay": {
+    "description": "Tooltip of the button that plays a radio station."
+  },
+  "radioAddToPlaylist": "Add to playlist",
+  "@radioAddToPlaylist": {
+    "description": "Tooltip of the button that adds a radio station to the playlist."
+  },
+  "radioAddFavorite": "Keep as a favorite",
+  "@radioAddFavorite": {
+    "description": "Tooltip of the button that keeps a radio station."
+  },
+  "radioRemoveFavorite": "Remove from favorites",
+  "@radioRemoveFavorite": {
+    "description": "Tooltip of the button that lets go of a favorite radio station."
+  }
+}

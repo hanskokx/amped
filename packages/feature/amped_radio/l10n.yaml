@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: radio_en.arb
+output-localization-file: radio_localizations.dart
+output-class: RadioLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

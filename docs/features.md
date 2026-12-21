@@ -78,7 +78,7 @@ together and own the navigation between them, and some are thin, handing
 what the host gives them to a single screen. The host owns the Bloc and
 decides what closing the window means and how a web address in it opens.
 `UpdatesFlow` (the update dialog), `FileInfoFlow`, `VisFlow` and
-`StudioFlow` and `ShoutcastFlow` are mounted by the specs registered in
+`StudioFlow` and `RadioFlow` are mounted by the specs registered in
 `lib/src/app/dialog_specs.dart`; the search dialog's spec mounts
 `SearchPlaylistDialog`, which mounts `PlaylistSearchFlow`.
 
