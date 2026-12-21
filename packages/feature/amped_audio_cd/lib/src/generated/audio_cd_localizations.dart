@@ -417,6 +417,18 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'The highest quality MP3 makes, with the biggest files.'**
   String get ripBitrate320Hint;
+
+  /// Whether a finished rip is added to the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the ripped files to the Media Library'**
+  String get ripAddToLibrary;
+
+  /// Explains the add to library option.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the album folder when the rip is done.'**
+  String get ripAddToLibraryHint;
 }
 
 class _AudioCdLocalizationsDelegate

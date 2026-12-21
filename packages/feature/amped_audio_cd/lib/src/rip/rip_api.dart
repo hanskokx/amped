@@ -66,6 +66,7 @@ class RipApi {
     required this.settings,
     required this.trackName,
     required this.fallbackAlbumName,
+    this.addToLibrary,
     RipTagWriter? writeTags,
   }) : _writeTags = writeTags ?? _defaultWriteTags;
 
@@ -74,6 +75,10 @@ class RipApi {
 
   /// The quality, and whether the cover goes in; read when each rip starts.
   final RipSettings settings;
+
+  /// Adds the folder of a finished rip to the Media Library; null where there
+  /// is none to add to. Called only when [settings] ask for it.
+  final Future<void> Function(Directory folder)? addToLibrary;
 
   /// What a track nothing named is called.
   final String Function(int number) trackName;
@@ -100,6 +105,7 @@ class RipApi {
       // What was chosen when the rip began holds for all of it.
       final quality = settings.quality;
       final embedCover = settings.embedCover;
+      final embedLibrary = settings.addToLibrary;
       final folder = Directory(
         p.join(
           destination.path,
@@ -142,6 +148,7 @@ class RipApi {
           written.add(file);
         }
       }
+      if (embedLibrary && written.isNotEmpty) await _addToLibrary(folder);
       return RipSummary(folder: folder, written: written, failed: failed);
     },
     map: (error) => error is _Stopped ? const CancelledError("Stopped") : null,
@@ -287,6 +294,23 @@ class RipApi {
         level: Level.warning,
         module: "RipApi",
         metadata: {"track": "$number", "error": "$error"},
+      );
+    }
+  }
+
+  /// Adds the ripped folder to the library. The files are ripped and tagged by
+  /// now, so a library that can't take them is only logged.
+  Future<void> _addToLibrary(Directory folder) async {
+    final add = addToLibrary;
+    if (add == null) return;
+    try {
+      await add(folder);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not add the ripped folder to the library",
+        level: Level.warning,
+        module: "RipApi",
+        metadata: {"error": "$error"},
       );
     }
   }

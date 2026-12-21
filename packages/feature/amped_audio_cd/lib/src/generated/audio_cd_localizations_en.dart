@@ -200,4 +200,11 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   @override
   String get ripBitrate320Hint =>
       'The highest quality MP3 makes, with the biggest files.';
+
+  @override
+  String get ripAddToLibrary => 'Add the ripped files to the Media Library';
+
+  @override
+  String get ripAddToLibraryHint =>
+      'Adds the album folder when the rip is done.';
 }

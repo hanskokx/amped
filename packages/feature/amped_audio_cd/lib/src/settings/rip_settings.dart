@@ -34,6 +34,7 @@ class RipSettings extends ChangeNotifier {
   static const _bitrateKey = "amped.rip_bitrate";
   static const _vbrQualityKey = "amped.rip_vbr_quality";
   static const _coverKey = "amped.rip_embed_cover";
+  static const _libraryKey = "amped.rip_add_to_library";
 
   /// The constant bitrates offered, in kbps.
   static const bitrates = [128, 160, 192, 256, 320];
@@ -64,6 +65,10 @@ class RipSettings extends ChangeNotifier {
   /// Whether the cover is put in each file.
   bool get embedCover => _store.getBool(_coverKey) ?? true;
 
+  /// Whether the ripped files are added to the Media Library when the rip is
+  /// done. Off by default: the folder may not be one the user keeps music in.
+  bool get addToLibrary => _store.getBool(_libraryKey) ?? false;
+
   Mp3Quality get quality =>
       Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
 
@@ -77,6 +82,9 @@ class RipSettings extends ChangeNotifier {
 
   Future<void> setEmbedCover(bool value) =>
       _set(() => _store.setBool(_coverKey, value));
+
+  Future<void> setAddToLibrary(bool value) =>
+      _set(() => _store.setBool(_libraryKey, value));
 
   Future<void> _set(Future<void> Function() write) async {
     await write();

@@ -122,6 +122,14 @@ List<PreferenceGroup> ripPreferences({
         value: settings.embedCover,
         onChanged: settings.setEmbedCover,
       ),
+      PreferenceToggle(
+        id: "ripAddToLibrary",
+        label: l10n.ripAddToLibrary,
+        subtitle: l10n.ripAddToLibraryHint,
+        icon: Icons.library_add_outlined,
+        value: settings.addToLibrary,
+        onChanged: settings.setAddToLibrary,
+      ),
     ],
   ),
 ];

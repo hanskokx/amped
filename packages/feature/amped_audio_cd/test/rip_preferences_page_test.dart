@@ -89,6 +89,16 @@ void main() {
     expect(settings.vbrQuality, 6);
   });
 
+  testWidgets("adding to the library is a switch, off to begin with", (
+    tester,
+  ) async {
+    final settings = await pump(tester);
+    expect(settings.addToLibrary, isFalse);
+    await tester.tap(find.text(l10n.ripAddToLibrary));
+    await tester.pump();
+    expect(settings.addToLibrary, isTrue);
+  });
+
   testWidgets("on a narrow screen no label overflows", skip: !_hasArial, (
     tester,
   ) async {

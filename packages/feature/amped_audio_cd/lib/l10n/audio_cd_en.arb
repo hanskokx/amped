@@ -289,5 +289,13 @@
   "ripBitrate320Hint": "The highest quality MP3 makes, with the biggest files.",
   "@ripBitrate320Hint": {
     "description": "Explains a constant bitrate stop."
+  },
+  "ripAddToLibrary": "Add the ripped files to the Media Library",
+  "@ripAddToLibrary": {
+    "description": "Whether a finished rip is added to the Media Library."
+  },
+  "ripAddToLibraryHint": "Adds the album folder when the rip is done.",
+  "@ripAddToLibraryHint": {
+    "description": "Explains the add to library option."
   }
 }
