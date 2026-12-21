@@ -113,7 +113,9 @@ app consume it, and it depends on no feature. It holds:
 
 - the **contract**: a `PreferenceGroup` (id, title, icon, optional hint,
   ordered items) of `PreferenceItem`s, which are a `PreferenceToggle`, a
-  `PreferenceChoice<T>` or a `PreferenceAction`; and `PreferencePlatform`
+  `PreferenceChoice<T>`, a `PreferenceSegmented<T>` (buttons, or one pill with
+  `pill: true`), a `PreferenceSlider` (a few labeled stops it snaps to) or a
+  `PreferenceAction`; and `PreferencePlatform`
   (`desktop`, `mobile`) for a group that only means something on one of them.
   Items carry their labels as plain, already localized strings and the current
   value as a snapshot, together with its setter. They hold no listenables; a
@@ -238,6 +240,76 @@ A feature's menu is a static builder in its own package that takes what it
 shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
+## Discs
+
+`amped_disc` (core) knows which discs are in the drives: `DiscMonitor` lists
+`InsertedDisc`s (macOS, Linux and Windows; `forPlatform()` is null on the
+phones),
+`AudioToc` is an audio CD's table of contents with its MusicBrainz disc ID,
+and `DiscAudioReader` opens a track's samples. macOS reads the AIFF files the
+system mounts. Linux and Windows talk to the drive through the `CdDrive`
+interface (`LinuxCdDrive`: the cdrom `ioctl`s and one SCSI command;
+`WindowsCdDrive`: `DeviceIoControl`), which `CdDriveMonitor` and
+`CdDriveReader` use, so both are tested with fake drives. A drive that can give
+CD-TEXT (`CdText`, parsed from its 18-byte packs) puts the album, artist and
+track names on the `InsertedDisc`, and they name the disc when MusicBrainz does
+not know it. It knows no feature, so the
+feature for another kind of disc (a video DVD) reads the same list and takes
+the discs that are its own.
+
+`amped_audio_cd` turns an audio CD into a Media Library source without
+touching the source manager: `AudioCdService` offers a
+`LibrarySourceSection` (kind `discs`) with a `MediaLibrary` per disc, and the
+shell adds it after the sections of `LibrarySourceManager`. Its tracks are
+`amped-source://disc-<id>/<n>` locations, so the playlist, the tag cache and
+the cover lookup treat them as any source track; the shell's
+`SourceLocation.resolver` and `artworkResolver` ask the service first for the
+ones it `owns`, and its `resolve` reads the track into a WAV file under the
+temp folder (emptied when the disc leaves and at start). A phone has no
+monitor, so no service and no section. The rip window (`RipFlow`) takes a
+folder from the app (`chooseFolder`) and shows the personal-use notice and the
+quality in force.
+
+`RipSettings` (kept in `KeyValueStore`) holds the file format (`RipFormat`: MP3,
+FLAC or WAV), the MP3 quality (variable or constant bitrate, the quality or
+the kbps; the page hides it for the lossless formats) and whether the cover
+goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
+registers only where there is a disc monitor. A rip reads the settings once,
+when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
+hook from the pinned release (`hook/lame.json`) on macOS, Linux and Windows. FLAC and WAV are
+written by `FlacEncoder` and `WavEncoder` in plain Dart (`lossless_encoders.dart`,
+fixed predictors and Rice coding for FLAC; a test decodes the output with the
+`flac` tool where it is installed); `encoderFor` picks the encoder; the
+phones build nothing, and no CocoaPods plugin is involved.
+
+While a disc is ripped the library shows it. `RipProgress` and `RipState`
+carry the `RipStep` (ripping and encoding, or tagging); the shell follows the
+`RipBloc` and hands each state to `AudioCdService.showRip`, which sets
+`LibrarySource.work` on the disc (its row in the tree gets a label and a bar)
+and fills `trackWork`, which `LibraryView.trackWork` passes to `RowWorkScope`
+so each track's row shows its step and a bar (`SourceWork`). The marks go
+`marksStay` after the rip ends, or at once when its window closes. When a rip
+ends, `noticeFor` words a notification that the shell posts through
+`NotificationsAnnounced` (done, stopped, or the folder failed).
+
+`RipOptions` is how one rip is made. `RipSettings.options` gives them as the
+preferences stand; the Rip Disc button (`RipButton`, which the library view
+shows beside the search field through `LibraryView.searchTrailing`) opens its
+arrow's menu seeded from them, and what is changed there is handed to
+`AmpedShell.ripDisc(options:)` for that rip alone. The preferences are not
+touched, and a change in them drops the one-off options.
+
+What is known of a disc outlives the drive. `DiscMetadataStore`
+(`SqliteDiscMetadataStore`, `discs.sqlite` beside `tags.sqlite`, opened late
+by `LazyDiscMetadataStore`) keeps, by the disc ID, what a lookup found, its
+cover, and `DiscEdits`, which the user typed. `AudioCdService` loads them
+when a disc comes in and asks the network only if nothing was found yet;
+`DiscEdits.applyTo` lays the edits over what was found, so a lookup never
+undoes them. The menus are in `lib/src/app/disc_menus.dart`: on a disc, Rip,
+Fetch metadata, Edit metadata and Discard my edits; on tracks of one disc
+(`AudioCdService.selectionOf`), Rip and Edit for those tracks only
+(`AudioDisc.limitedTo`). `DiscEditFlow` is the editor's window
+(`AmpedDialog.editDisc`).
 
 `LibraryMenu.sourceContext` is the menu of a server in the Media Library's
 list of sources — a right click on the desktop, a long press on a phone: Refresh,

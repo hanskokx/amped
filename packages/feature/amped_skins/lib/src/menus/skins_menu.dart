@@ -8,7 +8,8 @@ import "../extensions/skin_views.dart";
 import "../services/skin_manager.dart";
 
 /// The Skins menu: the skin browsers, the installed skins to choose from,
-/// and the color themes of the modern skin that is on.
+/// and the color themes of the modern skin that is on. The skin studio's
+/// entry is there when [onOpenStudio] is given: the studio is for the desktop.
 abstract final class SkinsMenu {
   static List<NativeMenuItem> items({
     required AppLocalizations localizations,
@@ -17,6 +18,7 @@ abstract final class SkinsMenu {
     required WasabiHost wasabi,
     required VoidCallback onOpenBrowser,
     required VoidCallback onOpenOnlineBrowser,
+    VoidCallback? onOpenStudio,
   }) {
     final active = skins.active.name;
     return [
@@ -30,6 +32,11 @@ abstract final class SkinsMenu {
         symbol: "globe",
         onSelected: onOpenOnlineBrowser,
       ),
+      if (onOpenStudio != null)
+        NativeMenuItem(
+          label: localizations.skinStudioMenu,
+          onSelected: onOpenStudio,
+        ),
       const NativeMenuItem.separator(),
       for (final info in skins.sortedSkins)
         NativeMenuItem(

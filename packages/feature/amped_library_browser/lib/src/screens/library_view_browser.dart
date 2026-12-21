@@ -1,6 +1,7 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:flutter/foundation.dart" show mapEquals;
 import "package:flutter/widgets.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -71,6 +72,7 @@ class SourceTree extends StatelessWidget {
                 source.id == selectedId,
                 () => onSource(source.id),
                 onSecondaryTap: sourceMenu(source),
+                work: source.work,
                 icon: source.icon,
                 logo: source.type,
                 inset: source.icon != null || source.type != null
@@ -261,7 +263,12 @@ class BrowserRow {
     this.logo,
     this.inset,
     this.leading,
+    this.work,
   });
+
+  /// What is being done for the source the row is of, shown as a bar along its
+  /// foot and its label at the end.
+  final SourceWork? work;
 
   final String text;
 
@@ -330,87 +337,109 @@ class BrowserItem extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: row.onTap,
           onSecondaryTap: row.onSecondaryTap,
-          child: ColoredBox(
-            color: highlight ? colors.selectedBg : colors.normalBg,
-            child: Padding(
-              padding: EdgeInsets.only(left: row.inset ?? 3.0 + row.indent * 8),
-              child: Row(
-                children: [
-                  if (row.expanded case final open?)
-                    Disclosure(
-                      open: open,
-                      color: highlight ? colors.current : colors.normal,
-                    ),
-                  if (row.logo != null || row.icon != null)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 5),
-                      child: SizedBox(
-                        width: sourceIconSize,
-                        height: sourceIconSize,
-                        child: Center(
-                          child: switch (row.logo) {
-                            final type? => SourceTypeLogo(
-                              type,
-                              width: sourceIconSize - 2,
-                              textColor: highlight
-                                  ? colors.current
-                                  : colors.normal,
-                              iconColor: highlight
-                                  ? colors.current
-                                  : colors.normal,
-                            ),
-                            null => Icon(
-                              row.icon,
-                              size: sourceIconSize,
-                              color: highlight ? colors.current : colors.normal,
-                            ),
-                          },
-                        ),
-                      ),
-                    ),
-                  if (row.leading case final leading?)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: leading,
-                    ),
-                  Expanded(
-                    child: Text(
-                      row.text,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+          child: WorkBar(
+            work: row.work,
+            color: colors.current,
+            child: ColoredBox(
+              color: highlight ? colors.selectedBg : colors.normalBg,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: row.inset ?? 3.0 + row.indent * 8,
+                ),
+                child: Row(
+                  children: [
+                    if (row.expanded case final open?)
+                      Disclosure(
+                        open: open,
                         color: highlight ? colors.current : colors.normal,
-                        fontSize: 11,
-                        fontWeight: row.bold ? FontWeight.bold : null,
                       ),
-                    ),
-                  ),
-                  if (row.trailing case final trailing?)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, right: 3),
-                      // The number of new episodes in bold, then the total.
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: trailing.strong,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                    if (row.logo != null || row.icon != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: SizedBox(
+                          width: sourceIconSize,
+                          height: sourceIconSize,
+                          child: Center(
+                            child: switch (row.logo) {
+                              final type? => SourceTypeLogo(
+                                type,
+                                width: sourceIconSize - 2,
+                                textColor: highlight
+                                    ? colors.current
+                                    : colors.normal,
+                                iconColor: highlight
+                                    ? colors.current
+                                    : colors.normal,
                               ),
-                            ),
-                            TextSpan(text: trailing.rest),
-                          ],
+                              null => Icon(
+                                row.icon,
+                                size: sourceIconSize,
+                                color: highlight
+                                    ? colors.current
+                                    : colors.normal,
+                              ),
+                            },
+                          ),
                         ),
+                      ),
+                    if (row.leading case final leading?)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: leading,
+                      ),
+                    Expanded(
+                      child: Text(
+                        row.text,
                         maxLines: 1,
                         softWrap: false,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: highlight ? colors.current : colors.normal,
                           fontSize: 11,
+                          fontWeight: row.bold ? FontWeight.bold : null,
                         ),
                       ),
                     ),
-                ],
+                    if (row.work case final work?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, right: 3),
+                        child: Text(
+                          work.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: colors.current,
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                    if (row.trailing case final trailing?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, right: 3),
+                        // The number of new episodes in bold, then the total.
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: trailing.strong,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              TextSpan(text: trailing.rest),
+                            ],
+                          ),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: highlight ? colors.current : colors.normal,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -418,4 +447,59 @@ class BrowserItem extends StatelessWidget {
       },
     );
   }
+}
+
+/// [child] with a thin bar along its foot that fills as far as [work] is,
+/// for the row of a source or track that something is being done to.
+class WorkBar extends StatelessWidget {
+  const WorkBar({
+    super.key,
+    required this.work,
+    required this.color,
+    required this.child,
+  });
+
+  final SourceWork? work;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = work;
+    if (shown == null) return child;
+    return Stack(
+      children: [
+        child,
+        if (shown.fraction case final fraction?)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 2,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: fraction.clamp(0.0, 1.0),
+                child: ColoredBox(color: color, child: const SizedBox.expand()),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What is being done to tracks of the library (a disc being ripped), by
+/// path, for their rows to show. Rows outside one show nothing.
+class RowWorkScope extends InheritedWidget {
+  const RowWorkScope({super.key, required this.work, required super.child});
+
+  final Map<String, SourceWork> work;
+
+  /// The work on the track at [path], or null.
+  static SourceWork? of(BuildContext context, String path) =>
+      context.dependOnInheritedWidgetOfExactType<RowWorkScope>()?.work[path];
+
+  @override
+  bool updateShouldNotify(RowWorkScope old) => !mapEquals(work, old.work);
 }

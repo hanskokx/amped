@@ -1,4 +1,4 @@
-import "package:flutter/foundation.dart" show VoidCallback;
+import "package:flutter/foundation.dart" show VoidCallback, immutable;
 import "package:material_ui/material_ui.dart" show IconData, ValueChanged;
 
 /// One setting a preference shows: a switch, a choice among values (radios or segments), or an
@@ -128,6 +128,7 @@ final class PreferenceSegmented<T> extends PreferenceItem {
     required this._labelOf,
     required this._onChanged,
     this._iconOf,
+    this.pill = false,
     super.subtitle,
     super.icon,
   });
@@ -137,6 +138,11 @@ final class PreferenceSegmented<T> extends PreferenceItem {
 
   /// The values that can be picked, in the order they are shown.
   final List<T> values;
+
+  /// Whether the segments are drawn as one rounded pill, the picked one
+  /// raised, instead of as a row of buttons: for a choice of two that reads
+  /// as a switch between modes.
+  final bool pill;
 
   final String Function(T value) _labelOf;
   final IconData? Function(T value)? _iconOf;
@@ -170,4 +176,49 @@ final class PreferenceAction extends PreferenceItem {
 
   /// Takes the action; null when it cannot be taken here.
   final VoidCallback? onPressed;
+}
+
+/// One stop of a [PreferenceSlider]: a [label] under the stop and, under
+/// that, an optional [detail].
+@immutable
+final class PreferenceStop {
+  const PreferenceStop({required this.label, this.detail, this.hint});
+
+  /// The stop's name, shown under it.
+  final String label;
+
+  /// A smaller line under the name.
+  final String? detail;
+
+  /// A line of explanation shown under the slider while this stop is picked.
+  final String? hint;
+}
+
+/// A setting picked from a few ordered [stops], shown as a slider that snaps
+/// to them, each stop labeled. [index] is the stop picked now; a null
+/// [onChanged] makes it read-only here. [valueLabel] is the name of the picked
+/// stop, shown at the end of the label's row.
+final class PreferenceSlider extends PreferenceItem {
+  const PreferenceSlider({
+    required super.id,
+    required super.label,
+    required this.stops,
+    required this.index,
+    required this.onChanged,
+    this.valueLabel,
+    super.subtitle,
+    super.icon,
+  }) : assert(index >= 0, "index is a stop");
+
+  /// The stops, from the lowest to the highest.
+  final List<PreferenceStop> stops;
+
+  /// The stop picked now.
+  final int index;
+
+  /// What the picked stop is called, at the end of the label's row.
+  final String? valueLabel;
+
+  /// Picks the stop at an index; null when it cannot be changed here.
+  final ValueChanged<int>? onChanged;
 }

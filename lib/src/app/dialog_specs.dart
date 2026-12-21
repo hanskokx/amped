@@ -1,9 +1,11 @@
 import "dart:async";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
 import "package:amped_shoutcast/amped_shoutcast.dart";
+import "package:amped_skin_studio/amped_skin_studio.dart" show SkinStudioFlow;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
@@ -119,6 +121,22 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
+      AmpedDialog.skinStudio,
+      DialogSpec(
+        size: const Size(1100, 720),
+        minSize: const Size(900, 560),
+        title: (text) => text.skinStudioWindowTitle,
+        body: (shell, _) => switch (shell.skinStudio.controller) {
+          final studio? => SkinStudioFlow(
+            key: ObjectKey(studio),
+            controller: studio,
+            host: shell.skinStudio,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
       AmpedDialog.editMetadata,
       DialogSpec(
         size: const Size(520, 600),
@@ -220,6 +238,48 @@ void registerAmpedDialogs(DialogRegistry registry) {
           canReset: shell.skippedSkinHasSettings,
           onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
         ),
+      ),
+    )
+    ..register(
+      AmpedDialog.ripDisc,
+      DialogSpec(
+        size: const Size(520, 330),
+        resizable: false,
+        title: (text) => lookupAudioCdLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).ripTitle,
+        body: (shell, _) => switch (shell.requests.ripBloc) {
+          final bloc? => RipFlow(
+            key: ObjectKey(bloc),
+            bloc: bloc,
+            title: shell.requests.ripTitle,
+            options: bloc.options ?? shell.ripSettings.options,
+            chooseFolder: shell.chooseRipFolder,
+            onClose: shell.requests.closeRip,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
+      AmpedDialog.editDisc,
+      DialogSpec(
+        size: const Size(640, 560),
+        minSize: const Size(480, 360),
+        title: (text) => lookupAudioCdLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).editDiscTitle,
+        body: (shell, _) => switch (shell.requests.editedDisc) {
+          final disc? => DiscEditFlow(
+            key: ObjectKey(disc),
+            disc: disc,
+            tracks: shell.requests.editedTracks,
+            onSave: (edits) =>
+                unawaited(shell.audioCd?.editMetadata(disc, edits)),
+            onClose: shell.requests.closeEditDisc,
+          ),
+          null => const SizedBox(),
+        },
       ),
     )
     ..register(

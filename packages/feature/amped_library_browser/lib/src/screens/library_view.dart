@@ -7,6 +7,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
+import "package:flutter/foundation.dart" show ValueListenable;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
@@ -106,6 +107,8 @@ class LibraryView extends StatefulWidget {
     super.key,
     this.onAddMedia = _addNothing,
     this.onSourceMenu,
+    this.searchTrailing,
+    this.trackWork,
     this.podcasts,
   });
 
@@ -262,6 +265,17 @@ class LibraryView extends StatefulWidget {
   /// [LibrarySource.hasMenu] (a long press on it in the list of sources);
   /// without it such a source has none.
   final ValueChanged<LibrarySource>? onSourceMenu;
+
+  /// A control to show to the right of the search field, for the source that
+  /// is picked in the tree (null with none); null for none. Features the
+  /// library does not know of put theirs here, such as the button that rips
+  /// a disc.
+  final Widget? Function(BuildContext context, LibrarySource? source)?
+  searchTrailing;
+
+  /// What is being done to tracks by path (a disc being ripped), which their
+  /// rows show as a bar and a label; null for none.
+  final ValueListenable<Map<String, SourceWork>>? trackWork;
 
   /// Shows the context menu of the selected tracks (the one that was
   /// right-clicked, unless it is part of a larger selection), at the pointer.
@@ -1227,7 +1241,15 @@ class LibraryViewState extends State<LibraryView> {
               _remember();
             }),
             show: widget.onShowChoices,
-            child: inner,
+            child: switch (widget.trackWork) {
+              final work? => ValueListenableBuilder<Map<String, SourceWork>>(
+                valueListenable: work,
+                builder: (context, rows, child) =>
+                    RowWorkScope(work: rows, child: child!),
+                child: inner,
+              ),
+              null => inner,
+            },
           );
           final Widget scoped;
           if (!widget.touch) {

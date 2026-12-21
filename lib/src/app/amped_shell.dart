@@ -1,9 +1,11 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
+import "package:amped_disc/amped_disc.dart";
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -27,6 +29,8 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart" show Locale;
+import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -38,6 +42,7 @@ import "../platform/single_instance.dart";
 import "../player/album_art.dart";
 import "../player/online_art.dart";
 import "../player/player_state.dart";
+import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
@@ -65,6 +70,7 @@ import "shell_notifications_host.dart";
 import "shell_skins_host.dart";
 import "shell_tray_host.dart";
 import "skin_installer.dart";
+import "skin_studio.dart";
 import "skinned_windows.dart";
 import "song_title_notices.dart";
 import "startup_guard.dart";
@@ -714,12 +720,122 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
   );
 
+  /// The audio CDs in the drives: sources of the Media Library that play from
+  /// the disc. Null where Amped cannot read discs.
+  late final AudioCdService? audioCd = _openAudioCd();
+
+  AudioCdService? _openAudioCd() {
+    final monitor = DiscMonitor.forPlatform();
+    final reader = DiscAudioReader.forPlatform();
+    if (monitor == null || reader == null) return null;
+    // What an earlier run read off a disc is of no use now.
+    final cache = Directory("${Directory.systemTemp.path}/amped_discs");
+    if (cache.existsSync()) cache.deleteSync(recursive: true);
+    final service = AudioCdService(
+      monitor: monitor,
+      reader: reader,
+      lookup: DiscLookupApi(),
+      store: LazyDiscMetadataStore(_openDiscStore),
+      cacheFolder: cache,
+      strings: () => lookupAudioCdLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ),
+      onTracks: player.keepSourceTags,
+    );
+    monitor.start();
+    return service;
+  }
+
+  /// How discs are ripped: the MP3 quality and what goes into the files.
+  late final RipSettings ripSettings = RipSettings(injector<KeyValueStore>());
+
+  /// The audio CD feature's words, in the language of the app.
+  AudioCdLocalizations get audioCdText => lookupAudioCdLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+
+  /// Opens what is kept about discs (`discs.sqlite` beside the tag cache).
+  static Future<DiscMetadataStore?> _openDiscStore() async {
+    final support = await getApplicationSupportDirectory();
+    return SqliteDiscMetadataStore.tryOpen(
+      "${support.path}/amped/discs.sqlite",
+    );
+  }
+
+  /// Opens the window that edits [disc], or some [tracks] of it.
+  void editDisc(AudioDisc disc, {Set<int>? tracks}) =>
+      requests.showEditDisc(disc, tracks: tracks);
+
+  /// Shows how far the rip in [bloc] is on [disc] and its tracks in the
+  /// library, and tells the user when it ends.
+  void _followRip(AudioCdService service, AudioDisc disc, RipBloc bloc) {
+    var ended = false;
+    bloc.stream.listen(
+      (state) {
+        service.showRip(disc, state);
+        final notice = service.noticeFor(disc, state);
+        if (notice == null || ended) return;
+        ended = true;
+        notifications.add(
+          NotificationsAnnounced(
+            title: notice.title,
+            body: notice.body,
+            artwork: disc.cover,
+          ),
+        );
+      },
+      // The window went away: what was marked goes with it.
+      onDone: () {
+        if (!ended) service.clearRip(disc);
+      },
+    );
+  }
+
+  /// Opens the window that rips [disc] to MP3 files, as [options] say, or as
+  /// the user's settings do.
+  void ripDisc(AudioDisc disc, {RipOptions? options}) {
+    final service = audioCd;
+    if (service == null) return;
+    final text = lookupAudioCdLocalizations(
+      Locale(localizations.localeName.split("_").first),
+    );
+    final bloc = RipBloc(
+      disc: disc,
+      api: RipApi(
+        reader: DiscAudioReader.forPlatform()!,
+        encoder: encoderFor,
+        settings: ripSettings,
+        addToLibrary: (folder) => library.add([folder.path]),
+        trackName: text.discTrack,
+        fallbackAlbumName: text.discTitle,
+      ),
+      options: options ?? ripSettings.options,
+    );
+    _followRip(service, disc, bloc);
+    requests.showRip(bloc, service.labelOf(disc));
+  }
+
+  /// Asks for the folder to rip to; null when the user declines.
+  Future<String?> chooseRipFolder() async {
+    final folders = await files.openPanel(
+      lookupAudioCdLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ).ripDestination,
+      folders: true,
+    );
+    return folders.firstOrNull;
+  }
+
   /// A dialog's window went away: what it was for ends with it.
   void _onDialogClosed(AmpedDialog dialog, {required bool current}) {
     // Closed from its title bar, or by the app, and not opened again since.
     if (dialog == AmpedDialog.visStudio &&
         (current || !dialogManager.windows.containsKey(dialog))) {
       visStudio.end();
+    }
+    if (dialog == AmpedDialog.skinStudio &&
+        (current || !dialogManager.windows.containsKey(dialog))) {
+      skinStudio.end();
     }
     if (!current) return;
     // Closed from its title bar: a Cancel.
@@ -732,6 +848,8 @@ class AmpedShell extends ChangeNotifier
       requests.answerRemoveSource(remove: false);
     }
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
+    if (dialog == AmpedDialog.ripDisc) requests.ripDismissed();
+    if (dialog == AmpedDialog.editDisc) requests.closeEditDisc();
   }
 
   /// Whether the user may close [dialog]'s window now: the studio's stays
@@ -859,9 +977,16 @@ class AmpedShell extends ChangeNotifier
         unawaited(_announceEpisodes(source, episodes));
     skins.followShades(isShaded);
     RemoteFiles.shared.prompt = requests.promptRemoteLogin;
-    SourceLocation.resolver = sources.resolve;
+    final discs = audioCd;
+    SourceLocation.resolver = (location) =>
+        discs != null && discs.owns(location)
+        ? discs.resolve(location)
+        : sources.resolve(location);
     sources.startRefreshing();
-    SourceLocation.artworkResolver = sources.artwork;
+    SourceLocation.artworkResolver = (location) =>
+        discs != null && discs.owns(location)
+        ? discs.artwork(location)
+        : sources.artwork(location);
     player.resumeOffer = _offerResume;
     if (Platform.isMacOS)
       player.onUnreadable = titleNotices.explainRefusedFolder;
@@ -996,6 +1121,7 @@ class AmpedShell extends ChangeNotifier
     onlineArt.dispose();
     watchFolders.dispose();
     unawaited(updates.close());
+    audioCd?.dispose();
     unawaited(_shoutcast?.close());
     sources.dispose();
     library.dispose();
@@ -1317,6 +1443,19 @@ class AmpedShell extends ChangeNotifier
     showVisualizers: selectVisPlugin,
     changed: notifyListeners,
   );
+
+  /// The skin studio and the skin it edits.
+  late final SkinStudio skinStudio = SkinStudio(
+    files: files,
+    skins: skins,
+    dialogs: dialogManager,
+    localizations: () => localizations,
+    changed: notifyListeners,
+  );
+
+  /// Skins > Skin Studio...
+  @override
+  void openSkinStudio() => skinStudio.openWindow();
 
   /// The studio, while its window is open: a tab for each preset being
   /// edited.

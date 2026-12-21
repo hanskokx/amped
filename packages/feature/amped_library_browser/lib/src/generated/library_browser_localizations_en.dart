@@ -249,6 +249,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlSectionStatistics => 'Statistics';
 
   @override
+  String get mlSectionDiscs => 'Discs';
+
+  @override
   String get mlStatsMostPlayedVideos => 'Most played videos';
 
   @override

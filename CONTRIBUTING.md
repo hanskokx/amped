@@ -121,6 +121,12 @@ Place a new entry:
 3. At the end of the group. The newest entry sits at the bottom, so the new
    entry goes below the ones already there.
 
+A change behind a feature flag (see `AmpedFeature`) has its entry under
+`## Future`, not under Unreleased, so release notes only list what people can
+use. The entry moves to Unreleased, into the group of its first tag, in the
+pull request that removes the flag. Entries under Future carry platform tags
+like any other.
+
 Two things depend on the tags:
 
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
