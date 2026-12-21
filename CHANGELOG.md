@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] The About window and the update dialog have a Buy Me a Coffee button,
+  the official artwork, that opens the developer's page in the browser. It
+  looks the same on a light and a dark theme, and screen readers read it as
+  a button labeled "Buy me a coffee".
 - [all] Podcasts are easier to add and remove in the Media Library. A
   right-click (a long press on a phone) on a podcast offers Check for new
   episodes, which was called Refresh podcast, and Unsubscribe, which removes

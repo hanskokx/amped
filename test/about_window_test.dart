@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/about_window.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -86,6 +87,11 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets("it offers the Buy Me a Coffee button", (tester) async {
+    await pump(tester, AboutWindow(skin: null, host: FakeHost()));
+    expect(find.byType(BuyMeACoffeeButton), findsOneWidget);
+  });
 
   testWidgets("without a modern skin there are no tabs", (tester) async {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));

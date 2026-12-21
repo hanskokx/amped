@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -72,29 +73,40 @@ class UpdateScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              OverflowBar(
-                alignment: MainAxisAlignment.end,
-                overflowAlignment: OverflowBarAlignment.end,
-                spacing: 8,
-                overflowSpacing: 8,
+              Row(
                 children: [
-                  TextButton(
-                    onPressed: onClose,
-                    child: Text(
-                      download == UpdateDownload.done
-                          ? localizations.close
-                          : l10n.updateIgnore,
-                    ),
+                  BuyMeACoffeeButton(
+                    height: 40,
+                    onPressed: () => onOpenLink(buyMeACoffeeUrl),
                   ),
-                  if (download != null)
-                    TextButton(
-                      onPressed: () => _website(context),
-                      child: Text(l10n.updateWebsite),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      spacing: 8,
+                      overflowSpacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: onClose,
+                          child: Text(
+                            download == UpdateDownload.done
+                                ? localizations.close
+                                : l10n.updateIgnore,
+                          ),
+                        ),
+                        if (download != null)
+                          TextButton(
+                            onPressed: () => _website(context),
+                            child: Text(l10n.updateWebsite),
+                          ),
+                        _PrimaryButton(
+                          updates: updates,
+                          download: download,
+                          onWebsite: () => _website(context),
+                        ),
+                      ],
                     ),
-                  _PrimaryButton(
-                    updates: updates,
-                    download: download,
-                    onWebsite: () => _website(context),
                   ),
                 ],
               ),
