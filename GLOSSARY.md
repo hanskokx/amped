@@ -86,6 +86,11 @@ The album, artist, year and track names the user typed for a disc
 (`DiscMetadataStore`), and win over it, so a disc is known again when it is
 put back.
 
+**Source work**:
+What is being done to a library source or one of its tracks, with its label
+and how far it is (`SourceWork`): a disc being ripped shows it on its row in
+the sources tree and on each track.
+
 **Rip**:
 Copying an audio CD to tagged MP3, FLAC or WAV files in a folder the user picks (`RipApi`,
 `RipBloc`), at the quality in `RipSettings`. For discs the user owns, for

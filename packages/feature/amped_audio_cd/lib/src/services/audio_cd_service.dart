@@ -12,10 +12,12 @@ import "package:material_ui/material_ui.dart";
 import "package:path/path.dart" as p;
 
 import "../api/disc_lookup_api.dart";
+import "../bloc/rip_bloc.dart";
 import "../classes/audio_disc.dart";
 import "../classes/disc_edits.dart";
 import "../classes/disc_metadata.dart";
 import "../generated/audio_cd_localizations.dart";
+import "../rip/rip_step.dart";
 import "../store/disc_metadata_store.dart";
 
 /// Audio CDs as a source of the Media Library: a disc that is put in the
@@ -258,6 +260,122 @@ class AudioCdService extends ArcaneService {
     return artist == null ? album : "$artist – $album";
   }
 
+  /// What is being done to the tracks of discs being ripped, by location, for
+  /// the library's rows.
+  final ValueNotifier<Map<String, SourceWork>> trackWork = ValueNotifier(
+    const {},
+  );
+
+  final Map<String, SourceWork> _discWork = {};
+  final Map<String, Timer> _clearing = {};
+
+  /// How long a finished rip's marks stay in the library.
+  static const marksStay = Duration(seconds: 8);
+
+  /// Shows how far the rip of [disc] is, from its [state], on the disc and
+  /// its tracks. The marks of a rip that has ended go after [marksStay].
+  void showRip(AudioDisc disc, RipState state) {
+    final text = strings();
+    final numbers = disc.trackNumbers.toList();
+    final work = <String, SourceWork>{};
+    final ended =
+        state.phase == RipPhase.done || state.phase == RipPhase.stopped;
+    for (final (i, number) in numbers.indexed) {
+      final position = i + 1;
+      final location = locationOf(disc.sourceId, number);
+      work[location] = switch (state.phase) {
+        RipPhase.ripping when position < state.track => SourceWork(
+          label: text.ripWorkDone,
+        ),
+        RipPhase.ripping when position == state.track =>
+          state.step == RipStep.tagging
+              ? SourceWork(label: text.ripWorkTagging, fraction: 1)
+              : SourceWork(
+                  label: text.ripWorkRipping((state.fraction * 100).round()),
+                  fraction: state.fraction,
+                ),
+        RipPhase.ripping => SourceWork(label: text.ripWaiting),
+        RipPhase.done when state.failed.contains(number) => SourceWork(
+          label: text.ripWorkFailed,
+        ),
+        RipPhase.done => SourceWork(label: text.ripWorkDone),
+        RipPhase.stopped when position < state.track => SourceWork(
+          label: text.ripWorkDone,
+        ),
+        _ => SourceWork(label: text.ripWorkStopped),
+      };
+    }
+    if (state.phase == RipPhase.ripping) {
+      _discWork[disc.sourceId] = SourceWork(
+        label: text.ripWorkDisc(state.track, state.total),
+        fraction: state.overall,
+      );
+    } else if (ended) {
+      _discWork[disc.sourceId] = SourceWork(
+        label: state.phase == RipPhase.done
+            ? text.ripWorkDiscDone
+            : text.ripWorkDiscStopped,
+      );
+    } else {
+      work.clear();
+      _discWork.remove(disc.sourceId);
+    }
+    trackWork.value = {
+      for (final entry in trackWork.value.entries)
+        if (!entry.key.startsWith("amped-source://${disc.sourceId}/"))
+          entry.key: entry.value,
+      ...work,
+    };
+    _clearing.remove(disc.sourceId)?.cancel();
+    if (ended) {
+      _clearing[disc.sourceId] = Timer(marksStay, () => clearRip(disc));
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Takes the marks of a rip off [disc] and its tracks.
+  void clearRip(AudioDisc disc) {
+    _clearing.remove(disc.sourceId)?.cancel();
+    _discWork.remove(disc.sourceId);
+    trackWork.value = {
+      for (final entry in trackWork.value.entries)
+        if (!entry.key.startsWith("amped-source://${disc.sourceId}/"))
+          entry.key: entry.value,
+    };
+    if (!_disposed) notifyListeners();
+  }
+
+  /// What to tell the user when the rip of [disc] has ended in [state], or
+  /// null while it goes on.
+  ({String title, String body})? noticeFor(AudioDisc disc, RipState state) {
+    final text = strings();
+    final name = labelOf(disc);
+    switch (state.phase) {
+      case RipPhase.done:
+        final failed = state.failed.length;
+        return (
+          title: text.ripNoticeDoneTitle(name),
+          body: [
+            text.ripNoticeDoneBody(state.written, state.outputFolder ?? ""),
+            if (failed > 0) text.ripNoticeFailedTracks(failed),
+          ].join(" "),
+        );
+      case RipPhase.stopped:
+        return (
+          title: text.ripNoticeStoppedTitle(name),
+          body: text.ripNoticeStoppedBody(state.written),
+        );
+      case RipPhase.folderFailed:
+        return (
+          title: text.ripNoticeFolderTitle(name),
+          body: text.ripNoticeFolderBody,
+        );
+      case RipPhase.idle:
+      case RipPhase.ripping:
+        return null;
+    }
+  }
+
   /// The section of the library with the discs, or null with none in the
   /// drives. [onRip] is asked for when the user wants a disc ripped.
   LibrarySourceSection? section({required void Function(AudioDisc) onRip}) {
@@ -274,6 +392,7 @@ class AudioCdService extends ArcaneService {
             library: entry.library,
             icon: Icons.album,
             hasMenu: true,
+            work: _discWork[entry.id],
             emptyMessage: l10n.discEmpty,
           ),
       ],
@@ -353,6 +472,10 @@ class AudioCdService extends ArcaneService {
   @override
   void dispose() {
     _disposed = true;
+    for (final timer in _clearing.values) {
+      timer.cancel();
+    }
+    _clearing.clear();
     monitor.removeListener(_sync);
     for (final id in _entries.keys) {
       _forget(id);

@@ -7,6 +7,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../classes/audio_disc.dart";
 import "../rip/rip_api.dart";
+import "../rip/rip_step.dart";
 import "../settings/rip_settings.dart";
 
 part "rip_bloc.mapper.dart";
@@ -49,6 +50,7 @@ class RipBloc extends Bloc<RipEvent, RipState> {
             track: progress.index,
             total: progress.total,
             fraction: progress.fraction,
+            step: progress.step,
           ),
         );
       },

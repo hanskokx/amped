@@ -308,4 +308,134 @@ void main() {
       expect(cd.selectionOf([]), isNull);
     });
   });
+
+  group("the marks of a rip in the library", () {
+    late AudioCdService cd;
+    late AudioDisc ripped;
+
+    setUp(() async {
+      cd = AudioCdService(
+        monitor: monitor,
+        reader: reader,
+        lookup: DiscLookupApi(
+          http: FakeHttp({"discid/": ok(discAnswer(toc.musicBrainzDiscId))})
+              .call,
+          interval: Duration.zero,
+        ),
+        cacheFolder: cache,
+        strings: () => l10n,
+      );
+      monitor.insert([disc()]);
+      await settle();
+      ripped = cd.discs.single;
+    });
+    tearDown(() => cd.dispose());
+
+    String? label(int number) => cd
+        .trackWork
+        .value[AudioCdService.locationOf(ripped.sourceId, number)]
+        ?.label;
+
+    test("each track says where it is, and the disc says how far", () {
+      cd.showRip(
+        ripped,
+        const RipState(
+          phase: RipPhase.ripping,
+          track: 1,
+          total: 2,
+          fraction: 0.43,
+        ),
+      );
+      expect(label(1), l10n.ripWorkRipping(43));
+      expect(label(2), l10n.ripWaiting);
+      final row = cd.section(onRip: (_) {})!.sources.single.work!;
+      expect(row.label, l10n.ripWorkDisc(1, 2));
+      expect(row.fraction, closeTo(0.215, 0.001));
+
+      cd.showRip(
+        ripped,
+        const RipState(
+          phase: RipPhase.ripping,
+          track: 1,
+          total: 2,
+          fraction: 1,
+          step: RipStep.tagging,
+        ),
+      );
+      expect(label(1), l10n.ripWorkTagging);
+
+      cd.showRip(
+        ripped,
+        const RipState(
+          phase: RipPhase.ripping,
+          track: 2,
+          total: 2,
+          fraction: 0.1,
+        ),
+      );
+      expect(label(1), l10n.ripWorkDone);
+      expect(label(2), l10n.ripWorkRipping(10));
+    });
+
+    test("a finished rip marks the failed track, and the marks go", () {
+      cd.showRip(
+        ripped,
+        const RipState(phase: RipPhase.done, total: 2, written: 1, failed: [2]),
+      );
+      expect(label(1), l10n.ripWorkDone);
+      expect(label(2), l10n.ripWorkFailed);
+      expect(
+        cd.section(onRip: (_) {})!.sources.single.work!.label,
+        l10n.ripWorkDiscDone,
+      );
+      cd.clearRip(ripped);
+      expect(cd.trackWork.value, isEmpty);
+      expect(cd.section(onRip: (_) {})!.sources.single.work, isNull);
+    });
+
+    test("the marks of a disc leave those of another alone", () {
+      final other = AudioCdService.locationOf("disc-other", 1);
+      cd.trackWork.value = {other: const SourceWork(label: "x")};
+      cd.showRip(
+        ripped,
+        const RipState(phase: RipPhase.ripping, track: 1, total: 2),
+      );
+      cd.clearRip(ripped);
+      expect(cd.trackWork.value.keys, [other]);
+    });
+
+    test("the user is told how a rip ended, not while it goes on", () {
+      expect(
+        cd.noticeFor(ripped, const RipState(phase: RipPhase.ripping)),
+        isNull,
+      );
+      final done = cd.noticeFor(
+        ripped,
+        const RipState(
+          phase: RipPhase.done,
+          written: 1,
+          failed: [2],
+          outputFolder: "/music/Kind of Blue",
+        ),
+      )!;
+      expect(done.title, contains("Kind of Blue"));
+      expect(done.body, contains("/music/Kind of Blue"));
+      expect(done.body, contains(l10n.ripNoticeFailedTracks(1)));
+      expect(
+        cd
+            .noticeFor(
+              ripped,
+              const RipState(phase: RipPhase.stopped, written: 3),
+            )!
+            .body,
+        l10n.ripNoticeStoppedBody(3),
+      );
+      expect(
+        cd
+            .noticeFor(ripped, const RipState(phase: RipPhase.folderFailed))!
+            .body,
+        l10n.ripNoticeFolderBody,
+      );
+    });
+  });
 }

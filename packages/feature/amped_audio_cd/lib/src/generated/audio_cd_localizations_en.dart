@@ -320,4 +320,88 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String get ripSummaryWav => 'a WAV file (uncompressed)';
+
+  @override
+  String get ripWaiting => 'Waiting';
+
+  @override
+  String ripWorkRipping(int percent) {
+    return 'Ripping and encoding $percent%';
+  }
+
+  @override
+  String get ripWorkTagging => 'Tagging';
+
+  @override
+  String get ripWorkDone => 'Done';
+
+  @override
+  String get ripWorkFailed => 'Could not read';
+
+  @override
+  String get ripWorkStopped => 'Stopped';
+
+  @override
+  String ripWorkDisc(int track, int total) {
+    return 'Ripping $track/$total';
+  }
+
+  @override
+  String get ripWorkDiscDone => 'Ripped';
+
+  @override
+  String get ripWorkDiscStopped => 'Stopped';
+
+  @override
+  String ripNoticeDoneTitle(String album) {
+    return 'Finished ripping $album';
+  }
+
+  @override
+  String ripNoticeDoneBody(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks saved to $folder.',
+      one: '1 track saved to $folder.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ripNoticeFailedTracks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks could not be read.',
+      one: '1 track could not be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ripNoticeStoppedTitle(String album) {
+    return 'Stopped ripping $album';
+  }
+
+  @override
+  String ripNoticeStoppedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracks were saved before it stopped.',
+      one: '1 track was saved before it stopped.',
+      zero: 'Nothing was saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ripNoticeFolderTitle(String album) {
+    return 'Could not rip $album';
+  }
+
+  @override
+  String get ripNoticeFolderBody =>
+      'The folder could not be written to. Pick another one and try again.';
 }

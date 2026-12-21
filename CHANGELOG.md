@@ -26,6 +26,9 @@ list each, such as `[macos] [linux]`.
   quality (variable or constant bitrate), whether the cover goes into the files, and whether the ripped album is
   added to the Media Library. A Rip Disc button beside the search field rips
   with those settings, and its arrow changes them for just that rip.
+  While a disc is ripped, each of its tracks shows its step (ripping and
+  encoding, tagging, done) with a progress bar, the disc in the sidebar shows how far
+  the rip is, and a notification says how it ended.
   Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
   tracks rips or edits just those. What a disc is known as, including what you
   typed, is kept, so it is recognized when you put it back. Windows and Linux can't

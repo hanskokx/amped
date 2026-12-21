@@ -435,5 +435,125 @@
   "ripSummaryWav": "a WAV file (uncompressed)",
   "@ripSummaryWav": {
     "description": "Part of the rip window's sentence."
+  },
+  "ripWaiting": "Waiting",
+  "@ripWaiting": {
+    "description": "Shown on a track of a disc that is being ripped before its turn."
+  },
+  "ripWorkRipping": "Ripping and encoding {percent}%",
+  "@ripWorkRipping": {
+    "description": "Shown on the track being ripped.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "43"
+      }
+    }
+  },
+  "ripWorkTagging": "Tagging",
+  "@ripWorkTagging": {
+    "description": "Shown on a track whose file is getting its tags."
+  },
+  "ripWorkDone": "Done",
+  "@ripWorkDone": {
+    "description": "Shown on a track that was ripped."
+  },
+  "ripWorkFailed": "Could not read",
+  "@ripWorkFailed": {
+    "description": "Shown on a track the disc could not give."
+  },
+  "ripWorkStopped": "Stopped",
+  "@ripWorkStopped": {
+    "description": "Shown on a track that was not ripped because the rip was stopped."
+  },
+  "ripWorkDisc": "Ripping {track}/{total}",
+  "@ripWorkDisc": {
+    "description": "Shown beside the disc in the library while it is ripped.",
+    "placeholders": {
+      "track": {
+        "type": "int",
+        "example": "3"
+      },
+      "total": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "ripWorkDiscDone": "Ripped",
+  "@ripWorkDiscDone": {
+    "description": "Shown beside a disc that was ripped."
+  },
+  "ripWorkDiscStopped": "Stopped",
+  "@ripWorkDiscStopped": {
+    "description": "Shown beside a disc whose rip was stopped."
+  },
+  "ripNoticeDoneTitle": "Finished ripping {album}",
+  "@ripNoticeDoneTitle": {
+    "description": "Title of the notification when a rip is done.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeDoneBody": "{count, plural, one{1 track saved to {folder}.} other{{count} tracks saved to {folder}.}}",
+  "@ripNoticeDoneBody": {
+    "description": "Body of the notification when a rip is done.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      },
+      "folder": {
+        "type": "String",
+        "example": "/Users/me/Music/Miles Davis - Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeFailedTracks": "{count, plural, one{1 track could not be read.} other{{count} tracks could not be read.}}",
+  "@ripNoticeFailedTracks": {
+    "description": "Added to the notification when tracks were scratched.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "ripNoticeStoppedTitle": "Stopped ripping {album}",
+  "@ripNoticeStoppedTitle": {
+    "description": "Title of the notification when a rip is stopped.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeStoppedBody": "{count, plural, =0{Nothing was saved.} one{1 track was saved before it stopped.} other{{count} tracks were saved before it stopped.}}",
+  "@ripNoticeStoppedBody": {
+    "description": "Body of the notification when a rip is stopped.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "ripNoticeFolderTitle": "Could not rip {album}",
+  "@ripNoticeFolderTitle": {
+    "description": "Title of the notification when the folder can't be written.",
+    "placeholders": {
+      "album": {
+        "type": "String",
+        "example": "Kind of Blue"
+      }
+    }
+  },
+  "ripNoticeFolderBody": "The folder could not be written to. Pick another one and try again.",
+  "@ripNoticeFolderBody": {
+    "description": "Body of the notification when the folder can't be written."
   }
 }

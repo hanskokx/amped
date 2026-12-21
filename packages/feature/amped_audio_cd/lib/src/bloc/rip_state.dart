@@ -29,6 +29,7 @@ class RipState with RipStateMappable {
     this.track = 0,
     this.total = 0,
     this.fraction = 0,
+    this.step = RipStep.ripping,
     this.written = 0,
     this.failed = const [],
     this.outputFolder,
@@ -45,6 +46,9 @@ class RipState with RipStateMappable {
 
   /// How much of that track is done, 0 to 1.
   final double fraction;
+
+  /// What is being done to that track.
+  final RipStep step;
 
   /// How many tracks were saved.
   final int written;

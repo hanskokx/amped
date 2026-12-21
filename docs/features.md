@@ -269,6 +269,16 @@ fixed predictors and Rice coding for FLAC; a test decodes the output with the
 `flac` tool where it is installed); `encoderFor` picks the encoder; the other
 systems and the phones build nothing, and no CocoaPods plugin is involved.
 
+While a disc is ripped the library shows it. `RipProgress` and `RipState`
+carry the `RipStep` (ripping and encoding, or tagging); the shell follows the
+`RipBloc` and hands each state to `AudioCdService.showRip`, which sets
+`LibrarySource.work` on the disc (its row in the tree gets a label and a bar)
+and fills `trackWork`, which `LibraryView.trackWork` passes to `RowWorkScope`
+so each track's row shows its step and a bar (`SourceWork`). The marks go
+`marksStay` after the rip ends, or at once when its window closes. When a rip
+ends, `noticeFor` words a notification that the shell posts through
+`NotificationsAnnounced` (done, stopped, or the folder failed).
+
 `RipOptions` is how one rip is made. `RipSettings.options` gives them as the
 preferences stand; the Rip Disc button (`RipButton`, which the library view
 shows beside the search field through `LibraryView.searchTrailing`) opens its

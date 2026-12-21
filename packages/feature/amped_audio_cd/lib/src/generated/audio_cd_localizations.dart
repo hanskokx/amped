@@ -609,6 +609,102 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'a WAV file (uncompressed)'**
   String get ripSummaryWav;
+
+  /// Shown on a track of a disc that is being ripped before its turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get ripWaiting;
+
+  /// Shown on the track being ripped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripping and encoding {percent}%'**
+  String ripWorkRipping(int percent);
+
+  /// Shown on a track whose file is getting its tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagging'**
+  String get ripWorkTagging;
+
+  /// Shown on a track that was ripped.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ripWorkDone;
+
+  /// Shown on a track the disc could not give.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read'**
+  String get ripWorkFailed;
+
+  /// Shown on a track that was not ripped because the rip was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get ripWorkStopped;
+
+  /// Shown beside the disc in the library while it is ripped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripping {track}/{total}'**
+  String ripWorkDisc(int track, int total);
+
+  /// Shown beside a disc that was ripped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripped'**
+  String get ripWorkDiscDone;
+
+  /// Shown beside a disc whose rip was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get ripWorkDiscStopped;
+
+  /// Title of the notification when a rip is done.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished ripping {album}'**
+  String ripNoticeDoneTitle(String album);
+
+  /// Body of the notification when a rip is done.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 track saved to {folder}.} other{{count} tracks saved to {folder}.}}'**
+  String ripNoticeDoneBody(int count, String folder);
+
+  /// Added to the notification when tracks were scratched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 track could not be read.} other{{count} tracks could not be read.}}'**
+  String ripNoticeFailedTracks(int count);
+
+  /// Title of the notification when a rip is stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped ripping {album}'**
+  String ripNoticeStoppedTitle(String album);
+
+  /// Body of the notification when a rip is stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing was saved.} one{1 track was saved before it stopped.} other{{count} tracks were saved before it stopped.}}'**
+  String ripNoticeStoppedBody(int count);
+
+  /// Title of the notification when the folder can't be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rip {album}'**
+  String ripNoticeFolderTitle(String album);
+
+  /// Body of the notification when the folder can't be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder could not be written to. Pick another one and try again.'**
+  String get ripNoticeFolderBody;
 }
 
 class _AudioCdLocalizationsDelegate

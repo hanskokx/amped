@@ -764,6 +764,31 @@ class AmpedShell extends ChangeNotifier
   void editDisc(AudioDisc disc, {Set<int>? tracks}) =>
       requests.showEditDisc(disc, tracks: tracks);
 
+  /// Shows how far the rip in [bloc] is on [disc] and its tracks in the
+  /// library, and tells the user when it ends.
+  void _followRip(AudioCdService service, AudioDisc disc, RipBloc bloc) {
+    var ended = false;
+    bloc.stream.listen(
+      (state) {
+        service.showRip(disc, state);
+        final notice = service.noticeFor(disc, state);
+        if (notice == null || ended) return;
+        ended = true;
+        notifications.add(
+          NotificationsAnnounced(
+            title: notice.title,
+            body: notice.body,
+            artwork: disc.cover,
+          ),
+        );
+      },
+      // The window went away: what was marked goes with it.
+      onDone: () {
+        if (!ended) service.clearRip(disc);
+      },
+    );
+  }
+
   /// Opens the window that rips [disc] to MP3 files, as [options] say, or as
   /// the user's settings do.
   void ripDisc(AudioDisc disc, {RipOptions? options}) {
@@ -772,21 +797,20 @@ class AmpedShell extends ChangeNotifier
     final text = lookupAudioCdLocalizations(
       Locale(localizations.localeName.split("_").first),
     );
-    requests.showRip(
-      RipBloc(
-        disc: disc,
-        api: RipApi(
-          reader: DiscAudioReader.forPlatform()!,
-          encoder: encoderFor,
-          settings: ripSettings,
-          addToLibrary: (folder) => library.add([folder.path]),
-          trackName: text.discTrack,
-          fallbackAlbumName: text.discTitle,
-        ),
-        options: options ?? ripSettings.options,
+    final bloc = RipBloc(
+      disc: disc,
+      api: RipApi(
+        reader: DiscAudioReader.forPlatform()!,
+        encoder: encoderFor,
+        settings: ripSettings,
+        addToLibrary: (folder) => library.add([folder.path]),
+        trackName: text.discTrack,
+        fallbackAlbumName: text.discTitle,
       ),
-      service.labelOf(disc),
+      options: options ?? ripSettings.options,
     );
+    _followRip(service, disc, bloc);
+    requests.showRip(bloc, service.labelOf(disc));
   }
 
   /// Asks for the folder to rip to; null when the user declines.

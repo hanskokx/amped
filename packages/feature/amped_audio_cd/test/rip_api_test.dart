@@ -237,6 +237,23 @@ void main() {
       expect(p.extension(result.value.written.first.path), ".wav");
     },
   );
+
+  test("each track is ripped, then tagged, and progress says which", () async {
+    final progress = <RipProgress>[];
+    await api(FakeReader()).rip(
+      _album(),
+      folder,
+      onProgress: progress.add,
+      isCancelled: () => false,
+    );
+    final first = progress.where((p) => p.index == 1).toList();
+    expect(first.first.step, RipStep.ripping);
+    expect(first.last.step, RipStep.tagging);
+    expect(
+      first.indexWhere((p) => p.step == RipStep.tagging),
+      greaterThan(first.lastIndexWhere((p) => p.step == RipStep.ripping)),
+    );
+  });
 }
 
 class _FlakyReader extends FakeReader {

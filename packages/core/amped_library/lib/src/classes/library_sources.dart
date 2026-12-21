@@ -30,6 +30,26 @@ enum PlayList { mostPlayed, recentlyPlayed, videos, podcasts }
 /// [LibrarySourceSection]. A source with a [library] is browsed with the
 /// artist, album and track panes; one without shows a message instead until
 /// its type can list tracks.
+/// Work that is going on for a source or one of its tracks, such as a disc
+/// being ripped: how far it is and what step it is on.
+@immutable
+class SourceWork {
+  const SourceWork({required this.label, this.fraction});
+
+  /// What is being done, already worded for the user ("Ripping 43%").
+  final String label;
+
+  /// How far it is, 0 to 1; null when it has no measure (waiting, done).
+  final double? fraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SourceWork && other.label == label && other.fraction == fraction;
+
+  @override
+  int get hashCode => Object.hash(label, fraction);
+}
+
 class LibrarySource {
   const LibrarySource({
     required this.id,
@@ -50,6 +70,7 @@ class LibrarySource {
     this.icon,
     this.emptyMessage,
     this.hasMenu = false,
+    this.work,
   });
 
   /// Stable across runs and unique among all sources.
@@ -112,6 +133,10 @@ class LibrarySource {
   /// Whether it has a menu though it is of no server, such as a folder of the
   /// phone.
   final bool hasMenu;
+
+  /// What is being done for the source now, shown in the tree; null when
+  /// nothing is.
+  final SourceWork? work;
 }
 
 /// A row under a section's sources that does something when clicked, such

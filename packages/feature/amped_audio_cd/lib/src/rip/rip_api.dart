@@ -11,6 +11,7 @@ import "package:path/path.dart" as p;
 import "../classes/audio_disc.dart";
 import "../settings/rip_settings.dart";
 import "mp3_encoder.dart";
+import "rip_step.dart";
 
 /// Where the ripping is.
 class RipProgress {
@@ -18,7 +19,11 @@ class RipProgress {
     required this.index,
     required this.total,
     required this.fraction,
+    this.step = RipStep.ripping,
   });
+
+  /// What is being done to that track.
+  final RipStep step;
 
   /// The track being copied, counted from 1 among the disc's tracks.
   final int index;
@@ -128,13 +133,15 @@ class RipApi {
       final failed = <int>[];
       for (final (position, number) in numbers.indexed) {
         if (isCancelled()) throw const _Stopped();
-        void report(double fraction) => onProgress(
-          RipProgress(
-            index: position + 1,
-            total: numbers.length,
-            fraction: fraction,
-          ),
-        );
+        void report(double fraction, {RipStep step = RipStep.ripping}) =>
+            onProgress(
+              RipProgress(
+                index: position + 1,
+                total: numbers.length,
+                fraction: fraction,
+                step: step,
+              ),
+            );
         report(0);
         final file = await _track(
           disc,
@@ -166,7 +173,7 @@ class RipApi {
     int position,
     int total,
     Directory folder,
-    void Function(double) report,
+    void Function(double, {RipStep step}) report,
     bool Function() isCancelled,
     RipFormat format,
     Mp3Quality quality,
@@ -183,6 +190,7 @@ class RipApi {
       try {
         await _encode(disc, number, part, report, isCancelled, format, quality);
         await part.rename(target.path);
+        report(1, step: RipStep.tagging);
         await _tag(disc, number, target, total, title, embedCover: embedCover);
         return target;
       } on DiscReadException catch (error) {

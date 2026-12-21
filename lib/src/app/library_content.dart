@@ -219,6 +219,7 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                   null,
                 ),
+                trackWork: shell.audioCd?.trackWork,
                 searchTrailing: (context, source) {
                   final discs = shell.audioCd?.discs ?? const [];
                   if (discs.isEmpty) return null;
