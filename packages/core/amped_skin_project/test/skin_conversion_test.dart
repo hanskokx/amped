@@ -22,6 +22,8 @@ Set<ConversionBlockerCode> _codes(ConversionResult result) => {
 };
 
 void main() {
+  _handMade();
+  _smallThings();
   group("sprite tables", () {
     test("ids are unique, sheets known, rectangles positive", () {
       final ids = <String>{};
@@ -345,6 +347,137 @@ void main() {
       });
       expect(codesOf(p), {ConversionBlockerCode.ambiguousSheet});
     });
+  });
+}
+
+void _handMade() {
+  group("a hand-made modern skin", () {
+    SkinProject skin(String xml, {Map<String, List<int>> files = const {}}) {
+      final p = SkinProject(kind: SkinKind.modern, name: "Hand");
+      p.files.writeText("skin.xml", xml);
+      for (final e in files.entries) {
+        p.files.write(e.key, e.value);
+      }
+      return p;
+    }
+
+    const main =
+        '<container id="main"><layout id="normal" w="275" h="116">'
+        '<layer id="Background" x="0" y="0" image="classic.main.background"/>'
+        '</layout></container>';
+
+    test("its bitmaps may be anywhere and come back at the root", () {
+      final p = skin(
+        '<WasabiXML><bitmap id="classic.main.background" file="art/Main.PNG" '
+        'x="0" y="0" w="275" h="116"/>$main</WasabiXML>',
+        files: {
+          "art/Main.PNG": [1, 2],
+          "readme.txt": [3],
+        },
+      );
+      expect(p.classicEligibility(), isA<ClassicEligible>());
+      final done = p.toClassic() as ConversionDone;
+      expect(done.project.files.read("Main.PNG"), [1, 2]);
+      expect(done.project.files.exists("readme.txt"), isFalse);
+      expect(
+        done.report.dropped.map((e) => e.path),
+        containsAll(["skin.xml", "readme.txt"]),
+      );
+    });
+
+    test("a file in classic/ and a bitmap file of one name must agree", () {
+      final p = skin(
+        '<bitmap id="classic.main.background" file="art/main.png" '
+        'x="0" y="0" w="275" h="116"/>$main',
+        files: {
+          "art/main.png": [1],
+          "classic/main.png": [2],
+        },
+      );
+      expect(p.classicEligibility(), isA<ClassicEligible>());
+      final refused = p.toClassic() as ConversionRefused;
+      expect(
+        refused.blockers.single.code,
+        ConversionBlockerCode.ambiguousSheet,
+      );
+    });
+
+    test("the same bytes twice are one file", () {
+      final p = skin(
+        '<bitmap id="classic.main.background" file="art/main.png" '
+        'x="0" y="0" w="275" h="116"/>$main',
+        files: {
+          "art/main.png": [1],
+          "classic/main.png": [1],
+        },
+      );
+      expect(p.toClassic(), isA<ConversionDone>());
+    });
+
+    test("misplaced and missing parts are named", () {
+      Set<ConversionBlockerCode> codes(String xml) =>
+          ((skin(xml).toClassic()) as ConversionRefused).blockers
+              .map((b) => b.code)
+              .toSet();
+      expect(
+        codes('<layout id="normal" w="1" h="1"/>$main'),
+        contains(ConversionBlockerCode.unsupportedElement),
+      );
+      expect(
+        codes('<layer id="x"/>$main'),
+        contains(ConversionBlockerCode.unsupportedElement),
+      );
+      expect(
+        codes(
+          '<bitmap id="classic.main.background" file="nope.png" '
+          'x="0" y="0" w="275" h="116"/>$main',
+        ),
+        contains(ConversionBlockerCode.missingFile),
+      );
+      expect(
+        codes('<include file="skin.xml"/><include/>$main'),
+        contains(ConversionBlockerCode.missingFile),
+      );
+      expect(
+        codes('$main<container id="MAIN"><layout id="normal"/></container>'),
+        contains(ConversionBlockerCode.duplicateWindow),
+      );
+    });
+  });
+}
+
+void _smallThings() {
+  test("values print for diagnostics and sheets are found", () {
+    expect(classicSprite("cbuttons.play").toString(), contains("23,0"));
+    expect(
+      const ConversionBlocker(
+        ConversionBlockerCode.missingFile,
+        "a",
+        subject: "b",
+      ).toString(),
+      contains("(b)"),
+    );
+    expect(
+      const ConversionEntry(
+        ConversionAction.kept,
+        ConversionSubject.file,
+        "a",
+      ).toString(),
+      contains("kept"),
+    );
+    final files = SkinFiles()..write("Main.JPG", [1]);
+    expect(classicSheetPath(files, "main"), "Main.JPG");
+    expect(classicSheetPath(files, "text"), isNull);
+    expect(
+      const SkinIssue(
+        SkinIssueSeverity.error,
+        SkinIssueCode.noSkinXml,
+        "skin.xml",
+        line: 2,
+        subject: "x",
+      ).toString(),
+      contains("skin.xml:2 (x)"),
+    );
   });
 }
 
