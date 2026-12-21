@@ -44,10 +44,21 @@ class FakeFcastTransport implements FcastTransport {
   /// The error [throwOnConnect] throws.
   Object connectError = StateError("fake connect failure");
 
+  /// When true, [close] throws [closeError] instead of closing.
+  bool throwOnClose = false;
+
+  /// The error [throwOnClose] throws.
+  Object closeError = StateError("fake close failure");
+
   /// How to answer a `Load`. Receives the decoded load and returns the
   /// packets to deliver (null = stay silent, like a receiver that never
   /// acknowledges).
   List<FcastPacket>? Function(FcastLoadMessage load)? onLoad;
+
+  /// When true, every ping the session sends gets an immediate pong, so
+  /// the keep-alive never drops the session. Off by default: the drop is
+  /// behaviour worth testing.
+  bool autoPong = false;
 
   /// The packets received after the handshake, in arrival order.
   @override
@@ -66,6 +77,11 @@ class FakeFcastTransport implements FcastTransport {
   @override
   void send(FcastPacket packet) {
     sent.add(packet);
+    if (packet.opcode == FcastOpcode.ping && autoPong) {
+      // A receiver with a working keep-alive answers every ping; without
+      // this the session would drop a long test at the keep-alive limit.
+      emit(const FcastPacket(FcastOpcode.pong));
+    }
     final body = packet.body;
     if (packet.opcode != FcastOpcode.flatbuf || body == null) return;
     final message = unpackFcastMessage(body);
@@ -93,6 +109,11 @@ class FakeFcastTransport implements FcastTransport {
   @override
   Future<void> close() async {
     closeCalls++;
+    // The fake throws whatever the test assigns, so a failed close can
+    // look like the real thing — an Exception, like a socket in a bad
+    // state.
+    // ignore: only_throw_errors
+    if (throwOnClose) throw closeError;
     closed = true;
     await _packets.close();
   }
@@ -142,6 +163,10 @@ class FakeFcastTransport implements FcastTransport {
   /// Ends the packet stream without closing the transport — the session
   /// sees it as a lost connection.
   void loseConnection() => _packets.close();
+
+  /// Delivers [error] on the packet stream, like a socket that broke
+  /// mid-read instead of closing cleanly.
+  void emitStreamError(Object error) => _packets.addError(error);
 
   /// The FlatBuffers messages the session sent, in order.
   List<FcastMessage> get sentMessages =>

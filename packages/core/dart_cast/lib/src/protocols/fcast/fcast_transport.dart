@@ -54,8 +54,8 @@ abstract class FcastTransport {
 /// certificate is pinned by the base64 SHA-256 of its SPKI, advertised in
 /// the mDNS `fp` TXT record.
 ///
-/// Not exported from the package barrel — [FcastSession] constructs it by
-/// default and tests substitute a fake [FcastTransport].
+/// [FcastSession] constructs it by default; tests substitute a fake
+/// [FcastTransport].
 class RealFcastTransport implements FcastTransport {
   final FcastFrameDecoder _decoder = FcastFrameDecoder();
   final StreamController<FcastPacket> _packets =

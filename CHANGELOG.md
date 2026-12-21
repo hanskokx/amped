@@ -82,15 +82,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
   new podcast has none and showed nowhere until its next check of the feed.
-- [desktop] Videos cast to FCast receivers as well as Chromecasts: FCast is
-  FUTO's open casting protocol. Its devices are found on the network like
-  Chromecasts, join the same list, and play the same controls; the connection
-  is encrypted with TLS and pins the receiver's key from its network
-  announcement. Matroska videos cast to an FCast receiver, which plays them
-  as they are, while a Chromecast still cannot. The list's empty message now
-  reads "No devices found" instead of "No Chromecast found", as the list holds
-  both kinds of device.
-  
+
 ### [android]
 
 - [android] Fixed opening files from other apps not working when the app
@@ -182,6 +174,14 @@ notes. When a flag is removed, its entry moves to Unreleased.
   its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
 - [desktop] Audio CD tracks start playing within a second instead of after the
   whole track has been read from the disc.
+- [desktop] Videos cast to FCast receivers as well as Chromecasts: FCast is
+  FUTO's open casting protocol. Its devices are found on the network like
+  Chromecasts, join the same list, and play the same controls; the connection
+  is encrypted with TLS and pins the receiver's key from its network
+  announcement. Matroska videos cast to an FCast receiver, which plays them
+  as they are, while a Chromecast still cannot. The list's empty message now
+  reads "No devices found" instead of "No Chromecast found", as the list holds
+  both kinds of device.
 
 ### [ios]
 

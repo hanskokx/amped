@@ -105,5 +105,11 @@ void main() {
       expect(await again, isEmpty);
       await src.close();
     });
+
+    test("disposing a provider that never started is safe", () {
+      // The app disposes providers on teardown regardless of whether a
+      // discovery round ever ran.
+      FcastDiscoveryProvider().dispose();
+    });
   });
 }

@@ -1,10 +1,12 @@
 import "dart:async";
 import "dart:io";
+import "dart:typed_data";
 
 import "package:dart_cast/dart_cast.dart";
 import "package:dart_cast/src/protocols/fcast/fcast_codec.dart";
 import "package:dart_cast/src/protocols/fcast/fcast_framing.dart";
 import "package:dart_cast/src/protocols/fcast/fcast_schema.dart";
+import "package:flat_buffers/flat_buffers.dart" as fb;
 import "package:test/test.dart";
 
 import "support/fake_fcast_transport.dart";
@@ -48,6 +50,17 @@ Future<(FcastSession, FakeFcastTransport)> connectedSession() async {
 }
 
 void main() {
+  group("construction", () {
+    test("the default constructor wires the real transport", () {
+      // The app-facing constructor; tests use withMocks, so this is the
+      // only path that proves the default transport is created and the
+      // session disposes cleanly without ever connecting.
+      final session = FcastSession(device: fcastDevice());
+      expect(session.state, SessionState.disconnected);
+      session.dispose();
+    });
+  });
+
   group("connect", () {
     test("sends the introductions in order and reaches connected", () async {
       final (session, transport) = await connectedSession();
@@ -95,6 +108,15 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(session.state, SessionState.connected);
+    });
+
+    test("a packet stream error drops the session", () async {
+      final (session, transport) = await connectedSession();
+      // A socket that broke mid-read errors the stream instead of
+      // closing it cleanly; the session treats both as a lost connection.
+      transport.emitStreamError(const SocketException("reset by peer"));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(session.state, SessionState.disconnected);
     });
   });
 
@@ -218,6 +240,79 @@ void main() {
       expect(subs[1].name, "French");
       expect(subs[1].select, isTrue);
     });
+
+    test("a local file loads through the proxy's file route", () async {
+      final (session, transport) = await connectedSession();
+      await session.loadMedia(
+        const CastMedia.file(
+          filePath: "/movies/movie.mkv",
+          type: CastMediaType.mkv,
+          title: "Movie",
+        ),
+      );
+
+      final load =
+          transport.sentMessagesOfType(FcastMessageType.load).single
+              as FcastLoadMessage;
+      final item = load.mediaItem;
+      // The file route carries the extension so the receiver sniffs the
+      // container; an FCast receiver plays Matroska as it is.
+      expect(item.sourceUrl, contains("/file/"));
+      expect(item.sourceUrl, endsWith(".mkv"));
+      expect(item.container, "video/x-matroska");
+    });
+
+    test(
+      "a supplied source loads with its extension and mapped type",
+      () async {
+        final (session, transport) = await connectedSession();
+        await session.loadMedia(
+          CastMedia.source(
+            MediaSource.bytes(const [1, 2, 3]),
+            type: CastMediaType.mpegTs,
+            fileExtension: "ts",
+            title: "Stream",
+          ),
+        );
+
+        final load =
+            transport.sentMessagesOfType(FcastMessageType.load).single
+                as FcastLoadMessage;
+        final item = load.mediaItem;
+        expect(item.sourceUrl, endsWith(".ts"));
+        expect(item.container, "video/mp2t");
+      },
+    );
+
+    test("a paused first state completes the load", () async {
+      final (session, transport) = await connectedSession();
+      // A receiver with autoplay off answers Load with PAUSED; the load
+      // still completes — paused is a playable state.
+      transport.onLoad =
+          (_) => [
+            fcastFlatbuf(
+              const FcastPlaybackStateChangedMessage(
+                FcastPlaybackState.paused,
+              ),
+            ),
+          ];
+      await session.loadMedia(movie());
+      expect(session.state, SessionState.paused);
+    });
+
+    test("a silent receiver times out the load", () async {
+      final (session, transport) = await connectedSession();
+      transport.onLoad = (_) => null; // the receiver never acknowledges
+      // The receiver still answers keep-alive pings, so only the load
+      // timeout ends this test — not the keep-alive drop.
+      transport.autoPong = true;
+      await expectLater(
+        session.loadMedia(movie()),
+        throwsA(isA<MediaLoadFailedException>()),
+      );
+      // The timeout returns the session to idle, ready for the next load.
+      expect(session.state, SessionState.idle);
+    }, timeout: const Timeout(Duration(seconds: 25)));
   });
 
   group("receiver pushes", () {
@@ -276,6 +371,28 @@ void main() {
     test("the receiver introduction is logged without state change", () async {
       final (session, transport) = await connectedSession();
       transport.emitReceiverIntroduction();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(session.state, SessionState.connected);
+    });
+
+    test("a packet with no message payload is ignored", () async {
+      final (session, transport) = await connectedSession();
+      // A Packet table with a type field but no payload: the codec decodes
+      // it to an unknown message, and the session leaves it alone.
+      final b = fb.Builder();
+      b.startTable(1);
+      b.addUint8(0, FcastMessageType.playbackStateChanged.value);
+      b.finish(b.endTable());
+      transport.emit(FcastPacket(FcastOpcode.flatbuf, b.buffer));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(session.state, SessionState.connected);
+    });
+
+    test("an undecodable body is ignored", () async {
+      final (session, transport) = await connectedSession();
+      // An empty body throws inside the codec; the session catches it and
+      // keeps running rather than dropping the connection.
+      transport.emit(FcastPacket(FcastOpcode.flatbuf, Uint8List(0)));
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(session.state, SessionState.connected);
     });
@@ -449,6 +566,22 @@ void main() {
         hasLength(1),
       );
     });
+
+    test("drops the session after six idle ticks without a pong", () async {
+      final (session, transport) = await connectedSession();
+      // Tick 3 pings; ticks 4-6 stay silent, and at tick 6 the session
+      // drops — twice TICKS_BEFORE_PING with the ping unanswered, as the
+      // reference session does. Real-time waits, like the Chromecast
+      // heartbeat tests.
+      await Future<void>.delayed(const Duration(milliseconds: 6700));
+      // No second ping: once the pong wait is on, ticks only count down
+      // to the drop, they never re-ping.
+      expect(
+        transport.sent.where((p) => p.opcode == FcastOpcode.ping),
+        hasLength(1),
+      );
+      expect(session.state, SessionState.disconnected);
+    });
   });
 
   group("disconnect", () {
@@ -466,6 +599,16 @@ void main() {
       );
       // The loaded flag is gone, so commands are refused again.
       await expectLater(session.play(), throwsA(isA<StateError>()));
+    });
+
+    test("a transport that fails to close still disconnects", () async {
+      final (session, transport) = await connectedSession();
+      transport.throwOnClose = true;
+      // A socket stuck in a bad state makes close() throw; the session
+      // logs the cleanup failure and completes the disconnect anyway.
+      await session.disconnect();
+      expect(session.state, SessionState.disconnected);
+      expect(transport.closeCalls, 1);
     });
 
     test("a disconnect during load fails it with ConnectionLost", () async {

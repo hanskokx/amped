@@ -91,6 +91,22 @@ void main() {
       expect(found.single.body, _bytes(List.generate(100, (i) => i % 251)));
     });
 
+    test("keeps the tail after a full packet in the same chunk", () {
+      final decoder = FcastFrameDecoder();
+      final frameA = buildFcastFrame(FcastOpcode.ping);
+      final frameB = buildFcastFrame(FcastOpcode.flatbuf, _bytes([1, 2, 3]));
+      // One chunk ends with a complete packet followed by the start of
+      // the next: the first decodes now, the tail waits for the next
+      // feed instead of being dropped or re-decoded.
+      final first = decoder.add(
+        Uint8List.fromList([...frameA, ...frameB.sublist(0, 4)]),
+      );
+      expect(first.single.opcode, FcastOpcode.ping);
+      final second = decoder.add(frameB.sublist(4));
+      expect(second.single.opcode, FcastOpcode.flatbuf);
+      expect(second.single.body, _bytes([1, 2, 3]));
+    });
+
     test("holds a partial header until the size is complete", () {
       final decoder = FcastFrameDecoder();
       final frame = buildFcastFrame(FcastOpcode.pong);
