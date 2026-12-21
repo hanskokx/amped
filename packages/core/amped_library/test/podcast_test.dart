@@ -352,6 +352,28 @@ void main() {
       expect(metadata["title"], "Show");
     });
 
+    test("the source shows the subscription without waiting", () async {
+      final abs = await manager.addAudiobookshelf(
+        name: "Books",
+        server: address(),
+        token: "abs-token",
+      );
+      var changes = 0;
+      manager.addListener(() => changes++);
+      await manager.subscribePodcast(
+        id: abs.id,
+        name: "",
+        feed: "${address()}/feed.xml",
+      );
+      // The source was loaded by the refresh that followed.
+      expect(changes, greaterThan(0));
+      final podcasts = manager
+          .sections(localLabel: "L")
+          .where((section) => section.kind == LibrarySourceKind.podcasts)
+          .single;
+      expect(podcasts.sources.single.library!.tracks, hasLength(1));
+    });
+
     test("a missing source or a lost sign-in stops the subscription", () async {
       final abs = await manager.addAudiobookshelf(
         name: "Books",

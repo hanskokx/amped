@@ -751,7 +751,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// feed [feed], which must be one of [podcastSubscribers]. The name
   /// defaults to the podcast's title, as in [addPodcast]. Throws when the
   /// source was removed, has no saved sign-in, or its server can't or won't
-  /// subscribe.
+  /// subscribe. The source is then looked at again, so the podcast shows in
+  /// it without waiting for its next refresh.
   Future<void> subscribePodcast({
     required String id,
     required String name,
@@ -794,6 +795,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     } finally {
       connection.close();
     }
+    await _refresh(remote);
   }
 
   /// The "user" of a Plex source, which signs in with a token alone.
