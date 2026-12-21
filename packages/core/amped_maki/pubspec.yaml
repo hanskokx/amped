@@ -13,6 +13,7 @@ environment:
 
 executables:
   makic:
+  makils:
 
 dev_dependencies:
   arcane_analysis: ^1.0.5

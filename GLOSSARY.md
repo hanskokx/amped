@@ -133,6 +133,18 @@ installed skin.
 Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
 scripts). The studio edits one kind at a time.
 
+**makils**:
+The Maki language server (`packages/core/amped_maki/bin/makils.dart`): the
+language service, the compiler's diagnostics and the formatter behind the
+Language Server Protocol on standard input and output, so any editor that
+speaks it can edit `.m` scripts.
+
+**Skin schema**:
+`packages/core/amped_wasabi/schema/wasabi-skin.xsd`, an XML Schema for modern
+skin files that `tool/gen_skin_schema.dart` generates from the skin loader's
+source. It names the elements and attributes the loader understands, so an
+editor can complete them and flag an element Amped does not know.
+
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,
 Enqueue, Play. A modern skin's component holder can hide it by setting
