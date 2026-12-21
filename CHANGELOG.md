@@ -20,7 +20,6 @@ list each, such as `[macos] [linux]`.
   the official artwork, that opens the developer's page in the browser. It
   looks the same on a light and a dark theme, and screen readers read it as
   a button labeled "Buy me a coffee".
-||||||| bda4e5c
 - [all] A server in the Media Library's list of sources has a menu, on a right
   click or a long press: Refresh loads it again, Edit opens its settings and
   Remove asks first, then takes it out. It is the same for every kind of
