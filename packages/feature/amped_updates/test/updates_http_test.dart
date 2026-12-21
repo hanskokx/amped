@@ -400,6 +400,43 @@ void main() {
       );
     });
 
+    test("notes keep the group headings of the platforms they keep", () {
+      String notes(String platform, String body) => UpdateInfo.parse({
+        "version": "1.0.0",
+        "body": body,
+      }, platform: platform)!.notes;
+      // The Unreleased section of CHANGELOG.md, grouped by platform.
+      const changelog =
+          "\n"
+          "### [all]\n"
+          "\n"
+          "- [all] An entry for every platform.\n"
+          "\n"
+          "### [ios]\n"
+          "\n"
+          "- [ios] A phone entry.\n"
+          "\n"
+          "### [macos]\n"
+          "\n"
+          "- [macos] A Mac entry.\n";
+      expect(
+        notes("macos", changelog),
+        "### [all]\n"
+        "\n"
+        "- An entry for every platform.\n"
+        "\n"
+        "### [macos]\n"
+        "\n"
+        "- A Mac entry.",
+      );
+      expect(
+        notes("windows", changelog),
+        "### [all]\n"
+        "\n"
+        "- An entry for every platform.",
+      );
+    });
+
     test("notes keep untagged content and entries with an unknown tag", () {
       String notes(String platform, String body) => UpdateInfo.parse({
         "version": "1.0.0",

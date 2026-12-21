@@ -19,6 +19,9 @@ final class AmpedDialog {
   /// The visualizer studio: a preset's code beside it running.
   static const visStudio = AmpedDialog("visStudio");
 
+  /// The skin studio, on the desktop.
+  static const skinStudio = AmpedDialog("skinStudio");
+
   /// File Info (Alt+3), `IDD_FILEINFO`.
   static const fileInfo = AmpedDialog("fileInfo");
 

@@ -1,0 +1,25 @@
+import "dart:typed_data";
+
+import "package:amped_skin_project/amped_skin_project.dart";
+
+/// What the studio asks of the place it is shown in: the app saves a project
+/// where it came from and hands an exported archive to the person.
+abstract interface class SkinStudioHost {
+  /// Asks the person for a skin to open and shows it in the studio.
+  Future<void> open();
+
+  /// Starts a new, empty modern skin in the studio.
+  void create();
+
+  /// Puts [project] on in the player to see it work, without choosing it.
+  Future<void> preview(SkinProject project);
+
+  /// Puts the player's own skin back.
+  Future<void> stopPreview();
+
+  /// Writes [project] back to where it was opened from.
+  Future<void> save(SkinProject project);
+
+  /// Offers the person the packed skin [bytes] as a file named [fileName].
+  Future<void> export(Uint8List bytes, String fileName);
+}

@@ -254,6 +254,43 @@ void main() {
       greaterThan(first.lastIndexWhere((p) => p.step == RipStep.ripping)),
     );
   });
+  test(
+    "an album is added to the library; a failing library is only logged",
+    () async {
+      final added = <String>[];
+      RipApi withLibrary(Future<void> Function(Directory) add) => RipApi(
+        reader: FakeReader(),
+        encoder: (format, quality) => FakeEncoder(quality),
+        settings: settings,
+        trackName: (n) => "Track $n",
+        fallbackAlbumName: "Audio CD",
+        writeTags: (path, changes, pictures) async {},
+        addToLibrary: add,
+      );
+      final options = settings.options.copyWith(addToLibrary: true);
+
+      final result = await withLibrary((f) async => added.add(f.path)).rip(
+        _album(),
+        folder,
+        onProgress: (_) {},
+        isCancelled: () => false,
+        options: options,
+      );
+      expect(added, [result.value.folder.path]);
+
+      final again =
+          await withLibrary(
+            (f) async => throw const FileSystemException("no"),
+          ).rip(
+            _album(),
+            folder,
+            onProgress: (_) {},
+            isCancelled: () => false,
+            options: options,
+          );
+      expect(again.value.failed, isEmpty);
+    },
+  );
 }
 
 class _FlakyReader extends FakeReader {

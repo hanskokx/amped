@@ -61,3 +61,9 @@ packages/core/window_dock/lib/src/native/
 packages/core/amped_fallback_fonts/lib/amped_fallback_fonts.dart
 # An interface: nothing in it runs.
 packages/core/amped_downloads/lib/src/download_service.dart
+# amped_disc: the Linux and Windows drives, raw FFI into the kernel's cdrom
+# ioctls and Win32 device calls. They need a real optical drive with an audio
+# disc in it; the logic around them (CdDriveMonitor, CdDriveReader) is tested
+# with a fake CdDrive.
+packages/core/amped_disc/lib/src/linux_cd.dart
+packages/core/amped_disc/lib/src/windows_cd.dart
