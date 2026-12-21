@@ -15,6 +15,7 @@ import "../dialogs/bug_report_page.dart";
 import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
+import "../dialogs/remove_source_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "dialog_registry.dart";
@@ -163,6 +164,19 @@ void registerAmpedDialogs(DialogRegistry registry) {
           watchFolders:
               shell.requests.clearLibraryRequest?.watchFolders ?? false,
           onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.removeSource,
+      DialogSpec(
+        size: const Size(420, 170),
+        title: (text) => text.libraryRemoveSource,
+        body: (shell, _) => RemoveSourcePage(
+          key: ObjectKey(shell.requests.removeSourceRequest),
+          question: shell.requests.removeSourceRequest?.question ?? "",
+          onAnswer: (remove) =>
+              shell.requests.answerRemoveSource(remove: remove),
         ),
       ),
     )

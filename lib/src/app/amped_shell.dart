@@ -727,6 +727,9 @@ class AmpedShell extends ChangeNotifier
     if (dialog == AmpedDialog.clearLibrary) {
       requests.answerClearLibrary(clear: false);
     }
+    if (dialog == AmpedDialog.removeSource) {
+      requests.answerRemoveSource(remove: false);
+    }
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
   }
 

@@ -4,13 +4,13 @@ Modern (Wasabi 3 / Wasabi 5, `.wal`) skin support for Amped.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_wasabi`, and the
+This package is part of the Amped app repository, in `packages/core/amped_wasabi`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_wasabi:
-    path: packages/amped_wasabi
+    path: packages/core/amped_wasabi
 ```
 
 It depends on other Amped packages:

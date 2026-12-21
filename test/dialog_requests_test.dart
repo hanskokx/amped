@@ -172,6 +172,24 @@ void main() {
     });
   });
 
+  group("remove source", () {
+    test("answers whether to remove", () async {
+      final answer = requests.promptRemoveSource(question: "Remove Home?");
+      expect(requests.removeSourceRequest!.question, "Remove Home?");
+      requests.answerRemoveSource(remove: true);
+      expect(await answer, isTrue);
+      expect(dialogs.windows.containsKey(AmpedDialog.removeSource), isFalse);
+    });
+
+    test("a newer question answers the older one with a keep", () async {
+      final first = requests.promptRemoveSource(question: "a");
+      final second = requests.promptRemoveSource(question: "b");
+      expect(await first, isFalse);
+      requests.answerRemoveSource(remove: false);
+      expect(await second, isFalse);
+    });
+  });
+
   group("artwork", () {
     test("takes the picture's shape once it is known", () async {
       final image = MemoryImage(_png);

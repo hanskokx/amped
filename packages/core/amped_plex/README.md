@@ -4,13 +4,13 @@ A Plex Media Server as an Amped source.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_plex`, and the
+This package is part of the Amped app repository, in `packages/core/amped_plex`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_plex:
-    path: packages/amped_plex
+    path: packages/core/amped_plex
 ```
 
 It depends on other Amped packages:
