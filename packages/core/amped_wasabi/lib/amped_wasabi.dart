@@ -7,7 +7,18 @@
 library;
 
 export "src/built_in_skin.dart";
+export "src/maki/maki_binary.dart" show MakiBinary;
+export "src/maki/maki_debug_controller.dart";
+export "src/maki/maki_debugger.dart";
 export "src/maki/maki_runtime.dart";
+export "src/maki/maki_vm.dart"
+    show
+        MakiDebugHook,
+        MakiObject,
+        MakiScript,
+        MakiSuspendedRun,
+        MakiVariable,
+        MakiVm;
 export "src/modern_skin.dart";
 export "src/playlist_info.dart";
 export "src/skin_region.dart";

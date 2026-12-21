@@ -37,11 +37,59 @@ package holds what is needed to work with them:
   class table, so it works on a script that is half typed.
 - `formatMaki`: sets out a script (indentation, spacing, blank lines) without
   changing a token or a line, so the compiled script is the same.
+- Debug info: `analyzeMaki(..., debugInfo: true)` also returns a
+  `MakiDebugInfo`, a sidecar with the line, column and file of each statement
+  by code offset, the functions and handlers, and the variable names, for a
+  debugger (see `MakiDebugger` in [amped_wasabi](../amped_wasabi)). It has
+  `toJson` and `fromJson`. The `.maki` binary is the same with or without it.
 - `makic`, the command line front end:
 
 ```sh
 dart run amped_maki:makic [-I includedir]... [-o out.maki] script.m
 ```
+
+- `makils`, a language server for editors (below).
+
+## Editors: makils
+
+`makils` is a Language Server Protocol server on standard input and output. It
+publishes the compiler's diagnostics and offers completion, hover, go to
+definition (also on an `#include`), references, the outline and formatting. The
+skin headers are built in; headers that replace them are looked for in the
+folders of `MAKI_INCLUDE` (separated like `PATH`), and includes come from disk
+or, for a file that is open, from the editor.
+
+```sh
+dart run amped_maki:makils            # from a package that depends on amped_maki
+dart compile exe bin/makils.dart -o makils
+```
+
+Set an editor up for the files `*.m` and `*.mi` with the command `makils` and no
+arguments. For example, Neovim 0.11:
+
+```lua
+vim.filetype.add({ extension = { m = "maki", mi = "maki" } })
+vim.lsp.config("makils", { cmd = { "makils" }, filetypes = { "maki" } })
+vim.lsp.enable("makils")
+```
+
+Helix, in `languages.toml`:
+
+```toml
+[language-server.makils]
+command = "makils"
+
+[[language]]
+name = "maki"
+scope = "source.maki"
+file-types = ["m", "mi"]
+language-servers = ["makils"]
+```
+
+VS Code: build the extension in `editors/vscode-maki`.
+[docs/skin-studio.md](../../../docs/skin-studio.md) has the steps for every
+editor, and the XML Schema for modern skin files
+([amped_wasabi/schema](../amped_wasabi/schema/wasabi-skin.xsd)).
 
 ## Libraries
 

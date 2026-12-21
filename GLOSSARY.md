@@ -191,6 +191,19 @@ compile results and the preview starting and stopping, later the debugger's
 output. It keeps the last 500 lines and has a Clear button
 (`SkinStudioController.log`).
 
+**Debug info**:
+The line table and names a compiler run can write beside a `.maki` binary
+(`MakiDebugInfo`, from `analyzeMaki(debugInfo: true)`): where each statement
+is in the source, which function holds each code offset, and what the
+variables are called. It is a separate file, so the binary other players read
+does not change.
+
+**Maki debugger**:
+What stops a script in the VM (`MakiDebugger` and its UI-facing
+`MakiDebugController` in `amped_wasabi`): breakpoints by file and line,
+stepping, the call stack, variables and a watch of a variable name. A stop
+suspends the handler instead of blocking, because the VM is synchronous.
+
 **Skin project**:
 A skin being made in the skin studio: its kind, its name and its files, held in
 memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
@@ -231,6 +244,18 @@ list of blockers, each a code and a file, never approximated.
 **Conversion report**:
 What a conversion kept, dropped and generated (`ConversionReport`), as codes
 and paths for the studio to word.
+
+**makils**:
+The Maki language server (`packages/core/amped_maki/bin/makils.dart`): the
+language service, the compiler's diagnostics and the formatter behind the
+Language Server Protocol on standard input and output, so any editor that
+speaks it can edit `.m` scripts.
+
+**Skin schema**:
+`packages/core/amped_wasabi/schema/wasabi-skin.xsd`, an XML Schema for modern
+skin files that `tool/gen_skin_schema.dart` generates from the skin loader's
+source. It names the elements and attributes the loader understands, so an
+editor can complete them and flag an element Amped does not know.
 
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,

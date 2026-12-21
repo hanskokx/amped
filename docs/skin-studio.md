@@ -20,7 +20,7 @@ be converted between them where that is safe.
 | --- | --- |
 | Maki compiler | `amped_maki` (core): `compileMaki(path, includeDirectories, onWarning)` turns `.m` source into `.maki` bytes; `makic` is its command line. A full compiler, not only a runtime. The skin headers are embedded (`wasabi_headers.g.dart`), so a script needs no setup. |
 | Maki language tables | `amped_maki`: `makiClasses` (class, GUID, parent, members with parameter types and return type), the members Amped's runtime implements (`runtime_members.g.dart`), and `MakiClassInfo` / `MakiMemberInfo`. |
-| Maki runtime | `amped_wasabi/lib/src/maki`: `MakiVm` runs `.maki` binaries. It has a `log` sink, an instruction budget against runaway handlers and a `trace(script, ip, opcode, depth)` hook called before each instruction. No breakpoints, stepping or variable inspection. |
+| Maki runtime | `amped_wasabi/lib/src/maki`: `MakiVm` runs `.maki` binaries. It has a `log` sink, an instruction budget against runaway handlers and a `trace(script, ip, opcode, depth)` hook called before each instruction, and (phase 5) a `MakiDebugger` with breakpoints, stepping, the call stack and variables. |
 | Modern skin loading | `amped_wasabi`: `WasabiArchive` (a `.wal` zip with `skin.xml`), a forgiving XML reader, `WasabiSkinData`, `WasabiView` (the renderer) and `WasabiPreview`. |
 | Classic skin loading | `amped_classic_skin`: the loader, `ClassicSkinData`, `SkinFormats`/`SkinArchiveDecoder`/`SkinFileConverter` (Bamp and Audacious skins convert into the classic file set), and the renderer. |
 | Cursors | Classic skins: the `SkinCursor` enum names the 29 slots and their file names (`normal.cur`, `posbar.cur`, ...); the loader decodes a skin's cursor files through the `custom_cursor` fork. Modern skins: `WasabiSkinData` reads `cursor` elements and `WasabiView` asks the skin for a named cursor. The macOS Quick Look extension (`macos/CursorPreview`) reads `.cur`, animated `.ani`, Xcursor and `.crs`, but in Objective-C, not in Dart. `amped_cursor` is the Dart reader and writer of `.cur` and `.ani`. |
@@ -290,8 +290,33 @@ String formatMaki(String source);
   script, line) and compiled output carries a line table (`ip → line`), written
   as a separate sidecar so `.maki` files stay byte-compatible with other
   players. The UI shows the call stack, globals and locals by name, and a
-  watch list. Until then the trace hook is available as a "log every handler
-  call" toggle in the console.
+  watch list. Until the panel exists the trace hook is available as a "log
+  every handler call" toggle in the console.
+
+  The core is built (no studio UI yet):
+  - `analyzeMaki(..., debugInfo: true)` returns a `MakiDebugInfo` beside the
+    binary: the source files, an entry for the start of each statement (file,
+    line, column per code offset), the functions and handlers with their code
+    ranges, and the names of globals, arguments and locals. It has `toJson`
+    and `fromJson` for saving it next to the `.maki`. The binary is the same
+    with or without it (a test compares them).
+  - `MakiDebugger` (`amped_wasabi`) attaches to a `MakiVm`: breakpoints by
+    file and line (a line without code moves to the next one with code),
+    pause, resume, step over, step into, step out, the call stack with
+    function names and source positions, the globals and the locals and
+    arguments of any frame with their values as text, and a watch of a
+    variable name (no expressions). `MakiDebugController` wraps it for a UI:
+    a state (`MakiDebugRunning`, `MakiDebugPaused` with the position,
+    `MakiDebugFinished`), a stream of events, a watch list and the commands.
+    Pure Dart.
+  - Without a debugger the VM does no extra work: the loop reads one flag it
+    already read for the trace hook.
+  - The VM is synchronous, so a stop suspends the handler instead of blocking:
+    the call that ran it returns, and a command continues it. Limits: only the
+    outermost handler of an event can stop (a handler that a script's native
+    call runs inside another runs through), a stopped handler's answer to its
+    event is lost, and locals are static in MAKI, so a function open twice
+    shows one set of values.
 
 ### Reference guide
 
@@ -406,6 +431,121 @@ web-safe. `wasabi_archive.dart` imports `dart:io`; phase 3 checks and removes
 that (and any other `dart:io` use in those packages) or the website's first
 version previews with a simplified renderer and says so.
 
+### Other code editors
+
+People who prefer their own editor get the same language service as the
+studio.
+
+**Maki: `makils`.** A language server in `amped_maki` (`bin/makils.dart`, the
+protocol in `lib/src/lsp/`; none of it is part of the web-safe
+`amped_maki_core` library). It speaks the Language Server Protocol over
+standard input and output, with full-text synchronization, and offers:
+
+- diagnostics from `analyzeMaki`, every problem of a script at once, for the
+  open scripts and for the includes they read;
+- completion (also after `.`), hover, go to definition (an `#include` opens
+  the file), references and the document outline;
+- formatting with `formatMaki`.
+
+Includes are read from disk next to the script, and from the folders of the
+`MAKI_INCLUDE` environment variable (separated like `PATH`); the skin headers
+are built in. An open editor buffer is used instead of the file on disk, so an
+unsaved include is seen at once. Run it from a checkout of the repository:
+
+```sh
+cd packages/core/amped_maki
+dart run bin/makils.dart
+```
+
+or compile it once and point the editor at the executable
+(`dart compile exe bin/makils.dart -o makils`).
+
+- **VS Code.** `editors/vscode-maki` is an extension: highlighting for `*.m`
+  and `*.mi`, and a client that starts `makils`. It is not published; build and
+  install it from the repository:
+
+  ```sh
+  cd editors/vscode-maki
+  npm install
+  npx vsce package
+  code --install-extension maki-0.1.0.vsix
+  ```
+
+  CI builds it too (the `vscode_extension` job) and keeps the `.vsix` as the
+  `maki-vscode-extension` artifact of the run, so a pull request's build can be
+  installed without building.
+
+  Setting `maki.server.path` names the `makils` executable (default `makils`
+  on the `PATH`); with `dart` there, set `maki.server.args` to
+  `["run", "amped_maki:makils"]` and open the checkout as the workspace.
+  `maki.includePaths` becomes `MAKI_INCLUDE`. "Maki: Restart Language Server"
+  restarts it. [editors/vscode-maki/README.md](../editors/vscode-maki/README.md)
+  has the full manual build and install steps and troubleshooting. Its class colors are a fixed list in the grammar; the server's
+  semantic information does not color text.
+- **Neovim** (0.11 or later):
+
+  ```lua
+  vim.filetype.add({ extension = { m = "maki", mi = "maki" } })
+  vim.lsp.config("makils", {
+    cmd = { "makils" },
+    filetypes = { "maki" },
+    root_markers = { "skin.xml", ".git" },
+  })
+  vim.lsp.enable("makils")
+  ```
+
+  (`.m` is also Objective-C and MATLAB; set the filetype per project if you
+  edit those.)
+- **Helix**, in `languages.toml`:
+
+  ```toml
+  [language-server.makils]
+  command = "makils"
+
+  [[language]]
+  name = "maki"
+  scope = "source.maki"
+  file-types = ["m", "mi"]
+  roots = ["skin.xml"]
+  comment-token = "//"
+  language-servers = ["makils"]
+  ```
+- **Any other editor with an LSP client**: run `makils` with no arguments, as a
+  server on stdio, for the files `*.m` and `*.mi`.
+
+**Modern skin XML: the skin schema.** `amped_wasabi/schema/wasabi-skin.xsd` is
+an XML Schema for `skin.xml` and the files it includes. It is generated by
+`dart run tool/gen_skin_schema.dart` (in `packages/core/amped_wasabi`) from
+the source of the skin loader: the elements it switches on and the attributes
+it reads. `test/skin_schema_test.dart` fails when the committed file is not
+what the tool makes, so a change to the loader has to bring the schema along.
+
+What it says is what Amped understands, and the loader is forgiving, so the
+schema is too: every known element may hold any known element, every known
+attribute is a string, and an attribute the loader does not read is allowed
+(`skininfo` holds free fields). An element the loader does not know is an
+error. It is written for lower-case names and one root element, `WasabiXML`;
+the original player is not case sensitive, so a skin that writes `<Button>`
+shows errors an editor can be told to ignore. Elements with a prefix
+(`<wasabi:titlebar>`) are accepted when the file declares the prefix as an
+XML namespace. Included files are fragments with several top-level elements,
+which XML does not allow; wrap them in `<WasabiXML> ... </WasabiXML>`, which
+the loader reads the same way. The test checks the bundled Amped Modern skin
+against the schema (with `xmllint`, when installed) apart from a short list of
+elements that skin uses and Amped does not understand.
+
+To use it, associate a file with the schema:
+
+- **VS Code** with the XML extension by Red Hat, in `settings.json`:
+  `"xml.fileAssociations": [{"pattern": "**/*.xml", "systemId": "/path/to/amped/packages/core/amped_wasabi/schema/wasabi-skin.xsd"}]`
+  (narrow the pattern to the skin's folder), or per file add
+  `xsi:noNamespaceSchemaLocation="/path/to/wasabi-skin.xsd"` with
+  `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"` to the root element.
+- **Neovim** with the `lemminx` language server: the same `xml.fileAssociations`
+  setting, passed as its `settings`.
+- **Helix** with `lemminx` configured as an XML language server: the same.
+- **Command line**: `xmllint --noout --schema wasabi-skin.xsd skin.xml`.
+
 ### Risks and open questions
 
 - **Preview fidelity** on the web depends on the renderer packages being
@@ -441,10 +581,10 @@ Each phase is a pull request that is green and shippable on its own.
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report. To do: the sheet beside the window it builds, linked selection, XML editor service | studio |
-| 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
+| 5. Debugger | Core done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm` (breakpoints, step, call stack, variables, watch). Later: the studio's debugger panel (gutter breakpoints, current line, stack, variables, watch list) | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
-| 8. Outside editors | A Maki language server (`makils`, stdio, built on `MakiLanguageService`: diagnostics, completion, hover, definition, references, symbols, formatting) so people can use their own editor, and an XML schema (XSD) for modern skin files (`skin.xml` and its includes), generated from the element table the loader reads so the two cannot drift; both ship with the skin studio docs | `amped_maki`, `amped_wasabi` |
+| 8. Other editors | `makils`, a Maki language server over stdio (diagnostics, completion, hover, definition, references, outline, formatting), and an XML Schema for modern skin files generated from the loader; setup for VS Code, Neovim, Helix and other editors (below) | `amped_maki`, `amped_wasabi`, `editors/vscode-maki` |
 
 The first deliverable that a user can try is phase 3. Phases 1 and 2 land
 first because the editor, the preview and the converter all depend on them.

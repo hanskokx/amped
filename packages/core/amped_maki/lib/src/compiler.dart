@@ -1,6 +1,7 @@
 import "dart:convert";
 import "dart:typed_data";
 
+import "debug_info.dart";
 import "header_table.dart";
 import "maki_class_info.dart";
 import "maki_classes.g.dart";
@@ -103,11 +104,16 @@ class MakiDiagnostic {
 /// What compiling a script gave: the binary when there is no error, and
 /// every problem found, in the order of the source.
 class MakiCompilation {
-  const MakiCompilation(this.binary, this.diagnostics);
+  const MakiCompilation(this.binary, this.diagnostics, [this.debugInfo]);
 
   /// The `.maki` bytes, or null when a script has an error.
   final Uint8List? binary;
   final List<MakiDiagnostic> diagnostics;
+
+  /// The line table and names for a debugger, when [analyzeMaki] was asked
+  /// for it with `debugInfo: true` and the script compiled. It is a
+  /// separate output: the [binary] is the same with or without it.
+  final MakiDebugInfo? debugInfo;
 
   /// Whether the script compiled.
   bool get ok => binary != null;
@@ -128,8 +134,9 @@ MakiCompilation analyzeMaki(
   MakiSourceProvider sources,
   String entry, {
   List<String> includeDirectories = const [],
+  bool debugInfo = false,
 }) {
-  final run = _run(sources, entry, includeDirectories);
+  final run = _run(sources, entry, includeDirectories, debugInfo);
   // The lexer finds its errors before the parser finds its own, so they
   // are put in the order of the source.
   final errors = [...run.errors]
@@ -143,7 +150,7 @@ MakiCompilation analyzeMaki(
     for (final error in errors) MakiDiagnostic.fromError(error),
     for (final warning in run.warnings)
       MakiDiagnostic(severity: MakiSeverity.warning, message: warning),
-  ]);
+  ], run.debugInfo);
 }
 
 /// Compiles the script at [entry] in [sources] and returns the `.maki`
@@ -155,17 +162,23 @@ Uint8List compileMakiSources(
   List<String> includeDirectories = const [],
   void Function(String warning)? onWarning,
 }) {
-  final run = _run(sources, entry, includeDirectories);
+  final run = _run(sources, entry, includeDirectories, false);
   if (run.errors.isNotEmpty) throw run.errors.first;
   run.warnings.forEach(onWarning ?? (_) {});
   return run.binary!;
 }
 
-({Uint8List? binary, List<MakiCompileError> errors, List<String> warnings})
+({
+  Uint8List? binary,
+  List<MakiCompileError> errors,
+  List<String> warnings,
+  MakiDebugInfo? debugInfo,
+})
 _run(
   MakiSourceProvider sources,
   String entry,
   List<String> includeDirectories,
+  bool debugInfo,
 ) {
   final errors = <MakiCompileError>[];
   final text = sources.read(entry);
@@ -173,7 +186,12 @@ _run(
     errors.add(
       MakiCompileError("$entry: cannot read the script", path: entry),
     );
-    return (binary: null, errors: errors, warnings: const <String>[]);
+    return (
+      binary: null,
+      errors: errors,
+      warnings: const <String>[],
+      debugInfo: null,
+    );
   }
   final headers = HeaderTable();
   final lines = _preprocess(
@@ -190,12 +208,22 @@ _run(
   // only these are reported, and the script is looked at again once they
   // are fixed.
   if (errors.isNotEmpty) {
-    return (binary: null, errors: errors, warnings: const <String>[]);
+    return (
+      binary: null,
+      errors: errors,
+      warnings: const <String>[],
+      debugInfo: null,
+    );
   }
   // The headers a script includes define the classes it can use; the table
   // built in serves a script that includes none.
   final classes = headers.isEmpty ? makiClasses : headers.build();
-  final compiler = _Compiler(_lex(lines, errors), classes, errors);
+  final compiler = _Compiler(
+    _lex(lines, errors),
+    classes,
+    errors,
+    debug: debugInfo,
+  );
   Uint8List? binary;
   try {
     binary = compiler.compile();
@@ -209,6 +237,7 @@ _run(
     binary: binary,
     errors: errors,
     warnings: binary == null ? const <String>[] : compiler.unimplemented(),
+    debugInfo: binary == null ? null : compiler.debugInfo(),
   );
 }
 
@@ -775,17 +804,26 @@ const Set<String> _basicTypes = {
 
 /// Compiles a token stream into a `.maki` binary; see [compileMaki].
 class _Compiler {
-  _Compiler(this._tokens, this._classes, this._errors) {
+  _Compiler(this._tokens, this._classes, this._errors, {required this._debug}) {
     _system = _newVar("object", "system")
       ..isGlobal = true
       ..isStatic = true;
     _globals["system"] = _system;
+    _nameVariable(_system, "system");
     // Set by the headers' version check, which the runtime does not need.
     _globals["__deprecated_runtime"] = _newVar("int")..isGlobal = true;
   }
 
   final List<_Tok> _tokens;
   final Map<String, MakiClassInfo> _classes;
+
+  // What the debugger sidecar is made of; nothing is collected unless asked.
+  final bool _debug;
+  final List<String> _debugFiles = [];
+  final List<MakiLineEntry> _debugLines = [];
+  final List<MakiFunctionEntry> _debugFunctions = [];
+  final Map<int, MakiVariableEntry> _debugVariables = {};
+  String? _debugFunction;
 
   /// The errors found; the compiler goes on after one to find the next.
   final List<MakiCompileError> _errors;
@@ -1056,6 +1094,52 @@ class _Compiler {
     });
   }
 
+  // -- debugger sidecar
+  /// Notes that the code emitted from here on comes from [tok].
+  void _markLine(_Tok tok) {
+    if (!_debug || tok.line == 0) return;
+    var file = _debugFiles.indexOf(tok.file);
+    if (file < 0) {
+      file = _debugFiles.length;
+      _debugFiles.add(tok.file);
+    }
+    final offset = _bytes.length;
+    // Two marks at one offset: the later one is the statement that runs.
+    if (_debugLines.isNotEmpty && _debugLines.last.offset == offset) {
+      _debugLines.removeLast();
+    }
+    _debugLines.add(MakiLineEntry(offset, file, tok.line, tok.column));
+  }
+
+  void _nameVariable(_Var variable, String name, {bool isParameter = false}) {
+    if (!_debug) return;
+    _debugVariables[variable.index] = MakiVariableEntry(
+      variable.index,
+      name,
+      isParameter || !variable.isGlobal ? _debugFunction : null,
+      isParameter,
+    );
+  }
+
+  void _endFunction(String name, int start) {
+    if (!_debug) return;
+    _debugFunctions.add(MakiFunctionEntry(name, start, _bytes.length));
+    _debugFunction = null;
+  }
+
+  /// The sidecar, or null when it was not asked for.
+  MakiDebugInfo? debugInfo() => !_debug
+      ? null
+      : MakiDebugInfo(
+          files: _debugFiles,
+          lines: _debugLines,
+          functions: _debugFunctions,
+          variables: [
+            for (final key in _debugVariables.keys.toList()..sort())
+              _debugVariables[key]!,
+          ],
+        );
+
   // -- emitting
   void _emit(int op, [int? operand]) {
     _bytes.add(op);
@@ -1213,6 +1297,7 @@ class _Compiler {
         _error("${name.value} is already declared", name);
       }
       table[name.value.toLowerCase()] = variable;
+      _nameVariable(variable, name.value);
       if (_accept("=")) {
         if (isGlobal) {
           variable.initial = _literalValue();
@@ -1271,7 +1356,10 @@ class _Compiler {
         if (param == null) continue;
         vars[i].isGlobal = true;
         vars[i].fromDeclaration = true;
-        _globals.putIfAbsent(param.value.toLowerCase(), () => vars[i]);
+        _globals.putIfAbsent(param.value.toLowerCase(), () {
+          _nameVariable(vars[i], param.value);
+          return vars[i];
+        });
       }
       return _Function(
         name.value,
@@ -1302,15 +1390,23 @@ class _Compiler {
     return params;
   }
 
-  List<_Var> _beginFunction(List<_Param> params, [List<_Var>? declared]) {
+  List<_Var> _beginFunction(
+    String name,
+    List<_Param> params, [
+    List<_Var>? declared,
+  ]) {
     _scope = {};
+    _debugFunction = name;
     final vars = <_Var>[];
     for (final (i, p) in params.indexed) {
       final variable = declared != null && declared.length == params.length
           ? declared[i]
           : _newVar(p.type, p.klass);
       variable.alias = p.alias;
-      if (p.name != null) _scope[p.name!.value.toLowerCase()] = variable;
+      if (p.name != null) {
+        _scope[p.name!.value.toLowerCase()] = variable;
+        _nameVariable(variable, p.name!.value, isParameter: true);
+      }
       vars.add(variable);
     }
     // The first argument is on top of the stack.
@@ -1352,13 +1448,16 @@ class _Compiler {
       _functions[name.value.toLowerCase()] = func;
     }
     func.address = _bytes.length;
-    func.params = _beginFunction(params, declared?.params);
+    _markLine(name);
+    func.params = _beginFunction(name.value, params, declared?.params);
     _current = func;
     _block();
+    _markLine(_tokens[_pos - 1]);
     if (func.returns != null) {
       _emit(_Op.push, _constant("int", 0).index);
     }
     _emit(_Op.ret);
+    _endFunction(name.value, func.address!);
     _current = null;
   }
 
@@ -1391,12 +1490,16 @@ class _Compiler {
     final params = _paramList();
     _expect(")");
     final address = _bytes.length;
-    _beginFunction(params);
+    final handlerName = "${object.value}.${event.value}";
+    _markLine(object);
+    _beginFunction(handlerName, params);
     _current = null;
     _handlerObject = variable;
     _block();
     _handlerObject = null;
+    _markLine(_tokens[_pos - 1]);
     _emit(_Op.ret);
+    _endFunction(handlerName, address);
     _events.add((
       variable.index,
       _importOf(variable.klass!, event.value.toLowerCase()),
@@ -1438,6 +1541,9 @@ class _Compiler {
   void _statement() {
     final tok = _peek();
     final word = tok.kind == _Kind.id ? tok.value.toLowerCase() : "";
+    final isBlock =
+        tok.kind == _Kind.op && (tok.value == "{" || tok.value == ";");
+    if (!isBlock) _markLine(tok);
     if (tok.value == "{" && tok.kind == _Kind.op) {
       _block();
     } else if (tok.value == ";" && tok.kind == _Kind.op) {
