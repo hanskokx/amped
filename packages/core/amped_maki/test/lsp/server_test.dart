@@ -84,6 +84,9 @@ class _Client {
     "position": {"line": line, "character": character},
   };
 
+  /// Sends raw bytes, as a misbehaving client would.
+  void sendRaw(List<int> bytes) => _input.add(bytes);
+
   Future<void> close() => _input.close();
 }
 
@@ -123,6 +126,28 @@ void main() {
   });
 
   tearDown(() => folder.deleteSync(recursive: true));
+
+  group("bad input", () {
+    test("a frame without a Content-Length is a parse error", () async {
+      client.sendRaw("X-Nothing: 1\r\n\r\n".codeUnits);
+      final error = (await client.messages()).last["error"]! as Map;
+      expect(error["code"], -32700);
+    });
+
+    test("a frame that is not an object is an invalid request", () async {
+      client.sendRaw(frameMessage([1, 2]));
+      final error = (await client.messages()).last["error"]! as Map;
+      expect(error["code"], -32600);
+    });
+
+    test("a request that throws is answered with an internal error", () async {
+      await client.initialize();
+      final reply = await client.request("textDocument/hover", {
+        "textDocument": 5,
+      });
+      expect((reply["error"]! as Map)["code"], -32603);
+    });
+  });
 
   group("lifecycle", () {
     test("initialize announces what is supported", () async {
