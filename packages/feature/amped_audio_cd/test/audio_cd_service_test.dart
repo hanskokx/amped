@@ -235,6 +235,19 @@ void main() {
       expect(gated.opened, 2);
     });
 
+    test("a track that ends short is cut where it ended", () async {
+      final path = cd.resolve(location);
+      gated.release(100);
+      final file = File(await path);
+
+      gated.endShort();
+      await gated.finished;
+      await settle();
+
+      expect(file.lengthSync(), 44 + 100);
+      expect(File("${file.path}.done").existsSync(), isFalse);
+    });
+
     test("an error before the start fails the play", () async {
       final path = cd.resolve(location);
       final failure = expectLater(path, throwsA(isA<DiscReadException>()));
