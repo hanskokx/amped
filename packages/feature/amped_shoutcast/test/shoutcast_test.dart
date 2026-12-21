@@ -8,14 +8,14 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 const _genres =
-    '<response><statusCode>200</statusCode><data><genrelist>'
+    "<response><statusCode>200</statusCode><data><genrelist>"
     '<genre name="Rock"/><genre name="Jazz"/></genrelist></data></response>';
 
 String _stations(List<String> names) =>
-    '<response><statusCode>200</statusCode><data><stationlist>'
+    "<response><statusCode>200</statusCode><data><stationlist>"
     '<tunein base="/sbin/tunein-station.pls"/>'
     '${[for (var i = 0; i < names.length; i++) '<station name="${names[i]}" mt="audio/mpeg" id="${i + 1}" br="128" genre="Rock" ct="Artist - Song ${i + 1}" lc="${(i + 1) * 100}" logo=""/>'].join()}'
-    '</stationlist></data></response>';
+    "</stationlist></data></response>";
 
 void main() {
   setUpAll(() => HttpOverrides.global = null);
@@ -113,12 +113,12 @@ void main() {
         RadioBrowserApi(base: Uri.parse("http://127.0.0.1:${server.port}"));
 
     const stations =
-        '[{"stationuuid":"u1","name":" Jazz One ","url":"http://x/pls",'
+        '[{"stationuuid":"u1","name":" Jazz One ","url":"http://x/pls", '
         '"url_resolved":"http://x/stream","favicon":"http://x/i.png",'
-        '"tags":"jazz, smooth ,,lounge","codec":"mp3","bitrate":192,"hls":0},'
-        '{"stationuuid":"u2","name":"Live","url":"http://y/a.m3u8","hls":1},'
+        '"tags":"jazz, smooth ,,lounge","codec":"mp3","bitrate":192,"hls":0}, '
+        '{"stationuuid":"u2","name":"Live","url":"http://y/a.m3u8","hls":1}, '
         '{"stationuuid":"u3","name":"Plain","url":"http://z/s","url_resolved":"",'
-        '"favicon":"","codec":"","bitrate":"x","hls":0},'
+        '"favicon":"","codec":"","bitrate":"x","hls":0}, '
         '{"name":"No id","url":"http://n"},'
         '{"stationuuid":"u4","name":"Odd","url":"ftp://n"}]';
 
@@ -392,7 +392,7 @@ class FakeApi extends ShoutcastApi {
 
   @override
   Future<Result<List<String>, AppError>> genres(String key) async =>
-      Result.ok(const ["Rock", "Jazz"]);
+      const Result.ok(["Rock", "Jazz"]);
 
   @override
   Future<Result<List<RadioStation>, AppError>> top(String key) async =>
@@ -433,21 +433,21 @@ class FakeRadio extends RadioBrowserApi {
 
   @override
   Future<Result<List<String>, AppError>> genres() async =>
-      Result.ok(const ["ambient"]);
+      const Result.ok(["ambient"]);
 
   @override
   Future<Result<List<RadioStation>, AppError>> top() async =>
-      Result.ok(const [_alpha]);
+      const Result.ok([_alpha]);
 
   @override
   Future<Result<List<RadioStation>, AppError>> byGenre(String genre) async {
     calls.add("genre $genre");
-    return Result.ok(const [_alpha]);
+    return const Result.ok([_alpha]);
   }
 
   @override
   Future<Result<List<RadioStation>, AppError>> search(String query) async {
     calls.add("search $query");
-    return Result.ok(const [_alpha]);
+    return const Result.ok([_alpha]);
   }
 }
