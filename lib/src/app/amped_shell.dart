@@ -731,16 +731,14 @@ class AmpedShell extends ChangeNotifier
   /// What to play for [path], which the system handed to the app as the disc
   /// that was put in (AutoPlay, the desktop's "open with" for a disc): every
   /// track of an audio CD. Null when [path] is no disc in a drive.
-  Future<List<String>?> openedDiscTracks(String path) async {
-    // A file is no disc; it is not worth looking at the drives for.
-    if (FileSystemEntity.typeSync(path) == FileSystemEntityType.file) {
-      return null;
-    }
-    // The service is opened first, as it is what starts the monitor. The
-    // disc may have been put in a moment ago.
+  Future<List<String>?> openedDiscTracks(String path) {
+    // The service is opened first, as it is what starts the monitor.
     final service = audioCd;
-    await _discMonitor?.refresh();
-    return DiscMenus.tracksAt(path, audioCd: service);
+    return DiscMenus.openedTracks(
+      path,
+      audioCd: service,
+      monitor: _discMonitor,
+    );
   }
 
   AudioCdService? _openAudioCd() {

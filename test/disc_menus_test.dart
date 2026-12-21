@@ -11,13 +11,21 @@ class _Monitor extends ChangeNotifier implements DiscMonitor {
   @override
   List<InsertedDisc> value = const [];
 
+  /// What the next look at the drives finds.
+  List<InsertedDisc>? arriving;
+  int looks = 0;
+
   void put(List<InsertedDisc> discs) {
     value = discs;
     notifyListeners();
   }
 
   @override
-  Future<void> refresh() async {}
+  Future<void> refresh() async {
+    looks++;
+    final next = arriving;
+    if (next != null) put(next);
+  }
 
   @override
   void start() {}
@@ -92,5 +100,54 @@ void main() {
       expect(DiscMenus.tracksAt("/home/me/music", audioCd: audio), isNull);
       expect(DiscMenus.tracksAt("/dev/sr0", audioCd: null), isNull);
     });
+  });
+
+  group("the disc that was just put in", () {
+    test("is looked for in the drives before it is taken as none", () async {
+      monitor.arriving = [_cd("/dev/sr0")];
+      final tracks = await DiscMenus.openedTracks(
+        "cdda://sr0/",
+        audioCd: audio,
+        monitor: monitor,
+      );
+      expect(tracks, hasLength(2));
+      expect(monitor.looks, 1);
+    });
+
+    test(
+      "a file is no disc, and the drives are not looked at for it",
+      () async {
+        final file = File("${cache.path}/a.mp3")..writeAsBytesSync([1]);
+        final tracks = await DiscMenus.openedTracks(
+          file.path,
+          audioCd: audio,
+          monitor: monitor,
+        );
+        expect(tracks, isNull);
+        expect(monitor.looks, 0);
+      },
+    );
+
+    test(
+      "a folder that is no disc is none, and there may be no monitor",
+      () async {
+        expect(
+          await DiscMenus.openedTracks(
+            cache.path,
+            audioCd: audio,
+            monitor: monitor,
+          ),
+          isNull,
+        );
+        expect(
+          await DiscMenus.openedTracks(
+            "/dev/sr0",
+            audioCd: null,
+            monitor: null,
+          ),
+          isNull,
+        );
+      },
+    );
   });
 }

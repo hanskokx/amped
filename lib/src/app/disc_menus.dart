@@ -1,6 +1,8 @@
 import "dart:async";
+import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_disc/amped_disc.dart";
 import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
@@ -8,6 +10,22 @@ import "amped_shell.dart";
 /// The context menus of audio CDs in the Media Library: of the disc itself, and
 /// of some of its tracks.
 abstract final class DiscMenus {
+  /// What to play for [path], which the system handed to the app as the disc
+  /// that was put in: as [tracksAt], after a look at the drives ([monitor]),
+  /// since the disc may have been put in a moment ago. A file is no disc, and
+  /// is not worth that look.
+  static Future<List<String>?> openedTracks(
+    String path, {
+    required AudioCdService? audioCd,
+    required DiscMonitor? monitor,
+  }) async {
+    if (FileSystemEntity.typeSync(path) == FileSystemEntityType.file) {
+      return null;
+    }
+    await monitor?.refresh();
+    return tracksAt(path, audioCd: audioCd);
+  }
+
   /// What to play for [path], the disc the system handed to the app: every
   /// track of the audio CD in the drives that [path] names, or null when it
   /// names none.
