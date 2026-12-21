@@ -26,6 +26,8 @@ dependencies:
     path: ../../core/amped_logging
   amped_media_source:
     path: ../../core/amped_media_source
+  amped_podcast:
+    path: ../../core/amped_podcast
   amped_preferences:
     path: ../../core/amped_preferences
   amped_shared_ui:

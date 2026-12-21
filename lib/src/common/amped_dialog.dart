@@ -38,6 +38,10 @@ final class AmpedDialog {
   /// Whether to remove every track from the library.
   static const clearLibrary = AmpedDialog("clearLibrary");
 
+  /// Searching for podcasts and subscribing to them, from the Media
+  /// Library's plus button, or to the one picked from its search results.
+  static const addPodcast = AmpedDialog("addPodcast");
+
   /// Whether to remove a remote source (a server) from the library.
   static const removeSource = AmpedDialog("removeSource");
 

@@ -340,6 +340,18 @@ abstract class RemoteSourcesLocalizations {
   /// **'Or enter the feed address yourself:'**
   String get libraryPodcastOrFeed;
 
+  /// Add podcast dialog: button of a search result that subscribes to that podcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get addPodcastSubscribe;
+
+  /// Add podcast dialog: shown on a search result once it was subscribed to.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribed'**
+  String get addPodcastSubscribed;
+
   /// Preferences > Remote sources: title of the dialog that asks whether a new podcast is added to this device or to a connected server.
   ///
   /// In en, this message translates to:
