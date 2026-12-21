@@ -18,9 +18,14 @@ dependencies:
     path: ../../core/amped_tags
   flutter:
     sdk: flutter
+  flutter_svg: ^2.2.0
   material_ui: ^1.0.0
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter
+
+flutter:
+  assets:
+    - assets/bmc-button.svg

@@ -1204,6 +1204,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Playlists'**
   String get mlSectionPlaylists;
 
+  /// Item of the menu of the empty space of a Media Library view (right-click, or long press by touch): reads what the view lists anew from its server, such as fetching the new episodes of the podcasts shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mlMenuRefresh;
+
   /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
   ///
   /// In en, this message translates to:

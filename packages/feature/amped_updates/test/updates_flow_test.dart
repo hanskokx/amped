@@ -2,6 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_updates/src/generated/updates_localizations.dart";
@@ -210,6 +211,14 @@ void main() {
 
     expect(updates.state.mode, UpdateMode.off);
     expect(announced, isEmpty);
+  });
+
+  testWidgets("the Buy Me a Coffee button opens the page", (tester) async {
+    final opened = await pump(tester, installable);
+
+    await tester.tap(find.byType(BuyMeACoffeeButton));
+
+    expect(opened, [buyMeACoffeeUrl]);
   });
 
   testWidgets("downloads and opens the installer when asked", (tester) async {

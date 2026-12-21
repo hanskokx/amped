@@ -81,6 +81,11 @@ _Avoid_: remote, server — as a name for the thing itself.
 A source in the Media Library's list has a menu — Refresh, Edit, Remove —
 on a right click or a long press.
 
+**Refresh scope**:
+The sources a Refresh from the empty space of a Media Library view reads anew:
+the source shown, or the sources of the episodes a combined source lists. A
+view with none shows no menu.
+
 **Podcast subscriber**:
 A Source whose server can subscribe to a podcast on the user's behalf —
 Audiobookshelf, for now. Adding a podcast with one connected asks whether
@@ -117,6 +122,16 @@ skins (`.wal`).
 
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
+
+**Skin project**:
+A skin being made in the skin studio: its kind, its name and its files, held in
+memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
+`.wal` archive or from a folder, checked, and packed again; it is not the
+installed skin.
+
+**Skin kind**:
+Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
+scripts). The studio edits one kind at a time.
 
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,
