@@ -211,14 +211,18 @@ class _Toolbar extends StatelessWidget {
           TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),
           TextButton(onPressed: onExport, child: Text(l10n.skinStudioExport)),
           IconButton(
-            tooltip: l10n.skinStudioSplitRight,
+            tooltip: split == Axis.horizontal
+                ? l10n.skinStudioUnsplit
+                : l10n.skinStudioSplitRight,
             isSelected: split == Axis.horizontal,
             icon: const Icon(Icons.vertical_split_outlined),
             onPressed: () =>
                 onSplit(split == Axis.horizontal ? null : Axis.horizontal),
           ),
           IconButton(
-            tooltip: l10n.skinStudioSplitDown,
+            tooltip: split == Axis.vertical
+                ? l10n.skinStudioUnsplit
+                : l10n.skinStudioSplitDown,
             isSelected: split == Axis.vertical,
             icon: const Icon(Icons.horizontal_split_outlined),
             onPressed: () =>

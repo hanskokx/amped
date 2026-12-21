@@ -129,7 +129,7 @@ void main() {
     await tester.tap(find.byTooltip("Split top and bottom"));
     await tester.pumpAndSettle();
     expect(c.splitAxis, Axis.vertical);
-    await tester.tap(find.byTooltip("Split top and bottom"));
+    await tester.tap(find.byTooltip("Close the split"));
     await tester.pumpAndSettle();
     expect(c.splitAxis, isNull);
     expect(find.byType(TextField), findsOneWidget);
