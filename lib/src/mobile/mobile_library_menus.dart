@@ -17,6 +17,7 @@ class MobileLibraryActions {
     this.shell, {
     required this.tagsOf,
     required this.tracksNear,
+    required this.unsubscribe,
   });
 
   final MobileShell shell;
@@ -27,6 +28,9 @@ class MobileLibraryActions {
   /// The tracks of the library that has the track at [location], where a
   /// generated playlist finds its tracks.
   final Iterable<TrackTags> Function(String location) tracksNear;
+
+  /// Takes the podcast subscription away once the user has confirmed it.
+  final Future<void> Function(RemoteSourceConfig subscription) unsubscribe;
 
   /// [paths] as entries of a saved playlist, with their titles: a server's
   /// address names nothing a person would know.
@@ -133,6 +137,7 @@ class MobileLibraryActions {
       text.mlMenuNewPlaylist: Icons.add,
       text.mlMenuRefreshBooks: Icons.refresh,
       text.mlMenuRefreshPodcast: Icons.refresh,
+      text.mlMenuUnsubscribe: Icons.remove_circle_outline,
       text.mobileMoveUp: Icons.arrow_upward,
       text.mobileMoveDown: Icons.arrow_downward,
       text.mobileRemoveFromPlaylist: Icons.remove_circle_outline,
@@ -214,6 +219,11 @@ class MobileLibraryActions {
             }
           },
         ),
+        if (shell.sources.subscriptionOf(paths) case final subscription?)
+          NativeMenuItem(
+            label: text.mlMenuUnsubscribe,
+            onSelected: () => unawaited(unsubscribe(subscription)),
+          ),
       ],
       const NativeMenuItem.separator(),
       NativeMenuItem(

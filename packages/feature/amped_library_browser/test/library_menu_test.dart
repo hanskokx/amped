@@ -1,3 +1,4 @@
+import "dart:io";
 import "dart:ui" show Locale;
 
 import "package:amped_l10n/amped_l10n.dart";
@@ -229,6 +230,58 @@ void main() {
     expect(before, greaterThan(5));
     expect(
       items.any((i) => i.label.toLowerCase().contains("played")),
+      isTrue,
+    );
+  });
+
+  test(
+    "a subscribed podcast is checked for episodes or unsubscribed",
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen(
+        (request) => request.response
+          ..write(
+            '<rss version="2.0"><channel><title>Show</title></channel></rss>',
+          )
+          ..close(),
+      );
+      final config = await sources.addPodcast(
+        name: "Show",
+        feed: "http://127.0.0.1:${server.port}/feed.xml",
+      );
+      final items = LibraryMenu.context(shell, [
+        SourceLocation.build(config.id, "ep1"),
+      ]);
+      final labels = [for (final item in items) item.label];
+      expect(labels, contains(shell.localizations.mlMenuRefreshPodcast));
+      expect(
+        shell.localizations.mlMenuRefreshPodcast,
+        "Check for new episodes",
+      );
+      final unsubscribe = items.firstWhere(
+        (item) => item.label == shell.localizations.mlMenuUnsubscribe,
+      );
+      unsubscribe.onSelected!();
+      expect(shell.calls, ["removeSource ${config.id}"]);
+    },
+  );
+
+  test("a server's podcast has no subscription to take away", () async {
+    final config = await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf",
+      token: "t",
+    );
+    final items = LibraryMenu.context(shell, [
+      SourceLocation.build(config.id, "ep1"),
+    ]);
+    expect(
+      items.any((i) => i.label == shell.localizations.mlMenuUnsubscribe),
+      isFalse,
+    );
+    expect(
+      items.any((i) => i.label == shell.localizations.mlMenuRefreshPodcast),
       isTrue,
     );
   });

@@ -20,6 +20,14 @@ list each, such as `[macos] [linux]`.
   the official artwork, that opens the developer's page in the browser. It
   looks the same on a light and a dark theme, and screen readers read it as
   a button labeled "Buy me a coffee".
+- [all] Podcasts are easier to add and remove in the Media Library. A
+  right-click (a long press on a phone) on a podcast offers Check for new
+  episodes, which was called Refresh podcast, and Unsubscribe, which removes
+  a podcast kept on this device, after asking. A search that matches nothing in the
+  library looks for podcasts too, and lists the matches under the search
+  field with a Subscribe button each. A plus button beside the search field
+  opens a dialog for searching podcasts and subscribing to them. Both ask
+  where the subscription goes when a connected server can hold it.
 - [macos] An animated Xcursor file previews at the speed its images name:
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a

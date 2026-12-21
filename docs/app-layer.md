@@ -103,6 +103,14 @@ of it, so neither knows any dialog by name. The dialogs are registered in one
 place, `registerAmpedDialogs` (`lib/src/app/dialog_specs.dart`); the dialogs'
 own pages live in `lib/src/dialogs/`.
 
+The Add podcast dialog (`AmpedDialog.addPodcast`) mounts `AddPodcastFlow`
+from the remote sources feature. The Media Library window never imports that
+feature: the app hands it a `PodcastDiscovery` (a search, what subscribing
+to a result does, and what the plus button opens), and
+`DialogRequests.showAddPodcast` opens the dialog, on a phone as a dialog
+over the page, with the podcast to subscribe to at once when a result was
+picked.
+
 `AmpedDialog` is only the key: a name, and a const instance for each of the
 app's dialogs. A feature adds a dialog by making a key
 (`const AmpedDialog("sync")`) and registering a spec for it, and never by
