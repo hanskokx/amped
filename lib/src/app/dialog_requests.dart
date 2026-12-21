@@ -218,6 +218,34 @@ class DialogRequests {
     }
   }
 
+  /// What the remove-source confirmation asks, while it is open.
+  ({String question})? removeSourceRequest;
+  Completer<bool>? _removeSourceAnswer;
+
+  /// Asks [question] about removing a remote source; false when it should
+  /// stay, which is also what closing the window means.
+  Future<bool> promptRemoveSource({required String question}) {
+    final answer = _removeSourceAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(false);
+    final next = _removeSourceAnswer = Completer<bool>();
+    removeSourceRequest = (question: question);
+    if (_dialogs.windows.containsKey(AmpedDialog.removeSource)) {
+      _dialogs.close(AmpedDialog.removeSource);
+    }
+    _dialogs.open(AmpedDialog.removeSource);
+    return next.future;
+  }
+
+  /// The remove-source confirmation was answered: [remove] the source or
+  /// keep it.
+  void answerRemoveSource({required bool remove}) {
+    final answer = _removeSourceAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(remove);
+    if (_dialogs.windows.containsKey(AmpedDialog.removeSource)) {
+      _dialogs.close(AmpedDialog.removeSource);
+    }
+  }
+
   /// Whether the issue page opened, for the bug report dialog.
   bool bugReportOpened = false;
 
