@@ -162,6 +162,7 @@ class SkinStudioController extends ChangeNotifier {
   void setText(String path, String text) {
     if (text == textOf(path)) return;
     project.files.writeText(path, text);
+    _languageStale = true;
     if (text == _saved[path]) {
       _dirty.remove(path);
     } else {
