@@ -94,25 +94,25 @@ abstract class VideoCastLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// Video control that opens the list of Chromecasts to play the video on.
+  /// Video control that opens the list of cast devices to play the video on.
   ///
   /// In en, this message translates to:
   /// **'Cast to a device'**
   String get videoCast;
 
-  /// Cast list entry shown while Chromecasts are looked for and none is found yet.
+  /// Cast list entry shown while cast devices are looked for and none is found yet.
   ///
   /// In en, this message translates to:
   /// **'Looking for devices…'**
   String get videoCastSearching;
 
-  /// Cast list entry shown when the search found no Chromecast.
+  /// Cast list entry shown when the search found no cast device.
   ///
   /// In en, this message translates to:
-  /// **'No Chromecast found'**
+  /// **'No devices found'**
   String get videoCastNone;
 
-  /// Cast list entry that looks for Chromecasts again.
+  /// Cast list entry that looks for cast devices again.
   ///
   /// In en, this message translates to:
   /// **'Search again'**

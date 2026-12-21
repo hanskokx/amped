@@ -2,19 +2,19 @@
   "@@locale": "en",
   "videoCast": "Cast to a device",
   "@videoCast": {
-    "description": "Video control that opens the list of Chromecasts to play the video on."
+    "description": "Video control that opens the list of cast devices to play the video on."
   },
   "videoCastSearching": "Looking for devices…",
   "@videoCastSearching": {
-    "description": "Cast list entry shown while Chromecasts are looked for and none is found yet."
+    "description": "Cast list entry shown while cast devices are looked for and none is found yet."
   },
-  "videoCastNone": "No Chromecast found",
+  "videoCastNone": "No devices found",
   "@videoCastNone": {
-    "description": "Cast list entry shown when the search found no Chromecast."
+    "description": "Cast list entry shown when the search found no cast device."
   },
   "videoCastSearchAgain": "Search again",
   "@videoCastSearchAgain": {
-    "description": "Cast list entry that looks for Chromecasts again."
+    "description": "Cast list entry that looks for cast devices again."
   },
   "videoCastStop": "Stop casting",
   "@videoCastStop": {

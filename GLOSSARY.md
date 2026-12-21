@@ -97,6 +97,11 @@ An offline copy of a track from a Source, stored on this machine. Playback uses
 the copy when one exists, and falls back to it when the stream fails. A
 download that is playing is not removed until it is no longer playing.
 
+**FCast**:
+An open casting protocol by FUTO, an alternative to Chromecast: FlatBuffer
+messages over a TLS 1.3 channel, devices found by mDNS. `dart_cast` implements
+it; a cast device speaks either protocol.
+
 ### Skins
 
 **Skin**:

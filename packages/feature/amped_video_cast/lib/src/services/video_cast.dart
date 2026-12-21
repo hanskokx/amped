@@ -108,7 +108,7 @@ class CastTarget {
   final String name;
 }
 
-/// Finds Chromecasts on the network and plays a video on one, through
+/// Finds cast devices on the network and plays a video on one, through
 /// `dart_cast`. The device fetches the video from a server `dart_cast`
 /// starts on this machine's address on the local network.
 class VideoCastController extends VideoCast {
@@ -141,8 +141,13 @@ class VideoCastController extends VideoCast {
   late final CastService _service =
       _given ??
       CastService(
-        discoveryProviders: [ChromecastDiscoveryProvider()],
-        sessionFactory: (device) => ChromecastSession(device: device),
+        discoveryProviders: [
+          ChromecastDiscoveryProvider(),
+          FcastDiscoveryProvider(),
+        ],
+        sessionFactory: (device) => device.protocol == CastProtocol.fcast
+            ? FcastSession(device: device)
+            : ChromecastSession(device: device),
       );
 
   final CastArtworkServer _artwork = CastArtworkServer();
@@ -176,7 +181,7 @@ class VideoCastController extends VideoCast {
   CastTarget? _current;
   CastFailure? _failure;
 
-  /// The Chromecasts found so far.
+  /// The cast devices found so far.
   List<CastTarget> get targets => _targets;
 
   bool get discovering => _discovering;
@@ -306,7 +311,7 @@ class VideoCastController extends VideoCast {
   static bool canCast(String location) =>
       mediaType(location) != null || SourceLocation.isSource(location);
 
-  /// Looks for Chromecasts for a few seconds.
+  /// Looks for cast devices for a few seconds.
   void discover() {
     if (_discovering) return;
     _discovering = true;
@@ -333,7 +338,7 @@ class VideoCastController extends VideoCast {
   void _discoveryEnded([Object? error]) {
     if (error != null) {
       Arcane.log(
-        "Looking for Chromecasts failed",
+        "Looking for devices failed",
         level: Level.warning,
         module: "VideoCastController",
         metadata: {"error": "$error"},
@@ -522,7 +527,7 @@ class VideoCastController extends VideoCast {
       await call();
     } on Object catch (error) {
       Arcane.log(
-        "A Chromecast did not take a command",
+        "A cast device did not take a command",
         level: Level.warning,
         module: "VideoCastController",
         metadata: {"error": "$error"},

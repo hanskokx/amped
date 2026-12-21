@@ -7,7 +7,7 @@ import "package:material_ui/material_ui.dart" show Icons;
 import "../generated/video_cast_localizations.dart";
 import "../services/video_cast.dart";
 
-/// The Chromecast button of the video: it opens the list of devices to play
+/// The cast button of the video: it opens the list of devices to play
 /// the video on, and, while it plays on one, the way back.
 class CastButton extends StatefulWidget {
   const CastButton({
@@ -97,7 +97,7 @@ class _CastButtonState extends State<CastButton> {
   }
 }
 
-/// The list of Chromecasts to choose from, and the way to stop casting.
+/// The list of devices to choose from, and the way to stop casting.
 class CastDeviceList extends StatelessWidget {
   const CastDeviceList({
     required this.targets,

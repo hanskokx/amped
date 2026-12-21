@@ -43,7 +43,9 @@ class MdnsServiceInfo {
 
   /// Unique device identifier.
   ///
-  /// Uses Chromecast `id` or AirPlay `deviceid` TXT field.
+  /// Uses the Chromecast `id` or AirPlay `deviceid` TXT field. FCast
+  /// advertisements carry no id, so their devices fall back to the
+  /// instance name (see [toFcastDevice]).
   String get deviceId => txtRecords["id"] ?? txtRecords["deviceid"] ?? "";
 
   /// Device model string.
@@ -88,6 +90,26 @@ class MdnsServiceInfo {
       metadata: Map<String, String>.from(txtRecords),
     );
   }
+
+  /// Creates a [CastDevice] configured for the FCast protocol.
+  ///
+  /// FCast TXT records carry no id, so the instance name stands in — it is
+  /// unique per service type on the link, and unlike host:port it survives a
+  /// receiver that republishes on a new port.
+  CastDevice toFcastDevice() {
+    final instanceName = name;
+    final dotIndex = instanceName.indexOf("._");
+    final instance =
+        dotIndex > 0 ? instanceName.substring(0, dotIndex) : instanceName;
+    return CastDevice(
+      id: instance.isNotEmpty ? instance : "$host:$port",
+      name: friendlyName,
+      protocol: CastProtocol.fcast,
+      address: InternetAddress(host),
+      port: port,
+      metadata: Map<String, String>.from(txtRecords),
+    );
+  }
 }
 
 /// Function type for performing mDNS service discovery.
@@ -104,6 +126,9 @@ class MdnsDiscovery {
 
   /// mDNS service type for AirPlay devices.
   static const String airplayServiceType = "_airplay._tcp.local";
+
+  /// mDNS service type for FCast receivers.
+  static const String fcastServiceType = "_fcast._tcp.local";
 
   /// Discover mDNS services of the given [serviceType] using the
   /// `multicast_dns` package.

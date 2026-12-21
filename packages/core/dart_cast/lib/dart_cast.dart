@@ -1,4 +1,5 @@
-/// A Dart package for casting media to Chromecast, AirPlay, and DLNA devices.
+/// A Dart package for casting media to Chromecast, AirPlay, DLNA, and
+/// FCast devices.
 library;
 
 // Core
@@ -37,6 +38,10 @@ export "src/protocols/dlna/dlna_device.dart";
 export "src/protocols/dlna/dlna_discovery_provider.dart";
 export "src/protocols/dlna/dlna_session.dart";
 export "src/protocols/dlna/ssdp_discovery.dart";
+// Protocols — FCast
+export "src/protocols/fcast/fcast_discovery_provider.dart";
+export "src/protocols/fcast/fcast_session.dart";
+export "src/protocols/fcast/fcast_transport.dart";
 // Utils
 export "src/utils/logger.dart";
 export "src/utils/mdns_discovery.dart";

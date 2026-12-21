@@ -16,7 +16,7 @@ class VideoCastLocalizationsEn extends VideoCastLocalizations {
   String get videoCastSearching => 'Looking for devices…';
 
   @override
-  String get videoCastNone => 'No Chromecast found';
+  String get videoCastNone => 'No devices found';
 
   @override
   String get videoCastSearchAgain => 'Search again';
