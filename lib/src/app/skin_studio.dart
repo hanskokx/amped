@@ -64,6 +64,13 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
+  Future<void> adopt(SkinProject project) async {
+    final current = controller;
+    if (current != null && !await _settle(current)) return;
+    _show(project, null, unsaved: true);
+  }
+
+  @override
   Future<void> open() async {
     final current = controller;
     if (current != null && !await _settle(current)) return;
@@ -89,11 +96,11 @@ class SkinStudio implements SkinStudioHost {
     if (result case SkinOpened(:final project)) _show(project, path);
   }
 
-  void _show(SkinProject project, String? path) {
+  void _show(SkinProject project, String? path, {bool unsaved = false}) {
     final old = controller;
     if (skins.isPreviewing) unawaited(stopPreview());
     _path = path;
-    controller = SkinStudioController(project);
+    controller = SkinStudioController(project, unsaved: unsaved);
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
@@ -101,8 +108,14 @@ class SkinStudio implements SkinStudioHost {
 
   Directory? _previewFolder;
 
+  // One preview at a time: each writes over the folder of the one before.
+  Future<void> _previews = Future.value();
+
   @override
-  Future<void> preview(SkinProject project) async {
+  Future<void> preview(SkinProject project) =>
+      _previews = _previews.catchError((_) {}).then((_) => _preview(project));
+
+  Future<void> _preview(SkinProject project) async {
     await _removePreviewFolder();
     final folder = _previewFolder = await Directory.systemTemp.createTemp(
       "amped-skin-preview",

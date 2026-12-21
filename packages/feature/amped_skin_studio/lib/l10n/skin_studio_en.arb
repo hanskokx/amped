@@ -216,5 +216,209 @@
   "skinStudioPreviewStopped": "Preview stopped",
   "@skinStudioPreviewStopped": {
     "description": "Console line: the skin was taken off again."
+  },
+  "skinStudioToolPencil": "Pencil",
+  "@skinStudioToolPencil": {
+    "description": "Drawing tool that colors pixels."
+  },
+  "skinStudioToolEraser": "Eraser",
+  "@skinStudioToolEraser": {
+    "description": "Drawing tool that clears pixels: transparent in a PNG, black in a BMP."
+  },
+  "skinStudioToolFill": "Fill",
+  "@skinStudioToolFill": {
+    "description": "Drawing tool that colors a whole area of one color."
+  },
+  "skinStudioToolPicker": "Pick color",
+  "@skinStudioToolPicker": {
+    "description": "Drawing tool that takes the color of a pixel."
+  },
+  "skinStudioToolSelect": "Select",
+  "@skinStudioToolSelect": {
+    "description": "Drawing tool that marks a rectangle of pixels."
+  },
+  "skinStudioUndo": "Undo",
+  "@skinStudioUndo": {
+    "description": "Takes back the last change to an image."
+  },
+  "skinStudioRedo": "Redo",
+  "@skinStudioRedo": {
+    "description": "Does again the change just undone."
+  },
+  "skinStudioCopy": "Copy selection",
+  "@skinStudioCopy": {
+    "description": "Copies the marked pixels."
+  },
+  "skinStudioPaste": "Paste",
+  "@skinStudioPaste": {
+    "description": "Puts the copied pixels on the image."
+  },
+  "skinStudioZoomIn": "Zoom in",
+  "@skinStudioZoomIn": {
+    "description": "Makes the image's pixels larger on screen."
+  },
+  "skinStudioZoomOut": "Zoom out",
+  "@skinStudioZoomOut": {
+    "description": "Makes the image's pixels smaller on screen."
+  },
+  "skinStudioGrid": "Pixel grid",
+  "@skinStudioGrid": {
+    "description": "Toggle that draws lines between pixels."
+  },
+  "skinStudioSpriteOutlines": "Sprite outlines",
+  "@skinStudioSpriteOutlines": {
+    "description": "Toggle that draws boxes around the named parts of a classic skin's image."
+  },
+  "skinStudioSprites": "Sprites",
+  "@skinStudioSprites": {
+    "description": "Hint of the list of named parts of a classic skin's image."
+  },
+  "skinStudioHexColor": "Color",
+  "@skinStudioHexColor": {
+    "description": "Hint of the box where a color is typed as six hexadecimal digits."
+  },
+  "skinStudioCanvas": "Drawing area",
+  "@skinStudioCanvas": {
+    "description": "Accessibility label of the area where an image is drawn on."
+  },
+  "skinStudioToggleGraphics": "Switch between graphics and code",
+  "@skinStudioToggleGraphics": {
+    "description": "Button that goes from the image being drawn to the code being written, and back."
+  },
+  "skinStudioToModern": "Make modern skin",
+  "@skinStudioToModern": {
+    "description": "Button that turns a classic skin into a modern one."
+  },
+  "skinStudioToClassic": "Make classic skin",
+  "@skinStudioToClassic": {
+    "description": "Button that turns a modern skin into a classic one."
+  },
+  "skinStudioConvertTitle": "Change the kind of skin?",
+  "@skinStudioConvertTitle": {
+    "description": "Heading of the question shown before a skin is converted."
+  },
+  "skinStudioConvertKeeps": "Your skin is not changed. The converted skin opens as a new, unsaved skin.",
+  "@skinStudioConvertKeeps": {
+    "description": "Explains that converting makes a new skin."
+  },
+  "skinStudioConvertRefused": "This skin can’t become a classic skin:",
+  "@skinStudioConvertRefused": {
+    "description": "Heading of the list of reasons a modern skin cannot be converted."
+  },
+  "skinStudioConvert": "Convert",
+  "@skinStudioConvert": {
+    "description": "Button that does the conversion."
+  },
+  "skinStudioClose": "Close",
+  "@skinStudioClose": {
+    "description": "Button that closes a list of reasons."
+  },
+  "skinStudioBlockerWrongKind": "It is already that kind of skin.",
+  "@skinStudioBlockerWrongKind": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerNoSkinXml": "It has no skin.xml.",
+  "@skinStudioBlockerNoSkinXml": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerScripts": "It has scripts, which classic skins can’t run.",
+  "@skinStudioBlockerScripts": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerMissingFile": "A file it names is missing.",
+  "@skinStudioBlockerMissingFile": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerElement": "It has an element classic skins don’t have.",
+  "@skinStudioBlockerElement": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerAttribute": "An element has a setting classic skins can’t express.",
+  "@skinStudioBlockerAttribute": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerUnknownWindow": "It has a window classic skins don’t have.",
+  "@skinStudioBlockerUnknownWindow": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerDuplicateWindow": "It defines a window twice.",
+  "@skinStudioBlockerDuplicateWindow": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerNoMainWindow": "It has no main window.",
+  "@skinStudioBlockerNoMainWindow": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerExtraLayout": "A window has more than the one classic layout.",
+  "@skinStudioBlockerExtraLayout": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerWindowSize": "A window is not the classic size.",
+  "@skinStudioBlockerWindowSize": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerBitmap": "A bitmap is not one of the classic skin’s, or is not where the classic one is.",
+  "@skinStudioBlockerBitmap": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerAmbiguousSheet": "Two files stand for one classic bitmap.",
+  "@skinStudioBlockerAmbiguousSheet": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerMismatch": "A part of a window differs from the classic one.",
+  "@skinStudioBlockerMismatch": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioBlockerMissingElement": "A part of a classic window is missing.",
+  "@skinStudioBlockerMissingElement": {
+    "description": "Reason a conversion is refused."
+  },
+  "skinStudioZoom": "{zoom}×",
+  "@skinStudioZoom": {
+    "description": "How many times larger than life an image is shown.",
+    "placeholders": {
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioBlocker": "{path}: {reason}",
+  "@skinStudioBlocker": {
+    "description": "One reason a conversion is refused, after the file it is about.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioReportKept": "{count, plural, =1{1 file or part kept} other{{count} files and parts kept}}",
+  "@skinStudioReportKept": {
+    "description": "How much of the skin a conversion keeps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioReportDropped": "{count, plural, =0{Nothing is dropped.} =1{1 item is dropped:} other{{count} items are dropped:}}",
+  "@skinStudioReportDropped": {
+    "description": "How much of the skin a conversion leaves out, before the list of them.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioReportGenerated": "{count, plural, =1{1 file or part made} other{{count} files and parts made}}",
+  "@skinStudioReportGenerated": {
+    "description": "How much a conversion adds to the skin.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

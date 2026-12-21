@@ -17,6 +17,10 @@ abstract interface class SkinStudioHost {
   /// Puts the player's own skin back.
   Future<void> stopPreview();
 
+  /// Shows [project], one that is in no file yet, in the studio in place of
+  /// the present one, after asking about changes that are not saved.
+  Future<void> adopt(SkinProject project);
+
   /// Writes [project] back to where it was opened from.
   Future<void> save(SkinProject project);
 

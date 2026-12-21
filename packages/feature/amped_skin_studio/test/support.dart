@@ -27,6 +27,11 @@ class FakeHost implements SkinStudioHost {
   @override
   void create() => creates++;
 
+  final List<SkinProject> adopted = [];
+
+  @override
+  Future<void> adopt(SkinProject project) async => adopted.add(project);
+
   @override
   Future<void> save(SkinProject project) async => saves++;
 

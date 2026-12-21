@@ -112,7 +112,17 @@ compile step writes `scripts/<name>.maki` beside `<name>.m`.
 
 **Switching kind.** The studio has one project open at a time, and a
 conversion always makes a *new* project from the old one; it never edits in
-place and the original stays open in its own tab.
+place. The studio shows what will be kept and dropped, or why the conversion
+is refused, before anything happens; the new project replaces the old one only
+after the question about unsaved changes, and is itself unsaved.
+
+**Drawing.** A `.bmp` or `.png` opens in a drawing editor (`BitmapDocument`
+holds the pixels, apart from the widgets): pencil, eraser, fill, color picker,
+rectangle selection with copy and paste, undo and redo, whole-number zoom, a
+pixel grid, and on a classic skin's bitmaps the sprites' outlines and a list
+to jump to one. A `.bmp` is written back as a 24-bit `.bmp` without
+transparency; a `.png` keeps its alpha. Ctrl or Cmd+Shift+G switches between
+an image and the code. A preview that is on is put on again after each change.
 
 Classic to modern always works (`SkinProject.toModern()`): the classic
 files are kept as they are in a folder `classic/`, every sprite of a present
@@ -430,7 +440,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 1b. Language service, editing | `MakiLanguageService` (symbols, completion, hover, go to definition, references, outline) and `formatMaki`; heuristic on tokens, no compile | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
-| 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. To do: the studio UI. Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
+| 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report. To do: the sheet beside the window it builds, linked selection, XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |

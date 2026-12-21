@@ -335,12 +335,12 @@ void main() {
 
   testWidgets("an image is shown at its size", (tester) async {
     final project = sampleProject()
-      ..files.write("one.png", Uint8List.fromList(_onePixelPng));
+      ..files.write("one.gif", Uint8List.fromList(_onePixelPng));
     final c = SkinStudioController(project);
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.runAsync(() async {
-      c.open("one.png");
+      c.open("one.gif");
       await tester.pump();
       await Future<void>.delayed(const Duration(seconds: 1));
     });
@@ -430,18 +430,18 @@ void main() {
     tester,
   ) async {
     final project = SkinProject.blank(SkinKind.classic, "Old")
-      ..files.write("one.png", Uint8List.fromList(_onePixelPng));
+      ..files.write("one.gif", Uint8List.fromList(_onePixelPng));
     final c = SkinStudioController(project);
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     expect(find.text("Classic skin"), findsOneWidget);
     await tester.runAsync(() async {
-      c.open("one.png");
+      c.open("one.gif");
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 500));
       await tester.pump();
-      project.files.write("one.png", Uint8List.fromList(_onePixelPng));
-      c.open("one.png");
+      project.files.write("one.gif", Uint8List.fromList(_onePixelPng));
+      c.open("one.gif");
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 500));
     });
