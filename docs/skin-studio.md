@@ -436,6 +436,10 @@ or compile it once and point the editor at the executable
   code --install-extension maki-0.1.0.vsix
   ```
 
+  CI builds it too (the `vscode_extension` job) and keeps the `.vsix` as the
+  `maki-vscode-extension` artifact of the run, so a pull request's build can be
+  installed without building.
+
   Setting `maki.server.path` names the `makils` executable (default `makils`
   on the `PATH`); with `dart` there, set `maki.server.args` to
   `["run", "amped_maki:makils"]` and open the checkout as the workspace.
