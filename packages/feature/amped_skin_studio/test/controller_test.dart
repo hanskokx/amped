@@ -173,4 +173,29 @@ void main() {
     c.dispose();
     expect(await answer, LeaveAnswer.cancel);
   });
+
+  test("compiling everything writes each .maki and counts the errors", () {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    expect(c.compileAll(), 0);
+    expect(c.project.files.exists("scripts/main.maki"), isTrue);
+    c.project.files.writeText(
+      "scripts/bad.m",
+      "System.onScriptLoaded() { x = 1; }",
+    );
+    expect(c.compileAll(), 1);
+    expect(c.project.files.exists("scripts/bad.maki"), isFalse);
+    expect(c.allProblems, isNotEmpty);
+  });
+
+  test("previewing is a state the view sets", () {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    var changes = 0;
+    c.addListener(() => changes++);
+    c.previewing = true;
+    c.previewing = true;
+    expect(c.previewing, isTrue);
+    expect(changes, 1);
+  });
 }

@@ -188,5 +188,13 @@
   "skinStudioCancel": "Cancel",
   "@skinStudioCancel": {
     "description": "Answer that keeps the studio as it is."
+  },
+  "skinStudioPreview": "Preview",
+  "@skinStudioPreview": {
+    "description": "Button that puts the skin being edited on in the player, to see it work."
+  },
+  "skinStudioStopPreview": "Stop preview",
+  "@skinStudioStopPreview": {
+    "description": "Button that puts the player's own skin back."
   }
 }

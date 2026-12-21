@@ -1309,6 +1309,7 @@ class AmpedShell extends ChangeNotifier
   /// The skin studio and the skin it edits.
   late final SkinStudio skinStudio = SkinStudio(
     files: files,
+    skins: skins,
     dialogs: dialogManager,
     localizations: () => localizations,
     changed: notifyListeners,

@@ -12,6 +12,15 @@ class FakeHost implements SkinStudioHost {
   int opens = 0;
   int creates = 0;
 
+  int previews = 0;
+  int stops = 0;
+
+  @override
+  Future<void> preview(SkinProject project) async => previews++;
+
+  @override
+  Future<void> stopPreview() async => stops++;
+
   @override
   Future<void> open() async => opens++;
 

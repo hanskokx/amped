@@ -253,6 +253,43 @@ class SkinStudioController extends ChangeNotifier {
     setText(path, formatMaki(textOf(path)));
   }
 
+  bool _previewing = false;
+
+  /// Whether the skin is on in the player to be looked at.
+  bool get previewing => _previewing;
+
+  set previewing(bool value) {
+    if (value == _previewing) return;
+    _previewing = value;
+    notifyListeners();
+  }
+
+  /// Compiles every script of the project and writes each `.maki` beside its
+  /// source; the problems found are listed. Returns how many errors there
+  /// are: 0 when the skin is ready to be put on.
+  int compileAll() {
+    final sources = _sources();
+    final diagnostics = <MakiDiagnostic>[];
+    var errors = 0;
+    for (final path in project.files.paths) {
+      if (!path.toLowerCase().endsWith(".m")) continue;
+      final result = analyzeMaki(sources, path);
+      diagnostics.addAll(result.diagnostics);
+      final binary = result.binary;
+      if (binary == null) {
+        errors += result.errors.length;
+      } else {
+        project.files.write(
+          "${path.substring(0, path.length - 2)}.maki",
+          binary,
+        );
+      }
+    }
+    _problems = _group(diagnostics);
+    notifyListeners();
+    return errors;
+  }
+
   /// Compiles the open script and, when it has no error, writes the `.maki`
   /// beside it.
   CompileOutcome compileActive() {

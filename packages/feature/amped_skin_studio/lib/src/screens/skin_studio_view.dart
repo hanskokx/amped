@@ -49,6 +49,22 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     );
   }
 
+  Future<void> _togglePreview(SkinStudioLocalizations l10n) async {
+    if (_c.previewing) {
+      await widget.host.stopPreview();
+      _c.previewing = false;
+      return;
+    }
+    final errors = _c.compileAll();
+    if (errors > 0) {
+      setState(() => _status = l10n.skinStudioCompileFailed(errors));
+      return;
+    }
+    await widget.host.preview(_c.project);
+    _c.previewing = true;
+    setState(() => _status = null);
+  }
+
   void _compile(SkinStudioLocalizations l10n) {
     final outcome = _c.compileActive();
     setState(
@@ -77,6 +93,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   name: _c.project.name,
                   status: _status,
                   reference: _reference,
+                  previewing: _c.previewing,
+                  onPreview: () => _togglePreview(l10n),
                   onNew: widget.host.create,
                   onOpen: widget.host.open,
                   split: _c.splitAxis,
@@ -201,6 +219,8 @@ class _Toolbar extends StatelessWidget {
     required this.name,
     required this.status,
     required this.reference,
+    required this.previewing,
+    required this.onPreview,
     required this.onNew,
     required this.onOpen,
     required this.split,
@@ -216,6 +236,8 @@ class _Toolbar extends StatelessWidget {
   final String name;
   final String? status;
   final bool reference;
+  final bool previewing;
+  final VoidCallback onPreview;
   final VoidCallback onNew;
   final VoidCallback onOpen;
   final Axis? split;
@@ -252,6 +274,12 @@ class _Toolbar extends StatelessWidget {
           TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
           TextButton(onPressed: onCompile, child: Text(l10n.skinStudioCompile)),
           TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),
+          TextButton(
+            onPressed: onPreview,
+            child: Text(
+              previewing ? l10n.skinStudioStopPreview : l10n.skinStudioPreview,
+            ),
+          ),
           TextButton(onPressed: onExport, child: Text(l10n.skinStudioExport)),
           IconButton(
             tooltip: split == Axis.horizontal

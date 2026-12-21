@@ -3,9 +3,11 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin/amped_skin.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_project/amped_skin_project_io.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skins/amped_skins.dart" show SkinManager;
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:flutter/widgets.dart" show WidgetsBinding;
 
@@ -19,12 +21,14 @@ import "file_actions.dart";
 class SkinStudio implements SkinStudioHost {
   SkinStudio({
     required this.files,
+    required this.skins,
     required this.dialogs,
     required this._localizations,
     required this._changed,
   });
 
   final FileActions files;
+  final SkinManager skins;
   final DialogManager dialogs;
   final AppLocalizations Function() _localizations;
   final VoidCallback _changed;
@@ -87,11 +91,50 @@ class SkinStudio implements SkinStudioHost {
 
   void _show(SkinProject project, String? path) {
     final old = controller;
+    if (skins.isPreviewing) unawaited(stopPreview());
     _path = path;
     controller = SkinStudioController(project);
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
+  }
+
+  Directory? _previewFolder;
+
+  @override
+  Future<void> preview(SkinProject project) async {
+    await _removePreviewFolder();
+    final folder = _previewFolder = await Directory.systemTemp.createTemp(
+      "amped-skin-preview",
+    );
+    for (final path in project.files.paths) {
+      final file = File("${folder.path}/$path");
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(project.files.read(path)!);
+    }
+    await skins.preview(
+      SkinInfo(
+        name: "${project.name} (${_localizations().skinStudioPreviewSuffix})",
+        directory: folder,
+        format: project.kind == SkinKind.classic
+            ? SkinFormat.classic
+            : SkinFormat.wasabi,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stopPreview() async {
+    await skins.endPreview();
+    await _removePreviewFolder();
+  }
+
+  Future<void> _removePreviewFolder() async {
+    final folder = _previewFolder;
+    _previewFolder = null;
+    if (folder != null && folder.existsSync()) {
+      await folder.delete(recursive: true);
+    }
   }
 
   @override
@@ -136,6 +179,7 @@ class SkinStudio implements SkinStudioHost {
     final current = controller;
     controller = null;
     _path = null;
+    if (skins.isPreviewing) unawaited(stopPreview());
     _dispose(current);
   }
 

@@ -315,6 +315,18 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get skinStudioCancel;
+
+  /// Button that puts the skin being edited on in the player, to see it work.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get skinStudioPreview;
+
+  /// Button that puts the player's own skin back.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop preview'**
+  String get skinStudioStopPreview;
 }
 
 class _SkinStudioLocalizationsDelegate

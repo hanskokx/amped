@@ -361,6 +361,12 @@ abstract class AppLocalizations {
   /// **'Skin files'**
   String get skinStudioSkinFiles;
 
+  /// Lower-case word added in parentheses to the name of a skin that is on only to be looked at from the skin studio, such as "My Skin (preview)".
+  ///
+  /// In en, this message translates to:
+  /// **'preview'**
+  String get skinStudioPreviewSuffix;
+
   /// Title of the skin studio window.
   ///
   /// In en, this message translates to:

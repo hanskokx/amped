@@ -160,6 +160,37 @@ void main() {
     expect(await third, LeaveAnswer.save);
   });
 
+  testWidgets("Preview compiles and puts the skin on; again takes it off", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.text("Preview"));
+    await tester.pumpAndSettle();
+    expect(host.previews, 1);
+    expect(c.previewing, isTrue);
+    expect(c.project.files.exists("scripts/main.maki"), isTrue);
+    await tester.tap(find.text("Stop preview"));
+    await tester.pumpAndSettle();
+    expect(host.stops, 1);
+    expect(c.previewing, isFalse);
+  });
+
+  testWidgets("a skin with script errors is not put on", (tester) async {
+    final c = SkinStudioController(
+      sampleProject(script: "System.onScriptLoaded() { nope = 1; }"),
+    );
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.text("Preview"));
+    await tester.pumpAndSettle();
+    expect(host.previews, 0);
+    expect(find.text("1 error"), findsOneWidget);
+  });
+
   testWidgets("export hands the host an archive", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);

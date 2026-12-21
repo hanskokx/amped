@@ -11,6 +11,12 @@ abstract interface class SkinStudioHost {
   /// Starts a new, empty modern skin in the studio.
   void create();
 
+  /// Puts [project] on in the player to see it work, without choosing it.
+  Future<void> preview(SkinProject project);
+
+  /// Puts the player's own skin back.
+  Future<void> stopPreview();
+
   /// Writes [project] back to where it was opened from.
   Future<void> save(SkinProject project);
 

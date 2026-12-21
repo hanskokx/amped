@@ -147,6 +147,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinStudioSkinFiles => 'Skin files';
 
   @override
+  String get skinStudioPreviewSuffix => 'preview';
+
+  @override
   String get skinStudioWindowTitle => 'Skin Studio';
 
   @override

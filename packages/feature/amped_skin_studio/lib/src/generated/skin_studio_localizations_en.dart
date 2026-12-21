@@ -146,4 +146,10 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioCancel => 'Cancel';
+
+  @override
+  String get skinStudioPreview => 'Preview';
+
+  @override
+  String get skinStudioStopPreview => 'Stop preview';
 }

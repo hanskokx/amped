@@ -183,6 +183,10 @@
   "@skinStudioSkinFiles": {
     "description": "Name of the file type filter for skin archives in the skin studio's file dialogs."
   },
+  "skinStudioPreviewSuffix": "preview",
+  "@skinStudioPreviewSuffix": {
+    "description": "Lower-case word added in parentheses to the name of a skin that is on only to be looked at from the skin studio, such as \"My Skin (preview)\"."
+  },
   "skinStudioWindowTitle": "Skin Studio",
   "@skinStudioWindowTitle": {
     "description": "Title of the skin studio window."
