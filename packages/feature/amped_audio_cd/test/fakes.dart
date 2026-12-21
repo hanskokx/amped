@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
@@ -76,6 +77,79 @@ class FakeReader implements DiscAudioReader {
       [bytes.sublist(0, 1999), bytes.sublist(1999)],
       failAfter: scratched.contains(number) ? 1 : null,
     );
+  }
+}
+
+/// A reader whose 1000-byte track is read as the test lets it.
+class GatedReader implements DiscAudioReader {
+  final Uint8List bytes = Uint8List.fromList(
+    List.generate(1000, (i) => i % 256),
+  );
+  int opened = 0;
+  bool cancelled = false;
+  int _released = 0;
+  bool _failed = false;
+  Completer<void> _wake = Completer<void>();
+  Completer<void> _done = Completer<void>();
+
+  /// Completes when the current read has ended, however it did.
+  Future<void> get finished => _done.future;
+
+  /// Lets [count] more bytes be read.
+  void release(int count) {
+    _released += count;
+    _poke();
+  }
+
+  /// Makes the read fail where it is.
+  void fail() {
+    _failed = true;
+    _poke();
+  }
+
+  void _poke() {
+    final wake = _wake;
+    _wake = Completer<void>();
+    if (!wake.isCompleted) wake.complete();
+  }
+
+  @override
+  Future<TrackPcm> open(InsertedDisc disc, int number) async {
+    opened++;
+    _done = Completer<void>();
+    return _GatedPcm(this);
+  }
+}
+
+class _GatedPcm implements TrackPcm {
+  _GatedPcm(this.reader);
+
+  final GatedReader reader;
+
+  @override
+  int get dataLength => reader.bytes.length;
+
+  @override
+  Stream<Uint8List> readPcm() async* {
+    final bytes = reader.bytes;
+    var sent = 0;
+    try {
+      while (sent < bytes.length) {
+        while (sent >= reader._released && !reader._failed) {
+          await reader._wake.future;
+        }
+        if (reader._failed) throw const DiscReadException("scratch");
+        final to = reader._released.clamp(0, bytes.length);
+        yield bytes.sublist(sent, to);
+        sent = to;
+      }
+    } finally {
+      if (sent < bytes.length && !reader._failed) reader.cancelled = true;
+      reader
+        .._failed = false
+        .._released = 0;
+      if (!reader._done.isCompleted) reader._done.complete();
+    }
   }
 }
 

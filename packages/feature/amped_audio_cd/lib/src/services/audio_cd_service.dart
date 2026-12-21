@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:io";
+import "dart:math";
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
@@ -24,7 +25,7 @@ import "../store/disc_metadata_store.dart";
 /// drive is a source with its tracks, named by MusicBrainz when it knows the
 /// disc and by the disc itself or by number when it does not, with its cover.
 /// Its tracks play from the disc: a track is read into a WAV file the first
-/// time it plays.
+/// time it plays, and starts playing while it is still being read.
 class AudioCdService extends ArcaneService {
   AudioCdService({
     required this.monitor,
@@ -32,6 +33,7 @@ class AudioCdService extends ArcaneService {
     required this.lookup,
     required this.cacheFolder,
     required this.strings,
+    this.primeBytes = defaultPrimeBytes,
     DiscMetadataStore? store,
     this.onTracks,
   }) : store = store ?? MemoryDiscMetadataStore() {
@@ -45,6 +47,9 @@ class AudioCdService extends ArcaneService {
   /// The id of the section of the library that holds the discs.
   static const sectionId = "discs";
 
+  /// How much of a track is read before it starts to play: half a second.
+  static const defaultPrimeBytes = cdSampleRate * 4 ~/ 2;
+
   /// What the system calls a disc that has no title of its own.
   static const _genericVolumeName = "Audio CD";
 
@@ -54,6 +59,9 @@ class AudioCdService extends ArcaneService {
 
   /// Where tracks are read to while they play; emptied with the disc.
   final Directory cacheFolder;
+
+  /// How many bytes of a track are read before [resolve] returns.
+  final int primeBytes;
 
   /// Where what is known of a disc is kept for the next time it is put in.
   final DiscMetadataStore store;
@@ -66,7 +74,7 @@ class AudioCdService extends ArcaneService {
   final void Function(List<TrackTags> tracks)? onTracks;
 
   final Map<String, _Entry> _entries = {};
-  final Map<String, Future<String>> _converting = {};
+  final Map<String, _TrackRead> _reads = {};
   bool _disposed = false;
 
   /// The discs in the drives, in the order they were put in.
@@ -425,8 +433,12 @@ class AudioCdService extends ArcaneService {
   }
 
   /// A file the audio engine can play for the disc track at [location]: the
-  /// track as WAV, read from the disc when it is first asked for. Throws
-  /// when the disc is gone or cannot be read.
+  /// track as WAV. A track that was read before plays from its file at once;
+  /// any other is read from the disc into a file that is as long as the
+  /// track from the start, and this returns as soon as [primeBytes] of it
+  /// are there, while the rest is still being read (drive speed is many
+  /// times playback speed, so the player stays behind the read). Throws when
+  /// the disc is gone or the start of the track cannot be read.
   Future<String> resolve(String location) {
     final parsed = SourceLocation.parse(location);
     final number = int.tryParse(parsed?.itemId ?? "");
@@ -436,31 +448,92 @@ class AudioCdService extends ArcaneService {
         DiscReadException("The disc of $location is not in the drive"),
       );
     }
-    return _converting[location] ??= _convert(entry, number).whenComplete(() {
-      // A block: the future that remove returns would be waited for.
-      _converting.remove(location);
-    });
+    final reading = _reads[location];
+    if (reading != null) return reading.ready.future;
+    final read = _TrackRead(entry.id, _trackFile(entry, number));
+    _reads[location] = read;
+    unawaited(
+      _read(entry, number, read).whenComplete(() {
+        // A block: the future that remove returns would be waited for.
+        _reads.remove(location);
+      }),
+    );
+    return read.ready.future;
   }
 
-  Future<String> _convert(_Entry entry, int number) async {
-    final target = File(p.join(cacheFolder.path, entry.id, "$number.wav"));
-    if (await target.exists()) return target.path;
-    await target.parent.create(recursive: true);
-    final part = File("${target.path}.part");
-    final pcm = await reader.open(entry.disc, number);
-    final sink = part.openWrite()..add(cdWavHeader(pcm.dataLength));
+  File _trackFile(_Entry entry, int number) =>
+      File(p.join(cacheFolder.path, entry.id, "$number.wav"));
+
+  /// The file that says the WAV beside it holds the whole track.
+  File _doneMark(File wav) => File("${wav.path}.done");
+
+  /// Reads a track into [read]'s file. The file has the track's full length
+  /// from the first byte on, so the player sees its true duration and reads
+  /// zeros (silence) where the disc has not been read yet; a seek past what
+  /// has been read plays silence until the read gets there.
+  Future<void> _read(_Entry entry, int number, _TrackRead read) async {
+    final target = read.file;
+    RandomAccessFile? file;
+    var written = 0;
     try {
-      await for (final chunk in pcm.readPcm()) {
-        sink.add(chunk);
+      if (await target.exists() && await _doneMark(target).exists()) {
+        read.ready.complete(target.path);
+        return;
       }
-      await sink.close();
-    } on Object {
-      await sink.close().catchError((Object _) {});
-      await part.delete().catchError((Object _) => part);
-      rethrow;
+      await target.parent.create(recursive: true);
+      await _doneMark(target).delete().catchError((Object _) => target);
+      final pcm = await reader.open(entry.disc, number);
+      final length = pcm.dataLength;
+      final prime = min(primeBytes, length);
+      file = await target.open(mode: FileMode.write);
+      await file.writeFrom(cdWavHeader(length));
+      await file.truncate(cdWavHeaderBytes + length);
+      await file.setPosition(cdWavHeaderBytes);
+      await for (final chunk in pcm.readPcm()) {
+        if (read.cancelled) throw const DiscReadException("The disc is gone");
+        final room = length - written;
+        if (room <= 0) break;
+        final part = chunk.length > room ? chunk.sublist(0, room) : chunk;
+        await file.writeFrom(part);
+        written += part.length;
+        if (written >= prime && !read.ready.isCompleted) {
+          read.ready.complete(target.path);
+        }
+      }
+      if (written < length) {
+        throw DiscReadException(
+          "The track ended after $written of $length bytes",
+        );
+      }
+      await file.close();
+      file = null;
+      await _doneMark(target).writeAsString("");
+      if (!read.ready.isCompleted) read.ready.complete(target.path);
+    } on Object catch (error) {
+      try {
+        await file?.truncate(cdWavHeaderBytes + written);
+        await file?.close();
+      } on Object {
+        // The file is lost either way.
+      }
+      if (read.ready.isCompleted) {
+        // Playing already: the file now ends where the reading did, so the
+        // player ends the track there instead of playing silence.
+        if (!read.cancelled) {
+          Arcane.log(
+            "Could not read the rest of a track from the disc",
+            level: Level.warning,
+            module: "AudioCdService",
+            metadata: {"track": number, "error": "$error"},
+          );
+        }
+      } else {
+        await target.delete().catchError((Object _) => target);
+        read.ready.completeError(error);
+      }
+    } finally {
+      read.finished.complete();
     }
-    await part.rename(target.path);
-    return target.path;
   }
 
   /// The cover of the disc that [location] is a track of, or null.
@@ -471,17 +544,22 @@ class AudioCdService extends ArcaneService {
 
   void _forget(String id) {
     final folder = Directory(p.join(cacheFolder.path, id));
+    final stopping = [
+      for (final read in _reads.values)
+        if (read.entryId == id) read.cancel(),
+    ];
     unawaited(
-      folder.delete(recursive: true).then<void>((_) {}).catchError((
-        Object error,
-      ) {
-        Arcane.log(
-          "Could not remove the tracks read from the disc",
-          level: Level.warning,
-          module: "AudioCdService",
-          metadata: {"error": "$error"},
-        );
-      }),
+      Future.wait(stopping)
+          .then((_) => folder.delete(recursive: true))
+          .then<void>((_) {})
+          .catchError((Object error) {
+            Arcane.log(
+              "Could not remove the tracks read from the disc",
+              level: Level.warning,
+              module: "AudioCdService",
+              metadata: {"error": "$error"},
+            );
+          }),
     );
   }
 
@@ -502,6 +580,27 @@ class AudioCdService extends ArcaneService {
     _entries.clear();
     store.close();
     super.dispose();
+  }
+}
+
+/// A track being read from the disc into its file.
+class _TrackRead {
+  _TrackRead(this.entryId, this.file);
+
+  final String entryId;
+  final File file;
+
+  /// Completes with the file's path once enough is read to start playing.
+  final Completer<String> ready = Completer<String>();
+
+  /// Completes when the reading has stopped and the file is closed.
+  final Completer<void> finished = Completer<void>();
+  bool cancelled = false;
+
+  /// Stops the reading; completes when it has.
+  Future<void> cancel() {
+    cancelled = true;
+    return finished.future;
   }
 }
 

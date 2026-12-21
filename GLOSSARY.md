@@ -78,7 +78,8 @@ The MusicBrainz name of an audio CD, worked out from its table of contents
 **Audio CD source**:
 An inserted audio CD shown as a source in the Media Library's "Discs" section
 (`AudioCdService`). Its tracks are `amped-source://disc-<id>/<track>`
-locations, read from the disc into a WAV file the first time they play.
+locations, read from the disc into a WAV file the first time they play; they
+start playing while the file is still being filled.
 
 **Disc edits**:
 The album, artist, year and track names the user typed for a disc

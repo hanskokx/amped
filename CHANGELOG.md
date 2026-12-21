@@ -33,6 +33,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+- [desktop] Audio CD tracks start playing within a second instead of after the
+  whole track has been read from the disc.
 - [desktop] An audio CD in the drive appears in the Media Library, in a Discs
   section with a disc icon. Its album, artist, track names and cover are
   found on MusicBrainz and the Cover Art Archive; a disc they don't know

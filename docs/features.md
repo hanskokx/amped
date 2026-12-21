@@ -265,7 +265,13 @@ shell adds it after the sections of `LibrarySourceManager`. Its tracks are
 the cover lookup treat them as any source track; the shell's
 `SourceLocation.resolver` and `artworkResolver` ask the service first for the
 ones it `owns`, and its `resolve` reads the track into a WAV file under the
-temp folder (emptied when the disc leaves and at start). A phone has no
+temp folder (emptied when the disc leaves and at start). The file has the
+track's full length from the first byte, and `resolve` returns once the first
+half second is in it, so a track starts at once while the drive reads on (a
+`.done` mark beside the file says it is whole; a track marked done plays from
+its file without the disc). Where the disc is not read yet the file holds
+silence, so a seek past the read part is silent until the read arrives; a read
+error after the start ends the file there and is logged. A phone has no
 monitor, so no service and no section. The rip window (`RipFlow`) takes a
 folder from the app (`chooseFolder`) and shows the personal-use notice and the
 quality in force.

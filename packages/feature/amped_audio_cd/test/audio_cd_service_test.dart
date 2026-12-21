@@ -13,7 +13,7 @@ import "fakes.dart";
 
 void main() {
   late FakeMonitor monitor;
-  late FakeReader reader;
+  late DiscAudioReader reader;
   late Directory cache;
   late List<TrackTags> announced;
   final toc = twoTrackToc();
@@ -147,10 +147,117 @@ void main() {
     final wav = File(path).readAsBytesSync();
     expect(String.fromCharCodes(wav, 0, 4), "RIFF");
     expect(wav.length, 44 + 4000);
-    expect(File("$path.part").existsSync(), isFalse);
     expect(await cd.resolve(location), path);
-    expect(reader.opened, [2], reason: "read once");
+    expect((reader as FakeReader).opened, [2], reason: "read once");
     await settle();
+  });
+
+  group("streamed playback", () {
+    late GatedReader gated;
+    late AudioCdService cd;
+    late String location;
+
+    setUp(() {
+      gated = GatedReader();
+      reader = gated;
+      cd = AudioCdService(
+        monitor: monitor,
+        reader: gated,
+        lookup: DiscLookupApi(http: FakeHttp({}).call, interval: Duration.zero),
+        cacheFolder: cache,
+        strings: () => l10n,
+        primeBytes: 100,
+      );
+      addTearDown(cd.dispose);
+      monitor.insert([disc()]);
+      location = AudioCdService.locationOf(AudioCdService.sourceIdOf(toc), 1);
+    });
+
+    test("returns once the start is read, with the whole length", () async {
+      final path = cd.resolve(location);
+      gated.release(100);
+      final file = File(await path);
+
+      // The rest is not read yet, but the file has its full length and a
+      // header that says so.
+      await settle();
+      expect(file.lengthSync(), 44 + 1000);
+      final header = ByteData.sublistView(file.readAsBytesSync(), 0, 44);
+      expect(header.getUint32(40, Endian.little), 1000);
+      expect(file.readAsBytesSync()[44 + 99], 99);
+      expect(file.readAsBytesSync()[44 + 100], 0);
+      expect(File("${file.path}.done").existsSync(), isFalse);
+
+      gated.release(900);
+      await gated.finished;
+      await settle();
+      expect(File("${file.path}.done").existsSync(), isTrue);
+      expect(file.readAsBytesSync().sublist(44), gated.bytes);
+    });
+
+    test("a second play while reading shares the read", () async {
+      final first = cd.resolve(location);
+      final second = cd.resolve(location);
+      gated.release(100);
+      expect(await second, await first);
+      expect(gated.opened, 1);
+      gated.release(900);
+      await gated.finished;
+    });
+
+    test("a track read before plays from its file without the disc", () async {
+      final first = cd.resolve(location);
+      gated.release(1000);
+      await first;
+      await gated.finished;
+      await settle();
+
+      final again = await cd.resolve(location);
+
+      expect(File(again).lengthSync(), 44 + 1000);
+      expect(gated.opened, 1);
+    });
+
+    test("a read error after the start ends the file there", () async {
+      final path = cd.resolve(location);
+      gated.release(300);
+      final file = File(await path);
+
+      gated.fail();
+      await settle();
+
+      expect(file.lengthSync(), 44 + 300);
+      expect(File("${file.path}.done").existsSync(), isFalse);
+      // The next play reads the track again.
+      final again = cd.resolve(location);
+      gated.release(1000);
+      await again;
+      expect(gated.opened, 2);
+    });
+
+    test("an error before the start fails the play", () async {
+      final path = cd.resolve(location);
+      final failure = expectLater(path, throwsA(isA<DiscReadException>()));
+      gated.fail();
+      await failure;
+    });
+
+    test(
+      "taking the disc out stops the reading and empties the cache",
+      () async {
+        final path = cd.resolve(location);
+        gated.release(100);
+        await path;
+
+        monitor.insert([]);
+        gated.release(100);
+        await settle();
+        await settle();
+
+        expect(gated.cancelled, isTrue);
+        expect(cache.listSync(), isEmpty);
+      },
+    );
   });
 
   test("a track that cannot be read fails and leaves nothing behind", () async {

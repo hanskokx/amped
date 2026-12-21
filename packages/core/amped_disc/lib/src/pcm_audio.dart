@@ -5,9 +5,12 @@ const cdSampleRate = 44100;
 const cdChannels = 2;
 const cdBitsPerSample = 16;
 
+/// How long the header of [cdWavHeader] is.
+const cdWavHeaderBytes = 44;
+
 /// The 44-byte header of a WAV file holding [dataLength] bytes of CD audio.
 Uint8List cdWavHeader(int dataLength) {
-  final bytes = ByteData(44);
+  final bytes = ByteData(cdWavHeaderBytes);
   void tag(int at, String text) {
     for (var i = 0; i < 4; i++) {
       bytes.setUint8(at + i, text.codeUnitAt(i));
