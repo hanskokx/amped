@@ -762,4 +762,25 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get noRating => 'No rating';
+
+  @override
+  String get mlAddPodcast => 'Add a podcast';
+
+  @override
+  String get mlPodcastSearchHeading =>
+      'Nothing in your library matches. Podcasts that do:';
+
+  @override
+  String get mlPodcastSearching => 'Searching for podcasts…';
+
+  @override
+  String get mlPodcastSearchNone =>
+      'Nothing in your library matches, and no podcast does either.';
+
+  @override
+  String get mlPodcastSearchFailed =>
+      'Nothing in your library matches. The podcasts could not be searched.';
+
+  @override
+  String get mlPodcastSubscribe => 'Subscribe';
 }

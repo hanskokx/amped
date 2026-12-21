@@ -28,6 +28,7 @@ import "library_view_panels.dart";
 import "library_view_picks.dart";
 import "library_view_playlist_body.dart";
 import "library_view_podcast_body.dart";
+import "library_view_podcast_search.dart";
 import "library_view_toolbar.dart";
 import "library_view_touch.dart";
 import "library_view_tracks.dart";
@@ -102,7 +103,12 @@ class LibraryView extends StatefulWidget {
     super.key,
     this.onAddMedia = _addNothing,
     this.onSourceMenu,
+    this.podcasts,
   });
+
+  /// How podcasts are found and added from the search box and the button
+  /// beside it; none where the view can't add any.
+  final PodcastDiscovery? podcasts;
 
   /// The text of the search box, kept by whoever builds the view (which may be
   /// built anew, as a window changes size) so that the search is not lost;
@@ -1039,6 +1045,13 @@ class LibraryViewState extends State<LibraryView> {
                             ? widget.onRefresh
                             : null;
                         final refresh = playlist == null ? onRefresh : null;
+                        final scoped = PodcastDiscoveryScope(
+                          discovery: widget.podcasts,
+                          library: playlist == null && source?.playList == null
+                              ? browsed
+                              : null,
+                          child: content,
+                        );
                         final body = Expanded(
                           child: Stack(
                             fit: StackFit.expand,
@@ -1048,7 +1061,7 @@ class LibraryViewState extends State<LibraryView> {
                                 child: KeyedSubtree(
                                   key: _contentKey,
                                   child: onRefresh == null
-                                      ? content
+                                      ? scoped
                                       : RefreshIndicator(
                                           color: colors.current,
                                           backgroundColor: colors.normalBg,
@@ -1059,7 +1072,7 @@ class LibraryViewState extends State<LibraryView> {
                                           onRefresh: () =>
                                               refresh?.call(_sourceId) ??
                                               Future.value(),
-                                          child: content,
+                                          child: scoped,
                                         ),
                                 ),
                               ),

@@ -169,6 +169,12 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String get libraryPodcastOrFeed => 'Or enter the feed address yourself:';
 
   @override
+  String get addPodcastSubscribe => 'Subscribe';
+
+  @override
+  String get addPodcastSubscribed => 'Subscribed';
+
+  @override
   String get libraryPodcastWhereTitle => 'Where should this podcast go?';
 
   @override
