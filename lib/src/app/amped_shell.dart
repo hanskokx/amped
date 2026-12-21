@@ -53,6 +53,7 @@ import "dialog_registry.dart";
 import "dialog_requests.dart";
 import "dialog_specs.dart";
 import "dialog_windows.dart";
+import "disc_menus.dart";
 import "file_actions.dart";
 import "library_actions.dart";
 import "modern_host.dart";
@@ -667,6 +668,7 @@ class AmpedShell extends ChangeNotifier
     installSkin: (path) => skinInstaller.install(path),
     addPreset: addVisPreset,
     appLink: openAppLink,
+    discTracks: openedDiscTracks,
   );
 
   /// The dialogs the app can open.
@@ -724,8 +726,26 @@ class AmpedShell extends ChangeNotifier
   /// the disc. Null where Amped cannot read discs.
   late final AudioCdService? audioCd = _openAudioCd();
 
+  DiscMonitor? _discMonitor;
+
+  /// What to play for [path], which the system handed to the app as the disc
+  /// that was put in (AutoPlay, the desktop's "open with" for a disc): every
+  /// track of an audio CD. Null when [path] is no disc in a drive.
+  Future<List<String>?> openedDiscTracks(String path) async {
+    // A file is no disc; it is not worth looking at the drives for.
+    if (FileSystemEntity.typeSync(path) == FileSystemEntityType.file) {
+      return null;
+    }
+    // The service is opened first, as it is what starts the monitor. The
+    // disc may have been put in a moment ago.
+    final service = audioCd;
+    await _discMonitor?.refresh();
+    return DiscMenus.tracksAt(path, audioCd: service);
+  }
+
   AudioCdService? _openAudioCd() {
     final monitor = DiscMonitor.forPlatform();
+    _discMonitor = monitor;
     final reader = DiscAudioReader.forPlatform();
     if (monitor == null || reader == null) return null;
     // What an earlier run read off a disc is of no use now.

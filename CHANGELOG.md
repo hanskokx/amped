@@ -33,6 +33,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+- [windows] [linux] Amped is offered when you put in an audio CD: Windows lists
+  it in AutoPlay, and Linux desktops list it among the programs for the disc.
+  Picking it plays the CD. macOS has no such setting for a program to join; a
+  disc there still appears in the library.
 - [desktop] Audio CD tracks start playing within a second instead of after the
   whole track has been read from the disc.
 - [desktop] An audio CD in the drive appears in the Media Library, in a Discs

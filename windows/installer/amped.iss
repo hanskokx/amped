@@ -52,5 +52,15 @@ Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueData: "URL:
 Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\amped\shell\open\command"; ValueType: string; ValueData: """{app}\amped.exe"" ""%1"""
 
+; AutoPlay: Amped is offered when an audio CD is put in. Windows starts it with
+; the drive's root (E:\) as the argument.
+Root: HKA; Subkey: "Software\Classes\AmpedPlayAudioCD\shell\play\command"; ValueType: string; ValueData: """{app}\amped.exe"" ""%1"""; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\AmpedPlayAudioCD"; ValueType: string; ValueName: "Action"; ValueData: "Play audio CD"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\AmpedPlayAudioCD"; ValueType: string; ValueName: "Provider"; ValueData: "Amped"
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\AmpedPlayAudioCD"; ValueType: string; ValueName: "DefaultIcon"; ValueData: "{app}\amped.exe,0"
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\AmpedPlayAudioCD"; ValueType: string; ValueName: "InvokeProgID"; ValueData: "AmpedPlayAudioCD"
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\Handlers\AmpedPlayAudioCD"; ValueType: string; ValueName: "InvokeVerb"; ValueData: "play"
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\EventHandlers\PlayCDAudioOnArrival"; ValueType: string; ValueName: "AmpedPlayAudioCD"; ValueData: ""; Flags: uninsdeletevalue
+
 [Run]
 Filename: "{app}\amped.exe"; Description: "Start Amped"; Flags: nowait postinstall skipifsilent

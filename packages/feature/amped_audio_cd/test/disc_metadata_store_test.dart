@@ -1,7 +1,9 @@
+import "dart:io";
 import "dart:typed_data";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:sqlite3/sqlite3.dart" as sqlite;
 
 void main() {
   const found = DiscMetadata(
@@ -67,4 +69,60 @@ void main() {
     await lazy.saveEdits("x", const DiscEdits(album: "A"));
     expect(await lazy.load("x"), isNull);
   });
+
+  test("what is kept in a file is there the next time", () async {
+    final folder = Directory.systemTemp.createTempSync("disc_store");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final path = "${folder.path}/discs.sqlite";
+    final first = SqliteDiscMetadataStore.tryOpen(path)!;
+    await first.saveFound("x", found);
+    first.close();
+
+    final second = SqliteDiscMetadataStore.tryOpen(path)!;
+    expect((await second.load("x"))!.found!.album, "Kind of Blue");
+    second.close();
+  });
+
+  test("a place that cannot be opened keeps nothing", () {
+    expect(
+      SqliteDiscMetadataStore.tryOpen("/nonexistent-folder/discs.sqlite"),
+      isNull,
+    );
+  });
+
+  test("a row that cannot be read is no disc, and writing after closing says nothing", () async {
+    final folder = Directory.systemTemp.createTempSync("disc_store");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final path = "${folder.path}/discs.sqlite";
+    SqliteDiscMetadataStore.tryOpen(path)!.close();
+    sqlite.sqlite3.open(path)
+      ..execute("INSERT INTO discs (disc_id, found) VALUES ('bad', 'not json')")
+      ..close();
+
+    final store = SqliteDiscMetadataStore.tryOpen(path)!;
+    expect(await store.load("bad"), isNull);
+    store.close();
+    // The database is closed: each call fails, is logged and goes on.
+    expect(await store.load("bad"), isNull);
+    await store.saveFound("bad", found);
+    await store.saveEdits("bad", const DiscEdits(album: "A"));
+  });
+
+  test(
+    "a store that opens late saves what was found, and is closed with the rest",
+    () async {
+      final inner = MemoryDiscMetadataStore();
+      final lazy = LazyDiscMetadataStore(() async => inner);
+      await lazy.saveFound("x", found, cover: Uint8List.fromList([4]));
+      expect((await lazy.load("x"))!.cover, [4]);
+      lazy.close();
+      // Closing a store that was never opened opens nothing.
+      var opened = 0;
+      LazyDiscMetadataStore(() async {
+        opened++;
+        return inner;
+      }).close();
+      expect(opened, 0);
+    },
+  );
 }

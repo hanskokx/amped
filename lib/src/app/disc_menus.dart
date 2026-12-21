@@ -8,6 +8,19 @@ import "amped_shell.dart";
 /// The context menus of audio CDs in the Media Library: of the disc itself, and
 /// of some of its tracks.
 abstract final class DiscMenus {
+  /// What to play for [path], the disc the system handed to the app: every
+  /// track of the audio CD in the drives that [path] names, or null when it
+  /// names none.
+  static List<String>? tracksAt(
+    String path, {
+    required AudioCdService? audioCd,
+  }) {
+    final disc = audioCd?.discs.where((d) => d.disc.isAt(path)).firstOrNull;
+    return disc == null
+        ? null
+        : [for (final track in audioCd!.tracksOf(disc)) track.path];
+  }
+
   /// The menu of [disc]: rip it, look it up again, edit what is known of it,
   /// and drop what was edited.
   static List<NativeMenuItem> disc(AmpedShell shell, AudioDisc disc) {

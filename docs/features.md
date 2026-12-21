@@ -257,6 +257,18 @@ not know it. It knows no feature, so the
 feature for another kind of disc (a video DVD) reads the same list and takes
 the discs that are its own.
 
+Amped is registered as a handler for audio CDs. Linux: the desktop entry lists
+`x-content/audio-cdda` (a desktop opens the disc with `%U`: `cdda://sr0/`, or a
+`file:` address of the mount folder). Windows: the installer registers an
+AutoPlay handler (`PlayCDAudioOnArrival`) that starts `amped.exe` with the
+drive's root (`E:\`). macOS has no handler mechanism for a disc (the system's
+disc setting only launches a program, with no path), so there the monitor's
+polling is all. Whatever arrives goes through `FileActions.openPaths`, which asks
+the shell (`openedDiscTracks`: a refresh of the monitor, then
+`DiscMenus.tracksAt`) whether the path is a disc, which `InsertedDisc.isAt`
+decides for a folder, a `file:` address, a drive letter or a device; an audio CD
+then plays all its tracks.
+
 `amped_audio_cd` turns an audio CD into a Media Library source without
 touching the source manager: `AudioCdService` offers a
 `LibrarySourceSection` (kind `discs`) with a `MediaLibrary` per disc, and the

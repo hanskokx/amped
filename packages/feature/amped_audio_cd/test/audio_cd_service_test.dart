@@ -11,6 +11,17 @@ import "package:path/path.dart" as p;
 
 import "fakes.dart";
 
+/// Plays [location] of [cd] until its start is read; the file's path.
+Future<String> _started(
+  AudioCdService cd,
+  GatedReader gated,
+  String location,
+) {
+  final path = cd.resolve(location);
+  gated.release(100);
+  return path;
+}
+
 void main() {
   late FakeMonitor monitor;
   late DiscAudioReader reader;
@@ -193,6 +204,28 @@ void main() {
       await settle();
       expect(File("${file.path}.done").existsSync(), isTrue);
       expect(file.readAsBytesSync().sublist(44), gated.bytes);
+    });
+
+    test("a read that is still going when the service is closed is stopped, and its file goes", () async {
+      final own = FakeMonitor();
+      final closing = AudioCdService(
+        monitor: own,
+        reader: gated,
+        lookup: DiscLookupApi(http: FakeHttp({}).call, interval: Duration.zero),
+        cacheFolder: cache,
+        strings: () => l10n,
+        primeBytes: 100,
+      );
+      own.insert([disc()]);
+      final file = File(await _started(closing, gated, location));
+      expect(file.existsSync(), isTrue);
+
+      closing.dispose();
+      gated.release(900);
+      await settle();
+
+      expect(gated.cancelled, isTrue);
+      expect(file.parent.existsSync(), isFalse);
     });
 
     test("a second play while reading shares the read", () async {
@@ -527,6 +560,34 @@ void main() {
       cd.clearRip(ripped);
       expect(cd.trackWork.value, isEmpty);
       expect(cd.section(onRip: (_) {})!.sources.single.work, isNull);
+    });
+
+    test("a rip the user stopped marks the tracks it did not reach", () {
+      cd.showRip(
+        ripped,
+        const RipState(phase: RipPhase.stopped, track: 2, total: 2, written: 1),
+      );
+      expect(label(1), l10n.ripWorkDone);
+      expect(label(2), l10n.ripWorkStopped);
+      expect(
+        cd.section(onRip: (_) {})!.sources.single.work!.label,
+        l10n.ripWorkDiscStopped,
+      );
+    });
+
+    test("a window that waits to rip marks nothing", () {
+      cd.showRip(
+        ripped,
+        const RipState(phase: RipPhase.ripping, track: 1, total: 2),
+      );
+      cd.showRip(ripped, const RipState());
+      expect(cd.trackWork.value, isEmpty);
+      expect(cd.section(onRip: (_) {})!.sources.single.work, isNull);
+    });
+
+    test("a disc is found by its source, and a source of no disc is none", () {
+      expect(cd.discOf(ripped.sourceId)?.sourceId, ripped.sourceId);
+      expect(cd.discOf("disc-nothing"), isNull);
     });
 
     test("the marks of a disc leave those of another alone", () {

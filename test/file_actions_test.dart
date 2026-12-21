@@ -46,6 +46,7 @@ void main() {
   late List<String> presets;
   late List<Uri> links;
   late List<MethodCall> calls;
+  late Map<String, List<String>> discs;
   Object? Function(MethodCall call) reply = (_) => null;
 
   setUp(() {
@@ -57,6 +58,7 @@ void main() {
     presets = [];
     links = [];
     calls = [];
+    discs = {};
     reply = (_) => null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (
@@ -74,6 +76,7 @@ void main() {
       installSkin: (path) async => skins.add(path),
       addPreset: (path) async => presets.add(path),
       appLink: (link) async => links.add(link),
+      discTracks: (path) async => discs[path],
       viaChannel: true,
     );
   });
@@ -128,6 +131,27 @@ void main() {
       await files.openPaths([track], play: false);
       expect(player.playlist.entries.map((e) => e.location), [track]);
       expect(engine.played, isEmpty);
+    });
+
+    test("a disc the system hands over is played as its tracks", () async {
+      final track = touch("e.mp3");
+      discs[r"E:\"] = [
+        "amped-source://disc-abc/1",
+        "amped-source://disc-abc/2",
+      ];
+      await files.openPaths([r"E:\", track], play: false);
+
+      expect(player.playlist.entries.map((e) => e.location), [
+        "amped-source://disc-abc/1",
+        "amped-source://disc-abc/2",
+        track,
+      ]);
+    });
+
+    test("a path that is no disc is opened as it is", () async {
+      final track = touch("f.mp3");
+      await files.openPaths([track], play: true);
+      expect(player.playlist.entries.map((e) => e.location), [track]);
     });
 
     test("does nothing when only skins were opened", () async {
