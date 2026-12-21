@@ -100,4 +100,27 @@ void main() {
     expect(header.getUint32(24, Endian.little), cdSampleRate);
     expect(header.getUint32(40, Endian.little), 1000);
   });
+
+  test("a file that is not there is a read error, with its cause", () async {
+    await expectLater(
+      AiffTrack.open(File("/no/such/track.aiff")),
+      throwsA(
+        isA<DiscReadException>()
+            .having((e) => e.cause, "cause", isNotNull)
+            .having((e) => e.toString(), "text", contains("Could not open")),
+      ),
+    );
+  });
+
+  test("the Mac reader refuses a track the disc does not show", () async {
+    final folder = Directory.systemTemp.createTempSync("aiffreader");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    await expectLater(
+      const MacDiscAudioReader().open(
+        InsertedDisc(mountPath: folder.path, volumeName: "Audio CD"),
+        3,
+      ),
+      throwsA(isA<DiscReadException>()),
+    );
+  });
 }
