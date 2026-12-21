@@ -34,6 +34,7 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
       macos: ${{ steps.filter.outputs.macos }}
+      vscode: ${{ steps.filter.outputs.vscode }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -76,6 +77,9 @@ jobs:
               - .github/workflows/ci.yml
               - macos/**
               - tool/dev/test_cursor_preview.sh
+            vscode:
+              - .github/workflows/ci.yml
+              - editors/vscode-maki/**
 
   test:
     needs: changes
@@ -96,7 +100,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config \
             libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libmpv-dev mpv \
-            libasound2-dev libayatana-appindicator3-dev
+            libasound2-dev libayatana-appindicator3-dev libxml2-utils
       - run: flutter pub get
       - name: Generate code
         run: dart run build_runner build --workspace
@@ -203,3 +207,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tool/dev/test_cursor_preview.sh
+
+  # The VS Code extension for Maki: checked and packed here, and the .vsix is
+  # kept with the run so a pull request's build can be installed.
+  vscode_extension:
+    needs: changes
+    if: needs.changes.outputs.vscode == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode-maki
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode-maki/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npx vsce package --skip-license
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maki-vscode-extension
+          path: editors/vscode-maki/*.vsix
+          if-no-files-found: error

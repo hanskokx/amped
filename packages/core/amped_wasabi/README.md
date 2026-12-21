@@ -46,3 +46,17 @@ flutter test
 ## License
 
 This package is covered by the license of the Amped repository it is part of.
+
+## Skin schema
+
+`schema/wasabi-skin.xsd` is an XML Schema for modern skin files, generated from
+the loader's source:
+
+```sh
+dart run tool/gen_skin_schema.dart          # rewrite the schema
+dart run tool/gen_skin_schema.dart --check  # fail when it is stale
+```
+
+`test/skin_schema_test.dart` fails when it is stale. See
+[docs/skin-studio.md](../../../docs/skin-studio.md) for what it says and how to
+use it in an editor.
