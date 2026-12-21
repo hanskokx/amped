@@ -172,4 +172,90 @@ void main() {
       expect(WindowsCdDrive.tocFrom(Uint8List(804)), isNull);
     });
   });
+
+  test("a drive that fails is logged and left out, and let go", () async {
+    final broken = _FailingDrive("/a");
+    final monitor = CdDriveMonitor(paths: () => ["/a"], open: (_) => broken);
+    await monitor.refresh();
+    expect(monitor.value, isEmpty);
+    expect(broken.closed, isTrue);
+    monitor.dispose();
+  });
+
+  test("a drive with no table of contents is left out", () async {
+    final monitor = CdDriveMonitor(
+      paths: () => ["/a"],
+      open: (_) => _NoTocDrive("/a"),
+    );
+    await monitor.refresh();
+    expect(monitor.value, isEmpty);
+    monitor.dispose();
+  });
+
+  test(
+    "starting looks at once, and again every interval, until disposed",
+    () async {
+      var asked = 0;
+      final monitor = CdDriveMonitor(
+        paths: () {
+          asked++;
+          return const [];
+        },
+        open: (_) => null,
+        interval: const Duration(milliseconds: 10),
+      )..start();
+      monitor.start();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(asked, greaterThan(2));
+      monitor.dispose();
+      final after = asked;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(asked, after);
+    },
+  );
+
+  test("a track that is not on the disc is refused", () async {
+    const reader = CdDriveReader(openDrive: _Drive.new);
+    final disc = InsertedDisc(
+      mountPath: "/a",
+      volumeName: "Audio CD",
+      audio: _Drive.table,
+    );
+    await expectLater(reader.open(disc, 9), throwsA(isA<DiscReadException>()));
+    await expectLater(
+      reader.open(
+        const InsertedDisc(mountPath: "/a", volumeName: "Data"),
+        1,
+      ),
+      throwsA(isA<DiscReadException>()),
+    );
+  });
+
+  test("a track read with the drive gone fails", () async {
+    final reader = CdDriveReader(openDrive: (_) => null);
+    final disc = InsertedDisc(
+      mountPath: "/a",
+      volumeName: "Audio CD",
+      audio: _Drive.table,
+    );
+    final track = await reader.open(disc, 1);
+    await expectLater(
+      track.readPcm().toList(),
+      throwsA(isA<DiscReadException>()),
+    );
+  });
+}
+
+class _FailingDrive extends _Drive {
+  _FailingDrive(super.path);
+
+  @override
+  CdMedia media() => throw StateError("no answer");
+}
+
+class _NoTocDrive extends _Drive {
+  _NoTocDrive(super.path);
+
+  @override
+  AudioToc? toc() => null;
 }
