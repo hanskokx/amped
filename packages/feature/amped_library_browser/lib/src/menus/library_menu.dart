@@ -250,6 +250,11 @@ abstract final class LibraryMenu {
             }
           },
         ),
+        if (shell.sources.subscriptionOf(paths) case final subscription?)
+          NativeMenuItem(
+            label: localizations.mlMenuUnsubscribe,
+            onSelected: () => unawaited(shell.removeSource(subscription)),
+          ),
       ],
       const NativeMenuItem.separator(),
       NativeMenuItem(
