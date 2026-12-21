@@ -4,13 +4,13 @@ Native file drops onto windows created with Flutter's windowing API.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/file_drop`, and the
+This package is part of the Amped app repository, in `packages/core/file_drop`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   file_drop:
-    path: packages/file_drop
+    path: packages/core/file_drop
 ```
 
 It depends on other Amped packages:
