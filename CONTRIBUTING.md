@@ -111,6 +111,11 @@ and is the one place they are defined.
 - When one change differs enough between platforms to need separate
   explanations, write separate entries, each with its own tags.
 
+A change behind a feature flag (see `AmpedFeature`) has its entry under
+`## Future`, not under Unreleased, so release notes only list what people can
+use. The entry moves to Unreleased in the pull request that removes the flag.
+Entries under Future carry platform tags like any other.
+
 Two things depend on the tags:
 
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,

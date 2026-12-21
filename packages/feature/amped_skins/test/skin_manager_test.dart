@@ -148,6 +148,26 @@ void main() {
     );
   });
 
+  test("a preview puts a skin on without choosing it", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    final chosen = manager.current.info.name;
+    final folder = Directory("${temp.path}/preview")..createSync();
+    File("${folder.path}/main.bmp").writeAsBytesSync(_bmp());
+    expect(manager.isPreviewing, isFalse);
+    await manager.preview(SkinInfo(name: "Try", directory: folder));
+    expect(manager.isPreviewing, isTrue);
+    expect(manager.current.info.name, "Try");
+    // The choice that was saved is the one that was on before.
+    expect(store.getString(SkinManager.activeSkinKey), isNot("Try"));
+    await manager.endPreview();
+    expect(manager.isPreviewing, isFalse);
+    expect(manager.current.info.name, chosen);
+    // Ending a preview that is not on changes nothing.
+    await manager.endPreview();
+    expect(manager.current.info.name, chosen);
+  });
+
   test("an imported skin is installed, applied, listed and removed", () async {
     final manager = await SkinManager.load(store: store);
     addTearDown(manager.dispose);

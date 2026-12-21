@@ -48,7 +48,15 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 `TrayPopup`), playback around the player (`CastPlayback`, `NowPlaying`,
 `SongTitleNotices`), library and tags (`LibraryActions`, `TagActions`,
 `FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
-`VisStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
+`VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
+
+A part of the app that is built but not yet for everyone is behind a flag in
+`Arcane.features`: `AmpedFeature` in `feature_flags.dart` lists them, and
+`AmpedFeature.configure` switches them on in a debug build and in a release
+built with `--dart-define=AMPED_FEATURES=<name>,...`. The skin studio
+(`AmpedFeature.skinStudio`) is the one flag now. A flag is removed, with its
+check, when its feature is released; its changelog entry waits under `## Future`
+and moves to Unreleased in that pull request.
 
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,

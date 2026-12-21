@@ -1,0 +1,421 @@
+import "dart:typed_data";
+
+import "package:amped_skin_project/amped_skin_project.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../contracts/skin_studio_host.dart";
+import "../controller/skin_studio_controller.dart";
+import "../editor/code_editor.dart";
+import "../generated/skin_studio_localizations.dart";
+import "../panels/file_tree.dart";
+import "../panels/image_view.dart";
+import "../panels/problems_panel.dart";
+import "../panels/reference_panel.dart";
+import "../panels/split_pane.dart";
+import "../panels/tab_strip.dart";
+
+/// The studio window: the skin's files, the open files in tabs, the editor,
+/// the problems, and the reference when it is asked for.
+class SkinStudioView extends StatefulWidget {
+  const SkinStudioView({
+    required this.controller,
+    required this.host,
+    super.key,
+  });
+
+  final SkinStudioController controller;
+  final SkinStudioHost host;
+
+  @override
+  State<SkinStudioView> createState() => _SkinStudioViewState();
+}
+
+class _SkinStudioViewState extends State<SkinStudioView> {
+  bool _reference = false;
+  String? _status;
+
+  SkinStudioController get _c => widget.controller;
+
+  Future<void> _save() async {
+    await widget.host.save(_c.project);
+    _c.markSaved();
+  }
+
+  Future<void> _export() async {
+    final Uint8List bytes = _c.project.exportArchive();
+    await widget.host.export(
+      bytes,
+      "${_c.project.name}${_c.project.archiveSuffix}",
+    );
+  }
+
+  Future<void> _togglePreview(SkinStudioLocalizations l10n) async {
+    if (_c.previewing) {
+      await widget.host.stopPreview();
+      _c.previewing = false;
+      return;
+    }
+    final errors = _c.compileAll();
+    if (errors > 0) {
+      setState(() => _status = l10n.skinStudioCompileFailed(errors));
+      return;
+    }
+    await widget.host.preview(_c.project);
+    _c.previewing = true;
+    setState(() => _status = null);
+  }
+
+  void _compile(SkinStudioLocalizations l10n) {
+    final outcome = _c.compileActive();
+    setState(
+      () => _status = switch (outcome) {
+        Compiled(:final file) => l10n.skinStudioCompiled(file.split("/").last),
+        CompileFailed(:final errors) => l10n.skinStudioCompileFailed(errors),
+        NotAScript() => l10n.skinStudioNotAScript,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Localizations.override(
+      context: context,
+      delegates: const [SkinStudioLocalizations.delegate],
+      child: Builder(
+        builder: (context) {
+          final l10n = SkinStudioLocalizations.of(context);
+          return ListenableBuilder(
+            listenable: _c,
+            builder: (context, _) => Column(
+              children: [
+                _Toolbar(
+                  kind: _c.project.kind,
+                  name: _c.project.name,
+                  status: _status,
+                  reference: _reference,
+                  previewing: _c.previewing,
+                  onPreview: () => _togglePreview(l10n),
+                  onNew: widget.host.create,
+                  onOpen: widget.host.open,
+                  split: _c.splitAxis,
+                  onSplit: (axis) =>
+                      axis == null ? _c.unsplit() : _c.split(axis),
+                  onSave: _save,
+                  onCompile: () => _compile(l10n),
+                  onFormat: _c.activePath == null
+                      ? null
+                      : () => _c.format(_c.activePath!),
+                  onExport: _export,
+                  onReference: () => setState(() => _reference = !_reference),
+                ),
+                if (_c.asking)
+                  _LeaveBanner(
+                    count: _c.unsavedCount,
+                    onAnswer: _c.answerLeave,
+                  ),
+                const Divider(height: 1),
+                Expanded(
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 220,
+                        child: SkinFileTree(
+                          files: _c.project.files,
+                          activePath: _c.activePath,
+                          onOpen: _c.open,
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            if (_c.openPaths.isNotEmpty)
+                              SkinTabStrip(
+                                paths: _c.openPaths,
+                                activePath: _c.activePath,
+                                isDirty: _c.isDirty,
+                                onActivate: _c.activate,
+                                onClose: _c.close,
+                              ),
+                            Expanded(
+                              child: _Workspace(
+                                controller: _c,
+                                onSave: _save,
+                                onCompile: () => _compile(l10n),
+                              ),
+                            ),
+                            const Divider(height: 1),
+                            SizedBox(
+                              height: 140,
+                              child: ProblemsPanel(
+                                problems: _c.allProblems,
+                                onGoTo: (problem) => _c.revealAt(
+                                  problem.path ?? _c.activePath ?? "",
+                                  problem.line ?? 1,
+                                  problem.column ?? 1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_reference) ...[
+                        const VerticalDivider(width: 1),
+                        const SizedBox(width: 320, child: ReferencePanel()),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The question about changes that are not saved, above the workspace.
+class _LeaveBanner extends StatelessWidget {
+  const _LeaveBanner({required this.count, required this.onAnswer});
+
+  final int count;
+  final ValueChanged<LeaveAnswer> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      color: theme.colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          Text(l10n.skinStudioLeaveTitle, style: theme.textTheme.titleSmall),
+          const SizedBox(width: 12),
+          Expanded(child: Text(l10n.skinStudioLeaveBody(count))),
+          TextButton(
+            onPressed: () => onAnswer(LeaveAnswer.save),
+            child: Text(l10n.skinStudioSave),
+          ),
+          TextButton(
+            onPressed: () => onAnswer(LeaveAnswer.discard),
+            child: Text(l10n.skinStudioDontSave),
+          ),
+          TextButton(
+            autofocus: true,
+            onPressed: () => onAnswer(LeaveAnswer.cancel),
+            child: Text(l10n.skinStudioCancel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.kind,
+    required this.name,
+    required this.status,
+    required this.reference,
+    required this.previewing,
+    required this.onPreview,
+    required this.onNew,
+    required this.onOpen,
+    required this.split,
+    required this.onSplit,
+    required this.onSave,
+    required this.onCompile,
+    required this.onFormat,
+    required this.onExport,
+    required this.onReference,
+  });
+
+  final SkinKind kind;
+  final String name;
+  final String? status;
+  final bool reference;
+  final bool previewing;
+  final VoidCallback onPreview;
+  final VoidCallback onNew;
+  final VoidCallback onOpen;
+  final Axis? split;
+  final ValueChanged<Axis?> onSplit;
+  final VoidCallback onSave;
+  final VoidCallback onCompile;
+  final VoidCallback? onFormat;
+  final VoidCallback onExport;
+  final VoidCallback onReference;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          Text(name, style: theme.textTheme.titleSmall),
+          const SizedBox(width: 8),
+          Text(
+            kind == SkinKind.classic
+                ? l10n.skinStudioKindClassic
+                : l10n.skinStudioKindModern,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(width: 16),
+          if (status != null)
+            Expanded(child: Text(status!))
+          else
+            const Spacer(),
+          TextButton(onPressed: onNew, child: Text(l10n.skinStudioNew)),
+          TextButton(onPressed: onOpen, child: Text(l10n.skinStudioOpen)),
+          TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
+          TextButton(onPressed: onCompile, child: Text(l10n.skinStudioCompile)),
+          TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),
+          TextButton(
+            onPressed: onPreview,
+            child: Text(
+              previewing ? l10n.skinStudioStopPreview : l10n.skinStudioPreview,
+            ),
+          ),
+          TextButton(onPressed: onExport, child: Text(l10n.skinStudioExport)),
+          IconButton(
+            tooltip: split == Axis.horizontal
+                ? l10n.skinStudioUnsplit
+                : l10n.skinStudioSplitRight,
+            isSelected: split == Axis.horizontal,
+            icon: const Icon(Icons.vertical_split_outlined),
+            onPressed: () =>
+                onSplit(split == Axis.horizontal ? null : Axis.horizontal),
+          ),
+          IconButton(
+            tooltip: split == Axis.vertical
+                ? l10n.skinStudioUnsplit
+                : l10n.skinStudioSplitDown,
+            isSelected: split == Axis.vertical,
+            icon: const Icon(Icons.horizontal_split_outlined),
+            onPressed: () =>
+                onSplit(split == Axis.vertical ? null : Axis.vertical),
+          ),
+          IconButton(
+            tooltip: l10n.skinStudioReference,
+            isSelected: reference,
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: onReference,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The files shown: one, or two in a split, the second with a menu to pick
+/// which open file it shows.
+class _Workspace extends StatelessWidget {
+  const _Workspace({
+    required this.controller,
+    required this.onSave,
+    required this.onCompile,
+  });
+
+  final SkinStudioController controller;
+  final VoidCallback onSave;
+  final VoidCallback onCompile;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = _FileArea(
+      controller: controller,
+      path: controller.activePath,
+      onSave: onSave,
+      onCompile: onCompile,
+    );
+    final axis = controller.splitAxis;
+    final second = controller.secondPath;
+    if (axis == null || second == null) return first;
+    return SplitPane(
+      axis: axis,
+      first: first,
+      second: Column(
+        children: [
+          Container(
+            height: 28,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: DropdownButton<String>(
+              value: second,
+              isDense: true,
+              underline: const SizedBox(),
+              items: [
+                for (final path in controller.openPaths)
+                  if (path != controller.activePath)
+                    DropdownMenuItem(
+                      value: path,
+                      child: Text(path.split("/").last),
+                    ),
+              ],
+              onChanged: (path) {
+                if (path != null) controller.showSecond(path);
+              },
+            ),
+          ),
+          Expanded(
+            child: _FileArea(
+              controller: controller,
+              path: second,
+              onSave: onSave,
+              onCompile: onCompile,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What fills a pane: the editor of the shown file, its image, or a
+/// word that there is nothing to show.
+class _FileArea extends StatelessWidget {
+  const _FileArea({
+    required this.controller,
+    required this.path,
+    required this.onSave,
+    required this.onCompile,
+  });
+
+  final SkinStudioController controller;
+  final String? path;
+  final VoidCallback onSave;
+  final VoidCallback onCompile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final path = this.path;
+    if (path == null) {
+      return Center(child: Text(l10n.skinStudioNothingOpen));
+    }
+    if (SkinStudioController.isText(path)) {
+      return MakiCodeEditor(
+        key: ValueKey(path),
+        path: path,
+        text: controller.textOf(path),
+        onChanged: (text) => controller.setText(path, text),
+        problems: controller.problemsIn(path),
+        service: () => controller.languageFor(path),
+        isScript: SkinStudioController.isScript(path),
+        reveal: controller.reveal,
+        onSave: onSave,
+        onCompile: onCompile,
+        onFormat: () => controller.format(path),
+      );
+    }
+    final bytes = controller.project.files.read(path);
+    if (bytes != null && SkinStudioController.isImage(path)) {
+      return SkinImageView(bytes: bytes);
+    }
+    return Center(child: Text(l10n.skinStudioCannotShow));
+  }
+}

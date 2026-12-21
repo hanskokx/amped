@@ -163,6 +163,12 @@ skins (`.wal`).
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
 
+**Skin studio**:
+The desktop window, opened from Skins > Skin Studio..., where a skin project is
+edited: its files in tabs beside a code editor for Maki scripts, with problems
+from the compiler, completion and a reference of the language
+(`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
+
 **Skin project**:
 A skin being made in the skin studio: its kind, its name and its files, held in
 memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
