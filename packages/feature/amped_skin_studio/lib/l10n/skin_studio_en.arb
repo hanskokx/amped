@@ -167,5 +167,26 @@
   "skinStudioResizeSplit": "Resize the split",
   "@skinStudioResizeSplit": {
     "description": "Accessibility label of the bar that is dragged to resize the two files shown at once."
+  },
+  "skinStudioLeaveTitle": "Save your changes?",
+  "@skinStudioLeaveTitle": {
+    "description": "Question shown when the skin studio would close or open another skin while a skin has changes that are not saved."
+  },
+  "skinStudioLeaveBody": "{count, plural, =1{1 file has changes that aren’t saved.} other{{count} files have changes that aren’t saved.}}",
+  "@skinStudioLeaveBody": {
+    "description": "Says how many files have changes that are not saved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioDontSave": "Don’t save",
+  "@skinStudioDontSave": {
+    "description": "Answer that leaves the changes unsaved."
+  },
+  "skinStudioCancel": "Cancel",
+  "@skinStudioCancel": {
+    "description": "Answer that keeps the studio as it is."
   }
 }

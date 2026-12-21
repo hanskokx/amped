@@ -291,6 +291,30 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Resize the split'**
   String get skinStudioResizeSplit;
+
+  /// Question shown when the skin studio would close or open another skin while a skin has changes that are not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes?'**
+  String get skinStudioLeaveTitle;
+
+  /// Says how many files have changes that are not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file has changes that aren’t saved.} other{{count} files have changes that aren’t saved.}}'**
+  String skinStudioLeaveBody(int count);
+
+  /// Answer that leaves the changes unsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t save'**
+  String get skinStudioDontSave;
+
+  /// Answer that keeps the studio as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get skinStudioCancel;
 }
 
 class _SkinStudioLocalizationsDelegate

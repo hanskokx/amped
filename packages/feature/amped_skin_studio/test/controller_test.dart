@@ -150,4 +150,27 @@ void main() {
     expect(c.splitAxis, isNull);
     c.unsplit();
   });
+
+  test("asking about unsaved changes waits for an answer", () async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    c.setText("notes.txt", "changed");
+    expect(c.unsavedCount, 1);
+    final first = c.askToLeave();
+    expect(c.asking, isTrue);
+    // A second question cancels the first.
+    final second = c.askToLeave();
+    expect(await first, LeaveAnswer.cancel);
+    c.answerLeave(LeaveAnswer.discard);
+    expect(await second, LeaveAnswer.discard);
+    expect(c.asking, isFalse);
+    c.answerLeave(LeaveAnswer.save);
+  });
+
+  test("disposing cancels a question that is open", () async {
+    final c = SkinStudioController(sampleProject());
+    final answer = c.askToLeave();
+    c.dispose();
+    expect(await answer, LeaveAnswer.cancel);
+  });
 }

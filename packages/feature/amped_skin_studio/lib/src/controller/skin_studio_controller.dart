@@ -31,6 +31,10 @@ class NotAScript extends CompileOutcome {
   const NotAScript();
 }
 
+/// What the person answers when the studio asks about changes that are not
+/// saved.
+enum LeaveAnswer { save, discard, cancel }
+
 /// The state of a studio window: the project, the files open in tabs, the
 /// problems found in the scripts, and what has changed since the last save.
 ///
@@ -107,6 +111,32 @@ class SkinStudioController extends ChangeNotifier {
   void showSecond(String path) {
     if (!_open.contains(path) || path == _active) return;
     _second = path;
+    notifyListeners();
+  }
+
+  Completer<LeaveAnswer>? _leaving;
+
+  /// Whether the studio is asking what to do with changes that are not saved.
+  bool get asking => _leaving != null;
+
+  /// How many files have changes that are not saved.
+  int get unsavedCount => _dirty.length;
+
+  /// Asks what to do with the changes that are not saved; completes when the
+  /// person answers. A second ask while one is open cancels the first.
+  Future<LeaveAnswer> askToLeave() {
+    _leaving?.complete(LeaveAnswer.cancel);
+    final completer = _leaving = Completer<LeaveAnswer>();
+    notifyListeners();
+    return completer.future;
+  }
+
+  /// Answers the question [askToLeave] asked.
+  void answerLeave(LeaveAnswer answer) {
+    final completer = _leaving;
+    if (completer == null) return;
+    _leaving = null;
+    completer.complete(answer);
     notifyListeners();
   }
 
@@ -295,6 +325,7 @@ class SkinStudioController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _leaving?.complete(LeaveAnswer.cancel);
     _timer?.cancel();
     unawaited(_subscription?.cancel());
     super.dispose();

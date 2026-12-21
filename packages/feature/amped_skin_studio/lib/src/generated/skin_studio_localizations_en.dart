@@ -126,4 +126,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioResizeSplit => 'Resize the split';
+
+  @override
+  String get skinStudioLeaveTitle => 'Save your changes?';
+
+  @override
+  String skinStudioLeaveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files have changes that aren’t saved.',
+      one: '1 file has changes that aren’t saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get skinStudioDontSave => 'Don’t save';
+
+  @override
+  String get skinStudioCancel => 'Cancel';
 }

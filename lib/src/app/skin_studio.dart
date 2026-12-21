@@ -50,11 +50,17 @@ class SkinStudio implements SkinStudioHost {
 
   @override
   void create() {
-    _show(SkinProject.blank(SkinKind.modern, "Skin"), null);
+    unawaited(() async {
+      final current = controller;
+      if (current != null && !await _settle(current)) return;
+      _show(SkinProject.blank(SkinKind.modern, "Skin"), null);
+    }());
   }
 
   @override
   Future<void> open() async {
+    final current = controller;
+    if (current != null && !await _settle(current)) return;
     final text = _localizations();
     final picked = await files.openPanel(
       text.skinStudioOpenTitle,
@@ -139,7 +145,33 @@ class SkinStudio implements SkinStudioHost {
       ..scheduleFrame();
   }
 
-  /// Whether the studio's window may close now. Unsaved changes are not asked
-  /// about yet.
-  bool mayClose() => true;
+  /// Whether the studio's window may close now: it stays while it asks about
+  /// changes that are not saved, and closes once they are answered.
+  bool mayClose() {
+    final current = controller;
+    if (current == null || !current.hasUnsavedChanges) return true;
+    unawaited(() async {
+      if (await _settle(current)) dialogs.close(AmpedDialog.skinStudio);
+    }());
+    return false;
+  }
+
+  /// Asks what to do with the changes that are not saved, and saves them when
+  /// told to. False when the person cancels or the save is cancelled.
+  Future<bool> _settle(SkinStudioController current) async {
+    if (!current.hasUnsavedChanges) return true;
+    switch (await current.askToLeave()) {
+      case LeaveAnswer.cancel:
+        return false;
+      case LeaveAnswer.discard:
+        return true;
+      case LeaveAnswer.save:
+        await save(current.project);
+        // A save that was cancelled at the file dialog leaves the project
+        // new, and still unsaved.
+        if (_path == null) return false;
+        current.markSaved();
+        return true;
+    }
+  }
 }

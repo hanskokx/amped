@@ -135,6 +135,31 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  testWidgets("the question about unsaved changes is answered in the window", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c.setText("notes.txt", "changed");
+    final answer = c.askToLeave();
+    await tester.pump();
+    expect(find.text("Save your changes?"), findsOneWidget);
+    expect(find.text("1 file has changes that aren’t saved."), findsOneWidget);
+    await tester.tap(find.text("Don’t save"));
+    await tester.pump();
+    expect(await answer, LeaveAnswer.discard);
+    expect(find.text("Save your changes?"), findsNothing);
+    final again = c.askToLeave();
+    await tester.pump();
+    await tester.tap(find.text("Cancel"));
+    expect(await again, LeaveAnswer.cancel);
+    final third = c.askToLeave();
+    await tester.pump();
+    await tester.tap(find.text("Save").last);
+    expect(await third, LeaveAnswer.save);
+  });
+
   testWidgets("export hands the host an archive", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);

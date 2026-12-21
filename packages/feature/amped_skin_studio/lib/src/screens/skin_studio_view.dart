@@ -90,6 +90,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   onExport: _export,
                   onReference: () => setState(() => _reference = !_reference),
                 ),
+                if (_c.asking)
+                  _LeaveBanner(
+                    count: _c.unsavedCount,
+                    onAnswer: _c.answerLeave,
+                  ),
                 const Divider(height: 1),
                 Expanded(
                   child: Row(
@@ -147,6 +152,44 @@ class _SkinStudioViewState extends State<SkinStudioView> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// The question about changes that are not saved, above the workspace.
+class _LeaveBanner extends StatelessWidget {
+  const _LeaveBanner({required this.count, required this.onAnswer});
+
+  final int count;
+  final ValueChanged<LeaveAnswer> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      color: theme.colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          Text(l10n.skinStudioLeaveTitle, style: theme.textTheme.titleSmall),
+          const SizedBox(width: 12),
+          Expanded(child: Text(l10n.skinStudioLeaveBody(count))),
+          TextButton(
+            onPressed: () => onAnswer(LeaveAnswer.save),
+            child: Text(l10n.skinStudioSave),
+          ),
+          TextButton(
+            onPressed: () => onAnswer(LeaveAnswer.discard),
+            child: Text(l10n.skinStudioDontSave),
+          ),
+          TextButton(
+            autofocus: true,
+            onPressed: () => onAnswer(LeaveAnswer.cancel),
+            child: Text(l10n.skinStudioCancel),
+          ),
+        ],
       ),
     );
   }
