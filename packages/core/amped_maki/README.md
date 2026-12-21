@@ -43,6 +43,49 @@ package holds what is needed to work with them:
 dart run amped_maki:makic [-I includedir]... [-o out.maki] script.m
 ```
 
+- `makils`, a language server for editors (below).
+
+## Editors: makils
+
+`makils` is a Language Server Protocol server on standard input and output. It
+publishes the compiler's diagnostics and offers completion, hover, go to
+definition (also on an `#include`), references, the outline and formatting. The
+skin headers are built in; headers that replace them are looked for in the
+folders of `MAKI_INCLUDE` (separated like `PATH`), and includes come from disk
+or, for a file that is open, from the editor.
+
+```sh
+dart run amped_maki:makils            # from a package that depends on amped_maki
+dart compile exe bin/makils.dart -o makils
+```
+
+Set an editor up for the files `*.m` and `*.mi` with the command `makils` and no
+arguments. For example, Neovim 0.11:
+
+```lua
+vim.filetype.add({ extension = { m = "maki", mi = "maki" } })
+vim.lsp.config("makils", { cmd = { "makils" }, filetypes = { "maki" } })
+vim.lsp.enable("makils")
+```
+
+Helix, in `languages.toml`:
+
+```toml
+[language-server.makils]
+command = "makils"
+
+[[language]]
+name = "maki"
+scope = "source.maki"
+file-types = ["m", "mi"]
+language-servers = ["makils"]
+```
+
+VS Code needs a generic LSP client extension that runs a command for a
+language. [docs/skin-studio.md](../../../docs/skin-studio.md) has all of this,
+and the XML Schema for modern skin files
+([amped_wasabi/schema](../amped_wasabi/schema/wasabi-skin.xsd)).
+
 ## Libraries
 
 `package:amped_maki/amped_maki.dart` is everything. Code that runs on the web
