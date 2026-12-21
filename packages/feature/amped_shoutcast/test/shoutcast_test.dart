@@ -119,7 +119,7 @@ void main() {
         '{"stationuuid":"u2","name":"Live","url":"http://y/a.m3u8","hls":1}, '
         '{"stationuuid":"u3","name":"Plain","url":"http://z/s","url_resolved":"",'
         '"favicon":"","codec":"","bitrate":"x","hls":0}, '
-        '{"name":"No id","url":"http://n"},'
+        '{"name":"No id","url":"http://n"}, '
         '{"stationuuid":"u4","name":"Odd","url":"ftp://n"}]';
 
     test("reads the stations and what they say of themselves", () async {
