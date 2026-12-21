@@ -9,8 +9,6 @@ import "aiff_track.dart" show DiscReadException;
 import "audio_toc.dart";
 import "cd_drive.dart";
 import "cd_text.dart";
-import "disc_audio_reader.dart";
-import "disc_monitor.dart";
 
 /// Finds audio CDs in the drives of Linux (`/dev/sr0` and on).
 class LinuxDiscMonitor extends CdDriveMonitor {
@@ -116,7 +114,7 @@ class LinuxCdDrive implements CdDrive {
         entry[0] = track;
         entry[2] = _lbaFormat;
         if (_ioctl(_fd, _readTocEntry, entry.cast()) != 0) return null;
-        final lba = entry.cast<Int32>().elementAt(1).value;
+        final lba = (entry.cast<Int32>() + 1).value;
         return (control: entry[1] >> 4, lba: lba);
       }
 
@@ -154,12 +152,12 @@ class LinuxCdDrive implements CdDrive {
       header[1] = -3; // from the device
       request[8] = 10;
       request[9] = 32;
-      request.cast<Uint32>().elementAt(3).value = size;
+      (request.cast<Uint32>() + 3).value = size;
       final pointers = request.cast<Pointer<Void>>();
       pointers[2] = buffer.cast();
       pointers[3] = cdb.cast();
       pointers[4] = sense.cast();
-      request.cast<Uint32>().elementAt(10).value = 10000; // ms
+      (request.cast<Uint32>() + 10).value = 10000; // ms
       if (_ioctl(_fd, _sgIo, request.cast()) != 0) return null;
       // The status of the command itself is a byte at 64.
       if (request[64] != 0) return null;

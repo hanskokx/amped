@@ -14,9 +14,9 @@ class _Drive implements CdDrive {
   final reads = <(int, int)>[];
 
   static final table = AudioToc(
-    tracks: [
-      const AudioTocTrack(number: 1, startFrame: 0),
-      const AudioTocTrack(number: 2, startFrame: 40),
+    tracks: const [
+      AudioTocTrack(number: 1, startFrame: 0),
+      AudioTocTrack(number: 2, startFrame: 40),
     ],
     leadOutFrame: 100,
   );

@@ -32,7 +32,7 @@ class CdText {
   /// Reads the packs of CD-TEXT in [bytes]: 18 bytes each, one after another,
   /// as a drive gives them after its 4-byte header (which is not in
   /// [bytes]). Only the first block's titles and performers are read.
-  static CdText parse(Uint8List bytes) {
+  factory CdText.parse(Uint8List bytes) {
     final titles = <int, String>{};
     final performers = <int, String>{};
     // A pack carries 12 bytes of a run of null-ended strings, one for each

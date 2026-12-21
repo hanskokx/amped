@@ -44,7 +44,7 @@ void main() {
   });
 
   test("a title longer than a pack runs over into the next", () {
-    final long = "A very long track title that fills several packs";
+    const long = "A very long track title that fills several packs";
     final text = CdText.parse(_packs(0x80, 0, ["Album", long, "Next"]));
     expect(text.tracks[1]!.title, long);
     expect(text.tracks[2]!.title, "Next");
