@@ -1,6 +1,3 @@
-import "dart:typed_data";
-
-import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
