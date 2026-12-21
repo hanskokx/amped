@@ -4,11 +4,13 @@ import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show RemoteSourcesApi;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
@@ -141,6 +143,52 @@ class LibraryContent extends StatelessWidget {
     }
   }
 
+  /// The radio: the directory to browse and the stations kept as favorites,
+  /// both wearing the library's colors.
+  LibrarySourceSection _radioSection(PlEditConfig colors) {
+    final text = lookupRadioLocalizations(
+      Locale(shell.localizations.localeName.split("_").first),
+    );
+    void play(RadioStation station) =>
+        unawaited(shell.files.playLocation(station.streamUrl));
+    void add(RadioStation station) =>
+        unawaited(shell.files.addLocation(station.streamUrl));
+    return LibrarySourceSection(
+      id: radioSectionId,
+      kind: LibrarySourceKind.radio,
+      sources: [
+        LibrarySource(
+          id: radioBrowseSourceId,
+          label: text.radioBrowse,
+          icon: Icons.travel_explore,
+          page: (_) => RadioLibraryFlow(
+            bloc: shell.radio,
+            favorites: false,
+            onPlay: play,
+            onAdd: add,
+            foreground: colors.normal,
+            background: colors.normalBg,
+            accent: colors.current,
+          ),
+        ),
+        LibrarySource(
+          id: radioFavoritesSourceId,
+          label: text.radioFavorites,
+          icon: Icons.favorite_border,
+          page: (_) => RadioLibraryFlow(
+            bloc: shell.radio,
+            favorites: true,
+            onPlay: play,
+            onAdd: add,
+            foreground: colors.normal,
+            background: colors.normalBg,
+            accent: colors.current,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = shell.skins.current.classicData;
@@ -179,6 +227,7 @@ class LibraryContent extends StatelessWidget {
                     showsLabel: shell.localizations.mlSourceShows,
                   ),
                   ?shell.audioCd?.section(onRip: shell.ripDisc),
+                  _radioSection(_colors(skin)),
                 ],
                 colors: _colors(skin),
                 buttonBuilder: _buttonBuilder(),

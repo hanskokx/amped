@@ -26,6 +26,9 @@ class RadioLocalizationsEn extends RadioLocalizations {
   String get radioSearchHint => 'Search a station, artist or genre';
 
   @override
+  String get radioBrowse => 'Browse';
+
+  @override
   String get radioTopStations => 'Top stations';
 
   @override

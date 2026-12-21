@@ -121,6 +121,12 @@ abstract class RadioLocalizations {
   /// **'Search a station, artist or genre'**
   String get radioSearchHint;
 
+  /// The Media Library's radio source that browses and searches the station directory.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get radioBrowse;
+
   /// List of the radio stations with the most listeners.
   ///
   /// In en, this message translates to:

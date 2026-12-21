@@ -1021,6 +1021,8 @@ class LibraryViewState extends State<LibraryView> {
                           );
                         } else if (source?.playList case final list?) {
                           content = StatsBody(host: _host, list: list);
+                        } else if (source?.page case final page?) {
+                          content = Builder(builder: page);
                         } else if (browsed == null) {
                           content = Center(
                             child: Padding(

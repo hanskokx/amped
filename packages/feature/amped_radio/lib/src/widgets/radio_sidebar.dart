@@ -9,6 +9,7 @@ class RadioSidebar extends StatelessWidget {
   const RadioSidebar({
     required this.state,
     required this.onPick,
+    this.showFavorites = true,
     super.key,
   });
 
@@ -16,6 +17,9 @@ class RadioSidebar extends StatelessWidget {
 
   /// A list was picked, so the search text no longer describes the list.
   final VoidCallback onPick;
+
+  /// Whether the favorites are one of the lists, or are somewhere else.
+  final bool showFavorites;
 
   @override
   Widget build(BuildContext context) {
@@ -33,16 +37,17 @@ class RadioSidebar extends StatelessWidget {
             bloc.add(const RadioTopChosen());
           },
         ),
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.favorite_border),
-          title: Text(l10n.radioFavorites),
-          selected: state.list == RadioList.favorites,
-          onTap: () {
-            onPick();
-            bloc.add(const RadioFavoritesChosen());
-          },
-        ),
+        if (showFavorites)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.favorite_border),
+            title: Text(l10n.radioFavorites),
+            selected: state.list == RadioList.favorites,
+            onTap: () {
+              onPick();
+              bloc.add(const RadioFavoritesChosen());
+            },
+          ),
         if (state.genres.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

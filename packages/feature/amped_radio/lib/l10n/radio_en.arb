@@ -20,6 +20,10 @@
   "@radioSearchHint": {
     "description": "Hint of the search field of the radio explorer."
   },
+  "radioBrowse": "Browse",
+  "@radioBrowse": {
+    "description": "The Media Library's radio source that browses and searches the station directory."
+  },
   "radioTopStations": "Top stations",
   "@radioTopStations": {
     "description": "List of the radio stations with the most listeners."

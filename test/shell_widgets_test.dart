@@ -4,6 +4,7 @@ import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
@@ -36,6 +37,24 @@ void main() {
     await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
     await tester.pump();
     expect(find.byType(LibraryContent), findsOneWidget);
+  });
+
+  testWidgets("the library has a Radio section with the directory to browse "
+      "and the stations kept", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    expect(find.text("Radio"), findsOneWidget);
+    expect(find.text("Favorites"), findsOneWidget);
+    await tester.tap(find.text("Browse"));
+    await tester.pump();
+    expect(find.byType(RadioLibraryFlow), findsOneWidget);
+    await tester.tap(find.text("Favorites"));
+    await tester.pump();
+    expect(
+      tester.widget<RadioLibraryFlow>(find.byType(RadioLibraryFlow)).favorites,
+      isTrue,
+    );
   });
 
   testWidgets("a right-click on the album art opens its menu", (tester) async {
