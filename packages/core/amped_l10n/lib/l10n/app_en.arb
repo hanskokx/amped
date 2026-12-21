@@ -163,6 +163,34 @@
   "@mainWindowShade": {
     "description": "Menu entry that collapses the main window to a narrow title strip."
   },
+  "skinStudioMenu": "Skin Studio...",
+  "@skinStudioMenu": {
+    "description": "Menu entry that opens the skin studio, where skins and their Maki scripts are made. The trailing ellipsis marks that a window opens. Desktop only."
+  },
+  "skinStudioOpenTitle": "Open Skin",
+  "@skinStudioOpenTitle": {
+    "description": "Title of the file dialog that picks a skin to open in the skin studio."
+  },
+  "skinStudioSaveTitle": "Save Skin",
+  "@skinStudioSaveTitle": {
+    "description": "Title of the file dialog that picks where the skin studio saves a skin."
+  },
+  "skinStudioExportTitle": "Export Skin",
+  "@skinStudioExportTitle": {
+    "description": "Title of the file dialog that picks where the skin studio exports a skin."
+  },
+  "skinStudioSkinFiles": "Skin files",
+  "@skinStudioSkinFiles": {
+    "description": "Name of the file type filter for skin archives in the skin studio's file dialogs."
+  },
+  "skinStudioPreviewSuffix": "preview",
+  "@skinStudioPreviewSuffix": {
+    "description": "Lower-case word added in parentheses to the name of a skin that is on only to be looked at from the skin studio, such as \"My Skin (preview)\"."
+  },
+  "skinStudioWindowTitle": "Skin Studio",
+  "@skinStudioWindowTitle": {
+    "description": "Title of the skin studio window."
+  },
   "skinBrowser": "Skin Browser...",
   "@skinBrowser": {
     "description": "Menu entry that opens the skin browser. The trailing ellipsis marks that a window opens."

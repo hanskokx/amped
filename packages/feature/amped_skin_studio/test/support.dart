@@ -1,0 +1,66 @@
+import "dart:typed_data";
+
+import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+class FakeHost implements SkinStudioHost {
+  int saves = 0;
+  final List<(Uint8List, String)> exports = [];
+
+  int opens = 0;
+  int creates = 0;
+
+  int previews = 0;
+  int stops = 0;
+
+  @override
+  Future<void> preview(SkinProject project) async => previews++;
+
+  @override
+  Future<void> stopPreview() async => stops++;
+
+  @override
+  Future<void> open() async => opens++;
+
+  @override
+  void create() => creates++;
+
+  @override
+  Future<void> save(SkinProject project) async => saves++;
+
+  @override
+  Future<void> export(Uint8List bytes, String fileName) async =>
+      exports.add((bytes, fileName));
+}
+
+const goodScript = """
+#include <lib/std.mi>
+Global Button Play;
+System.onScriptLoaded() {
+  Play = getScriptGroup().getObject("play");
+}
+""";
+
+SkinProject sampleProject({String script = goodScript}) =>
+    SkinProject.blank(SkinKind.modern, "Sample")
+      ..files.writeText("scripts/main.m", script)
+      ..files.writeText("notes.txt", "hello");
+
+Future<void> pumpStudio(
+  WidgetTester tester,
+  SkinStudioController controller,
+  SkinStudioHost host,
+) async {
+  tester.view.physicalSize = const Size(1400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SkinStudioFlow(controller: controller, host: host),
+      ),
+    ),
+  );
+}

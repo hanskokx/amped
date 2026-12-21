@@ -21,6 +21,7 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
 import "../player/video_engine.dart" show TrackOption;
+import "feature_flags.dart";
 import "menu_host.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
@@ -439,6 +440,9 @@ abstract final class AmpedMenus {
     wasabi: shell.wasabiHost,
     onOpenBrowser: shell.openSkinBrowser,
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
+    onOpenStudio: AmpedFeature.skinStudio.isAvailable
+        ? shell.openSkinStudio
+        : null,
   );
 
   static List<NativeMenuItem> colorThemes(SkinMenus shell) =>

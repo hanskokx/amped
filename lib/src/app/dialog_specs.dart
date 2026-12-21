@@ -5,6 +5,7 @@ import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
+import "package:amped_skin_studio/amped_skin_studio.dart" show SkinStudioFlow;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
@@ -114,6 +115,22 @@ void registerAmpedDialogs(DialogRegistry registry) {
           final studio? => StudioFlow(
             key: ObjectKey(studio),
             controller: studio,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
+      AmpedDialog.skinStudio,
+      DialogSpec(
+        size: const Size(1100, 720),
+        minSize: const Size(900, 560),
+        title: (text) => text.skinStudioWindowTitle,
+        body: (shell, _) => switch (shell.skinStudio.controller) {
+          final studio? => SkinStudioFlow(
+            key: ObjectKey(studio),
+            controller: studio,
+            host: shell.skinStudio,
           ),
           null => const SizedBox(),
         },
