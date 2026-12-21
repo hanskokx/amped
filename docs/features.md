@@ -234,6 +234,13 @@ shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
 
+`LibraryMenu.sourceContext` is the menu of a server in the Media Library's
+list of sources — a right click on the desktop, a long press on a phone: Refresh,
+Edit and Remove, the same for every kind of server. The app answers its edit
+and remove through `LibraryMenuActions`; the desktop confirms a removal in
+the `removeSource` dialog, the phone in its own alert, both with the
+question `removeConfirmation` gives.
+
 **The empty space of a library view.** The Media Library's body wraps what it
 lists in `EmptySpaceMenu`: a right-click (a long press by touch) where no row,
 cover or heading takes it opens a menu with Refresh. A press on an item

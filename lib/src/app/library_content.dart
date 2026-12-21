@@ -213,6 +213,10 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                   null,
                 ),
+                onSourceMenu: (source) => shell.showMenu(
+                  LibraryMenu.sourceContext(shell.libraryMenus, source.id),
+                  null,
+                ),
                 onContextMenu: (paths) => shell.showMenu(
                   LibraryMenu.context(shell.libraryMenus, paths),
                   null,

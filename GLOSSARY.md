@@ -78,6 +78,8 @@ A place the library gets music from: a remote server service (Plex, Jellyfin,
 Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
+A source in the Media Library's list has a menu — Refresh, Edit, Remove —
+on a right click or a long press.
 
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:

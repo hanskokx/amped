@@ -484,6 +484,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text(text.mlMenuRefreshSource), findsOneWidget);
     await tap(tester, find.text(text.libraryEditSource));
     expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
   });
