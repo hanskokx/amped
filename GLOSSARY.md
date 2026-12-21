@@ -115,6 +115,13 @@ download that is playing is not removed until it is no longer playing.
 
 ### Skins
 
+**Radio explorer**:
+The window, in the `amped_shoutcast` feature, that browses and searches an
+internet radio directory and plays a station or keeps it as a favorite. It asks
+the Radio Browser directory (open, no key) or the Shoutcast directory, whose API
+answers only to a developer key: the user gives their own, and it is kept in the
+`SecureStore` and sent only to Shoutcast.
+
 **Skin**:
 The app's look, worn from a file. Three families: classic bitmap skins
 (`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
@@ -169,6 +176,13 @@ settings; the word "setting" is for the stored value.
 A versioned step that upgrades saved settings between releases, owned by the
 feature that owns the setting. A released step's version is never changed or
 reused.
+
+**Panel look**:
+How one panel of the Media Library shows what it lists: a plain list, a list
+with a cover before each row, or a grid of covers in place of the list. Each
+panel (movies, shows, seasons, episodes, music artists, music albums) has its
+own, kept in the library's settings and chosen in Preferences, so a show panel
+can be covers while the season panel stays a list.
 
 ### The app
 

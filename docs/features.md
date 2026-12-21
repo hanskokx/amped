@@ -78,7 +78,7 @@ together and own the navigation between them, and some are thin, handing
 what the host gives them to a single screen. The host owns the Bloc and
 decides what closing the window means and how a web address in it opens.
 `UpdatesFlow` (the update dialog), `FileInfoFlow`, `VisFlow` and
-`StudioFlow` are mounted by the specs registered in
+`StudioFlow` and `ShoutcastFlow` are mounted by the specs registered in
 `lib/src/app/dialog_specs.dart`; the search dialog's spec mounts
 `SearchPlaylistDialog`, which mounts `PlaylistSearchFlow`.
 
@@ -212,7 +212,12 @@ every entry. When either is off, Amped asks before continuing. The library's
 sorting and filtering is one `LibraryViewSettings` object
 (`amped.library_view`) shared by the Media Library window, the desktop page
 and the phone's page, and each notifies the other through the shell's
-`libraryPreferencesChanged`. Crossfade and the time-remaining display are
+`libraryPreferencesChanged`. Its `panelLooks` map keeps, per panel of the
+library (`PanelKeys`: movies, shows, seasons, episodes, music artists and
+albums), whether the panel is a list, a list with a cover before each row or
+a grid of covers; a panel not in the map is a list, and the music panels
+follow the older music-artwork switch until chosen. Desktop only, since a
+phone has no panels. Crossfade and the time-remaining display are
 `PlaybackSettings` on both platforms. How settings are stored and migrated is
 in [storage.md](storage.md).
 

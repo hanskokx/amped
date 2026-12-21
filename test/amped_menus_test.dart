@@ -139,6 +139,9 @@ class _Menus implements AppLibraryMenus {
   final PlayerState player;
   @override
   final _Requests requests = _Requests();
+  int shoutcastShown = 0;
+  @override
+  void showShoutcast() => shoutcastShown++;
   @override
   final _Notifications notifications = _Notifications();
   @override
@@ -178,11 +181,17 @@ void main() {
 
   test("File opens files, a URL and a folder", () {
     final items = AmpedMenus.openMedia(shell);
-    expect(items.map((i) => i.label), ["File...", "URL...", "Folder..."]);
+    expect(items.map((i) => i.label), [
+      "File...",
+      "URL...",
+      "Folder...",
+      "Radio Explorer",
+    ]);
     for (final item in items) {
       item.onSelected!();
     }
     expect(shell.files.calls, ["openFiles", "openUrl", "openFolder"]);
+    expect(shell.shoutcastShown, 1);
   });
 
   test("the playlist's Add menu adds files, a folder and a URL", () {

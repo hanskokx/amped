@@ -33,6 +33,27 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+- [desktop] Play > Radio Explorer... opens a window that browses internet
+  radio stations: search, pick a genre or the top stations, see each
+  station's genre, format and bitrate and picture, then play it, add it to
+  the playlist or keep it as a favorite. It opens on the Radio Browser
+  directory, which needs no key. The Shoutcast directory is one click away;
+  it only answers to a developer key, so the window asks for yours the first
+  time and keeps it in the system's secure storage. Shoutcast also shows
+  listener counts and what is playing.
+- [all] A podcast subscribed on an Audiobookshelf server shows in the Media
+  Library at once: the source is loaded again when the server has taken the
+  subscription, and the server is asked to download the latest episodes, as a
+  new podcast has none and showed nowhere until its next check of the feed.
+- [desktop] The Media Library can show covers panel by panel. A new Covers
+  in panels group in the Media Library preferences sets, for movies, TV
+  shows, seasons, episodes and the artists and albums of music, whether the
+  panel is a plain list, a list with a cover before each row, or a grid of
+  covers. Movies can now be only a grid of covers with no panels above, and
+  in the three-panel TV view the show panel can be covers while the season
+  panel stays a list, or both can be covers. A missing picture shows a
+  placeholder, and the arrow keys and selection work in the grids as in the
+  lists. Every panel stays a list until chosen.
 - [all] The About window and the update dialog have a Buy Me a Coffee button,
   the official artwork, that opens the developer's page in the browser. It
   looks the same on a light and a dark theme, and screen readers read it as

@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
+import "package:amped_shoutcast/amped_shoutcast.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart" show SkinStudioFlow;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -252,6 +253,23 @@ void registerAmpedDialogs(DialogRegistry registry) {
           bloc: shell.updates,
           onClose: shell.requests.closeUpdate,
           onOpenLink: shell.requests.openLink,
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.shoutcast,
+      DialogSpec(
+        size: const Size(760, 560),
+        minSize: const Size(560, 360),
+        title: (text) => lookupShoutcastLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).shoutcastTitle,
+        body: (shell, _) => ShoutcastFlow(
+          bloc: shell.shoutcast,
+          onPlay: (station) =>
+              unawaited(shell.files.playLocation(station.streamUrl)),
+          onAdd: (station) =>
+              unawaited(shell.files.addLocation(station.streamUrl)),
         ),
       ),
     )

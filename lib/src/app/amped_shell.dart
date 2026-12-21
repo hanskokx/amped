@@ -14,6 +14,7 @@ import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shoutcast/amped_shoutcast.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -842,6 +843,21 @@ class AmpedShell extends ChangeNotifier
     announce: (_) => requests.showUpdate(),
   );
 
+  /// The Shoutcast explorer: the directory, the key and the favorites.
+  /// Built when the window first opens, as it is the only thing that needs
+  /// the secure store.
+  ShoutcastBloc get shoutcast => _shoutcast ??= ShoutcastBloc(
+    api: ShoutcastApi(),
+    radioBrowser: RadioBrowserApi(),
+    store: injector<KeyValueStore>(),
+    secrets: injector<SecureStore>(),
+  );
+
+  ShoutcastBloc? _shoutcast;
+
+  @override
+  void showShoutcast() => dialogManager.open(AmpedDialog.shoutcast);
+
   void _init() {
     updates.add(const UpdatesStarted());
     sources.onNewEpisodes = (source, episodes) =>
@@ -985,6 +1001,7 @@ class AmpedShell extends ChangeNotifier
     onlineArt.dispose();
     watchFolders.dispose();
     unawaited(updates.close());
+    unawaited(_shoutcast?.close());
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();
