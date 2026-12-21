@@ -274,6 +274,35 @@ void main() {
     expect(cast.active, isTrue);
   });
 
+  test("an FCast device takes a Matroska file a Chromecast cannot", () async {
+    final fcast = VideoCastController(
+      service: CastService(
+        discoveryProviders: [
+          FakeDiscovery([device("f", "Phone", protocol: CastProtocol.fcast)]),
+        ],
+        sessionFactory: (device) {
+          final session = _Session(device);
+          sessions.add(session);
+          return session;
+        },
+      ),
+    );
+    addTearDown(fcast.dispose);
+    fcast.discover();
+    await pumpEventQueue();
+    await fcast.cast(
+      fcast.targets.single,
+      "/files/video.mkv",
+      title: "B",
+      from: Duration.zero,
+      volume: 1,
+      paused: false,
+    );
+    expect(fcast.failure, isNull);
+    expect(fcast.active, isTrue);
+    expect(sessions.single.media!.type, CastMediaType.mkv);
+  });
+
   test(
     "an unknown device or format is unsupported, and failed() says so",
     () async {
@@ -302,7 +331,10 @@ void main() {
       VideoCastController.canCast(SourceLocation.build("plex-1", "item.mkv")),
       isTrue,
     );
-    expect(VideoCastController.canCast("/v/a.mkv"), isFalse);
+    // A local Matroska file goes to an FCast receiver, which plays it; a
+    // format no device plays goes nowhere.
+    expect(VideoCastController.canCast("/v/a.mkv"), isTrue);
+    expect(VideoCastController.canCast("/v/a.avi"), isFalse);
   });
 
   group("the Cast button and menu", () {

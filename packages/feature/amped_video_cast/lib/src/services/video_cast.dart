@@ -108,7 +108,7 @@ class CastTarget {
   final String name;
 }
 
-/// Finds Chromecasts on the network and plays a video on one, through
+/// Finds cast devices on the network and plays a video on one, through
 /// `dart_cast`. The device fetches the video from a server `dart_cast`
 /// starts on this machine's address on the local network.
 class VideoCastController extends VideoCast {
@@ -141,8 +141,13 @@ class VideoCastController extends VideoCast {
   late final CastService _service =
       _given ??
       CastService(
-        discoveryProviders: [ChromecastDiscoveryProvider()],
-        sessionFactory: (device) => ChromecastSession(device: device),
+        discoveryProviders: [
+          ChromecastDiscoveryProvider(),
+          FcastDiscoveryProvider(),
+        ],
+        sessionFactory: (device) => device.protocol == CastProtocol.fcast
+            ? FcastSession(device: device)
+            : ChromecastSession(device: device),
       );
 
   final CastArtworkServer _artwork = CastArtworkServer();
@@ -176,7 +181,7 @@ class VideoCastController extends VideoCast {
   CastTarget? _current;
   CastFailure? _failure;
 
-  /// The Chromecasts found so far.
+  /// The cast devices found so far.
   List<CastTarget> get targets => _targets;
 
   bool get discovering => _discovering;
@@ -202,8 +207,9 @@ class VideoCastController extends VideoCast {
   @override
   bool get paused => _paused;
 
-  /// Formats a device can't play as they are.
-  static const Set<String> _unplayable = {
+  /// Formats a Chromecast can't play as they are: it takes the containers
+  /// and the sound named in [mediaType], and nothing else.
+  static const Set<String> _chromecastUnplayable = {
     "mkv",
     "avi",
     "wmv",
@@ -220,12 +226,34 @@ class VideoCastController extends VideoCast {
     "xspf",
   };
 
-  /// How [location] goes to a device, or `null` when a device can't play it
-  /// as it is: an MP4, M4V, MOV, WebM, MP3, M4A, AAC, FLAC, WAV, Ogg or Opus
-  /// file on this machine, or an address of one, an HLS address, or an
-  /// address with no extension (a radio station, an item on a server),
-  /// which is tried.
-  static CastMediaType? mediaType(String location) {
+  /// Formats an FCast receiver can't play as they are. A receiver plays
+  /// what a [CastMediaType] describes, Matroska and transport stream
+  /// included; a format no [CastMediaType] describes is never sent, as the
+  /// device would be told a type the file does not have.
+  static const Set<String> _fcastUnplayable = {
+    "avi",
+    "wmv",
+    "wma",
+    "flv",
+    "mpg",
+    "mpeg",
+    "ape",
+    "pls",
+    "m3u",
+    "asx",
+    "xspf",
+  };
+
+  /// How [location] goes to a device speaking [protocol], or `null` when
+  /// the device can't play it as it is: an MP4, M4V, MOV, WebM, MP3, M4A,
+  /// AAC, FLAC, WAV, Ogg or Opus file on this machine, or an address of
+  /// one, an HLS address, or an address with no extension (a radio station,
+  /// an item on a server), which is tried. An FCast receiver takes
+  /// Matroska and transport stream as well, which a Chromecast cannot.
+  static CastMediaType? mediaType(
+    String location, {
+    CastProtocol protocol = CastProtocol.chromecast,
+  }) {
     final isUrl = RegExp(
       r"^https?://",
       caseSensitive: false,
@@ -236,7 +264,16 @@ class VideoCastController extends VideoCast {
     final extension = dot > slash ? path.substring(dot + 1).toLowerCase() : "";
     if (extension == "m3u8") return isUrl ? CastMediaType.hls : null;
     if (extension.isEmpty) return isUrl ? CastMediaType.mp4 : null;
-    if (_unplayable.contains(extension)) return null;
+    final unplayable = protocol == CastProtocol.fcast
+        ? _fcastUnplayable
+        : _chromecastUnplayable;
+    if (unplayable.contains(extension)) return null;
+    if (protocol == CastProtocol.fcast) {
+      if (extension == "mkv") return CastMediaType.mkv;
+      if (extension == "ts" || extension == "m2ts") {
+        return CastMediaType.mpegTs;
+      }
+    }
     if (isUrl) return CastMediaType.mp4;
     return const {
           "mp4",
@@ -301,12 +338,25 @@ class VideoCastController extends VideoCast {
     }
   }
 
-  /// Whether [location] may go to a device: a file or address [mediaType]
-  /// takes, or a track of a media server.
-  static bool canCast(String location) =>
-      mediaType(location) != null || SourceLocation.isSource(location);
+  /// The protocols the devices found here speak, as [canCast] asks before
+  /// a device is chosen. It mirrors the providers [VideoCastController]
+  /// wires into its default [CastService].
+  static const List<CastProtocol> _deviceProtocols = [
+    CastProtocol.chromecast,
+    CastProtocol.fcast,
+  ];
 
-  /// Looks for Chromecasts for a few seconds.
+  /// Whether [location] may go to a device: [mediaType] takes it for some
+  /// protocol a device here speaks, or it is a track of a media server.
+  /// The device chosen has to play it as well; [cast] reports it when the
+  /// one chosen cannot.
+  static bool canCast(String location) =>
+      SourceLocation.isSource(location) ||
+      _deviceProtocols.any(
+        (protocol) => mediaType(location, protocol: protocol) != null,
+      );
+
+  /// Looks for cast devices for a few seconds.
   void discover() {
     if (_discovering) return;
     _discovering = true;
@@ -333,7 +383,7 @@ class VideoCastController extends VideoCast {
   void _discoveryEnded([Object? error]) {
     if (error != null) {
       Arcane.log(
-        "Looking for Chromecasts failed",
+        "Looking for devices failed",
         level: Level.warning,
         module: "VideoCastController",
         metadata: {"error": "$error"},
@@ -360,8 +410,30 @@ class VideoCastController extends VideoCast {
     Uint8List? picture,
   }) async {
     final device = _devices[target.id];
-    final type = mediaType(location);
-    if (device == null || type == null) {
+    if (device == null) {
+      Arcane.log(
+        "The device is no longer known",
+        level: Level.warning,
+        module: "VideoCastController",
+        metadata: {"device": target.name},
+      );
+      _failure = CastFailure.unsupported;
+      notifyListeners();
+      return;
+    }
+    // What a device plays depends on the protocol it speaks.
+    final type = mediaType(location, protocol: device.protocol);
+    if (type == null) {
+      Arcane.log(
+        "The device cannot play that format",
+        level: Level.warning,
+        module: "VideoCastController",
+        metadata: {
+          "device": target.name,
+          "protocol": device.protocol.name,
+          "location": location,
+        },
+      );
       _failure = CastFailure.unsupported;
       notifyListeners();
       return;
@@ -522,7 +594,7 @@ class VideoCastController extends VideoCast {
       await call();
     } on Object catch (error) {
       Arcane.log(
-        "A Chromecast did not take a command",
+        "A cast device did not take a command",
         level: Level.warning,
         module: "VideoCastController",
         metadata: {"error": "$error"},

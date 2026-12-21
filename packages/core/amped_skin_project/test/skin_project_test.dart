@@ -129,18 +129,14 @@ void main() {
     test("not an archive, and an empty one", () {
       expect(
         (SkinProject.openArchive(
-                  Uint8List.fromList([1, 2, 3]),
-                )
-                as SkinOpenFailed)
-            .problem,
+          Uint8List.fromList([1, 2, 3]),
+        ) as SkinOpenFailed).problem,
         SkinOpenProblem.notAnArchive,
       );
       expect(
         (SkinProject.openArchive(
-                  Uint8List.fromList(ZipEncoder().encode(Archive())),
-                )
-                as SkinOpenFailed)
-            .problem,
+          Uint8List.fromList(ZipEncoder().encode(Archive())),
+        ) as SkinOpenFailed).problem,
         SkinOpenProblem.empty,
       );
     });

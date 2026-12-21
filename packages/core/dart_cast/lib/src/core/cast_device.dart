@@ -1,7 +1,7 @@
 import "dart:io";
 
 /// Protocol types supported for casting.
-enum CastProtocol { chromecast, airplay, dlna }
+enum CastProtocol { chromecast, airplay, dlna, fcast }
 
 /// Represents a discovered cast-capable device on the network.
 class CastDevice {

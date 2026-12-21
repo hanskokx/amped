@@ -1,4 +1,4 @@
-/// Playing a video on a Chromecast: finding devices, the session, and the
+/// Playing a video on a cast device: finding devices, the session, and the
 /// button that picks one.
 library;
 

@@ -36,9 +36,9 @@ void main() {
       // Writing and reading again keeps the pixels and hotspot.
       for (final encoding in CurEncoding.values) {
         expect(
-          (readCur(writeCur(frame, encoding: encoding))
-                  as CursorReadSucceeded<CursorFrame>)
-              .value,
+          (readCur(
+            writeCur(frame, encoding: encoding),
+          ) as CursorReadSucceeded<CursorFrame>).value,
           frame,
           reason: "${file.name} $encoding",
         );

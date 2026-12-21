@@ -28,10 +28,14 @@ class FakeDiscovery implements DeviceDiscoveryProvider {
   void dispose() {}
 }
 
-CastDevice device(String id, String name) => CastDevice(
+CastDevice device(
+  String id,
+  String name, {
+  CastProtocol protocol = CastProtocol.chromecast,
+}) => CastDevice(
   id: id,
   name: name,
-  protocol: CastProtocol.chromecast,
+  protocol: protocol,
   address: InternetAddress.loopbackIPv4,
   port: 8009,
 );
