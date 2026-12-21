@@ -128,7 +128,9 @@ void main() {
 
     test("not an archive, and an empty one", () {
       expect(
-        (SkinProject.openArchive(Uint8List.fromList([1, 2, 3]))
+        (SkinProject.openArchive(
+                  Uint8List.fromList([1, 2, 3]),
+                )
                 as SkinOpenFailed)
             .problem,
         SkinOpenProblem.notAnArchive,

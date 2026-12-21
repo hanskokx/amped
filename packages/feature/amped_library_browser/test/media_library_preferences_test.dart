@@ -251,7 +251,7 @@ void main() {
 
       expect(
         build(PreferencePlatform.desktop).map((group) => group.id),
-        ["names", "videos", "music", "audiobooksAndPodcasts"],
+        ["names", "videos", "music", "audiobooksAndPodcasts", "covers"],
       );
       // A phone has no video library to filter.
       expect(

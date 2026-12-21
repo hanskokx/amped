@@ -53,6 +53,7 @@ class LibraryViewSettings {
     this.coverCollapsed = false,
     this.detailsExtra = 0,
     this.hiddenColumns = const {},
+    this.panelLooks = const {},
   });
 
   final String sourceId;
@@ -149,6 +150,23 @@ class LibraryViewSettings {
   /// The columns that were hidden, in every table.
   final Set<LibraryColumn> hiddenColumns;
 
+  /// How each panel shows what it lists, by [PanelKeys]; a panel not here is
+  /// a list (with covers for the artists and albums of music when
+  /// [albumArtwork] is on).
+  final Map<String, PanelLook> panelLooks;
+
+  /// How the panel [key] shows what it lists.
+  PanelLook lookOf(String key) =>
+      panelLooks[key] ??
+      (albumArtwork &&
+              (key == PanelKeys.musicArtists || key == PanelKeys.musicAlbums)
+          ? PanelLook.listCovers
+          : PanelLook.list);
+
+  /// These settings with the panel [key] shown as [look].
+  LibraryViewSettings withPanelLook(String key, PanelLook look) =>
+      copyWith(panelLooks: {...panelLooks, key: look});
+
   /// These settings with another [sourceId], or other ways of sorting and
   /// filtering; [musicSortColumn] null leaves it and [clearMusicSort] clears it, the
   /// same for [bookSortColumn] and [clearBookSort].
@@ -173,6 +191,7 @@ class LibraryViewSettings {
     bool? podcastArtwork,
     bool? ignoreArticles,
     bool? articlesAtEnd,
+    Map<String, PanelLook>? panelLooks,
   }) => LibraryViewSettings(
     sourceId: sourceId ?? this.sourceId,
     artists: artists,
@@ -218,6 +237,7 @@ class LibraryViewSettings {
     coverCollapsed: coverCollapsed,
     detailsExtra: detailsExtra,
     hiddenColumns: hiddenColumns,
+    panelLooks: panelLooks ?? this.panelLooks,
   );
 
   static const _key = "amped.library_view";
@@ -348,6 +368,17 @@ class LibraryViewSettings {
               in (json["hiddenColumns"] as List<dynamic>? ?? const []))
             if (column(name) case final c? when c != LibraryColumn.title) c,
         },
+        panelLooks: {
+          for (final entry
+              in (json["panelLooks"] as Map<String, dynamic>? ?? const {})
+                  .entries)
+            if (PanelKeys.all.contains(entry.key))
+              if (PanelLook.values
+                      .where((look) => look.name == entry.value)
+                      .firstOrNull
+                  case final look?)
+                entry.key: look,
+        },
         detailsExtra: switch (json["detailsExtra"]) {
           final num extra when extra >= 0 && extra < 5000 => extra.toDouble(),
           _ => 0,
@@ -411,6 +442,9 @@ class LibraryViewSettings {
       "collapsed": collapsed.toList(),
       "coverCollapsed": coverCollapsed,
       "detailsExtra": detailsExtra,
+      "panelLooks": {
+        for (final entry in panelLooks.entries) entry.key: entry.value.name,
+      },
       "hiddenColumns": [for (final column in hiddenColumns) column.name],
     }),
   );
