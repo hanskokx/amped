@@ -221,7 +221,11 @@ class AudioEngine {
     try {
       final opened = await _openSource(
         location,
-        onWaiting: () => loading.value = true,
+        // A play this one superseded must not light the flag again: nothing
+        // would clear it.
+        onWaiting: () {
+          if (token == _playToken) loading.value = true;
+        },
       );
       source = opened.source;
       stream = opened.stream;

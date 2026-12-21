@@ -4,13 +4,13 @@ Classic skin loading, decoding and rendering for Amped.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_classic_skin`, and the
+This package is part of the Amped app repository, in `packages/core/amped_classic_skin`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_classic_skin:
-    path: packages/amped_classic_skin
+    path: packages/core/amped_classic_skin
 ```
 
 It depends on other Amped packages:

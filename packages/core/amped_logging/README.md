@@ -4,13 +4,13 @@ Amped's logging: Arcane's logger with a console that masks tokens and secrets.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_logging`, and the
+This package is part of the Amped app repository, in `packages/core/amped_logging`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_logging:
-    path: packages/amped_logging
+    path: packages/core/amped_logging
 ```
 
 It depends on other Amped packages:

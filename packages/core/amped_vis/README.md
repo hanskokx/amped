@@ -4,13 +4,13 @@ Visualizations for Amped: the classic spectrum analyzer and oscilloscope, and th
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_vis`, and the
+This package is part of the Amped app repository, in `packages/core/amped_vis`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_vis:
-    path: packages/amped_vis
+    path: packages/core/amped_vis
 ```
 
 It depends on other Amped packages:

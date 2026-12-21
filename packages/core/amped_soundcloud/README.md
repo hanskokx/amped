@@ -4,13 +4,13 @@ SoundCloud as an Amped source: API client, credentials and the RemoteLibrarySour
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_soundcloud`, and the
+This package is part of the Amped app repository, in `packages/core/amped_soundcloud`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_soundcloud:
-    path: packages/amped_soundcloud
+    path: packages/core/amped_soundcloud
 ```
 
 It depends on other Amped packages:

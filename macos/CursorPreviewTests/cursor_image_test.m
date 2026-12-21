@@ -238,6 +238,21 @@ int main(void) {
       free(frames);
     }
 
+    // A chunk's own delay (milliseconds) sets how long its image shows.
+    NSMutableData* delayed = [repeated mutableCopy];
+    // Both 16-nominal chunks: the second TOC entry's offset locates the
+    // second chunk, whose delay word sits 32 bytes in.
+    uint32_t secondAt = 16 + 3 * 12 + 36 + 4 * 4;
+    uint32_t delay = 250;
+    [delayed replaceBytesInRange:NSMakeRange(secondAt + 32, 4) withBytes:&delay];
+    frames = AmpedCreateCursorFrames(delayed, &count);
+    CHECK(frames != NULL && count == 2);
+    if (frames != NULL) {
+      CHECK(frames[0].duration == 0.1 && frames[1].duration == 0.25);
+      for (size_t i = 0; i < count; i++) CGImageRelease(frames[i].image);
+      free(frames);
+    }
+
     // A repeated smaller size beats a single bigger one: animation wins.
     NSData* smallerRepeated = MakeXcursor(@[
       @[@32, @4, @0xffff0000],
