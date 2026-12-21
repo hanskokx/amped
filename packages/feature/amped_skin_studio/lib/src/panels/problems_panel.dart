@@ -1,4 +1,5 @@
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -22,13 +23,7 @@ class ProblemsPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-          child: Text(
-            l10n.skinStudioProblems,
-            style: theme.textTheme.labelLarge,
-          ),
-        ),
+        PanelHeader(title: l10n.skinStudioProblems),
         Expanded(
           child: problems.isEmpty
               ? Padding(

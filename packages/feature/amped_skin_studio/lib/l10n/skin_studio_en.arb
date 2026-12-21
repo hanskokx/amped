@@ -196,5 +196,25 @@
   "skinStudioStopPreview": "Stop preview",
   "@skinStudioStopPreview": {
     "description": "Button that puts the player's own skin back."
+  },
+  "skinStudioConsole": "Console",
+  "@skinStudioConsole": {
+    "description": "Heading of the panel that lists what the studio reports as it works."
+  },
+  "skinStudioClearConsole": "Clear",
+  "@skinStudioClearConsole": {
+    "description": "Button that empties the console."
+  },
+  "skinStudioConsoleEmpty": "Nothing reported yet",
+  "@skinStudioConsoleEmpty": {
+    "description": "Shown in the console before it has a line."
+  },
+  "skinStudioPreviewStarted": "Preview started",
+  "@skinStudioPreviewStarted": {
+    "description": "Console line: the skin was put on in the player to be looked at."
+  },
+  "skinStudioPreviewStopped": "Preview stopped",
+  "@skinStudioPreviewStopped": {
+    "description": "Console line: the skin was taken off again."
   }
 }

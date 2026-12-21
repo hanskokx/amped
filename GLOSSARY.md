@@ -180,6 +180,17 @@ edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
 
+**Studio UI**:
+The widgets the two studios share (`amped_studio_ui`): the split bar and pane,
+the tab strip and the panel header. They hold no text of their own; the studio
+that mounts one passes its labels in.
+
+**Console** (skin studio):
+The panel beside Problems that lists what the studio reports as it works:
+compile results and the preview starting and stopping, later the debugger's
+output. It keeps the last 500 lines and has a Clear button
+(`SkinStudioController.log`).
+
 **Skin project**:
 A skin being made in the skin studio: its kind, its name and its files, held in
 memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or

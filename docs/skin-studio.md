@@ -63,12 +63,14 @@ never depends on another feature.
 | `amped_wasabi`, `amped_classic_skin` (exist) | core | Renderers used for live preview. `amped_wasabi` gains the debugger hooks in the VM. |
 
 `amped_skin_studio` must not depend on `amped_vis_studio`. What the two share
-(panel chrome, tab bar, fields, toasts, the Markdown reference view, the
-`StudioBackend` idea) is a copy today inside `amped_vis_studio/lib/src/ui`.
-Extracting it into a core package, `amped_studio_ui`, that both studios use
-was approved (decided); it follows the first studio slice, and the visualizer
-studio's behavior does not change. Copying it a second
-time is the other option and is rejected: architecture rule 5.
+lives in the core package `amped_studio_ui` (architecture rule 5): the split
+bar (`SplitBar`, which the visualizer studio draws with its own painter and the
+skin studio's `SplitPane` draws as a line), the tab strip, and the panel
+header. It holds no text: every label is a parameter. The visualizer studio's
+panel chrome, fields, toasts and Markdown reference view stay in
+`amped_vis_studio/lib/src/ui` and `reference` because they are drawn with its
+own theme and tied to its controller; the skin studio does not use them. They
+move into `amped_studio_ui` when the skin studio needs them.
 
 Every new package gets a layer in `tool/ci/check_dependencies.dart` and adopts
 `arcane_analysis` in the same pull request. `amped_skin_studio` is a Flutter
@@ -427,7 +429,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 1a. Language service, foundation | Source provider and a web-safe `amped_maki_core` library, structured multi-error diagnostics with line, column and length, a tokenizer for highlighting; `makic` output unchanged | `amped_maki` |
 | 1b. Language service, editing | `MakiLanguageService` (symbols, completion, hover, go to definition, references, outline) and `formatMaki`; heuristic on tokens, no compile | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
-| 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. Left for later: extracting the tabs and split panes into `amped_studio_ui` shared with the visualizer studio, the console, and the web build | `amped_skin_studio`, app |
+| 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. To do: the studio UI. Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |

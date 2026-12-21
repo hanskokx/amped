@@ -198,4 +198,25 @@ void main() {
     expect(c.previewing, isTrue);
     expect(changes, 1);
   });
+
+  test("the console keeps its lines, bounded, and clears", () {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    var changes = 0;
+    c.addListener(() => changes++);
+    c.clearConsole();
+    expect(changes, 0);
+    c.log("first");
+    c.log("second", ConsoleSeverity.error);
+    expect(c.consoleLines.map((l) => l.text), ["first", "second"]);
+    expect(c.consoleLines.first.severity, ConsoleSeverity.info);
+    expect(c.consoleLines.last.severity, ConsoleSeverity.error);
+    for (var i = 0; i < SkinStudioController.consoleCapacity; i++) {
+      c.log("line $i");
+    }
+    expect(c.consoleLines, hasLength(SkinStudioController.consoleCapacity));
+    expect(c.consoleLines.first.text, "line 0");
+    c.clearConsole();
+    expect(c.consoleLines, isEmpty);
+  });
 }

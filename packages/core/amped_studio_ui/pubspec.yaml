@@ -1,0 +1,22 @@
+name: amped_studio_ui
+description: >-
+  The widgets the studios share: the draggable bar and split pane, the tab
+  strip and the panel header. Every string comes in as a parameter.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter

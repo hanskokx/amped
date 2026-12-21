@@ -1,3 +1,4 @@
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -53,7 +54,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Compile"));
     await tester.pumpAndSettle();
-    expect(find.text("1 error"), findsOneWidget);
+    // In the toolbar's status and in the console.
+    expect(find.text("1 error"), findsNWidgets(2));
     expect(find.text("nope is not declared"), findsWidgets);
     // Tapping the problem asks the editor to go there.
     await tester.tap(find.text("nope is not declared").last);
@@ -63,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Compile"));
     await tester.pumpAndSettle();
-    expect(find.text("Compiled main.maki"), findsOneWidget);
+    expect(find.text("Compiled main.maki"), findsNWidgets(2));
   });
 
   testWidgets("compile and format on a text file", (tester) async {
@@ -74,7 +76,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Compile"));
     await tester.pumpAndSettle();
-    expect(find.text("Open a Maki script (.m) to compile it."), findsOneWidget);
+    expect(
+      find.text("Open a Maki script (.m) to compile it."),
+      findsNWidgets(2),
+    );
     await tester.tap(find.text("Format"));
     await tester.pumpAndSettle();
     expect(c.textOf("notes.txt"), "hello");
@@ -188,7 +193,51 @@ void main() {
     await tester.tap(find.text("Preview"));
     await tester.pumpAndSettle();
     expect(host.previews, 0);
-    expect(find.text("1 error"), findsOneWidget);
+    // In the toolbar's status and in the console.
+    expect(find.text("1 error"), findsNWidgets(2));
+    expect(c.consoleLines.single.severity, ConsoleSeverity.error);
+  });
+
+  testWidgets("the console shows what happened and clears", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    expect(find.text("Nothing reported yet"), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, "Clear"))
+          .onPressed,
+      isNull,
+    );
+    c.open("scripts/main.m");
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Compile"));
+    await tester.pumpAndSettle();
+    expect(find.text("Compiled main.maki"), findsNWidgets(2));
+    await tester.tap(find.text("Preview"));
+    await tester.pumpAndSettle();
+    expect(find.text("Preview started"), findsOneWidget);
+    await tester.tap(find.text("Stop preview"));
+    await tester.pumpAndSettle();
+    expect(find.text("Preview stopped"), findsOneWidget);
+    expect(c.consoleLines, hasLength(3));
+    await tester.tap(find.text("Clear"));
+    await tester.pumpAndSettle();
+    expect(c.consoleLines, isEmpty);
+    expect(find.text("Nothing reported yet"), findsOneWidget);
+  });
+
+  testWidgets("compiling a file that is not a script warns in the console", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c.open("notes.txt");
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Compile"));
+    await tester.pumpAndSettle();
+    expect(c.consoleLines.single.severity, ConsoleSeverity.warning);
   });
 
   testWidgets("export hands the host an archive", (tester) async {
@@ -283,4 +332,210 @@ void main() {
     );
     expect(find.byType(ListView).evaluate().length, before - 1);
   });
+
+  testWidgets("an image is shown at its size", (tester) async {
+    final project = sampleProject()
+      ..files.write("one.png", Uint8List.fromList(_onePixelPng));
+    final c = SkinStudioController(project);
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.runAsync(() async {
+      c.open("one.png");
+      await tester.pump();
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+    await tester.pump();
+    expect(find.text("1 × 1 pixels"), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets("completion is picked by tapping, closed by Escape, or forced", (
+    tester,
+  ) async {
+    final c = SkinStudioController(
+      sampleProject(script: "#include <lib/std.mi>\n"),
+    );
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c.open("scripts/main.m");
+    await tester.pumpAndSettle();
+    const typed = "#include <lib/std.mi>\nSystem.";
+    await tester.enterText(find.byType(TextField), typed);
+    await tester.pump();
+    final before = find.byType(ListView).evaluate().length;
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(ListView).evaluate().length, before - 1);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pump();
+    expect(find.byType(ListView).evaluate().length, before);
+    final entry = find.descendant(
+      of: find.byType(ListView).last,
+      matching: find.byType(InkWell),
+    );
+    await tester.tap(entry.first);
+    await tester.pump();
+    expect(c.textOf("scripts/main.m").length, greaterThan(typed.length));
+  });
+
+  testWidgets("a place past the end of the script is not revealed", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c.revealAt("scripts/main.m", 9999, 1);
+    await tester.pumpAndSettle();
+    c.revealAt("scripts/main.m", 1, 99999);
+    await tester.pumpAndSettle();
+    expect(c.activePath, "scripts/main.m");
+  });
+
+  testWidgets("the editor's keys save, compile and format", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    c.open("scripts/main.m");
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.pumpAndSettle();
+    expect(host.saves, 2);
+    expect(
+      c.consoleLines.where((l) => l.text.startsWith("Compiled")),
+      hasLength(2),
+    );
+  });
+
+  testWidgets("a classic skin says so, and an image follows its file", (
+    tester,
+  ) async {
+    final project = SkinProject.blank(SkinKind.classic, "Old")
+      ..files.write("one.png", Uint8List.fromList(_onePixelPng));
+    final c = SkinStudioController(project);
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    expect(find.text("Classic skin"), findsOneWidget);
+    await tester.runAsync(() async {
+      c.open("one.png");
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await tester.pump();
+      project.files.write("one.png", Uint8List.fromList(_onePixelPng));
+      c.open("one.png");
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump();
+    expect(find.text("1 × 1 pixels"), findsOneWidget);
+  });
+
+  testWidgets("opening a text file clears the problems of a script", (
+    tester,
+  ) async {
+    final c = SkinStudioController(
+      sampleProject(script: "System.onScriptLoaded() { nope = 1; }"),
+    );
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c.open("scripts/main.m");
+    c.analyzeNow();
+    expect(c.problems, isNotEmpty);
+    c.open("notes.txt");
+    c.analyzeNow();
+    expect(c.problems, isEmpty);
+  });
 }
+
+// A valid PNG of one pixel.
+const List<int> _onePixelPng = [
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1f,
+  0x15,
+  0xc4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9c,
+  0x63,
+  0xf8,
+  0xcf,
+  0xc0,
+  0xf0,
+  0x1f,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0xff,
+  0x89,
+  0x99,
+  0x3d,
+  0x1d,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4e,
+  0x44,
+  0xae,
+  0x42,
+  0x60,
+  0x82,
+];
