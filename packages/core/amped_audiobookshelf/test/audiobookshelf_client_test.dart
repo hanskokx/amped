@@ -246,6 +246,7 @@ void main() {
     /// subscribe.
     Future<({HttpServer server, List<Map<String, dynamic>> posts})> fake({
       required List<Map<String, dynamic>> podcastFolders,
+      List<String>? checked,
     }) async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       final posts = <Map<String, dynamic>>[];
@@ -276,8 +277,13 @@ void main() {
             request.uri.path == "/api/podcasts") {
           utf8.decoder.bind(request).join().then((body) {
             posts.add(jsonDecode(body) as Map<String, dynamic>);
-            response.close();
+            response
+              ..write(jsonEncode({"id": "new-item"}))
+              ..close();
           });
+        } else if (request.uri.path.endsWith("/checknew")) {
+          checked?.add("${request.uri.path}?${request.uri.query}");
+          response.close();
         } else {
           response
             ..statusCode = HttpStatus.notFound
@@ -312,6 +318,26 @@ void main() {
       final metadata = media["metadata"] as Map<String, dynamic>;
       expect(metadata["feedUrl"], "https://example.com/a.xml");
       expect(metadata["title"], "My: Show");
+    });
+
+    test("the server is asked to fetch the latest episodes", () async {
+      final checked = <String>[];
+      final captured = await fake(
+        checked: checked,
+        podcastFolders: [
+          {"id": "pf", "fullPath": "/podcasts"},
+        ],
+      );
+      addTearDown(() => captured.server.close(force: true));
+      final client = AudiobookshelfClient(
+        server: "http://127.0.0.1:${captured.server.port}",
+        token: "abs-token",
+      );
+      addTearDown(client.close);
+
+      await client.subscribePodcast("Show", "https://example.com/a.xml");
+
+      expect(checked, ["/api/podcasts/new-item/checknew?limit=3"]);
     });
 
     test("a server with no podcast library cannot be subscribed to", () async {

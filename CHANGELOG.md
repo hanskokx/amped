@@ -24,6 +24,10 @@ list each, such as `[macos] [linux]`.
   it only answers to a developer key, so the window asks for yours the first
   time and keeps it in the system's secure storage. Shoutcast also shows
   listener counts and what is playing.
+- [all] A podcast subscribed on an Audiobookshelf server shows in the Media
+  Library at once: the source is loaded again when the server has taken the
+  subscription, and the server is asked to download the latest episodes, as a
+  new podcast has none and showed nowhere until its next check of the feed.
 - [desktop] The Media Library can show covers panel by panel. A new Covers
   in panels group in the Media Library preferences sets, for movies, TV
   shows, seasons, episodes and the artists and albums of music, whether the
