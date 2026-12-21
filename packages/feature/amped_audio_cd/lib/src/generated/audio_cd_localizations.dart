@@ -361,7 +361,7 @@ abstract class AudioCdLocalizations {
   /// The typical bitrate of a variable-bitrate quality stop.
   ///
   /// In en, this message translates to:
-  /// **'about 245 kbps'**
+  /// **'up to 320 kbps'**
   String get ripVbrBestDetail;
 
   /// Explains a variable-bitrate quality stop.

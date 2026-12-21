@@ -250,7 +250,7 @@
   "@ripVbrHighDetail": {
     "description": "The typical bitrate of a variable-bitrate quality stop."
   },
-  "ripVbrBestDetail": "about 245 kbps",
+  "ripVbrBestDetail": "up to 320 kbps",
   "@ripVbrBestDetail": {
     "description": "The typical bitrate of a variable-bitrate quality stop."
   },

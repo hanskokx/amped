@@ -171,7 +171,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripVbrHighDetail => 'about 190 kbps';
 
   @override
-  String get ripVbrBestDetail => 'about 245 kbps';
+  String get ripVbrBestDetail => 'up to 320 kbps';
 
   @override
   String get ripVbrSmallHint => 'Smallest files; fine for casual listening.';
