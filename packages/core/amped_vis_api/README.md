@@ -4,7 +4,7 @@ The visualization API of Amped: the audio analysis a visualization draws from, t
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_vis_api`.
+This package is part of the Amped app repository, in `packages/core/amped_vis_api`.
 [amped_vis](../amped_vis) depends on it by path and re-exports it, so the app
 doesn't depend on it directly.
 

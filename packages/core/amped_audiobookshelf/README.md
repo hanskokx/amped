@@ -4,13 +4,13 @@ Audiobookshelf as an Amped source: client and the RemoteLibrarySource.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_audiobookshelf`, and the
+This package is part of the Amped app repository, in `packages/core/amped_audiobookshelf`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_audiobookshelf:
-    path: packages/amped_audiobookshelf
+    path: packages/core/amped_audiobookshelf
 ```
 
 It depends on other Amped packages:
