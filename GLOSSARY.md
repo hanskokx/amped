@@ -141,6 +141,15 @@ memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
 `.wal` archive or from a folder, checked, and packed again; it is not the
 installed skin.
 
+**Cursor frame**:
+One picture of a cursor, in one or more sizes, each with a hotspot (`CursorFrame`
+in `amped_cursor`). A `.cur` file is one frame; an animated `.ani` cursor is a
+list of frames and the steps that play them, each step with its time in
+jiffies.
+
+**Jiffy**:
+A sixtieth of a second, the unit of time in `.ani` cursor files.
+
 **Skin kind**:
 Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
 scripts). The studio edits one kind at a time.

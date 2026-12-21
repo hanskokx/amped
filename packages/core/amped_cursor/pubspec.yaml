@@ -1,0 +1,20 @@
+name: amped_cursor
+description: >-
+  Reads and writes Windows cursor files (.cur and animated .ani): frames,
+  sizes, hotspots and timing as RGBA pixels. Pure Dart, so it runs on the web
+  too.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  image: ^4.12.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  archive: ^4.0.9
+  test: ^1.25.0

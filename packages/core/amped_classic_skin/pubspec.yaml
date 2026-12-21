@@ -27,6 +27,8 @@ dependencies:
   material_ui: ^1.0.0
 
 dev_dependencies:
+  amped_cursor:
+    path: ../../core/amped_cursor
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter
