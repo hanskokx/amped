@@ -25,6 +25,10 @@ list each, such as `[macos] [linux]`.
   panel stays a list, or both can be covers. A missing picture shows a
   placeholder, and the arrow keys and selection work in the grids as in the
   lists. Every panel stays a list until chosen.
+- [macos] An animated Xcursor file previews at the speed its images name:
+  each image's own delay sets how long it shows, and a tenth of a second
+  stays for an image that names none. Every image showed for a tenth of a
+  second before.
 - [all] A server in the Media Library's list of sources has a menu, on a right
   click or a long press: Refresh loads it again, Edit opens its settings and
   Remove asks first, then takes it out. It is the same for every kind of
