@@ -190,7 +190,25 @@ A sixtieth of a second, the unit of time in `.ani` cursor files.
 
 **Skin kind**:
 Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
-scripts). The studio edits one kind at a time.
+scripts). The studio edits one kind at a time; a conversion makes a new
+project of the other kind (see **Classic eligibility**).
+
+**Sprite**:
+A named rectangle on a classic bitmap (`ClassicSprite` in `amped_skin_project`):
+the picture of one button state, one digit or one frame piece. The tables are
+plain data, shared by the converters and, later, the graphics editor.
+
+**Classic eligibility**:
+Whether a modern skin is a pure re-skin of the classic windows
+(`SkinProject.classicEligibility()`): the main window and optionally the
+equalizer and the playlist frame, each at the classic size with one layout,
+only the elements and sprites the classic window has, and no script. Only an
+eligible skin converts to classic (`toClassic()`); any other is refused with a
+list of blockers, each a code and a file, never approximated.
+
+**Conversion report**:
+What a conversion kept, dropped and generated (`ConversionReport`), as codes
+and paths for the studio to word.
 
 **Command bar**:
 The strip of buttons at the bottom of the Media Library window — Add media,

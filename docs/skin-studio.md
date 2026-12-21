@@ -41,8 +41,11 @@ Gaps that matter for this work:
    project model, no XML serializer. Skins are only read.
 5. The `.cur`/`.ani` codec in Dart is `amped_cursor` (phase 6, formats).
 6. Skin images are BMP, PNG and JPEG read by the loaders. The classic image
-   layouts (which sprite sits where in `main.bmp`, `titlebar.bmp`, ...) are in
-   code; there is no machine-readable table of them to drive an editor.
+   layouts (which sprite sits where in `main.bmp`, `titlebar.bmp`, ...) were in
+   widget code only; `amped_skin_project` now holds data tables of the main
+   ones (`classicSprites`, `ClassicWindow.elements`), written from that code.
+   They are not generated from it, so a change to a window's sprites there
+   must change the table too.
 
 ## Decisions
 
@@ -109,47 +112,52 @@ compile step writes `scripts/<name>.maki` beside `<name>.m`.
 conversion always makes a *new* project from the old one; it never edits in
 place and the original stays open in its own tab.
 
-Classic to modern always works: every classic bitmap becomes an image, and the
-classic windows become a starting `skin.xml` that uses the same sprites. Nothing
-is lost; the new project starts with no script.
+Classic to modern always works (`SkinProject.toModern()`): the classic
+files are kept as they are in a folder `classic/`, every sprite of a present
+bitmap is defined as a modern bitmap (`classic.<sprite id>`), and each classic
+window (main, equalizer when `eqmain` exists, playlist frame when `pledit`
+exists) becomes a container with one `normal` layout of layers, buttons,
+toggle buttons and sliders at the classic positions. The result has no script
+and loads in the modern loader (tested). It does not draw what the classic
+player draws in code: the time digits, the song title, the visualizer, the
+playlist list and the equalizer sliders are not elements yet. The returned
+`ConversionReport` lists what was kept, generated and dropped (nothing).
 
 Modern to classic is allowed only when a strict check passes, because a
-modern skin can be any shape and most have no classic equivalent. The check
-(`ClassicEligibility`, a pure function over the project) returns a list of
-**blockers** and a list of **warnings**. Any blocker disables the conversion,
-and the dialog lists each one with the file or element at fault. A skin passes
-only if all of these hold:
+modern skin can be any shape and most have no classic equivalent.
+`SkinProject.classicEligibility()` returns `ClassicEligible` or
+`ClassicIneligible` with a list of **blockers**, each a code
+(`ConversionBlockerCode`), the file and the element or bitmap at fault; the
+core has no English, the studio words them. The check reads `skin.xml` and its
+includes and passes a skin only if all of these hold:
 
-- The windows are the classic set: a main window, optionally an equalizer, a
-  playlist window and a mini browser, and nothing else. No extra containers or
-  extra layouts of the same window (the windowshade layout is the one
-  exception).
-- Each window is rectangular at the classic size (the playlist and mini
-  browser may be resizable, as in classic skins) and has no custom region,
-  transparency map or alpha cutout: classic bitmaps have none.
-- Every control is one the classic window has, in a place and size a classic
-  sprite sheet can hold, with the states a classic sheet has (normal and
-  pressed; on and off). A free-form element (an extra button, a second
-  slider, a text field, a layer that moves) is a blocker.
-- The images a sheet needs exist at the sizes the loader expects, or can be
-  cut from the modern images without resampling.
-- Nothing in the skin depends on layout at run time: no relative-position
-  tricks that change the geometry, no drawers, no snap points.
+- There is no script: no `script` element, no `.m` or `.maki` file. (Earlier
+  text called scripts a warning; the decision is that an eligible skin has
+  none, so the studio offers to remove them as a separate step.)
+- The windows are the classic set: a `main` container, optionally `eq` and `pl`,
+  each with exactly one layout `normal` at the classic size (275x116, the
+  playlist frame 275x232). No other container, no shade or other layout.
+- Every `bitmap` is a classic sprite at its classic rectangle on a classic
+  bitmap file, and one file per bitmap.
+- Every element is one the classic window has, with the same tag, position,
+  size, sprites and action as the table (`ClassicWindow.elements`), no more,
+  no fewer (an element whose sprites are not defined may be left out), and no
+  attribute besides those. A text field, group, vis, extra button, relative
+  position, region or alpha is a blocker.
 
-Passing skins are in practice those made on the classic window set (most
-often skins produced from a classic one). Scripts are not a blocker, because a
-classic skin simply has no scripting, but they are a **warning**: the dialog
-counts the scripts, says that they are removed. Other warnings: color themes a
-classic text file cannot hold, and anything with partial alpha, which is
-flattened onto a background the user picks.
+In practice only skins made by `toModern()` and left alone, or hand-written
+to the same table, pass. `SkinProject.toClassic()` runs the check first and
+returns `ConversionRefused(blockers)` when any exists, so no screen can skip
+it; otherwise `ConversionDone` with the new project and a report (bitmaps and
+files from `classic/` kept; the XML dropped). A classic to modern to classic
+trip returns the same files byte for byte. A skin that fails is never
+converted approximately; the studio offers to start a blank classic project
+instead.
 
-The converter is `SkinProject.toClassic()`; it first runs `ClassicEligibility`
-and returns a failure with the blockers instead of a project when any exist, so
-no screen can skip the check. It returns the new project and a
-`ConversionReport` (which images became which sprites, what was dropped).
-Both directions are tested against the bundled skins, and the eligibility check
-is tested with one skin per blocker. A skin that fails is never converted
-approximately; the studio offers to start a blank classic project instead.
+Not yet in the tables: sprites of `eq_ex`, `gen`, `genex`, `mb`, `avs` and
+`video` (a conversion carries the files untouched), the equalizer band
+sliders, the shaded layouts, the playlist's resize pieces, and the image size
+check (a bitmap file's pixel size is not compared).
 
 Classic skins from Bamp and Audacious already convert into the classic file
 set on import (`SkinFileConverter`); the studio opens them as classic
@@ -420,7 +428,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 1b. Language service, editing | `MakiLanguageService` (symbols, completion, hover, go to definition, references, outline) and `formatMaki`; heuristic on tokens, no compile | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. Left for later: extracting the tabs and split panes into `amped_studio_ui` shared with the visualizer studio, the console, and the web build | `amped_skin_studio`, app |
-| 4. Classic editing and kind switching (the conversions land here) | Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
+| 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. To do: the studio UI. Graphics editor (sprite sheets, with the sheet beside its window) switchable with or docked beside the code editor, linked selection, classic preview, kind conversion with the classic-eligibility check; XML editor service | studio |
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
