@@ -38,16 +38,47 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$branch"
-          # A user-visible change gets a changelog entry, once.
+          # A user-visible change gets a changelog entry, once, at the end
+          # of the [all] group of the Unreleased section.
           python3 - <<'PY'
           entry = (
               "- [all] The bundled emoji font is updated, so newer emoji show in\n"
               "  skins.\n"
           )
           text = open("CHANGELOG.md").read()
-          if entry not in text:
-              text = text.replace("## Unreleased\n\n", "## Unreleased\n\n" + entry, 1)
-              open("CHANGELOG.md", "w").write(text)
+          if entry not in text and "## Unreleased" in text:
+              lines = text.split("\n")
+              unreleased = lines.index("## Unreleased")
+              # The section ends at the next version's heading.
+              end = len(lines)
+              for i in range(unreleased + 1, len(lines)):
+                  if lines[i].startswith("## "):
+                      end = i
+                      break
+              # The [all] group sorts first, so it opens the section when
+              # the section has no such group yet.
+              group = next(
+                  (i for i in range(unreleased + 1, end)
+                   if lines[i] == "### [all]"),
+                  None,
+              )
+              entry_lines = entry.rstrip("\n").split("\n")
+              if group is None:
+                  # No [all] group yet: the new group opens the section.
+                  at = unreleased + 1
+                  lines[at:at] = ["", "### [all]", ""] + entry_lines
+              else:
+                  # The end of the group: before the blank lines of the
+                  # next heading.
+                  at = end
+                  for i in range(group + 1, end):
+                      if lines[i].startswith("### ") or lines[i].startswith("## "):
+                          at = i
+                          break
+                  while at > group + 1 and lines[at - 1].strip() == "":
+                      at -= 1
+                  lines[at:at] = entry_lines
+              open("CHANGELOG.md", "w").write("\n".join(lines))
           PY
           git add packages/core/amped_fallback_fonts/lib/fonts.json CHANGELOG.md
           git commit -m "chore: update the bundled emoji font"

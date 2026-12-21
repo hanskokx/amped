@@ -50,9 +50,9 @@ workflow.
 - The localization gate (`tool/ci/check_localizations.dart`) fails on a catalog
   key nothing reads and on a user-facing string that is a literal; its
   `allowedStrings` and `unlocalizedPackages` lists only shrink.
-- Every changelog entry starts with the platforms it affects;
-  `test/changelog_test.dart` fails otherwise (see the Changelog section of
-  CONTRIBUTING.md).
+- Every changelog entry starts with the platforms it affects, and the
+  Unreleased entries sit in their platform's group; `test/changelog_test.dart`
+  fails otherwise (see the Changelog section of CONTRIBUTING.md).
 - Test coverage never drops below `tool/ci/coverage_threshold.txt`; when tests
   raise coverage, the floor rises to match.
 - Every package uses `arcane_analysis`: a dev dependency plus an
