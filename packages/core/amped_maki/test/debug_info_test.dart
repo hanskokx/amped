@@ -121,6 +121,16 @@ void main() {
       expect(back.lines, info.lines);
     });
 
+    test("entries compare by value and print their place", () {
+      const a = MakiLineEntry(4, 0, 2, 3);
+      expect(a, const MakiLineEntry(4, 0, 2, 3));
+      expect(a.hashCode, const MakiLineEntry(4, 0, 2, 3).hashCode);
+      expect(a, isNot(const MakiLineEntry(5, 0, 2, 3)));
+      expect(a.toString(), "4: 0:2:3");
+      expect(const MakiVariableEntry(1, "x", null, false).isGlobal, isTrue);
+      expect(const MakiVariableEntry(1, "x", "f", true).isGlobal, isFalse);
+    });
+
     test("a script with an error has no table", () {
       final result = analyzeMaki(
         MakiMemorySources({"a.m": "System.onScriptLoaded() { x = 1; }"}),

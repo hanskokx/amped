@@ -269,6 +269,73 @@ void main() {
       ]);
     });
 
+    test("breakpoints toggle, remove and clear", () {
+      final seen = <int>[];
+      c.events.listen((e) {
+        if (e is MakiBreakpointsEvent) seen.add(e.breakpoints.length);
+      });
+      c.toggleBreakpoint("main.m", 9);
+      c.addBreakpoint("main.m", 9);
+      c.toggleBreakpoint("main.m", 9);
+      c.addBreakpoint("main.m", 9);
+      c.addBreakpoint("main.m", 10);
+      expect(c.breakpoints, {
+        const MakiBreakpoint("main.m", 9),
+        const MakiBreakpoint("main.m", 10),
+      });
+      c.removeBreakpoint("main.m", 12);
+      c.clearBreakpoints();
+      c.clearBreakpoints();
+      expect(c.breakpoints, isEmpty);
+      expect(seen, [1, 0, 1, 2, 0]);
+      expect(
+        c.debugger.removeBreakpoint(const MakiBreakpoint("x", 1)),
+        isFalse,
+      );
+      expect(const MakiBreakpoint("a", 1).toString(), "a:1");
+      expect(const MakiBreakpoint("a", 1), const MakiBreakpoint("a", 1));
+      expect(
+        const MakiBreakpoint("a", 1).hashCode,
+        const MakiBreakpoint("a", 1).hashCode,
+      );
+    });
+
+    test("watch names are kept once and can be removed", () {
+      c.addWatch(" total ");
+      c.addWatch("total");
+      c.addWatch("  ");
+      expect(c.watches, ["total"]);
+      c.removeWatch("total");
+      expect(c.watches, isEmpty);
+    });
+
+    test("views print and compare", () {
+      c.addBreakpoint("main.m", _line(_main, "return sum"));
+      f.load();
+      expect(c.debugger.pausedScript, f.script);
+      expect(c.debugger.position, const MakiSourcePosition("main.m", 10, 3));
+      expect(
+        c.debugger.position.hashCode,
+        const MakiSourcePosition("main.m", 10, 3).hashCode,
+      );
+      expect(c.callStack().first.toString(), "add at main.m:10:3");
+      expect(c.locals().last.toString(), "sum = 3");
+      expect(c.locals(frame: 9), isEmpty);
+      expect(
+        c.debugger.offsetsOf(f.script, c.breakpoints.single),
+        hasLength(1),
+      );
+    });
+
+    test("values render as text", () {
+      expect(renderMakiValue(null), "null");
+      expect(renderMakiValue(true), "true");
+      expect(renderMakiValue(2.5), "2.5");
+      expect(renderMakiValue('a"b\\c\n'), r'"a\"b\\c\n"');
+      expect(renderMakiValue("x" * 300), '"${"x" * 200}..."');
+      expect(renderMakiValue(_System()), "System");
+    });
+
     test("commands do nothing when nothing is stopped", () {
       c.resume();
       c.stepOver();
