@@ -23,7 +23,22 @@ class PanelSpec {
     required this.rows,
     required this.sort,
     required this.onSort,
+    this.grid,
   });
+
+  /// A grid of covers shown in place of the rows (null: the rows).
+  final Widget? grid;
+
+  /// This panel with [grid] in place of its rows.
+  PanelSpec withGrid(Widget grid) => PanelSpec(
+    id: id,
+    heading: heading,
+    counts: counts,
+    rows: rows,
+    sort: sort,
+    onSort: onSort,
+    grid: grid,
+  );
 
   /// Names the panel, to keep how it is sorted.
   final String id;
@@ -268,19 +283,15 @@ class SplitPanels extends StatelessWidget {
                                   ),
                                 ),
                               Expanded(
-                                child: PaneFocus(
-                                  key: keyOf(panel.id),
-                                  id: panel.id,
+                                child: SplitPanelBody(
+                                  skin: skin,
+                                  colors: colors,
+                                  panel: panel,
                                   focus: focus,
                                   onFocus: onFocus,
-                                  colors: colors,
-                                  child: SplitPane(
-                                    skin: skin,
-                                    colors: colors,
-                                    panel: panel,
-                                    controller: scrollOf(panel.id),
-                                    rowHeight: rowHeight,
-                                  ),
+                                  keyOf: keyOf,
+                                  scrollOf: scrollOf,
+                                  rowHeight: rowHeight,
                                 ),
                               ),
                             ],
@@ -311,19 +322,15 @@ class SplitPanels extends StatelessWidget {
                               ),
                             SizedBox(
                               width: widths[i],
-                              child: PaneFocus(
-                                key: keyOf(panel.id),
-                                id: panel.id,
+                              child: SplitPanelBody(
+                                skin: skin,
+                                colors: colors,
+                                panel: panel,
                                 focus: focus,
                                 onFocus: onFocus,
-                                colors: colors,
-                                child: SplitPane(
-                                  skin: skin,
-                                  colors: colors,
-                                  panel: panel,
-                                  controller: scrollOf(panel.id),
-                                  rowHeight: rowHeight,
-                                ),
+                                keyOf: keyOf,
+                                scrollOf: scrollOf,
+                                rowHeight: rowHeight,
                               ),
                             ),
                           ],
@@ -875,6 +882,49 @@ class SplitRow {
 
 /// How wide each count column of a split panel is.
 const double countWidth = 52;
+
+/// What a panel of the split layout shows: its list, or its grid of covers
+/// (which has the focus and the keys of its own).
+class SplitPanelBody extends StatelessWidget {
+  const SplitPanelBody({
+    super.key,
+    required this.skin,
+    required this.colors,
+    required this.panel,
+    required this.focus,
+    required this.onFocus,
+    required this.keyOf,
+    required this.scrollOf,
+    this.rowHeight,
+  });
+
+  final ClassicSkinData? skin;
+  final PlEditConfig colors;
+  final PanelSpec panel;
+  final String focus;
+  final ValueChanged<String> onFocus;
+  final Key Function(String panel) keyOf;
+  final ScrollController Function(String panel) scrollOf;
+  final double? rowHeight;
+
+  @override
+  Widget build(BuildContext context) =>
+      panel.grid ??
+      PaneFocus(
+        key: keyOf(panel.id),
+        id: panel.id,
+        focus: focus,
+        onFocus: onFocus,
+        colors: colors,
+        child: SplitPane(
+          skin: skin,
+          colors: colors,
+          panel: panel,
+          controller: scrollOf(panel.id),
+          rowHeight: rowHeight,
+        ),
+      );
+}
 
 /// A panel of the split layout: a heading row (a click on a heading sorts by
 /// it) and the rows under it, in a list with the skin's scrollbar.
