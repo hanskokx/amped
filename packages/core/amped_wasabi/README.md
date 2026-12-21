@@ -31,6 +31,11 @@ Loads `.wal` skins and renders their layouts as Flutter widgets:
 - `MakiVm` and the script runtime run the skin's MAKI scripts (compiled with
   [amped_maki](../amped_maki)), so buttons, drawers, menus and the color
   themes behave as the skin's author scripted them.
+- `MakiDebugger` and `MakiDebugController` debug those scripts: breakpoints by
+  file and line, pause, step over, into and out, the call stack, globals,
+  locals and arguments with their values, and a watch of a variable name. They
+  use the line table of `analyzeMaki(debugInfo: true)`; a script without one
+  can only be paused. A VM with no debugger attached pays nothing for it.
 - Plugin files that skins pull in through path variables (such as ClassicPro)
   can be mounted from a zip with `WasabiSkinData.mountPlugins`.
 - `AmpedModernSkinLoader` loads the `.wal` skins bundled in the package's

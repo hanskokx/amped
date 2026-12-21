@@ -191,6 +191,19 @@ compile results and the preview starting and stopping, later the debugger's
 output. It keeps the last 500 lines and has a Clear button
 (`SkinStudioController.log`).
 
+**Debug info**:
+The line table and names a compiler run can write beside a `.maki` binary
+(`MakiDebugInfo`, from `analyzeMaki(debugInfo: true)`): where each statement
+is in the source, which function holds each code offset, and what the
+variables are called. It is a separate file, so the binary other players read
+does not change.
+
+**Maki debugger**:
+What stops a script in the VM (`MakiDebugger` and its UI-facing
+`MakiDebugController` in `amped_wasabi`): breakpoints by file and line,
+stepping, the call stack, variables and a watch of a variable name. A stop
+suspends the handler instead of blocking, because the VM is synchronous.
+
 **Skin project**:
 A skin being made in the skin studio: its kind, its name and its files, held in
 memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
