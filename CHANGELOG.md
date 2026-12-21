@@ -16,6 +16,10 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [all] A podcast subscribed on an Audiobookshelf server shows in the Media
+  Library at once: the source is loaded again when the server has taken the
+  subscription, and the server is asked to download the latest episodes, as a
+  new podcast has none and showed nowhere until its next check of the feed.
 - [macos] An animated Xcursor file previews at the speed its images name:
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
