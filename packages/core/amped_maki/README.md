@@ -22,11 +22,26 @@ package holds what is needed to work with them:
   [amped_wasabi](../amped_wasabi)'s virtual machine runs scripts against.
 - `compileMaki`: a compiler from `.m` source to `.maki` binaries. The skin
   headers it compiles against are embedded, so it needs no files at run time.
+- `analyzeMaki` and `compileMakiSources`: the same compiler reading from a
+  `MakiSourceProvider` (`MakiMemorySources` for texts held in memory,
+  `MakiFileSources` for files). `analyzeMaki` reports every problem it finds
+  as a `MakiDiagnostic` with file, line, column and length, going on after an
+  error in a statement or declaration, and makes the binary only when there is
+  none.
+- `tokenizeMaki`: the tokens of a script for coloring it, for text that is
+  still being typed.
 - `makic`, the command line front end:
 
 ```sh
 dart run amped_maki:makic [-I includedir]... [-o out.maki] script.m
 ```
+
+## Libraries
+
+`package:amped_maki/amped_maki.dart` is everything. Code that runs on the web
+imports `package:amped_maki/amped_maki_core.dart`, which has no `dart:io`: the
+class tables, `analyzeMaki`, `compileMakiSources`, the sources and the
+tokenizer. Only `compileMaki` (a path) and `MakiFileSources` need files.
 
 ## Headers
 
