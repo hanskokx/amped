@@ -172,6 +172,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   tracks rips or edits just those. What a disc is known as, including what you
   typed, is kept, so it is recognized when you put it back. A disc that carries
   its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
+- [desktop] Audio CD tracks start playing within a second instead of after the
+  whole track has been read from the disc.
 
 ### [ios]
 
