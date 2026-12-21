@@ -37,11 +37,11 @@ void main() {
     test("falls back to host:port when the instance name is empty", () {
       // The provider strips the service suffix; a name that is already
       // empty leaves nothing to strip, so host:port stands in.
-      final info = MdnsServiceInfo(
+      const info = MdnsServiceInfo(
         name: "",
         host: "10.1.1.9",
         port: 46899,
-        txtRecords: const {"fp": "abc", "v": "4"},
+        txtRecords: {"fp": "abc", "v": "4"},
       );
       expect(info.toFcastDevice().id, "10.1.1.9:46899");
     });

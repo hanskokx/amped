@@ -57,6 +57,9 @@ class FakeFcastTransport implements FcastTransport {
   Future<void> connect(CastDevice device) async {
     connectCalls++;
     connectedDevice = device;
+    // The fake throws whatever the test assigns, so a connect failure can
+    // look like the real thing — an Exception, like SocketException.
+    // ignore: only_throw_errors
     if (throwOnConnect) throw connectError;
   }
 

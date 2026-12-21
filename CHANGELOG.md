@@ -16,6 +16,12 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] Videos cast to FCast receivers as well as Chromecasts: FCast is
+  FUTO's open casting protocol. Its devices are found on the network like
+  Chromecasts, join the same list, and play the same controls; the connection
+  is encrypted with TLS and pins the receiver's key from its network
+  announcement. The list's empty message now reads "No devices found" instead
+  of "No Chromecast found", as the list holds both kinds of device.
 - [macos] An animated Xcursor file previews at the speed its images name:
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
@@ -118,12 +124,6 @@ list each, such as `[macos] [linux]`.
 - [macos] The icon of a cursor file in Finder is sharp and shows the cursor
   itself, not a blurry copy on a white card, and an animated preview plays on
   a transparent background instead of a white one.
-- [desktop] Videos cast to FCast receivers as well as Chromecasts: FCast is
-  FUTO's open casting protocol. Its devices are found on the network like
-  Chromecasts, join the same list, and play the same controls; the connection
-  is encrypted with TLS and pins the receiver's key from its network
-  announcement. The list's empty message now reads "No devices found" instead
-  of "No Chromecast found", as the list holds both kinds of device.
 
 ## 0.5.1
 

@@ -13,7 +13,7 @@ FcastMessage roundTrip(FcastMessage message) =>
 void main() {
   group("Load", () {
     test("round-trips a fully populated media item", () {
-      final load = FcastLoadMessage(
+      const load = FcastLoadMessage(
         FcastMediaItem(
           container: "video/mp4",
           sourceUrl: "http://127.0.0.1:8080/stream/abc123",
@@ -28,7 +28,7 @@ void main() {
       final item = result.mediaItem;
       expect(item.container, "video/mp4");
       expect(item.sourceUrl, "http://127.0.0.1:8080/stream/abc123");
-      expect(item.startTime, Duration(seconds: 90, milliseconds: 500));
+      expect(item.startTime, const Duration(seconds: 90, milliseconds: 500));
       expect(item.volume, closeTo(0.25, 1e-6));
       expect(item.speed, closeTo(1.5, 1e-6));
       expect(item.title, "Sample");
@@ -36,7 +36,7 @@ void main() {
     });
 
     test("round-trips the required fields only", () {
-      final load = FcastLoadMessage(
+      const load = FcastLoadMessage(
         FcastMediaItem(
           container: "audio/mpeg",
           sourceUrl: "http://127.0.0.1/stream/tok",
@@ -81,8 +81,8 @@ void main() {
                 ),
               )
               as FcastProgressChangedMessage;
-      expect(result.position, Duration(seconds: 12));
-      expect(result.duration, Duration(minutes: 3));
+      expect(result.position, const Duration(seconds: 12));
+      expect(result.duration, const Duration(minutes: 3));
     });
 
     test("ProgressChanged round-trips a position-only seek", () {
@@ -93,7 +93,7 @@ void main() {
                 ),
               )
               as FcastProgressChangedMessage;
-      expect(result.position, Duration(milliseconds: 1500));
+      expect(result.position, const Duration(milliseconds: 1500));
       expect(result.duration, isNull);
     });
 
@@ -138,7 +138,7 @@ void main() {
                 ),
               )
               as FcastSetProgressUpdateIntervalMessage;
-      expect(result.interval, Duration(milliseconds: 500));
+      expect(result.interval, const Duration(milliseconds: 500));
     });
 
     test("AddSubtitleSource round-trips url, select and name", () {
