@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Maki",
+  "scopeName": "source.maki",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#classes" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.maki", "match": "//.*$" },
+        { "name": "comment.block.maki", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "preprocessor": {
+      "name": "meta.preprocessor.maki",
+      "match": "^\\s*(#\\s*(?:include|define|ifdef|ifndef|else|endif|undef))\\b(.*)$",
+      "captures": {
+        "1": { "name": "keyword.control.directive.maki" },
+        "2": { "name": "string.unquoted.maki" }
+      }
+    },
+    "strings": {
+      "name": "string.quoted.double.maki",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.maki", "match": "\\\\." }]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.hex.maki", "match": "\\b0[xX][0-9a-fA-F]+\\b" },
+        { "name": "constant.numeric.maki", "match": "\\b\\d+(?:\\.\\d+)?\\b" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.maki",
+          "match": "(?i)\\b(?:if|else|while|for|break|continue|return|complete|new|delete)\\b"
+        },
+        {
+          "name": "keyword.declaration.maki",
+          "match": "(?i)\\b(?:class|function|global|extends|member|external)\\b"
+        },
+        { "name": "constant.language.maki", "match": "(?i)\\b(?:true|false|null)\\b" }
+      ]
+    },
+    "types": {
+      "name": "storage.type.maki",
+      "match": "(?i)\\b(?:int|float|double|string|boolean|any|void)\\b"
+    },
+    "classes": {
+      "name": "entity.name.type.class.maki",
+      "match": "\\b(?:System|Object|Group|Layout|Container|Button|ToggleButton|Slider|Text|Timer|Layer|AnimatedLayer|Vis|Status|Edit|Map|Region|Config|ConfigItem|ConfigAttribute|List|Wac|PopupMenu|Form|Menu|Bitmap|Font|File)\\b"
+    },
+    "functions": {
+      "name": "entity.name.function.maki",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    }
+  }
+}

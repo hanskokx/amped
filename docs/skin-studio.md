@@ -407,10 +407,23 @@ dart run bin/makils.dart
 or compile it once and point the editor at the executable
 (`dart compile exe bin/makils.dart -o makils`).
 
-- **VS Code.** There is no extension yet. Any generic LSP client extension
-  works: install one that takes a command per language (for example "Generic
-  LSP Client"), map the language id `maki` to the file patterns `*.m` and
-  `*.mi`, and give it the command above.
+- **VS Code.** `editors/vscode-maki` is an extension: highlighting for `*.m`
+  and `*.mi`, and a client that starts `makils`. It is not published; build and
+  install it from the repository:
+
+  ```sh
+  cd editors/vscode-maki
+  npm install
+  npx vsce package
+  code --install-extension maki-0.1.0.vsix
+  ```
+
+  Setting `maki.server.path` names the `makils` executable (default `makils`
+  on the `PATH`); with `dart` there, set `maki.server.args` to
+  `["run", "amped_maki:makils"]` and open the checkout as the workspace.
+  `maki.includePaths` becomes `MAKI_INCLUDE`. "Maki: Restart Language Server"
+  restarts it. Its class colors are a fixed list in the grammar; the server's
+  semantic information does not color text.
 - **Neovim** (0.11 or later):
 
   ```lua
@@ -506,7 +519,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | `amped_cursor` (`.cur`, `.ani` read and write), cursor editor, slots for classic and modern projects, player `.ani` support check | `amped_cursor`, studio |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
-| 8. Other editors | `makils`, a Maki language server over stdio (diagnostics, completion, hover, definition, references, outline, formatting), and an XML Schema for modern skin files generated from the loader; setup for VS Code, Neovim, Helix and other editors (below) | `amped_maki`, `amped_wasabi` |
+| 8. Other editors | `makils`, a Maki language server over stdio (diagnostics, completion, hover, definition, references, outline, formatting), and an XML Schema for modern skin files generated from the loader; setup for VS Code, Neovim, Helix and other editors (below) | `amped_maki`, `amped_wasabi`, `editors/vscode-maki` |
 
 The first deliverable that a user can try is phase 3. Phases 1 and 2 land
 first because the editor, the preview and the converter all depend on them.

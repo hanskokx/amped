@@ -1,0 +1,65 @@
+{
+  "name": "maki",
+  "displayName": "Maki",
+  "description": "Maki scripts for modern skins: syntax highlighting and the makils language server (diagnostics, completion, hover, go to definition, references, outline, formatting).",
+  "version": "0.1.0",
+  "publisher": "amped",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "maki",
+        "aliases": ["Maki"],
+        "extensions": [".m", ".mi"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "maki",
+        "scopeName": "source.maki",
+        "path": "./syntaxes/maki.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Maki",
+      "properties": {
+        "maki.server.path": {
+          "type": "string",
+          "default": "makils",
+          "markdownDescription": "The `makils` executable. Compile it with `dart compile exe bin/makils.dart -o makils` in `packages/core/amped_maki`, or leave the default when it is on the `PATH`."
+        },
+        "maki.server.args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Arguments for the server. `makils` takes none; set this when `maki.server.path` is `dart` (`[\"run\", \"amped_maki:makils\"]`)."
+        },
+        "maki.includePaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "markdownDescription": "Folders to search for headers, set as `MAKI_INCLUDE` for the server."
+        }
+      }
+    },
+    "commands": [
+      { "command": "maki.restartServer", "title": "Maki: Restart Language Server" }
+    ]
+  },
+  "scripts": {
+    "check": "node --check extension.js && node test/grammar.test.js",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}
