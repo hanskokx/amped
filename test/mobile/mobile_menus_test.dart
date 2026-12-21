@@ -37,6 +37,7 @@ void main() {
   late MobileWindowState windows;
   late List<String> messages;
   late List<String> shown;
+  late List<String> kept;
   late MobileMenus menus;
 
   NativeMenuItem item(List<NativeMenuItem> items, String label) =>
@@ -52,6 +53,7 @@ void main() {
     );
     messages = [];
     shown = [];
+    kept = [];
     menus = MobileMenus(
       player: player,
       localizations: text,
@@ -59,6 +61,14 @@ void main() {
       picking: _Picking(),
       saving: _Saving(),
       ratingItems: (_) => const [],
+      radioItems: (entries) => [
+        for (final entry in entries)
+          if (entry.location.startsWith("http"))
+            NativeMenuItem(
+              label: "Keep as a favorite",
+              onSelected: () => kept.add(entry.location),
+            ),
+      ],
       showMessage: messages.add,
       showSkins: () => shown.add("skins"),
       showPreferences: () => shown.add("preferences"),
@@ -96,6 +106,19 @@ void main() {
     expect(item(track, text.playItems).onSelected, isNull);
     expect(item(track, text.removeItems).onSelected, isNull);
     expect(item(track, text.cropFiles).onSelected, isNull);
+  });
+
+  test("the track menu keeps the radio streams picked as favorites", () async {
+    await player.playlist.add(["/a.mp3", "http://radio.test/live"]);
+    player.playlist.select({0});
+    expect(
+      menus.trackMenu().map((i) => i.label),
+      isNot(contains("Keep as a favorite")),
+    );
+    player.playlist.select({1});
+    expect(menus.trackMenu().last.label, "Keep as a favorite");
+    menus.trackMenu().last.onSelected!();
+    expect(kept, ["http://radio.test/live"]);
   });
 
   test("the main menu ends with the feature guide above About", () {

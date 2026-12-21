@@ -2,6 +2,7 @@ import "package:amped_core/amped_core.dart" show AppNavigator;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -9,6 +10,7 @@ import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../main_window/presets_window.dart";
 import "../player/album_art.dart";
@@ -54,6 +56,10 @@ abstract interface class LibraryMenus implements MenuBase {
 
   /// Opens the Radio explorer.
   void showRadio();
+
+  /// What a playlist's menu offers for the radio streams among [entries]:
+  /// keeping them as favorites, or letting them go.
+  List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries);
   LibraryActions get libraryActions;
   MediaLibrary get library;
   Ratings get ratings;

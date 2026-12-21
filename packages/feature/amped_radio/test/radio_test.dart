@@ -4,6 +4,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/gestures.dart" show kSecondaryButton;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -108,6 +109,60 @@ void main() {
         expect((await offline.top()).error, isA<NetworkError>());
       },
     );
+  });
+
+  group("keeping streams", () {
+    late KeyValueStore store;
+    late RadioBloc bloc;
+
+    setUp(() {
+      store = MemoryKeyValueStore();
+      bloc = RadioBloc(directory: RadioBrowserApi(), store: store);
+    });
+
+    tearDown(() => bloc.close());
+
+    test("knows a stream by the station that plays it, else makes one", () {
+      expect(RadioStation.isStream("http://a.test/live"), isTrue);
+      expect(RadioStation.isStream("source:plex/1"), isFalse);
+      expect(RadioStation.isStream("/music/a.mp3"), isFalse);
+      final made = bloc.stationFor("http://a.test/live", title: " Jazz FM ");
+      expect(made.name, "Jazz FM");
+      expect(made.id, "stream:http://a.test/live");
+      expect(bloc.stationFor("http://a.test/live").name, "a.test");
+    });
+
+    test("keeps and drops streams, each once, and remembers them", () async {
+      final jazz = bloc.stationFor("http://a.test/live", title: "Jazz FM");
+      bloc
+        ..add(RadioStationsKept([jazz, jazz]))
+        ..add(RadioStationsKept([jazz]));
+      await bloc.stream.firstWhere((s) => s.favorites.isNotEmpty);
+      await pumpEventQueue();
+      expect(bloc.state.favorites, [jazz]);
+      expect(store.getStringList("amped.radio_favorites"), hasLength(1));
+      // A station of the directory with the same stream is the same favorite.
+      const same = RadioStation(
+        id: "radiobrowser:9",
+        name: "Jazz FM",
+        streamUrl: "http://a.test/live",
+      );
+      expect(bloc.state.isFavorite(same), isTrue);
+      expect(bloc.stationFor("http://a.test/live"), jazz);
+      bloc.add(const RadioStationsDropped([same]));
+      await bloc.stream.firstWhere((s) => s.favorites.isEmpty);
+      expect(store.getStringList("amped.radio_favorites"), isEmpty);
+    });
+
+    test("a new bloc starts with the favorites already read", () async {
+      await store.setStringList("amped.radio_favorites", [
+        '{"id":"x:7","name":"Kept","streamUrl":"http://k"}',
+      ]);
+      final again = RadioBloc(directory: RadioBrowserApi(), store: store);
+      addTearDown(again.close);
+      expect(again.state.favorites.single.name, "Kept");
+      expect(again.state.ready, isFalse);
+    });
   });
 
   group("the explorer", () {
@@ -323,6 +378,44 @@ void main() {
       await settle(tester);
       expect(bloc.state.list, RadioList.top);
       expect(find.text("Alpha"), findsOneWidget);
+    });
+
+    testWidgets("a right click on a station offers to keep it, and a click on "
+        "the choice keeps it", (tester) async {
+      await openPage(tester, favorites: false);
+      await settle(tester);
+      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text("Keep as a favorite"), findsWidgets);
+      await tester.tap(find.text("Keep as a favorite").last);
+      await tester.pumpAndSettle();
+      expect(bloc.state.favorites.map((s) => s.name), ["Alpha"]);
+      expect(store.getStringList("amped.radio_favorites"), hasLength(1));
+      // The menu now offers to let it go.
+      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text("Remove from favorites"), findsWidgets);
+    });
+
+    testWidgets("a long press on a station opens the menu, which can add it "
+        "to the playlist", (tester) async {
+      await openPage(tester, favorites: false);
+      await settle(tester);
+      await tester.longPress(find.text("Beta"));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text("Add to playlist").last);
+      await tester.pump(const Duration(seconds: 1));
+      expect(added, ["Beta"]);
+    });
+
+    testWidgets("the menu plays a station too", (tester) async {
+      await openPage(tester, favorites: false);
+      await settle(tester);
+      await tester.longPress(find.text("Alpha"));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text("Play").last);
+      await tester.pump(const Duration(seconds: 1));
+      expect(played, ["Alpha"]);
     });
 
     testWidgets("keeps favorites between visits", (tester) async {

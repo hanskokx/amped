@@ -24,6 +24,7 @@ import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/playlist_persistence.dart";
+import "../app/radio_favorite_items.dart";
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_registry.dart";
 import "../player/album_art.dart";
@@ -664,6 +665,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     picking: picking,
     saving: saving,
     ratingItems: ratingItems,
+    radioItems: (entries) =>
+        radioFavoriteMenuItems(radio, localizations.localeName, entries),
     showMessage: showMessage,
     showSkins: showSkins,
     showPreferences: showPreferences,

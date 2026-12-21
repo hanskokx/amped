@@ -20,7 +20,7 @@ class RadioBloc extends Bloc<RadioEvent, RadioState> {
   RadioBloc({
     required this.directory,
     required this.store,
-  }) : super(const RadioState()) {
+  }) : super(RadioState(favorites: _readFavorites(store))) {
     on<RadioStarted>(_onStarted);
     on<RadioTopChosen>((event, emit) => _show(emit, RadioList.top));
     on<RadioGenreChosen>(
@@ -34,6 +34,8 @@ class RadioBloc extends Bloc<RadioEvent, RadioState> {
     );
     on<RadioRefreshed>((event, emit) => _load(emit));
     on<RadioFavoriteToggled>(_onFavoriteToggled);
+    on<RadioStationsKept>(_onKept);
+    on<RadioStationsDropped>(_onDropped);
   }
 
   static const _favoritesKey = "amped.radio_favorites";
@@ -49,11 +51,9 @@ class RadioBloc extends Bloc<RadioEvent, RadioState> {
     RadioStarted event,
     Emitter<RadioState> emit,
   ) async {
-    final favorites = [
-      for (final line in store.getStringList(_favoritesKey) ?? const <String>[])
-        ?_decode(line),
-    ];
-    emit(state.copyWith(favorites: favorites, ready: true));
+    emit(
+      state.copyWith(favorites: _readFavorites(store), ready: true),
+    );
     await _loadAll(emit);
   }
 
@@ -124,17 +124,71 @@ class RadioBloc extends Bloc<RadioEvent, RadioState> {
     Emitter<RadioState> emit,
   ) async {
     final station = event.station;
-    final favorites = state.isFavorite(station)
-        ? [
-            for (final favorite in state.favorites)
-              if (favorite != station) favorite,
-          ]
-        : [...state.favorites, station];
+    await _keep(
+      emit,
+      state.isFavorite(station)
+          ? [
+              for (final favorite in state.favorites)
+                if (!favorite.sameAs(station)) favorite,
+            ]
+          : [...state.favorites, station],
+    );
+  }
+
+  Future<void> _onKept(
+    RadioStationsKept event,
+    Emitter<RadioState> emit,
+  ) async {
+    final added = <RadioStation>[];
+    for (final station in event.stations) {
+      if (!state.isFavorite(station) && !added.any(station.sameAs)) {
+        added.add(station);
+      }
+    }
+    if (added.isEmpty) return;
+    await _keep(emit, [...state.favorites, ...added]);
+  }
+
+  Future<void> _onDropped(
+    RadioStationsDropped event,
+    Emitter<RadioState> emit,
+  ) async {
+    await _keep(emit, [
+      for (final favorite in state.favorites)
+        if (!event.stations.any(favorite.sameAs)) favorite,
+    ]);
+  }
+
+  Future<void> _keep(
+    Emitter<RadioState> emit,
+    List<RadioStation> favorites,
+  ) async {
     emit(state.copyWith(favorites: favorites));
     await store.setStringList(_favoritesKey, [
       for (final favorite in favorites) jsonEncode(favorite.toJson()),
     ]);
   }
+
+  /// The station to keep for the stream at [location], as a playlist entry
+  /// called [title] has it: the one the directory or the favorites know by
+  /// that address, else one made from the address itself.
+  RadioStation stationFor(String location, {String title = ""}) {
+    for (final known in [...state.favorites, ...state.stations]) {
+      if (known.streamUrl == location) return known;
+    }
+    return RadioStation(
+      id: "stream:$location",
+      name: title.trim().isEmpty
+          ? Uri.tryParse(location)?.host ?? location
+          : title.trim(),
+      streamUrl: location,
+    );
+  }
+
+  static List<RadioStation> _readFavorites(KeyValueStore store) => [
+    for (final line in store.getStringList(_favoritesKey) ?? const <String>[])
+      ?_decode(line),
+  ];
 
   static RadioStation? _decode(String line) {
     try {

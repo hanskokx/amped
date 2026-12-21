@@ -163,7 +163,8 @@ the Radio Browser directory, which is open and needs no key.
 The Media Library's section of internet radio, of two sources: Browse, which
 shows the directory, and Favorites, which lists the stations the user kept. Both
 are pages (`LibrarySource.page`) of `RadioLibraryFlow`, which share the one
-`RadioBloc` with the radio explorer window.
+`RadioBloc` with the radio explorer window. A stream in the playlist, whichever way it was added, can be kept from
+its menu.
 
 **Skin**:
 The app's look, worn from a file. Three families: classic bitmap skins

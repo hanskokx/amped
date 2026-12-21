@@ -80,3 +80,27 @@ class RadioFavoriteToggled extends RadioEvent
 
   final RadioStation station;
 }
+
+/// Stations to keep as favorites, such as the streams of the selected
+/// playlist entries; the ones already kept stay as they are.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class RadioStationsKept extends RadioEvent with RadioStationsKeptMappable {
+  const RadioStationsKept(this.stations);
+
+  final List<RadioStation> stations;
+}
+
+/// Stations to let go of.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class RadioStationsDropped extends RadioEvent
+    with RadioStationsDroppedMappable {
+  const RadioStationsDropped(this.stations);
+
+  final List<RadioStation> stations;
+}

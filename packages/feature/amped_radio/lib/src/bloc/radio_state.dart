@@ -50,5 +50,7 @@ class RadioState with RadioStateMappable {
   List<RadioStation> get shown =>
       list == RadioList.favorites ? favorites : stations;
 
-  bool isFavorite(RadioStation station) => favorites.contains(station);
+  /// Whether [station] is kept: by its id, or by the stream it plays, which
+  /// a station added from a playlist entry shares with the directory's.
+  bool isFavorite(RadioStation station) => favorites.any(station.sameAs);
 }

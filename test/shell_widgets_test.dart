@@ -4,6 +4,7 @@ import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
@@ -54,6 +55,31 @@ void main() {
     expect(
       tester.widget<RadioLibraryFlow>(find.byType(RadioLibraryFlow)).favorites,
       isTrue,
+    );
+  });
+
+  testWidgets("a stream added to the playlist is kept from its menu and shows "
+      "among the radio favorites", (tester) async {
+    await start(tester);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    final entry = PlaylistEntry("http://radio.test/jazz")..title = "Jazz FM";
+    final keep = h.shell.radioFavoriteItems([entry]).single;
+    expect(keep.label, "Keep as a favorite");
+    keep.onSelected!();
+    await tester.pump();
+    expect(
+      h.shell.radioFavoriteItems([entry]).single.label,
+      "Remove from favorites",
+    );
+    await tester.tap(find.text("Favorites"));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("Jazz FM"), findsOneWidget);
+    // A file is no station.
+    expect(
+      h.shell.radioFavoriteItems([PlaylistEntry("/music/a.mp3")]),
+      isEmpty,
     );
   });
 

@@ -24,6 +24,7 @@ class MobileMenus {
     required this.picking,
     required this.saving,
     required this._ratingItems,
+    required this._radioItems,
     required this._showMessage,
     required this._showSkins,
     required this._showPreferences,
@@ -41,6 +42,11 @@ class MobileMenus {
 
   /// The "Rate" choices for the items at some locations.
   final List<NativeMenuItem> Function(List<String> locations) _ratingItems;
+
+  /// What keeps the radio streams among some playlist entries as favorites,
+  /// or lets them go.
+  final List<NativeMenuItem> Function(Iterable<PlaylistEntry> entries)
+  _radioItems;
   final void Function(String message) _showMessage;
   final VoidCallback _showSkins;
   final VoidCallback _showPreferences;
@@ -196,6 +202,7 @@ class MobileMenus {
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(label: localizations.rateItems, children: _rate()),
+      ..._radioItems([for (final index in selected) playlist.entries[index]]),
     ];
   }
 

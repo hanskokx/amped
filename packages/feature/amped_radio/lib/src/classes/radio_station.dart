@@ -58,6 +58,18 @@ class RadioStation {
     "logo": logo,
   };
 
+  /// Whether [other] is this station: the same id, or the same stream.
+  bool sameAs(RadioStation other) =>
+      other.id == id || other.streamUrl == streamUrl;
+
+  /// Whether [location] is the address of a stream a station plays.
+  static bool isStream(String location) {
+    final uri = Uri.tryParse(location);
+    return uri != null &&
+        (uri.scheme == "http" || uri.scheme == "https") &&
+        uri.host.isNotEmpty;
+  }
+
   @override
   bool operator ==(Object other) => other is RadioStation && other.id == id;
 
