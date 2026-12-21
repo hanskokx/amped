@@ -110,10 +110,16 @@ and is the one place they are defined.
   each one.
 - When one change differs enough between platforms to need separate
   explanations, write separate entries, each with its own tags.
-- Under `## Unreleased`, an entry sits in the group of its platform, under a
-  `### [tag]` heading: the groups in alphabetical order, the newest entry at
-  the bottom of its group, so a new entry goes at the end of its group. An
-  entry with several tags goes under the group of its first tag.
+
+Place a new entry:
+
+1. Under `## Unreleased`. A release renames the section to a version
+   heading, so right after one it is gone: add it back below the header and
+   above the first released version.
+2. In the group of its first tag, under that `### [tag]` heading. A platform
+   without a group yet gets one; the groups sit in alphabetical order.
+3. At the end of the group. The newest entry sits at the bottom, so the new
+   entry goes below the ones already there.
 
 Two things depend on the tags:
 
