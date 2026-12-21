@@ -10,9 +10,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   SkinStudioLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get skinStudioTitle => 'Skin Studio';
-
-  @override
   String get skinStudioFiles => 'Files';
 
   @override

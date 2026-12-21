@@ -409,6 +409,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 5. Debugger | VM debugger interface, line-table sidecar, breakpoints, step, call stack, variables, watch | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | `amped_cursor` (`.cur`, `.ani` read and write), cursor editor, slots for classic and modern projects, player `.ani` support check | `amped_cursor`, studio |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
+| 8. Outside editors | A Maki language server (`makils`, stdio, built on `MakiLanguageService`: diagnostics, completion, hover, definition, references, symbols, formatting) so people can use their own editor, and an XML schema (XSD) for modern skin files (`skin.xml` and its includes), generated from the element table the loader reads so the two cannot drift; both ship with the skin studio docs | `amped_maki`, `amped_wasabi` |
 
 The first deliverable that a user can try is phase 3. Phases 1 and 2 land
 first because the editor, the preview and the converter all depend on them.

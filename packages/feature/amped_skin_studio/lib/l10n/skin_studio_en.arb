@@ -1,9 +1,5 @@
 {
   "@@locale": "en",
-  "skinStudioTitle": "Skin Studio",
-  "@skinStudioTitle": {
-    "description": "Title of the skin studio window."
-  },
   "skinStudioFiles": "Files",
   "@skinStudioFiles": {
     "description": "Heading of the list of a skin's files."

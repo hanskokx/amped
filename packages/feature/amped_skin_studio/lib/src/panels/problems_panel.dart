@@ -51,6 +51,10 @@ class ProblemsPanel extends StatelessWidget {
                                 problem.severity == MakiSeverity.error
                                     ? Icons.error_outline
                                     : Icons.warning_amber,
+                                semanticLabel:
+                                    problem.severity == MakiSeverity.error
+                                    ? null
+                                    : l10n.skinStudioWarning,
                                 size: 16,
                                 color: problem.severity == MakiSeverity.error
                                     ? theme.colorScheme.error

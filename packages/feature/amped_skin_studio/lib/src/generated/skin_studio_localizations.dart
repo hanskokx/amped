@@ -94,12 +94,6 @@ abstract class SkinStudioLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// Title of the skin studio window.
-  ///
-  /// In en, this message translates to:
-  /// **'Skin Studio'**
-  String get skinStudioTitle;
-
   /// Heading of the list of a skin's files.
   ///
   /// In en, this message translates to:
