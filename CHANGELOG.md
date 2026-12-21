@@ -33,6 +33,10 @@ list each, such as `[macos] [linux]`.
   tracks rips or edits just those. What a disc is known as, including what you
   typed, is kept, so it is recognized when you put it back. A disc that carries
   its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
+- [desktop] Classic skins can now have animated cursors. A skin that ships an
+  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
+  `normal.cur`, shows the animation; when it has both, the animated one is
+  used.
 - [desktop] Play > Radio Explorer... opens a window that browses internet
   radio stations: search, pick a genre or the top stations, see each
   station's genre, format and bitrate and picture, then play it, add it to
