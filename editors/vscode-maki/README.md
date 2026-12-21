@@ -50,7 +50,7 @@ npm ci
 
 ```sh
 npm run check      # validates the manifest, grammar and language configuration
-npx vsce package --allow-missing-repository --skip-license
+npx vsce package --skip-license
 ```
 
 This writes `maki-0.1.0.vsix` in the same folder.

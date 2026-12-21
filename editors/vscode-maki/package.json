@@ -6,16 +6,30 @@
   "publisher": "amped",
   "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Programming Languages"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hanskokx/amped.git",
+    "directory": "editors/vscode-maki"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
   "main": "./extension.js",
   "activationEvents": [],
   "contributes": {
     "languages": [
       {
         "id": "maki",
-        "aliases": ["Maki"],
-        "extensions": [".m", ".mi"],
+        "aliases": [
+          "Maki"
+        ],
+        "extensions": [
+          ".m",
+          ".mi"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -36,20 +50,27 @@
         },
         "maki.server.args": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "default": [],
           "description": "Arguments for the server. `makils` takes none; set this when `maki.server.path` is `dart` (`[\"run\", \"amped_maki:makils\"]`)."
         },
         "maki.includePaths": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "default": [],
           "markdownDescription": "Folders to search for headers, set as `MAKI_INCLUDE` for the server."
         }
       }
     },
     "commands": [
-      { "command": "maki.restartServer", "title": "Maki: Restart Language Server" }
+      {
+        "command": "maki.restartServer",
+        "title": "Maki: Restart Language Server"
+      }
     ]
   },
   "scripts": {
