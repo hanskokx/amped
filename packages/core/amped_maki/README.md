@@ -81,8 +81,8 @@ file-types = ["m", "mi"]
 language-servers = ["makils"]
 ```
 
-VS Code needs a generic LSP client extension that runs a command for a
-language. [docs/skin-studio.md](../../../docs/skin-studio.md) has all of this,
+VS Code: build the extension in `editors/vscode-maki` (steps in
+[docs/skin-studio.md](../../../docs/skin-studio.md)). [docs/skin-studio.md](../../../docs/skin-studio.md) has all of this,
 and the XML Schema for modern skin files
 ([amped_wasabi/schema](../amped_wasabi/schema/wasabi-skin.xsd)).
 
