@@ -226,6 +226,47 @@ void main() {
     expect(manager.collectionOf(["/music/a.mp3"]), isNull);
   });
 
+  test(
+    "a subscription is told from the episodes of a feed on this device",
+    () async {
+      final manager = LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(readTags: (files) async => const []),
+        credentials: _MemoryStore(),
+      );
+      addTearDown(manager.dispose);
+      final first = await manager.addPodcast(
+        name: "First",
+        feed: "${address()}/feed.xml",
+      );
+      final second = await manager.addPodcast(
+        name: "Second",
+        feed: "${address()}/feed.xml",
+      );
+      final shelf = await manager.addAudiobookshelf(
+        name: "Shelf",
+        server: address(),
+        token: "abs-token",
+      );
+      final one = SourceLocation.build(first.id, "http://audio/one.mp3");
+      final other = SourceLocation.build(second.id, "http://audio/one.mp3");
+      expect(manager.subscriptionOf([one])?.id, first.id);
+      // Some episodes of a feed are enough: a podcast filtered by what was
+      // listened to is still the same subscription.
+      expect(manager.subscriptionOf([one, one])?.id, first.id);
+      expect(manager.subscriptionOf([one, other]), isNull);
+      expect(manager.subscriptionOf(const []), isNull);
+      expect(manager.subscriptionOf(["/music/a.mp3"]), isNull);
+      // A server's podcasts are not subscriptions of this device.
+      expect(
+        manager.subscriptionOf([SourceLocation.build(shelf.id, "item1")]),
+        isNull,
+      );
+      await manager.remove(first.id);
+      expect(manager.subscriptionOf([one]), isNull);
+    },
+  );
+
   test("the manager subscribes, lists and plays a podcast", () async {
     final manager = LibrarySourceManager(
       store: settings,

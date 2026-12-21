@@ -1,7 +1,10 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../api/remote_sources_api.dart";
+import "../bloc/remote_source_form_bloc.dart";
 import "../generated/remote_sources_localizations.dart";
 import "source_choice.dart";
 
@@ -22,6 +25,39 @@ final class RemotePodcastTarget extends PodcastSubscriptionTarget {
 
   /// The source whose server subscribes to the podcast.
   final RemoteSourceConfig source;
+}
+
+/// What subscribing to the podcast [name] at [feed] becomes: a local
+/// source, or a subscription on the server of one of the remote sources
+/// whose servers can subscribe, which the user picks. Null when they cancel,
+/// or when asking the servers failed, which [onError] is told.
+Future<SourceSave?> podcastSubscriptionRequest(
+  BuildContext context,
+  RemoteSourcesApi api, {
+  required String name,
+  required String feed,
+  required SourceSettings settings,
+  required void Function(SourceFailure error) onError,
+}) async {
+  final local = AddPodcast(name: name, feed: feed, settings: settings);
+  final result = await api.podcastSubscribers();
+  if (!context.mounted) return null;
+  if (result.isFailure) {
+    onError(RemoteSourceFormBloc.failureOf(result.error));
+    return null;
+  }
+  final subscribers = result.value;
+  if (subscribers.isEmpty) return local;
+  return switch (await showPodcastSubscriptionTarget(context, subscribers)) {
+    null => null,
+    LocalPodcastTarget() => local,
+    RemotePodcastTarget(:final source) => SubscribePodcast(
+      name: name,
+      feed: feed,
+      settings: settings,
+      sourceId: source.id,
+    ),
+  };
 }
 
 /// Asks whether a new podcast goes to this device or to the server of

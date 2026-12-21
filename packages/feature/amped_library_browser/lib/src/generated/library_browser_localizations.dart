@@ -1203,6 +1203,42 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'No rating'**
   String get noRating;
+
+  /// Media Library: tooltip of the button beside the search field that opens the dialog for finding and subscribing to podcasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a podcast'**
+  String get mlAddPodcast;
+
+  /// Media Library: heading of the podcasts found below the search field when the library itself has no match.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches. Podcasts that do:'**
+  String get mlPodcastSearchHeading;
+
+  /// Media Library: shown below the search field while the podcast directory is searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for podcasts…'**
+  String get mlPodcastSearching;
+
+  /// Media Library: shown below the search field when neither the library nor the podcast directory has a match.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches, and no podcast does either.'**
+  String get mlPodcastSearchNone;
+
+  /// Media Library: shown below the search field when the podcast directory could not be searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches. The podcasts could not be searched.'**
+  String get mlPodcastSearchFailed;
+
+  /// Media Library: button of a podcast found below the search field that subscribes to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get mlPodcastSubscribe;
 }
 
 class _LibraryBrowserLocalizationsDelegate
