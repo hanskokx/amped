@@ -26,12 +26,67 @@ void main() {
     }
   });
 
+  test("the Unreleased section groups entries by platform, in order", () {
+    final lines = File("CHANGELOG.md").readAsLinesSync();
+    final start = lines.indexOf("## Unreleased");
+    if (start == -1) return; // No entries yet since the last release.
+    var end = lines.length;
+    for (var i = start + 1; i < lines.length; i++) {
+      if (lines[i].startsWith("## ")) {
+        end = i;
+        break;
+      }
+    }
+    final groups = <String>[];
+    final perGroup = <String, int>{};
+    var group = "";
+    for (final line in lines.sublist(start + 1, end)) {
+      if (line.startsWith("### ")) {
+        final tags = [
+          for (final match in RegExp(r"\[([a-z]+)\]").allMatches(line))
+            match[1]!,
+        ];
+        expect(
+          tags,
+          hasLength(1),
+          reason: "heading with more than one tag: $line",
+        );
+        expect(
+          _known.contains(tags.single),
+          isTrue,
+          reason: "unknown tag: $line",
+        );
+        group = tags.single;
+        groups.add(group);
+        // Registered here, so a heading with no entry under it stays at
+        // zero and fails the check below.
+        perGroup[group] ??= 0;
+      } else if (line.startsWith("- ")) {
+        final entry = line.substring(2);
+        final leading = RegExp(r"^(\[[a-z]+\] )+").stringMatch(entry);
+        expect(leading, isNotNull, reason: "no tag: $line");
+        final first = RegExp(r"\[([a-z]+)\]").firstMatch(leading!)!.group(1)!;
+        expect(first, equals(group), reason: "entry outside its group: $line");
+        perGroup[group] = (perGroup[group] ?? 0) + 1;
+      }
+    }
+    expect(groups, isNotEmpty);
+    expect(
+      groups,
+      equals((List.of(groups))..sort()),
+      reason: "groups out of order",
+    );
+    for (final entry in perGroup.entries) {
+      expect(entry.value, isPositive, reason: "group [${entry.key}] is empty");
+    }
+  });
+
   test("changelog tags are the fewest that say it", () {
     for (final entry in entries) {
       final tags = {
-        for (final match in RegExp(r"\[([a-z]+)\] ").allMatches(
-          RegExp(r"^(\[[a-z]+\] )*").stringMatch(entry)!,
-        ))
+        for (final match in RegExp(
+          r"\[([a-z]+)\] ",
+        ).allMatches(RegExp(r"^(\[[a-z]+\] )*").stringMatch(entry)!))
           match[1]!,
       };
       if (tags.contains("all")) {
