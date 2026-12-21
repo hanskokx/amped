@@ -38,6 +38,9 @@ final class AmpedDialog {
   /// Whether to remove every track from the library.
   static const clearLibrary = AmpedDialog("clearLibrary");
 
+  /// Whether to remove a remote source (a server) from the library.
+  static const removeSource = AmpedDialog("removeSource");
+
   /// Where the log went after Report a bug in the Help menu.
   static const bugReport = AmpedDialog("bugReport");
 
