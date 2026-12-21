@@ -267,6 +267,30 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'New'**
   String get skinStudioNew;
+
+  /// Button that shows a second open file beside the first.
+  ///
+  /// In en, this message translates to:
+  /// **'Split side by side'**
+  String get skinStudioSplitRight;
+
+  /// Button that shows a second open file below the first.
+  ///
+  /// In en, this message translates to:
+  /// **'Split top and bottom'**
+  String get skinStudioSplitDown;
+
+  /// Button that goes back to showing one file.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the split'**
+  String get skinStudioUnsplit;
+
+  /// Accessibility label of the bar that is dragged to resize the two files shown at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize the split'**
+  String get skinStudioResizeSplit;
 }
 
 class _SkinStudioLocalizationsDelegate

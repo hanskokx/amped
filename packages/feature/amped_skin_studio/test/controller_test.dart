@@ -1,4 +1,5 @@
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:flutter/painting.dart" show Axis;
 import "package:flutter_test/flutter_test.dart";
 
 import "support.dart";
@@ -127,5 +128,26 @@ void main() {
     c.revealAt("scripts/main.m", 3, 5);
     expect(c.activePath, "scripts/main.m");
     expect(c.reveal!.line, 3);
+  });
+
+  test("a split shows a second open file, never the active one", () {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    c
+      ..open("scripts/main.m")
+      ..open("notes.txt")
+      ..split(Axis.horizontal);
+    expect(c.splitAxis, Axis.horizontal);
+    expect(c.secondPath, "scripts/main.m");
+    // Showing the second file's tab swaps them.
+    c.activate("scripts/main.m");
+    expect(c.secondPath, "notes.txt");
+    c.showSecond("scripts/main.m");
+    expect(c.secondPath, "notes.txt");
+    c.close("notes.txt");
+    expect(c.secondPath, isNull);
+    c.unsplit();
+    expect(c.splitAxis, isNull);
+    c.unsplit();
   });
 }

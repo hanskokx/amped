@@ -91,6 +91,50 @@ void main() {
     expect(host.opens, 1);
   });
 
+  testWidgets("a split shows two files and the bar resizes them", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c
+      ..open("scripts/main.m")
+      ..open("notes.txt");
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip("Split side by side"));
+    await tester.pumpAndSettle();
+    expect(c.splitAxis, Axis.horizontal);
+    expect(find.byType(TextField), findsNWidgets(2));
+    final bar = find.byWidgetPredicate(
+      (w) => w is MouseRegion && w.cursor == SystemMouseCursors.resizeColumn,
+    );
+    final before = tester.getSize(find.byType(TextField).first).width;
+    await tester.drag(
+      find.byType(MouseRegion).evaluate().isEmpty
+          ? bar
+          : find.byWidgetPredicate(
+              (w) =>
+                  w is MouseRegion &&
+                  w.cursor == SystemMouseCursors.resizeColumn,
+            ),
+      const Offset(100, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TextField).first).width, isNot(before));
+    // Pick which file the second pane shows.
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("main.m").last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip("Split top and bottom"));
+    await tester.pumpAndSettle();
+    expect(c.splitAxis, Axis.vertical);
+    await tester.tap(find.byTooltip("Split top and bottom"));
+    await tester.pumpAndSettle();
+    expect(c.splitAxis, isNull);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   testWidgets("export hands the host an archive", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);

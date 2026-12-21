@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
+import "package:flutter/painting.dart" show Axis;
 
 import "../editor/code_editor.dart";
 
@@ -68,6 +69,47 @@ class SkinStudioController extends ChangeNotifier {
   /// The file shown, or null when none is open.
   String? get activePath => _active;
 
+  Axis? _splitAxis;
+  String? _second;
+
+  /// How two files are shown at once: [Axis.horizontal] puts them side by
+  /// side, [Axis.vertical] one above the other. Null shows one.
+  Axis? get splitAxis => _splitAxis;
+
+  /// The file shown beside (or below) the active one while split.
+  String? get secondPath => _splitAxis == null ? null : _second;
+
+  /// Shows a second open file along [axis]: the open file beside the active
+  /// one, or the active one again when it is the only tab (null then).
+  void split(Axis axis) {
+    _splitAxis = axis;
+    _second ??= _open.where((p) => p != _active).firstOrNull;
+    notifyListeners();
+  }
+
+  // The second file is an open file other than the active one.
+  void _fixSecond() {
+    if (_second == null || (_open.contains(_second) && _second != _active)) {
+      return;
+    }
+    _second = _open.where((p) => p != _active).firstOrNull;
+  }
+
+  /// Goes back to showing one file.
+  void unsplit() {
+    if (_splitAxis == null) return;
+    _splitAxis = null;
+    notifyListeners();
+  }
+
+  /// Shows [path], an open file other than the active one, in the second
+  /// place.
+  void showSecond(String path) {
+    if (!_open.contains(path) || path == _active) return;
+    _second = path;
+    notifyListeners();
+  }
+
   /// Whether [path] has changes that are not saved.
   bool isDirty(String path) => _dirty.contains(path);
 
@@ -132,6 +174,7 @@ class SkinStudioController extends ChangeNotifier {
     if (kept == null) return;
     if (!_open.contains(kept)) _open.add(kept);
     _active = kept;
+    _fixSecond();
     _scheduleAnalysis();
     notifyListeners();
   }
@@ -140,6 +183,7 @@ class SkinStudioController extends ChangeNotifier {
   void activate(String path) {
     if (!_open.contains(path) || _active == path) return;
     _active = path;
+    _fixSecond();
     _scheduleAnalysis();
     notifyListeners();
   }
@@ -152,6 +196,7 @@ class SkinStudioController extends ChangeNotifier {
     if (_active == path) {
       _active = _open.isEmpty ? null : _open[at.clamp(0, _open.length - 1)];
     }
+    _fixSecond();
     notifyListeners();
   }
 

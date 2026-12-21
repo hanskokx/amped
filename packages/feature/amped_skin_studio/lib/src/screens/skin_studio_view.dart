@@ -11,6 +11,7 @@ import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
 import "../panels/reference_panel.dart";
+import "../panels/split_pane.dart";
 import "../panels/tab_strip.dart";
 
 /// The studio window: the skin's files, the open files in tabs, the editor,
@@ -78,6 +79,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   reference: _reference,
                   onNew: widget.host.create,
                   onOpen: widget.host.open,
+                  split: _c.splitAxis,
+                  onSplit: (axis) =>
+                      axis == null ? _c.unsplit() : _c.split(axis),
                   onSave: _save,
                   onCompile: () => _compile(l10n),
                   onFormat: _c.activePath == null
@@ -111,7 +115,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                 onClose: _c.close,
                               ),
                             Expanded(
-                              child: _FileArea(
+                              child: _Workspace(
                                 controller: _c,
                                 onSave: _save,
                                 onCompile: () => _compile(l10n),
@@ -156,6 +160,8 @@ class _Toolbar extends StatelessWidget {
     required this.reference,
     required this.onNew,
     required this.onOpen,
+    required this.split,
+    required this.onSplit,
     required this.onSave,
     required this.onCompile,
     required this.onFormat,
@@ -169,6 +175,8 @@ class _Toolbar extends StatelessWidget {
   final bool reference;
   final VoidCallback onNew;
   final VoidCallback onOpen;
+  final Axis? split;
+  final ValueChanged<Axis?> onSplit;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final VoidCallback? onFormat;
@@ -203,6 +211,20 @@ class _Toolbar extends StatelessWidget {
           TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),
           TextButton(onPressed: onExport, child: Text(l10n.skinStudioExport)),
           IconButton(
+            tooltip: l10n.skinStudioSplitRight,
+            isSelected: split == Axis.horizontal,
+            icon: const Icon(Icons.vertical_split_outlined),
+            onPressed: () =>
+                onSplit(split == Axis.horizontal ? null : Axis.horizontal),
+          ),
+          IconButton(
+            tooltip: l10n.skinStudioSplitDown,
+            isSelected: split == Axis.vertical,
+            icon: const Icon(Icons.horizontal_split_outlined),
+            onPressed: () =>
+                onSplit(split == Axis.vertical ? null : Axis.vertical),
+          ),
+          IconButton(
             tooltip: l10n.skinStudioReference,
             isSelected: reference,
             icon: const Icon(Icons.menu_book_outlined),
@@ -214,10 +236,10 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-/// What fills the middle: the editor of the shown file, its image, or a
-/// word that there is nothing to show.
-class _FileArea extends StatelessWidget {
-  const _FileArea({
+/// The files shown: one, or two in a split, the second with a menu to pick
+/// which open file it shows.
+class _Workspace extends StatelessWidget {
+  const _Workspace({
     required this.controller,
     required this.onSave,
     required this.onCompile,
@@ -229,8 +251,74 @@ class _FileArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final first = _FileArea(
+      controller: controller,
+      path: controller.activePath,
+      onSave: onSave,
+      onCompile: onCompile,
+    );
+    final axis = controller.splitAxis;
+    final second = controller.secondPath;
+    if (axis == null || second == null) return first;
+    return SplitPane(
+      axis: axis,
+      first: first,
+      second: Column(
+        children: [
+          Container(
+            height: 28,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: DropdownButton<String>(
+              value: second,
+              isDense: true,
+              underline: const SizedBox(),
+              items: [
+                for (final path in controller.openPaths)
+                  if (path != controller.activePath)
+                    DropdownMenuItem(
+                      value: path,
+                      child: Text(path.split("/").last),
+                    ),
+              ],
+              onChanged: (path) {
+                if (path != null) controller.showSecond(path);
+              },
+            ),
+          ),
+          Expanded(
+            child: _FileArea(
+              controller: controller,
+              path: second,
+              onSave: onSave,
+              onCompile: onCompile,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What fills a pane: the editor of the shown file, its image, or a
+/// word that there is nothing to show.
+class _FileArea extends StatelessWidget {
+  const _FileArea({
+    required this.controller,
+    required this.path,
+    required this.onSave,
+    required this.onCompile,
+  });
+
+  final SkinStudioController controller;
+  final String? path;
+  final VoidCallback onSave;
+  final VoidCallback onCompile;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    final path = controller.activePath;
+    final path = this.path;
     if (path == null) {
       return Center(child: Text(l10n.skinStudioNothingOpen));
     }

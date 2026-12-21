@@ -114,4 +114,16 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioNew => 'New';
+
+  @override
+  String get skinStudioSplitRight => 'Split side by side';
+
+  @override
+  String get skinStudioSplitDown => 'Split top and bottom';
+
+  @override
+  String get skinStudioUnsplit => 'Close the split';
+
+  @override
+  String get skinStudioResizeSplit => 'Resize the split';
 }

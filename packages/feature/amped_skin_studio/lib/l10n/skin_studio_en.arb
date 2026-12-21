@@ -151,5 +151,21 @@
   "skinStudioNew": "New",
   "@skinStudioNew": {
     "description": "Button that starts a new, empty modern skin."
+  },
+  "skinStudioSplitRight": "Split side by side",
+  "@skinStudioSplitRight": {
+    "description": "Button that shows a second open file beside the first."
+  },
+  "skinStudioSplitDown": "Split top and bottom",
+  "@skinStudioSplitDown": {
+    "description": "Button that shows a second open file below the first."
+  },
+  "skinStudioUnsplit": "Close the split",
+  "@skinStudioUnsplit": {
+    "description": "Button that goes back to showing one file."
+  },
+  "skinStudioResizeSplit": "Resize the split",
+  "@skinStudioResizeSplit": {
+    "description": "Accessibility label of the bar that is dragged to resize the two files shown at once."
   }
 }
