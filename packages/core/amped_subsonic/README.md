@@ -4,13 +4,13 @@ Navidrome and other Subsonic API servers as an Amped source.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_subsonic`, and the
+This package is part of the Amped app repository, in `packages/core/amped_subsonic`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_subsonic:
-    path: packages/amped_subsonic
+    path: packages/core/amped_subsonic
 ```
 
 It depends on other Amped packages:

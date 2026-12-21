@@ -4,13 +4,13 @@ The contract external sources implement, and what they share.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_media_source`, and the
+This package is part of the Amped app repository, in `packages/core/amped_media_source`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_media_source:
-    path: packages/amped_media_source
+    path: packages/core/amped_media_source
 ```
 
 ## What it provides

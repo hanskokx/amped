@@ -4,13 +4,13 @@ Jellyfin as an Amped source: client and the RemoteLibrarySource.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_jellyfin`, and the
+This package is part of the Amped app repository, in `packages/core/amped_jellyfin`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_jellyfin:
-    path: packages/amped_jellyfin
+    path: packages/core/amped_jellyfin
 ```
 
 It depends on other Amped packages:

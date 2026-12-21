@@ -1,6 +1,6 @@
 # dart_cast (vendored)
 
-[dart_cast](https://pub.dev/packages/dart_cast) 0.7.4 by AbdelazizMahdy (MIT,
+[dart_cast](https://pub.dev/packages/core/dart_cast) 0.7.4 by AbdelazizMahdy (MIT,
 see `LICENSE`), copied here, formatted to this repo's style, with two changes:
 
 - `CastMedia.contentType` (optional) is the MIME type a Chromecast is told the
