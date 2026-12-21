@@ -11,10 +11,10 @@ const PreferencesPage ripPage = PreferencesPage("discRipping");
 /// The words for the quality [quality] stands for, as the rip window says them.
 String describeQuality(AudioCdLocalizations l10n, Mp3Quality quality) =>
     quality.vbr
-    ? l10n.ripQualityVariable(_variableName(l10n, quality.vbrQuality))
+    ? l10n.ripQualityVariable(variableQualityName(l10n, quality.vbrQuality))
     : l10n.ripQualityConstant(quality.bitrate);
 
-String _variableName(AudioCdLocalizations l10n, int quality) =>
+String variableQualityName(AudioCdLocalizations l10n, int quality) =>
     switch (quality) {
       0 => l10n.ripVbrBest,
       2 => l10n.ripVbrHigh,
@@ -22,7 +22,7 @@ String _variableName(AudioCdLocalizations l10n, int quality) =>
       _ => l10n.ripVbrSmall,
     };
 
-String _variableDetail(AudioCdLocalizations l10n, int quality) =>
+String variableQualityDetail(AudioCdLocalizations l10n, int quality) =>
     switch (quality) {
       0 => l10n.ripVbrBestDetail,
       2 => l10n.ripVbrHighDetail,
@@ -74,12 +74,12 @@ List<PreferenceGroup> ripPreferences({
         PreferenceSlider(
           id: "ripVbrQuality",
           label: l10n.ripQualityLabel,
-          valueLabel: _variableName(l10n, settings.vbrQuality),
+          valueLabel: variableQualityName(l10n, settings.vbrQuality),
           stops: [
             for (final quality in RipSettings.vbrQualities.reversed)
               PreferenceStop(
-                label: _variableName(l10n, quality),
-                detail: _variableDetail(l10n, quality),
+                label: variableQualityName(l10n, quality),
+                detail: variableQualityDetail(l10n, quality),
                 hint: _variableHint(l10n, quality),
               ),
           ],

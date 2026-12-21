@@ -29,6 +29,7 @@ import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart" show Locale;
+import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -732,6 +733,7 @@ class AmpedShell extends ChangeNotifier
       monitor: monitor,
       reader: reader,
       lookup: DiscLookupApi(),
+      store: LazyDiscMetadataStore(_openDiscStore),
       cacheFolder: cache,
       strings: () => lookupAudioCdLocalizations(
         Locale(localizations.localeName.split("_").first),
@@ -745,8 +747,26 @@ class AmpedShell extends ChangeNotifier
   /// How discs are ripped: the MP3 quality and what goes into the files.
   late final RipSettings ripSettings = RipSettings(injector<KeyValueStore>());
 
-  /// Opens the window that rips [disc] to MP3 files.
-  void ripDisc(AudioDisc disc) {
+  /// The audio CD feature's words, in the language of the app.
+  AudioCdLocalizations get audioCdText => lookupAudioCdLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+
+  /// Opens what is kept about discs (`discs.sqlite` beside the tag cache).
+  static Future<DiscMetadataStore?> _openDiscStore() async {
+    final support = await getApplicationSupportDirectory();
+    return SqliteDiscMetadataStore.tryOpen(
+      "${support.path}/amped/discs.sqlite",
+    );
+  }
+
+  /// Opens the window that edits [disc], or some [tracks] of it.
+  void editDisc(AudioDisc disc, {Set<int>? tracks}) =>
+      requests.showEditDisc(disc, tracks: tracks);
+
+  /// Opens the window that rips [disc] to MP3 files, as [options] say, or as
+  /// the user's settings do.
+  void ripDisc(AudioDisc disc, {RipOptions? options}) {
     final service = audioCd;
     if (service == null) return;
     final text = lookupAudioCdLocalizations(
@@ -763,6 +783,7 @@ class AmpedShell extends ChangeNotifier
           trackName: text.discTrack,
           fallbackAlbumName: text.discTitle,
         ),
+        options: options ?? ripSettings.options,
       ),
       service.labelOf(disc),
     );
@@ -795,6 +816,7 @@ class AmpedShell extends ChangeNotifier
     }
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
     if (dialog == AmpedDialog.ripDisc) requests.ripDismissed();
+    if (dialog == AmpedDialog.editDisc) requests.closeEditDisc();
   }
 
   /// Whether the user may close [dialog]'s window now: the studio's stays

@@ -13,8 +13,10 @@ import "package:path/path.dart" as p;
 
 import "../api/disc_lookup_api.dart";
 import "../classes/audio_disc.dart";
+import "../classes/disc_edits.dart";
 import "../classes/disc_metadata.dart";
 import "../generated/audio_cd_localizations.dart";
+import "../store/disc_metadata_store.dart";
 
 /// Audio CDs as a source of the Media Library: a disc that is put in the
 /// drive is a source with its tracks, named by MusicBrainz when it knows the
@@ -28,8 +30,9 @@ class AudioCdService extends ArcaneService {
     required this.lookup,
     required this.cacheFolder,
     required this.strings,
+    DiscMetadataStore? store,
     this.onTracks,
-  }) {
+  }) : store = store ?? MemoryDiscMetadataStore() {
     monitor.addListener(_sync);
     _sync();
   }
@@ -49,6 +52,9 @@ class AudioCdService extends ArcaneService {
 
   /// Where tracks are read to while they play; emptied with the disc.
   final Directory cacheFolder;
+
+  /// Where what is known of a disc is kept for the next time it is put in.
+  final DiscMetadataStore store;
 
   /// The words in the user's language.
   final AudioCdLocalizations Function() strings;
@@ -104,7 +110,7 @@ class AudioCdService extends ArcaneService {
       final entry = _Entry(key, value, _fallback(value));
       _entries[key] = entry;
       _publish(entry);
-      unawaited(_lookUp(entry));
+      unawaited(_restoreThenLookUp(entry));
       changed = true;
     }
     if (changed) notifyListeners();
@@ -121,22 +127,99 @@ class AudioCdService extends ArcaneService {
     );
   }
 
-  Future<void> _lookUp(_Entry entry) async {
-    final result = await lookup.lookUp(entry.disc.audio!);
+  /// What was kept of the disc the last time it was in the drive is shown at
+  /// once; the network is asked only for a disc that nothing is kept for.
+  Future<void> _restoreThenLookUp(_Entry entry) async {
+    final stored = await store.load(entry.toc.musicBrainzDiscId);
     if (_disposed || _entries[entry.id] != entry) return;
+    if (stored != null) {
+      entry
+        ..edits = stored.edits
+        ..cover = stored.cover;
+      if (stored.found != null) entry.found = stored.found!;
+      _publish(entry);
+      notifyListeners();
+      if (stored.found != null) return;
+    }
+    await _lookUp(entry);
+  }
+
+  /// Asks MusicBrainz for the disc, and keeps the answer. Returns whether it
+  /// knew the disc.
+  Future<bool> _lookUp(_Entry entry) async {
+    final result = await lookup.lookUp(entry.toc);
+    if (_disposed || _entries[entry.id] != entry) return false;
     final found = result.isSuccess ? result.value : null;
-    if (found == null) return;
-    entry.metadata = found;
+    if (found == null) return false;
+    entry.found = found;
     _publish(entry);
     notifyListeners();
+    Uint8List? cover;
     final release = found.releaseId;
-    if (release == null) return;
-    final cover = await lookup.cover(release);
-    if (_disposed || _entries[entry.id] != entry) return;
-    if (cover.isSuccess && cover.value != null) {
-      entry.cover = cover.value;
-      notifyListeners();
+    if (release != null) {
+      final fetched = await lookup.cover(release);
+      if (_disposed || _entries[entry.id] != entry) return true;
+      if (fetched.isSuccess && fetched.value != null) {
+        cover = fetched.value;
+        entry.cover = cover;
+        notifyListeners();
+      }
     }
+    await store.saveFound(entry.toc.musicBrainzDiscId, found, cover: cover);
+    return true;
+  }
+
+  /// Asks MusicBrainz for [disc] again, as the user asked. What they set by
+  /// hand stays over what is found. Returns whether MusicBrainz knew the
+  /// disc.
+  Future<bool> fetchMetadata(AudioDisc disc) {
+    final entry = _entries[disc.sourceId];
+    return entry == null ? Future.value(false) : _lookUp(entry);
+  }
+
+  /// Lays [changes] over what the user set before, keeps them, and shows
+  /// them. A field that [changes] leaves null is left as it was.
+  Future<void> editMetadata(AudioDisc disc, DiscEdits changes) async {
+    final entry = _entries[disc.sourceId];
+    if (entry == null) return;
+    entry.edits = entry.edits.merge(changes);
+    _publish(entry);
+    notifyListeners();
+    await store.saveEdits(entry.toc.musicBrainzDiscId, entry.edits);
+  }
+
+  /// The disc that all of [locations] are tracks of, with their track numbers,
+  /// or null when any is not a track of a disc in the drive or they are of more
+  /// than one disc.
+  ({AudioDisc disc, Set<int> tracks})? selectionOf(List<String> locations) {
+    if (locations.isEmpty) return null;
+    String? sourceId;
+    final numbers = <int>{};
+    for (final location in locations) {
+      final parsed = SourceLocation.parse(location);
+      final number = int.tryParse(parsed?.itemId ?? "");
+      if (parsed == null || number == null) return null;
+      if (sourceId != null && sourceId != parsed.sourceId) return null;
+      sourceId = parsed.sourceId;
+      numbers.add(number);
+    }
+    final disc = _entries[sourceId]?.view;
+    return disc == null ? null : (disc: disc, tracks: numbers);
+  }
+
+  /// Whether the user set anything of [disc] by hand.
+  bool isEdited(AudioDisc disc) =>
+      !(_entries[disc.sourceId]?.edits.isEmpty ?? true);
+
+  /// Drops what the user set by hand for [disc], so what was found shows
+  /// again.
+  Future<void> resetEdits(AudioDisc disc) async {
+    final entry = _entries[disc.sourceId];
+    if (entry == null) return;
+    entry.edits = DiscEdits.none;
+    _publish(entry);
+    notifyListeners();
+    await store.saveEdits(entry.toc.musicBrainzDiscId, DiscEdits.none);
   }
 
   void _publish(_Entry entry) {
@@ -190,6 +273,7 @@ class AudioCdService extends ArcaneService {
             label: labelOf(entry.view),
             library: entry.library,
             icon: Icons.album,
+            hasMenu: true,
             emptyMessage: l10n.discEmpty,
           ),
       ],
@@ -277,18 +361,29 @@ class AudioCdService extends ArcaneService {
       entry.library.dispose();
     }
     _entries.clear();
+    store.close();
     super.dispose();
   }
 }
 
 class _Entry {
-  _Entry(this.id, this.disc, this.metadata);
+  _Entry(this.id, this.disc, this.found);
 
   final String id;
   final InsertedDisc disc;
   final MediaLibrary library = MediaLibrary();
-  DiscMetadata metadata;
+
+  /// What the disc itself says, or what a lookup found.
+  DiscMetadata found;
+
+  /// What the user set by hand, over [found].
+  DiscEdits edits = DiscEdits.none;
   Uint8List? cover;
+
+  AudioToc get toc => disc.audio!;
+
+  /// What is shown: [found] with the user's [edits] on top.
+  DiscMetadata get metadata => edits.applyTo(found);
 
   AudioDisc get view => AudioDisc(
     disc: disc,

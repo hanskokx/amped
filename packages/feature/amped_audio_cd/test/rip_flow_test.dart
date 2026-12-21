@@ -40,7 +40,7 @@ Widget _host(RipBloc bloc, {Future<String?> Function()? choose}) => MaterialApp(
     body: RipFlow(
       bloc: bloc,
       title: "Kind of Blue",
-      settings: _settings,
+      options: _settings.options,
       chooseFolder: choose ?? () async => null,
       onClose: () {},
     ),

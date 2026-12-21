@@ -1,13 +1,16 @@
 import "dart:async";
 
+import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
+import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
+import "disc_menus.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
 /// skin's library window and in a modern skin's `guid:ml` component, in the
@@ -216,10 +219,33 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                   null,
                 ),
-                onContextMenu: (paths) => shell.showMenu(
-                  LibraryMenu.context(shell.libraryMenus, paths),
-                  null,
-                ),
+                searchTrailing: (context, source) {
+                  final discs = shell.audioCd?.discs ?? const [];
+                  if (discs.isEmpty) return null;
+                  // The disc that is picked in the tree, else the first.
+                  final target =
+                      shell.audioCd?.discOf(source?.id ?? "") ?? discs.first;
+                  return RipButton(
+                    settings: shell.ripSettings,
+                    onRip: (options) => shell.ripDisc(target, options: options),
+                  );
+                },
+                onSourceMenu: (source) {
+                  final disc = shell.audioCd?.discOf(source.id);
+                  if (disc != null) {
+                    shell.showMenu(DiscMenus.disc(shell, disc), null);
+                  }
+                },
+                onContextMenu: (paths) {
+                  final discTracks = shell.audioCd?.selectionOf(paths);
+                  shell.showMenu([
+                    ...LibraryMenu.context(shell.libraryMenus, paths),
+                    if (discTracks != null) ...[
+                      const NativeMenuItem.separator(),
+                      ...DiscMenus.tracks(shell, discTracks),
+                    ],
+                  ], null);
+                },
               ),
             ),
           ),

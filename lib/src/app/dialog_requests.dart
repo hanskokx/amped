@@ -269,6 +269,28 @@ class DialogRequests {
     unawaited(bloc.close());
   }
 
+  /// The disc the Edit disc metadata dialog is about, and the tracks of it that
+  /// it edits (null for the whole disc).
+  AudioDisc? editedDisc;
+  Set<int>? editedTracks;
+
+  /// Opens the dialog that edits [disc], or some [tracks] of it.
+  void showEditDisc(AudioDisc disc, {Set<int>? tracks}) {
+    closeEditDisc();
+    editedDisc = disc;
+    editedTracks = tracks;
+    _dialogs.open(AmpedDialog.editDisc);
+  }
+
+  /// Closes the Edit disc metadata dialog.
+  void closeEditDisc() {
+    editedDisc = null;
+    editedTracks = null;
+    if (_dialogs.windows.containsKey(AmpedDialog.editDisc)) {
+      _dialogs.close(AmpedDialog.editDisc);
+    }
+  }
+
   /// Opens a web address from the release notes in the browser.
   void openLink(Uri url) => unawaited(launchUrl(url));
 

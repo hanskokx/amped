@@ -12,6 +12,18 @@ class DiscTrackInfo {
 
   /// Null when the track's artist is the album's.
   final String? artist;
+
+  Map<String, Object?> toJson() => {
+    "number": number,
+    if (title != null) "title": title,
+    if (artist != null) "artist": artist,
+  };
+
+  factory DiscTrackInfo.fromJson(Map<String, Object?> json) => DiscTrackInfo(
+    number: json["number"]! as int,
+    title: json["title"] as String?,
+    artist: json["artist"] as String?,
+  );
 }
 
 /// Where the names of a disc came from.
@@ -54,4 +66,30 @@ class DiscMetadata {
     }
     return null;
   }
+
+  Map<String, Object?> toJson() => {
+    "source": source.name,
+    if (album != null) "album": album,
+    if (artist != null) "artist": artist,
+    if (year != null) "year": year,
+    if (releaseId != null) "releaseId": releaseId,
+    "tracks": [for (final track in tracks) track.toJson()],
+  };
+
+  /// Reads what [toJson] wrote; a source this version doesn't know is read
+  /// as none.
+  factory DiscMetadata.fromJson(Map<String, Object?> json) => DiscMetadata(
+    source: DiscMetadataSource.values.firstWhere(
+      (source) => source.name == json["source"],
+      orElse: () => DiscMetadataSource.none,
+    ),
+    album: json["album"] as String?,
+    artist: json["artist"] as String?,
+    year: json["year"] as int?,
+    releaseId: json["releaseId"] as String?,
+    tracks: [
+      for (final track in (json["tracks"] as List<Object?>? ?? const []))
+        DiscTrackInfo.fromJson(track! as Map<String, Object?>),
+    ],
+  );
 }

@@ -11,7 +11,7 @@ import "rip_preferences_page.dart";
 class RipScreen extends StatelessWidget {
   const RipScreen({
     required this.title,
-    required this.settings,
+    required this.options,
     required this.chooseFolder,
     required this.onClose,
     super.key,
@@ -20,8 +20,8 @@ class RipScreen extends StatelessWidget {
   /// What the disc is called.
   final String title;
 
-  /// What the quality is now.
-  final RipSettings settings;
+  /// How the rip is made.
+  final RipOptions options;
 
   /// Asks the user for a folder; null when they decline.
   final Future<String?> Function() chooseFolder;
@@ -44,12 +44,7 @@ class RipScreen extends StatelessWidget {
             children: [
               Text(title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              ListenableBuilder(
-                listenable: settings,
-                builder: (context, _) => Text(
-                  l10n.ripFormat(describeQuality(l10n, settings.quality)),
-                ),
-              ),
+              Text(l10n.ripFormat(describeQuality(l10n, options.quality))),
               const SizedBox(height: 8),
               Text(l10n.ripNotice, style: theme.textTheme.bodySmall),
               const SizedBox(height: 16),

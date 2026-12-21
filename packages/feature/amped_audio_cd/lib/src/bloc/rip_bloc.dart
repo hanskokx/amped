@@ -7,6 +7,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../classes/audio_disc.dart";
 import "../rip/rip_api.dart";
+import "../settings/rip_settings.dart";
 
 part "rip_bloc.mapper.dart";
 part "rip_event.dart";
@@ -15,7 +16,8 @@ part "rip_state.dart";
 /// Ripping one disc: the user picks a folder, starts and may stop. One Bloc
 /// per window.
 class RipBloc extends Bloc<RipEvent, RipState> {
-  RipBloc({required this.disc, required this.api}) : super(const RipState()) {
+  RipBloc({required this.disc, required this.api, this.options})
+    : super(const RipState()) {
     on<RipFolderChosen>(
       (event, emit) =>
           emit(state.copyWith(folder: event.folder, phase: RipPhase.idle)),
@@ -27,6 +29,9 @@ class RipBloc extends Bloc<RipEvent, RipState> {
 
   final AudioDisc disc;
   final RipApi api;
+
+  /// How this rip is made; null for as the user's settings say.
+  final RipOptions? options;
   bool _stop = false;
 
   Future<void> _onStarted(RipStarted event, Emitter<RipState> emit) async {
@@ -48,6 +53,7 @@ class RipBloc extends Bloc<RipEvent, RipState> {
         );
       },
       isCancelled: () => _stop,
+      options: options,
     );
     if (emit.isDone) return;
     if (result.isSuccess) {

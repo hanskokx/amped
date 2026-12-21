@@ -297,5 +297,93 @@
   "ripAddToLibraryHint": "Adds the album folder when the rip is done.",
   "@ripAddToLibraryHint": {
     "description": "Explains the add to library option."
+  },
+  "discMenuRip": "Rip…",
+  "@discMenuRip": {
+    "description": "Context menu of a disc: copy it to MP3 files."
+  },
+  "discMenuFetch": "Fetch metadata",
+  "@discMenuFetch": {
+    "description": "Context menu of a disc: look the disc up again online."
+  },
+  "discMenuEdit": "Edit metadata…",
+  "@discMenuEdit": {
+    "description": "Context menu of a disc: change its album, artist and track names."
+  },
+  "discMenuReset": "Discard my edits",
+  "@discMenuReset": {
+    "description": "Context menu of a disc: forget what was typed and use what was found."
+  },
+  "trackMenuRip": "{count, plural, =1{Rip track…} other{Rip {count} tracks…}}",
+  "@trackMenuRip": {
+    "description": "Context menu of tracks of a disc: copy them to MP3 files.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "trackMenuEdit": "{count, plural, =1{Edit track…} other{Edit {count} tracks…}}",
+  "@trackMenuEdit": {
+    "description": "Context menu of tracks of a disc: change their names.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editDiscTitle": "Edit metadata",
+  "@editDiscTitle": {
+    "description": "Title of the window that edits a disc's album, artist and tracks."
+  },
+  "editHint": "What you type here is kept for this disc, and wins over what is found online.",
+  "@editHint": {
+    "description": "Explains the edit window."
+  },
+  "editAlbum": "Album",
+  "@editAlbum": {
+    "description": "Label of the album field."
+  },
+  "editArtist": "Artist",
+  "@editArtist": {
+    "description": "Label of the artist field."
+  },
+  "editYear": "Year",
+  "@editYear": {
+    "description": "Label of the year field."
+  },
+  "editTrackTitle": "Title",
+  "@editTrackTitle": {
+    "description": "Label of a track's title field."
+  },
+  "editTrackArtist": "Artist",
+  "@editTrackArtist": {
+    "description": "Label of a track's artist field."
+  },
+  "editTracksHeading": "Tracks",
+  "@editTracksHeading": {
+    "description": "Heading of the list of tracks in the edit window."
+  },
+  "editSave": "Save",
+  "@editSave": {
+    "description": "Button that keeps the edits."
+  },
+  "editCancel": "Cancel",
+  "@editCancel": {
+    "description": "Button that closes the edit window without keeping anything."
+  },
+  "ripButton": "Rip Disc",
+  "@ripButton": {
+    "description": "The button next to the search field that rips the disc."
+  },
+  "ripButtonOptions": "Options for this rip",
+  "@ripButtonOptions": {
+    "description": "Tooltip of the arrow of the Rip Disc button, which opens the options of one rip."
+  },
+  "ripOptionsNote": "Only for this rip; Preferences > Disc ripping keeps your usual settings.",
+  "@ripOptionsNote": {
+    "description": "Explains the options of the Rip Disc button."
   }
 }

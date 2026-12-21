@@ -80,10 +80,17 @@ An inserted audio CD shown as a source in the Media Library's "Discs" section
 (`AudioCdService`). Its tracks are `amped-source://disc-<id>/<track>`
 locations, read from the disc into a WAV file the first time they play.
 
+**Disc edits**:
+The album, artist, year and track names the user typed for a disc
+(`DiscEdits`). They are kept by disc ID with what a lookup found
+(`DiscMetadataStore`), and win over it, so a disc is known again when it is
+put back.
+
 **Rip**:
 Copying an audio CD to tagged MP3 files in a folder the user picks (`RipApi`,
 `RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
-their own use.
+their own use. The options of one rip (`RipOptions`) start as the settings and
+can be changed for that rip from the Rip Disc button.
 
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs

@@ -429,6 +429,120 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'Adds the album folder when the rip is done.'**
   String get ripAddToLibraryHint;
+
+  /// Context menu of a disc: copy it to MP3 files.
+  ///
+  /// In en, this message translates to:
+  /// **'Rip…'**
+  String get discMenuRip;
+
+  /// Context menu of a disc: look the disc up again online.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch metadata'**
+  String get discMenuFetch;
+
+  /// Context menu of a disc: change its album, artist and track names.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit metadata…'**
+  String get discMenuEdit;
+
+  /// Context menu of a disc: forget what was typed and use what was found.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard my edits'**
+  String get discMenuReset;
+
+  /// Context menu of tracks of a disc: copy them to MP3 files.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Rip track…} other{Rip {count} tracks…}}'**
+  String trackMenuRip(int count);
+
+  /// Context menu of tracks of a disc: change their names.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Edit track…} other{Edit {count} tracks…}}'**
+  String trackMenuEdit(int count);
+
+  /// Title of the window that edits a disc's album, artist and tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit metadata'**
+  String get editDiscTitle;
+
+  /// Explains the edit window.
+  ///
+  /// In en, this message translates to:
+  /// **'What you type here is kept for this disc, and wins over what is found online.'**
+  String get editHint;
+
+  /// Label of the album field.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get editAlbum;
+
+  /// Label of the artist field.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get editArtist;
+
+  /// Label of the year field.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get editYear;
+
+  /// Label of a track's title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get editTrackTitle;
+
+  /// Label of a track's artist field.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get editTrackArtist;
+
+  /// Heading of the list of tracks in the edit window.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get editTracksHeading;
+
+  /// Button that keeps the edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get editSave;
+
+  /// Button that closes the edit window without keeping anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get editCancel;
+
+  /// The button next to the search field that rips the disc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rip Disc'**
+  String get ripButton;
+
+  /// Tooltip of the arrow of the Rip Disc button, which opens the options of one rip.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for this rip'**
+  String get ripButtonOptions;
+
+  /// Explains the options of the Rip Disc button.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for this rip; Preferences > Disc ripping keeps your usual settings.'**
+  String get ripOptionsNote;
 }
 
 class _AudioCdLocalizationsDelegate

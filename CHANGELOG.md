@@ -24,7 +24,11 @@ list each, such as `[macos] [linux]`.
   progress, a Stop button and a note on any track a scratch made unreadable.
   Preferences > Disc ripping sets the MP3 quality (variable or constant
   bitrate) whether the cover goes into the files, and whether the ripped album is
-  added to the Media Library. Windows and Linux can't
+  added to the Media Library. A Rip Disc button beside the search field rips
+  with those settings, and its arrow changes them for just that rip.
+  Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
+  tracks rips or edits just those. What a disc is known as, including what you
+  typed, is kept, so it is recognized when you put it back. Windows and Linux can't
   read audio CDs yet.
 - [all] Adding a podcast asks where the subscription goes when a connected
   server can hold it: with an Audiobookshelf source saved, the form offers

@@ -22,6 +22,55 @@ class Mp3Quality {
   final int vbrQuality;
 }
 
+/// How one rip is made: the settings of the user, as they stand when the rip is
+/// asked for, or changed for just that rip.
+@immutable
+class RipOptions {
+  const RipOptions({
+    required this.vbr,
+    required this.bitrate,
+    required this.vbrQuality,
+    required this.embedCover,
+    required this.addToLibrary,
+  });
+
+  final bool vbr;
+  final int bitrate;
+  final int vbrQuality;
+  final bool embedCover;
+  final bool addToLibrary;
+
+  Mp3Quality get quality =>
+      Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
+
+  RipOptions copyWith({
+    bool? vbr,
+    int? bitrate,
+    int? vbrQuality,
+    bool? embedCover,
+    bool? addToLibrary,
+  }) => RipOptions(
+    vbr: vbr ?? this.vbr,
+    bitrate: bitrate ?? this.bitrate,
+    vbrQuality: vbrQuality ?? this.vbrQuality,
+    embedCover: embedCover ?? this.embedCover,
+    addToLibrary: addToLibrary ?? this.addToLibrary,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is RipOptions &&
+      other.vbr == vbr &&
+      other.bitrate == bitrate &&
+      other.vbrQuality == vbrQuality &&
+      other.embedCover == embedCover &&
+      other.addToLibrary == addToLibrary;
+
+  @override
+  int get hashCode =>
+      Object.hash(vbr, bitrate, vbrQuality, embedCover, addToLibrary);
+}
+
 /// What the user chose for ripping: the MP3 quality and whether the cover goes
 /// into the files. Kept in the settings store, and tells its listeners when
 /// one changes.
@@ -71,6 +120,15 @@ class RipSettings extends ChangeNotifier {
 
   Mp3Quality get quality =>
       Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
+
+  /// The settings as the options of a rip.
+  RipOptions get options => RipOptions(
+    vbr: vbr,
+    bitrate: bitrate,
+    vbrQuality: vbrQuality,
+    embedCover: embedCover,
+    addToLibrary: addToLibrary,
+  );
 
   Future<void> setVbr(bool value) => _set(() => _store.setBool(_vbrKey, value));
 

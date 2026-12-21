@@ -93,19 +93,23 @@ class RipApi {
   /// Copies the tracks of [disc] into a folder of [destination]. A track the
   /// disc cannot give (a scratch) is left out and reported in the summary;
   /// the rest are still copied. Stops with a [CancelledError] when
-  /// [isCancelled] turns true, keeping the finished tracks.
+  /// [isCancelled] turns true, keeping the finished tracks. [options] say how
+  /// the rip is made; without them it is made as [settings] say.
   Future<Result<RipSummary, AppError>> rip(
     AudioDisc disc,
     Directory destination, {
     required void Function(RipProgress progress) onProgress,
     required bool Function() isCancelled,
+    RipOptions? options,
   }) => guard(
     () async {
       final metadata = disc.metadata;
-      // What was chosen when the rip began holds for all of it.
-      final quality = settings.quality;
-      final embedCover = settings.embedCover;
-      final embedLibrary = settings.addToLibrary;
+      // What was chosen when the rip began holds for all of it: the options
+      // given, else the user's settings.
+      final chosen = options ?? settings.options;
+      final quality = chosen.quality;
+      final embedCover = chosen.embedCover;
+      final embedLibrary = chosen.addToLibrary;
       final folder = Directory(
         p.join(
           destination.path,
@@ -135,7 +139,7 @@ class RipApi {
           disc,
           number,
           position + 1,
-          numbers.length,
+          disc.toc.tracks.length,
           folder,
           report,
           isCancelled,

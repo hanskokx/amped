@@ -12,7 +12,7 @@ import "../settings/rip_settings.dart";
 class RipFlow extends StatelessWidget {
   const RipFlow({
     required this.bloc,
-    required this.settings,
+    required this.options,
     required this.title,
     required this.chooseFolder,
     required this.onClose,
@@ -21,8 +21,8 @@ class RipFlow extends StatelessWidget {
 
   final RipBloc bloc;
 
-  /// What the quality is now, which the window says.
-  final RipSettings settings;
+  /// How the rip is made, which the window says.
+  final RipOptions options;
 
   /// What the disc is called.
   final String title;
@@ -42,7 +42,7 @@ class RipFlow extends StatelessWidget {
         value: bloc,
         child: RipScreen(
           title: title,
-          settings: settings,
+          options: options,
           chooseFolder: chooseFolder,
           onClose: onClose,
         ),

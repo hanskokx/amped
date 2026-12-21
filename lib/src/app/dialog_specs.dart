@@ -204,9 +204,30 @@ void registerAmpedDialogs(DialogRegistry registry) {
             key: ObjectKey(bloc),
             bloc: bloc,
             title: shell.requests.ripTitle,
-            settings: shell.ripSettings,
+            options: bloc.options ?? shell.ripSettings.options,
             chooseFolder: shell.chooseRipFolder,
             onClose: shell.requests.closeRip,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
+      AmpedDialog.editDisc,
+      DialogSpec(
+        size: const Size(640, 560),
+        minSize: const Size(480, 360),
+        title: (text) => lookupAudioCdLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).editDiscTitle,
+        body: (shell, _) => switch (shell.requests.editedDisc) {
+          final disc? => DiscEditFlow(
+            key: ObjectKey(disc),
+            disc: disc,
+            tracks: shell.requests.editedTracks,
+            onSave: (edits) =>
+                unawaited(shell.audioCd?.editMetadata(disc, edits)),
+            onClose: shell.requests.closeEditDisc,
           ),
           null => const SizedBox(),
         },

@@ -174,4 +174,138 @@ void main() {
     expect(asked!.disc.volumeName, "Blue Train");
     await settle();
   });
+
+  group("what is kept between times in the drive", () {
+    late MemoryDiscMetadataStore store;
+
+    AudioCdService keeping(FakeHttp http) => AudioCdService(
+      monitor: monitor,
+      reader: reader,
+      lookup: DiscLookupApi(http: http.call, interval: Duration.zero),
+      cacheFolder: cache,
+      strings: () => l10n,
+      store: store,
+      onTracks: announced.addAll,
+    );
+
+    setUp(() => store = MemoryDiscMetadataStore());
+
+    test(
+      "a disc that is put back is known without asking the network",
+      () async {
+        final answers = {
+          "discid/": ok(discAnswer(toc.musicBrainzDiscId)),
+          "front-500": DiscHttpResponse(200, Uint8List.fromList([9, 9])),
+        };
+        final first = FakeHttp(answers);
+        final cd = keeping(first);
+        addTearDown(cd.dispose);
+        monitor.insert([disc()]);
+        await settle();
+        expect(first.asked, isNotEmpty);
+
+        monitor.insert([]);
+        await settle();
+        expect(cd.discs, isEmpty);
+
+        final second = FakeHttp({});
+        final again = keeping(second);
+        addTearDown(again.dispose);
+        monitor.insert([disc()]);
+        await settle();
+        expect(second.asked, isEmpty, reason: "known from the store");
+        expect(again.labelOf(again.discs.single), "Miles Davis – Kind of Blue");
+        expect(again.discs.single.cover, [9, 9]);
+      },
+    );
+
+    test("what was typed is kept, shown, and wins over a new lookup", () async {
+      final http = FakeHttp({"discid/": ok(discAnswer(toc.musicBrainzDiscId))});
+      final cd = keeping(http);
+      addTearDown(cd.dispose);
+      monitor.insert([disc()]);
+      await settle();
+
+      await cd.editMetadata(
+        cd.discs.single,
+        const DiscEdits(
+          album: "Kind of Blue (Mono)",
+          tracks: {1: TrackEdit(title: "So What?")},
+        ),
+      );
+      expect(cd.isEdited(cd.discs.single), isTrue);
+      var tracks = cd.section(onRip: (_) {})!.sources.single.library!.tracks;
+      expect(tracks.first.title, "So What?");
+      expect(tracks.first.album, "Kind of Blue (Mono)");
+      expect(announced.last.album, "Kind of Blue (Mono)");
+
+      expect(await cd.fetchMetadata(cd.discs.single), isTrue);
+      tracks = cd.section(onRip: (_) {})!.sources.single.library!.tracks;
+      expect(
+        tracks.first.title,
+        "So What?",
+        reason: "a lookup does not undo it",
+      );
+      expect(tracks.last.title, "Freddie Freeloader");
+
+      // Ejected and put back: the edits are there, with no network.
+      monitor.insert([]);
+      await settle();
+      final again = keeping(FakeHttp({}));
+      addTearDown(again.dispose);
+      monitor.insert([disc()]);
+      await settle();
+      expect(again.discs.single.metadata.album, "Kind of Blue (Mono)");
+
+      await again.resetEdits(again.discs.single);
+      expect(again.isEdited(again.discs.single), isFalse);
+      expect(again.discs.single.metadata.album, "Kind of Blue");
+    });
+
+    test(
+      "a disc nothing knows can be named by hand and is remembered",
+      () async {
+        final cd = keeping(FakeHttp({}));
+        addTearDown(cd.dispose);
+        monitor.insert([disc()]);
+        await settle();
+        await cd.editMetadata(
+          cd.discs.single,
+          const DiscEdits(album: "Mixtape", artist: "Me"),
+        );
+        expect(cd.labelOf(cd.discs.single), "Me – Mixtape");
+
+        monitor.insert([]);
+        await settle();
+        final again = keeping(FakeHttp({}));
+        addTearDown(again.dispose);
+        monitor.insert([disc()]);
+        await settle();
+        expect(again.labelOf(again.discs.single), "Me – Mixtape");
+      },
+    );
+
+    test("the disc of some tracks is found from their locations", () async {
+      final cd = keeping(FakeHttp({}));
+      addTearDown(cd.dispose);
+      monitor.insert([disc()]);
+      await settle();
+      final id = AudioCdService.sourceIdOf(toc);
+      final selection = cd.selectionOf([
+        AudioCdService.locationOf(id, 2),
+        AudioCdService.locationOf(id, 1),
+      ])!;
+      expect(selection.tracks, {1, 2});
+      expect(selection.disc.sourceId, id);
+      expect(cd.selectionOf(["/music/a.mp3"]), isNull);
+      expect(
+        cd.selectionOf([
+          AudioCdService.locationOf(id, 1),
+          AudioCdService.locationOf("disc-other", 1),
+        ]),
+        isNull,
+      );
+      expect(cd.selectionOf([]), isNull);
+    });
+  });
 }

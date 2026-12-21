@@ -47,6 +47,9 @@ final class AmpedDialog {
   /// Copying an audio CD to MP3 files.
   static const ripDisc = AmpedDialog("ripDisc");
 
+  /// Editing the album, artist and track names of an audio CD.
+  static const editDisc = AmpedDialog("editDisc");
+
   /// A new release of Amped, with its release notes.
   static const update = AmpedDialog("update");
 

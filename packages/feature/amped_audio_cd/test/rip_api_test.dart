@@ -174,6 +174,35 @@ void main() {
     );
     expect(p.basename(again.value.written.first.path), "01 - So What (2).mp3");
   });
+
+  test("one track can be ripped, and is numbered among all of them", () async {
+    final result = await api(FakeReader()).rip(
+      _album().limitedTo({2}),
+      folder,
+      onProgress: (_) {},
+      isCancelled: () => false,
+    );
+    final summary = result.value;
+    expect(summary.written.map((f) => p.basename(f.path)), [
+      "02 - Freddie Freeloader.mp3",
+    ]);
+    expect(tagged.single.$2[TagField.track], "2/2");
+  });
+
+  test("options given for a rip win over the settings", () async {
+    await settings.setVbr(false);
+    final result = await api(FakeReader()).rip(
+      _album(),
+      folder,
+      onProgress: (_) {},
+      isCancelled: () => false,
+      options: settings.options.copyWith(vbr: true, vbrQuality: 6),
+    );
+    expect(result.isSuccess, isTrue);
+    expect(encoders.first.quality!.vbr, isTrue);
+    expect(encoders.first.quality!.vbrQuality, 6);
+    expect(settings.vbr, isFalse, reason: "the settings are not touched");
+  });
 }
 
 class _FlakyReader extends FakeReader {

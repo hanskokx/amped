@@ -3,8 +3,8 @@ import "dart:io";
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter_test/flutter_test.dart";
 import "package:flutter/services.dart";
+import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 final _hasArial = File(

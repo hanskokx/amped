@@ -207,4 +207,79 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   @override
   String get ripAddToLibraryHint =>
       'Adds the album folder when the rip is done.';
+
+  @override
+  String get discMenuRip => 'Rip…';
+
+  @override
+  String get discMenuFetch => 'Fetch metadata';
+
+  @override
+  String get discMenuEdit => 'Edit metadata…';
+
+  @override
+  String get discMenuReset => 'Discard my edits';
+
+  @override
+  String trackMenuRip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Rip $count tracks…',
+      one: 'Rip track…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trackMenuEdit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Edit $count tracks…',
+      one: 'Edit track…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editDiscTitle => 'Edit metadata';
+
+  @override
+  String get editHint =>
+      'What you type here is kept for this disc, and wins over what is found online.';
+
+  @override
+  String get editAlbum => 'Album';
+
+  @override
+  String get editArtist => 'Artist';
+
+  @override
+  String get editYear => 'Year';
+
+  @override
+  String get editTrackTitle => 'Title';
+
+  @override
+  String get editTrackArtist => 'Artist';
+
+  @override
+  String get editTracksHeading => 'Tracks';
+
+  @override
+  String get editSave => 'Save';
+
+  @override
+  String get editCancel => 'Cancel';
+
+  @override
+  String get ripButton => 'Rip Disc';
+
+  @override
+  String get ripButtonOptions => 'Options for this rip';
+
+  @override
+  String get ripOptionsNote =>
+      'Only for this rip; Preferences > Disc ripping keeps your usual settings.';
 }

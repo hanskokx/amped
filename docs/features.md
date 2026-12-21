@@ -264,3 +264,22 @@ registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
 hook from the pinned release (`hook/lame.json`) on macOS only; the other
 systems and the phones build nothing, and no CocoaPods plugin is involved.
+
+`RipOptions` is how one rip is made. `RipSettings.options` gives them as the
+preferences stand; the Rip Disc button (`RipButton`, which the library view
+shows beside the search field through `LibraryView.searchTrailing`) opens its
+arrow's menu seeded from them, and what is changed there is handed to
+`AmpedShell.ripDisc(options:)` for that rip alone. The preferences are not
+touched, and a change in them drops the one-off options.
+
+What is known of a disc outlives the drive. `DiscMetadataStore`
+(`SqliteDiscMetadataStore`, `discs.sqlite` beside `tags.sqlite`, opened late
+by `LazyDiscMetadataStore`) keeps, by the disc ID, what a lookup found, its
+cover, and `DiscEdits`, which the user typed. `AudioCdService` loads them
+when a disc comes in and asks the network only if nothing was found yet;
+`DiscEdits.applyTo` lays the edits over what was found, so a lookup never
+undoes them. The menus are in `lib/src/app/disc_menus.dart`: on a disc, Rip,
+Fetch metadata, Edit metadata and Discard my edits; on tracks of one disc
+(`AudioCdService.selectionOf`), Rip and Edit for those tracks only
+(`AudioDisc.limitedTo`). `DiscEditFlow` is the editor's window
+(`AmpedDialog.editDisc`).
