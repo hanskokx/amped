@@ -13,6 +13,8 @@ export "src/compiler.dart"
         MakiSeverity,
         analyzeMaki,
         compileMakiSources;
+export "src/formatter.dart" show formatMaki;
+export "src/language_service.dart";
 export "src/maki_class_info.dart";
 export "src/maki_classes.g.dart";
 export "src/runtime_members.g.dart";

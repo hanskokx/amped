@@ -30,6 +30,13 @@ package holds what is needed to work with them:
   none.
 - `tokenizeMaki`: the tokens of a script for coloring it, for text that is
   still being typed.
+- `MakiLanguageService`: the names a project's scripts declare (globals,
+  functions, handlers, classes, defines, parameters, locals) and, for a place
+  in a script, what completes there, what the name under the caret is, where
+  it is declared and where it is used. It reads text with the tokenizer and the
+  class table, so it works on a script that is half typed.
+- `formatMaki`: sets out a script (indentation, spacing, blank lines) without
+  changing a token or a line, so the compiled script is the same.
 - `makic`, the command line front end:
 
 ```sh
