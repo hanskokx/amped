@@ -283,8 +283,9 @@ static AmpedCursorFrame* _Nullable CreateAniFrames(NSData* data,
   return out;
 }
 
-/// The seconds each frame of an animated Xcursor is shown. The format
-/// carries no timing, so a tenth of a second keeps a spinner readable.
+/// The seconds a frame of an animated Xcursor is shown when its chunk names
+/// no delay (the chunk's delay is in milliseconds, and 0 means none): a tenth
+/// of a second keeps a spinner readable.
 static const NSTimeInterval kXcursorFrameDuration = 0.1;
 
 /// The most frames an animated Xcursor contributes, a guard against
@@ -360,8 +361,11 @@ static AmpedCursorFrame* _Nullable CreateXcursorFrames(NSData* data,
     CGImageRef image = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
     if (image == NULL) break;
-    frames[decoded++] = (AmpedCursorFrame){
-        image, frameCount > 1 ? kXcursorFrameDuration : 0};
+    uint32_t delay = Read32(chunk + 32);
+    NSTimeInterval duration =
+        frameCount > 1 ? (delay > 0 ? delay / 1000.0 : kXcursorFrameDuration)
+                       : 0;
+    frames[decoded++] = (AmpedCursorFrame){image, duration};
   }
   if (decoded != frameCount) {
     for (size_t i = 0; i < decoded; i++) CGImageRelease(frames[i].image);

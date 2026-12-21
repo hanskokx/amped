@@ -7,13 +7,13 @@ the app owns; Flutter generates the typed API in `lib/src/generated`.
 
 ## Use
 
-This package is part of the Amped app repository, in `packages/amped_l10n`, and the
+This package is part of the Amped app repository, in `packages/core/amped_l10n`, and the
 app depends on it by path:
 
 ```yaml
 dependencies:
   amped_l10n:
-    path: packages/amped_l10n
+    path: packages/core/amped_l10n
 ```
 
 ## Changing a string

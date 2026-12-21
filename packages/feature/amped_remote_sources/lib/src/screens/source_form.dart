@@ -131,6 +131,10 @@ class _SourceFormState extends State<SourceForm> {
   late final RemoteSourceFormBloc _bloc = RemoteSourceFormBloc(_api);
 
   bool get _busy => _bloc.state.saving;
+
+  /// Whether a podcast's destination is being asked: a second Save then would
+  /// ask again.
+  bool _asking = false;
   bool get _searching => _bloc.state.searching;
   bool get _signingIn => _bloc.state.signingIn;
   List<PodcastSearchResult>? get _results => _bloc.state.results;
@@ -182,7 +186,7 @@ class _SourceFormState extends State<SourceForm> {
 
   Future<void> _save() async {
     final editing = widget.editing;
-    if (_busy || !_complete) return;
+    if (_busy || _asking || !_complete) return;
     final user = _plexUser;
     String? account;
     if (_plex && user != null) {
@@ -268,8 +272,13 @@ class _SourceFormState extends State<SourceForm> {
   }
 
   /// What adding a podcast becomes (see [podcastSubscriptionRequest]).
-  Future<SourceSave?> _podcastRequest(String name, SourceSettings settings) =>
-      podcastSubscriptionRequest(
+  Future<SourceSave?> _podcastRequest(
+    String name,
+    SourceSettings settings,
+  ) async {
+    _asking = true;
+    try {
+      return await podcastSubscriptionRequest(
         context,
         _api,
         name: name,
@@ -277,6 +286,10 @@ class _SourceFormState extends State<SourceForm> {
         settings: settings,
         onError: (error) => _showError(context, error),
       );
+    } finally {
+      _asking = false;
+    }
+  }
 
   @override
   Widget build(
