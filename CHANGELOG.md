@@ -14,6 +14,23 @@ Each entry starts with the platforms it affects, as one or more tags:
 Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
+## Future
+
+Changes that are built but behind a feature flag (`AmpedFeature` in
+`lib/src/app/feature_flags.dart`) are listed here, with their platform tags, and
+not under a version: nobody can use them yet, so they stay out of the release
+notes. When a flag is removed, its entry moves to Unreleased.
+
+- [desktop] A Skin Studio opens from the Skins menu. It opens a skin
+  (a `.wsz` or `.wal` file, or a folder) or starts a new modern one, shows its
+  files in tabs, and edits Maki scripts with colors, problems underlined as you
+  type, completion, a formatter and a reference of the language. Two files can
+  be shown at once, side by side or one above the other, with a bar to resize
+  them. Compile writes the script's `.maki`, Preview puts the skin on in the
+  player without choosing it, and Save and Export write the skin back as an
+  archive. Closing the studio, or opening another skin, asks about changes that
+  are not saved.
+
 ## Unreleased
 
 - [all] The About window and the update dialog have a Buy Me a Coffee button,

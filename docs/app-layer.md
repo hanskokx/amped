@@ -55,7 +55,8 @@ A part of the app that is built but not yet for everyone is behind a flag in
 `AmpedFeature.configure` switches them on in a debug build and in a release
 built with `--dart-define=AMPED_FEATURES=<name>,...`. The skin studio
 (`AmpedFeature.skinStudio`) is the one flag now. A flag is removed, with its
-check, when its feature is released; the changelog entry is written then.
+check, when its feature is released; its changelog entry waits under `## Future`
+and moves to Unreleased in that pull request.
 
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,
