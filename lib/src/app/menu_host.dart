@@ -52,8 +52,8 @@ abstract interface class AppMenus implements MenuBase {
 abstract interface class LibraryMenus implements MenuBase {
   FileActions get files;
 
-  /// Opens the Shoutcast explorer.
-  void showShoutcast();
+  /// Opens the Radio explorer.
+  void showRadio();
   LibraryActions get libraryActions;
   MediaLibrary get library;
   Ratings get ratings;

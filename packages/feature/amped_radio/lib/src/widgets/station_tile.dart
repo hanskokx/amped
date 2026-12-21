@@ -1,11 +1,10 @@
 import "package:material_ui/material_ui.dart";
 
 import "../classes/radio_station.dart";
-import "../generated/shoutcast_localizations.dart";
+import "../generated/radio_localizations.dart";
 
-/// One station: its picture, name, genre, quality, listeners and, when the
-/// directory says, what is playing, with the buttons to play it, add it to
-/// the playlist and keep it.
+/// One station: its picture, name, genre and quality, with the buttons to
+/// play it, add it to the playlist and keep it.
 class StationTile extends StatelessWidget {
   const StationTile({
     required this.station,
@@ -24,12 +23,11 @@ class StationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = ShoutcastLocalizations.of(context);
+    final l10n = RadioLocalizations.of(context);
     final facts = [
       if (station.genre.isNotEmpty) station.genre,
       if (station.bitrate > 0)
-        l10n.shoutcastQuality(station.codec, station.bitrate).trim(),
-      if (station.listeners > 0) l10n.shoutcastListeners(station.listeners),
+        l10n.radioQuality(station.codec, station.bitrate).trim(),
     ].join(" · ");
     return ListTile(
       leading: SizedBox.square(
@@ -44,34 +42,25 @@ class StationTile extends StatelessWidget {
               ),
       ),
       title: Text(station.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          facts,
-          if (station.nowPlaying.isNotEmpty)
-            l10n.shoutcastNowPlaying(station.nowPlaying),
-        ].where((line) => line.isNotEmpty).join("\n"),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      isThreeLine: station.nowPlaying.isNotEmpty,
+      subtitle: Text(facts, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => onPlay(station),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: l10n.shoutcastPlay,
+            tooltip: l10n.radioPlay,
             icon: const Icon(Icons.play_arrow),
             onPressed: () => onPlay(station),
           ),
           IconButton(
-            tooltip: l10n.shoutcastAddToPlaylist,
+            tooltip: l10n.radioAddToPlaylist,
             icon: const Icon(Icons.playlist_add),
             onPressed: () => onAdd(station),
           ),
           IconButton(
             tooltip: favorite
-                ? l10n.shoutcastRemoveFavorite
-                : l10n.shoutcastAddFavorite,
+                ? l10n.radioRemoveFavorite
+                : l10n.radioAddFavorite,
             icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
             onPressed: () => onFavorite(station),
           ),

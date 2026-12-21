@@ -1,23 +1,23 @@
 import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
-import "../bloc/shoutcast_bloc.dart";
+import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
-import "../generated/shoutcast_localizations.dart";
-import "../screens/shoutcast_screen.dart";
+import "../generated/radio_localizations.dart";
+import "../screens/radio_screen.dart";
 
-/// The Shoutcast explorer, the way into the window that browses the
+/// The Radio explorer, the way into the window that browses the
 /// directory. The host owns [bloc], and decides what playing a station and
 /// adding it to the playlist mean.
-class ShoutcastFlow extends StatelessWidget {
-  const ShoutcastFlow({
+class RadioFlow extends StatelessWidget {
+  const RadioFlow({
     required this.bloc,
     required this.onPlay,
     required this.onAdd,
     super.key,
   });
 
-  final ShoutcastBloc bloc;
+  final RadioBloc bloc;
 
   /// The user chose to listen to [station] now.
   final ValueChanged<RadioStation> onPlay;
@@ -28,11 +28,11 @@ class ShoutcastFlow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Localizations.override(
     context: context,
-    delegates: const [ShoutcastLocalizations.delegate],
+    delegates: const [RadioLocalizations.delegate],
     child: Builder(
       builder: (context) => BlocProvider.value(
         value: bloc,
-        child: ShoutcastScreen(onPlay: onPlay, onAdd: onAdd),
+        child: RadioScreen(onPlay: onPlay, onAdd: onAdd),
       ),
     ),
   );

@@ -147,10 +147,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   radio stations: search, pick a genre or the top stations, see each
   station's genre, format and bitrate and picture, then play it, add it to
   the playlist or keep it as a favorite. It opens on the Radio Browser
-  directory, which needs no key. The Shoutcast directory is one click away;
-  it only answers to a developer key, so the window asks for yours the first
-  time and keeps it in the system's secure storage. Shoutcast also shows
-  listener counts and what is playing.
+  directory, which needs no key.
 - [desktop] Classic skins can now have animated cursors. A skin that ships an
   `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
   `normal.cur`, shows the animation; when it has both, the animated one is

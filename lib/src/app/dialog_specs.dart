@@ -2,9 +2,9 @@ import "dart:async";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
-import "package:amped_shoutcast/amped_shoutcast.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart" show SkinStudioFlow;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -300,15 +300,15 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
-      AmpedDialog.shoutcast,
+      AmpedDialog.radio,
       DialogSpec(
         size: const Size(760, 560),
         minSize: const Size(560, 360),
-        title: (text) => lookupShoutcastLocalizations(
+        title: (text) => lookupRadioLocalizations(
           Locale(text.localeName.split("_").first),
-        ).shoutcastTitle,
-        body: (shell, _) => ShoutcastFlow(
-          bloc: shell.shoutcast,
+        ).radioTitle,
+        body: (shell, _) => RadioFlow(
+          bloc: shell.radio,
           onPlay: (station) =>
               unawaited(shell.files.playLocation(station.streamUrl)),
           onAdd: (station) =>

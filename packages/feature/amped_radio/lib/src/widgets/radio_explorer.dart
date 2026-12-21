@@ -1,16 +1,16 @@
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../bloc/shoutcast_bloc.dart";
+import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
-import "../generated/shoutcast_localizations.dart";
-import "shoutcast_sidebar.dart";
+import "../generated/radio_localizations.dart";
+import "radio_sidebar.dart";
 import "station_list.dart";
 
 /// The search field, the lists to pick from and the stations of the one on
 /// show.
-class ShoutcastExplorer extends StatelessWidget {
-  const ShoutcastExplorer({
+class RadioExplorer extends StatelessWidget {
+  const RadioExplorer({
     required this.state,
     required this.search,
     required this.onPlay,
@@ -18,7 +18,7 @@ class ShoutcastExplorer extends StatelessWidget {
     super.key,
   });
 
-  final ShoutcastState state;
+  final RadioState state;
 
   /// What is typed in the search field, which the screen clears when the
   /// list changes.
@@ -28,7 +28,7 @@ class ShoutcastExplorer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = ShoutcastLocalizations.of(context);
+    final l10n = RadioLocalizations.of(context);
     return Column(
       children: [
         Padding(
@@ -36,14 +36,14 @@ class ShoutcastExplorer extends StatelessWidget {
           child: TextField(
             controller: search,
             decoration: InputDecoration(
-              hintText: l10n.shoutcastSearchHint,
+              hintText: l10n.radioSearchHint,
               prefixIcon: const Icon(Icons.search),
               isDense: true,
               border: const OutlineInputBorder(),
             ),
             textInputAction: TextInputAction.search,
             onSubmitted: (query) =>
-                context.read<ShoutcastBloc>().add(ShoutcastSearched(query)),
+                context.read<RadioBloc>().add(RadioSearched(query)),
           ),
         ),
         Expanded(
@@ -51,7 +51,7 @@ class ShoutcastExplorer extends StatelessWidget {
             children: [
               SizedBox(
                 width: 190,
-                child: ShoutcastSidebar(state: state, onPick: search.clear),
+                child: RadioSidebar(state: state, onPick: search.clear),
               ),
               const VerticalDivider(width: 1),
               Expanded(

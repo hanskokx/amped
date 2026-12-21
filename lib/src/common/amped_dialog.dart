@@ -67,8 +67,8 @@ final class AmpedDialog {
   /// window's but of its own.
   static const artwork = AmpedDialog("artwork");
 
-  /// The Shoutcast explorer: browse the directory and play a station.
-  static const shoutcast = AmpedDialog("shoutcast");
+  /// The Radio explorer: browse the directory and play a station.
+  static const radio = AmpedDialog("radio");
 
   /// Jump to file (J): searches the playlist.
   static const searchPlaylist = AmpedDialog("searchPlaylist");
