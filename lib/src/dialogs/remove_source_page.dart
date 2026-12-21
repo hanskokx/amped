@@ -1,10 +1,10 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:material_ui/material_ui.dart";
 
-/// Asks [question] about unsubscribing from a podcast; [onAnswer] gets true
-/// to unsubscribe.
-class UnsubscribePage extends StatelessWidget {
-  const UnsubscribePage({
+/// Asks [question] about removing a remote source; [onAnswer] gets true to
+/// remove it.
+class RemoveSourcePage extends StatelessWidget {
+  const RemoveSourcePage({
     required this.question,
     required this.onAnswer,
     super.key,
@@ -16,6 +16,7 @@ class UnsubscribePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -33,8 +34,12 @@ class UnsubscribePage extends StatelessWidget {
               const SizedBox(width: 8),
               FilledButton(
                 autofocus: true,
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                ),
                 onPressed: () => onAnswer(true),
-                child: Text(localizations.mlMenuUnsubscribe),
+                child: Text(localizations.libraryRemoveSource),
               ),
             ],
           ),

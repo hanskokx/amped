@@ -346,8 +346,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   void _openSources(MobileSourcesPage page) =>
       unawaited(shell.pushPage((_) => page));
 
-  /// The menu of [source] (a long press): removing a folder; editing and
-  /// removing the server a source is of.
+  /// The menu of [source] (a long press): removing a folder; refreshing, editing
+  /// and removing the server a source is of.
   void _sourceMenu(LibrarySource source) {
     final text = shell.localizations;
     final music = shell.music;
@@ -374,6 +374,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     if (server == null) return;
     _menu(
       [
+        NativeMenuItem(
+          label: text.mlMenuRefreshSource,
+          onSelected: () => unawaited(_refresh(source.id)),
+        ),
         NativeMenuItem(
           label: text.libraryEditSource,
           onSelected: () =>

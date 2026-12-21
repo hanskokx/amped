@@ -566,6 +566,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mlMenuUnsubscribe => 'Unsubscribe';
 
   @override
+  String get mlMenuRefreshSource => 'Refresh';
+
+  @override
   String get mlMenuRefreshPodcast => 'Check for new episodes';
 
   @override

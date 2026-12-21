@@ -3,8 +3,7 @@ import "dart:async";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
-import "package:amped_remote_sources/amped_remote_sources.dart"
-    show removeConfirmation;
+import "package:amped_remote_sources/amped_remote_sources.dart";
 
 import "amped_shell.dart";
 
@@ -29,12 +28,6 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   int playsOf(String location) => _shell.playStats.playsOf(location);
 
   @override
-  Future<bool> confirmUnsubscribe(RemoteSourceConfig subscription) =>
-      _shell.requests.promptUnsubscribe(
-        removeConfirmation(localizations, sources, subscription),
-      );
-
-  @override
   Future<void> openPaths(List<String> paths, {required bool play}) =>
       _shell.files.openPaths(paths, play: play);
   @override
@@ -47,6 +40,16 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   @override
   void showCollectionInfo(SourceCollection collection) =>
       _shell.requests.showCollectionInfo(collection);
+
+  @override
+  void editSource(RemoteSourceConfig source) => _shell.editSource(source);
+  @override
+  Future<void> removeSource(RemoteSourceConfig source) async {
+    final confirmed = await _shell.requests.promptRemoveSource(
+      question: removeConfirmation(localizations, sources, source),
+    );
+    if (confirmed) await sources.remove(source.id);
+  }
 
   @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) =>

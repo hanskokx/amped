@@ -17,9 +17,9 @@ import "../dialogs/bug_report_page.dart";
 import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
+import "../dialogs/remove_source_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
-import "../dialogs/unsubscribe_page.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
 import "fullscreen_video.dart";
@@ -170,15 +170,15 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
-      AmpedDialog.unsubscribePodcast,
+      AmpedDialog.removeSource,
       DialogSpec(
-        size: const Size(420, 200),
-        title: (text) => text.mlMenuUnsubscribe,
-        body: (shell, _) => UnsubscribePage(
-          key: ObjectKey(shell.requests.unsubscribeRequest),
-          question: shell.requests.unsubscribeRequest?.question ?? "",
-          onAnswer: (unsubscribe) =>
-              shell.requests.answerUnsubscribe(unsubscribe: unsubscribe),
+        size: const Size(420, 170),
+        title: (text) => text.libraryRemoveSource,
+        body: (shell, _) => RemoveSourcePage(
+          key: ObjectKey(shell.requests.removeSourceRequest),
+          question: shell.requests.removeSourceRequest?.question ?? "",
+          onAnswer: (remove) =>
+              shell.requests.answerRemoveSource(remove: remove),
         ),
       ),
     )
