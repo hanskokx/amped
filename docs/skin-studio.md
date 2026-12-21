@@ -426,7 +426,8 @@ or compile it once and point the editor at the executable
   on the `PATH`); with `dart` there, set `maki.server.args` to
   `["run", "amped_maki:makils"]` and open the checkout as the workspace.
   `maki.includePaths` becomes `MAKI_INCLUDE`. "Maki: Restart Language Server"
-  restarts it. Its class colors are a fixed list in the grammar; the server's
+  restarts it. [editors/vscode-maki/README.md](../editors/vscode-maki/README.md)
+  has the full manual build and install steps and troubleshooting. Its class colors are a fixed list in the grammar; the server's
   semantic information does not color text.
 - **Neovim** (0.11 or later):
 
