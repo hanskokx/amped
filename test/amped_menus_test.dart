@@ -139,9 +139,9 @@ class _Menus implements AppLibraryMenus {
   final PlayerState player;
   @override
   final _Requests requests = _Requests();
-  int shoutcastShown = 0;
+  int radioShown = 0;
   @override
-  void showShoutcast() => shoutcastShown++;
+  void showRadio() => radioShown++;
   @override
   final _Notifications notifications = _Notifications();
   @override
@@ -191,7 +191,7 @@ void main() {
       item.onSelected!();
     }
     expect(shell.files.calls, ["openFiles", "openUrl", "openFolder"]);
-    expect(shell.shoutcastShown, 1);
+    expect(shell.radioShown, 1);
   });
 
   test("the playlist's Add menu adds files, a folder and a URL", () {

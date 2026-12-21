@@ -1,6 +1,0 @@
-arb-dir: lib/l10n
-template-arb-file: shoutcast_en.arb
-output-localization-file: shoutcast_localizations.dart
-output-class: ShoutcastLocalizations
-output-dir: lib/src/generated
-nullable-getter: false
