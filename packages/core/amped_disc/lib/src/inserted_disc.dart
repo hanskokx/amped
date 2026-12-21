@@ -28,6 +28,33 @@ class InsertedDisc {
   /// it and the disc has it.
   final CdText? text;
 
+  /// Whether [requested], as the system hands it to a program that handles
+  /// discs, names this disc: its mount folder (`/Volumes/Album`, also as a
+  /// `file:` address), its drive letter (`E:\`) or its device (`/dev/sr0`,
+  /// or the `cdda://sr0/` address a Linux desktop opens an audio CD with).
+  bool isAt(String requested) {
+    final wanted = _canonical(requested);
+    return wanted != null && wanted == _canonical(mountPath);
+  }
+
+  static String? _canonical(String text) {
+    var path = text.trim();
+    if (path.isEmpty) return null;
+    final uri = Uri.tryParse(path);
+    if (uri != null && uri.scheme == "cdda") {
+      final device = uri.host.isNotEmpty ? uri.host : uri.path.split("/").last;
+      return device.isEmpty ? null : "/dev/$device";
+    }
+    if (uri != null && uri.scheme == "file") path = uri.toFilePath();
+    // A drive: `E:`, `E:\`, `\\.\E:`.
+    final drive = RegExp(r"^(?:\\\\\.\\)?([A-Za-z]):[\\/]*$").firstMatch(path);
+    if (drive != null) return "${drive.group(1)!.toUpperCase()}:";
+    while (path.length > 1 && (path.endsWith("/") || path.endsWith("\\"))) {
+      path = path.substring(0, path.length - 1);
+    }
+    return path;
+  }
+
   @override
   bool operator ==(Object other) =>
       other is InsertedDisc && other.mountPath == mountPath;

@@ -31,6 +31,7 @@ class FileActions {
     required this._installSkin,
     required this._addPreset,
     this._appLink,
+    this._discTracks,
     bool viaChannel = false,
   }) : _channel = channel,
        _viaChannel = viaChannel,
@@ -48,6 +49,10 @@ class FileActions {
 
   /// Opens an `amped://` link, which a web page or another program made.
   final Future<void> Function(Uri link)? _appLink;
+
+  /// The tracks to play for [path] when the system handed over a disc (a
+  /// mount folder, a drive letter, a device), or null when it is no disc.
+  final Future<List<String>?> Function(String path)? _discTracks;
 
   /// The window the native dialogs attach to.
   final AppWindowController? Function() owner;
@@ -301,7 +306,7 @@ class FileActions {
       } else if (_isSkinPath(path)) {
         await _installSkin(path);
       } else {
-        tracks.add(path);
+        tracks.addAll(await _discTracks?.call(path) ?? [path]);
       }
     }
     if (tracks.isEmpty) return;

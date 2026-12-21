@@ -6,5 +6,5 @@ Exec=amped %U
 Icon=com.ampedplayer.amped
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-MimeType=x-scheme-handler/amped;
+MimeType=x-scheme-handler/amped;x-content/audio-cdda;
 StartupWMClass=com.ampedplayer.amped

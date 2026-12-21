@@ -185,6 +185,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   being published to the media session that GNOME, KDE and the media keys
   use: the session now stays quiet once disposed, instead of signaling on a
   connection it has closed.
+- [linux] [windows] Amped is offered when you put in an audio CD: Windows lists
+  it in AutoPlay, and Linux desktops list it among the programs for the disc.
+  Picking it plays the CD. macOS has no such setting for a program to join; a
+  disc there still appears in the library.
 
 ### [macos]
 
