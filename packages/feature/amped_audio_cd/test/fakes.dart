@@ -79,7 +79,7 @@ class FakeReader implements DiscAudioReader {
   }
 }
 
-class FakeEncoder implements Mp3Encoder {
+class FakeEncoder implements PcmEncoder {
   FakeEncoder([this.quality]);
 
   final Mp3Quality? quality;

@@ -14,6 +14,25 @@ String describeQuality(AudioCdLocalizations l10n, Mp3Quality quality) =>
     ? l10n.ripQualityVariable(variableQualityName(l10n, quality.vbrQuality))
     : l10n.ripQualityConstant(quality.bitrate);
 
+/// What a rip makes with [options], for the rip window: "an MP3 file
+/// (variable bitrate, high)".
+String describeFormat(AudioCdLocalizations l10n, RipOptions options) =>
+    switch (options.format) {
+      RipFormat.mp3 => l10n.ripSummaryMp3(
+        describeQuality(l10n, options.quality),
+      ),
+      RipFormat.flac => l10n.ripSummaryFlac,
+      RipFormat.wav => l10n.ripSummaryWav,
+    };
+
+/// The name of [format].
+String formatName(AudioCdLocalizations l10n, RipFormat format) =>
+    switch (format) {
+      RipFormat.mp3 => l10n.ripFormatMp3,
+      RipFormat.flac => l10n.ripFormatFlac,
+      RipFormat.wav => l10n.ripFormatWav,
+    };
+
 String variableQualityName(AudioCdLocalizations l10n, int quality) =>
     switch (quality) {
       0 => l10n.ripVbrBest,
@@ -46,69 +65,91 @@ String _bitrateHint(AudioCdLocalizations l10n, int kbps) => switch (kbps) {
   _ => l10n.ripBitrate320Hint,
 };
 
-/// The page's groups: the MP3 quality and what goes into the files, bound to
+/// The page's groups: the format, the MP3 quality (for MP3 only) and what goes into the files, bound to
 /// [settings].
 List<PreferenceGroup> ripPreferences({
   required RipSettings settings,
   required AudioCdLocalizations l10n,
 }) => [
   PreferenceGroup(
-    id: "ripQuality",
-    title: l10n.ripQualityGroup,
-    icon: Icons.tune,
-    hint: l10n.ripQualityGroupHint,
+    id: "ripFormat",
+    title: l10n.ripFormatGroup,
+    icon: Icons.audio_file_outlined,
     items: [
-      PreferenceSegmented<bool>(
-        id: "ripMode",
-        label: l10n.ripModeLabel,
-        subtitle: settings.vbr
-            ? l10n.ripModeVariableHint
-            : l10n.ripModeConstantHint,
-        value: settings.vbr,
-        values: const [true, false],
+      PreferenceSegmented<RipFormat>(
+        id: "ripFormat",
+        label: l10n.ripFormatLabel,
+        subtitle: switch (settings.format) {
+          RipFormat.mp3 => l10n.ripFormatMp3Hint,
+          RipFormat.flac => l10n.ripFormatFlacHint,
+          RipFormat.wav => l10n.ripFormatWavHint,
+        },
+        value: settings.format,
+        values: RipFormat.values,
         pill: true,
-        labelOf: (vbr) => vbr ? l10n.ripModeVariable : l10n.ripModeConstant,
-        onChanged: settings.setVbr,
+        labelOf: (format) => formatName(l10n, format),
+        onChanged: settings.setFormat,
       ),
-      if (settings.vbr)
-        PreferenceSlider(
-          id: "ripVbrQuality",
-          label: l10n.ripQualityLabel,
-          valueLabel: variableQualityName(l10n, settings.vbrQuality),
-          stops: [
-            for (final quality in RipSettings.vbrQualities.reversed)
-              PreferenceStop(
-                label: variableQualityName(l10n, quality),
-                detail: variableQualityDetail(l10n, quality),
-                hint: _variableHint(l10n, quality),
-              ),
-          ],
-          index: RipSettings.vbrQualities.reversed.toList().indexOf(
-            settings.vbrQuality,
-          ),
-          onChanged: (index) => settings.setVbrQuality(
-            RipSettings.vbrQualities.reversed.toList()[index],
-          ),
-        )
-      else
-        PreferenceSlider(
-          id: "ripBitrate",
-          label: l10n.ripConstantLabel,
-          valueLabel: l10n.ripBitrate(settings.bitrate),
-          stops: [
-            for (final kbps in RipSettings.bitrates)
-              PreferenceStop(
-                label: "$kbps",
-                detail: l10n.ripKbps,
-                hint: _bitrateHint(l10n, kbps),
-              ),
-          ],
-          index: RipSettings.bitrates.indexOf(settings.bitrate),
-          onChanged: (index) =>
-              settings.setBitrate(RipSettings.bitrates[index]),
-        ),
     ],
   ),
+  if (settings.format.lossy)
+    PreferenceGroup(
+      id: "ripQuality",
+      title: l10n.ripQualityGroup,
+      icon: Icons.tune,
+      hint: l10n.ripQualityGroupHint,
+      items: [
+        PreferenceSegmented<bool>(
+          id: "ripMode",
+          label: l10n.ripModeLabel,
+          subtitle: settings.vbr
+              ? l10n.ripModeVariableHint
+              : l10n.ripModeConstantHint,
+          value: settings.vbr,
+          values: const [true, false],
+          pill: true,
+          labelOf: (vbr) => vbr ? l10n.ripModeVariable : l10n.ripModeConstant,
+          onChanged: settings.setVbr,
+        ),
+        if (settings.vbr)
+          PreferenceSlider(
+            id: "ripVbrQuality",
+            label: l10n.ripQualityLabel,
+            valueLabel: variableQualityName(l10n, settings.vbrQuality),
+            stops: [
+              for (final quality in RipSettings.vbrQualities.reversed)
+                PreferenceStop(
+                  label: variableQualityName(l10n, quality),
+                  detail: variableQualityDetail(l10n, quality),
+                  hint: _variableHint(l10n, quality),
+                ),
+            ],
+            index: RipSettings.vbrQualities.reversed.toList().indexOf(
+              settings.vbrQuality,
+            ),
+            onChanged: (index) => settings.setVbrQuality(
+              RipSettings.vbrQualities.reversed.toList()[index],
+            ),
+          )
+        else
+          PreferenceSlider(
+            id: "ripBitrate",
+            label: l10n.ripConstantLabel,
+            valueLabel: l10n.ripBitrate(settings.bitrate),
+            stops: [
+              for (final kbps in RipSettings.bitrates)
+                PreferenceStop(
+                  label: "$kbps",
+                  detail: l10n.ripKbps,
+                  hint: _bitrateHint(l10n, kbps),
+                ),
+            ],
+            index: RipSettings.bitrates.indexOf(settings.bitrate),
+            onChanged: (index) =>
+                settings.setBitrate(RipSettings.bitrates[index]),
+          ),
+      ],
+    ),
   PreferenceGroup(
     id: "ripFiles",
     title: l10n.ripFilesGroup,
@@ -146,8 +187,8 @@ PreferencesPageSpec ripPageSpec({required RipSettings settings}) =>
           RipPreferencesPage(settings: settings),
     );
 
-/// Preferences > Disc ripping: the quality of the MP3 files a disc is ripped
-/// to, and what goes into them.
+/// Preferences > Disc ripping: the format of the files a disc is ripped to, the
+/// quality of an MP3, and what goes into them.
 class RipPreferencesPage extends StatelessWidget {
   const RipPreferencesPage({required this.settings, super.key});
 

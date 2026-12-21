@@ -23,7 +23,7 @@ RipBloc _bloc(FakeReader reader) => RipBloc(
   disc: _album(),
   api: RipApi(
     reader: reader,
-    encoder: FakeEncoder.new,
+    encoder: (format, quality) => FakeEncoder(quality),
     settings: _settings,
     trackName: (n) => "Track $n",
     fallbackAlbumName: "Audio CD",
@@ -126,7 +126,7 @@ void main() {
         disc: _album(),
         api: RipApi(
           reader: _SlowReader(gate.future),
-          encoder: FakeEncoder.new,
+          encoder: (format, quality) => FakeEncoder(quality),
           settings: _settings,
           trackName: (n) => "Track $n",
           fallbackAlbumName: "Audio CD",

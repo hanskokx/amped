@@ -257,12 +257,16 @@ monitor, so no service and no section. The rip window (`RipFlow`) takes a
 folder from the app (`chooseFolder`) and shows the personal-use notice and the
 quality in force.
 
-`RipSettings` (kept in `KeyValueStore`) holds the MP3 quality (variable or
-constant bitrate, the quality or the kbps) and whether the cover goes into the
-files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
+`RipSettings` (kept in `KeyValueStore`) holds the file format (`RipFormat`: MP3,
+FLAC or WAV), the MP3 quality (variable or constant bitrate, the quality or
+the kbps; the page hides it for the lossless formats) and whether the cover
+goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
 registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
-hook from the pinned release (`hook/lame.json`) on macOS only; the other
+hook from the pinned release (`hook/lame.json`) on macOS only. FLAC and WAV are
+written by `FlacEncoder` and `WavEncoder` in plain Dart (`lossless_encoders.dart`,
+fixed predictors and Rice coding for FLAC; a test decodes the output with the
+`flac` tool where it is installed); `encoderFor` picks the encoder; the other
 systems and the phones build nothing, and no CocoaPods plugin is involved.
 
 `RipOptions` is how one rip is made. `RipSettings.options` gives them as the

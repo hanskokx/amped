@@ -36,8 +36,8 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
       'Ripping is for discs you own, for your own use. What you may copy is decided by the copyright law where you live.';
 
   @override
-  String ripFormat(String quality) {
-    return 'Each track becomes an MP3 file ($quality), tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.';
+  String ripFormat(String format) {
+    return 'Each track becomes $format, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.';
   }
 
   @override
@@ -90,7 +90,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripPrefsTitle => 'Disc ripping';
 
   @override
-  String get ripPrefsHint => 'How audio CDs are copied to MP3 files.';
+  String get ripPrefsHint => 'How audio CDs are copied to files.';
 
   @override
   String get ripQualityGroup => 'MP3 quality';
@@ -282,4 +282,42 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   @override
   String get ripOptionsNote =>
       'Only for this rip; Preferences > Disc ripping keeps your usual settings.';
+
+  @override
+  String get ripFormatGroup => 'File format';
+
+  @override
+  String get ripFormatLabel => 'Format';
+
+  @override
+  String get ripFormatMp3 => 'MP3';
+
+  @override
+  String get ripFormatFlac => 'FLAC';
+
+  @override
+  String get ripFormatWav => 'WAV';
+
+  @override
+  String get ripFormatMp3Hint =>
+      'Small files that play everywhere. Choose the quality below.';
+
+  @override
+  String get ripFormatFlacHint =>
+      'Lossless: exactly what is on the disc, in about half the space of WAV.';
+
+  @override
+  String get ripFormatWavHint =>
+      'Lossless and uncompressed: exactly what is on the disc, in the largest files.';
+
+  @override
+  String ripSummaryMp3(String quality) {
+    return 'an MP3 file ($quality)';
+  }
+
+  @override
+  String get ripSummaryFlac => 'a FLAC file (lossless)';
+
+  @override
+  String get ripSummaryWav => 'a WAV file (uncompressed)';
 }

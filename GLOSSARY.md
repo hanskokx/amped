@@ -87,7 +87,7 @@ The album, artist, year and track names the user typed for a disc
 put back.
 
 **Rip**:
-Copying an audio CD to tagged MP3 files in a folder the user picks (`RipApi`,
+Copying an audio CD to tagged MP3, FLAC or WAV files in a folder the user picks (`RipApi`,
 `RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
 their own use. The options of one rip (`RipOptions`) start as the settings and
 can be changed for that rip from the Rip Disc button.

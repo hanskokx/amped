@@ -777,7 +777,7 @@ class AmpedShell extends ChangeNotifier
         disc: disc,
         api: RipApi(
           reader: DiscAudioReader.forPlatform()!,
-          encoder: LameMp3Encoder.new,
+          encoder: encoderFor,
           settings: ripSettings,
           addToLibrary: (folder) => library.add([folder.path]),
           trackName: text.discTrack,

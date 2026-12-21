@@ -40,13 +40,13 @@
   "@ripNotice": {
     "description": "Said in the rip window before anything is copied."
   },
-  "ripFormat": "Each track becomes an MP3 file ({quality}), tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.",
+  "ripFormat": "Each track becomes {format}, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.",
   "@ripFormat": {
-    "description": "What the rip window makes of a disc. The quality is described by the quality strings.",
+    "description": "What the rip window makes of a disc. The format is one of the summary strings.",
     "placeholders": {
-      "quality": {
+      "format": {
         "type": "String",
-        "example": "variable bitrate, high"
+        "example": "an MP3 file (variable bitrate, high)"
       }
     }
   },
@@ -136,7 +136,7 @@
   "@ripPrefsTitle": {
     "description": "The Preferences page about copying audio CDs to files."
   },
-  "ripPrefsHint": "How audio CDs are copied to MP3 files.",
+  "ripPrefsHint": "How audio CDs are copied to files.",
   "@ripPrefsHint": {
     "description": "Explains the Disc ripping preferences page."
   },
@@ -385,5 +385,55 @@
   "ripOptionsNote": "Only for this rip; Preferences > Disc ripping keeps your usual settings.",
   "@ripOptionsNote": {
     "description": "Explains the options of the Rip Disc button."
+  },
+  "ripFormatGroup": "File format",
+  "@ripFormatGroup": {
+    "description": "Heading of the file format choice on the Disc ripping page."
+  },
+  "ripFormatLabel": "Format",
+  "@ripFormatLabel": {
+    "description": "Label of the choice between MP3, FLAC and WAV."
+  },
+  "ripFormatMp3": "MP3",
+  "@ripFormatMp3": {
+    "description": "Name of the MP3 format."
+  },
+  "ripFormatFlac": "FLAC",
+  "@ripFormatFlac": {
+    "description": "Name of the FLAC format."
+  },
+  "ripFormatWav": "WAV",
+  "@ripFormatWav": {
+    "description": "Name of the WAV format."
+  },
+  "ripFormatMp3Hint": "Small files that play everywhere. Choose the quality below.",
+  "@ripFormatMp3Hint": {
+    "description": "Explains the MP3 format."
+  },
+  "ripFormatFlacHint": "Lossless: exactly what is on the disc, in about half the space of WAV.",
+  "@ripFormatFlacHint": {
+    "description": "Explains the FLAC format."
+  },
+  "ripFormatWavHint": "Lossless and uncompressed: exactly what is on the disc, in the largest files.",
+  "@ripFormatWavHint": {
+    "description": "Explains the WAV format."
+  },
+  "ripSummaryMp3": "an MP3 file ({quality})",
+  "@ripSummaryMp3": {
+    "description": "Part of the rip window's sentence: MP3 with its quality.",
+    "placeholders": {
+      "quality": {
+        "type": "String",
+        "example": "variable bitrate, high"
+      }
+    }
+  },
+  "ripSummaryFlac": "a FLAC file (lossless)",
+  "@ripSummaryFlac": {
+    "description": "Part of the rip window's sentence."
+  },
+  "ripSummaryWav": "a WAV file (uncompressed)",
+  "@ripSummaryWav": {
+    "description": "Part of the rip window's sentence."
   }
 }

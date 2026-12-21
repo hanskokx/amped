@@ -12,6 +12,7 @@ export "src/classes/disc_metadata.dart";
 export "src/flow/edit_flow.dart";
 export "src/flow/rip_flow.dart";
 export "src/generated/audio_cd_localizations.dart";
+export "src/rip/lossless_encoders.dart";
 export "src/rip/mp3_encoder.dart";
 export "src/rip/rip_api.dart";
 export "src/screens/rip_button.dart";

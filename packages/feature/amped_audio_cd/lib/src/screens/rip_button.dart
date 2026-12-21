@@ -95,48 +95,60 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
         const SizedBox(width: 1),
         MenuAnchor(
           menuChildren: [
-            _MenuHeading(l10n.ripModeLabel),
-            RadioMenuButton<bool>(
-              value: true,
-              groupValue: options.vbr,
-              onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
-              closeOnActivate: false,
-              child: Text(l10n.ripModeVariable),
-            ),
-            RadioMenuButton<bool>(
-              value: false,
-              groupValue: options.vbr,
-              onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
-              closeOnActivate: false,
-              child: Text(l10n.ripModeConstant),
-            ),
-            const Divider(height: 1),
-            _MenuHeading(
-              options.vbr ? l10n.ripQualityLabel : l10n.ripConstantLabel,
-            ),
-            if (options.vbr)
-              for (final quality in RipSettings.vbrQualities.reversed)
-                RadioMenuButton<int>(
-                  value: quality,
-                  groupValue: options.vbrQuality,
-                  onChanged: (value) =>
-                      _change(options.copyWith(vbrQuality: value)),
-                  closeOnActivate: false,
-                  child: Text(
-                    "${variableQualityName(l10n, quality)} "
-                    "(${variableQualityDetail(l10n, quality)})",
+            _MenuHeading(l10n.ripFormatLabel),
+            for (final format in RipFormat.values)
+              RadioMenuButton<RipFormat>(
+                value: format,
+                groupValue: options.format,
+                onChanged: (value) => _change(options.copyWith(format: value)),
+                closeOnActivate: false,
+                child: Text(formatName(l10n, format)),
+              ),
+            if (options.format.lossy) ...[
+              const Divider(height: 1),
+              _MenuHeading(l10n.ripModeLabel),
+              RadioMenuButton<bool>(
+                value: true,
+                groupValue: options.vbr,
+                onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
+                closeOnActivate: false,
+                child: Text(l10n.ripModeVariable),
+              ),
+              RadioMenuButton<bool>(
+                value: false,
+                groupValue: options.vbr,
+                onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
+                closeOnActivate: false,
+                child: Text(l10n.ripModeConstant),
+              ),
+              const Divider(height: 1),
+              _MenuHeading(
+                options.vbr ? l10n.ripQualityLabel : l10n.ripConstantLabel,
+              ),
+              if (options.vbr)
+                for (final quality in RipSettings.vbrQualities.reversed)
+                  RadioMenuButton<int>(
+                    value: quality,
+                    groupValue: options.vbrQuality,
+                    onChanged: (value) =>
+                        _change(options.copyWith(vbrQuality: value)),
+                    closeOnActivate: false,
+                    child: Text(
+                      "${variableQualityName(l10n, quality)} "
+                      "(${variableQualityDetail(l10n, quality)})",
+                    ),
+                  )
+              else
+                for (final kbps in RipSettings.bitrates)
+                  RadioMenuButton<int>(
+                    value: kbps,
+                    groupValue: options.bitrate,
+                    onChanged: (value) =>
+                        _change(options.copyWith(bitrate: value)),
+                    closeOnActivate: false,
+                    child: Text(l10n.ripBitrate(kbps)),
                   ),
-                )
-            else
-              for (final kbps in RipSettings.bitrates)
-                RadioMenuButton<int>(
-                  value: kbps,
-                  groupValue: options.bitrate,
-                  onChanged: (value) =>
-                      _change(options.copyWith(bitrate: value)),
-                  closeOnActivate: false,
-                  child: Text(l10n.ripBitrate(kbps)),
-                ),
+            ],
             const Divider(height: 1),
             CheckboxMenuButton(
               value: options.embedCover,

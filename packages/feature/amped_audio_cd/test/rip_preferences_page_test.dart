@@ -89,6 +89,20 @@ void main() {
     expect(settings.vbrQuality, 6);
   });
 
+  testWidgets("a lossless format has no quality to choose", (tester) async {
+    final settings = await pump(tester);
+    expect(settings.format, RipFormat.mp3);
+    expect(find.text(l10n.ripQualityLabel), findsOneWidget);
+    await tester.tap(find.text(l10n.ripFormatFlac));
+    await tester.pumpAndSettle();
+    expect(settings.format, RipFormat.flac);
+    expect(find.text(l10n.ripQualityLabel), findsNothing);
+    expect(find.text(l10n.ripFormatFlacHint), findsOneWidget);
+    await tester.tap(find.text(l10n.ripFormatMp3));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.ripQualityLabel), findsOneWidget);
+  });
+
   testWidgets("adding to the library is a switch, off to begin with", (
     tester,
   ) async {

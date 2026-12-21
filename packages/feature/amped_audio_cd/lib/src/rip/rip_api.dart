@@ -57,7 +57,7 @@ Future<void> _defaultWriteTags(
   List<EmbeddedPicture> pictures,
 ) => writeFileTagsInBackground(path, changes, pictures: pictures);
 
-/// Copies an audio CD to MP3 files: the tracks as the disc gives them, tagged
+/// Copies an audio CD to MP3, FLAC or WAV files: the tracks as the disc gives them, tagged
 /// with what was found for the disc, in a folder named for the album.
 class RipApi {
   RipApi({
@@ -71,7 +71,7 @@ class RipApi {
   }) : _writeTags = writeTags ?? _defaultWriteTags;
 
   final DiscAudioReader reader;
-  final Mp3EncoderFactory encoder;
+  final EncoderFactory encoder;
 
   /// The quality, and whether the cover goes in; read when each rip starts.
   final RipSettings settings;
@@ -107,6 +107,7 @@ class RipApi {
       // What was chosen when the rip began holds for all of it: the options
       // given, else the user's settings.
       final chosen = options ?? settings.options;
+      final format = chosen.format;
       final quality = chosen.quality;
       final embedCover = chosen.embedCover;
       final embedLibrary = chosen.addToLibrary;
@@ -143,6 +144,7 @@ class RipApi {
           folder,
           report,
           isCancelled,
+          format,
           quality,
           embedCover,
         );
@@ -166,6 +168,7 @@ class RipApi {
     Directory folder,
     void Function(double) report,
     bool Function() isCancelled,
+    RipFormat format,
     Mp3Quality quality,
     bool embedCover,
   ) async {
@@ -174,11 +177,11 @@ class RipApi {
     final name = _clean(
       "${number.toString().padLeft(2, "0")} - $title",
     );
-    final target = _free(folder, name);
+    final target = _free(folder, name, format.extension);
     final part = File("${target.path}.part");
     for (var attempt = 1; attempt <= attempts; attempt++) {
       try {
-        await _encode(disc, number, part, report, isCancelled, quality);
+        await _encode(disc, number, part, report, isCancelled, format, quality);
         await part.rename(target.path);
         await _tag(disc, number, target, total, title, embedCover: embedCover);
         return target;
@@ -208,10 +211,11 @@ class RipApi {
     File part,
     void Function(double) report,
     bool Function() isCancelled,
+    RipFormat format,
     Mp3Quality quality,
   ) async {
     final pcm = await reader.open(disc.disc, number);
-    final mp3 = encoder(quality);
+    final mp3 = encoder(format, quality);
     final sink = part.openWrite();
     try {
       var read = 0;
@@ -245,7 +249,7 @@ class RipApi {
     }
   }
 
-  Future<Uint8List> _frames(Mp3Encoder mp3, Uint8List bytes) {
+  Future<Uint8List> _frames(PcmEncoder mp3, Uint8List bytes) {
     final data = ByteData.sublistView(bytes);
     final count = bytes.length ~/ 4;
     final left = Int16List(count);
@@ -337,10 +341,10 @@ class RipApi {
   }
 
   /// A file in [folder] called [name] that is not there yet.
-  File _free(Directory folder, String name) {
-    var file = File(p.join(folder.path, "$name.mp3"));
+  File _free(Directory folder, String name, String extension) {
+    var file = File(p.join(folder.path, "$name.$extension"));
     for (var n = 2; file.existsSync(); n++) {
-      file = File(p.join(folder.path, "$name ($n).mp3"));
+      file = File(p.join(folder.path, "$name ($n).$extension"));
     }
     return file;
   }

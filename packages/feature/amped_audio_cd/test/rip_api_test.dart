@@ -37,7 +37,7 @@ void main() {
 
   RipApi api(FakeReader reader) => RipApi(
     reader: reader,
-    encoder: (quality) => FakeEncoder(quality).also(encoders.add),
+    encoder: (format, quality) => FakeEncoder(quality).also(encoders.add),
     settings: settings,
     trackName: (n) => "Track $n",
     fallbackAlbumName: "Audio CD",
@@ -203,6 +203,40 @@ void main() {
     expect(encoders.first.quality!.vbrQuality, 6);
     expect(settings.vbr, isFalse, reason: "the settings are not touched");
   });
+
+  for (final (format, extension) in [
+    (RipFormat.flac, "flac"),
+    (RipFormat.wav, "wav"),
+  ]) {
+    test("a rip can make ${format.name} files", () async {
+      final result = await api(FakeReader()).rip(
+        _album(),
+        folder,
+        onProgress: (_) {},
+        isCancelled: () => false,
+        options: settings.options.copyWith(format: format),
+      );
+      expect(
+        result.value.written.map((f) => p.basename(f.path)),
+        ["01 - So What.$extension", "02 - Freddie Freeloader.$extension"],
+      );
+      expect(tagged.first.$1, endsWith(".$extension"));
+    });
+  }
+
+  test(
+    "the format of the settings is used unless options say otherwise",
+    () async {
+      await settings.setFormat(RipFormat.wav);
+      final result = await api(FakeReader()).rip(
+        _album(),
+        folder,
+        onProgress: (_) {},
+        isCancelled: () => false,
+      );
+      expect(p.extension(result.value.written.first.path), ".wav");
+    },
+  );
 }
 
 class _FlakyReader extends FakeReader {

@@ -136,11 +136,11 @@ abstract class AudioCdLocalizations {
   /// **'Ripping is for discs you own, for your own use. What you may copy is decided by the copyright law where you live.'**
   String get ripNotice;
 
-  /// What the rip window makes of a disc. The quality is described by the quality strings.
+  /// What the rip window makes of a disc. The format is one of the summary strings.
   ///
   /// In en, this message translates to:
-  /// **'Each track becomes an MP3 file ({quality}), tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.'**
-  String ripFormat(String quality);
+  /// **'Each track becomes {format}, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.'**
+  String ripFormat(String format);
 
   /// Label of the folder the ripped tracks are put in.
   ///
@@ -217,7 +217,7 @@ abstract class AudioCdLocalizations {
   /// Explains the Disc ripping preferences page.
   ///
   /// In en, this message translates to:
-  /// **'How audio CDs are copied to MP3 files.'**
+  /// **'How audio CDs are copied to files.'**
   String get ripPrefsHint;
 
   /// Heading of the quality options on the Disc ripping page.
@@ -543,6 +543,72 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'Only for this rip; Preferences > Disc ripping keeps your usual settings.'**
   String get ripOptionsNote;
+
+  /// Heading of the file format choice on the Disc ripping page.
+  ///
+  /// In en, this message translates to:
+  /// **'File format'**
+  String get ripFormatGroup;
+
+  /// Label of the choice between MP3, FLAC and WAV.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get ripFormatLabel;
+
+  /// Name of the MP3 format.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3'**
+  String get ripFormatMp3;
+
+  /// Name of the FLAC format.
+  ///
+  /// In en, this message translates to:
+  /// **'FLAC'**
+  String get ripFormatFlac;
+
+  /// Name of the WAV format.
+  ///
+  /// In en, this message translates to:
+  /// **'WAV'**
+  String get ripFormatWav;
+
+  /// Explains the MP3 format.
+  ///
+  /// In en, this message translates to:
+  /// **'Small files that play everywhere. Choose the quality below.'**
+  String get ripFormatMp3Hint;
+
+  /// Explains the FLAC format.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless: exactly what is on the disc, in about half the space of WAV.'**
+  String get ripFormatFlacHint;
+
+  /// Explains the WAV format.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless and uncompressed: exactly what is on the disc, in the largest files.'**
+  String get ripFormatWavHint;
+
+  /// Part of the rip window's sentence: MP3 with its quality.
+  ///
+  /// In en, this message translates to:
+  /// **'an MP3 file ({quality})'**
+  String ripSummaryMp3(String quality);
+
+  /// Part of the rip window's sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'a FLAC file (lossless)'**
+  String get ripSummaryFlac;
+
+  /// Part of the rip window's sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'a WAV file (uncompressed)'**
+  String get ripSummaryWav;
 }
 
 class _AudioCdLocalizationsDelegate

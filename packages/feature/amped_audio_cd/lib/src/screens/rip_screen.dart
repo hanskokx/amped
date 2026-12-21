@@ -44,7 +44,7 @@ class RipScreen extends StatelessWidget {
             children: [
               Text(title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              Text(l10n.ripFormat(describeQuality(l10n, options.quality))),
+              Text(l10n.ripFormat(describeFormat(l10n, options))),
               const SizedBox(height: 8),
               Text(l10n.ripNotice, style: theme.textTheme.bodySmall),
               const SizedBox(height: 16),

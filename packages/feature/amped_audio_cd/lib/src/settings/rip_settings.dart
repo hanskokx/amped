@@ -1,6 +1,26 @@
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 
+/// The kind of file a rip makes.
+enum RipFormat {
+  /// Lossy and small; the quality is chosen.
+  mp3("mp3"),
+
+  /// Lossless and compressed: the disc's audio exactly, in about half the size.
+  flac("flac"),
+
+  /// Lossless and uncompressed: the disc's audio as it is.
+  wav("wav");
+
+  const RipFormat(this.extension);
+
+  /// What the file names end in.
+  final String extension;
+
+  /// Whether the quality settings (bitrate) apply.
+  bool get lossy => this == mp3;
+}
+
 /// How an MP3 is made: a constant bitrate, or a variable one that follows the
 /// music for a quality.
 @immutable
@@ -32,8 +52,10 @@ class RipOptions {
     required this.vbrQuality,
     required this.embedCover,
     required this.addToLibrary,
+    this.format = RipFormat.mp3,
   });
 
+  final RipFormat format;
   final bool vbr;
   final int bitrate;
   final int vbrQuality;
@@ -44,12 +66,14 @@ class RipOptions {
       Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
 
   RipOptions copyWith({
+    RipFormat? format,
     bool? vbr,
     int? bitrate,
     int? vbrQuality,
     bool? embedCover,
     bool? addToLibrary,
   }) => RipOptions(
+    format: format ?? this.format,
     vbr: vbr ?? this.vbr,
     bitrate: bitrate ?? this.bitrate,
     vbrQuality: vbrQuality ?? this.vbrQuality,
@@ -60,6 +84,7 @@ class RipOptions {
   @override
   bool operator ==(Object other) =>
       other is RipOptions &&
+      other.format == format &&
       other.vbr == vbr &&
       other.bitrate == bitrate &&
       other.vbrQuality == vbrQuality &&
@@ -68,7 +93,7 @@ class RipOptions {
 
   @override
   int get hashCode =>
-      Object.hash(vbr, bitrate, vbrQuality, embedCover, addToLibrary);
+      Object.hash(format, vbr, bitrate, vbrQuality, embedCover, addToLibrary);
 }
 
 /// What the user chose for ripping: the MP3 quality and whether the cover goes
@@ -79,6 +104,7 @@ class RipSettings extends ChangeNotifier {
 
   final KeyValueStore _store;
 
+  static const _formatKey = "amped.rip_format";
   static const _vbrKey = "amped.rip_vbr";
   static const _bitrateKey = "amped.rip_bitrate";
   static const _vbrQualityKey = "amped.rip_vbr_quality";
@@ -93,6 +119,13 @@ class RipSettings extends ChangeNotifier {
 
   static const defaultBitrate = 192;
   static const defaultVbrQuality = 2;
+
+  /// The kind of file ripped: MP3 unless chosen otherwise.
+  RipFormat get format {
+    final saved = _store.getString(_formatKey);
+    return RipFormat.values.where((f) => f.name == saved).firstOrNull ??
+        RipFormat.mp3;
+  }
 
   /// Whether the bitrate varies with the music (variable) rather than staying
   /// the same (constant). Variable by default: smaller files at the same
@@ -123,12 +156,16 @@ class RipSettings extends ChangeNotifier {
 
   /// The settings as the options of a rip.
   RipOptions get options => RipOptions(
+    format: format,
     vbr: vbr,
     bitrate: bitrate,
     vbrQuality: vbrQuality,
     embedCover: embedCover,
     addToLibrary: addToLibrary,
   );
+
+  Future<void> setFormat(RipFormat value) =>
+      _set(() => _store.setString(_formatKey, value.name));
 
   Future<void> setVbr(bool value) => _set(() => _store.setBool(_vbrKey, value));
 

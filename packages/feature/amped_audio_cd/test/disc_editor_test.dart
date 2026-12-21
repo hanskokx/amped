@@ -165,6 +165,27 @@ void main() {
       expect(got.last, settings.options, reason: "the next rip is as usual");
     });
 
+    testWidgets("a lossless format hides the bitrate", (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(800, 1200);
+      addTearDown(tester.view.reset);
+      final got = <RipOptions>[];
+      await pump(tester, got.add);
+      await tester.tap(find.byTooltip(l10n.ripButtonOptions));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.ripModeVariable), findsOneWidget);
+      await tester.tap(find.text(l10n.ripFormatFlac));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.ripModeVariable), findsNothing);
+      await tester.tapAt(const Offset(10, 1150));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.ripButton));
+      await tester.pump();
+      expect(got.single.format, RipFormat.flac);
+      expect(settings.format, RipFormat.mp3);
+    });
+
     testWidgets("a change in the preferences drops the one-off options", (
       tester,
     ) async {

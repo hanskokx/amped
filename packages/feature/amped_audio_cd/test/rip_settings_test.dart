@@ -19,6 +19,20 @@ void main() {
     expect(settings.embedCover, isTrue);
   });
 
+  test(
+    "the format is MP3 until chosen, and a stored unknown one is MP3",
+    () async {
+      final store = MemoryKeyValueStore();
+      final settings = RipSettings(store);
+      expect(settings.format, RipFormat.mp3);
+      await settings.setFormat(RipFormat.flac);
+      expect(RipSettings(store).format, RipFormat.flac);
+      expect(RipSettings(store).options.format, RipFormat.flac);
+      await store.setString("amped.rip_format", "ogg");
+      expect(RipSettings(store).format, RipFormat.mp3);
+    },
+  );
+
   test("a change is kept and announced", () async {
     var notified = 0;
     settings.addListener(() => notified++);
@@ -51,7 +65,7 @@ void main() {
     final encoders = <FakeEncoder>[];
     final api = RipApi(
       reader: FakeReader(),
-      encoder: (quality) {
+      encoder: (format, quality) {
         final encoder = FakeEncoder(quality);
         encoders.add(encoder);
         return encoder;
@@ -92,7 +106,7 @@ void main() {
     }) =>
         RipApi(
           reader: reader ?? FakeReader(),
-          encoder: FakeEncoder.new,
+          encoder: (format, quality) => FakeEncoder(quality),
           settings: settings,
           addToLibrary:
               add ??

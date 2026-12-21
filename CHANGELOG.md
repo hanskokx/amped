@@ -22,8 +22,8 @@ list each, such as `[macos] [linux]`.
   keeps its own title, then "Track 1…". The tracks play from the disc, and
   "Rip…" copies the disc to tagged MP3 files in a folder you pick, with
   progress, a Stop button and a note on any track a scratch made unreadable.
-  Preferences > Disc ripping sets the MP3 quality (variable or constant
-  bitrate) whether the cover goes into the files, and whether the ripped album is
+  Preferences > Disc ripping sets the file format (MP3, FLAC or WAV), the MP3
+  quality (variable or constant bitrate), whether the cover goes into the files, and whether the ripped album is
   added to the Media Library. A Rip Disc button beside the search field rips
   with those settings, and its arrow changes them for just that rip.
   Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
