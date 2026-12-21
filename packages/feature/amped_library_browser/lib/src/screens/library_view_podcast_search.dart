@@ -299,7 +299,7 @@ class PodcastResultsPanel extends StatelessWidget {
       content = Text(l10n.mlPodcastSearchNone, style: style);
     } else {
       content = ConstrainedBox(
-        constraints: BoxConstraints(
+        constraints: const BoxConstraints(
           maxHeight: _rowHeight * PodcastSearchResults.maxRows,
         ),
         child: ListView(
