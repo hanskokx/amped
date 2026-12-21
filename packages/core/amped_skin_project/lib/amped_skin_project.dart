@@ -2,6 +2,9 @@
 /// modern, opened from an archive, checked and packed again.
 library;
 
+export "src/classic_layout.dart";
+export "src/classic_sprites.dart";
+export "src/skin_conversion.dart";
 export "src/skin_files.dart";
 export "src/skin_issue.dart";
 export "src/skin_project.dart";

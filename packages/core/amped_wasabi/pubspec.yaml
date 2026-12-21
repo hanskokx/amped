@@ -30,6 +30,8 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  amped_skin_project:
+    path: ../../core/amped_skin_project
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter

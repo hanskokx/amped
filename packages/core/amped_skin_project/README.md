@@ -15,8 +15,13 @@ on the web.
   exist; a script source with no compiled file is a warning. A classic skin's
   bitmaps are checked by name.
 
-Converting between kinds is not here yet; see
-[docs/skin-studio.md](../../../docs/skin-studio.md).
+- Classic sprite tables (`classicSprites`, `ClassicWindow.elements`) and the
+  conversions: `toModern()` always works for a classic project;
+  `classicEligibility()` and `toClassic()` accept only a modern skin that is a
+  pure re-skin of the classic windows and refuse any other with blocker codes.
+  Both return sealed results (`ConversionDone` with a `ConversionReport`, or
+  `ConversionRefused`). See
+  [docs/skin-studio.md](../../../docs/skin-studio.md).
 
 ## Tests
 
