@@ -1,4 +1,5 @@
 import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -97,6 +98,34 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       expect(nudges, [1, -1]);
+    });
+
+    testWidgets("the pointer over the bar lights it", (tester) async {
+      final lit = <bool>[];
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: SplitBar(
+              axis: Axis.horizontal,
+              semanticLabel: "Resize",
+              thickness: 10,
+              onDrag: (_) {},
+              builder: (context, on) {
+                lit.add(on);
+                return const SizedBox(height: 100);
+              },
+            ),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.bySemanticsLabel("Resize")));
+      await tester.pump();
+      expect(lit.last, isTrue);
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pump();
+      expect(lit.last, isFalse);
     });
 
     testWidgets("without onNudge the keys are left alone", (tester) async {
