@@ -156,63 +156,9 @@
   "@ripModeVariable": {
     "description": "Choice for a variable bitrate."
   },
-  "ripModeVariableHint": "Follows the music: smaller files at the same quality. Recommended.",
-  "@ripModeVariableHint": {
-    "description": "Explains the variable bitrate choice."
-  },
   "ripModeConstant": "Constant",
   "@ripModeConstant": {
     "description": "Choice for a constant bitrate."
-  },
-  "ripModeConstantHint": "Every second takes the same space, which the oldest players need.",
-  "@ripModeConstantHint": {
-    "description": "Explains the constant bitrate choice."
-  },
-  "ripBitrateLabel": "Constant bitrate",
-  "@ripBitrateLabel": {
-    "description": "Label of the choice of a constant bitrate."
-  },
-  "ripBitrate": "{kbps} kbps",
-  "@ripBitrate": {
-    "description": "A constant bitrate.",
-    "placeholders": {
-      "kbps": {
-        "type": "int",
-        "example": "192"
-      }
-    }
-  },
-  "ripBitrate128Hint": "Smallest files.",
-  "@ripBitrate128Hint": {
-    "description": "Explains the 128 kbps choice."
-  },
-  "ripBitrate192Hint": "A good balance for most music.",
-  "@ripBitrate192Hint": {
-    "description": "Explains the 192 kbps choice."
-  },
-  "ripBitrate320Hint": "The highest quality MP3 makes, with the biggest files.",
-  "@ripBitrate320Hint": {
-    "description": "Explains the 320 kbps choice."
-  },
-  "ripVbrQualityLabel": "Variable quality",
-  "@ripVbrQualityLabel": {
-    "description": "Label of the choice of a variable-bitrate quality."
-  },
-  "ripVbr0": "Best (about 245 kbps)",
-  "@ripVbr0": {
-    "description": "The best variable-bitrate quality."
-  },
-  "ripVbr2": "High (about 190 kbps)",
-  "@ripVbr2": {
-    "description": "A high variable-bitrate quality."
-  },
-  "ripVbr4": "Standard (about 165 kbps)",
-  "@ripVbr4": {
-    "description": "A standard variable-bitrate quality."
-  },
-  "ripVbr6": "Small (about 115 kbps)",
-  "@ripVbr6": {
-    "description": "A variable-bitrate quality for small files."
   },
   "ripFilesGroup": "Files",
   "@ripFilesGroup": {
@@ -245,5 +191,103 @@
         "example": "high (about 190 kbps)"
       }
     }
+  },
+  "ripModeVariableHint": "Follows the music: smaller files at the same quality. Recommended.",
+  "@ripModeVariableHint": {
+    "description": "Explains the variable bitrate mode."
+  },
+  "ripModeConstantHint": "Every second takes the same space, which the oldest players need.",
+  "@ripModeConstantHint": {
+    "description": "Explains the constant bitrate mode."
+  },
+  "ripQualityLabel": "Quality",
+  "@ripQualityLabel": {
+    "description": "Label of the slider that picks the variable-bitrate quality."
+  },
+  "ripConstantLabel": "Constant bitrate",
+  "@ripConstantLabel": {
+    "description": "Label of the slider that picks a constant bitrate."
+  },
+  "ripBitrate": "{kbps} kbps",
+  "@ripBitrate": {
+    "description": "The value of the constant bitrate slider.",
+    "placeholders": {
+      "kbps": {
+        "type": "int",
+        "example": "192"
+      }
+    }
+  },
+  "ripKbps": "kbps",
+  "@ripKbps": {
+    "description": "Unit shown under a constant bitrate stop."
+  },
+  "ripVbrSmall": "Small",
+  "@ripVbrSmall": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrStandard": "Standard",
+  "@ripVbrStandard": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrHigh": "High",
+  "@ripVbrHigh": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrBest": "Best",
+  "@ripVbrBest": {
+    "description": "A variable-bitrate quality stop."
+  },
+  "ripVbrSmallDetail": "about 115 kbps",
+  "@ripVbrSmallDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrStandardDetail": "about 165 kbps",
+  "@ripVbrStandardDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrHighDetail": "about 190 kbps",
+  "@ripVbrHighDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrBestDetail": "about 245 kbps",
+  "@ripVbrBestDetail": {
+    "description": "The typical bitrate of a variable-bitrate quality stop."
+  },
+  "ripVbrSmallHint": "Smallest files; fine for casual listening.",
+  "@ripVbrSmallHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrStandardHint": "A good balance of size and sound.",
+  "@ripVbrStandardHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrHighHint": "Hard to tell from the CD on most equipment.",
+  "@ripVbrHighHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripVbrBestHint": "The largest variable-bitrate files.",
+  "@ripVbrBestHint": {
+    "description": "Explains a variable-bitrate quality stop."
+  },
+  "ripBitrate128Hint": "Smallest files.",
+  "@ripBitrate128Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate160Hint": "Small files, fine for casual listening.",
+  "@ripBitrate160Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate192Hint": "A good balance for most music.",
+  "@ripBitrate192Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate256Hint": "Close to transparent on most music.",
+  "@ripBitrate256Hint": {
+    "description": "Explains a constant bitrate stop."
+  },
+  "ripBitrate320Hint": "The highest quality MP3 makes, with the biggest files.",
+  "@ripBitrate320Hint": {
+    "description": "Explains a constant bitrate stop."
   }
 }

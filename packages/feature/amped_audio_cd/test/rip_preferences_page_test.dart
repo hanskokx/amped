@@ -1,11 +1,28 @@
+import "dart:io";
+
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+
+final _hasArial = File(
+  "/System/Library/Fonts/Supplemental/Arial.ttf",
+).existsSync();
 
 void main() {
   final l10n = lookupAudioCdLocalizations(const Locale("en"));
+
+  // The test font is a row of squares as wide as they are tall, which no
+  // real text is, so the layout is judged with a real font.
+  Future<void> loadFont(WidgetTester tester) => tester.runAsync(() async {
+    final file = File("/System/Library/Fonts/Supplemental/Arial.ttf");
+    if (!file.existsSync()) return;
+    final font = FontLoader("Arial")
+      ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    await font.load();
+  });
 
   Future<RipSettings> pump(WidgetTester tester) async {
     tester.view
@@ -16,6 +33,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AudioCdLocalizations.localizationsDelegates,
+        theme: ThemeData(fontFamily: "Arial"),
         home: Scaffold(
           body: ListenableBuilder(
             listenable: settings,
@@ -35,23 +53,51 @@ void main() {
     return settings;
   }
 
-  testWidgets("a variable bitrate offers its qualities, not bitrates", (
+  testWidgets("a variable bitrate offers its qualities on a slider", (
     tester,
   ) async {
-    await pump(tester);
-    expect(find.text(l10n.ripVbr2), findsOneWidget);
-    expect(find.text(l10n.ripBitrate(320)), findsNothing);
+    final settings = await pump(tester);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text(l10n.ripVbrBestDetail), findsOneWidget);
+    expect(find.text("320"), findsNothing);
+    await tester.tap(find.text(l10n.ripVbrSmall));
+    await tester.pumpAndSettle();
+    expect(settings.vbrQuality, 6);
+    await tester.tap(find.text(l10n.ripVbrBest));
+    await tester.pumpAndSettle();
+    expect(settings.vbrQuality, 0);
   });
 
-  testWidgets("choosing a constant bitrate shows the bitrates", (tester) async {
+  testWidgets("the pill switches to constant bitrates, kept apart", (
+    tester,
+  ) async {
     final settings = await pump(tester);
     await tester.tap(find.text(l10n.ripModeConstant));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(settings.vbr, isFalse);
-    expect(find.text(l10n.ripBitrate(320)), findsOneWidget);
-    await tester.tap(find.text(l10n.ripBitrate(320)));
-    await tester.pump();
+    expect(find.text("320"), findsOneWidget);
+    await tester.tap(find.text("320"));
+    await tester.pumpAndSettle();
     expect(settings.bitrate, 320);
+    expect(settings.vbrQuality, 2, reason: "the other mode keeps its own");
+  });
+
+  testWidgets("dragging the slider picks a stop", (tester) async {
+    final settings = await pump(tester);
+    await tester.drag(find.byType(Slider), const Offset(-2000, 0));
+    await tester.pumpAndSettle();
+    expect(settings.vbrQuality, 6);
+  });
+
+  testWidgets("on a narrow screen no label overflows", skip: !_hasArial, (
+    tester,
+  ) async {
+    await loadFont(tester);
+    final settings = await pump(tester);
+    await settings.setVbr(false);
+    tester.view.physicalSize = const Size(320, 2400);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("the cover can be left out of the files", (tester) async {

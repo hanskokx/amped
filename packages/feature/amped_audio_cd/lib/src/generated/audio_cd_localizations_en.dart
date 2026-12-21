@@ -106,48 +106,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripModeVariable => 'Variable';
 
   @override
-  String get ripModeVariableHint =>
-      'Follows the music: smaller files at the same quality. Recommended.';
-
-  @override
   String get ripModeConstant => 'Constant';
-
-  @override
-  String get ripModeConstantHint =>
-      'Every second takes the same space, which the oldest players need.';
-
-  @override
-  String get ripBitrateLabel => 'Constant bitrate';
-
-  @override
-  String ripBitrate(int kbps) {
-    return '$kbps kbps';
-  }
-
-  @override
-  String get ripBitrate128Hint => 'Smallest files.';
-
-  @override
-  String get ripBitrate192Hint => 'A good balance for most music.';
-
-  @override
-  String get ripBitrate320Hint =>
-      'The highest quality MP3 makes, with the biggest files.';
-
-  @override
-  String get ripVbrQualityLabel => 'Variable quality';
-
-  @override
-  String get ripVbr0 => 'Best (about 245 kbps)';
-
-  @override
-  String get ripVbr2 => 'High (about 190 kbps)';
-
-  @override
-  String get ripVbr4 => 'Standard (about 165 kbps)';
-
-  @override
-  String get ripVbr6 => 'Small (about 115 kbps)';
 
   @override
   String get ripFilesGroup => 'Files';
@@ -167,4 +126,78 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String ripQualityVariable(String quality) {
     return 'variable bitrate, $quality';
   }
+
+  @override
+  String get ripModeVariableHint =>
+      'Follows the music: smaller files at the same quality. Recommended.';
+
+  @override
+  String get ripModeConstantHint =>
+      'Every second takes the same space, which the oldest players need.';
+
+  @override
+  String get ripQualityLabel => 'Quality';
+
+  @override
+  String get ripConstantLabel => 'Constant bitrate';
+
+  @override
+  String ripBitrate(int kbps) {
+    return '$kbps kbps';
+  }
+
+  @override
+  String get ripKbps => 'kbps';
+
+  @override
+  String get ripVbrSmall => 'Small';
+
+  @override
+  String get ripVbrStandard => 'Standard';
+
+  @override
+  String get ripVbrHigh => 'High';
+
+  @override
+  String get ripVbrBest => 'Best';
+
+  @override
+  String get ripVbrSmallDetail => 'about 115 kbps';
+
+  @override
+  String get ripVbrStandardDetail => 'about 165 kbps';
+
+  @override
+  String get ripVbrHighDetail => 'about 190 kbps';
+
+  @override
+  String get ripVbrBestDetail => 'about 245 kbps';
+
+  @override
+  String get ripVbrSmallHint => 'Smallest files; fine for casual listening.';
+
+  @override
+  String get ripVbrStandardHint => 'A good balance of size and sound.';
+
+  @override
+  String get ripVbrHighHint => 'Hard to tell from the CD on most equipment.';
+
+  @override
+  String get ripVbrBestHint => 'The largest variable-bitrate files.';
+
+  @override
+  String get ripBitrate128Hint => 'Smallest files.';
+
+  @override
+  String get ripBitrate160Hint => 'Small files, fine for casual listening.';
+
+  @override
+  String get ripBitrate192Hint => 'A good balance for most music.';
+
+  @override
+  String get ripBitrate256Hint => 'Close to transparent on most music.';
+
+  @override
+  String get ripBitrate320Hint =>
+      'The highest quality MP3 makes, with the biggest files.';
 }

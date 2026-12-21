@@ -244,83 +244,11 @@ abstract class AudioCdLocalizations {
   /// **'Variable'**
   String get ripModeVariable;
 
-  /// Explains the variable bitrate choice.
-  ///
-  /// In en, this message translates to:
-  /// **'Follows the music: smaller files at the same quality. Recommended.'**
-  String get ripModeVariableHint;
-
   /// Choice for a constant bitrate.
   ///
   /// In en, this message translates to:
   /// **'Constant'**
   String get ripModeConstant;
-
-  /// Explains the constant bitrate choice.
-  ///
-  /// In en, this message translates to:
-  /// **'Every second takes the same space, which the oldest players need.'**
-  String get ripModeConstantHint;
-
-  /// Label of the choice of a constant bitrate.
-  ///
-  /// In en, this message translates to:
-  /// **'Constant bitrate'**
-  String get ripBitrateLabel;
-
-  /// A constant bitrate.
-  ///
-  /// In en, this message translates to:
-  /// **'{kbps} kbps'**
-  String ripBitrate(int kbps);
-
-  /// Explains the 128 kbps choice.
-  ///
-  /// In en, this message translates to:
-  /// **'Smallest files.'**
-  String get ripBitrate128Hint;
-
-  /// Explains the 192 kbps choice.
-  ///
-  /// In en, this message translates to:
-  /// **'A good balance for most music.'**
-  String get ripBitrate192Hint;
-
-  /// Explains the 320 kbps choice.
-  ///
-  /// In en, this message translates to:
-  /// **'The highest quality MP3 makes, with the biggest files.'**
-  String get ripBitrate320Hint;
-
-  /// Label of the choice of a variable-bitrate quality.
-  ///
-  /// In en, this message translates to:
-  /// **'Variable quality'**
-  String get ripVbrQualityLabel;
-
-  /// The best variable-bitrate quality.
-  ///
-  /// In en, this message translates to:
-  /// **'Best (about 245 kbps)'**
-  String get ripVbr0;
-
-  /// A high variable-bitrate quality.
-  ///
-  /// In en, this message translates to:
-  /// **'High (about 190 kbps)'**
-  String get ripVbr2;
-
-  /// A standard variable-bitrate quality.
-  ///
-  /// In en, this message translates to:
-  /// **'Standard (about 165 kbps)'**
-  String get ripVbr4;
-
-  /// A variable-bitrate quality for small files.
-  ///
-  /// In en, this message translates to:
-  /// **'Small (about 115 kbps)'**
-  String get ripVbr6;
 
   /// Heading of the file options on the Disc ripping page.
   ///
@@ -351,6 +279,144 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'variable bitrate, {quality}'**
   String ripQualityVariable(String quality);
+
+  /// Explains the variable bitrate mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the music: smaller files at the same quality. Recommended.'**
+  String get ripModeVariableHint;
+
+  /// Explains the constant bitrate mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Every second takes the same space, which the oldest players need.'**
+  String get ripModeConstantHint;
+
+  /// Label of the slider that picks the variable-bitrate quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get ripQualityLabel;
+
+  /// Label of the slider that picks a constant bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Constant bitrate'**
+  String get ripConstantLabel;
+
+  /// The value of the constant bitrate slider.
+  ///
+  /// In en, this message translates to:
+  /// **'{kbps} kbps'**
+  String ripBitrate(int kbps);
+
+  /// Unit shown under a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'kbps'**
+  String get ripKbps;
+
+  /// A variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get ripVbrSmall;
+
+  /// A variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get ripVbrStandard;
+
+  /// A variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get ripVbrHigh;
+
+  /// A variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get ripVbrBest;
+
+  /// The typical bitrate of a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'about 115 kbps'**
+  String get ripVbrSmallDetail;
+
+  /// The typical bitrate of a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'about 165 kbps'**
+  String get ripVbrStandardDetail;
+
+  /// The typical bitrate of a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'about 190 kbps'**
+  String get ripVbrHighDetail;
+
+  /// The typical bitrate of a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'about 245 kbps'**
+  String get ripVbrBestDetail;
+
+  /// Explains a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest files; fine for casual listening.'**
+  String get ripVbrSmallHint;
+
+  /// Explains a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'A good balance of size and sound.'**
+  String get ripVbrStandardHint;
+
+  /// Explains a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard to tell from the CD on most equipment.'**
+  String get ripVbrHighHint;
+
+  /// Explains a variable-bitrate quality stop.
+  ///
+  /// In en, this message translates to:
+  /// **'The largest variable-bitrate files.'**
+  String get ripVbrBestHint;
+
+  /// Explains a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest files.'**
+  String get ripBitrate128Hint;
+
+  /// Explains a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Small files, fine for casual listening.'**
+  String get ripBitrate160Hint;
+
+  /// Explains a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'A good balance for most music.'**
+  String get ripBitrate192Hint;
+
+  /// Explains a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to transparent on most music.'**
+  String get ripBitrate256Hint;
+
+  /// Explains a constant bitrate stop.
+  ///
+  /// In en, this message translates to:
+  /// **'The highest quality MP3 makes, with the biggest files.'**
+  String get ripBitrate320Hint;
 }
 
 class _AudioCdLocalizationsDelegate

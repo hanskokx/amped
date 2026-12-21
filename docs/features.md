@@ -113,7 +113,9 @@ app consume it, and it depends on no feature. It holds:
 
 - the **contract**: a `PreferenceGroup` (id, title, icon, optional hint,
   ordered items) of `PreferenceItem`s, which are a `PreferenceToggle`, a
-  `PreferenceChoice<T>` or a `PreferenceAction`; and `PreferencePlatform`
+  `PreferenceChoice<T>`, a `PreferenceSegmented<T>` (buttons, or one pill with
+  `pill: true`), a `PreferenceSlider` (a few labeled stops it snaps to) or a
+  `PreferenceAction`; and `PreferencePlatform`
   (`desktop`, `mobile`) for a group that only means something on one of them.
   Items carry their labels as plain, already localized strings and the current
   value as a snapshot, together with its setter. They hold no listenables; a
@@ -257,7 +259,7 @@ quality in force.
 
 `RipSettings` (kept in `KeyValueStore`) holds the MP3 quality (variable or
 constant bitrate, the quality or the kbps) and whether the cover goes into the
-files; `ripPageSpec` is the Disc ripping page of Preferences, which the app
+files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
 registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
 hook from the pinned release (`hook/lame.json`) on macOS only; the other
