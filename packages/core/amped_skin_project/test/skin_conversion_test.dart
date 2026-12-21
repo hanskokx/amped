@@ -362,10 +362,7 @@ void _handMade() {
     }
 
     const main =
-        "<container id=\"main\"><layout id=\"normal\" w=\"275\" h=\"116\"> "
-        "<layer id=\"Background\" x=\"0\" y=\"0\" "
-        "image=\"classic.main.background\"/> "
-        "</layout></container>";
+        """<container id="main"><layout id="normal" w="275" h="116"><layer id="Background" x="0" y="0" image="classic.main.background"/></layout></container>""";
 
     test("its bitmaps may be anywhere and come back at the root", () {
       final p = skin(
