@@ -21,6 +21,8 @@ dependencies:
     path: ../../core/amped_logging
   amped_preferences:
     path: ../../core/amped_preferences
+  amped_shared_ui:
+    path: ../../core/amped_shared_ui
   amped_storage:
     path: ../../core/amped_storage
   crypto: ^3.0.8

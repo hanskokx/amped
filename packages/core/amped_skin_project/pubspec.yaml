@@ -1,0 +1,19 @@
+name: amped_skin_project
+description: >-
+  What the skin studio edits: a skin as a folder of files, classic or modern,
+  read from an archive or a folder, checked, and written back out as an
+  archive. Pure Dart, so it runs on the web too.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  archive: ^4.0.9
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0

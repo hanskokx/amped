@@ -73,8 +73,9 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.about,
       DialogSpec(
-        // Tall enough for its tabs and the bug report's note.
-        size: const Size(400, 520),
+        // Tall enough for its tabs, the Buy Me a Coffee button and the bug
+        // report's note.
+        size: const Size(400, 580),
         resizable: false,
         title: (text) => text.aboutAmpedTitle,
         body: (shell, _) => AboutWindow(

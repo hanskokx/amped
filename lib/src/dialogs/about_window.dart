@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
@@ -134,6 +135,14 @@ class _AboutPageState extends State<AboutPage> {
                 child: const Text(
                   "www.amped-player.com",
                   style: TextStyle(decoration: TextDecoration.underline),
+                ),
+              ),
+              const SizedBox(height: 8),
+              BuyMeACoffeeButton(
+                height: 40,
+                onPressed: () => launchUrl(
+                  buyMeACoffeeUrl,
+                  mode: LaunchMode.externalApplication,
                 ),
               ),
               const SizedBox(height: 8),

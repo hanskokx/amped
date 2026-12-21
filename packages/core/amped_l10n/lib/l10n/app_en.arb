@@ -907,6 +907,10 @@
       }
     }
   },
+  "buyMeACoffee": "Buy me a coffee",
+  "@buyMeACoffee": {
+    "description": "Label and tooltip of the button, in the About and update windows, that opens the developer's Buy Me a Coffee page in the browser."
+  },
   "aboutReportBug": "Report a bug",
   "@aboutReportBug": {
     "description": "Button in the About dialog that opens a new issue on the issue tracker, with the log filled in."

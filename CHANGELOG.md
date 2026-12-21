@@ -20,6 +20,10 @@ list each, such as `[macos] [linux]`.
   Library at once: the source is loaded again when the server has taken the
   subscription, and the server is asked to download the latest episodes, as a
   new podcast has none and showed nowhere until its next check of the feed.
+- [all] The About window and the update dialog have a Buy Me a Coffee button,
+  the official artwork, that opens the developer's page in the browser. It
+  looks the same on a light and a dark theme, and screen readers read it as
+  a button labeled "Buy me a coffee".
 - [all] Podcasts are easier to add and remove in the Media Library. A
   right-click (a long press on a phone) on a podcast offers Check for new
   episodes, which was called Refresh podcast, and Unsubscribe, which removes
@@ -28,6 +32,13 @@ list each, such as `[macos] [linux]`.
   field with a Subscribe button each. A plus button beside the search field
   opens a dialog for searching podcasts and subscribing to them. Both ask
   where the subscription goes when a connected server can hold it.
+- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
+  Media Library view opens a menu with Refresh, which reads the view anew
+  from its server: in the podcast list it refreshes the podcasts shown and
+  fetches new episodes, and in one podcast's episodes it refreshes that
+  podcast. Music, video, podcast and audiobook sources of a server have it;
+  playlists, statistics and the desktop's local library do not. An item's own
+  menu still opens on an item.
 - [macos] An animated Xcursor file previews at the speed its images name:
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
