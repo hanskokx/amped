@@ -108,4 +108,10 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioSuggestions => 'Suggestions';
+
+  @override
+  String get skinStudioOpen => 'Open...';
+
+  @override
+  String get skinStudioNew => 'New';
 }

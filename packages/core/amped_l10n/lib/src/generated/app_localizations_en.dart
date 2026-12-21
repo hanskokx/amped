@@ -132,6 +132,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mainWindowShade => 'Main Window Shade';
 
   @override
+  String get skinStudioMenu => 'Skin Studio...';
+
+  @override
+  String get skinStudioOpenTitle => 'Open Skin';
+
+  @override
+  String get skinStudioSaveTitle => 'Save Skin';
+
+  @override
+  String get skinStudioExportTitle => 'Export Skin';
+
+  @override
+  String get skinStudioSkinFiles => 'Skin files';
+
+  @override
+  String get skinStudioWindowTitle => 'Skin Studio';
+
+  @override
   String get skinBrowser => 'Skin Browser...';
 
   @override

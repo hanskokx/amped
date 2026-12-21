@@ -80,6 +80,17 @@ void main() {
     expect(c.textOf("notes.txt"), "hello");
   });
 
+  testWidgets("New and Open ask the host", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.text("New"));
+    await tester.tap(find.text("Open..."));
+    expect(host.creates, 1);
+    expect(host.opens, 1);
+  });
+
   testWidgets("export hands the host an archive", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);

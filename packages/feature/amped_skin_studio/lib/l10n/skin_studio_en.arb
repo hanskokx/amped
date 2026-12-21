@@ -143,5 +143,13 @@
   "skinStudioSuggestions": "Suggestions",
   "@skinStudioSuggestions": {
     "description": "Accessibility label of the list of completions."
+  },
+  "skinStudioOpen": "Open...",
+  "@skinStudioOpen": {
+    "description": "Button that opens a skin from a file or folder."
+  },
+  "skinStudioNew": "New",
+  "@skinStudioNew": {
+    "description": "Button that starts a new, empty modern skin."
   }
 }

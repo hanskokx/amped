@@ -16,6 +16,11 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] A Skin Studio opens from the Skins menu. It opens a skin
+  (a `.wsz` or `.wal` file, or a folder) or starts a new modern one, shows its
+  files in tabs, and edits Maki scripts with colors, problems underlined as you
+  type, completion, a formatter and a reference of the language. Compile writes
+  the script's `.maki`, and Save and Export write the skin back as an archive.
 - [all] Podcasts are easier to add and remove in the Media Library. A
   right-click (a long press on a phone) on a podcast offers Check for new
   episodes, which was called Refresh podcast, and Unsubscribe, which removes

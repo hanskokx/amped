@@ -64,6 +64,7 @@ import "shell_notifications_host.dart";
 import "shell_skins_host.dart";
 import "shell_tray_host.dart";
 import "skin_installer.dart";
+import "skin_studio.dart";
 import "skinned_windows.dart";
 import "song_title_notices.dart";
 import "startup_guard.dart";
@@ -720,6 +721,10 @@ class AmpedShell extends ChangeNotifier
         (current || !dialogManager.windows.containsKey(dialog))) {
       visStudio.end();
     }
+    if (dialog == AmpedDialog.skinStudio &&
+        (current || !dialogManager.windows.containsKey(dialog))) {
+      skinStudio.end();
+    }
     if (!current) return;
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
@@ -1300,6 +1305,18 @@ class AmpedShell extends ChangeNotifier
     showVisualizers: selectVisPlugin,
     changed: notifyListeners,
   );
+
+  /// The skin studio and the skin it edits.
+  late final SkinStudio skinStudio = SkinStudio(
+    files: files,
+    dialogs: dialogManager,
+    localizations: () => localizations,
+    changed: notifyListeners,
+  );
+
+  /// Skins > Skin Studio...
+  @override
+  void openSkinStudio() => skinStudio.openWindow();
 
   /// The studio, while its window is open: a tab for each preset being
   /// edited.

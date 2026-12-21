@@ -9,6 +9,15 @@ class FakeHost implements SkinStudioHost {
   int saves = 0;
   final List<(Uint8List, String)> exports = [];
 
+  int opens = 0;
+  int creates = 0;
+
+  @override
+  Future<void> open() async => opens++;
+
+  @override
+  void create() => creates++;
+
   @override
   Future<void> save(SkinProject project) async => saves++;
 

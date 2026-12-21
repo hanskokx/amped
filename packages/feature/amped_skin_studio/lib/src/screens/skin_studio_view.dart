@@ -76,6 +76,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   name: _c.project.name,
                   status: _status,
                   reference: _reference,
+                  onNew: widget.host.create,
+                  onOpen: widget.host.open,
                   onSave: _save,
                   onCompile: () => _compile(l10n),
                   onFormat: _c.activePath == null
@@ -152,6 +154,8 @@ class _Toolbar extends StatelessWidget {
     required this.name,
     required this.status,
     required this.reference,
+    required this.onNew,
+    required this.onOpen,
     required this.onSave,
     required this.onCompile,
     required this.onFormat,
@@ -163,6 +167,8 @@ class _Toolbar extends StatelessWidget {
   final String name;
   final String? status;
   final bool reference;
+  final VoidCallback onNew;
+  final VoidCallback onOpen;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final VoidCallback? onFormat;
@@ -190,6 +196,8 @@ class _Toolbar extends StatelessWidget {
             Expanded(child: Text(status!))
           else
             const Spacer(),
+          TextButton(onPressed: onNew, child: Text(l10n.skinStudioNew)),
+          TextButton(onPressed: onOpen, child: Text(l10n.skinStudioOpen)),
           TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
           TextButton(onPressed: onCompile, child: Text(l10n.skinStudioCompile)),
           TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),

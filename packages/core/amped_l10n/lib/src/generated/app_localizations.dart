@@ -331,6 +331,42 @@ abstract class AppLocalizations {
   /// **'Main Window Shade'**
   String get mainWindowShade;
 
+  /// Menu entry that opens the skin studio, where skins and their Maki scripts are made. The trailing ellipsis marks that a window opens. Desktop only.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin Studio...'**
+  String get skinStudioMenu;
+
+  /// Title of the file dialog that picks a skin to open in the skin studio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Skin'**
+  String get skinStudioOpenTitle;
+
+  /// Title of the file dialog that picks where the skin studio saves a skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Skin'**
+  String get skinStudioSaveTitle;
+
+  /// Title of the file dialog that picks where the skin studio exports a skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Skin'**
+  String get skinStudioExportTitle;
+
+  /// Name of the file type filter for skin archives in the skin studio's file dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin files'**
+  String get skinStudioSkinFiles;
+
+  /// Title of the skin studio window.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin Studio'**
+  String get skinStudioWindowTitle;
+
   /// Menu entry that opens the skin browser. The trailing ellipsis marks that a window opens.
   ///
   /// In en, this message translates to:

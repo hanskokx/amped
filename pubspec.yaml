@@ -98,6 +98,10 @@ dependencies:
     path: packages/core/amped_shared_ui
   amped_skin:
     path: packages/core/amped_skin
+  amped_skin_project:
+    path: packages/core/amped_skin_project
+  amped_skin_studio:
+    path: packages/feature/amped_skin_studio
   amped_skins:
     path: packages/feature/amped_skins
   amped_storage:

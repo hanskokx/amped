@@ -1,0 +1,145 @@
+import "dart:async";
+import "dart:io";
+import "dart:typed_data";
+
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_skin_project/amped_skin_project_io.dart";
+import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:flutter/foundation.dart" show VoidCallback;
+import "package:flutter/widgets.dart" show WidgetsBinding;
+
+import "../common/amped_dialog.dart";
+import "dialog_manager.dart";
+import "file_actions.dart";
+
+/// The skin studio: opening its window, the project it edits, and reading and
+/// writing that project's files and archives.
+class SkinStudio implements SkinStudioHost {
+  SkinStudio({
+    required this.files,
+    required this.dialogs,
+    required this._localizations,
+    required this._changed,
+  });
+
+  final FileActions files;
+  final DialogManager dialogs;
+  final AppLocalizations Function() _localizations;
+  final VoidCallback _changed;
+
+  /// The studio, while its window is open.
+  SkinStudioController? controller;
+
+  // Where the project was opened from: an archive file or a folder. A new
+  // project has none until it is saved.
+  String? _path;
+
+  /// Opens the studio window, or brings it forward, on a new modern skin when
+  /// nothing is open yet.
+  void openWindow() {
+    controller ??= SkinStudioController(
+      SkinProject.blank(
+        SkinKind.modern,
+        _localizations().skinStudioWindowTitle,
+      ),
+    );
+    dialogs.open(AmpedDialog.skinStudio);
+    _changed();
+  }
+
+  @override
+  void create() {
+    _show(SkinProject.blank(SkinKind.modern, "Skin"), null);
+  }
+
+  @override
+  Future<void> open() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioOpenTitle,
+      types: [
+        (text.skinStudioSkinFiles, const ["wsz", "wal", "zip"]),
+      ],
+      multiple: false,
+    );
+    final path = picked.firstOrNull;
+    if (path == null) return;
+    final SkinOpen result;
+    if (FileSystemEntity.isDirectorySync(path)) {
+      result = SkinOpened(readSkinFolder(Directory(path)));
+    } else {
+      result = SkinProject.openArchive(
+        await File(path).readAsBytes(),
+        fallbackName: path.split(Platform.pathSeparator).last,
+      );
+    }
+    if (result case SkinOpened(:final project)) _show(project, path);
+  }
+
+  void _show(SkinProject project, String? path) {
+    final old = controller;
+    _path = path;
+    controller = SkinStudioController(project);
+    _dispose(old);
+    dialogs.open(AmpedDialog.skinStudio);
+    _changed();
+  }
+
+  @override
+  Future<void> save(SkinProject project) async {
+    var path = _path;
+    if (path == null) {
+      final text = _localizations();
+      final chosen = await files.dialogs.save(
+        title: text.skinStudioSaveTitle,
+        formatLabel: text.saveAsTypeLabel,
+        name: "${project.name}${project.archiveSuffix}",
+        types: [
+          (text.skinStudioSkinFiles, [project.archiveSuffix.substring(1)]),
+        ],
+      );
+      if (chosen == null) return;
+      path = _path = chosen.$1;
+    }
+    if (FileSystemEntity.isDirectorySync(path)) {
+      writeSkinFolder(project, Directory(path));
+    } else {
+      await File(path).writeAsBytes(project.exportArchive());
+    }
+  }
+
+  @override
+  Future<void> export(Uint8List bytes, String fileName) async {
+    final text = _localizations();
+    final chosen = await files.dialogs.save(
+      title: text.skinStudioExportTitle,
+      formatLabel: text.saveAsTypeLabel,
+      name: fileName,
+      types: [
+        (text.skinStudioSkinFiles, [fileName.split(".").last]),
+      ],
+    );
+    if (chosen != null) await File(chosen.$1).writeAsBytes(bytes);
+  }
+
+  /// The studio's window is gone: its project goes with it.
+  void end() {
+    final current = controller;
+    controller = null;
+    _path = null;
+    _dispose(current);
+  }
+
+  void _dispose(SkinStudioController? current) {
+    if (current == null) return;
+    // Its page is on screen until the next frame.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => current.dispose())
+      ..scheduleFrame();
+  }
+
+  /// Whether the studio's window may close now. Unsaved changes are not asked
+  /// about yet.
+  bool mayClose() => true;
+}

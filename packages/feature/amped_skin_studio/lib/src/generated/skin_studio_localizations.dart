@@ -255,6 +255,18 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Suggestions'**
   String get skinStudioSuggestions;
+
+  /// Button that opens a skin from a file or folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open...'**
+  String get skinStudioOpen;
+
+  /// Button that starts a new, empty modern skin.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get skinStudioNew;
 }
 
 class _SkinStudioLocalizationsDelegate
