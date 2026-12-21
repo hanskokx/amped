@@ -86,6 +86,8 @@ dependencies:
     path: packages/feature/amped_playback_preferences
   amped_playlist:
     path: packages/feature/amped_playlist
+  amped_podcast:
+    path: packages/core/amped_podcast
   amped_preferences:
     path: packages/core/amped_preferences
   amped_remote_sources:

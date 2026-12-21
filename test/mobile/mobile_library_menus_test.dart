@@ -35,6 +35,7 @@ void main() {
       h.shell,
       tagsOf: (path) => tags[path],
       tracksNear: (_) => tags.values,
+      unsubscribe: (subscription) => h.shell.sources.remove(subscription.id),
     );
   }
 
@@ -65,6 +66,8 @@ void main() {
     expect(icons[text.mlMenuPlay(1)], Icons.play_arrow);
     expect(icons[text.mlMenuPlay(2)], Icons.play_arrow);
     expect(icons[text.mlMenuDeletePlaylist], Icons.delete_outline);
+    expect(icons[text.mlMenuUnsubscribe], Icons.remove_circle_outline);
+    expect(icons[text.mlMenuRefreshPodcast], Icons.refresh);
   });
 
   testWidgets("saved playlist items carry the artist and title", (
