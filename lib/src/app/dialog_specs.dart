@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_dvd/amped_dvd.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
@@ -260,6 +261,28 @@ void registerAmpedDialogs(DialogRegistry registry) {
             onSave: (edits) =>
                 unawaited(shell.audioCd?.editMetadata(disc, edits)),
             onClose: shell.requests.closeEditDisc,
+          ),
+          null => const SizedBox(),
+        },
+      ),
+    )
+    ..register(
+      AmpedDialog.chooseFilm,
+      DialogSpec(
+        size: const Size(560, 480),
+        minSize: const Size(420, 320),
+        title: (text) => lookupDvdLocalizations(
+          Locale(text.localeName.split("_").first),
+        ).dvdChooseTitle,
+        body: (shell, _) => switch (shell.requests.chosenFilmDisc) {
+          final disc? => DvdMatchFlow(
+            key: ObjectKey(disc),
+            disc: disc,
+            // The dialog opens from a disc's menu: the service is there.
+            search: (query) => shell.dvds!.search(query),
+            onPick: (film) => unawaited(shell.dvds?.choose(disc, film)),
+            onName: (title) => unawaited(shell.dvds?.rename(disc, title)),
+            onClose: shell.requests.closeChooseFilm,
           ),
           null => const SizedBox(),
         },

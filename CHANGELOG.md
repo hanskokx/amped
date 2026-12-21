@@ -16,6 +16,14 @@ list each, such as `[macos] [linux]`.
 
 ## Unreleased
 
+- [desktop] A video DVD in the drive appears in the Media Library's Discs
+  section, named after its film (with the year, a poster and a short
+  description from Wikipedia) when the disc's volume label names exactly one
+  film. When several films fit, or the label says nothing, the label shows and
+  "Choose the Film…" in the disc's menu lets you pick one or type a name. Each
+  title of the disc plays straight from it, with no menus; the longest is the
+  feature film. A disc with copy protection is shown but not played: Amped
+  does not decrypt discs, and says so. There is no way to copy a disc.
 - [desktop] An audio CD in the drive appears in the Media Library, in a Discs
   section with a disc icon. Its album, artist, track names and cover are
   found on MusicBrainz and the Cover Art Archive; a disc they don't know

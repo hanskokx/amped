@@ -17,6 +17,7 @@ workspace:
   - packages/core/amped_lame
   - packages/core/amped_disc
   - packages/feature/amped_audio_cd
+  - packages/feature/amped_dvd
   - packages/core/amped_downloads
   - packages/core/amped_fallback_fonts
   - packages/feature/amped_file_info
@@ -78,6 +79,8 @@ dependencies:
     path: packages/core/amped_disc
   amped_downloads:
     path: packages/core/amped_downloads
+  amped_dvd:
+    path: packages/feature/amped_dvd
   amped_file_info:
     path: packages/feature/amped_file_info
   amped_l10n:

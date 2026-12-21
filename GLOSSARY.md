@@ -67,9 +67,22 @@ into both.
 **Inserted disc**:
 A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
 it is mounted, what the volume is called and, for an audio CD, its table of
-contents. `DiscMonitor` lists them and tells when that changes. Every kind of
-disc is found this way, so a feature for another kind (a video DVD) reads the
-same list and takes the discs that are its own.
+contents, or, for a video DVD, its titles (`VideoDvd`). `DiscMonitor` lists
+the audio CDs and `VideoDiscMonitor` the video DVDs, both as `InsertedDisc`s,
+and each tells when that changes. A feature takes the discs that are its own.
+
+**Video DVD source**:
+An inserted video DVD shown as a source in the Media Library's "Discs" section
+(`DvdService`). Its tracks are the disc's titles, `amped-source://dvd-<id>/<n>.mpg`
+locations, which play from the disc's `VIDEO_TS` files with no menus. The
+longest title is the main one and carries the film's name. A disc whose video
+is scrambled (CSS) is shown but not played: Amped never decrypts.
+
+**Film match**:
+The film a DVD holds (`MovieMatch`): found on Wikipedia from the title the
+volume label says, and taken only when exactly one film has that title. Else
+the user picks one or types a name (`DvdMatchFlow`); the choice is kept by the
+disc's ID (`DvdChoiceStore`).
 
 **Disc ID**:
 The MusicBrainz name of an audio CD, worked out from its table of contents

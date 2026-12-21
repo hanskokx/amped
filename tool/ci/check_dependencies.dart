@@ -78,6 +78,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_system_tray": Layer.feature,
   "amped_updates": Layer.feature,
   "amped_audio_cd": Layer.feature,
+  "amped_dvd": Layer.feature,
   "amped_video_cast": Layer.feature,
   "amped_vis_studio": Layer.feature,
   "amped_visualization": Layer.feature,

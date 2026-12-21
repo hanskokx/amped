@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: dvd_en.arb
+output-localization-file: dvd_localizations.dart
+output-class: DvdLocalizations
+output-dir: lib/src/generated
+nullable-getter: false

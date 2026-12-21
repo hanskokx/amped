@@ -152,6 +152,7 @@ class LibraryContent extends StatelessWidget {
         listenable: Listenable.merge([
           shell.sources,
           ?shell.audioCd,
+          ?shell.dvds,
           shell.libraryPreferencesChanged,
           ?shell.skin.wasabi?.colorThemes,
         ]),
@@ -178,7 +179,7 @@ class LibraryContent extends StatelessWidget {
                     moviesLabel: shell.localizations.mlSourceMovies,
                     showsLabel: shell.localizations.mlSourceShows,
                   ),
-                  ?shell.audioCd?.section(onRip: shell.ripDisc),
+                  ?DiscMenus.section(shell),
                 ],
                 colors: _colors(skin),
                 buttonBuilder: _buttonBuilder(),
@@ -236,9 +237,12 @@ class LibraryContent extends StatelessWidget {
                 },
                 onSourceMenu: (source) {
                   final disc = shell.audioCd?.discOf(source.id);
+                  final film = shell.dvds?.discOf(source.id);
                   shell.showMenu(
                     disc != null
                         ? DiscMenus.disc(shell, disc)
+                        : film != null
+                        ? DiscMenus.film(shell, film)
                         : LibraryMenu.sourceContext(
                             shell.libraryMenus,
                             source.id,

@@ -57,6 +57,9 @@ final class AmpedDialog {
   /// Editing the album, artist and track names of an audio CD.
   static const editDisc = AmpedDialog("editDisc");
 
+  /// Choosing which film a video DVD holds.
+  static const chooseFilm = AmpedDialog("chooseFilm");
+
   /// A new release of Amped, with its release notes.
   static const update = AmpedDialog("update");
 

@@ -116,6 +116,7 @@ What each feature owns:
 | --- | --- |
 | `amped_file_info` | reading and editing a file's tags and pictures (`FileInfoFlow`) |
 | `amped_audio_cd` | audio CDs as a Media Library source, their MusicBrainz lookup and playback from the disc, and the rip window (`RipBloc`); `AudioCdService` is a service |
+| `amped_dvd` | video DVDs as a Media Library source, their film found on Wikipedia, playing a title from the disc, and the window that picks the film (`DvdMatchBloc`); `DvdService` is a service |
 | `amped_updates` | the release check, the downloader, the update dialog (`UpdatesBloc`) |
 | `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |

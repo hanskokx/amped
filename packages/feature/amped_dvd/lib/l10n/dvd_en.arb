@@ -1,0 +1,97 @@
+{
+  "@@locale": "en",
+  "dvdTitleNumber": "Title {number}",
+  "@dvdTitleNumber": {
+    "description": "The name of a title of a DVD that is not its main film.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "dvdEmpty": "This disc has no video titles.",
+  "@dvdEmpty": {
+    "description": "Shown in the library for a DVD with nothing to play."
+  },
+  "dvdProtectedMark": "Copy-protected",
+  "@dvdProtectedMark": {
+    "description": "Shown beside a DVD in the library tree that Amped cannot play because its video is scrambled."
+  },
+  "dvdProtectedTitle": "Can’t play “{title}”",
+  "@dvdProtectedTitle": {
+    "description": "The heading of the notice when the user tries to play a copy-protected DVD.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "The Matrix"
+      }
+    }
+  },
+  "dvdProtectedBody": "This disc is copy-protected, and Amped does not decrypt discs. Discs without copy protection play.",
+  "@dvdProtectedBody": {
+    "description": "Why a copy-protected DVD does not play."
+  },
+  "dvdGoneBody": "The disc is no longer in the drive.",
+  "@dvdGoneBody": {
+    "description": "Shown when a DVD title is asked for after the disc was taken out."
+  },
+  "dvdMenuChoose": "Choose the Film…",
+  "@dvdMenuChoose": {
+    "description": "A context menu item of a DVD in the library that opens the window to pick which film the disc is."
+  },
+  "dvdMenuLookUp": "Look the Film Up Again",
+  "@dvdMenuLookUp": {
+    "description": "A context menu item of a DVD in the library that searches for its film again."
+  },
+  "dvdChooseTitle": "Choose the Film",
+  "@dvdChooseTitle": {
+    "description": "The title of the window where the user picks the film a DVD is."
+  },
+  "dvdChooseHint": "Search for a film",
+  "@dvdChooseHint": {
+    "description": "The hint of the search field in the window that picks a DVD's film."
+  },
+  "dvdChooseSearch": "Search",
+  "@dvdChooseSearch": {
+    "description": "The button that searches for the film."
+  },
+  "dvdChooseNone": "No film found. Try another title, or use what you typed.",
+  "@dvdChooseNone": {
+    "description": "Shown when the search found no film."
+  },
+  "dvdChooseFailed": "The search did not work. Check the connection, or use what you typed.",
+  "@dvdChooseFailed": {
+    "description": "Shown when the search could not reach the service."
+  },
+  "dvdChooseUseTyped": "Use This Name",
+  "@dvdChooseUseTyped": {
+    "description": "The button that names the disc with what the user typed, without choosing a film."
+  },
+  "dvdChooseCancel": "Cancel",
+  "@dvdChooseCancel": {
+    "description": "The button that closes the window without choosing."
+  },
+  "dvdChooseUnsure": "Amped is not sure which film this is. Pick the right one.",
+  "@dvdChooseUnsure": {
+    "description": "Shown above the candidates when several films fit the disc and none was chosen."
+  },
+  "dvdChooseSource": "Film details from Wikipedia.",
+  "@dvdChooseSource": {
+    "description": "Credits the source of the film details."
+  },
+  "dvdFilmYear": "{title} ({year})",
+  "@dvdFilmYear": {
+    "description": "A film's title with the year it came out.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "The Matrix"
+      },
+      "year": {
+        "type": "int",
+        "example": "1999"
+      }
+    }
+  }
+}

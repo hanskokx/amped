@@ -253,9 +253,34 @@ interface (`LinuxCdDrive`: the cdrom `ioctl`s and one SCSI command;
 `CdDriveReader` use, so both are tested with fake drives. A drive that can give
 CD-TEXT (`CdText`, parsed from its 18-byte packs) puts the album, artist and
 track names on the `InsertedDisc`, and they name the disc when MusicBrainz does
-not know it. It knows no feature, so the
-feature for another kind of disc (a video DVD) reads the same list and takes
-the discs that are its own.
+not know it. It knows no feature, so
+each feature takes the discs that are its own.
+
+A video DVD is found by `VideoDiscMonitor`, which lists the optical volumes
+the system has mounted (macOS: the `cd9660` and `udf` lines of `mount`;
+Linux: the `iso9660` and `udf` lines of `/proc/mounts`; Windows: the drives
+`GetDriveType` calls CD-ROM, with their label from `GetVolumeInformation`) and
+has `VideoDvdReader` read each once while it stays: the `VIDEO_TS` folder in
+any case, `VIDEO_TS.IFO`, every `VTS_nn_0.IFO` for the length and chapters of
+the longest program chain, and `VTS_nn_1…9.VOB` as the title's video. The reader
+only recognizes scrambling (the flag in the first packets of a title's video);
+it has no decryption.
+
+`amped_dvd` is the same for a video DVD. `DvdService` offers a source per
+disc whose tracks are its titles; the app (`DiscMenus.section`) joins its
+section with the audio CDs' into the one "Discs" section. The film comes from
+Wikipedia's search (`MovieLookupApi`, no key, only the title's words are
+sent), and a result is taken only when exactly one film has the title the
+volume label says (`titleFromLabel`, `confidentMatch`): a wrong film is worse
+than the label. Otherwise the disc keeps the label and "Choose the Film…" opens
+`DvdMatchFlow` (a dialog, `AmpedDialog.chooseFilm`) to search again, pick, or
+type a name; the choice is kept by disc ID in the key-value store. A title plays as an
+mpv `edl://` list of its `VOB` files (`DvdService.edlOf`), because the
+bundled libmpv of macOS and Windows is built without `dvdnav`, so `dvd://`
+does not exist there; this reads the files the system mounts, so there are no
+menus and no chapter list. A title whose video is scrambled is not played: the
+source shows "Copy-protected" and `resolve` refuses with a notice. Amped ships
+no `libdvdcss`, loads none and has no way to copy a disc.
 
 `amped_audio_cd` turns an audio CD into a Media Library source without
 touching the source manager: `AudioCdService` offers a

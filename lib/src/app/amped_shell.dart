@@ -7,6 +7,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
 import "package:amped_core/amped_core.dart";
 import "package:amped_disc/amped_disc.dart";
 import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_dvd/amped_dvd.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -745,6 +746,37 @@ class AmpedShell extends ChangeNotifier
     return service;
   }
 
+  /// The video DVDs in the drives: sources of the Media Library whose titles
+  /// play from the disc. Null where Amped cannot read discs.
+  late final DvdService? dvds = _openDvds();
+
+  VideoDiscMonitor? _dvdMonitor;
+
+  DvdService? _openDvds() {
+    final monitor = VideoDiscMonitor.forPlatform();
+    if (monitor == null) return null;
+    _dvdMonitor = monitor;
+    final service = DvdService(
+      monitor: monitor,
+      lookup: MovieLookupApi(),
+      store: DvdChoiceStore(injector<KeyValueStore>()),
+      strings: () => lookupDvdLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ),
+      onTracks: player.keepSourceTags,
+      onUnplayable: (disc, title, body) => notifications.add(
+        NotificationsAnnounced(title: title, body: body, artwork: disc.cover),
+      ),
+    );
+    monitor.start();
+    return service;
+  }
+
+  /// The DVD feature's words, in the language of the app.
+  DvdLocalizations get dvdText => lookupDvdLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  );
+
   /// How discs are ripped: the MP3 quality and what goes into the files.
   late final RipSettings ripSettings = RipSettings(injector<KeyValueStore>());
 
@@ -845,6 +877,7 @@ class AmpedShell extends ChangeNotifier
     if (dialog == AmpedDialog.fileInfo) requests.fileInfoDismissed();
     if (dialog == AmpedDialog.ripDisc) requests.ripDismissed();
     if (dialog == AmpedDialog.editDisc) requests.closeEditDisc();
+    if (dialog == AmpedDialog.chooseFilm) requests.closeChooseFilm();
   }
 
   /// Whether the user may close [dialog]'s window now: the studio's stays
@@ -973,14 +1006,19 @@ class AmpedShell extends ChangeNotifier
     skins.followShades(isShaded);
     RemoteFiles.shared.prompt = requests.promptRemoteLogin;
     final discs = audioCd;
+    final films = dvds;
     SourceLocation.resolver = (location) =>
         discs != null && discs.owns(location)
         ? discs.resolve(location)
+        : films != null && films.owns(location)
+        ? films.resolve(location)
         : sources.resolve(location);
     sources.startRefreshing();
     SourceLocation.artworkResolver = (location) =>
         discs != null && discs.owns(location)
         ? discs.artwork(location)
+        : films != null && films.owns(location)
+        ? films.artwork(location)
         : sources.artwork(location);
     player.resumeOffer = _offerResume;
     if (Platform.isMacOS)
@@ -1117,6 +1155,8 @@ class AmpedShell extends ChangeNotifier
     watchFolders.dispose();
     unawaited(updates.close());
     audioCd?.dispose();
+    dvds?.dispose();
+    _dvdMonitor?.dispose();
     unawaited(_shoutcast?.close());
     sources.dispose();
     library.dispose();

@@ -1,0 +1,46 @@
+name: amped_dvd
+description: >-
+  Video DVDs: an inserted disc as a source in the Media Library, its film
+  found on Wikipedia, and playing its titles from the disc.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_core:
+    path: ../../core/amped_core
+  amped_disc:
+    path: ../../core/amped_disc
+  amped_library:
+    path: ../../core/amped_library
+  amped_logging:
+    path: ../../core/amped_logging
+  amped_media_source:
+    path: ../../core/amped_media_source
+  amped_storage:
+    path: ../../core/amped_storage
+  amped_tags:
+    path: ../../core/amped_tags
+  bloc_concurrency: ^0.3.0
+  dart_mappable: ^4.8.0
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  intl: any
+  material_ui: ^1.0.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true

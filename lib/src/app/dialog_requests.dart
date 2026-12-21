@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:collection";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_dvd/amped_dvd.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:flutter/widgets.dart"
@@ -331,6 +332,24 @@ class DialogRequests {
     editedTracks = null;
     if (_dialogs.windows.containsKey(AmpedDialog.editDisc)) {
       _dialogs.close(AmpedDialog.editDisc);
+    }
+  }
+
+  /// The disc the Choose the Film dialog is about.
+  DvdDisc? chosenFilmDisc;
+
+  /// Opens the dialog that picks which film [disc] holds.
+  void showChooseFilm(DvdDisc disc) {
+    closeChooseFilm();
+    chosenFilmDisc = disc;
+    _dialogs.open(AmpedDialog.chooseFilm);
+  }
+
+  /// Closes the Choose the Film dialog.
+  void closeChooseFilm() {
+    chosenFilmDisc = null;
+    if (_dialogs.windows.containsKey(AmpedDialog.chooseFilm)) {
+      _dialogs.close(AmpedDialog.chooseFilm);
     }
   }
 
