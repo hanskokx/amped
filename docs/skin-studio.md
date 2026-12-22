@@ -203,9 +203,22 @@ the cursor the skin has for that area (`cursorAt`).
 In a split, the panels are in the last pane that shows a picture. A pane
 too small for the toolbars scrolls (`DrawingSurface.minSize`).
 
-- **Shapes.** A long press or right click on the shape tool picks a rectangle,
-  rounded rectangle, ellipse, triangle or hexagon, outlined or filled. Shift
-  keeps it as wide as it is tall.
+- **Tool groups.** A long press or right click on the selection or shape tool
+  opens a flyout (`showFlyout`); the button can be held, dragged over an item
+  and released to pick it. The shapes show as pictures alone. The options of
+  the tool in hand (`ToolOptions`) are a toolbar of their own.
+- **Brush.** The pencil, eraser, line and shape outlines have a size of 1 to 32
+  pixels (`[` and `]`) and are square or round.
+- **Fill.** The fill tool floods the pixels of the active layer within a
+  tolerance of the one clicked, in any channel; with joined pixels off it takes
+  them all over the picture.
+- **Selection** (`PixelSelection`, any set of pixels). A rectangle, an ellipse,
+  a lasso drawn by hand, or a magic wand that takes what the fill tool would.
+  Shift adds to the selection and Alt takes away; its edge is marching ants
+  (`SelectionPainter`), still where animations are turned off. Delete clears
+  it, Escape drops it, and Copy takes the picked pixels alone.
+- **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
+  outlined or filled. Shift keeps it as wide as it is tall.
 - **Colors.** A foreground and a background color (`ColorWells`), under the
   tools and in the Color panel: X swaps them and D goes back to black and
   white. Erasing on the bottom layer of a picture without transparency leaves

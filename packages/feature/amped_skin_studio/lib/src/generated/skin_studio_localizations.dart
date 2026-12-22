@@ -586,6 +586,72 @@ abstract class SkinStudioLocalizations {
   /// **'Remove swatch'**
   String get skinStudioRemoveSwatch;
 
+  /// Tool that picks an oval of pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Elliptical selection'**
+  String get skinStudioToolSelectEllipse;
+
+  /// Tool that picks the pixels inside a line drawn by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasso'**
+  String get skinStudioToolLasso;
+
+  /// Tool that picks pixels of a like color.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic wand'**
+  String get skinStudioToolWand;
+
+  /// How many pixels across the brush is.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} px'**
+  String skinStudioBrushSize(int size);
+
+  /// Button that narrows the brush.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller brush'**
+  String get skinStudioSmallerBrush;
+
+  /// Button that widens the brush.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger brush'**
+  String get skinStudioLargerBrush;
+
+  /// Toggle between a round and a square brush.
+  ///
+  /// In en, this message translates to:
+  /// **'Round brush'**
+  String get skinStudioRoundBrush;
+
+  /// How far a color may be from the picked one to be taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolerance {amount}'**
+  String skinStudioTolerance(int amount);
+
+  /// Button that lowers the color tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Less tolerance'**
+  String get skinStudioLessTolerance;
+
+  /// Button that raises the color tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'More tolerance'**
+  String get skinStudioMoreTolerance;
+
+  /// Toggle that keeps filling and the magic wand to connected pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined pixels only'**
+  String get skinStudioContiguous;
+
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:

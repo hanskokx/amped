@@ -35,6 +35,8 @@ class ToolPointer extends StatelessWidget {
       PaintTool.fill => Icons.format_color_fill,
       PaintTool.picker => Icons.colorize,
       PaintTool.hotspot => Icons.my_location,
+      PaintTool.wand => Icons.auto_fix_high,
+      PaintTool.lasso => Icons.gesture,
       PaintTool.pencil => Icons.edit,
       _ => null,
     };
