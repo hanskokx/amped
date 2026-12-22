@@ -420,5 +420,123 @@
         "type": "int"
       }
     }
+  },
+  "skinStudioToolHotspot": "Set hotspot",
+  "@skinStudioToolHotspot": {
+    "description": "Tool that marks which pixel of a cursor is the pointer's position."
+  },
+  "skinStudioCursors": "Cursors",
+  "@skinStudioCursors": {
+    "description": "Button and heading of the list of the skin's cursors."
+  },
+  "skinStudioNewCursor": "New cursor",
+  "@skinStudioNewCursor": {
+    "description": "Button that makes a new cursor file."
+  },
+  "skinStudioCursorMissing": "Not in the skin",
+  "@skinStudioCursorMissing": {
+    "description": "Said of a cursor slot the skin has no file for."
+  },
+  "skinStudioMakeAnimated": "Make animated",
+  "@skinStudioMakeAnimated": {
+    "description": "Button that makes an animated cursor from a still one."
+  },
+  "skinStudioImportFailed": "That picture can’t be used in a cursor. Use a PNG or GIF up to 256 by 256; a strip must hold square frames.",
+  "@skinStudioImportFailed": {
+    "description": "Said when a picked file cannot become a cursor picture."
+  },
+  "skinStudioDuplicateFrame": "Duplicate frame",
+  "@skinStudioDuplicateFrame": {
+    "description": "Button that copies the shown frame of an animated cursor."
+  },
+  "skinStudioRemoveFrame": "Remove frame",
+  "@skinStudioRemoveFrame": {
+    "description": "Button that deletes the shown frame."
+  },
+  "skinStudioFrameEarlier": "Move frame earlier",
+  "@skinStudioFrameEarlier": {
+    "description": "Button that moves the shown frame toward the start."
+  },
+  "skinStudioFrameLater": "Move frame later",
+  "@skinStudioFrameLater": {
+    "description": "Button that moves the shown frame toward the end."
+  },
+  "skinStudioUndoFrames": "Undo frame change",
+  "@skinStudioUndoFrames": {
+    "description": "Button that takes back adding, removing, moving or timing a frame."
+  },
+  "skinStudioFrameTime": "Time in 1/60 s",
+  "@skinStudioFrameTime": {
+    "description": "Label of the box for how long a frame shows."
+  },
+  "skinStudioOnionSkin": "Show previous frame",
+  "@skinStudioOnionSkin": {
+    "description": "Toggle that shows the frame before faintly under the one drawn."
+  },
+  "skinStudioCursorPreview": "Preview",
+  "@skinStudioCursorPreview": {
+    "description": "Heading over the cursor shown at its real size."
+  },
+  "skinStudioFrame": "Frame {number}",
+  "@skinStudioFrame": {
+    "description": "Name of a frame of an animated cursor.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioHotspot": "Hotspot {x}, {y}",
+  "@skinStudioHotspot": {
+    "description": "Where a cursor's pointer position is.",
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioImportImages": "Import PNG or GIF",
+  "@skinStudioImportImages": {
+    "description": "Button that brings pictures into a cursor."
+  },
+  "skinStudioImportStrip": "Import sprite strip",
+  "@skinStudioImportStrip": {
+    "description": "Button that splits one picture of side-by-side frames into cursor frames."
+  },
+  "skinStudioImportCursor": "Import cursor file",
+  "@skinStudioImportCursor": {
+    "description": "Button that brings a cursor file into the skin."
+  },
+  "skinStudioCursorUnreadable": "That file isn’t a cursor that can be read.",
+  "@skinStudioCursorUnreadable": {
+    "description": "Said when a picked file is not a cursor."
+  },
+  "skinStudioToolLine": "Line",
+  "@skinStudioToolLine": {
+    "description": "Drawing tool for a straight line."
+  },
+  "skinStudioToolRectangle": "Rectangle",
+  "@skinStudioToolRectangle": {
+    "description": "Drawing tool for the outline of a rectangle."
+  },
+  "skinStudioAssignCursor": "Choose where it’s used",
+  "@skinStudioAssignCursor": {
+    "description": "Button that lists the parts of a skin a cursor can be given to."
+  },
+  "skinStudioUsedBy": "Use {file} over:",
+  "@skinStudioUsedBy": {
+    "description": "Heading of the list of parts of a skin, after the cursor file.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioNoTargets": "No element of the skin has an id yet.",
+  "@skinStudioNoTargets": {
+    "description": "Said when a skin has nothing a cursor can be given to."
   }
 }

@@ -92,15 +92,15 @@ void main() {
       doc
         ..beginStep()
         ..setPixel(0, 0, _red);
-      c.commitBitmap("main.bmp");
+      c.commit("main.bmp");
       expect(c.isDirty("main.bmp"), isTrue);
       doc.undo();
-      c.commitBitmap("main.bmp");
+      c.commit("main.bmp");
       expect(c.hasUnsavedChanges, isFalse);
       expect(project.files.read("main.bmp"), before);
       doc.redo();
       c
-        ..commitBitmap("main.bmp")
+        ..commit("main.bmp")
         ..markSaved();
       expect(c.hasUnsavedChanges, isFalse);
       expect(c.bitmapFor("notes.txt"), isNull);

@@ -9,7 +9,16 @@ import "bitmap_document.dart";
 import "bitmap_painter.dart";
 
 /// What the pointer does on the bitmap.
-enum PaintTool { pencil, eraser, fill, picker, select }
+enum PaintTool {
+  pencil,
+  eraser,
+  line,
+  rectangle,
+  fill,
+  picker,
+  select,
+  hotspot,
+}
 
 /// The drawing editor of one bitmap: tools, zoom, a grid, selection with copy
 /// and paste, the bitmap's colors, and on a classic skin's bitmap the sprites
@@ -22,6 +31,9 @@ class BitmapEditor extends StatefulWidget {
     required this.clipboard,
     required this.onCopy,
     this.onSave,
+    this.onion,
+    this.hotspot,
+    this.onHotspot,
     super.key,
   });
 
@@ -37,6 +49,13 @@ class BitmapEditor extends StatefulWidget {
   final ValueChanged<PixelPatch> onCopy;
 
   final VoidCallback? onSave;
+
+  /// The frame before this one, shown faintly under it.
+  final BitmapDocument? onion;
+
+  /// A cursor's pointer position. With [onHotspot] it can be moved.
+  final (int, int)? hotspot;
+  final void Function(int x, int y)? onHotspot;
 
   static const int maxZoom = 16;
 
@@ -54,6 +73,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   String? _sprite;
   (int, int)? _last;
   (int, int)? _anchor;
+  // Where a line or a rectangle starts, while it is dragged.
+  (int, int)? _from;
 
   final FocusNode _focus = FocusNode();
   final ScrollController _vertical = ScrollController();
@@ -93,6 +114,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
             ..beginStep()
             ..setPixel(x, y, color);
           _last = (x, y);
+        case PaintTool.line || PaintTool.rectangle:
+          _doc
+            ..beginStep()
+            ..setPixel(x, y, _color);
+          _from = (x, y);
         case PaintTool.fill:
           _doc
             ..beginStep()
@@ -100,6 +126,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
           widget.onChanged();
         case PaintTool.picker:
           _color = _doc.pixel(x, y);
+        case PaintTool.hotspot:
+          widget.onHotspot?.call(x, y);
         case PaintTool.select:
           _anchor = (x, y);
           _selection = PixelRect(x, y, 1, 1);
@@ -112,7 +140,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final (x, y) = _at(event.localPosition);
     final last = _last;
     final anchor = _anchor;
-    if (last != null) {
+    final from = _from;
+    if (from != null) {
+      setState(() {
+        _doc.revertStep();
+        _tool == PaintTool.line
+            ? _doc.line(from.$1, from.$2, x, y, _color)
+            : _doc.rectangle(from.$1, from.$2, x, y, _color);
+      });
+    } else if (last != null) {
       final color = _tool == PaintTool.eraser ? _erased : _color;
       setState(() => _doc.line(last.$1, last.$2, x, y, color));
       _last = (x, y);
@@ -124,8 +160,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _up() {
-    if (_last != null) widget.onChanged();
+    if (_last != null || _from != null) widget.onChanged();
     _last = null;
+    _from = null;
     _anchor = null;
   }
 
@@ -247,6 +284,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     l10n.skinStudioToolEraser,
                   ),
                   (
+                    PaintTool.line,
+                    Icons.horizontal_rule,
+                    l10n.skinStudioToolLine,
+                  ),
+                  (
+                    PaintTool.rectangle,
+                    Icons.crop_square,
+                    l10n.skinStudioToolRectangle,
+                  ),
+                  (
                     PaintTool.fill,
                     Icons.format_color_fill,
                     l10n.skinStudioToolFill,
@@ -257,6 +304,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     Icons.highlight_alt,
                     l10n.skinStudioToolSelect,
                   ),
+                  if (widget.onHotspot != null)
+                    (
+                      PaintTool.hotspot,
+                      Icons.my_location,
+                      l10n.skinStudioToolHotspot,
+                    ),
                 ])
                   IconButton(
                     tooltip: label,
@@ -394,6 +447,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                           sprites: _sprites ? sprites : const [],
                           selection: _selection,
                           outline: theme.colorScheme.primary,
+                          onion: widget.onion,
+                          onionRevision: widget.onion?.revision ?? 0,
+                          hotspot: widget.hotspot,
                         ),
                       ),
                     ),

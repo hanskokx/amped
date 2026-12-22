@@ -3,6 +3,8 @@ import "dart:typed_data";
 
 import "package:image/image.dart" as img;
 
+import "edited_file.dart";
+
 /// A rectangle of pixels, in pixels of the bitmap.
 class PixelRect {
   const PixelRect(this.left, this.top, this.width, this.height);
@@ -47,7 +49,7 @@ class PixelPatch {
 /// always opaque; a `.png` keeps its alpha. Changes are grouped into steps:
 /// [beginStep] starts one, and all that is drawn until the next is undone at
 /// once.
-class BitmapDocument {
+class BitmapDocument implements EditedFile {
   BitmapDocument._(this.width, this.height, this._pixels, this.isPng);
 
   /// A bitmap of [width] by [height] pixels of [color].
@@ -60,6 +62,42 @@ class BitmapDocument {
     width,
     height,
     Uint32List(width * height)..fillRange(0, width * height, color),
+    isPng,
+  );
+
+  /// A picture of straight RGBA bytes, four a pixel, that keeps its alpha.
+  factory BitmapDocument.fromRgba(int width, int height, Uint8List rgba) =>
+      BitmapDocument._(
+        width,
+        height,
+        Uint32List.fromList([
+          for (var i = 0; i < width * height * 4; i += 4)
+            (rgba[i + 3] << 24) |
+                (rgba[i] << 16) |
+                (rgba[i + 1] << 8) |
+                rgba[i + 2],
+        ]),
+        true,
+      );
+
+  /// The pixels as straight RGBA bytes, four a pixel.
+  Uint8List toRgba() {
+    final out = Uint8List(width * height * 4);
+    for (var i = 0; i < _pixels.length; i++) {
+      final c = _pixels[i];
+      out[i * 4] = (c >> 16) & 0xFF;
+      out[i * 4 + 1] = (c >> 8) & 0xFF;
+      out[i * 4 + 2] = c & 0xFF;
+      out[i * 4 + 3] = (c >> 24) & 0xFF;
+    }
+    return out;
+  }
+
+  /// A separate copy of the picture, with no steps to undo.
+  BitmapDocument clone() => BitmapDocument._(
+    width,
+    height,
+    Uint32List.fromList(_pixels),
     isPng,
   );
 
@@ -110,6 +148,7 @@ class BitmapDocument {
     }
   }
 
+  @override
   /// The file's bytes: a 24-bit `.bmp`, or a `.png` with its transparency.
   Uint8List encode() {
     final image = img.Image(
@@ -145,6 +184,22 @@ class BitmapDocument {
     _undo.add(Uint32List.fromList(_pixels));
     if (_undo.length > undoLimit) _undo.removeAt(0);
     _redo.clear();
+  }
+
+  /// Takes the pixels back to how the step under way began, to draw its
+  /// shape again as the pointer moves.
+  void revertStep() {
+    if (_undo.isEmpty) return;
+    _pixels = Uint32List.fromList(_undo.last);
+    _revision++;
+  }
+
+  /// Colors the outline of the rectangle with the two pixels as corners.
+  void rectangle(int x1, int y1, int x2, int y2, int color) {
+    line(x1, y1, x2, y1, color);
+    line(x2, y1, x2, y2, color);
+    line(x2, y2, x1, y2, color);
+    line(x1, y2, x1, y1, color);
   }
 
   void undo() {

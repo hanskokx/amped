@@ -228,6 +228,14 @@ project of the other kind (see **Classic eligibility**).
 The **Skin studio**'s editor for a `.bmp` or `.png` (`BitmapEditor` over a
 `BitmapDocument`): pixels drawn on at a whole-number zoom, with undo.
 
+**Cursor editor**:
+The **Skin studio**'s editor for a `.cur` or `.ani` (`CursorEditor` over a
+`CursorDocument`): the picture, its **Hotspot**, and the frames of an animated
+one.
+
+**Hotspot**:
+The pixel of a cursor picture that is the pointer's position.
+
 **Sprite**:
 A named rectangle on a classic bitmap (`ClassicSprite` in `amped_skin_project`):
 the picture of one button state, one digit or one frame piece. The tables are

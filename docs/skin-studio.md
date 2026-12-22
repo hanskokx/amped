@@ -58,7 +58,7 @@ never depends on another feature.
 | --- | --- | --- |
 | `amped_maki` (exists) | core | The language: compiler, tables. Gains structured diagnostics, an in-memory source provider and a language-service API (below). Stays pure Dart and web-safe. |
 | `amped_skin_project` (new) | core | The project model and the archive writers: what a skin project is, how it is read from an existing skin, validated, converted between kinds where safe and exported to `.wsz` / `.wal`. Pure Dart, web-safe, no Flutter. |
-| `amped_cursor` | core | Reading and writing `.cur` and `.ani`, the frame model with hotspots and timing, PNG conversion. Pure Dart, web-safe. Exists; the editor is not built yet. |
+| `amped_cursor` | core | Reading and writing `.cur` and `.ani`, the frame model with hotspots and timing, PNG conversion. Pure Dart, web-safe. |
 | `amped_skin_studio` (new) | feature | The UI: project shell, code editor, asset and cursor editors, console, reference, preview. A `StudioFlow` for the app, the same widgets for the website. |
 | `amped_wasabi`, `amped_classic_skin` (exist) | core | Renderers used for live preview. `amped_wasabi` gains the debugger hooks in the VM. |
 
@@ -365,20 +365,26 @@ writes:
   `animatedCursorFromPngs` convert single images and frame sets. Sprite strips
   and GIF import are left to the editor.
 
-Authoring: a pixel editor sized for cursors (pencil, eraser, fill, line,
-rectangle, selection and move, palette, zoom, grid), hotspot placement, a
-frame strip with duplicate, reorder and per-frame timing, onion skinning,
-import from PNG or a sprite strip or a set of PNGs, live preview at real size
-and on a light/dark/checker background, and export of a single `.cur` or an
-animated `.ani`. Frame limits (32 by 32 is the classic cursor size) are shown.
+Authoring is the drawing editor with a hotspot tool (`CursorDocument` holds
+the frames, `CursorEditor` shows them), a strip of frames for an animated
+cursor (duplicate, remove, reorder, time each, show the one before faintly,
+undo), import from PNG files, a GIF (with its frame times) or a strip of
+square frames, and a moving preview at real size on
+a light and a dark ground. Only the largest size in a file is drawn on; the
+others are kept, their hotspot moving with it. A still cursor is made animated
+by adding an `.ani` beside it, which the classic player takes first, so no
+reference to the `.cur` breaks.
 
-A classic project lists its 29 cursor slots (the `SkinCursor` enum) with a
-preview of each and a way to assign a file or draw one; a modern project lists
-its `cursor` elements. Assigning places the file in the project and writes the
-reference. Cross-platform note for the preview: Flutter on the desktop shows
-the decoded frames through the `custom_cursor` fork; the studio's own preview
-draws frames itself, so animation previews the same in a browser, where there
-is no native cursor from bytes.
+A classic project lists the cursor files a classic skin can carry
+(`classicCursorFiles`), with a way to draw each one that is missing or bring
+one in from outside the skin. A modern project lists its cursor files and can
+add or import one under `cursors/`; each gets a `cursor` element in
+`skin.xml` (`skinXmlWithCursor`), and making it animated points that element
+at the `.ani`. A list of the skin's elements with an id sets and clears the
+`cursor` attribute that uses it (`skinCursorTargets`, `withSkinCursor`),
+leaving the rest of the XML as it was. The
+preview draws the frames itself, so it looks the same in a browser, where
+there is no native cursor from bytes.
 
 The classic player takes `<slot>.ani` files as well as `.cur` (see open
 points below).
@@ -582,7 +588,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report. To do: the sheet beside the window it builds, linked selection, XML editor service | studio |
 | 5. Debugger | Core done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm` (breakpoints, step, call stack, variables, watch). Later: the studio's debugger panel (gutter breakpoints, current line, stack, variables, watch list) | `amped_wasabi`, `amped_maki`, studio |
-| 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion) and `.ani` support in the classic loader. Later: cursor editor, slots for classic and modern projects | `amped_cursor`, studio, `amped_classic_skin` |
+| 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion), `.ani` support in the classic loader, and the studio's cursor editor with the classic cursor list. | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
 | 8. Other editors | `makils`, a Maki language server over stdio (diagnostics, completion, hover, definition, references, outline, formatting), and an XML Schema for modern skin files generated from the loader; setup for VS Code, Neovim, Helix and other editors (below) | `amped_maki`, `amped_wasabi`, `editors/vscode-maki` |
 

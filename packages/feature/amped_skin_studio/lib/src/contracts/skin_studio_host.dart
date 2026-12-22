@@ -21,6 +21,14 @@ abstract interface class SkinStudioHost {
   /// the present one, after asking about changes that are not saved.
   Future<void> adopt(SkinProject project);
 
+  /// The bytes of the `.png` and `.gif` files the user picks, in the order
+  /// picked; none when they cancel.
+  Future<List<Uint8List>> pickImages();
+
+  /// The `.cur` or `.ani` file the user picks, with its name; null when they
+  /// cancel.
+  Future<(String, Uint8List)?> pickCursor();
+
   /// Writes [project] back to where it was opened from.
   Future<void> save(SkinProject project);
 

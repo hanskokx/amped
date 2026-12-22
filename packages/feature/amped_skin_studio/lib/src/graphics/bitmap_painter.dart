@@ -14,7 +14,17 @@ class BitmapPainter extends CustomPainter {
     required this.sprites,
     required this.selection,
     required this.outline,
+    this.onion,
+    this.onionRevision = 0,
+    this.hotspot,
   });
+
+  /// Another picture, shown faintly under this one: the frame before it.
+  final BitmapDocument? onion;
+  final int onionRevision;
+
+  /// The pixel to mark as the pointer's position.
+  final (int, int)? hotspot;
 
   final BitmapDocument document;
   final int revision;
@@ -35,6 +45,17 @@ class BitmapPainter extends CustomPainter {
       for (var y = 0; y * 8 < size.height; y++) {
         for (var x = y % 2; x * 8 < size.width; x += 2) {
           canvas.drawRect(Rect.fromLTWH(x * 8, y * 8, 8, 8), light);
+        }
+      }
+    }
+    final under = onion;
+    if (under != null) {
+      for (var y = 0; y < under.height && y < document.height; y++) {
+        for (var x = 0; x < under.width && x < document.width; x++) {
+          final color = Color(under.pixel(x, y));
+          if (color.a == 0) continue;
+          paint.color = color.withValues(alpha: color.a * 0.3);
+          canvas.drawRect(Rect.fromLTWH(x * z, y * z, z, z), paint);
         }
       }
     }
@@ -67,6 +88,18 @@ class BitmapPainter extends CustomPainter {
     for (final s in sprites) {
       canvas.drawRect(Rect.fromLTWH(s.x * z, s.y * z, s.w * z, s.h * z), edge);
     }
+    final spot = hotspot;
+    if (spot != null) {
+      final center = Offset((spot.$1 + 0.5) * z, (spot.$2 + 0.5) * z);
+      for (final (color, width) in [(Colors.white, 4.0), (Colors.red, 2.0)]) {
+        final mark = Paint()
+          ..color = color
+          ..strokeWidth = width;
+        canvas
+          ..drawLine(center - Offset(z, 0), center + Offset(z, 0), mark)
+          ..drawLine(center - Offset(0, z), center + Offset(0, z), mark);
+      }
+    }
     final picked = selection;
     if (picked != null) {
       canvas.drawRect(
@@ -92,5 +125,8 @@ class BitmapPainter extends CustomPainter {
       old.grid != grid ||
       old.sprites.length != sprites.length ||
       old.selection != selection ||
+      old.onion != onion ||
+      old.onionRevision != onionRevision ||
+      old.hotspot != hotspot ||
       old.outline != outline;
 }

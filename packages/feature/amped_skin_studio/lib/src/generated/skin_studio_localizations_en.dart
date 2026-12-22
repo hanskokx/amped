@@ -339,4 +339,87 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get skinStudioToolHotspot => 'Set hotspot';
+
+  @override
+  String get skinStudioCursors => 'Cursors';
+
+  @override
+  String get skinStudioNewCursor => 'New cursor';
+
+  @override
+  String get skinStudioCursorMissing => 'Not in the skin';
+
+  @override
+  String get skinStudioMakeAnimated => 'Make animated';
+
+  @override
+  String get skinStudioImportFailed =>
+      'That picture can’t be used in a cursor. Use a PNG or GIF up to 256 by 256; a strip must hold square frames.';
+
+  @override
+  String get skinStudioDuplicateFrame => 'Duplicate frame';
+
+  @override
+  String get skinStudioRemoveFrame => 'Remove frame';
+
+  @override
+  String get skinStudioFrameEarlier => 'Move frame earlier';
+
+  @override
+  String get skinStudioFrameLater => 'Move frame later';
+
+  @override
+  String get skinStudioUndoFrames => 'Undo frame change';
+
+  @override
+  String get skinStudioFrameTime => 'Time in 1/60 s';
+
+  @override
+  String get skinStudioOnionSkin => 'Show previous frame';
+
+  @override
+  String get skinStudioCursorPreview => 'Preview';
+
+  @override
+  String skinStudioFrame(int number) {
+    return 'Frame $number';
+  }
+
+  @override
+  String skinStudioHotspot(int x, int y) {
+    return 'Hotspot $x, $y';
+  }
+
+  @override
+  String get skinStudioImportImages => 'Import PNG or GIF';
+
+  @override
+  String get skinStudioImportStrip => 'Import sprite strip';
+
+  @override
+  String get skinStudioImportCursor => 'Import cursor file';
+
+  @override
+  String get skinStudioCursorUnreadable =>
+      'That file isn’t a cursor that can be read.';
+
+  @override
+  String get skinStudioToolLine => 'Line';
+
+  @override
+  String get skinStudioToolRectangle => 'Rectangle';
+
+  @override
+  String get skinStudioAssignCursor => 'Choose where it’s used';
+
+  @override
+  String skinStudioUsedBy(String file) {
+    return 'Use $file over:';
+  }
+
+  @override
+  String get skinStudioNoTargets => 'No element of the skin has an id yet.';
 }

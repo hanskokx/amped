@@ -1,0 +1,227 @@
+import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../generated/skin_studio_localizations.dart";
+import "bitmap_document.dart";
+import "bitmap_editor.dart";
+import "cursor_document.dart";
+import "cursor_preview.dart";
+
+/// The editor of one cursor: its picture with the hotspot, the preview, and
+/// for an animated cursor the strip of its frames.
+class CursorEditor extends StatefulWidget {
+  const CursorEditor({
+    required this.path,
+    required this.document,
+    required this.onChanged,
+    required this.clipboard,
+    required this.onCopy,
+    required this.onAnimate,
+    required this.pickImages,
+    this.onSave,
+    super.key,
+  });
+
+  final String path;
+  final CursorDocument document;
+
+  /// Called after every finished change, for the file to be written.
+  final VoidCallback onChanged;
+  final PixelPatch? clipboard;
+  final ValueChanged<PixelPatch> onCopy;
+
+  /// Makes an animated cursor from a still one.
+  final VoidCallback onAnimate;
+  final Future<List<Uint8List>> Function() pickImages;
+  final VoidCallback? onSave;
+
+  @override
+  State<CursorEditor> createState() => _CursorEditorState();
+}
+
+class _CursorEditorState extends State<CursorEditor> {
+  bool _onion = false;
+  bool _failed = false;
+
+  CursorDocument get _doc => widget.document;
+
+  void _change(VoidCallback change) {
+    setState(change);
+    widget.onChanged();
+  }
+
+  Future<void> _import({bool strip = false}) async {
+    final picked = await widget.pickImages();
+    if (!mounted || picked.isEmpty) return;
+    final done = strip
+        ? _doc.importStrip(picked.first)
+        : _doc.importImages(picked);
+    setState(() => _failed = !done);
+    if (done) widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final theme = Theme.of(context);
+    final art = _doc.art;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l10n.skinStudioCursorPreview),
+              CursorPreview(
+                frames: [
+                  for (var i = 0; i < _doc.length; i++)
+                    (_doc.artAt(i).picture, _doc.jiffiesAt(i)),
+                ],
+              ),
+              Text(l10n.skinStudioHotspot(art.hotspotX, art.hotspotY)),
+              TextButton(
+                onPressed: _import,
+                child: Text(l10n.skinStudioImportImages),
+              ),
+              if (_doc.animated)
+                TextButton(
+                  onPressed: () => _import(strip: true),
+                  child: Text(l10n.skinStudioImportStrip),
+                ),
+              if (!_doc.animated)
+                TextButton(
+                  onPressed: widget.onAnimate,
+                  child: Text(l10n.skinStudioMakeAnimated),
+                ),
+              if (_failed)
+                Text(
+                  l10n.skinStudioImportFailed,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+            ],
+          ),
+        ),
+        if (_doc.animated) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                for (var i = 0; i < _doc.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Tooltip(
+                      message: l10n.skinStudioFrame(i + 1),
+                      child: InkWell(
+                        onTap: () => setState(() => _doc.selected = i),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: i == _doc.selected
+                                  ? theme.colorScheme.primary
+                                  : theme.dividerColor,
+                              width: 2,
+                            ),
+                          ),
+                          child: CustomPaint(
+                            size: const Size.square(32),
+                            painter: PicturePainter(_doc.artAt(i).picture),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: l10n.skinStudioDuplicateFrame,
+                  icon: const Icon(Icons.add_to_photos_outlined, size: 18),
+                  onPressed: _doc.canAdd ? () => _change(_doc.duplicate) : null,
+                ),
+                IconButton(
+                  tooltip: l10n.skinStudioRemoveFrame,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: _doc.length > 1
+                      ? () => _change(_doc.remove)
+                      : null,
+                ),
+                IconButton(
+                  tooltip: l10n.skinStudioFrameEarlier,
+                  icon: const Icon(Icons.chevron_left, size: 18),
+                  onPressed: _doc.selected > 0
+                      ? () => _change(() => _doc.move(-1))
+                      : null,
+                ),
+                IconButton(
+                  tooltip: l10n.skinStudioFrameLater,
+                  icon: const Icon(Icons.chevron_right, size: 18),
+                  onPressed: _doc.selected < _doc.length - 1
+                      ? () => _change(() => _doc.move(1))
+                      : null,
+                ),
+                IconButton(
+                  tooltip: l10n.skinStudioUndoFrames,
+                  icon: const Icon(Icons.history, size: 18),
+                  onPressed: _doc.canUndo ? () => _change(_doc.undo) : null,
+                ),
+                IconButton(
+                  tooltip: l10n.skinStudioOnionSkin,
+                  isSelected: _onion,
+                  icon: const Icon(Icons.layers_outlined, size: 18),
+                  onPressed: () => setState(() => _onion = !_onion),
+                ),
+                SizedBox(
+                  width: 130,
+                  child: TextFormField(
+                    key: ValueKey((
+                      _doc.selected,
+                      _doc.jiffiesAt(_doc.selected),
+                    )),
+                    initialValue: "${_doc.jiffiesAt(_doc.selected)}",
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.skinStudioFrameTime,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(3),
+                    ],
+                    onFieldSubmitted: (value) => _change(
+                      () => _doc.setJiffies(int.tryParse(value) ?? 0),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        Expanded(
+          child: BitmapEditor(
+            path: widget.path,
+            document: art.picture,
+            onion: _onion && _doc.selected > 0
+                ? _doc.artAt(_doc.selected - 1).picture
+                : null,
+            hotspot: (art.hotspotX, art.hotspotY),
+            onHotspot: (x, y) => _change(() => _doc.setHotspot(x, y)),
+            clipboard: widget.clipboard,
+            onCopy: widget.onCopy,
+            onChanged: () => _change(() {}),
+            onSave: widget.onSave,
+          ),
+        ),
+      ],
+    );
+  }
+}
