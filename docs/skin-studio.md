@@ -193,24 +193,21 @@ its own tab.
   its text file) offers a one-key switch between its graphics view and its
   code view, plus a command palette and `Ctrl/Cmd+P` to jump to any file or
   symbol. Switching keeps scroll position and selection on each side.
-- **Side by side.** The workspace can split into two panes, each with its own
-  tab strip: vertically (left and right) or horizontally (top and bottom).
-  The divider is dragged to resize, double-click resets it to half, and the
-  sizes are remembered. A tab can be dragged to the other pane or to a pane
-  edge to create a split. The common case is the graphics editor beside the
-  code editor, so the layout menu offers "Graphics | Code" and "Graphics /
-  Code" as presets next to a single pane. The live preview, the console and
-  the reference are panes of the same kind and can be docked in the split
-  as well.
+- **Side by side.** Two tabs can be shown at once: Shift, Ctrl or Cmd click a
+  second tab, then split vertically (left and right) or horizontally (top and
+  bottom). The split belongs to those two tabs: another tab is shown on its
+  own, and going back to either one shows the pair again, each in its pane.
+  Working in a pane makes its file the active one. The divider is dragged to
+  resize and double-click resets it to half. The common case is the graphics
+  editor beside the code editor. Still to do: the live preview, the console
+  and the reference as panes, dragging a tab to split, and remembering sizes.
 - **Linked panes.** Beside each other, a graphics pane and a code pane act
   on the same project: selecting an element in a graphic reveals its XML,
   and the caret in an XML element selects its graphic.
 
-The layout is a small tree (a pane holds tabs; a split holds two panes, an
-axis and a ratio) kept in the project's studio state, so it is the same
-model on the desktop and the web. A narrow window collapses a split to
-tabs, since the website can be small. This tree and the tab bar live in
-`amped_studio_ui` (phase 3), where the visualizer studio can also use them.
+The split pane and the tab bar live in `amped_studio_ui`, where the visualizer
+studio can also use them. A narrow window should collapse a split to tabs,
+since the website can be small.
 
 ### Editor
 
@@ -237,6 +234,13 @@ language it does not know saves little. It is a custom editor with:
 - **Editing**: line numbers, bracket matching, auto-indent and auto-close,
   comment toggle, multiple documents in tabs, find and replace, undo/redo (the
   text field's own).
+
+Built of the above: coloring, diagnostics, completion, hover, go to
+definition, formatting, line numbers, bracket matching, auto-indent and
+auto-close (`MakiTyping`), comment toggle, indent and outdent with Tab, find
+and replace, and opening a file by name (Ctrl or Cmd and P). Still to do:
+signature help, find references, the outline and a command palette.
+
 - **XML** files get the same shell with a lighter service: tag and attribute
   highlighting, id and attribute completion from the element table the
   loaders know, and a check that a `script file=` names an existing `.maki`.

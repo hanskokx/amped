@@ -1871,4 +1871,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemInfoDescription => 'Description';
+
+  @override
+  String skinStudioOpenFailed(String name) {
+    return 'Could not open $name as a skin.';
+  }
 }

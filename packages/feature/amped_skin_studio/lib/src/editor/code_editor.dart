@@ -5,50 +5,21 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "edits.dart";
+import "find_bar.dart";
 import "maki_code_controller.dart";
-
-const String _indent = "  ";
-
-/// Keeps the indentation of the line before when a new line is made, and adds
-/// a step after a `{`.
-class _AutoIndent extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final caret = newValue.selection.baseOffset;
-    if (!newValue.selection.isCollapsed ||
-        newValue.text.length != oldValue.text.length + 1 ||
-        caret < 1 ||
-        newValue.text[caret - 1] != "\n") {
-      return newValue;
-    }
-    final before = newValue.text.substring(0, caret - 1);
-    final lineStart = before.lastIndexOf("\n") + 1;
-    final line = before.substring(lineStart);
-    final lead = RegExp(r"^[ \t]*").firstMatch(line)![0]!;
-    final extra = line.trimRight().endsWith("{") ? _indent : "";
-    final text =
-        newValue.text.substring(0, caret) +
-        lead +
-        extra +
-        newValue.text.substring(caret);
-    final at = caret + lead.length + extra.length;
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: at),
-    );
-  }
-}
 
 /// A request to put the caret at a line and column (both from 1).
 class EditorReveal {
-  const EditorReveal(this.path, this.line, this.column);
+  EditorReveal(this.path, this.line, this.column);
 
   final String path;
   final int line;
   final int column;
+
+  /// Whether an editor has gone there, so a tab opened again stays where the
+  /// person left it.
+  bool taken = false;
 }
 
 /// The editor of one script: line numbers, colors, problems underlined,
@@ -71,6 +42,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.breakpoints = const {},
     this.onToggleBreakpoint,
     this.currentLine,
+    this.onGoTo,
     super.key,
   });
 
@@ -105,6 +77,9 @@ class MakiCodeEditor extends StatefulWidget {
   /// The line a script is stopped at.
   final int? currentLine;
 
+  /// Says a place was asked for: where a name is declared.
+  final void Function(String path, int line, int column)? onGoTo;
+
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
 }
@@ -122,13 +97,60 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   // Where the word being completed starts.
   int _wordStart = 0;
 
+  final TextEditingController _query = TextEditingController();
+  final TextEditingController _replacement = TextEditingController();
+  final FocusNode _queryFocus = FocusNode();
+  bool _finding = false;
+  bool _matchCase = false;
+  List<TextRange> _found = const [];
+  int _current = -1;
+
+  // What is said about the name pointed at, and where to show it.
+  (String, Offset)? _hover;
+  TextStyle _style = const TextStyle();
+
   @override
   void initState() {
     super.initState();
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
     _controller.addListener(_changed);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reveal();
+    });
   }
+
+  void _reveal() {
+    final reveal = widget.reveal;
+    if (reveal == null || reveal.taken || reveal.path != widget.path) return;
+    final at = _controller.offsetOf(reveal.line, reveal.column);
+    if (at == null) return;
+    reveal.taken = true;
+    _controller.selection = TextSelection.collapsed(offset: at);
+    _focus.requestFocus();
+    _scrollTo(at);
+  }
+
+  // Brings the line of [offset] into the middle when it is out of sight.
+  void _scrollTo(int offset) {
+    if (!_vertical.hasClients) return;
+    final line = "\n".allMatches(_controller.text.substring(0, offset)).length;
+    final height = _lineHeight;
+    final top = line * height;
+    final view = _vertical.position;
+    if (top >= view.pixels &&
+        top + height <= view.pixels + view.viewportDimension) {
+      return;
+    }
+    _vertical.jumpTo(
+      (top - view.viewportDimension / 2).clamp(0, view.maxScrollExtent),
+    );
+  }
+
+  double get _lineHeight => (TextPainter(
+    text: TextSpan(text: "1", style: _style),
+    textDirection: TextDirection.ltr,
+  )..layout()).preferredLineHeight;
 
   @override
   void didUpdateWidget(MakiCodeEditor old) {
@@ -148,16 +170,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     }
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
-    final reveal = widget.reveal;
-    if (reveal != null &&
-        !identical(reveal, old.reveal) &&
-        reveal.path == widget.path) {
-      final at = _controller.offsetOf(reveal.line, reveal.column);
-      if (at != null) {
-        _controller.selection = TextSelection.collapsed(offset: at);
-        _focus.requestFocus();
-      }
-    }
+    if (!identical(widget.reveal, old.reveal)) _reveal();
   }
 
   String _lastText = "";
@@ -166,6 +179,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     if (_controller.text == _lastText) return;
     final typed = _lastText.length < _controller.text.length;
     _lastText = _controller.text;
+    _hover = null;
+    if (_finding) _search();
     widget.onChanged(_controller.text);
     if (typed) {
       _complete(force: false);
@@ -221,11 +236,146 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _hide();
   }
 
+  // Changes the text the way a command does, as if typed.
+  void _edit(TextEditingValue Function(TextEditingValue) command) {
+    _controller.value = command(_controller.value);
+    _hide();
+  }
+
+  void _openFind() {
+    final selection = _controller.selection;
+    if (selection.isValid && !selection.isCollapsed) {
+      final picked = selection.textInside(_controller.text);
+      if (!picked.contains("\n")) _query.text = picked;
+    }
+    setState(() {
+      _finding = true;
+      _search();
+    });
+    _queryFocus.requestFocus();
+    _query.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _query.text.length,
+    );
+  }
+
+  void _closeFind() {
+    setState(() => _finding = false);
+    _controller.showFound(const [], -1);
+    _focus.requestFocus();
+  }
+
+  // Finds the matches, standing on the first at or after the caret.
+  void _search() {
+    _found = findAll(_controller.text, _query.text, matchCase: _matchCase);
+    final caret = _controller.selection.start;
+    final next = _found.indexWhere((m) => m.start >= caret);
+    _current = _found.isEmpty ? -1 : (next < 0 ? 0 : next);
+    _controller.showFound(_found, _current);
+  }
+
+  void _select(int index) {
+    final match = _found[index];
+    setState(() => _current = index);
+    _controller.selection = TextSelection(
+      baseOffset: match.start,
+      extentOffset: match.end,
+    );
+    _controller.showFound(_found, index);
+    _scrollTo(match.start);
+  }
+
+  void _step(int by) {
+    if (_found.isEmpty) return;
+    final here = _found[_current];
+    final selection = _controller.selection;
+    // The match stood on is gone to before the one after it.
+    final onIt = selection.start == here.start && selection.end == here.end;
+    _select(onIt ? (_current + by) % _found.length : _current);
+  }
+
+  void _replace() {
+    if (_current < 0) return;
+    final match = _found[_current];
+    final selection = _controller.selection;
+    if (selection.start != match.start || selection.end != match.end) {
+      return _select(_current);
+    }
+    final by = _replacement.text;
+    _controller.value = TextEditingValue(
+      text: _controller.text.replaceRange(match.start, match.end, by),
+      selection: TextSelection.collapsed(offset: match.start + by.length),
+    );
+    _hide();
+    setState(_search);
+    if (_current >= 0) _select(_current);
+  }
+
+  void _replaceAll() {
+    if (_found.isEmpty) return;
+    var text = _controller.text;
+    for (final match in _found.reversed) {
+      text = text.replaceRange(match.start, match.end, _replacement.text);
+    }
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: const TextSelection.collapsed(offset: 0),
+    );
+    _hide();
+    setState(_search);
+  }
+
+  void _goToDefinition() {
+    final offset = _controller.selection.baseOffset;
+    if (offset < 0 || !widget.isScript) return;
+    final at = widget.service()?.definitionAt(widget.path, offset);
+    if (at == null) return;
+    widget.onGoTo?.call(at.path, at.line, at.column);
+  }
+
+  // What is said about the name under the pointer, at [local] in the text.
+  void _point(Offset local) {
+    if (!widget.isScript) return;
+    final row = local.dy ~/ _lineHeight;
+    final lines = _controller.text.split("\n");
+    String? said;
+    if (row >= 0 && row < lines.length) {
+      final painter = TextPainter(
+        text: TextSpan(text: lines[row], style: _style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final x = local.dx - 8;
+      if (x >= 0 && x <= painter.width) {
+        var offset = painter.getPositionForOffset(Offset(x, 0)).offset;
+        for (var i = 0; i < row; i++) {
+          offset += lines[i].length + 1;
+        }
+        said = widget.service()?.hoverAt(widget.path, offset)?.text;
+      }
+    }
+    if (said == null) return _unpoint();
+    if (said == _hover?.$1) return;
+    setState(() => _hover = (said!, Offset(local.dx, (row + 1) * _lineHeight)));
+  }
+
+  void _unpoint() {
+    if (_hover != null) setState(() => _hover = null);
+  }
+
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent || _completions.isEmpty) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (_completions.isEmpty) {
+      if (key == LogicalKeyboardKey.tab) {
+        _edit(HardwareKeyboard.instance.isShiftPressed ? outdent : indent);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.escape && _finding) {
+        _closeFind();
+        return KeyEventResult.handled;
+      }
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.arrowDown) {
       setState(() => _selected = (_selected + 1) % _completions.length);
       return KeyEventResult.handled;
@@ -251,6 +401,9 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   @override
   void dispose() {
     _controller.dispose();
+    _query.dispose();
+    _replacement.dispose();
+    _queryFocus.dispose();
     _focus.dispose();
     _vertical.dispose();
     _horizontal.dispose();
@@ -268,6 +421,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       height: 1.4,
       color: theme.colorScheme.onSurface,
     );
+    _style = style;
     final lines = max(1, "\n".allMatches(_controller.text).length + 1);
     final longest = _controller.text
         .split("\n")
@@ -302,11 +456,37 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
             widget.onFormat?.call(),
         const SingleActivator(LogicalKeyboardKey.space, control: true): () =>
             _complete(force: true),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openFind,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openFind,
+        const SingleActivator(LogicalKeyboardKey.slash, control: true): () =>
+            _edit(toggleComment),
+        const SingleActivator(LogicalKeyboardKey.slash, meta: true): () =>
+            _edit(toggleComment),
+        const SingleActivator(LogicalKeyboardKey.f12): _goToDefinition,
       },
       child: Semantics(
         label: l10n.skinStudioEditor,
         child: Column(
           children: [
+            if (_finding)
+              FindBar(
+                query: _query,
+                replacement: _replacement,
+                focus: _queryFocus,
+                matchCase: _matchCase,
+                current: _current + 1,
+                count: _found.length,
+                onChanged: () => setState(_search),
+                onMatchCase: () => setState(() {
+                  _matchCase = !_matchCase;
+                  _search();
+                }),
+                onStep: _step,
+                onReplace: _replace,
+                onReplaceAll: _replaceAll,
+                onClose: _closeFind,
+              ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -335,26 +515,51 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                               width: width,
                               child: Focus(
                                 onKeyEvent: _key,
-                                child: TextField(
-                                  controller: _controller,
-                                  focusNode: _focus,
-                                  maxLines: null,
-                                  style: style,
-                                  cursorColor: theme.colorScheme.primary,
-                                  inputFormatters: [_AutoIndent()],
-                                  keyboardType: TextInputType.multiline,
-                                  autocorrect: false,
-                                  enableSuggestions: false,
-                                  decoration: const InputDecoration(
-                                    isCollapsed: true,
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.fromLTRB(
-                                      8,
-                                      0,
-                                      8,
-                                      0,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    MouseRegion(
+                                      onHover: (e) => _point(e.localPosition),
+                                      onExit: (_) => _unpoint(),
+                                      child: TextField(
+                                        controller: _controller,
+                                        focusNode: _focus,
+                                        maxLines: null,
+                                        style: style,
+                                        cursorColor: theme.colorScheme.primary,
+                                        inputFormatters: [
+                                          MakiTyping(pairs: widget.isScript),
+                                        ],
+                                        onTap: () {
+                                          final keys =
+                                              HardwareKeyboard.instance;
+                                          if (keys.isControlPressed ||
+                                              keys.isMetaPressed) {
+                                            _goToDefinition();
+                                          }
+                                        },
+                                        keyboardType: TextInputType.multiline,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        decoration: const InputDecoration(
+                                          isCollapsed: true,
+                                          border: InputBorder.none,
+                                          contentPadding: EdgeInsets.fromLTRB(
+                                            8,
+                                            0,
+                                            8,
+                                            0,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    if (_hover != null)
+                                      Positioned(
+                                        left: _hover!.$2.dx,
+                                        top: _hover!.$2.dy,
+                                        child: _HoverCard(text: _hover!.$1),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -450,6 +655,30 @@ class _Gutter extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What the language service says about the name pointed at.
+class _HoverCard extends StatelessWidget {
+  const _HoverCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return IgnorePointer(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 420),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          border: Border.all(color: theme.dividerColor),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(text, style: theme.textTheme.bodySmall),
       ),
     );
   }

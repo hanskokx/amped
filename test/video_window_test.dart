@@ -112,6 +112,7 @@ void main() {
         closedByUser: (dialog, {required current}) {},
         removed: (dialog) {},
         mayClose: (dialog) => true,
+        skinDropped: (_) {},
         studioDropped: (path) {},
         nativeOf: host.nativeOf,
         createWindow: host.create,

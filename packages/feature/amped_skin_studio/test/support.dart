@@ -32,6 +32,11 @@ class FakeHost implements SkinStudioHost {
   @override
   Future<void> open() async => opens++;
 
+  int folderOpens = 0;
+
+  @override
+  Future<void> openFolder() async => folderOpens++;
+
   @override
   void create(SkinKind kind) => creates.add(kind);
 

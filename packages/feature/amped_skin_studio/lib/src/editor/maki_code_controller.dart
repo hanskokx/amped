@@ -1,6 +1,8 @@
 import "package:amped_maki/amped_maki_core.dart";
 import "package:material_ui/material_ui.dart";
 
+import "edits.dart";
+
 /// The colors a script's parts are shown in, taken from the theme.
 class MakiSyntaxColors {
   const MakiSyntaxColors({
@@ -73,6 +75,26 @@ class MakiCodeController extends TextEditingController {
     notifyListeners();
   }
 
+  List<TextRange> _found = const [];
+  int _current = -1;
+
+  /// Marks the matches of a search, [current] being the one stood on.
+  void showFound(List<TextRange> found, int current) {
+    if (found.isEmpty && _found.isEmpty) return;
+    _found = found;
+    _current = current;
+    notifyListeners();
+  }
+
+  // The tokens of the text as it is.
+  List<MakiToken> get _tokensNow {
+    if (_tokenized != text) {
+      _tokenized = text;
+      _tokens = tokenizeMaki(text);
+    }
+    return _tokens;
+  }
+
   /// The offset of a line and column (both from 1) in the text, or null when
   /// the text has no such place.
   int? offsetOf(int line, int column) {
@@ -92,27 +114,55 @@ class MakiCodeController extends TextEditingController {
     required bool withComposing,
     TextStyle? style,
   }) {
-    final colors = MakiSyntaxColors.of(Theme.of(context).colorScheme);
+    final scheme = Theme.of(context).colorScheme;
+    final colors = MakiSyntaxColors.of(scheme);
     final source = text;
-    if (!highlight) return TextSpan(style: style, text: source);
-    if (_tokenized != source) {
-      _tokenized = source;
-      _tokens = tokenizeMaki(source);
+    // The stretches to mark, by offset, with what marks them.
+    final marks = <(int, int, TextStyle)>[];
+    for (final (i, found) in _found.indexed) {
+      if (found.end > source.length) continue;
+      final alpha = i == _current ? 0.5 : 0.2;
+      marks.add((
+        found.start,
+        found.end,
+        TextStyle(backgroundColor: scheme.tertiary.withValues(alpha: alpha)),
+      ));
     }
-    // The stretches to underline, by offset, with their color.
-    final marks = <(int, int, Color)>[];
+    if (!highlight) {
+      return TextSpan(
+        style: style,
+        children: _mark([TextSpan(text: source)], marks),
+      );
+    }
+    final tokens = _tokensNow;
+    if (selection.isValid && selection.isCollapsed) {
+      final pair = matchingBrackets(source, tokens, selection.baseOffset);
+      if (pair != null) {
+        final back = TextStyle(
+          backgroundColor: scheme.primary.withValues(alpha: 0.3),
+        );
+        marks
+          ..add((pair.$1, pair.$1 + 1, back))
+          ..add((pair.$2, pair.$2 + 1, back));
+      }
+    }
     for (final d in _problems) {
       final line = d.line;
       final column = d.column;
       if (line == null || column == null) continue;
       final start = offsetOf(line, column);
-      if (start == null) continue;
+      if (start == null || start >= source.length) continue;
       final length = (d.length ?? 1).clamp(1, source.length - start);
-      if (start >= source.length) continue;
       marks.add((
         start,
         start + length,
-        d.severity == MakiSeverity.error ? colors.error : colors.warning,
+        TextStyle(
+          decoration: TextDecoration.underline,
+          decorationStyle: TextDecorationStyle.wavy,
+          decorationColor: d.severity == MakiSeverity.error
+              ? colors.error
+              : colors.warning,
+        ),
       ));
     }
     final spans = <TextSpan>[];
@@ -124,7 +174,7 @@ class MakiCodeController extends TextEditingController {
       }
     }
 
-    for (final token in _tokens) {
+    for (final token in tokens) {
       plain(token.start);
       spans.add(
         TextSpan(
@@ -135,16 +185,16 @@ class MakiCodeController extends TextEditingController {
       at = token.end;
     }
     plain(source.length);
-    if (marks.isEmpty) return TextSpan(style: style, children: spans);
-    return TextSpan(style: style, children: _underline(spans, marks));
+    return TextSpan(style: style, children: _mark(spans, marks));
   }
 
-  /// [spans] with the stretches of [marks] underlined: a span is cut where a
-  /// mark starts or ends.
-  List<TextSpan> _underline(
+  /// [spans] with the stretches of [marks] styled: a span is cut where a mark
+  /// starts or ends.
+  List<TextSpan> _mark(
     List<TextSpan> spans,
-    List<(int, int, Color)> marks,
+    List<(int, int, TextStyle)> marks,
   ) {
+    if (marks.isEmpty) return spans;
     final out = <TextSpan>[];
     var at = 0;
     for (final span in spans) {
@@ -152,25 +202,16 @@ class MakiCodeController extends TextEditingController {
       var from = 0;
       while (from < text.length) {
         final here = at + from;
-        (int, int, Color)? mark;
-        for (final m in marks) {
-          if (m.$1 <= here && here < m.$2) {
-            mark = m;
-            break;
+        var stop = text.length;
+        var style = span.style;
+        for (final (start, end, mark) in marks) {
+          if (start <= here && here < end) {
+            style = (style ?? const TextStyle()).merge(mark);
+            if (end - at < stop) stop = end - at;
+          } else if (start > here && start - at < stop) {
+            stop = start - at;
           }
         }
-        var stop = text.length;
-        for (final m in marks) {
-          if (m.$1 > here && m.$1 - at < stop) stop = m.$1 - at;
-          if (mark != null && m == mark && m.$2 - at < stop) stop = m.$2 - at;
-        }
-        final style = mark == null
-            ? span.style
-            : (span.style ?? const TextStyle()).copyWith(
-                decoration: TextDecoration.underline,
-                decorationStyle: TextDecorationStyle.wavy,
-                decorationColor: mark.$3,
-              );
         out.add(TextSpan(text: text.substring(from, stop), style: style));
         from = stop;
       }

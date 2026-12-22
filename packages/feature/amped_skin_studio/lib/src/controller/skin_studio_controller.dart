@@ -103,43 +103,65 @@ class SkinStudioController extends ChangeNotifier {
   String? get activePath => _active;
 
   Axis? _splitAxis;
-  String? _second;
+  // The two files shown together, in the order of the panes.
+  (String, String)? _pair;
+  // A tab picked to be split with the active one.
+  String? _picked;
 
-  /// How two files are shown at once: [Axis.horizontal] puts them side by
-  /// side, [Axis.vertical] one above the other. Null shows one.
-  Axis? get splitAxis => _splitAxis;
+  /// The two files shown at once, or null while one is shown: a split is of
+  /// its two tabs, so another tab is shown on its own.
+  (String, String)? get splitPair {
+    final pair = _pair;
+    if (pair == null || (_active != pair.$1 && _active != pair.$2)) {
+      return null;
+    }
+    return pair;
+  }
 
-  /// The file shown beside (or below) the active one while split.
-  String? get secondPath => _splitAxis == null ? null : _second;
+  /// How the two files of [splitPair] are placed: [Axis.horizontal] side by
+  /// side, [Axis.vertical] one above the other.
+  Axis? get splitAxis => splitPair == null ? null : _splitAxis;
 
-  /// Shows a second open file along [axis]: the open file beside the active
-  /// one, or the active one again when it is the only tab (null then).
-  void split(Axis axis) {
-    _splitAxis = axis;
-    _second ??= _open.where((p) => p != _active).firstOrNull;
+  /// The tabs marked beside the active one: the one picked, or else the other
+  /// half of the split shown.
+  Set<String> get markedPaths {
+    final picked = _picked;
+    if (picked != null) return {picked};
+    final pair = splitPair;
+    if (pair == null) return const {};
+    return {pair.$1 == _active ? pair.$2 : pair.$1};
+  }
+
+  /// Whether there are two tabs to show at once.
+  bool get canSplit => _picked != null || splitPair != null;
+
+  /// Picks the open tab [path] to be split with the active one, or lets it go
+  /// when it is picked already.
+  void pick(String path) {
+    if (!_open.contains(path) || path == _active) return;
+    _picked = _picked == path ? null : path;
     notifyListeners();
   }
 
-  // The second file is an open file other than the active one.
-  void _fixSecond() {
-    if (_second == null || (_open.contains(_second) && _second != _active)) {
+  /// Shows the active file and the picked one along [axis], or turns the split
+  /// shown that way. Does nothing without two tabs.
+  void split(Axis axis) {
+    final active = _active;
+    final picked = _picked;
+    if (active != null && picked != null) {
+      _pair = (active, picked);
+      _picked = null;
+    } else if (splitPair == null) {
       return;
     }
-    _second = _open.where((p) => p != _active).firstOrNull;
+    _splitAxis = axis;
+    notifyListeners();
   }
 
   /// Goes back to showing one file.
   void unsplit() {
-    if (_splitAxis == null) return;
-    _splitAxis = null;
-    notifyListeners();
-  }
-
-  /// Shows [path], an open file other than the active one, in the second
-  /// place.
-  void showSecond(String path) {
-    if (!_open.contains(path) || path == _active) return;
-    _second = path;
+    if (_pair == null) return;
+    _pair = null;
     notifyListeners();
   }
 
@@ -407,16 +429,17 @@ class SkinStudioController extends ChangeNotifier {
     if (kept == null) return;
     if (!_open.contains(kept)) _open.add(kept);
     _active = kept;
-    _fixSecond();
+    _picked = null;
     _scheduleAnalysis();
     notifyListeners();
   }
 
   /// Shows the open tab [path].
   void activate(String path) {
-    if (!_open.contains(path) || _active == path) return;
+    if (!_open.contains(path)) return;
+    if (_active == path && _picked == null) return;
     _active = path;
-    _fixSecond();
+    _picked = null;
     _scheduleAnalysis();
     notifyListeners();
   }
@@ -429,7 +452,8 @@ class SkinStudioController extends ChangeNotifier {
     if (_active == path) {
       _active = _open.isEmpty ? null : _open[at.clamp(0, _open.length - 1)];
     }
-    _fixSecond();
+    if (_picked == path || _picked == _active) _picked = null;
+    if (_pair?.$1 == path || _pair?.$2 == path) _pair = null;
     notifyListeners();
   }
 

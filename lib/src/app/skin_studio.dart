@@ -111,17 +111,57 @@ class SkinStudio implements SkinStudioHost {
       multiple: false,
     );
     final path = picked.firstOrNull;
+    if (path != null) await _load(path);
+  }
+
+  @override
+  Future<void> openFolder() async {
+    final picked = await files.openPanel(
+      _localizations().skinStudioOpenTitle,
+      folders: true,
+      multiple: false,
+    );
+    final path = picked.firstOrNull;
     if (path == null) return;
-    final SkinOpen result;
+    final current = controller;
+    if (current != null && !await _settle(current)) return;
+    await _load(path);
+  }
+
+  /// Opens the archive or folder at [path], dropped on the studio's window.
+  Future<void> openPath(String path) async {
+    final current = controller;
+    if (current != null && !await _settle(current)) return;
+    await _load(path);
+  }
+
+  Future<void> _load(String path) async {
+    final name = path.split(Platform.pathSeparator).last;
+    SkinOpen? result;
     if (FileSystemEntity.isDirectorySync(path)) {
-      result = SkinOpened(readSkinFolder(Directory(path)));
+      // A folder far larger than any skin is not read into memory.
+      final count = await Directory(path)
+          .list(recursive: true, followLinks: false)
+          .where((e) => e is File)
+          .take(maxSkinFiles + 1)
+          .length;
+      if (count <= maxSkinFiles) {
+        result = SkinOpened(readSkinFolder(Directory(path)));
+      }
     } else {
       result = SkinProject.openArchive(
         await File(path).readAsBytes(),
-        fallbackName: path.split(Platform.pathSeparator).last,
+        fallbackName: name,
       );
     }
-    if (result case SkinOpened(:final project)) _show(project, path);
+    if (result case SkinOpened(:final project)) {
+      _show(project, path);
+    } else {
+      controller?.log(
+        _localizations().skinStudioOpenFailed(name),
+        ConsoleSeverity.error,
+      );
+    }
   }
 
   void _show(SkinProject project, String? path, {bool unsaved = false}) {

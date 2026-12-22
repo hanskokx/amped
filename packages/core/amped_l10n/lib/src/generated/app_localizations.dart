@@ -3107,6 +3107,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description'**
   String get itemInfoDescription;
+
+  /// Said in the studio when a picked or dropped file is no skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open {name} as a skin.'**
+  String skinStudioOpenFailed(String name);
 }
 
 class _AppLocalizationsDelegate

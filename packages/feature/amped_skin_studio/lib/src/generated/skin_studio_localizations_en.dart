@@ -535,4 +535,46 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioIssueOutOfDate(String file) {
     return '$file is out of date: compile the script again';
   }
+
+  @override
+  String get skinStudioFind => 'Find';
+
+  @override
+  String get skinStudioReplaceWith => 'Replace with';
+
+  @override
+  String get skinStudioReplace => 'Replace';
+
+  @override
+  String get skinStudioReplaceAll => 'Replace all';
+
+  @override
+  String get skinStudioFindNext => 'Next match';
+
+  @override
+  String get skinStudioFindPrevious => 'Previous match';
+
+  @override
+  String get skinStudioMatchCase => 'Match case';
+
+  @override
+  String get skinStudioNoMatches => 'No matches';
+
+  @override
+  String skinStudioMatchCount(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get skinStudioQuickOpen => 'Open a file by name';
+
+  @override
+  String get skinStudioSplitHint =>
+      'Shift or Ctrl/Cmd-click a second tab to split';
+
+  @override
+  String get skinStudioOpenFile => 'Skin file';
+
+  @override
+  String get skinStudioOpenFolder => 'Folder';
 }

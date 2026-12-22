@@ -96,9 +96,14 @@ void main() {
       await tester.tap(find.widgetWithText(MenuItemButton, label));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text("Open..."));
     expect(host.creates, [SkinKind.classic, SkinKind.modern]);
-    expect(host.opens, 1);
+    for (final item in ["Skin file", "Folder"]) {
+      await tester.tap(find.text("Open..."));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, item));
+      await tester.pumpAndSettle();
+    }
+    expect((host.opens, host.folderOpens), (1, 1));
   });
 
   testWidgets("errors block export and list what to fix", (tester) async {
@@ -172,6 +177,15 @@ void main() {
       ..open("scripts/main.m")
       ..open("notes.txt");
     await tester.pumpAndSettle();
+    // One tab is not enough to split.
+    const hint = "Shift or Ctrl/Cmd-click a second tab to split";
+    expect(find.byTooltip("Split side by side"), findsNothing);
+    expect(find.byTooltip(hint), findsNWidgets(2));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(find.text("main.m").last);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(c.activePath, "notes.txt");
     await tester.tap(find.byTooltip("Split side by side"));
     await tester.pumpAndSettle();
     expect(c.splitAxis, Axis.horizontal);
@@ -192,11 +206,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TextField).first).width, isNot(before));
-    // Pick which file the second pane shows.
-    await tester.tap(find.byType(DropdownButton<String>));
+    // Working in a pane makes its file the active one, where it is.
+    await tester.tap(find.byType(TextField).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text("main.m").last);
-    await tester.pumpAndSettle();
+    expect(c.activePath, "scripts/main.m");
+    expect(c.splitPair, ("notes.txt", "scripts/main.m"));
     await tester.tap(find.byTooltip("Split top and bottom"));
     await tester.pumpAndSettle();
     expect(c.splitAxis, Axis.vertical);
