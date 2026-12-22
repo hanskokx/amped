@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped_cursor/amped_cursor.dart";
+import "package:image/image.dart" as img;
 
 import "bitmap_document.dart";
 import "edited_file.dart";
@@ -181,32 +182,112 @@ class CursorDocument implements EditedFile {
     _steps[_selected] = (art: art, jiffies: jiffies);
   }
 
-  /// Brings in `.png` pictures: after the shown frame of an animated cursor,
-  /// or in place of a still one's. False, and nothing changed, when one of
-  /// them cannot be a cursor picture.
-  bool importPngs(List<Uint8List> pngs) {
-    final arts = <CursorArt>[];
-    for (final png in pngs) {
-      switch (cursorImageFromPng(png)) {
-        case CursorReadFailed():
-          return false;
-        case CursorReadSucceeded(:final value):
-          arts.add(CursorArt.of(CursorFrame.single(value)));
-      }
+  /// Brings in `.png` and `.gif` pictures, each frame of a moving GIF with
+  /// its own time: after the shown frame of an animated cursor, or the first
+  /// in place of a still one's. False, and nothing changed, when one of them
+  /// cannot be a cursor picture.
+  bool importImages(List<Uint8List> files) {
+    final steps = <_Step>[];
+    for (final bytes in files) {
+      final read = _isGif(bytes) ? _gifSteps(bytes) : _pngSteps(bytes);
+      if (read == null) return false;
+      steps.addAll(read);
     }
-    if (arts.isEmpty) return true;
+    return _bringIn(steps);
+  }
+
+  /// Brings in a `.png` of square pictures side by side, or one above the
+  /// other, as that many frames.
+  bool importStrip(Uint8List bytes) {
+    final image = _decode(bytes, img.decodePng);
+    if (image == null) return false;
+    final wide = image.width >= image.height;
+    final long = wide ? image.width : image.height;
+    final size = wide ? image.height : image.width;
+    if (size > CursorLimits.maxDimension || long % size != 0) return false;
+    return _bringIn([
+      for (var at = 0; at < long; at += size)
+        _step(
+          img.copyCrop(
+            image,
+            x: wide ? at : 0,
+            y: wide ? 0 : at,
+            width: size,
+            height: size,
+          ),
+          defaultJiffies,
+        ),
+    ]);
+  }
+
+  bool _bringIn(List<_Step> steps) {
+    if (steps.isEmpty) return true;
     if (!animated) {
       _remember();
-      _steps = [(art: arts.first, jiffies: defaultJiffies)];
+      _steps = [steps.first];
       return true;
     }
-    if (_steps.length + arts.length > CursorLimits.maxFrames) return false;
+    if (_steps.length + steps.length > CursorLimits.maxFrames) return false;
     _remember();
-    _steps.insertAll(_selected + 1, [
-      for (final art in arts) (art: art, jiffies: defaultJiffies),
-    ]);
+    _steps.insertAll(_selected + 1, steps);
     _selected++;
     return true;
+  }
+
+  static bool _isGif(Uint8List bytes) =>
+      bytes.length > 3 && String.fromCharCodes(bytes, 0, 3) == "GIF";
+
+  static img.Image? _decode(
+    Uint8List bytes,
+    img.Image? Function(Uint8List) decoder,
+  ) {
+    try {
+      return decoder(bytes);
+    } on Object {
+      // The decoder throws on a damaged file.
+      return null;
+    }
+  }
+
+  static List<_Step>? _pngSteps(Uint8List bytes) => switch (cursorImageFromPng(
+    bytes,
+  )) {
+    CursorReadFailed() => null,
+    CursorReadSucceeded(:final value) => [
+      (art: CursorArt.of(CursorFrame.single(value)), jiffies: defaultJiffies),
+    ],
+  };
+
+  static List<_Step>? _gifSteps(Uint8List bytes) {
+    final gif = _decode(bytes, img.decodeGif);
+    if (gif == null ||
+        gif.width > CursorLimits.maxDimension ||
+        gif.height > CursorLimits.maxDimension ||
+        gif.numFrames > CursorLimits.maxFrames) {
+      return null;
+    }
+    return [
+      for (final frame in gif.frames)
+        _step(
+          frame,
+          // A GIF frame with no time shows as long as a new one.
+          frame.frameDuration <= 0
+              ? defaultJiffies
+              : (frame.frameDuration * 60 / 1000).round().clamp(1, 999),
+        ),
+    ];
+  }
+
+  static _Step _step(img.Image picture, int jiffies) {
+    final rgba = picture
+        .convert(format: img.Format.uint8, numChannels: 4, alpha: 255)
+        .getBytes(order: img.ChannelOrder.rgba);
+    final image = CursorImage(
+      width: picture.width,
+      height: picture.height,
+      rgba: Uint8List.fromList(rgba),
+    );
+    return (art: CursorArt.of(CursorFrame.single(image)), jiffies: jiffies);
   }
 
   @override

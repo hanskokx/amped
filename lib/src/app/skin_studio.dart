@@ -69,11 +69,26 @@ class SkinStudio implements SkinStudioHost {
     final picked = await files.openPanel(
       text.skinStudioImportTitle,
       types: [
-        (text.skinStudioImages, const ["png"]),
+        (text.skinStudioImages, const ["png", "gif"]),
       ],
       multiple: true,
     );
     return [for (final path in picked) await File(path).readAsBytes()];
+  }
+
+  @override
+  Future<(String, Uint8List)?> pickCursor() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioImportCursorTitle,
+      types: [
+        (text.skinStudioCursorFiles, const ["cur", "ani"]),
+      ],
+      multiple: false,
+    );
+    final path = picked.firstOrNull;
+    if (path == null) return null;
+    return (path, await File(path).readAsBytes());
   }
 
   @override

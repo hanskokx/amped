@@ -186,6 +186,22 @@ class BitmapDocument implements EditedFile {
     _redo.clear();
   }
 
+  /// Takes the pixels back to how the step under way began, to draw its
+  /// shape again as the pointer moves.
+  void revertStep() {
+    if (_undo.isEmpty) return;
+    _pixels = Uint32List.fromList(_undo.last);
+    _revision++;
+  }
+
+  /// Colors the outline of the rectangle with the two pixels as corners.
+  void rectangle(int x1, int y1, int x2, int y2, int color) {
+    line(x1, y1, x2, y1, color);
+    line(x2, y1, x2, y2, color);
+    line(x2, y2, x1, y2, color);
+    line(x1, y2, x1, y1, color);
+  }
+
   void undo() {
     if (_undo.isEmpty) return;
     _redo.add(_pixels);

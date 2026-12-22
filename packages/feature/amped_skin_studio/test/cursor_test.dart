@@ -5,11 +5,21 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/cursor_editor.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:image/image.dart" as img;
 import "package:material_ui/material_ui.dart";
 
 import "support.dart";
 
 Uint8List _png(int size) => cursorImageToPng(CursorImage.blank(size, size));
+
+Uint8List _strip(int width, int height) =>
+    img.encodePng(img.Image(width: width, height: height, numChannels: 4));
+
+Uint8List _gif() {
+  final gif = img.Image(width: 8, height: 8)..frameDuration = 500;
+  gif.addFrame(img.Image(width: 8, height: 8)..frameDuration = 0);
+  return img.encodeGif(gif);
+}
 
 SkinProject _classic() => SkinProject.blank(SkinKind.classic, "Old");
 
@@ -79,15 +89,15 @@ void main() {
         "a.cur",
         CursorDocument.blankBytes("a.cur"),
       )!;
-      expect(still.importPngs([_png(48)]), isTrue);
+      expect(still.importImages([_png(48)]), isTrue);
       expect(still.art.picture.width, 48);
-      expect(still.importPngs([]), isTrue);
-      expect(still.importPngs([Uint8List(3)]), isFalse);
+      expect(still.importImages([]), isTrue);
+      expect(still.importImages([Uint8List(3)]), isFalse);
       final moving = CursorDocument.decode(
         "a.ani",
         CursorDocument.blankBytes("a.ani"),
       )!;
-      expect(moving.importPngs([_png(8), _png(8)]), isTrue);
+      expect(moving.importImages([_png(8), _png(8)]), isTrue);
       expect(moving.length, 3);
     });
 
@@ -138,7 +148,7 @@ void main() {
     await tester.tapAt(origin + const Offset(14, 18));
     await tester.pump();
     expect(find.text("Hotspot 3, 4"), findsOneWidget);
-    await tester.tap(find.text("Import PNG"));
+    await tester.tap(find.text("Import PNG or GIF"));
     await tester.pump();
     await tester.tap(find.text("Make animated"));
     await tester.pump();
@@ -161,7 +171,7 @@ void main() {
     await tester.tap(find.byTooltip("Undo frame change"));
     await tester.pump();
     host.images = [Uint8List(3)];
-    await tester.tap(find.text("Import PNG"));
+    await tester.tap(find.text("Import PNG or GIF"));
     await tester.pump();
     expect(find.textContaining("can’t be used"), findsOneWidget);
   });
@@ -180,5 +190,82 @@ void main() {
     await tester.tap(find.text("cursors/cursor1.cur"));
     await tester.pump();
     expect(c.activePath, "cursors/cursor1.cur");
+  });
+
+  test("imports a GIF with its times and a sprite strip", () {
+    final doc = CursorDocument.decode(
+      "a.ani",
+      CursorDocument.blankBytes("a.ani"),
+    )!;
+    expect(doc.importImages([_gif()]), isTrue);
+    expect(doc.length, 3);
+    expect(doc.jiffiesAt(1), 30);
+    expect(doc.jiffiesAt(2), CursorDocument.defaultJiffies);
+    expect(doc.importStrip(_strip(24, 8)), isTrue);
+    expect(doc.length, 6);
+    expect(doc.importStrip(_strip(8, 16)), isTrue);
+    expect(doc.length, 8);
+    expect(doc.importStrip(_strip(20, 8)), isFalse);
+    expect(doc.importStrip(Uint8List(2)), isFalse);
+    expect(doc.importImages([Uint8List.fromList("GIF89a".codeUnits)]), isFalse);
+  });
+
+  test("names a modern skin's cursors in its XML", () {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    c.createCursor("cursors/hand.cur");
+    expect(c.textOf("skin.xml"), contains('file="cursors/hand.cur"'));
+    c.createCursor("cursors/second.cur");
+    expect(c.textOf("skin.xml"), contains('id="second"'));
+    c.animateCursor("cursors/hand.cur");
+    expect(c.textOf("skin.xml"), contains('file="cursors/hand.ani"'));
+    expect(c.textOf("skin.xml"), isNot(contains("hand.cur")));
+  });
+
+  test("assigns an outside file to a classic slot", () {
+    final c = SkinStudioController(_classic());
+    addTearDown(c.dispose);
+    c.createCursor("normal.ani");
+    final still = CursorDocument.blankBytes("x.cur");
+    expect(c.importCursor("normal", "mine.cur", Uint8List(3)), isFalse);
+    expect(c.importCursor("normal", "mine.cur", still), isTrue);
+    expect(c.project.files.resolve("normal.ani"), isNull);
+    expect(c.openPaths, ["normal.cur"]);
+  });
+
+  testWidgets("draws a line and a rectangle", (tester) async {
+    final c = SkinStudioController(_classic())..createCursor("normal.cur");
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.pumpAndSettle();
+    final origin = tester.getTopLeft(find.bySemanticsLabel("Drawing area"));
+    await tester.tap(find.byTooltip("Line"));
+    await tester.pump();
+    await tester.dragFrom(origin + const Offset(2, 2), const Offset(40, 0));
+    await tester.pump();
+    final picture = c.cursorFor("normal.cur")!.art.picture;
+    expect(picture.pixel(10, 0), 0xFF000000);
+    await tester.tap(find.byTooltip("Rectangle"));
+    await tester.pump();
+    await tester.dragFrom(origin + const Offset(2, 22), const Offset(40, 40));
+    await tester.pump();
+    expect(picture.pixel(0, 5), 0xFF000000);
+    expect(picture.pixel(5, 10), 0);
+  });
+
+  testWidgets("imports a cursor file from the panel", (tester) async {
+    final host = FakeHost()..cursor = ("/tmp/pointer.cur", Uint8List(2));
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.byTooltip("Cursors"));
+    await tester.pump();
+    await tester.tap(find.text("Import cursor file"));
+    await tester.pump();
+    expect(find.textContaining("isn’t a cursor"), findsOneWidget);
+    host.cursor = ("/tmp/pointer.cur", CursorDocument.blankBytes("p.cur"));
+    await tester.tap(find.text("Import cursor file"));
+    await tester.pump();
+    expect(c.activePath, "cursors/pointer.cur");
   });
 }

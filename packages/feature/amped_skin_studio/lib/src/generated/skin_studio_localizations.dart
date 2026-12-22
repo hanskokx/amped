@@ -652,16 +652,10 @@ abstract class SkinStudioLocalizations {
   /// **'Make animated'**
   String get skinStudioMakeAnimated;
 
-  /// Button that brings PNG pictures into a cursor.
-  ///
-  /// In en, this message translates to:
-  /// **'Import PNG'**
-  String get skinStudioImportPng;
-
   /// Said when a picked file cannot become a cursor picture.
   ///
   /// In en, this message translates to:
-  /// **'That picture can’t be used in a cursor. It must be a PNG up to 256 by 256.'**
+  /// **'That picture can’t be used in a cursor. Use a PNG or GIF up to 256 by 256; a strip must hold square frames.'**
   String get skinStudioImportFailed;
 
   /// Button that copies the shown frame of an animated cursor.
@@ -723,6 +717,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Hotspot {x}, {y}'**
   String skinStudioHotspot(int x, int y);
+
+  /// Button that brings pictures into a cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Import PNG or GIF'**
+  String get skinStudioImportImages;
+
+  /// Button that splits one picture of side-by-side frames into cursor frames.
+  ///
+  /// In en, this message translates to:
+  /// **'Import sprite strip'**
+  String get skinStudioImportStrip;
+
+  /// Button that brings a cursor file into the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cursor file'**
+  String get skinStudioImportCursor;
+
+  /// Said when a picked file is not a cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn’t a cursor that can be read.'**
+  String get skinStudioCursorUnreadable;
+
+  /// Drawing tool for a straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get skinStudioToolLine;
+
+  /// Drawing tool for the outline of a rectangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get skinStudioToolRectangle;
 }
 
 class _SkinStudioLocalizationsDelegate

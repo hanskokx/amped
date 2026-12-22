@@ -441,11 +441,7 @@
   "@skinStudioMakeAnimated": {
     "description": "Button that makes an animated cursor from a still one."
   },
-  "skinStudioImportPng": "Import PNG",
-  "@skinStudioImportPng": {
-    "description": "Button that brings PNG pictures into a cursor."
-  },
-  "skinStudioImportFailed": "That picture can’t be used in a cursor. It must be a PNG up to 256 by 256.",
+  "skinStudioImportFailed": "That picture can’t be used in a cursor. Use a PNG or GIF up to 256 by 256; a strip must hold square frames.",
   "@skinStudioImportFailed": {
     "description": "Said when a picked file cannot become a cursor picture."
   },
@@ -501,5 +497,29 @@
         "type": "int"
       }
     }
+  },
+  "skinStudioImportImages": "Import PNG or GIF",
+  "@skinStudioImportImages": {
+    "description": "Button that brings pictures into a cursor."
+  },
+  "skinStudioImportStrip": "Import sprite strip",
+  "@skinStudioImportStrip": {
+    "description": "Button that splits one picture of side-by-side frames into cursor frames."
+  },
+  "skinStudioImportCursor": "Import cursor file",
+  "@skinStudioImportCursor": {
+    "description": "Button that brings a cursor file into the skin."
+  },
+  "skinStudioCursorUnreadable": "That file isn’t a cursor that can be read.",
+  "@skinStudioCursorUnreadable": {
+    "description": "Said when a picked file is not a cursor."
+  },
+  "skinStudioToolLine": "Line",
+  "@skinStudioToolLine": {
+    "description": "Drawing tool for a straight line."
+  },
+  "skinStudioToolRectangle": "Rectangle",
+  "@skinStudioToolRectangle": {
+    "description": "Drawing tool for the outline of a rectangle."
   }
 }

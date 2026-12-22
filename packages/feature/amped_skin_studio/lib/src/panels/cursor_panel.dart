@@ -1,3 +1,5 @@
+import "dart:typed_data";
+
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -6,10 +8,38 @@ import "../generated/skin_studio_localizations.dart";
 
 /// The skin's cursors: for a classic skin every pointer it can change, with
 /// the file it has for it; for a modern skin its cursor files.
-class CursorPanel extends StatelessWidget {
-  const CursorPanel({required this.controller, super.key});
+class CursorPanel extends StatefulWidget {
+  const CursorPanel({
+    required this.controller,
+    required this.pickCursor,
+    super.key,
+  });
 
   final SkinStudioController controller;
+  final Future<(String, Uint8List)?> Function() pickCursor;
+
+  @override
+  State<CursorPanel> createState() => _CursorPanelState();
+}
+
+class _CursorPanelState extends State<CursorPanel> {
+  bool _failed = false;
+
+  SkinStudioController get controller => widget.controller;
+
+  /// Picks a file for the slot [stem], or under its own name in `cursors/`.
+  Future<void> _import([String? stem]) async {
+    final picked = await widget.pickCursor();
+    if (!mounted || picked == null) return;
+    final (name, bytes) = picked;
+    final base = name.split(RegExp(r"[/\\]")).last;
+    final done = controller.importCursor(
+      stem ?? "cursors/${base.substring(0, base.lastIndexOf("."))}",
+      base,
+      bytes,
+    );
+    setState(() => _failed = !done);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +66,19 @@ class CursorPanel extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
+        if (_failed)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              l10n.skinStudioCursorUnreadable,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        if (!classic)
+          TextButton(
+            onPressed: _import,
+            child: Text(l10n.skinStudioImportCursor),
+          ),
         if (!classic)
           TextButton(
             onPressed: () {
@@ -57,8 +100,13 @@ class CursorPanel extends StatelessWidget {
                   subtitle: path == null
                       ? Text(l10n.skinStudioCursorMissing)
                       : null,
-                  trailing: path == null
-                      ? const Icon(Icons.add, size: 16)
+                  trailing: classic
+                      ? IconButton(
+                          tooltip: l10n.skinStudioImportCursor,
+                          icon: const Icon(Icons.file_open_outlined, size: 16),
+                          onPressed: () =>
+                              _import(name.substring(0, name.length - 4)),
+                        )
                       : null,
                   onTap: () => path == null
                       ? controller.createCursor(name)

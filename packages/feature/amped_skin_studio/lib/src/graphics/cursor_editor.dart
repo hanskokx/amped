@@ -50,10 +50,12 @@ class _CursorEditorState extends State<CursorEditor> {
     widget.onChanged();
   }
 
-  Future<void> _import() async {
-    final pngs = await widget.pickImages();
-    if (!mounted || pngs.isEmpty) return;
-    final done = _doc.importPngs(pngs);
+  Future<void> _import({bool strip = false}) async {
+    final picked = await widget.pickImages();
+    if (!mounted || picked.isEmpty) return;
+    final done = strip
+        ? _doc.importStrip(picked.first)
+        : _doc.importImages(picked);
     setState(() => _failed = !done);
     if (done) widget.onChanged();
   }
@@ -83,8 +85,13 @@ class _CursorEditorState extends State<CursorEditor> {
               Text(l10n.skinStudioHotspot(art.hotspotX, art.hotspotY)),
               TextButton(
                 onPressed: _import,
-                child: Text(l10n.skinStudioImportPng),
+                child: Text(l10n.skinStudioImportImages),
               ),
+              if (_doc.animated)
+                TextButton(
+                  onPressed: () => _import(strip: true),
+                  child: Text(l10n.skinStudioImportStrip),
+                ),
               if (!_doc.animated)
                 TextButton(
                   onPressed: widget.onAnimate,

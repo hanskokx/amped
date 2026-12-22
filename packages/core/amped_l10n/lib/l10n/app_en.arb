@@ -169,11 +169,19 @@
   },
   "skinStudioImportTitle": "Import pictures",
   "@skinStudioImportTitle": {
-    "description": "Title of the dialog that picks PNG files to make a cursor from."
+    "description": "Title of the dialog that picks pictures to make a cursor from."
   },
-  "skinStudioImages": "PNG pictures",
+  "skinStudioImages": "PNG and GIF pictures",
   "@skinStudioImages": {
-    "description": "Name of the file type in the dialog that picks PNG files."
+    "description": "Name of the file type in the dialog that picks PNG and GIF files."
+  },
+  "skinStudioImportCursorTitle": "Import cursor",
+  "@skinStudioImportCursorTitle": {
+    "description": "Title of the dialog that picks a cursor file."
+  },
+  "skinStudioCursorFiles": "Cursor files",
+  "@skinStudioCursorFiles": {
+    "description": "Name of the file type in the dialog that picks a cursor file."
   },
   "skinStudioOpenTitle": "Open Skin",
   "@skinStudioOpenTitle": {

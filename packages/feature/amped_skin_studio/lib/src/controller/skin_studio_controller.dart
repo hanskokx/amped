@@ -228,17 +228,19 @@ class SkinStudioController extends ChangeNotifier {
   }
 
   /// Draws a new cursor at [path], 32 pixels each way and see-through, or
-  /// opens the one that is there.
+  /// opens the one that is there. In a modern skin it is named in `skin.xml`.
   void createCursor(String path) {
     if (project.files.resolve(path) != null) {
       open(path);
       return;
     }
     addFile(path, CursorDocument.blankBytes(path));
+    _name(path);
   }
 
   /// Makes an animated cursor beside the still one at [path], starting from
-  /// its picture. The classic player uses the animated one.
+  /// its picture. The classic player uses the animated one; a modern skin's
+  /// XML is changed to name it.
   void animateCursor(String path) {
     final still = cursorFor(path);
     if (still == null || still.animated) return;
@@ -248,6 +250,41 @@ class SkinStudioController extends ChangeNotifier {
       return;
     }
     addFile(target, still.encodeAnimated());
+    if (project.kind != SkinKind.modern) return;
+    for (final xml in project.files.paths.toList()) {
+      if (!xml.toLowerCase().endsWith(".xml")) continue;
+      setText(xml, repointedCursorFile(textOf(xml), path, target));
+    }
+  }
+
+  /// Brings a cursor file from outside the skin to the slot or name [stem]
+  /// (a path without its suffix); [source] is the picked file's name. False
+  /// when it is not a cursor that can be read.
+  bool importCursor(String stem, String source, Uint8List bytes) {
+    final suffix = source.toLowerCase().endsWith(".ani") ? ".ani" : ".cur";
+    if (CursorDocument.decode("$stem$suffix", bytes) == null) return false;
+    // The player takes the animated file first, so it must not stay beside a
+    // still one that was just chosen.
+    final animated = project.files.resolve("$stem.ani");
+    if (suffix == ".cur" &&
+        animated != null &&
+        project.kind == SkinKind.classic) {
+      close(animated);
+      _edited.remove(animated);
+      _savedEdited.remove(animated);
+      _dirty.remove(animated);
+      project.files.remove(animated);
+    }
+    addFile("$stem$suffix", bytes);
+    _name("$stem$suffix");
+    return true;
+  }
+
+  // A modern skin names its cursors in its XML.
+  void _name(String path) {
+    if (project.kind != SkinKind.modern) return;
+    final text = skinXmlWithCursor(project.files, path);
+    if (text != null) setText(project.files.resolve("skin.xml")!, text);
   }
 
   /// Whether [path] is a cursor file.

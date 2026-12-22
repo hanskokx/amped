@@ -356,11 +356,8 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioMakeAnimated => 'Make animated';
 
   @override
-  String get skinStudioImportPng => 'Import PNG';
-
-  @override
   String get skinStudioImportFailed =>
-      'That picture can’t be used in a cursor. It must be a PNG up to 256 by 256.';
+      'That picture can’t be used in a cursor. Use a PNG or GIF up to 256 by 256; a strip must hold square frames.';
 
   @override
   String get skinStudioDuplicateFrame => 'Duplicate frame';
@@ -395,4 +392,23 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioHotspot(int x, int y) {
     return 'Hotspot $x, $y';
   }
+
+  @override
+  String get skinStudioImportImages => 'Import PNG or GIF';
+
+  @override
+  String get skinStudioImportStrip => 'Import sprite strip';
+
+  @override
+  String get skinStudioImportCursor => 'Import cursor file';
+
+  @override
+  String get skinStudioCursorUnreadable =>
+      'That file isn’t a cursor that can be read.';
+
+  @override
+  String get skinStudioToolLine => 'Line';
+
+  @override
+  String get skinStudioToolRectangle => 'Rectangle';
 }

@@ -238,7 +238,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                           const VerticalDivider(width: 1),
                           SizedBox(
                             width: 220,
-                            child: CursorPanel(controller: _c),
+                            child: CursorPanel(
+                              controller: _c,
+                              pickCursor: widget.host.pickCursor,
+                            ),
                           ),
                         ],
                         if (_reference) ...[
